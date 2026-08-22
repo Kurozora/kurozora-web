@@ -27,6 +27,12 @@
                     </div>
                 </div>
 
+                @if ($this->adaptedUrl)
+                    <div class="flex gap-2 mt-4 pl-4 pr-4 overflow-x-scroll no-scrollbar">
+                        <x-link-button href="{{ $this->adaptedUrl }}" wire:navigate>{{ __('Adapted to Anime') }}</x-link-button>
+                    </div>
+                @endif
+
                 <x-search-bar>
                     <x-slot:rightBarButtonItems>
                         <x-square-button wire:click="randomItem">
