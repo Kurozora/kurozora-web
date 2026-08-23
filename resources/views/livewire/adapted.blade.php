@@ -99,10 +99,4 @@
             </section>
         @endif
     </div>
-
-    <style>
-        .dim-in-library [data-in-library] {
-            opacity: 0.25;
-        }
-    </style>
 </main>
