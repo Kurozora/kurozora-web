@@ -26,7 +26,6 @@ return new class extends Migration
             $table->unsignedBigInteger('total_parts_duration')->default(0);
             $table->decimal('top_percentile', 5)->default(0.00);
             $table->timestamps();
-            $table->softDeletes();
         });
 
         Schema::table(Recap::TABLE_NAME, function (Blueprint $table) {
