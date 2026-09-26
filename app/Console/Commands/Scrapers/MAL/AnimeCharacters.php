@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands\Scrapers\MAL;
 
-use App\Spiders\MAL\AnimeCharacterSpider;
+use App\Spiders\MAL\CastSpider;
 use Illuminate\Console\Command;
 use Laravel\Telescope\Telescope;
 use Pulse;
@@ -58,7 +58,7 @@ class AnimeCharacters extends Command
         Pulse::stopRecording();
         Telescope::stopRecording();
 
-        Roach::startSpider(AnimeCharacterSpider::class, new Overrides(startUrls: $urls));
+        Roach::startSpider(CastSpider::class, new Overrides(startUrls: $urls));
 
         Pulse::startRecording();
         Telescope::startRecording();
