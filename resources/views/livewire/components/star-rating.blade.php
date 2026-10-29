@@ -42,7 +42,7 @@
             </x-slot:content>
 
             <x-slot:footer>
-                <x-outlined-button wire:click="$toggle('confirmingRemoval')" wire:loading.attr="disabled">
+                <x-outlined-button x-on:click="show = false" wire:loading.attr="disabled">
                     {{ __('Nevermind') }}
                 </x-outlined-button>
 
@@ -65,7 +65,7 @@
         </x-slot:content>
 
         <x-slot:footer>
-            <x-button wire:click="$toggle('showingRatingRestriction')">{{ __('OK') }}</x-button>
+            <x-button x-on:click="show = false">{{ __('OK') }}</x-button>
         </x-slot:footer>
     </x-dialog-modal>
 </div>
