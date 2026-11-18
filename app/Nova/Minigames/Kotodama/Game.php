@@ -85,6 +85,16 @@ class Game extends Resource
     }
 
     /**
+     * Get the URI key for the resource.
+     *
+     * @return string
+     */
+    public static function uriKey(): string
+    {
+        return 'kotodama-games';
+    }
+
+    /**
      * Determine whether the resource supports creation via Nova.
      *
      * @param Request $request
