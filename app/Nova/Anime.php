@@ -390,6 +390,8 @@ class Anime extends Resource
 
             MorphMany::make('Franchises', 'mediaFranchises', MediaFranchise::class),
 
+            MorphMany::make('Languages', 'mediaLanguages', MediaLanguage::class),
+
             HasMany::make('Seasons'),
 
             HasMany::make('Cast', 'cast', AnimeCast::class),

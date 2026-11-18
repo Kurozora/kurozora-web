@@ -3,6 +3,7 @@
 namespace App\Nova;
 
 use Illuminate\Http\Request;
+use Laravel\Nova\Fields\HasMany;
 use Laravel\Nova\Fields\Heading;
 use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Fields\Text;
@@ -81,6 +82,8 @@ class Language extends Resource
                 ->help('The code of the language according to ISO 639-3.')
                 ->rules(['string', 'alpha', 'size:3'])
                 ->required(),
+
+            HasMany::make('Media', 'mediaLanguages', MediaLanguage::class),
         ];
     }
 

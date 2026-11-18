@@ -37,6 +37,7 @@ use App\Nova\MangaTranslation;
 use App\Nova\Media;
 use App\Nova\MediaFranchise;
 use App\Nova\MediaGenre;
+use App\Nova\MediaLanguage;
 use App\Nova\MediaRating;
 use App\Nova\MediaRelation;
 use App\Nova\MediaSong;
@@ -247,6 +248,7 @@ if (class_exists('Laravel\Nova\NovaApplicationServiceProvider')) {
                         collect([
                             MediaFranchise::class,
                             MediaGenre::class,
+                            MediaLanguage::class,
                             MediaRelation::class,
                             MediaSong::class,
                             MediaStaff::class,

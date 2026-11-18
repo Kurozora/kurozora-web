@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Language extends KModel
 {
@@ -11,6 +12,16 @@ class Language extends KModel
     // Table name
     const string TABLE_NAME = 'languages';
     protected $table = self::TABLE_NAME;
+
+    /**
+     * Get the media languages using the language.
+     *
+     * @return HasMany
+     */
+    public function mediaLanguages(): HasMany
+    {
+        return $this->hasMany(MediaLanguage::class);
+    }
 
     /**
      * Get the indexable data array for the model.
