@@ -49,13 +49,6 @@ class ReconciliationUserImpact extends Resource
     ];
 
     /**
-     * The logical group associated with the resource.
-     *
-     * @var string
-     */
-    public static $group = 'Store Reconciliation';
-
-    /**
      * Get the fields displayed by the resource.
      *
      * @return array<int, mixed>

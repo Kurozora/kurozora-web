@@ -43,13 +43,6 @@ class DailyPuzzle extends Resource
     public static $search = ['id', 'puzzle_number'];
 
     /**
-     * The logical group associated with the resource.
-     *
-     * @var string
-     */
-    public static $group = 'Minigames';
-
-    /**
      * Get the fields displayed by the resource.
      *
      * @param Request $request

@@ -34,13 +34,6 @@ class MediaTag extends Resource
     ];
 
     /**
-     * The logical group associated with the resource.
-     *
-     * @var string
-     */
-    public static $group = 'Tag';
-
-    /**
      * Get the fields displayed by the resource.
      *
      * @param NovaRequest $request

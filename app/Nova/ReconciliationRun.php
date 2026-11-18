@@ -45,13 +45,6 @@ class ReconciliationRun extends Resource
     ];
 
     /**
-     * The logical group associated with the resource.
-     *
-     * @var string
-     */
-    public static $group = 'Store Reconciliation';
-
-    /**
      * Default ordering by most-recent run.
      *
      * @var array<string, string>

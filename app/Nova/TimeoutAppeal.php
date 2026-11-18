@@ -36,13 +36,6 @@ class TimeoutAppeal extends Resource
     ];
 
     /**
-     * The logical group associated with the resource.
-     *
-     * @var string
-     */
-    public static $group = 'Users';
-
-    /**
      * Determine if the resource should be available for the given request.
      *
      * @param Request $request

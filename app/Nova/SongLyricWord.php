@@ -42,13 +42,6 @@ class SongLyricWord extends Resource
     ];
 
     /**
-     * The logical group associated with the resource.
-     *
-     * @var string
-     */
-    public static $group = 'Song';
-
-    /**
      * Indicates if the resource should be displayed in the sidebar.
      *
      * @var bool

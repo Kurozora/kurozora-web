@@ -42,13 +42,6 @@ class EpisodeTranslation extends Resource
     ];
 
     /**
-     * The logical group associated with the resource.
-     *
-     * @var string
-     */
-    public static $group = 'Episode';
-
-    /**
      * Get the fields displayed by the resource.
      *
      * @param Request $request

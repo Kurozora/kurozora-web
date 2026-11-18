@@ -33,13 +33,6 @@ class Tag extends Resource
     ];
 
     /**
-     * The logical group associated with the resource.
-     *
-     * @var string
-     */
-    public static $group = 'Tag';
-
-    /**
      * Determine if this resource uses Laravel Scout.
      *
      * @return bool

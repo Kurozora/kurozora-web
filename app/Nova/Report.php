@@ -54,13 +54,6 @@ class Report extends Resource
     ];
 
     /**
-     * The logical group associated with the resource.
-     *
-     * @var string
-     */
-    public static $group = 'Reports';
-
-    /**
      * Get the fields displayed by the resource.
      *
      * @return array<int, Field>

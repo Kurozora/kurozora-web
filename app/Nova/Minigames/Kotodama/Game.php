@@ -43,13 +43,6 @@ class Game extends Resource
     public static $search = ['id', 'versus_seed'];
 
     /**
-     * The logical group associated with the resource.
-     *
-     * @var string
-     */
-    public static $group = 'Minigames';
-
-    /**
      * Get the fields displayed by the resource.
      *
      * @param Request $request
