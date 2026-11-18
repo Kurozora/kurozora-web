@@ -85,13 +85,6 @@ class Manga extends Resource
     ];
 
     /**
-     * The logical group associated with the resource.
-     *
-     * @var string
-     */
-    public static $group = 'Manga';
-
-    /**
      * Get the fields displayed by the resource.
      *
      * @param NovaRequest $request

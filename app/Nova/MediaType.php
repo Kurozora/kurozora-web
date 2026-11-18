@@ -46,13 +46,6 @@ class MediaType extends Resource
     ];
 
     /**
-     * The logical group associated with the resource.
-     *
-     * @var string
-     */
-    public static $group = 'Media';
-
-    /**
      * Determine if this resource uses Laravel Scout.
      *
      * @return bool

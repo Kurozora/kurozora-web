@@ -44,13 +44,6 @@ class Media extends Resource
     ];
 
     /**
-     * The logical group associated with the resource.
-     *
-     * @var string
-     */
-    public static $group = 'Media';
-
-    /**
      * Get the fields displayed by the resource.
      *
      * @param NovaRequest $request

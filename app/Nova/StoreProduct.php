@@ -50,13 +50,6 @@ class StoreProduct extends Resource
     ];
 
     /**
-     * The logical group associated with the resource.
-     *
-     * @var string
-     */
-    public static $group = 'Store';
-
-    /**
      * Get the fields displayed by the resource.
      *
      * @param NovaRequest $request

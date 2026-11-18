@@ -42,13 +42,6 @@ class SeasonTranslation extends Resource
     ];
 
     /**
-     * The logical group associated with the resource.
-     *
-     * @var string
-     */
-    public static $group = 'Season';
-
-    /**
      * Get the fields displayed by the resource.
      *
      * @param Request $request

@@ -47,13 +47,6 @@ class Player extends Resource
     ];
 
     /**
-     * The logical group associated with the resource.
-     *
-     * @var string
-     */
-    public static $group = 'Streaming';
-
-    /**
      * Get the fields displayed by the resource.
      *
      * @param Request $request

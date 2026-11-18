@@ -42,13 +42,6 @@ class SongTranslation extends Resource
     ];
 
     /**
-     * The logical group associated with the resource.
-     *
-     * @var string
-     */
-    public static $group = 'Song';
-
-    /**
      * Get the fields displayed by the resource.
      *
      * @param Request $request

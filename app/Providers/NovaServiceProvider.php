@@ -56,6 +56,8 @@ use App\Nova\Permission;
 use App\Nova\Person;
 use App\Nova\PersonalAccessToken;
 use App\Nova\Platform;
+use App\Nova\Player;
+use App\Nova\Provider;
 use App\Nova\ReconciliationRow;
 use App\Nova\ReconciliationRun;
 use App\Nova\ReconciliationUserImpact;
@@ -140,10 +142,11 @@ if (class_exists('Laravel\Nova\NovaApplicationServiceProvider')) {
                         ->icon('squares-2-x-2'),
 
                     MenuSection::make(
-                        __('Explore'),
+                        __('Curation'),
                         collect([
                             ExploreCategory::class,
                             ExploreCategoryItem::class,
+                            Editorial::class,
                         ])->map(fn($resource) => MenuItem::resource($resource))
                     )
                         ->collapsable()
@@ -213,7 +216,6 @@ if (class_exists('Laravel\Nova\NovaApplicationServiceProvider')) {
                             Character::class,
                             CharacterTranslation::class,
                             Person::class,
-                            StaffRole::class,
                         ])->map(fn($resource) => MenuItem::resource($resource))
                     )
                         ->collapsable()
@@ -223,38 +225,35 @@ if (class_exists('Laravel\Nova\NovaApplicationServiceProvider')) {
                         __('Studios'),
                         collect([
                             Studio::class,
-                            StaffRole::class,
                         ])->map(fn($resource) => MenuItem::resource($resource))
                     )
                         ->collapsable()
                         ->icon('building-office-2'),
 
                     MenuSection::make(
-                        __('Platforms'),
+                        __('Classification'),
                         collect([
-                            Platform::class,
+                            Genre::class,
+                            Theme::class,
+                            Tag::class,
+                            Franchise::class,
                         ])->map(fn($resource) => MenuItem::resource($resource))
                     )
                         ->collapsable()
-                        ->icon('device-phone-mobile'),
+                        ->icon('tag'),
 
                     MenuSection::make(
                         __('Media'),
                         collect([
-                            Editorial::class,
-                            Media::class,
                             MediaFranchise::class,
                             MediaGenre::class,
-                            MediaRating::class,
                             MediaRelation::class,
                             MediaSong::class,
                             MediaStaff::class,
-                            MediaStat::class,
                             MediaStudio::class,
                             MediaTag::class,
                             MediaTheme::class,
-                            MediaType::class,
-                            ParentalGuideEntry::class,
+                            MediaStat::class,
                             Video::class,
                         ])->map(fn($resource) => MenuItem::resource($resource))
                     )
@@ -262,41 +261,43 @@ if (class_exists('Laravel\Nova\NovaApplicationServiceProvider')) {
                         ->icon('squares-2x2'),
 
                     MenuSection::make(
-                        __('Attributes'),
+                        __('Lookups'),
                         collect([
                             CastRole::class,
-                            Franchise::class,
-                            Genre::class,
+                            StaffRole::class,
                             Relation::class,
                             Source::class,
                             Status::class,
-                            Tag::class,
-                            Theme::class,
+                            MediaType::class,
                             TvRating::class,
+                            Country::class,
+                            Language::class,
                         ])->map(fn($resource) => MenuItem::resource($resource))
                     )
                         ->collapsable()
                         ->icon('squares-plus'),
 
                     MenuSection::make(
-                        __('Localization'),
+                        __('Platforms & Streaming'),
                         collect([
-                            Country::class,
-                            Language::class,
+                            Platform::class,
+                            Provider::class,
+                            Player::class,
                         ])->map(fn($resource) => MenuItem::resource($resource))
                     )
                         ->collapsable()
-                        ->icon('language'),
+                        ->icon('device-phone-mobile'),
 
                     MenuSection::make(
-                        __('Cosmetics'),
+                        __('Community'),
                         collect([
-                            Achievement::class,
-                            AppTheme::class,
+                            Comment::class,
+                            MediaRating::class,
+                            ParentalGuideEntry::class,
                         ])->map(fn($resource) => MenuItem::resource($resource))
                     )
                         ->collapsable()
-                        ->icon('sparkles'),
+                        ->icon('chat-bubble-left-right'),
 
                     MenuSection::make(
                         __('Feed'),
@@ -312,55 +313,54 @@ if (class_exists('Laravel\Nova\NovaApplicationServiceProvider')) {
                         ->icon('pencil-square'),
 
                     MenuSection::make(
-                        __('User Activity'),
-                        collect([
-                            Activity::class,
-                            View::class,
-                            Comment::class,
-                        ])->map(fn($resource) => MenuItem::resource($resource))
-                    )
-                        ->collapsable()
-                        ->icon('chat-bubble-left-right'),
-
-                    MenuSection::make(
                         __('Moderation'),
                         collect([
                             Report::class,
+                            Timeout::class,
+                            TimeoutAppeal::class,
                         ])->map(fn($resource) => MenuItem::resource($resource))
                     )
                         ->collapsable()
                         ->icon('flag'),
 
                     MenuSection::make(
-                        __('Users & Permissions'),
+                        __('Users'),
                         collect([
                             User::class,
-                            APIClientToken::class,
-                            UserBlock::class,
-                            UserFavorite::class,
                             UserLibrary::class,
-                            UserNote::class,
+                            UserFavorite::class,
                             UserReminder::class,
-                            Timeout::class,
-                            TimeoutAppeal::class,
+                            UserNote::class,
+                            UserBlock::class,
                             Notification::class,
-                            Permission::class,
-                            Role::class,
                         ])->map(fn($resource) => MenuItem::resource($resource))
                     )
                         ->collapsable()
                         ->icon('user'),
 
                     MenuSection::make(
-                        __('Sessions'),
+                        __('Access'),
                         collect([
+                            Role::class,
+                            Permission::class,
+                            APIClientToken::class,
                             PersonalAccessToken::class,
                             Session::class,
                             SessionAttribute::class,
                         ])->map(fn($resource) => MenuItem::resource($resource))
                     )
                         ->collapsable()
-                        ->icon('arrow-left-end-on-rectangle'),
+                        ->icon('key'),
+
+                    MenuSection::make(
+                        __('Cosmetics'),
+                        collect([
+                            Achievement::class,
+                            AppTheme::class,
+                        ])->map(fn($resource) => MenuItem::resource($resource))
+                    )
+                        ->collapsable()
+                        ->icon('sparkles'),
 
                     MenuSection::make(
                         __('Store'),
@@ -387,6 +387,17 @@ if (class_exists('Laravel\Nova\NovaApplicationServiceProvider')) {
                     )
                         ->collapsable()
                         ->icon('rectangle-group'),
+
+                    MenuSection::make(
+                        __('System'),
+                        collect([
+                            Media::class,
+                            Activity::class,
+                            View::class,
+                        ])->map(fn($resource) => MenuItem::resource($resource))
+                    )
+                        ->collapsable()
+                        ->icon('server-stack'),
 
                     collect($this->tools())
                         ->map(fn($tool) => $tool->menu($request)),

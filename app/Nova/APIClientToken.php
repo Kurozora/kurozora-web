@@ -48,13 +48,6 @@ class APIClientToken extends Resource
     ];
 
     /**
-     * The logical group associated with the resource.
-     *
-     * @var string
-     */
-    public static $group = 'User';
-
-    /**
      * Get the fields displayed by the resource.
      *
      * @return array<int, Field>
