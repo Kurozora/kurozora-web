@@ -171,16 +171,22 @@ class EpisodeSpider extends BasicSpider
     public function parseSeason(Response $response): Generator
     {
         $seasonNumber = (int) preg_replace('#.*/seasons/official/(\d+).*#', '$1', $response->getUri());
+        $episodeRanges = $this->context['tvdbEpisodeRanges'][$seasonNumber] ?? [];
 
-        $this->episodes = $response->filter('table tbody')
+        $this->episodes = array_values(array_filter($response->filter('table tbody')
             ->filter('tr')
-            ->each(function (Crawler $item) {
+            ->each(function (Crawler $item) use ($episodeRanges) {
                 $tdElements = $item->filter('td');
+
+                if (!$this->isWithinEpisodeRanges($tdElements->eq(0)->text(''), $episodeRanges)) {
+                    return null;
+                }
+
                 return $tdElements->eq(1)
                     ->filter('a')
                     ->link()
                     ->getUri();
-            });
+            })));
 
         logger()->channel('stderr')->info('🕷 [tvdb_id:' . $this->tvdbID . '] TVDB season ' . $seasonNumber . ': queueing ' . count($this->episodes) . ' episodes');
 
@@ -290,6 +296,30 @@ class EpisodeSpider extends BasicSpider
         } catch (Exception $e) {
             logger()->channel('stderr')->error('❌ [tvdb_id:' . $this->tvdbID . '] ' . $e->getMessage());
         }
+    }
+
+    /**
+     * Determines whether the episode code falls within the given episode ranges.
+     *
+     * @param string $episodeCode
+     * @param array $episodeRanges
+     * @return bool
+     */
+    private function isWithinEpisodeRanges(string $episodeCode, array $episodeRanges): bool
+    {
+        if (empty($episodeRanges) || !preg_match('/E(\d+)$/', trim($episodeCode), $matches)) {
+            return true;
+        }
+
+        $episodeNumber = (int) $matches[1];
+
+        foreach ($episodeRanges as [$lowerBound, $upperBound]) {
+            if ($episodeNumber > $lowerBound && ($upperBound === null || $episodeNumber <= $upperBound)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

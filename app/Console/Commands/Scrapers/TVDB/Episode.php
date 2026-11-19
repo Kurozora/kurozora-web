@@ -122,6 +122,10 @@ class Episode extends Command
             $this->line('Writes gated to Kurozora season IDs: ' . implode(', ', $allowedSeasonIDs));
         }
 
+        $tvdbEpisodeRanges = !empty($allowedSeasonIDs)
+            ? $this->tvdbEpisodeRanges($tvdbIDs, $allowedSeasonIDs, $tvdbSeasonsToFetch)
+            : [];
+
         $urls = [];
         foreach ($tvdbIDs as $tvdbID) {
             $urls[] = config('scraper.domains.tvdb.dereferrer.series') . '/' . $tvdbID;
@@ -130,6 +134,9 @@ class Episode extends Command
         $context = [];
         if (!empty($tvdbSeasonsToFetch)) {
             $context['tvdbSeasons'] = $tvdbSeasonsToFetch;
+        }
+        if (!empty($tvdbEpisodeRanges)) {
+            $context['tvdbEpisodeRanges'] = $tvdbEpisodeRanges;
         }
         if ($dryRun) {
             $context['dryRun'] = true;
@@ -237,5 +244,37 @@ class Episode extends Command
         Telescope::startRecording();
 
         return Command::SUCCESS;
+    }
+
+    /**
+     * Get the TVDB episode ranges the given Kurozora seasons receive.
+     *
+     * @param array $tvdbIDs
+     * @param array $kurozoraSeasonIDs
+     * @param array $tvdbSeasons
+     * @return array
+     */
+    protected function tvdbEpisodeRanges(array $tvdbIDs, array $kurozoraSeasonIDs, array $tvdbSeasons): array
+    {
+        $mappedSeasons = Season::withoutGlobalScopes()
+            ->join('animes', 'seasons.anime_id', '=', 'animes.id')
+            ->whereIn('animes.tvdb_id', $tvdbIDs)
+            ->whereIn('seasons.tvdb_season', $tvdbSeasons)
+            ->get(['seasons.id', 'seasons.tvdb_season', 'seasons.tvdb_episode_offset', 'animes.tvdb_id']);
+
+        $tvdbEpisodeRanges = [];
+
+        foreach ($mappedSeasons->whereIn('id', $kurozoraSeasonIDs) as $season) {
+            $offset = (int) $season->tvdb_episode_offset;
+            $nextOffset = $mappedSeasons->where('tvdb_id', '=', $season->tvdb_id)
+                ->where('tvdb_season', '=', $season->tvdb_season)
+                ->map(fn (Season $mappedSeason) => (int) $mappedSeason->tvdb_episode_offset)
+                ->filter(fn (int $mappedOffset) => $mappedOffset > $offset)
+                ->min();
+
+            $tvdbEpisodeRanges[(int) $season->tvdb_season][] = [$offset, $nextOffset];
+        }
+
+        return $tvdbEpisodeRanges;
     }
 }
