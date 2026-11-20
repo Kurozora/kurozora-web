@@ -29,6 +29,7 @@ class EmbedController extends Controller
                 $hasOneThrough->with([
                     'countryOfOrigin',
                     'genres',
+                    'media',
                     'studios',
                     'translation',
                     'tvRating',
@@ -45,8 +46,14 @@ class EmbedController extends Controller
 
         $anime = $episode->anime;
         $video = $episode->videos->firstWhere('source', '=', VideoSource::Default()->value)
-            ?? $episode->videos->first()
-            ?? $anime?->orderedVideos->first();
+            ?? $episode->videos->first();
+
+        if ($video !== null) {
+            $video->setRelation('videoable', $episode->withoutRelations()->setRelation('media', $episode->media));
+        } else {
+            $video = $anime?->orderedVideos->first()
+                ?->setRelation('videoable', $anime->withoutRelations()->setRelation('media', $anime->media));
+        }
 
         $schema = $episode->toSchemaOrg();
         $schema['@graph'][0]['url'] = route('embed.episodes', $episode);
