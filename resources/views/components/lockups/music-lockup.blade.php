@@ -3,6 +3,11 @@
 @php
     $class = $isRow ? 'lockup-music' : 'lockup-music-grid';
     $artworkURL = $song->getFirstMediaFullUrl(\App\Enums\MediaCollection::Artwork()) ?? asset('images/static/placeholders/music_album.webp');
+    $typeColor = match ($type?->value) {
+        \App\Enums\SongType::Ending => 'bg-red-500',
+        \App\Enums\SongType::Background => 'bg-yellow-400',
+        default => 'bg-blue-500',
+    };
 @endphp
 
 <div
@@ -53,7 +58,7 @@
                 <p class="line-clamp-2" title="{{ $song->original_title }}">{{ $song->original_title }}</p>
 
                 @if ($type && !$showModel || $type && $anime)
-                    <span class="ml-1 pl-2 pr-2 pt-1 pb-1 h-full {{ $type->color() }} text-white text-xs font-semibold whitespace-nowrap rounded-full" title="{{ __(':x #:y', ['x' => $type->description, 'y' => $position]) }}">{{ __(':x #:y', ['x' => $type->abbreviated(), 'y' => $position]) }}</span>
+                    <span class="ml-1 pl-2 pr-2 pt-1 pb-1 h-full {{ $typeColor }} text-white text-xs font-semibold whitespace-nowrap rounded-full" title="{{ __(':x #:y', ['x' => $type->description, 'y' => $position]) }}">{{ __(':x #:y', ['x' => $type->abbreviated(), 'y' => $position]) }}</span>
                 @endif
             </a>
 

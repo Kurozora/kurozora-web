@@ -28,18 +28,4 @@ final class SongType extends Enum
             default => 'OP'
         };
     }
-
-    /**
-     * Returns the color value associated with the SongType type.
-     *
-     * @return string
-     */
-    public function color(): string
-    {
-        return match ($this->value) {
-            SongType::Ending => 'bg-red-500',
-            SongType::Background => 'bg-yellow-400',
-            default => 'bg-blue-500'
-        };
-    }
 }
