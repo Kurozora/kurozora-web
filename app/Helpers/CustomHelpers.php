@@ -494,7 +494,7 @@ if (!function_exists('str_index')) {
 
 if (!function_exists('parse_user_agent')) {
     /**
-     * Parse the given user agent and return the components as array.
+     * Parse the given user agent and return the components as an array.
      *
      * @param null|string $userAgent
      *
@@ -511,17 +511,20 @@ if (!function_exists('parse_user_agent')) {
             'client_info' => null,
         ];
 
-        if (!$userAgent) {
+        if (!$userAgent || !mb_check_encoding($userAgent, 'UTF-8')) {
             return $parsed;
         }
 
         // Example input:
         // "Example App/1.0.0 (com.example.app; build:9999; macOS(Catalyst) 26.0.0) Client/1.0.0"
         $matches = [];
-        preg_match('/^(?<appName>[^\/]+)\/(?<version>\S+) \((?<meta>[^()]*(?:\([^()]*\)[^()]*)*)\) (?<clientInfo>.+)$/', $userAgent, $matches);
+
+        if (!preg_match('/^(?<appName>[^\/]+)\/(?<version>\S+) \((?<meta>[^()]*(?:\([^()]*\)[^()]*)*)\)(?: (?<clientInfo>.+))?$/', $userAgent, $matches, PREG_UNMATCHED_AS_NULL)) {
+            return $parsed;
+        }
 
         // Split the meta-info: "com.example.app; build:9999; iOS 18.5.0"
-        $metaParts = array_map('trim', explode(';', $matches['meta'] ?? ''));
+        $metaParts = array_map('trim', explode(';', $matches['meta']));
 
         foreach ($metaParts as $part) {
             if (str_starts_with($part, 'build:')) {
@@ -533,11 +536,15 @@ if (!function_exists('parse_user_agent')) {
             }
         }
 
-        $parsed['app_name'] = $matches['appName'] ?? null;
-        $parsed['app_version'] = $matches['version'] ?? null;
-        $parsed['client_info'] = $matches['clientInfo'] ?? null;
+        $parsed['app_name'] = $matches['appName'];
+        $parsed['app_version'] = $matches['version'];
+        $parsed['client_info'] = $matches['clientInfo'];
 
-        return $parsed;
+        return array_map(function (?string $component): ?string {
+            $component = trim($component ?? '');
+
+            return $component !== '' ? $component : null;
+        }, $parsed);
     }
 }
 
