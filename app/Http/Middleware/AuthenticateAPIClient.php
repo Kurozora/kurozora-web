@@ -44,7 +44,11 @@ class AuthenticateAPIClient
         }
 
         // Browsers own the User-Agent header.
-        $identifier = $request->header('X-Client-ID') ?? $userAgent['bundle'];
+        $identifier = $request->header('X-Client-ID') ?: $userAgent['bundle'];
+
+        if (!$identifier) {
+            throw new AuthenticationException('The request wasn’t accepted because the client couldn’t be identified from the X-Client-ID or User-Agent header.');
+        }
 
         // TODO: - Replace with JWT validation
         if ($this->tokenIsValid($identifier, $jwt)) {
