@@ -258,9 +258,6 @@ class SongController extends Controller
                         'favoriters as isFavorited' => function ($query) use ($user) {
                             $query->where('user_id', '=', $user->id);
                         },
-                        'reminderers as isReminded' => function ($query) use ($user) {
-                            $query->where('user_id', '=', $user->id);
-                        },
                     ]);
             })
             ->cursorPaginate($data['limit'] ?? 25);
