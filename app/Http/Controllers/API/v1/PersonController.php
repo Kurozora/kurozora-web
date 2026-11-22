@@ -28,6 +28,7 @@ use Exception;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Container\BindingResolutionException;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Redirector;
@@ -194,7 +195,7 @@ class PersonController extends Controller
                 }
             }
         }
-        $person->loadMissing($includeArray);
+        $this->loadIncludes(new Collection([$person]), $includeArray);
 
         // Return person details
         return JSONResult::success([
@@ -304,11 +305,12 @@ class PersonController extends Controller
                 }
             }
         }
-        $person->with($includeArray);
+        $people = $person->get();
+        $this->loadIncludes($people, $includeArray);
 
         // Show the character details response
         return JSONResult::success([
-            'data' => PersonResource::collection($person->get()),
+            'data' => PersonResource::collection($people),
         ]);
     }
 
@@ -548,5 +550,32 @@ class PersonController extends Controller
             'data' => MediaRatingResource::collection($reviews),
             'next' => empty($nextPageURL) ? null : $nextPageURL,
         ]);
+    }
+
+    /**
+     * Loads the requested relationships onto the given people.
+     *
+     * @param Collection $people
+     * @param array $includeArray
+     *
+     * @return void
+     */
+    private function loadIncludes(Collection $people, array $includeArray): void
+    {
+        foreach (['anime', 'games'] as $relationName) {
+            if (!isset($includeArray[$relationName])) {
+                continue;
+            }
+
+            foreach ($people as $person) {
+                $query = $person->{$relationName}();
+                $includeArray[$relationName]($query);
+                $person->setRelation($relationName, $query->get());
+            }
+
+            unset($includeArray[$relationName]);
+        }
+
+        $people->loadMissing($includeArray);
     }
 }
