@@ -2,8 +2,10 @@
 
 namespace App\Rules;
 
+use App\Support\Media\ImageUploadTransformer;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Translation\PotentiallyTranslatedString;
 
@@ -22,8 +24,7 @@ class ValidateBannerImage implements ValidationRule
     {
         $user = auth()->user();
         $isProOrSubscribed = $user?->is_pro || $user?->is_subscribed;
-        $allowedMimes = $isProOrSubscribed ? 'mimes:webp,jpg,png,gif' : 'mimes:webp,jpg,png';
-        $rules = ['nullable', 'image', 'max:2048', $allowedMimes];
+        $rules = ['nullable', 'file', 'max:2048', 'mimes:' . implode(',', ImageUploadTransformer::acceptedExtensions())];
 
         $value = $value == 'null' ? null : $value;
         $imgValidator = Validator::make([$attribute => $value], [
@@ -32,6 +33,11 @@ class ValidateBannerImage implements ValidationRule
 
         if ($imgValidator->fails()) {
             $fail($imgValidator->errors()->first());
+            return;
+        }
+
+        if (!$isProOrSubscribed && $value instanceof UploadedFile && ImageUploadTransformer::isAnimated($value->getRealPath())) {
+            $fail(__('Animated images are available with :x+ or Pro.', ['x' => config('app.name')]));
         }
     }
 }

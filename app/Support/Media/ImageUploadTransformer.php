@@ -3,6 +3,8 @@
 namespace App\Support\Media;
 
 use App\Enums\MediaCollection;
+use Imagick;
+use ImagickException;
 use Log;
 use Process;
 use Spatie\MediaLibrary\Support\File;
@@ -10,16 +12,53 @@ use Spatie\MediaLibrary\Support\File;
 class ImageUploadTransformer
 {
     /**
-     * Mime types eligible for pre-upload conversion.
+     * Mime types the WebP encoder reads directly.
      *
-     * @var array<int, string>
+     * @var string[]
      */
-    private const array ELIGIBLE_MIME_TYPES = [
+    private const array ENCODER_MIME_TYPES = [
         'image/jpeg',
         'image/jpg',
         'image/png',
         'image/webp',
     ];
+
+    /**
+     * Mime types that need Imagick to decode.
+     *
+     * @var string[]
+     */
+    private const array IMAGICK_MIME_TYPES = [
+        'image/gif',
+        'image/heic',
+        'image/heif',
+        'image/avif',
+        'image/jxl',
+        'image/tiff',
+        'image/bmp',
+        'image/x-ms-bmp',
+    ];
+
+    /**
+     * Mime types browsers display natively.
+     *
+     * @var string[]
+     */
+    private const array BROWSER_MIME_TYPES = [
+        'image/jpeg',
+        'image/jpg',
+        'image/png',
+        'image/webp',
+        'image/gif',
+        'image/avif',
+    ];
+
+    /**
+     * File type brands that mark an image sequence.
+     *
+     * @var string[]
+     */
+    private const array SEQUENCE_BRANDS = ['avis', 'msf1', 'hevs', 'hevm'];
 
     /**
      * Target encoded bytes per output pixel.
@@ -54,7 +93,60 @@ class ImageUploadTransformer
      */
     public static function isEligibleImage(string $filePath): bool
     {
-        return is_file($filePath) && in_array(File::getMimeType($filePath), self::ELIGIBLE_MIME_TYPES, true);
+        if (!is_file($filePath)) {
+            return false;
+        }
+
+        $mimeType = File::getMimeType($filePath);
+
+        if (in_array($mimeType, self::ENCODER_MIME_TYPES, true)) {
+            return true;
+        }
+
+        return extension_loaded('imagick') && in_array($mimeType, self::IMAGICK_MIME_TYPES, true);
+    }
+
+    /**
+     * Returns the file extensions accepted for image uploads.
+     *
+     * @return string[]
+     */
+    public static function acceptedExtensions(): array
+    {
+        $extensions = ['jpg', 'jpeg', 'png', 'apng', 'webp', 'gif'];
+
+        if (extension_loaded('imagick')) {
+            array_push($extensions, 'heic', 'heif', 'avif', 'jxl', 'tif', 'tiff', 'bmp');
+        }
+
+        return $extensions;
+    }
+
+    /**
+     * Determines whether the image at the given path has more than one frame.
+     *
+     * @param string $filePath
+     * @return bool
+     */
+    public static function isAnimated(string $filePath): bool
+    {
+        if (!is_file($filePath)) {
+            return false;
+        }
+
+        $contents = file_get_contents($filePath);
+
+        if ($contents === false) {
+            return false;
+        }
+
+        return match (File::getMimeType($filePath)) {
+            'image/gif' => self::isAnimatedGif($contents),
+            'image/webp' => self::isAnimatedWebP($contents),
+            'image/png', 'image/apng' => self::isAnimatedPng($contents),
+            'image/heic', 'image/heif', 'image/avif' => self::hasSequenceBrand($contents),
+            default => false,
+        };
     }
 
     /**
@@ -70,26 +162,48 @@ class ImageUploadTransformer
             return false;
         }
 
-        $sourceDimensions = getimagesize($filePath);
+        if (self::isAnimated($filePath)) {
+            ImageMetadataStripper::strip($filePath);
 
-        if ($sourceDimensions === false) {
             return false;
         }
 
-        [$targetWidth, $targetHeight] = $this->fitWithinCap($sourceDimensions[0], $sourceDimensions[1], $collectionName);
-        $targetBytes = max(self::MINIMUM_TARGET_BYTES, (int) round($targetWidth * $targetHeight * self::TARGET_BYTES_PER_PIXEL));
+        $mimeType = File::getMimeType($filePath);
         $originalBytes = filesize($filePath);
         $convertedPath = $filePath . '.webp';
+        $normalizedPath = $filePath . '.png';
+        $resizeDimensions = null;
 
-        $command = ['cwebp', '-quiet', '-size', (string) $targetBytes, '-pass', '10', '-m', '6', '-sharp_yuv'];
-
-        if ($targetWidth !== $sourceDimensions[0] || $targetHeight !== $sourceDimensions[1]) {
-            array_push($command, '-resize', (string) $targetWidth, (string) $targetHeight);
+        if (extension_loaded('imagick')) {
+            $targetDimensions = $this->normalize($filePath, $normalizedPath, $collectionName);
+            $sourcePath = $normalizedPath;
+        } else {
+            $encoderDimensions = $this->encoderDimensions($filePath, $collectionName);
+            $targetDimensions = $encoderDimensions['target'] ?? null;
+            $resizeDimensions = $encoderDimensions['resize'] ?? null;
+            $sourcePath = $filePath;
         }
 
-        array_push($command, $filePath, '-o', $convertedPath);
+        if ($targetDimensions === null) {
+            return false;
+        }
+
+        [$targetWidth, $targetHeight] = $targetDimensions;
+        $targetBytes = max(self::MINIMUM_TARGET_BYTES, (int) round($targetWidth * $targetHeight * self::TARGET_BYTES_PER_PIXEL));
+
+        $command = ['cwebp', '-quiet', '-metadata', 'icc', '-size', (string) $targetBytes, '-pass', '10', '-m', '6', '-sharp_yuv'];
+
+        if ($resizeDimensions !== null) {
+            array_push($command, '-resize', (string) $resizeDimensions[0], (string) $resizeDimensions[1]);
+        }
+
+        array_push($command, $sourcePath, '-o', $convertedPath);
 
         $conversion = Process::run($command);
+
+        if (is_file($normalizedPath)) {
+            unlink($normalizedPath);
+        }
 
         if (!$conversion->successful() || !is_file($convertedPath)) {
             Log::warning('Image upload conversion failed.', ['error' => trim($conversion->errorOutput())]);
@@ -99,8 +213,12 @@ class ImageUploadTransformer
             return false;
         }
 
-        if (filesize($convertedPath) >= $originalBytes) {
+        $isConversionLarger = filesize($convertedPath) >= $originalBytes;
+        $canKeepOriginal = in_array($mimeType, self::BROWSER_MIME_TYPES, true) && ImageMetadataStripper::canKeep($filePath);
+
+        if ($isConversionLarger && $canKeepOriginal) {
             unlink($convertedPath);
+            ImageMetadataStripper::strip($filePath);
 
             return false;
         }
@@ -124,6 +242,75 @@ class ImageUploadTransformer
     }
 
     /**
+     * Writes an upright PNG copy of the image scaled to the collection's cap.
+     *
+     * @param string $filePath
+     * @param string $normalizedPath
+     * @param string $collectionName
+     * @return array{0: int, 1: int}|null
+     */
+    protected function normalize(string $filePath, string $normalizedPath, string $collectionName): ?array
+    {
+        try {
+            $image = new Imagick($filePath . '[0]');
+            $image->autoOrient();
+
+            if ($image->getImageColorspace() === Imagick::COLORSPACE_CMYK) {
+                $image->transformImageColorspace(Imagick::COLORSPACE_SRGB);
+            }
+
+            [$targetWidth, $targetHeight] = $this->fitWithinCap($image->getImageWidth(), $image->getImageHeight(), $collectionName);
+
+            if ($targetWidth !== $image->getImageWidth() || $targetHeight !== $image->getImageHeight()) {
+                $image->resizeImage($targetWidth, $targetHeight, Imagick::FILTER_LANCZOS, 1);
+            }
+
+            $image->setImageDepth(8);
+            $image->setImageFormat('png');
+            $image->writeImage($normalizedPath);
+            $image->clear();
+
+            return [$targetWidth, $targetHeight];
+        } catch (ImagickException $exception) {
+            Log::warning('Image upload normalization failed.', ['error' => $exception->getMessage()]);
+
+            if (is_file($normalizedPath)) {
+                unlink($normalizedPath);
+            }
+
+            return null;
+        }
+    }
+
+    /**
+     * Returns the target and resize dimensions for encoding the image without Imagick.
+     *
+     * @param string $filePath
+     * @param string $collectionName
+     * @return array{target: array{0: int, 1: int}, resize: array{0: int, 1: int}|null}|null
+     */
+    protected function encoderDimensions(string $filePath, string $collectionName): ?array
+    {
+        if (!in_array(File::getMimeType($filePath), self::ENCODER_MIME_TYPES, true)) {
+            return null;
+        }
+
+        $sourceDimensions = getimagesize($filePath);
+
+        if ($sourceDimensions === false) {
+            return null;
+        }
+
+        $targetDimensions = $this->fitWithinCap($sourceDimensions[0], $sourceDimensions[1], $collectionName);
+        $needsResize = $targetDimensions[0] !== $sourceDimensions[0] || $targetDimensions[1] !== $sourceDimensions[1];
+
+        return [
+            'target' => $targetDimensions,
+            'resize' => $needsResize ? $targetDimensions : null,
+        ];
+    }
+
+    /**
      * Scales the given dimensions down to the collection's cap, preserving aspect ratio.
      *
      * @param int $width
@@ -142,5 +329,67 @@ class ImageUploadTransformer
         $scale = min($dimensionCap['width'] / $width, $dimensionCap['height'] / $height, 1.0);
 
         return [max(1, (int) round($width * $scale)), max(1, (int) round($height * $scale))];
+    }
+
+    /**
+     * Determines whether the GIF contents hold more than one frame.
+     *
+     * @param string $contents
+     * @return bool
+     */
+    private static function isAnimatedGif(string $contents): bool
+    {
+        return preg_match_all('/\x00\x21\xF9\x04.{4}\x00[\x2C\x21]/s', $contents) > 1;
+    }
+
+    /**
+     * Determines whether the WebP contents carry the animation flag.
+     *
+     * @param string $contents
+     * @return bool
+     */
+    private static function isAnimatedWebP(string $contents): bool
+    {
+        if (strlen($contents) <= 20 || substr($contents, 12, 4) !== 'VP8X') {
+            return false;
+        }
+
+        return (ord($contents[20]) & 0x02) !== 0;
+    }
+
+    /**
+     * Determines whether the PNG contents declare animation control before the image data.
+     *
+     * @param string $contents
+     * @return bool
+     */
+    private static function isAnimatedPng(string $contents): bool
+    {
+        $animationControlOffset = strpos($contents, 'acTL');
+        $imageDataOffset = strpos($contents, 'IDAT');
+
+        if ($animationControlOffset === false) {
+            return false;
+        }
+
+        return $imageDataOffset === false || $animationControlOffset < $imageDataOffset;
+    }
+
+    /**
+     * Determines whether the file type box of the media file lists an image sequence brand.
+     *
+     * @param string $contents
+     * @return bool
+     */
+    private static function hasSequenceBrand(string $contents): bool
+    {
+        if (strlen($contents) < 16 || substr($contents, 4, 4) !== 'ftyp') {
+            return false;
+        }
+
+        $boxSize = unpack('N', substr($contents, 0, 4))[1];
+        $brands = str_split(substr($contents, 8, max(0, $boxSize - 8)), 4);
+
+        return array_intersect($brands, self::SEQUENCE_BRANDS) !== [];
     }
 }
