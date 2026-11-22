@@ -1,5 +1,7 @@
 <?php
 
+use App\Enums\ViewingDatePrecision;
+use App\Enums\ViewingSource;
 use App\Enums\WatchState;
 use App\Models\Episode;
 use App\Models\User;
@@ -29,6 +31,9 @@ return new class extends Migration
             $table->string('watched_from_url', 512)->nullable();
             $table->timestamp('started_at')->nullable();
             $table->timestamp('completed_at')->nullable();
+            $table->unsignedTinyInteger('date_precision')->default(ViewingDatePrecision::Exact);
+            $table->unsignedTinyInteger('source')->default(ViewingSource::Unknown);
+            $table->char('batch_id', 26)->nullable();
             $table->timestamps();
         });
 
@@ -36,9 +41,7 @@ return new class extends Migration
             // Set index key constraints
             $table->index(['user_id', 'created_at', 'episode_id']);
             $table->index(['user_id', 'completed_at']);
-
-            // Set unique key constraints
-            $table->unique(['episode_id', 'user_id']);
+            $table->index(['episode_id', 'user_id']);
 
             // Set foreign key constraints
             $table->foreign('user_id')

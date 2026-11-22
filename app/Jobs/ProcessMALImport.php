@@ -6,6 +6,7 @@ use App\Enums\ImportBehavior;
 use App\Enums\ImportService;
 use App\Enums\UserLibraryKind;
 use App\Enums\UserLibraryStatus;
+use App\Enums\ViewingSource;
 use App\Jobs\Concerns\ReportsLibraryImportProgress;
 use App\Models\Anime;
 use App\Models\Episode;
@@ -14,7 +15,7 @@ use App\Models\MediaRating;
 use App\Models\Season;
 use App\Models\User;
 use App\Models\UserLibrary;
-use App\Models\UserWatchedEpisode;
+use App\Services\EpisodeViewingService;
 use App\Notifications\LibraryImportFinished;
 use App\Scopes\MorphTvRatingScope;
 use Artisan;
@@ -361,19 +362,7 @@ class ProcessMALImport implements ShouldQueue
             return;
         }
 
-        $completedAttributes = array_merge(UserWatchedEpisode::completedAttributes(), [
-            'completed_at' => $completedAt,
-        ]);
-        $existingIDs = $this->user->userWatchedEpisodes()
-            ->whereIn('episode_id', $episodeIDs)
-            ->pluck('episode_id');
-
-        $this->user->episodes()->attach($episodeIDs->diff($existingIDs), $completedAttributes);
-
-        $this->user->userWatchedEpisodes()
-            ->whereIn('episode_id', $episodeIDs)
-            ->whereNull('completed_at')
-            ->update($completedAttributes);
+        app(EpisodeViewingService::class)->markWatched($this->user, $episodeIDs, ViewingSource::Import(), $completedAt, false);
     }
 
     /**

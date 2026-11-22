@@ -27,6 +27,17 @@ class UserStateObserver
     }
 
     /**
+     * Returns whether state bumps are suppressed for the given user.
+     *
+     * @param int $userID
+     * @return bool
+     */
+    public static function isSuppressed(int $userID): bool
+    {
+        return isset(self::$suppressedUserIDs[$userID]);
+    }
+
+    /**
      * Releases one suppression for the given user.
      *
      * @param int $userID

@@ -71,7 +71,7 @@ class CalculateEpisodeStats extends Command
 
             $sql = sprintf(
                 'INSERT INTO `%s` (`model_type`, `model_id`, `model_count`, `created_at`, `updated_at`)
-                 SELECT ?, `episode_id`, COUNT(*), NOW(), NOW()
+                 SELECT ?, `episode_id`, COUNT(DISTINCT `user_id`), NOW(), NOW()
                  FROM `%s`
                  WHERE `episode_id` > ? AND `completed_at` IS NOT NULL%s
                  GROUP BY `episode_id`

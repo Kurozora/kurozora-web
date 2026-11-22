@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\ViewingDatePrecision;
+use App\Enums\ViewingSource;
 use App\Enums\WatchState;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -21,6 +23,8 @@ class UserWatchedEpisode extends KModel
     {
         return [
             'state' => WatchState::class,
+            'date_precision' => ViewingDatePrecision::class,
+            'source' => ViewingSource::class,
             'started_at' => 'datetime',
             'completed_at' => 'datetime',
         ];
@@ -49,6 +53,28 @@ class UserWatchedEpisode extends KModel
     public function scopeCompleted(Builder $query): Builder
     {
         return $query->whereNotNull($this->qualifyColumn('completed_at'));
+    }
+
+    /**
+     * Eloquent builder scope that limits the query to unfinished watch rows.
+     *
+     * @param Builder $query
+     * @return Builder
+     */
+    public function scopeInProgress(Builder $query): Builder
+    {
+        return $query->whereNull($this->qualifyColumn('completed_at'));
+    }
+
+    /**
+     * Eloquent builder scope that limits the query to viewings with a known date.
+     *
+     * @param Builder $query
+     * @return Builder
+     */
+    public function scopeDated(Builder $query): Builder
+    {
+        return $query->where($this->qualifyColumn('date_precision'), '!=', ViewingDatePrecision::Unknown);
     }
 
     /**

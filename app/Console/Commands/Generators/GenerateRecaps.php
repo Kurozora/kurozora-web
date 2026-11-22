@@ -201,7 +201,8 @@ class GenerateRecaps extends Command
                 $this->whereLibraryInPeriod($query, UserLibrary::TABLE_NAME);
             })
                 ->orWhereHas('userWatchedEpisodes', function (Builder $query) {
-                    $query->whereBetween(UserWatchedEpisode::TABLE_NAME . '.completed_at', [$this->startedAt, $this->endedAt]);
+                    $query->dated()
+                        ->whereBetween(UserWatchedEpisode::TABLE_NAME . '.completed_at', [$this->startedAt, $this->endedAt]);
                 });
         });
     }
@@ -470,6 +471,7 @@ class GenerateRecaps extends Command
     {
         return UserWatchedEpisode::whereIn(UserWatchedEpisode::TABLE_NAME . '.user_id', $userIDs)
             ->completed()
+            ->dated()
             ->whereBetween(UserWatchedEpisode::TABLE_NAME . '.completed_at', [$this->startedAt, $this->endedAt])
             ->join(Episode::TABLE_NAME, UserWatchedEpisode::TABLE_NAME . '.episode_id', '=', Episode::TABLE_NAME . '.id')
             ->join(Season::TABLE_NAME, Episode::TABLE_NAME . '.season_id', '=', Season::TABLE_NAME . '.id')

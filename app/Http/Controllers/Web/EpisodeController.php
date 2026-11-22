@@ -70,8 +70,8 @@ class EpisodeController extends Controller
                     $query->where('user_id', '=', $user->id);
                 },
             ])
-                ->loadExists([
-                    'userWatchedEpisodes as isWatched' => function ($query) use ($user) {
+                ->loadCount([
+                    'userWatchedEpisodes as viewingsCount' => function ($query) use ($user) {
                         $query->where('user_id', $user->id)
                             ->completed();
                     },

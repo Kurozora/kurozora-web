@@ -1,10 +1,10 @@
-@props(['episode', 'rank', 'isRanked' => false, 'isRow' => true])
+@props(['episode', 'rank', 'isRanked' => false, 'isRow' => true, 'showsEpisodeRange' => false])
 
 @php
     $class = $isRow ? 'lockup-wide' : 'lockup-wide-grid';
 @endphp
 
-<div {{ $attributes->merge(['class' => $class]) }}>
+<div {{ $attributes->merge(['class' => $class . ' group/lockup']) }} data-episode-lockup>
     <div class="flex flex-nowrap">
         <picture
             class="relative w-full aspect-video rounded-lg overflow-hidden"
@@ -17,6 +17,23 @@
     </div>
 
     <a class="absolute bottom-0 w-full h-full" href="{{ route('episodes.details', $episode) }}" wire:navigate></a>
+
+    <div class="absolute top-0 left-0 w-full aspect-video pointer-events-none">
+        <div class="absolute bottom-2 right-2">
+            <button
+                type="button"
+                title="{{ __('More') }}"
+                aria-label="{{ __('More') }}"
+                aria-haspopup="menu"
+                aria-expanded="false"
+                class="inline-flex items-center pt-2 pr-2 pb-2 pl-2 bg-blur backdrop-blur border border-transparent rounded-full shadow-md opacity-0 pointer-events-none hover:bg-tint-800 hover:btn-text-tinted active:bg-tint active:btn-text-tinted focus:outline-none focus-visible:opacity-100 focus-visible:pointer-events-auto focus-visible:ring-2 focus-visible:ring-tint aria-expanded:opacity-100 aria-expanded:pointer-events-auto [@media(hover:hover)]:group-hover/lockup:opacity-100 [@media(hover:hover)]:group-hover/lockup:pointer-events-auto transition ease-in-out duration-150"
+                x-data
+                x-on:click="$dispatch('episode-menu-requested', { trigger: $el })"
+            >
+                @svg('ellipsis', 'fill-current', ['width' => '18'])
+            </button>
+        </div>
+    </div>
 
     <div class="relative flex flex-grow mt-2">
         <div class="flex flex-col w-full gap-2 justify-between">
@@ -42,7 +59,7 @@
                 </div>
             </div>
 
-            <x-episode-watch-button :episode="$episode" />
+            <x-episode-watch-button :episode="$episode" :shows-episode-range="$showsEpisodeRange" />
         </div>
     </div>
 </div>

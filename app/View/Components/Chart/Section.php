@@ -85,8 +85,8 @@ class Section extends Component
                 },
                 'translation'
             ])->when(auth()->user(), function ($query, $user) {
-                $query->withExists([
-                    'userWatchedEpisodes as isWatched' => function ($query) use ($user) {
+                $query->withCount([
+                    'userWatchedEpisodes as viewingsCount' => function ($query) use ($user) {
                         $query->where('user_id', $user->id)
                             ->completed();
                     }

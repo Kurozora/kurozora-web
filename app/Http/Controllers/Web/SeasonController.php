@@ -9,6 +9,7 @@ use App\Http\Requests\GetSearchIndexRequest;
 use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\Season;
+use App\Services\EpisodeViewingService;
 use App\Support\SearchCriteria;
 use App\Support\SearchIndex;
 use Illuminate\Contracts\Foundation\Application;
@@ -103,6 +104,17 @@ class SeasonController extends Controller
             ->paginate()
             ->withQueryString();
 
+        if ($user = auth()->user()) {
+            $viewingService = app(EpisodeViewingService::class);
+            $firstWatchedNumber = $viewingService->firstWatchedNumber($user, $season->id);
+            $firstUnwatchedNumber = $viewingService->firstUnwatchedNumber($user, $season->id);
+
+            $episodes->each(function (Episode $episode) use ($firstWatchedNumber, $firstUnwatchedNumber) {
+                $episode->setAttribute('firstWatchedNumber', $firstWatchedNumber)
+                    ->setAttribute('firstUnwatchedNumber', $firstUnwatchedNumber);
+            });
+        }
+
         return view('season.episodes', [
             'anime' => $anime,
             'season' => $season,
@@ -156,8 +168,8 @@ class SeasonController extends Controller
                 'translation',
             ])
             ->when(auth()->user(), function ($query, $user) {
-                return $query->withExists([
-                    'userWatchedEpisodes as isWatched' => function ($query) use ($user) {
+                return $query->withCount([
+                    'userWatchedEpisodes as viewingsCount' => function ($query) use ($user) {
                         $query->where('user_id', $user->id)
                             ->completed();
                     },

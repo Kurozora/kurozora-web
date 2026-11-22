@@ -411,6 +411,7 @@ class WeeklyDigestService
     private function watchStreak(User $user): int
     {
         $weekStarts = UserWatchedEpisode::completed()
+            ->dated()
             ->where('user_id', '=', $user->id)
             ->selectRaw('DATE(DATE_SUB(completed_at, INTERVAL WEEKDAY(completed_at) DAY)) as week_start')
             ->distinct()
@@ -458,6 +459,7 @@ class WeeklyDigestService
     private function becauseYouWatched(User $user, Collection $libraryAnimeIDs, Carbon $windowStart, Carbon $windowEnd): array
     {
         $topAnimeID = UserWatchedEpisode::where(UserWatchedEpisode::TABLE_NAME . '.user_id', '=', $user->id)
+            ->dated()
             ->whereBetween(UserWatchedEpisode::TABLE_NAME . '.completed_at', [$windowStart, $windowEnd])
             ->join(Episode::TABLE_NAME, Episode::TABLE_NAME . '.id', '=', UserWatchedEpisode::TABLE_NAME . '.episode_id')
             ->join(Season::TABLE_NAME, Season::TABLE_NAME . '.id', '=', Episode::TABLE_NAME . '.season_id')
@@ -504,6 +506,7 @@ class WeeklyDigestService
         // episodes that aired recently, so evergreen first-episodes don't dominate.
         $episodeIDs = Cache::remember('digest:trending:' . $windowStart->format('Y-m-d'), now()->addDay(), function () use ($windowStart, $windowEnd) {
             return UserWatchedEpisode::whereBetween(UserWatchedEpisode::TABLE_NAME . '.completed_at', [$windowStart, $windowEnd])
+                ->dated()
                 ->join(Episode::TABLE_NAME, Episode::TABLE_NAME . '.id', '=', UserWatchedEpisode::TABLE_NAME . '.episode_id')
                 ->where(Episode::TABLE_NAME . '.started_at', '>=', now()->subDays(30))
                 ->selectRaw(UserWatchedEpisode::TABLE_NAME . '.episode_id as episode_id, COUNT(*) as watch_count')
@@ -728,7 +731,7 @@ class WeeklyDigestService
             ->join(Season::TABLE_NAME, Season::TABLE_NAME . '.id', '=', Episode::TABLE_NAME . '.season_id')
             ->whereIn(Season::TABLE_NAME . '.anime_id', $animeIDs)
             ->groupBy(Season::TABLE_NAME . '.anime_id')
-            ->selectRaw(Season::TABLE_NAME . '.anime_id as anime_id, count(*) as watched_count')
+            ->selectRaw(Season::TABLE_NAME . '.anime_id as anime_id, COUNT(DISTINCT ' . UserWatchedEpisode::TABLE_NAME . '.episode_id) as watched_count')
             ->pluck('watched_count', 'anime_id');
     }
 
@@ -767,10 +770,12 @@ class WeeklyDigestService
     private function momentum(User $user, Carbon $windowStart, Carbon $windowEnd): array
     {
         $episodesWatched = UserWatchedEpisode::where('user_id', '=', $user->id)
+            ->dated()
             ->whereBetween('completed_at', [$windowStart, $windowEnd])
             ->count();
 
         $secondsWatched = (int) UserWatchedEpisode::where(UserWatchedEpisode::TABLE_NAME . '.user_id', '=', $user->id)
+            ->dated()
             ->whereBetween(UserWatchedEpisode::TABLE_NAME . '.completed_at', [$windowStart, $windowEnd])
             ->join(Episode::TABLE_NAME, Episode::TABLE_NAME . '.id', '=', UserWatchedEpisode::TABLE_NAME . '.episode_id')
             ->sum(Episode::TABLE_NAME . '.duration');
@@ -779,7 +784,7 @@ class WeeklyDigestService
             ->whereBetween('ended_at', [$windowStart, $windowEnd])
             ->count();
 
-        $lifetimeEpisodes = UserWatchedEpisode::completed()->where('user_id', '=', $user->id)->count();
+        $lifetimeEpisodes = UserWatchedEpisode::completed()->where('user_id', '=', $user->id)->distinct()->count('episode_id');
         $nextMilestone = (intdiv($lifetimeEpisodes, 100) + 1) * 100;
 
         return [

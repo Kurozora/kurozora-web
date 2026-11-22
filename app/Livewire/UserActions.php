@@ -9,6 +9,8 @@ use App\Enums\ParentalGuideReaction;
 use App\Enums\ParentalGuideReportReason;
 use App\Enums\ReportReason;
 use App\Enums\UserLibraryStatus;
+use App\Enums\ViewingDatePrecision;
+use App\Enums\ViewingSource;
 use App\Events\Notifications\NotificationDeleted;
 use App\Events\Notifications\NotificationRead;
 use App\Jobs\ProcessLocalLibraryImport;
@@ -25,8 +27,8 @@ use App\Models\Report;
 use App\Models\Season;
 use App\Models\User;
 use App\Models\UserLibrary;
-use App\Models\UserWatchedEpisode;
 use App\Notifications\NewFollower;
+use App\Services\EpisodeViewingService;
 use App\Services\ScrobbleService;
 use App\Support\UserLibraryTouch;
 use App\Traits\InteractsWithSessions;
@@ -36,11 +38,14 @@ use BenSampo\Enum\Rules\EnumValue;
 use Cog\Laravel\Love\Reactant\Models\Reactant;
 use Cog\Laravel\Love\ReactionType\Models\ReactionType;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -153,28 +158,256 @@ class UserActions extends Component
         }
 
         $episode = $this->query(Episode::class)->findOrFail($id);
+        $viewingService = app(EpisodeViewingService::class);
 
         if ($user->hasWatched($episode)) {
-            $user->episodes()->withoutGlobalScopes()->detach($episode);
-            $watched = false;
+            $viewingService->markUnwatched($user, [$episode->id]);
         } else {
-            $anime = $episode->anime()->withoutGlobalScopes()
-                ->select([Anime::TABLE_NAME . '.id'])
-                ->first();
-
-            app(ScrobbleService::class)->ensureTracked($user, $anime);
-
-            $user->episodes()->withoutGlobalScopes()->syncWithoutDetaching([
-                $episode->id => UserWatchedEpisode::completedAttributes(),
-            ]);
-            $watched = true;
+            $this->ensureEpisodeTracked($user, $episode);
+            $viewingService->markWatched($user, [$episode->id], ViewingSource::Manual());
         }
 
-        $user->bumpStateVersion();
+        $this->dispatchEpisodesWatched($user, collect([$episode->id]), $episode->season_id);
+    }
 
-        $season = $episode->season()->withoutGlobalScopes()->first();
+    /**
+     * Record another viewing of an episode the signed-in user has watched.
+     *
+     * @param int $id
+     *
+     * @return void
+     */
+    #[On('episode-watch-again')]
+    public function watchEpisodeAgain(int $id): void
+    {
+        $user = $this->user();
 
-        $this->dispatch('episode-watched', id: $episode->id, watched: $watched);
+        if ($user === null) {
+            return;
+        }
+
+        $episode = $this->query(Episode::class)->findOrFail($id);
+
+        app(EpisodeViewingService::class)->addViewings($user, $episode, ViewingSource::Manual(), ViewingDatePrecision::Exact());
+
+        $this->dispatchEpisodesWatched($user, collect([$episode->id]), $episode->season_id);
+    }
+
+    /**
+     * Record past viewings of an episode.
+     *
+     * @param int         $id
+     * @param string|null $date
+     * @param string|null $time
+     * @param int         $times
+     *
+     * @return void
+     * @throws ValidationException
+     */
+    #[On('episode-viewings-add')]
+    public function addEpisodeViewings(int $id, ?string $date = null, ?string $time = null, int $times = 1): void
+    {
+        $user = $this->user();
+
+        if ($user === null) {
+            return;
+        }
+
+        Validator::make(['times' => $times], [
+            'times' => ['required', 'integer', 'min:1', 'max:99'],
+        ])->validate();
+
+        [$precision, $completedAt] = $this->viewingMoment($user, $date, $time);
+        $episode = $this->query(Episode::class)->findOrFail($id);
+        $this->ensureEpisodeTracked($user, $episode);
+
+        app(EpisodeViewingService::class)->addViewings($user, $episode, ViewingSource::Manual(), $precision, $completedAt, $times);
+
+        $this->dispatchEpisodesWatched($user, collect([$episode->id]), $episode->season_id);
+        $this->dispatch('episode-viewings-updated', id: $episode->id);
+    }
+
+    /**
+     * Change the date of a single viewing of an episode.
+     *
+     * @param int         $id
+     * @param string      $viewing
+     * @param string|null $date
+     * @param string|null $time
+     *
+     * @return void
+     * @throws ValidationException
+     */
+    #[On('episode-viewing-update')]
+    public function updateEpisodeViewing(int $id, string $viewing, ?string $date = null, ?string $time = null): void
+    {
+        $user = $this->user();
+
+        if ($user === null) {
+            return;
+        }
+
+        try {
+            $viewingID = (int) decrypt($viewing);
+        } catch (DecryptException) {
+            return;
+        }
+
+        [$precision, $completedAt] = $this->viewingMoment($user, $date, $time);
+        $episode = $this->query(Episode::class)->findOrFail($id);
+        $userViewing = $user->userWatchedEpisodes()
+            ->completed()
+            ->where('episode_id', '=', $episode->id)
+            ->findOrFail($viewingID);
+
+        app(EpisodeViewingService::class)->updateViewing($user, $userViewing, $precision, $completedAt);
+
+        $this->dispatch('episode-viewings-updated', id: $episode->id);
+    }
+
+    /**
+     * Returns the date precision and moment of a viewing entered by the user.
+     *
+     * @param User        $user
+     * @param string|null $date
+     * @param string|null $time
+     *
+     * @return array
+     * @throws ValidationException
+     */
+    protected function viewingMoment(User $user, ?string $date, ?string $time): array
+    {
+        Validator::make(['date' => $date, 'time' => $time], [
+            'date' => ['nullable', 'date_format:Y-m-d', 'required_with:time'],
+            'time' => ['nullable', 'date_format:H:i'],
+        ])->validate();
+
+        if ($date === null) {
+            return [ViewingDatePrecision::Unknown(), null];
+        }
+
+        $timezone = $user->timezone ?: 'UTC';
+        $isFuture = $time === null
+            ? Carbon::createFromFormat('Y-m-d', $date, $timezone)->startOfDay()->isFuture()
+            : Carbon::createFromFormat('Y-m-d H:i', $date . ' ' . $time, $timezone)->isFuture();
+
+        if ($isFuture) {
+            throw ValidationException::withMessages([
+                'date' => __('A viewing can’t be in the future.'),
+            ]);
+        }
+
+        // A day without a time is stored at noon so it stays the same day in every timezone.
+        return $time === null
+            ? [ViewingDatePrecision::Day(), Carbon::createFromFormat('Y-m-d', $date, 'UTC')->setTime(12, 0)]
+            : [ViewingDatePrecision::Exact(), Carbon::createFromFormat('Y-m-d H:i', $date . ' ' . $time, $timezone)->utc()];
+    }
+
+    /**
+     * Remove a single viewing of an episode.
+     *
+     * @param int    $id
+     * @param string $viewing
+     *
+     * @return void
+     */
+    #[On('episode-viewing-remove')]
+    public function removeEpisodeViewing(int $id, string $viewing): void
+    {
+        $user = $this->user();
+
+        if ($user === null) {
+            return;
+        }
+
+        try {
+            $viewingID = (int) decrypt($viewing);
+        } catch (DecryptException) {
+            return;
+        }
+
+        $episode = $this->query(Episode::class)->findOrFail($id);
+        $userViewing = $user->userWatchedEpisodes()
+            ->where('episode_id', '=', $episode->id)
+            ->findOrFail($viewingID);
+
+        app(EpisodeViewingService::class)->removeViewing($user, $userViewing);
+
+        $this->dispatchEpisodesWatched($user, collect([$episode->id]), $episode->season_id);
+        $this->dispatch('episode-viewings-updated', id: $episode->id);
+    }
+
+    /**
+     * Mark every episode of a season up to the given one as watched or unwatched.
+     *
+     * @param int  $id
+     * @param bool $watched
+     *
+     * @return void
+     */
+    #[On('episodes-watch-through')]
+    public function toggleEpisodesWatchedThrough(int $id, bool $watched): void
+    {
+        $user = $this->user();
+
+        if ($user === null) {
+            return;
+        }
+
+        $episode = $this->query(Episode::class)->findOrFail($id);
+        $viewingService = app(EpisodeViewingService::class);
+        $episodeIDs = $viewingService->episodeIDsThrough($episode);
+
+        if ($watched) {
+            $this->ensureEpisodeTracked($user, $episode);
+            $viewingService->markWatched($user, $episodeIDs, ViewingSource::Manual());
+        } else {
+            $viewingService->markUnwatched($user, $episodeIDs);
+        }
+
+        $this->dispatchEpisodesWatched($user, $episodeIDs, $episode->season_id);
+    }
+
+    /**
+     * Track the episode's anime before recording a viewing of it.
+     *
+     * @param User    $user
+     * @param Episode $episode
+     *
+     * @return void
+     */
+    protected function ensureEpisodeTracked(User $user, Episode $episode): void
+    {
+        $anime = $episode->anime()->withoutGlobalScopes()
+            ->select([Anime::TABLE_NAME . '.id'])
+            ->first();
+
+        app(ScrobbleService::class)->ensureTracked($user, $anime);
+    }
+
+    /**
+     * Send the watch state of the given episodes to every listener on the page.
+     *
+     * @param User       $user
+     * @param Collection $episodeIDs
+     * @param int|null   $seasonID
+     *
+     * @return void
+     */
+    protected function dispatchEpisodesWatched(User $user, Collection $episodeIDs, ?int $seasonID): void
+    {
+        $viewingService = app(EpisodeViewingService::class);
+        $counts = $viewingService->counts($user, $episodeIDs);
+        $firstWatchedNumber = $viewingService->firstWatchedNumber($user, $seasonID);
+        $firstUnwatchedNumber = $viewingService->firstUnwatchedNumber($user, $seasonID);
+
+        foreach ($episodeIDs as $episodeID) {
+            $count = $counts->get($episodeID, 0);
+
+            $this->dispatch('episode-watched', id: (int) $episodeID, watched: $count > 0, count: $count, firstWatchedNumber: $firstWatchedNumber, firstUnwatchedNumber: $firstUnwatchedNumber);
+        }
+
+        $season = $seasonID === null ? null : Season::withoutGlobalScopes()->find($seasonID);
 
         if ($season !== null) {
             $this->dispatch('season-watched', id: $season->id, watched: $user->hasWatchedSeason($season));
@@ -203,9 +436,10 @@ class UserActions extends Component
 
         $season = $this->query(Season::class)->findOrFail($id);
         $episodeIDs = $season->episodes()->pluck('id');
+        $viewingService = app(EpisodeViewingService::class);
 
         if ($user->hasWatchedSeason($season)) {
-            $user->episodes()->detach($episodeIDs);
+            $viewingService->markUnwatched($user, $episodeIDs);
             $watched = false;
         } else {
             $anime = $season->anime()->withoutGlobalScopes()
@@ -214,20 +448,9 @@ class UserActions extends Component
 
             app(ScrobbleService::class)->ensureTracked($user, $anime);
 
-            $existingIDs = $user->episodes()
-                ->whereIn('episode_id', $episodeIDs)
-                ->pluck('episode_id');
-
-            $user->episodes()->attach($episodeIDs->diff($existingIDs), UserWatchedEpisode::completedAttributes());
-
-            $user->userWatchedEpisodes()
-                ->whereIn('episode_id', $episodeIDs)
-                ->whereNull('completed_at')
-                ->update(UserWatchedEpisode::completedAttributes());
+            $viewingService->markWatched($user, $episodeIDs, ViewingSource::Manual());
             $watched = true;
         }
-
-        $user->bumpStateVersion();
 
         $this->dispatch('season-watched', id: $season->id, watched: $watched);
         $this->dispatch('update-season');

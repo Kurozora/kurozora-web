@@ -792,7 +792,8 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
         return $this->userWatchedEpisodes()
                 ->completed()
                 ->whereIn('episode_id', $season->episodes()->withoutGlobalScopes()->select('id'))
-                ->count() === $season->episodes()->withoutGlobalScopes()->count();
+                ->distinct()
+                ->count('episode_id') === $season->episodes()->withoutGlobalScopes()->count();
     }
 
     /**
@@ -817,7 +818,7 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     }
 
     /**
-     * Returns the user's UserWatchedEpisode models where `rewatch_count` count is > 0.
+     * Returns the user's UserWatchedEpisode models that rewatch an episode.
      *
      * @return HasMany
      */
@@ -825,7 +826,14 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     {
         return $this->hasMany(UserWatchedEpisode::class)
             ->completed()
-            ->where('rewatch_count', '>', 0);
+            ->whereExists(function ($query) {
+                $query->selectRaw('1')
+                    ->from(UserWatchedEpisode::TABLE_NAME . ' as earlier_viewings')
+                    ->whereColumn('earlier_viewings.user_id', '=', UserWatchedEpisode::TABLE_NAME . '.user_id')
+                    ->whereColumn('earlier_viewings.episode_id', '=', UserWatchedEpisode::TABLE_NAME . '.episode_id')
+                    ->whereColumn('earlier_viewings.id', '<', UserWatchedEpisode::TABLE_NAME . '.id')
+                    ->whereNotNull('earlier_viewings.completed_at');
+            });
     }
 
     /**
@@ -884,11 +892,14 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
      */
     public function watched_episodes(?string $modelId = null): Builder
     {
-        return Episode::select(Episode::TABLE_NAME . '.*')
-            ->join(UserWatchedEpisode::TABLE_NAME, function ($join) {
-                $join->on(UserWatchedEpisode::TABLE_NAME . '.episode_id', '=', Episode::TABLE_NAME . '.id')
-                    ->where(UserWatchedEpisode::TABLE_NAME . '.user_id', $this->id)
-                    ->whereNotNull(UserWatchedEpisode::TABLE_NAME . '.completed_at');
+        $latestViewings = UserWatchedEpisode::where('user_id', '=', $this->id)
+            ->completed()
+            ->groupBy('episode_id')
+            ->selectRaw('episode_id, MAX(completed_at) as last_watched_at');
+
+        return Episode::select([Episode::TABLE_NAME . '.*', 'latest_viewings.last_watched_at'])
+            ->joinSub($latestViewings, 'latest_viewings', function ($join) {
+                $join->on('latest_viewings.episode_id', '=', Episode::TABLE_NAME . '.id');
             })
             ->when($modelId, function ($query) use ($modelId) {
                 $query->whereHas(Season::TABLE_NAME . '.anime', function ($q) use ($modelId) {
@@ -896,7 +907,8 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
                 });
             })
             ->where(Episode::TABLE_NAME . '.started_at', '<=', now())
-            ->orderBy(UserWatchedEpisode::TABLE_NAME . '.completed_at', 'desc')
+            ->orderBy('latest_viewings.last_watched_at', 'desc')
+            ->orderBy(Episode::TABLE_NAME . '.id', 'desc')
             ->with([
                 'anime' => fn ($q) => $q->with(['media', 'translation']),
                 'media',
