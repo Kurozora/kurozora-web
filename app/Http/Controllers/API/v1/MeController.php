@@ -7,6 +7,7 @@ use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GetLibraryRequest;
 use App\Http\Requests\GetPaginatedRequest;
+use App\Http\Requests\GetUserReviewsRequest;
 use App\Http\Requests\GetUpNextEpisodesRequest;
 use App\Http\Requests\GetUserFavoritesRequest;
 use App\Http\Requests\GetWatchedEpisodesRequest;
@@ -279,11 +280,11 @@ class MeController extends Controller
     /**
      * Returns a list of the user's ratings.
      *
-     * @param GetPaginatedRequest $request
+     * @param GetUserReviewsRequest $request
      *
      * @return JsonResponse
      */
-    function getRatings(GetPaginatedRequest $request): JsonResponse
+    function getRatings(GetUserReviewsRequest $request): JsonResponse
     {
         return (new UserController())
             ->getRatings($request, auth()->user());
