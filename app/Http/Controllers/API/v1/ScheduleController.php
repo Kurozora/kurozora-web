@@ -120,7 +120,6 @@ class ScheduleController extends Controller
                 ])
                     ->withExists([
                         'favoriters as isFavorited' => fn($q) => $q->where('user_id', $user->id),
-                        'reminderers as isReminded' => fn($q) => $q->where('user_id', $user->id),
                     ]);
             });
     }
@@ -138,7 +137,6 @@ class ScheduleController extends Controller
                 ])
                     ->withExists([
                         'favoriters as isFavorited' => fn($q) => $q->where('user_id', $user->id),
-                        'reminderers as isReminded' => fn($q) => $q->where('user_id', $user->id),
                     ]);
             });
     }

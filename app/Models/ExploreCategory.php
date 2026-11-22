@@ -380,12 +380,7 @@ class ExploreCategory extends KModel implements Sitemapable, Sortable
                     if ($user = auth()->user()) {
                         $query->with(['library' => function ($query) use ($user) {
                             $query->where('user_id', '=', $user->id);
-                        }])
-                            ->withExists([
-                                'reminderers as isReminded' => function ($query) use ($user) {
-                                    $query->where('user_id', '=', $user->id);
-                                },
-                            ]);
+                        }]);
                     }
                 })
                 ->cursorPaginate($limit),
@@ -397,12 +392,7 @@ class ExploreCategory extends KModel implements Sitemapable, Sortable
                     if ($user = auth()->user()) {
                         $query->with(['library' => function ($query) use ($user) {
                             $query->where('user_id', '=', $user->id);
-                        }])
-                            ->withExists([
-                                'reminderers as isReminded' => function ($query) use ($user) {
-                                    $query->where('user_id', '=', $user->id);
-                                },
-                            ]);
+                        }]);
                     }
                 })
                 ->cursorPaginate($limit),
