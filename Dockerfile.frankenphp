@@ -161,6 +161,9 @@ COPY ./docker/supervisor/supervisord.frankenphp.conf /etc/supervisor/supervisord
 COPY ./docker/supervisor/supervisord.d/laravel.conf /etc/supervisor/supervisord.d/laravel.conf
 COPY ./docker/frankenphp/Caddyfile /etc/caddy/Caddyfile
 
+# Run the Laravel scheduler every minute as www-data
+RUN echo '* * * * * /usr/local/bin/php /var/www/html/artisan schedule:run > /dev/null 2>&1' > /etc/crontabs/www-data
+
 # Stream container logs to stdout/stderr for Docker logs and CloudWatch
 RUN mkdir -p /var/log && \
     ln -sf /dev/stdout /var/log/laravel_scheduler.out.log && \

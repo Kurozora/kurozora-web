@@ -112,6 +112,9 @@ COPY ./docker/supervisor/supervisord.conf /etc/supervisor/supervisord.conf
 COPY ./docker/supervisor/supervisord.d/laravel.conf /etc/supervisor/supervisord.d/laravel.conf
 COPY ./docker/nginx/nginx.conf.template /etc/nginx/nginx.conf.template
 
+# Run the Laravel scheduler every minute as www-data
+RUN echo '* * * * * /usr/local/bin/php /var/www/html/artisan schedule:run > /dev/null 2>&1' > /etc/crontabs/www-data
+
 # Stream container logs to stdout/stderr for Docker logs and CloudWatch
 RUN mkdir -p /var/log/nginx /var/log && \
     ln -sf /dev/stdout /var/log/nginx/access.log && \
