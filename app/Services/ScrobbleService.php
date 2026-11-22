@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Enums\UserLibraryStatus;
+use App\Enums\ViewingDatePrecision;
+use App\Enums\ViewingSource;
 use App\Enums\WatchState;
 use App\Exceptions\AnimeNotInCatalogException;
 use App\Jobs\ReconcilePendingScrobbles;
@@ -465,32 +467,34 @@ class ScrobbleService
      */
     protected function commitPlay(User $user, Episode $episode, Carbon $watchedAt, bool $isBackfill, ?string $watchedFromURL = null): array
     {
-        $watchedEpisode = $user->userWatchedEpisodes()
-            ->firstWhere('episode_id', '=', $episode->id);
-        $isRewatch = $watchedEpisode?->completed_at !== null;
+        $watchRows = $user->userWatchedEpisodes()
+            ->where('episode_id', '=', $episode->id)
+            ->get();
+        $completedRows = $watchRows->whereNotNull('completed_at');
+        $latestViewing = $completedRows->sortByDesc('completed_at')->first();
 
-        if ($isRewatch) {
-            $this->guardDedupeWindow($watchedEpisode, $episode, $watchedAt, $isBackfill);
+        if ($latestViewing !== null) {
+            $this->guardDedupeWindow($latestViewing, $episode, $watchedAt, $isBackfill, $completedRows->count() - 1);
+        }
+
+        // A backfilled play recorded before stays a single viewing.
+        if ($isBackfill && $completedRows->contains(fn (UserWatchedEpisode $viewing) => abs($viewing->completed_at->diffInSeconds($watchedAt)) < max((int) $episode->duration, 300))) {
+            return $this->committedResult($episode, $completedRows->count() - 1);
         }
 
         $libraryEntry = $this->ensureTracked($user, $this->animeFor($episode), $watchedAt);
+
+        // An unfinished play becomes the viewing.
+        $watchedEpisode = $watchRows->whereNull('completed_at')->first();
 
         if ($watchedEpisode === null) {
             $watchedEpisode = $user->userWatchedEpisodes()->make();
             $watchedEpisode->episode_id = $episode->id;
         }
 
-        if ($isRewatch) {
-            // A rewatch only bumps its own counter.
-            $watchedEpisode->rewatch_count = min((int) $watchedEpisode->rewatch_count + 1, (int) config('scrobble.max_rewatch_count'));
-
-            if ($isBackfill) {
-                $watchedEpisode->completed_at = $watchedEpisode->completed_at->max($watchedAt);
-            }
-        } else {
-            $watchedEpisode->completed_at = $watchedAt;
-        }
-
+        $watchedEpisode->completed_at = $watchedAt;
+        $watchedEpisode->date_precision = ViewingDatePrecision::Exact();
+        $watchedEpisode->source = ViewingSource::Scrobble();
         $watchedEpisode->state = WatchState::Completed();
         $watchedEpisode->progress = 100;
         $watchedEpisode->position = null;
@@ -510,13 +514,26 @@ class ScrobbleService
             $libraryEntry->save();
         }
 
+        return $this->committedResult($episode, $completedRows->count());
+    }
+
+    /**
+     * Returns the result of a committed play.
+     *
+     * @param Episode $episode
+     * @param int     $rewatchCount
+     *
+     * @return array
+     */
+    protected function committedResult(Episode $episode, int $rewatchCount): array
+    {
         return [
             'attributes' => [
                 'action' => 'scrobble',
                 'progress' => 100.0,
                 'isWatched' => true,
                 'resumePosition' => null,
-                'rewatchCount' => (int) $watchedEpisode->rewatch_count,
+                'rewatchCount' => $rewatchCount,
             ],
             'episode' => $episode,
         ];
@@ -535,24 +552,20 @@ class ScrobbleService
      */
     protected function upsertSession(User $user, Episode $episode, WatchState $state, array $eventPayload, string $action): array
     {
-        $watchedEpisode = $user->userWatchedEpisodes()
-            ->firstWhere('episode_id', '=', $episode->id);
+        $viewingsCount = $user->userWatchedEpisodes()
+            ->completed()
+            ->where('episode_id', '=', $episode->id)
+            ->count();
 
-        // Completed plays stay completed.
-        if ($watchedEpisode?->completed_at !== null) {
-            $this->applyWatchOrigin($watchedEpisode, $eventPayload['url'] ?? null);
-
-            if ($watchedEpisode->isDirty()) {
-                $watchedEpisode->save();
-            }
-
+        // Completed plays stay completed until the rewatch is committed.
+        if ($viewingsCount > 0) {
             return [
                 'attributes' => [
                     'action' => $action,
                     'progress' => 100.0,
                     'isWatched' => true,
                     'resumePosition' => null,
-                    'rewatchCount' => (int) $watchedEpisode->rewatch_count,
+                    'rewatchCount' => $viewingsCount - 1,
                 ],
                 'episode' => $episode,
             ];
@@ -560,6 +573,9 @@ class ScrobbleService
 
         $progress = (float) ($eventPayload['progress'] ?? 0);
         $position = $eventPayload['position'] ?? null;
+        $watchedEpisode = $user->userWatchedEpisodes()
+            ->inProgress()
+            ->firstWhere('episode_id', '=', $episode->id);
 
         if ($watchedEpisode === null) {
             $watchedEpisode = $user->userWatchedEpisodes()->make();
@@ -598,7 +614,7 @@ class ScrobbleService
                 'isWatched' => false,
                 'resumePosition' => $watchedEpisode->position,
                 'previousPosition' => $previousPosition,
-                'rewatchCount' => (int) $watchedEpisode->rewatch_count,
+                'rewatchCount' => 0,
             ],
             'episode' => $episode,
         ];
@@ -689,10 +705,11 @@ class ScrobbleService
      * @param Episode            $episode
      * @param Carbon             $watchedAt
      * @param bool               $isBackfill
+     * @param int                $rewatchCount
      *
      * @return void
      */
-    protected function guardDedupeWindow(UserWatchedEpisode $watchedEpisode, Episode $episode, Carbon $watchedAt, bool $isBackfill): void
+    protected function guardDedupeWindow(UserWatchedEpisode $watchedEpisode, Episode $episode, Carbon $watchedAt, bool $isBackfill, int $rewatchCount): void
     {
         if ($isBackfill) {
             return;
@@ -708,7 +725,7 @@ class ScrobbleService
             ]);
         }
 
-        if ((int) $watchedEpisode->rewatch_count >= (int) config('scrobble.max_rewatch_count')) {
+        if ($rewatchCount >= (int) config('scrobble.max_rewatch_count')) {
             throw new ConflictHttpException(__('This episode reached its rewatch limit.'));
         }
     }

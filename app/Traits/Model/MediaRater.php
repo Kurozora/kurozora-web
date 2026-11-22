@@ -281,7 +281,8 @@ trait MediaRater
         return $this->userWatchedEpisodes()
             ->completed()
             ->whereIn('episode_id', $model->episodes()->select('episodes.id'))
-            ->count();
+            ->distinct()
+            ->count('episode_id');
     }
 
     /**

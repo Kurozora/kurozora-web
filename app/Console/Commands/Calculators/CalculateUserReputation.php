@@ -3,6 +3,7 @@
 namespace App\Console\Commands\Calculators;
 
 use App\Models\User;
+use App\Models\UserWatchedEpisode;
 use App\Services\ReputationService;
 use Closure;
 use DB;
@@ -64,9 +65,12 @@ class CalculateUserReputation extends Command
                     'libraryPlanning',
                     'libraryDropped',
                     'userWatchedEpisodes' => function ($query) {
-                        $query->completed();
+                        $query->completed()
+                            ->select(DB::raw('COUNT(DISTINCT ' . UserWatchedEpisode::TABLE_NAME . '.episode_id)'));
                     },
-                    'userRewatchedEpisodes',
+                    'userRewatchedEpisodes' => function ($query) {
+                        $query->select(DB::raw('COUNT(DISTINCT ' . UserWatchedEpisode::TABLE_NAME . '.episode_id)'));
+                    },
                     'library',
                     'feedMessages',
                     'resharesReceived',
@@ -97,9 +101,12 @@ class CalculateUserReputation extends Command
                     'libraryPlanning',
                     'libraryDropped',
                     'userWatchedEpisodes' => function ($query) {
-                        $query->completed();
+                        $query->completed()
+                            ->select(DB::raw('COUNT(DISTINCT ' . UserWatchedEpisode::TABLE_NAME . '.episode_id)'));
                     },
-                    'userRewatchedEpisodes',
+                    'userRewatchedEpisodes' => function ($query) {
+                        $query->select(DB::raw('COUNT(DISTINCT ' . UserWatchedEpisode::TABLE_NAME . '.episode_id)'));
+                    },
                     'library',
                     'feedMessages',
                     'resharesReceived',

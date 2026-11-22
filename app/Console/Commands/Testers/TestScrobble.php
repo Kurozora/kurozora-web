@@ -218,6 +218,7 @@ class TestScrobble extends Command
     {
         return UserWatchedEpisode::where('user_id', '=', $this->user->id)
             ->where('episode_id', '=', $this->episode->id)
+            ->latest('id')
             ->first();
     }
 

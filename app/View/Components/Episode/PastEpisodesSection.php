@@ -30,8 +30,8 @@ class PastEpisodesSection extends Component
         $user = auth()->user();
 
         $this->episodes = $user->watched_episodes()
-            ->withExists([
-                'userWatchedEpisodes as isWatched' => function ($query) use ($user) {
+            ->withCount([
+                'userWatchedEpisodes as viewingsCount' => function ($query) use ($user) {
                     $query->where('user_id', $user->id)
                         ->completed();
                 },

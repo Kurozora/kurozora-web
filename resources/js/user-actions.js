@@ -1,3 +1,15 @@
+import Position from './helpers/position'
+
+const EPISODE_WATCH_HOLD_DELAY = 450
+
+let episodeWatchSliding = false
+
+document.addEventListener('touchmove', (event) => {
+    if (episodeWatchSliding) {
+        event.preventDefault()
+    }
+}, { passive: false })
+
 function predictVote(state, direction) {
     const tapped = direction === 'helpful'
     const predicted = state.helpful === tapped ? null : tapped
@@ -219,13 +231,76 @@ document.addEventListener('alpine:init', () => {
         },
     }))
 
-    Alpine.data('episodeWatchButton', ({ id, watched, authenticated, signInUrl }) => ({
-        watched,
-        busy: false,
+    Alpine.store('episodeSeasonRanges', {})
 
-        toggle() {
+    Alpine.data('episodeShareDialog', () => ({
+        shareHTML: '',
+
+        open({ url }) {
+            this.shareHTML = ''
+            this.$dispatch('open-modal', { id: 'episode-share-panel' })
+
+            fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then((response) => response.ok ? response.text() : '')
+                .then((html) => this.shareHTML = html)
+        },
+    }))
+
+    Alpine.data('episodeWatchButton', ({ id, count, number, title, link, shareUrl, season, knowsWatchedRange, firstWatchedNumber, firstUnwatchedNumber, viewingsUrl, countTemplate, authenticated, signInUrl }) => ({
+        count,
+        watched: count > 0,
+        seasonKey: season ?? `episode-${id}`,
+        busy: false,
+        menuOpen: false,
+        menuTrigger: null,
+        holdTimer: null,
+        pendingTap: false,
+        held: false,
+        pressing: false,
+        highlighted: null,
+        startX: 0,
+        startY: 0,
+        openedAt: 0,
+        releasedAt: 0,
+
+        get countLabel() {
+            return countTemplate.replace(':count', this.count)
+        },
+
+        get rangeHasWatched() {
+            return this.watched || this.rangeIncludes('firstWatchedNumber')
+        },
+
+        get rangeHasUnwatched() {
+            return !this.watched || this.rangeIncludes('firstUnwatchedNumber')
+        },
+
+        rangeIncludes(key) {
+            const range = Alpine.store('episodeSeasonRanges')[this.seasonKey]
+
+            if (range === undefined) {
+                return true
+            }
+
+            return range[key] !== null && range[key] <= number
+        },
+
+        init() {
+            if (knowsWatchedRange) {
+                Alpine.store('episodeSeasonRanges')[this.seasonKey] = { firstWatchedNumber, firstUnwatchedNumber }
+            }
+
+            this.$watch('menuOpen', (isOpen) => this.setExpanded(this.menuTrigger, isOpen))
+        },
+
+        tap() {
             if (!authenticated) {
                 window.Livewire.navigate(signInUrl)
+                return
+            }
+
+            if (this.count > 1) {
+                this.openDialog('unwatch')
                 return
             }
 
@@ -233,13 +308,364 @@ document.addEventListener('alpine:init', () => {
             window.Livewire.dispatch('episode-watch', { id })
         },
 
-        sync({ id: updatedId, watched }) {
+        press(event) {
+            if (event.button !== 0) {
+                return
+            }
+
+            this.pendingTap = true
+            this.held = false
+            this.pressing = true
+            this.startX = event.clientX
+            this.startY = event.clientY
+            event.currentTarget.setPointerCapture?.(event.pointerId)
+
+            this.holdTimer = setTimeout(() => {
+                this.holdTimer = null
+                this.pendingTap = false
+                this.held = true
+                episodeWatchSliding = this.pressing
+                navigator.vibrate?.(10)
+                this.openMenu()
+            }, EPISODE_WATCH_HOLD_DELAY)
+        },
+
+        move(event) {
+            if (this.pendingTap && (Math.abs(event.clientX - this.startX) > 8 || Math.abs(event.clientY - this.startY) > 8)) {
+                this.cancel()
+                return
+            }
+
+            if (this.held && this.pressing) {
+                this.highlight(this.itemAt(event))
+            }
+        },
+
+        release(event) {
+            if (event.button !== 0) {
+                return
+            }
+
+            const shouldTap = this.pendingTap
+            this.cancel()
+            this.pressing = false
+            episodeWatchSliding = false
+
+            if (shouldTap) {
+                this.tap()
+                return
+            }
+
+            if (this.held) {
+                this.releasedAt = Date.now()
+                const item = this.itemAt(event)
+                this.highlight(null)
+                item?.click()
+            }
+        },
+
+        cancel() {
+            clearTimeout(this.holdTimer)
+            this.holdTimer = null
+            this.pendingTap = false
+        },
+
+        abort() {
+            this.cancel()
+            this.pressing = false
+            this.highlight(null)
+            episodeWatchSliding = false
+        },
+
+        context(event) {
+            event.preventDefault()
+
+            this.cancel()
+            this.held = true
+            this.openMenu()
+        },
+
+        itemAt(event) {
+            const item = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-menu-item]')
+
+            return item && this.$refs.panel?.contains(item) ? item : null
+        },
+
+        highlight(item) {
+            if (item === this.highlighted) {
+                return
+            }
+
+            this.highlighted?.classList.remove('bg-tint', 'btn-text-tinted')
+            item?.classList.add('bg-tint', 'btn-text-tinted')
+            this.highlighted = item
+        },
+
+        openMenu(trigger = this.$refs.trigger) {
+            const isKeyboard = trigger.matches(':focus-visible')
+
+            if (this.menuTrigger !== trigger) {
+                this.setExpanded(this.menuTrigger, false)
+            }
+
+            this.menuTrigger = trigger
+            this.menuOpen = true
+            this.openedAt = Date.now()
+            this.setExpanded(trigger, true)
+            window.dispatchEvent(new CustomEvent('menu-opened', { detail: { source: this.$root } }))
+            this.$nextTick(() => {
+                Position.placeDropdown(this.$refs.panel, trigger, { alignToTrigger: true })
+
+                if (isKeyboard) {
+                    this.menuItems()[0]?.focus()
+                }
+            })
+        },
+
+        toggleMenuFrom(trigger) {
+            const lockup = this.$root.closest('[data-episode-lockup]')
+
+            if (!lockup || trigger?.closest('[data-episode-lockup]') !== lockup) {
+                return
+            }
+
+            if (this.menuOpen && this.menuTrigger === trigger) {
+                this.closeMenu()
+                return
+            }
+
+            this.openMenu(trigger)
+        },
+
+        closeMenu(restoresFocus = false) {
+            if (!this.menuOpen) {
+                return
+            }
+
+            this.menuOpen = false
+
+            if (restoresFocus) {
+                this.menuTrigger?.focus()
+            }
+        },
+
+        setExpanded(trigger, isExpanded) {
+            if (trigger && trigger !== this.$refs.trigger) {
+                trigger.setAttribute('aria-expanded', String(isExpanded))
+            }
+        },
+
+        menuItems(flyout = null) {
+            const items = [...(flyout ?? this.$refs.panel).querySelectorAll('[role="menuitem"]')]
+
+            return flyout ? items : items.filter((item) => !item.closest('[data-submenu-flyout]'))
+        },
+
+        navigateMenu(event) {
+            const item = event.target.closest('[role="menuitem"]')
+            const flyout = item?.closest('[data-submenu-flyout]') ?? null
+            const items = this.menuItems(flyout)
+            const index = items.indexOf(item)
+            const opensSubmenu = item?.hasAttribute('data-submenu-trigger') ?? false
+            const forwardKey = Position.isRTL() ? 'ArrowLeft' : 'ArrowRight'
+            const backwardKey = Position.isRTL() ? 'ArrowRight' : 'ArrowLeft'
+
+            if (event.key === 'ArrowDown') {
+                items[(index + 1) % items.length]?.focus()
+            } else if (event.key === 'ArrowUp') {
+                items[index <= 0 ? items.length - 1 : index - 1]?.focus()
+            } else if (event.key === 'Home') {
+                items[0]?.focus()
+            } else if (event.key === 'End') {
+                items[items.length - 1]?.focus()
+            } else if (opensSubmenu && [forwardKey, 'Enter', ' '].includes(event.key)) {
+                this.menuItems(item.closest('[data-submenu]').querySelector('[data-submenu-flyout]'))[0]?.focus()
+            } else if (flyout && event.key === backwardKey) {
+                flyout.closest('[data-submenu]').querySelector('[data-submenu-trigger]')?.focus()
+            } else {
+                if (event.key === 'Tab') {
+                    this.closeMenu()
+                }
+
+                return
+            }
+
+            event.preventDefault()
+        },
+
+        closeMenuUnless(event) {
+            if (event.detail?.source !== this.$root) {
+                this.menuOpen = false
+            }
+        },
+
+        closeMenuFromOutside() {
+            if (Date.now() - this.openedAt > 400 && Date.now() - this.releasedAt > 300) {
+                this.menuOpen = false
+            }
+        },
+
+        menuAction(action) {
+            this.closeMenu(this.$refs.panel.contains(document.activeElement))
+
+            switch (action) {
+                case 'copy-title':
+                    navigator.clipboard?.writeText(title)
+                    break
+                case 'copy-link':
+                    navigator.clipboard?.writeText(link)
+                    break
+                case 'share':
+                    window.dispatchEvent(new CustomEvent('episode-share-dialog', { detail: { url: shareUrl } }))
+                    break
+                case 'watch':
+                    this.busy = true
+                    window.Livewire.dispatch('episode-watch', { id })
+                    break
+                case 'again':
+                    this.busy = true
+                    window.Livewire.dispatch('episode-watch-again', { id })
+                    break
+                case 'through-watched':
+                    window.Livewire.dispatch('episodes-watch-through', { id, watched: true })
+                    break
+                case 'unwatch':
+                    this.tap()
+                    break
+                default:
+                    this.openDialog(action)
+            }
+        },
+
+        openDialog(name) {
+            window.dispatchEvent(new CustomEvent('episode-viewing-dialog', {
+                detail: { name, id, number, title, viewingsUrl, count: this.count },
+            }))
+        },
+
+        sync({ id: updatedId, watched, count: updatedCount, firstWatchedNumber: updatedFirstWatchedNumber, firstUnwatchedNumber: updatedFirstUnwatchedNumber }) {
             if (updatedId !== id) {
                 return
             }
 
+            if (knowsWatchedRange && updatedFirstWatchedNumber !== undefined && updatedFirstUnwatchedNumber !== undefined) {
+                Alpine.store('episodeSeasonRanges')[this.seasonKey] = {
+                    firstWatchedNumber: updatedFirstWatchedNumber,
+                    firstUnwatchedNumber: updatedFirstUnwatchedNumber,
+                }
+            }
+
             this.watched = watched
+            this.count = updatedCount ?? (watched ? Math.max(this.count, 1) : 0)
             this.busy = false
+        },
+    }))
+
+    Alpine.data('episodeViewingDialogs', ({ subtitleTemplate, unwatchTemplate, throughTemplate }) => ({
+        episode: null,
+        historyHTML: '',
+        past: { when: 'date', date: '', time: '', times: 1 },
+        edit: { viewing: null, when: 'date', date: '', time: '' },
+
+        get subtitle() {
+            return this.episode ? subtitleTemplate.replace(':number', this.episode.number).replace(':title', this.episode.title) : ''
+        },
+
+        get unwatchMessage() {
+            return unwatchTemplate.replace(':count', this.episode?.count ?? 0)
+        },
+
+        get throughMessage() {
+            return throughTemplate.replace(':number', this.episode?.number ?? 1)
+        },
+
+        open({ name, ...episode }) {
+            this.episode = episode
+
+            for (const dialog of ['history', 'past', 'edit', 'unwatch', 'through-unwatched']) {
+                if (dialog !== name) {
+                    this.$dispatch('close-modal', { id: `episode-viewing-${dialog}` })
+                }
+            }
+
+            if (name === 'past') {
+                this.past = { when: 'date', date: this.localToday(), time: '', times: 1 }
+            } else if (name === 'history') {
+                this.historyHTML = ''
+                this.loadHistory()
+            }
+
+            this.$dispatch('open-modal', { id: `episode-viewing-${name}` })
+        },
+
+        loadHistory() {
+            if (!this.episode?.viewingsUrl) {
+                return
+            }
+
+            fetch(this.episode.viewingsUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then((response) => response.ok ? response.text() : '')
+                .then((html) => this.historyHTML = html)
+        },
+
+        refresh({ id }) {
+            if (this.episode?.id === id) {
+                this.loadHistory()
+            }
+        },
+
+        removeViewing(viewing) {
+            window.dispatchEvent(new CustomEvent('episode-viewing-remove-modal', {
+                detail: { id: this.episode.id, viewing },
+            }))
+        },
+
+        editViewing(values) {
+            this.edit = { ...values }
+            this.$dispatch('open-modal', { id: 'episode-viewing-edit' })
+        },
+
+        saveViewing() {
+            window.Livewire.dispatch('episode-viewing-update', {
+                id: this.episode.id,
+                viewing: this.edit.viewing,
+                ...this.viewingMoment(this.edit),
+            })
+            this.$dispatch('close-modal', { id: 'episode-viewing-edit' })
+        },
+
+        addPastViewing() {
+            window.Livewire.dispatch('episode-viewings-add', {
+                id: this.episode.id,
+                ...this.viewingMoment(this.past),
+                times: Math.min(99, Math.max(1, Number(this.past.times) || 1)),
+            })
+            this.$dispatch('close-modal', { id: 'episode-viewing-past' })
+        },
+
+        viewingMoment({ when, date, time }) {
+            const isDated = when === 'date' && date !== ''
+
+            return {
+                date: isDated ? date : null,
+                time: isDated && time !== '' ? time : null,
+            }
+        },
+
+        confirmUnwatch() {
+            window.Livewire.dispatch('episode-watch', { id: this.episode.id })
+            this.$dispatch('close-modal', { id: 'episode-viewing-unwatch' })
+        },
+
+        confirmThroughUnwatch() {
+            window.Livewire.dispatch('episodes-watch-through', { id: this.episode.id, watched: false })
+            this.$dispatch('close-modal', { id: 'episode-viewing-through-unwatched' })
+        },
+
+        localToday() {
+            const now = new Date()
+
+            return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
         },
     }))
 

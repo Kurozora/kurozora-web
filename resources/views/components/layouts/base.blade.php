@@ -155,7 +155,10 @@
 
             @auth
                 <livewire:user-actions />
+                <x-episode.viewing-dialogs />
             @endauth
+
+            <x-episode.share-dialog />
         </div>
 
         <x-music.connect-prompt />

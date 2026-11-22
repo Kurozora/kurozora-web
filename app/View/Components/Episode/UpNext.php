@@ -36,8 +36,8 @@ class UpNext extends Component
         ]);
 
         if ($user = auth()->user()) {
-            $this->nextEpisode->loadExists([
-                'userWatchedEpisodes as isWatched' => function ($query) use ($user) {
+            $this->nextEpisode->loadCount([
+                'userWatchedEpisodes as viewingsCount' => function ($query) use ($user) {
                     $query->where('user_id', $user->id)
                         ->completed();
                 },

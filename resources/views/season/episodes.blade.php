@@ -53,7 +53,7 @@
 
             @if ($episodes->count())
                 <section class="xl:safe-area-inset">
-                    <x-rows.episode-lockup :episodes="$episodes" :is-row="false" />
+                    <x-rows.episode-lockup :episodes="$episodes" :is-row="false" :shows-episode-range="true" />
 
                     <div class="mt-4 pl-4 pr-4">
                         {{ $episodes->links() }}

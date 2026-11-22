@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\API\v1;
 
 use App\Enums\EpisodeFillerKind;
+use App\Enums\ViewingSource;
 use App\Events\ModelViewed;
 use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
@@ -12,11 +13,10 @@ use App\Http\Requests\MarkSeasonAsWatchedRequest;
 use App\Http\Resources\EpisodeResourceIdentity;
 use App\Http\Resources\SeasonResource;
 use App\Models\Season;
-use App\Models\UserWatchedEpisode;
+use App\Services\EpisodeViewingService;
 use App\Services\ScrobbleService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Throwable;
 
 class SeasonController extends Controller
@@ -127,12 +127,13 @@ class SeasonController extends Controller
      *
      * @param MarkSeasonAsWatchedRequest $request
      * @param ScrobbleService            $scrobbleService
+     * @param EpisodeViewingService      $viewingService
      * @param Season                     $season
      *
      * @return JsonResponse
      * @throws Throwable
      */
-    public function watched(MarkSeasonAsWatchedRequest $request, ScrobbleService $scrobbleService, Season $season): JsonResponse
+    public function watched(MarkSeasonAsWatchedRequest $request, ScrobbleService $scrobbleService, EpisodeViewingService $viewingService, Season $season): JsonResponse
     {
         $user = auth()->user();
         $episodeIDs = $season->episodes()->pluck('id');
@@ -140,33 +141,17 @@ class SeasonController extends Controller
         // Find if the user has watched the season
         $isAlreadyWatched = $user->hasWatchedSeason($season);
 
-        // attach/detach bypass model events.
-        DB::transaction(function () use ($user, $season, $episodeIDs, $isAlreadyWatched, $scrobbleService) {
-            if ($isAlreadyWatched) {
-                $user->episodes()->detach($episodeIDs);
-            } else {
-                // Marking watched implies tracking.
-                $anime = $season->anime()->withoutGlobalScopes()
-                    ->select(['id'])
-                    ->first();
-                $scrobbleService->ensureTracked($user, $anime);
+        if ($isAlreadyWatched) {
+            $viewingService->markUnwatched($user, $episodeIDs);
+        } else {
+            // Marking watched implies tracking.
+            $anime = $season->anime()->withoutGlobalScopes()
+                ->select(['id'])
+                ->first();
+            $scrobbleService->ensureTracked($user, $anime);
 
-                $existingIDs = $user->episodes()
-                    ->whereIn('episode_id', $episodeIDs)
-                    ->pluck('episode_id');
-                $diffedEpisodeIDs = $episodeIDs->diff($existingIDs);
-
-                $user->episodes()->attach($diffedEpisodeIDs, UserWatchedEpisode::completedAttributes());
-
-                // Upgrade in-progress scrobble rows without touching already completed ones.
-                $user->userWatchedEpisodes()
-                    ->whereIn('episode_id', $episodeIDs)
-                    ->whereNull('completed_at')
-                    ->update(UserWatchedEpisode::completedAttributes());
-            }
-
-            $user->bumpStateVersion();
-        });
+            $viewingService->markWatched($user, $episodeIDs, ViewingSource::Manual());
+        }
 
         return JSONResult::success([
             'data' => [
