@@ -118,7 +118,8 @@ case "$ROLE" in
         echo "      Starting Supervisord...      "
         echo "      (queue worker + scheduler)   "
         echo "***********************************"
-        supervisord -c /etc/supervisor/supervisord.conf
+        # Make the kernel kill supervised workers before FrankenPHP.
+        sh -c 'echo 1000 > /proc/self/oom_score_adj; exec supervisord -c /etc/supervisor/supervisord.conf'
 
         start_anubis
 
