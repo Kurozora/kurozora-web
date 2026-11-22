@@ -74,7 +74,7 @@ ENV SERVER_NAME=:80
 RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 
 # Install system dependencies
-RUN apk add --no-cache git curl unzip bash libwebp-tools
+RUN apk add --no-cache curl bash libwebp-tools
 
 # Install PHP extensions (install-php-extensions is preinstalled in the FrankenPHP image)
 RUN install-php-extensions exif \
@@ -96,8 +96,9 @@ ARG WORKDIR=/var/www/html
 
 WORKDIR $WORKDIR
 
-# Install Composer
-RUN curl -s https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin/ --filename=composer
+# Install Composer and the tools it needs to fetch packages
+RUN apk add --no-cache git unzip && \
+    curl -s https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin/ --filename=composer
 
 # Install vendor dependencies
 COPY composer.json composer.lock ./
@@ -107,6 +108,9 @@ RUN composer install --no-interaction --prefer-dist --no-dev --no-cache --no-scr
 
 # Copy the rest of the project files
 COPY --chown=www-data . .
+
+# Drop the Docker build files, which the runtime stage copies to their own paths
+RUN rm -r docker
 
 # Copy built front-end assets from the asset stage
 COPY --from=assets --chown=www-data ${WORKDIR}/public/build ./public/build
