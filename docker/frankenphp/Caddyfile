@@ -15,6 +15,7 @@
 	servers {
 		# Trust the ALB and loopback for X-Forwarded-* headers...
 		trusted_proxies static private_ranges
+		client_ip_headers Cf-Connecting-Ip X-Forwarded-For
 
 		timeouts {
 			read_body 60s
@@ -105,7 +106,7 @@
 		handle @reverb {
 			rate_limit {
 				zone reverb_ws_upgrades {
-					key {remote_host}
+					key {client_ip}
 					events 10
 					window 1m
 				}
@@ -114,7 +115,7 @@
 			uri strip_prefix /v1
 			reverse_proxy localhost:{$REVERB_SERVER_PORT:8080} {
 				header_up Host {host}
-				header_up X-Real-IP {remote}
+				header_up X-Real-IP {client_ip}
 			}
 		}
 
@@ -171,6 +172,6 @@ http://ws.{$DOMAIN_NAME:kurozora.app}:80 {
 
 	reverse_proxy localhost:{$REVERB_SERVER_PORT:8080} {
 		header_up Host {host}
-		header_up X-Real-IP {remote}
+		header_up X-Real-IP {client_ip}
 	}
 }
