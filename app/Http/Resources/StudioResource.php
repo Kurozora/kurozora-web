@@ -80,7 +80,7 @@ class StudioResource extends JsonResource
         return [
             'studios' => [
                 'href' => route('api.studios.successors', $this->resource, false),
-                'data' => StudioResourceIdentity::collection($this->resource->successor)
+                'data' => StudioResourceIdentity::collection(array_filter([$this->resource->successor]))
             ]
         ];
     }
