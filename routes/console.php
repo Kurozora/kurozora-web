@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Schedule;
 Schedule::command('calculate:feed_message_ranking')
     ->everyFifteenMinutes()
     ->name('Calculate feed message ranking')
-    ->withoutOverlapping()
+    ->withoutOverlapping(30)
     ->onOneServer();
 
 /**********************************************/
@@ -33,22 +33,26 @@ Schedule::command('scrape:mal_upcoming_anime')
 // Scrape upcoming manga twice a day
 Schedule::command('scrape:mal_upcoming_manga')
     ->twiceDaily(3, 15)
-    ->name('Scrape upcoming anime')
+    ->name('Scrape upcoming manga')
     ->onOneServer();
 
 /**********************************************/
-// Scrape upcoming anime every six hours
+// Fix anime details every six hours from 00:00
 Schedule::command('fix:anime_details')
     ->everySixHours()
     ->name('Fix anime details')
-    ->onOneServer();
+    ->withoutOverlapping(350)
+    ->onOneServer()
+    ->runInBackground();
 
 /**********************************************/
-// Scrape upcoming manga every six hours
+// Fix manga details every day at 03:00
 Schedule::command('fix:manga_details')
-    ->everySixHours(59)
+    ->dailyAt('3:00')
     ->name('Fix manga details')
-    ->onOneServer();
+    ->withoutOverlapping(1430)
+    ->onOneServer()
+    ->runInBackground();
 
 /**********************************************/
 // Discover and refresh anime-related games weekly
@@ -85,7 +89,7 @@ Schedule::command('kotodama:sweep-abandoned')
 Schedule::command('timeouts:notify-expired')
     ->everyFiveMinutes()
     ->name('Notify expired timeouts')
-    ->withoutOverlapping()
+    ->withoutOverlapping(10)
     ->onOneServer();
 
 /**********************************************/
@@ -93,7 +97,7 @@ Schedule::command('timeouts:notify-expired')
 Schedule::command('notifications:plan-upcoming-episodes')
     ->hourly()
     ->name('Plan upcoming episode notifications')
-    ->withoutOverlapping()
+    ->withoutOverlapping(120)
     ->onOneServer();
 
 /**********************************************/
@@ -101,7 +105,7 @@ Schedule::command('notifications:plan-upcoming-episodes')
 Schedule::command('notifications:dispatch-scheduled')
     ->everyFiveMinutes()
     ->name('Dispatch scheduled notifications')
-    ->withoutOverlapping()
+    ->withoutOverlapping(10)
     ->onOneServer();
 
 /**********************************************/
