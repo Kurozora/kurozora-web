@@ -11,10 +11,12 @@ use Illuminate\Auth\Events\Registered;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pipeline\Pipeline;
 use Illuminate\Routing\Redirector;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class SignUpUserChildController extends Controller
@@ -45,14 +47,24 @@ class SignUpUserChildController extends Controller
         $data = $request->validated();
 
         // Create the user
-        $newUser = User::create([
-            'parent_id' => auth()->id(),
-            'username' => $data['nickname'] ?? $data['username'],
-            'email' => $data['email'],
-            'password' => Hash::make($data['password']),
-            'can_change_username' => false,
-            'tv_rating' => 4
-        ]);
+        try {
+            $newUser = User::create([
+                'parent_id' => auth()->id(),
+                'username' => $data['nickname'] ?? $data['username'],
+                'email' => $data['email'],
+                'password' => Hash::make($data['password']),
+                'can_change_username' => false,
+                'tv_rating' => 4
+            ]);
+        } catch (UniqueConstraintViolationException $exception) {
+            if (!str_contains($exception->errorInfo[2] ?? '', 'email')) {
+                throw $exception;
+            }
+
+            throw ValidationException::withMessages([
+                'email' => __('validation.unique', ['attribute' => 'email']),
+            ]);
+        }
 
         if ($request->hasFile('profileImage') &&
             $request->file('profileImage')->isValid()) {
