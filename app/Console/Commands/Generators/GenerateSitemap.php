@@ -272,9 +272,8 @@ class GenerateSitemap extends Command
                 ->whereBetween('id', [$rangeStart, $rangeEnd])
                 ->when($config['soft_deletes'], fn ($q) => $q->whereNull('deleted_at'))
                 ->when(!empty($config['aired_episodes']), fn ($q) => $q->with(['latestAiredEpisode']))
-                ->orderBy('id')
                 ->select($config['select'])
-                ->get();
+                ->lazyById(1000);
 
             $streamXml = array_fill_keys(array_keys($config['streams']), $this->openUrlset());
 
