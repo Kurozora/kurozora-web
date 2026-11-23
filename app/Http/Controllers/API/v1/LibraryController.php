@@ -20,6 +20,7 @@ use App\Http\Requests\UpdateLibraryRequest;
 use App\Http\Resources\AnimeResourceBasic;
 use App\Http\Resources\GameResourceBasic;
 use App\Http\Resources\LiteratureResourceBasic;
+use App\Http\Resources\MediaResource;
 use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\Game;
@@ -410,18 +411,23 @@ class LibraryController extends Controller
             ])
             ->orderBy($episodeTable . '.started_at')
             ->get()
-            ->map(fn (Episode $episode) => [
-                'id' => (string) $episode->public_id,
-                'trackableID' => (string) $episode->trackable_id,
-                'numberTotal' => (int) $episode->number_total,
-                'number' => (int) $episode->number,
-                'seasonNumber' => (int) $episode->season_number,
-                'startedAt' => $episode->started_at?->timestamp,
-                'bannerURL' => $episode->media->where('collection_name', '=', MediaCollection::Banner)
+            ->map(function (Episode $episode) {
+                $banner = $episode->media->where('collection_name', '=', MediaCollection::Banner)
                     ->sortBy('order_column')
-                    ->first()
-                    ?->getFullUrl(),
-            ])
+                    ->first();
+
+                return [
+                    'id' => (string) $episode->public_id,
+                    'trackableID' => (string) $episode->trackable_id,
+                    'numberTotal' => (int) $episode->number_total,
+                    'number' => (int) $episode->number,
+                    'seasonNumber' => (int) $episode->season_number,
+                    'startedAt' => $episode->started_at?->timestamp,
+                    'banner' => $banner ? MediaResource::make($banner) : null,
+                    // TODO: Remove once the app release after 1.15.1 is out, which reads `banner` instead.
+                    'bannerURL' => $banner?->getFullUrl(),
+                ];
+            })
             ->all();
     }
 
@@ -918,6 +924,9 @@ class LibraryController extends Controller
             'title' => $trackable->title,
             'sortTitle' => $this->normalizedSortTitle($trackable->title),
             'tagline' => $trackable->tagline,
+            'poster' => $poster ? MediaResource::make($poster) : null,
+            'banner' => $banner ? MediaResource::make($banner) : null,
+            // TODO: Remove the flat image keys once the app release after 1.15.1 is out, which reads `poster` and `banner` instead.
             'posterURL' => $poster?->getFullUrl(),
             'posterBackgroundColor' => $poster?->getCustomProperty('background_color'),
             'bannerURL' => $banner?->getFullUrl(),

@@ -79,6 +79,7 @@ class GenerateImageAttributesJob implements ShouldQueue
             'text_color_2' => $palette[2]->toHexString(),
             'text_color_3' => $palette[3]->toHexString(),
             'text_color_4' => $palette[4]->toHexString(),
+            'color_space' => $palette[0]->colorSpace->value,
         ];
     }
 
