@@ -4,6 +4,9 @@
 	admin {$CADDY_SERVER_ADMIN_HOST}:{$CADDY_SERVER_ADMIN_PORT}
 
 	frankenphp {
+		# Answer 504 instead of queueing without limit when every PHP thread is busy, so a crawl burst can't exhaust memory.
+		max_wait_time 10s
+
 		worker {
 			file "{$APP_PUBLIC_PATH}/frankenphp-worker.php"
 			{$CADDY_SERVER_WORKER_DIRECTIVE}
