@@ -3627,28 +3627,28 @@
         },
         {
             "name": "kiritokatklian/laravel-color-palette",
-            "version": "4.0.2",
+            "version": "4.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kiritokatklian/laravel-color-palette.git",
-                "reference": "1df2e4b8a8a7b802a3056e7a5548034f3447ab8e"
+                "reference": "c77af270a46212b0b82649fc10b4d2c9a847facf"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kiritokatklian/laravel-color-palette/zipball/1df2e4b8a8a7b802a3056e7a5548034f3447ab8e",
-                "reference": "1df2e4b8a8a7b802a3056e7a5548034f3447ab8e",
+                "url": "https://api.github.com/repos/kiritokatklian/laravel-color-palette/zipball/c77af270a46212b0b82649fc10b4d2c9a847facf",
+                "reference": "c77af270a46212b0b82649fc10b4d2c9a847facf",
                 "shasum": ""
             },
             "require": {
-                "illuminate/support": "^11.0|^12.0",
+                "illuminate/support": "^11.0|^12.0|^13.0",
                 "ksubileau/color-thief-php": "^v2.0",
                 "php": "^8.2"
             },
             "require-dev": {
-                "larastan/larastan": "^2.0",
+                "larastan/larastan": "^3.0",
                 "laravel/pint": "^1.0",
-                "orchestra/testbench": "^9.0",
-                "phpunit/phpunit": "^11.0"
+                "orchestra/testbench": "^9.0|^10.0|^11.0",
+                "phpunit/phpunit": "^11.0|^12.0|^13.0"
             },
             "type": "library",
             "extra": {
@@ -3693,7 +3693,7 @@
                 "php"
             ],
             "support": {
-                "source": "https://github.com/kiritokatklian/laravel-color-palette/tree/4.0.2"
+                "source": "https://github.com/kiritokatklian/laravel-color-palette/tree/4.1.0"
             },
             "funding": [
                 {
@@ -3701,7 +3701,7 @@
                     "type": "paypal"
                 }
             ],
-            "time": "2025-03-16T23:22:14+00:00"
+            "time": "2026-11-23T17:04:22+00:00"
         },
         {
             "name": "kiritokatklian/laravel-sort-request",
