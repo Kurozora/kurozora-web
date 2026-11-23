@@ -24,7 +24,7 @@
         <div class="pb-6">
             <section
                 class="flex items-center justify-center relative pt-10 pb-10 pl-4 pr-4"
-                style="height: 24rem; background-color: {{ $studio->getFirstMedia(\App\Enums\MediaCollection::Banner)?->custom_properties['background_color'] ?? $studio->getFirstMedia(\App\Enums\MediaCollection::Profile)?->custom_properties['background_color'] ?? 'var(--bg-secondary-color)' }};"
+                style="height: 24rem; {{ $studio->getFirstMedia(\App\Enums\MediaCollection::Banner)?->cssColorDeclarations('background-color', 'background_color') ?? $studio->getFirstMedia(\App\Enums\MediaCollection::Profile)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
             >
                 @if (!empty($bannerUrl))
                     <div
@@ -41,7 +41,7 @@
                     <div class="flex flex-col flex-wrap text-center items-center">
                         <picture
                             class="relative aspect-square rounded-full overflow-hidden"
-                            style="height: 176px; background-color: {{ $studio->getFirstMedia(\App\Enums\MediaCollection::Profile)?->custom_properties['background_color'] ?? 'var(--bg-secondary-color)' }};"
+                            style="height: 176px; {{ $studio->getFirstMedia(\App\Enums\MediaCollection::Profile)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
                         >
                             <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $studio->getFirstMediaFullUrl(\App\Enums\MediaCollection::Profile()) ?? asset('images/static/placeholders/studio_profile.webp') }}" alt="{{ $studio->name }} Profile" title="{{ $studio->name }}">
 

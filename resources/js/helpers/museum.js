@@ -1,3 +1,5 @@
+import CSSColor from './css-color'
+
 export default class Museum {
     /**
      * Poster width in pixels, matching the `w-28` utility.
@@ -629,9 +631,11 @@ export default class Museum {
         image.dataset.src = item.poster
         image.alt = `${item.title} Poster`
 
+        const backgroundColor = CSSColor.supported(item.backgroundColor)
+
         for (const element of node.querySelectorAll('[data-museum-poster-bg]')) {
-            element.style.backgroundColor = item.backgroundColor
-            element.style.fill = item.backgroundColor
+            element.style.backgroundColor = backgroundColor
+            element.style.fill = backgroundColor
         }
 
         const link = node.querySelector('[data-museum-poster-link]')

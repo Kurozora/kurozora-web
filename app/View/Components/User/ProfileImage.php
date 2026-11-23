@@ -4,11 +4,11 @@ namespace App\View\Components\User;
 
 use App\Enums\MediaCollection;
 use App\Enums\UserActivityStatus;
+use App\Models\Media;
 use App\Models\User;
 use App\Services\Presence\PresenceTracker;
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
-use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class ProfileImage extends Component
 {

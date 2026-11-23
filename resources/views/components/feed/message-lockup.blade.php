@@ -128,7 +128,7 @@
                         <div class="flex items-center gap-2 mb-1">
                             <picture
                                 class="relative shrink-0 w-6 h-6 rounded-full overflow-hidden"
-                                style="background-color: {{ $quoteParent->user->getFirstMedia(\App\Enums\MediaCollection::Profile)?->custom_properties['background_color'] ?? 'var(--bg-secondary-color)' }};"
+                                style="{{ $quoteParent->user->getFirstMedia(\App\Enums\MediaCollection::Profile)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
                             >
                                 <img
                                     class="w-full h-full object-cover"

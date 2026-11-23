@@ -63,7 +63,7 @@
                     <picture class="relative w-full overflow-hidden">
                         <img
                             class="inline-block w-full h-40 object-cover sm:h-80"
-                            style="background-color: {{ $this->user->getFirstMedia(\App\Enums\MediaCollection::Banner)?->custom_properties['background_color'] ?? '#FF9300' }}"
+                            style="{{ $this->user->getFirstMedia(\App\Enums\MediaCollection::Banner)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: #FF9300;' }}"
                             src=""
                             x-bind:src="bannerImagePreview"
                             alt="{{ $this->user->username }} Banner Image"

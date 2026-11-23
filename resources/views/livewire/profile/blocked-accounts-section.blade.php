@@ -14,7 +14,7 @@
                     <a class="flex items-center gap-2" href="{{ route('profile.details', $blockedUser) }}" wire:navigate>
                         <picture
                             class="relative shrink-0 w-10 h-10 rounded-full overflow-hidden"
-                            style="background-color: {{ $blockedUser->getFirstMedia(\App\Enums\MediaCollection::Profile)?->custom_properties['background_color'] ?? 'var(--bg-secondary-color)' }};"
+                            style="{{ $blockedUser->getFirstMedia(\App\Enums\MediaCollection::Profile)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
                         >
                             <img
                                 class="w-full h-full object-cover lazyload"

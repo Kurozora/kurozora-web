@@ -3,10 +3,10 @@
 namespace App\View\Components\User;
 
 use App\Enums\MediaCollection;
+use App\Models\Media;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
-use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class BannerImage extends Component
 {
