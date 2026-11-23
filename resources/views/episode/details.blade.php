@@ -80,7 +80,7 @@
                             <div
                                 class="relative w-full h-full overflow-hidden z-0"
                                 :class="{'lg:rounded-3xl lg:natural-shadow': !theaterMode, '': theaterMode}"
-                                style="background-color: {{ $episode->getFirstMedia(\App\Enums\MediaCollection::Banner)?->custom_properties['background_color'] ?? 'var(--bg-secondary-color)' }};"
+                                style="{{ $episode->getFirstMedia(\App\Enums\MediaCollection::Banner)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
                             >
                                 <div class="relative w-full h-full overflow-hidden z-10">
                                     @foreach ($videos as $sourceKey => $video)
@@ -100,7 +100,7 @@
                                             @else
                                                 <x-picture
                                                     class="h-full"
-                                                    style="background-color: {{ $episode->getFirstMedia(\App\Enums\MediaCollection::Banner)?->custom_properties['background_color'] ?? 'var(--bg-secondary-color)' }};"
+                                                    style="{{ $episode->getFirstMedia(\App\Enums\MediaCollection::Banner)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
                                                 >
                                                     <img class="w-full h-full aspect-video object-cover lazyload" data-sizes="auto" data-src="{{ $episode->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? $anime->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? asset('images/static/placeholders/anime_banner.webp') }}" alt="{{ $episode->title }} Banner" title="{{ $episode->title }}">
                                                 </x-picture>
@@ -142,7 +142,7 @@
                                 <div class="flex flex-nowrap">
                                     <picture
                                         class="relative shrink-0 w-28 h-40 mr-2 rounded-lg overflow-hidden"
-                                        style="background-color: {{ $season->getFirstMedia(\App\Enums\MediaCollection::Poster)?->custom_properties['background_color'] ?? 'var(--bg-secondary-color)' }};"
+                                        style="{{ $season->getFirstMedia(\App\Enums\MediaCollection::Poster)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
                                     >
                                         <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $season->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? $anime->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/placeholders/anime_poster.webp') }}" alt="{{ $season->title }} Poster" title="{{ $season->title }}">
 

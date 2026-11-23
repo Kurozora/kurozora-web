@@ -38,7 +38,7 @@
                 <div class="relative flex flex-nowrap md:h-full xl:safe-area-inset">
                     <x-picture
                         class="w-full aspect-video max-h-[80vh] overflow-hidden"
-                        style="background-color: {{ ($manga->getFirstMedia(\App\Enums\MediaCollection::Banner) ?? $manga->getFirstMedia(\App\Enums\MediaCollection::Poster))?->custom_properties['background_color'] ?? 'var(--bg-secondary-color)' }};"
+                        style="{{ ($manga->getFirstMedia(\App\Enums\MediaCollection::Banner) ?? $manga->getFirstMedia(\App\Enums\MediaCollection::Poster))?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
                     >
                         <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $bannerUrl }}" alt="{{ $manga->title }} Banner" title="{{ $manga->title }}">
                     </x-picture>
@@ -67,7 +67,7 @@
                             class="relative shrink-0 w-28 h-40 mr-2 overflow-hidden"
                             style="min-width: 7rem; max-height: 10rem;"
                         >
-                            <rect width="100%" height="100%" fill="{{ $manga->getFirstMedia(\App\Enums\MediaCollection::Poster)?->custom_properties['background_color'] ?? 'var(--bg-secondary-color)' }}" mask="url(#svg-mask-book-cover)" />
+                            <rect width="100%" height="100%" style="{{ $manga->getFirstMedia(\App\Enums\MediaCollection::Poster)?->cssColorDeclarations('fill', 'background_color') ?? 'fill: var(--bg-secondary-color);' }}" mask="url(#svg-mask-book-cover)" />
 
                             <foreignObject width="112" height="160" mask="url(#svg-mask-book-cover)">
                                 <img class="h-full w-full object-cover lazyload" data-sizes="auto" data-src="{{ $manga->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/placeholders/anime_poster.webp') }}" alt="{{ $manga->title }} Poster" title="{{ $manga->title }}" />

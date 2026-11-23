@@ -1,3 +1,5 @@
+import CSSColor from './css-color'
+
 export default class RecapShare {
     /**
      * The width of a share card.
@@ -857,7 +859,7 @@ export default class RecapShare {
      */
     #drawArtwork(context, image, artwork, x, y, width, height, isStacked) {
         const path = RecapShare.#artworkPath(artwork.shape, x, y, width, height)
-        const fill = artwork.color || this.#theme.secondaryBackground
+        const fill = CSSColor.supported(artwork.color) || this.#theme.secondaryBackground
 
         context.save()
         if (isStacked) {

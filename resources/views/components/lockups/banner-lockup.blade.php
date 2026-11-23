@@ -10,7 +10,7 @@
     <div class="flex flex-nowrap xl:safe-area-inset" style="min-width: 100%;">
         <picture
             class="relative w-full aspect-video max-h-[80vh] overflow-hidden"
-            style="background-color: {{ $anime->getFirstMedia(\App\Enums\MediaCollection::Banner)?->custom_properties['background_color'] ?? 'var(--bg-secondary-color)' }};"
+            style="{{ $anime->getFirstMedia(\App\Enums\MediaCollection::Banner)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
         >
             <img
                 class="w-full h-full object-cover lazyload"
@@ -29,11 +29,11 @@
 
         <article
             class="absolute bottom-0 left-0 right-0 xl:safe-area-inset"
-            style="padding-top: 15%; background: linear-gradient(transparent, {{ $anime->getFirstMedia(\App\Enums\MediaCollection::Banner)?->custom_properties['background_color'] ?? 'var(--bg-primary-color)' }}); mask-image: linear-gradient(to top, black 50%, transparent); backdrop-filter: blur(8px);"
+            style="padding-top: 15%; {{ $anime->getFirstMedia(\App\Enums\MediaCollection::Banner)?->cssColorDeclarations('background', 'background_color', 'linear-gradient(transparent, %s)') ?? 'background: linear-gradient(transparent, var(--bg-primary-color));' }} mask-image: linear-gradient(to top, black 50%, transparent); backdrop-filter: blur(8px);"
         >
             <div
                 class="max-w-[50%] pr-3 pb-3 pl-3 text-pretty text-balance text-break"
-                style="color: {{ $anime->getFirstMedia(\App\Enums\MediaCollection::Banner)?->custom_properties['background_color'] ?? 'var(--bg-primary-color)' }}; filter: invert(1) grayscale(1) brightness(1.3) contrast(9000); mix-blend-mode: luminosity;"
+                style="{{ $anime->getFirstMedia(\App\Enums\MediaCollection::Banner)?->cssColorDeclarations('color', 'background_color') ?? 'color: var(--bg-primary-color);' }} filter: invert(1) grayscale(1) brightness(1.3) contrast(9000); mix-blend-mode: luminosity;"
             >
                 <p class="text-lg font-semibold leading-tight line-clamp-2 md:text-4xl" title="{{ $anime->title }}">{{ $anime->title }}</p>
                 <p class="opacity-75 text-xs leading-tight line-clamp-2 md:text-lg" title="{{ empty($anime->tagline) ? $anime->genres?->pluck('name')->join(', ', ' and ') : $anime->tagline }}">{{ empty($anime->tagline) ? $anime->genres?->pluck('name')->join(', ', ' and ') : $anime->tagline }}</p>

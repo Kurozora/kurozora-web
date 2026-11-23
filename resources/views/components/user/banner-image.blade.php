@@ -9,7 +9,7 @@
     @if ($bannerImage)
         <picture
             class="relative w-full overflow-hidden xl:safe-area-inset"
-            style="background-color: {{ $bannerImage->custom_properties['background_color'] ?? 'var(--tint-color)' }}"
+            style="{{ $bannerImage->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--tint-color);' }}"
         >
             <img
                 class="inline-block w-full h-40 object-cover sm:h-80"

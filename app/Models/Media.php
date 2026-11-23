@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Kiritokatklian\LaravelColorPalette\ColorSpace;
 use Spatie\MediaLibrary\MediaCollections\Models\Media as MediaLibrary;
 
 class Media extends MediaLibrary
@@ -75,5 +76,64 @@ class Media extends MediaLibrary
         }
 
         return 'center';
+    }
+
+    /**
+     * Returns the CSS color of the given color custom property in the image's color space.
+     *
+     * @param string $property
+     *
+     * @return ?string
+     */
+    public function cssColor(string $property): ?string
+    {
+        $color = $this->getCustomProperty($property);
+
+        if ($color === null) {
+            return null;
+        }
+
+        $colorSpace = match (ColorSpace::tryFrom((int) $this->getCustomProperty('color_space'))) {
+            ColorSpace::DisplayP3 => 'display-p3',
+            ColorSpace::AdobeRGB => 'a98-rgb',
+            ColorSpace::ProPhotoRGB => 'prophoto-rgb',
+            ColorSpace::Rec2020 => 'rec2020',
+            default => null,
+        };
+
+        if ($colorSpace === null) {
+            return $color;
+        }
+
+        [$red, $green, $blue] = sscanf($color, '#%02x%02x%02x');
+
+        return sprintf('color(%s %.4f %.4f %.4f)', $colorSpace, $red / 255, $green / 255, $blue / 255);
+    }
+
+    /**
+     * Returns the CSS declarations of the given color custom property with a hex fallback.
+     *
+     * @param string $cssProperty
+     * @param string $property
+     * @param string $format
+     *
+     * @return ?string
+     */
+    public function cssColorDeclarations(string $cssProperty, string $property, string $format = '%s'): ?string
+    {
+        $color = $this->getCustomProperty($property);
+
+        if ($color === null) {
+            return null;
+        }
+
+        $declarations = $cssProperty . ': ' . sprintf($format, $color) . ';';
+        $cssColor = $this->cssColor($property);
+
+        if ($cssColor !== $color) {
+            $declarations .= ' ' . $cssProperty . ': ' . sprintf($format, $cssColor) . ';';
+        }
+
+        return $declarations;
     }
 }

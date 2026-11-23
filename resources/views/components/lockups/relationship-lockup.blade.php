@@ -20,7 +20,7 @@
     <div class="flex items-center gap-3">
         <picture
             class="relative aspect-square w-24 shrink-0 rounded-full overflow-hidden"
-            style="background-color: {{ $media?->custom_properties['background_color'] ?? 'var(--bg-secondary-color)' }};"
+            style="{{ $media?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
         >
             <img class="w-full h-full object-cover lazyload" style="object-position: {{ $media?->objectPositionStyle() ?? 'center' }};" data-sizes="auto" data-src="{{ $imageUrl }}" alt="{{ $relatedPerson?->full_name }} Profile Image" title="{{ $relatedPerson?->full_name }}">
 

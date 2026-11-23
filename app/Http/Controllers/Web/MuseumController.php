@@ -81,7 +81,7 @@ class MuseumController extends Controller
                 'title' => $entry->title,
                 'url' => $this->detailsUrl($kind, $entry),
                 'poster' => $entry->getFirstMediaFullUrl(MediaCollection::Poster()) ?? asset('images/static/placeholders/anime_poster.webp'),
-                'backgroundColor' => $entry->getFirstMedia(MediaCollection::Poster)?->custom_properties['background_color'] ?? '#244630',
+                'backgroundColor' => $entry->getFirstMedia(MediaCollection::Poster)?->cssColor('background_color') ?? '#244630',
                 'inLibrary' => (bool) ($entry->in_library ?? false),
             ])
         );

@@ -850,7 +850,7 @@ class RecapPeriod
 
         return [
             'url' => $model->getFirstMediaFullUrl($collection) ?? asset($isProfile ? 'images/static/placeholders/person_poster.webp' : 'images/static/placeholders/anime_poster.webp'),
-            'color' => $model->getFirstMedia($collection->value)?->custom_properties['background_color'] ?? null,
+            'color' => $model->getFirstMedia($collection->value)?->cssColor('background_color'),
             'shape' => match (true) {
                 $model instanceof Manga => 'book',
                 $model instanceof Game => 'square',

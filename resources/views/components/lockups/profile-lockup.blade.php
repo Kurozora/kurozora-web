@@ -15,7 +15,7 @@
     <div class="flex flex-col">
         <picture
             @class(['relative aspect-square rounded-full overflow-hidden'])
-            style="background-color: {{ $media?->custom_properties['background_color'] ?? 'var(--bg-secondary-color)' }};"
+            style="{{ $media?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
         >
             <img class="w-full h-full object-cover lazyload" style="object-position: {{ $media?->objectPositionStyle() ?? 'center' }};" data-sizes="auto" data-src="{{ $imageUrl }}" alt="{{ $name }} Profile Image" title="{{ $name }}">
 

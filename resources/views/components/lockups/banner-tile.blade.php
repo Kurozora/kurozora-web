@@ -3,7 +3,7 @@
 <div class="flex flex-nowrap">
     <picture
         class="relative w-full aspect-video rounded-lg overflow-hidden"
-        style="background-color: {{ $bannerMedia?->custom_properties['background_color'] ?? 'var(--bg-secondary-color)' }};"
+        style="{{ $bannerMedia?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
     >
         <img class="w-full h-full object-cover lazyload"
              data-sizes="auto"
@@ -19,7 +19,7 @@
                 <div class="flex flex-col flex-wrap h-full pt-4 pb-4 text-center items-center justify-center">
                     <picture
                         class="relative h-32 aspect-square rounded-full shadow-lg overflow-hidden"
-                        style="background-color: {{ $profileMedia?->custom_properties['background_color'] ?? 'var(--bg-secondary-color)' }};"
+                        style="{{ $profileMedia?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
                     >
                         <img class="w-full h-full object-cover lazyload"
                              data-sizes="auto"

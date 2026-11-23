@@ -43,7 +43,7 @@
                                      alt="{{ $song->original_title }}" title="{{ $song->original_title }}"
                                      width="500" height="500"
                                      src="{{ $song->getFirstMediaFullUrl(\App\Enums\MediaCollection::Artwork()) ?? asset('images/static/placeholders/music_album.webp') }}"
-                                     style="width: 320px; height: 320px; background-color: {{ $song->getFirstMedia(\App\Enums\MediaCollection::Artwork)?->custom_properties['background_color'] ?? '#A660B2' }};"
+                                     style="width: 320px; height: 320px; {{ $song->getFirstMedia(\App\Enums\MediaCollection::Artwork)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: #A660B2;' }}"
                                 >
 
                                 <div class="absolute top-0 left-0 h-full w-full border border-solid border-black/20 rounded-lg"></div>

@@ -1,8 +1,8 @@
 @props(['model', 'href'])
 
 @php
-    $backgroundColor = $model->getFirstMedia(\App\Enums\MediaCollection::Poster)?->custom_properties['background_color'] ?? 'var(--bg-secondary-color)';
-    $gradientColor = $model->getFirstMedia(\App\Enums\MediaCollection::Poster)?->custom_properties['background_color'] ?? 'var(--bg-primary-color)';
+    $backgroundColorStyle = $model->getFirstMedia(\App\Enums\MediaCollection::Poster)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);';
+    $gradientStyle = $model->getFirstMedia(\App\Enums\MediaCollection::Poster)?->cssColorDeclarations('background', 'background_color', 'linear-gradient(transparent, %s)') ?? 'background: linear-gradient(transparent, var(--bg-primary-color));';
     $logoUrl = $model->getFirstMediaFullUrl(\App\Enums\MediaCollection::Logo());
 @endphp
 
@@ -10,7 +10,7 @@
     <div class="flex flex-nowrap">
         <picture
             class="relative w-full aspect-[3/4] rounded-lg overflow-hidden"
-            style="background-color: {{ $backgroundColor }};"
+            style="{{ $backgroundColorStyle }}"
         >
             <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $model->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/placeholders/anime_banner.webp') }}" alt="{{ $model->title }} Banner" title="{{ $model->title }}" />
 
@@ -36,7 +36,7 @@
     <div class="absolute bottom-2 left-0 right-0 pt-3 pr-3 pl-3 pb-5 rounded-b-lg overflow-hidden" style="padding-top: 15%;">
         <div
             class="absolute top-0 left-0 h-full w-full"
-            style="background: linear-gradient(transparent, {{ $gradientColor }}); mask-image: linear-gradient(to top, black 50%, transparent); backdrop-filter: blur(8px);"
+            style="{{ $gradientStyle }} mask-image: linear-gradient(to top, black 50%, transparent); backdrop-filter: blur(8px);"
         ></div>
 
         <div class="relative flex flex-col text-center mt-auto">

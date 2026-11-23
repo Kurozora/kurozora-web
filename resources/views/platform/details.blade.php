@@ -24,7 +24,7 @@
         <div class="pb-6">
             <section
                 class="flex items-center justify-center relative pt-10 pb-10 pl-4 pr-4"
-                style="height: 24rem; background-color: {{ $platform->getFirstMedia(\App\Enums\MediaCollection::Profile)?->custom_properties['background_color'] ?? 'var(--bg-secondary-color)' }}"
+                style="height: 24rem; {{ $platform->getFirstMedia(\App\Enums\MediaCollection::Profile)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
             >
                 <x-edge-blur edge="bottom" />
 
@@ -32,7 +32,7 @@
                     <div class="flex flex-col flex-wrap text-center items-center">
                         <picture
                             class="relative aspect-square rounded-full overflow-hidden"
-                            style="height: 176px; background-color: {{ $platform->getFirstMedia(\App\Enums\MediaCollection::Profile)?->custom_properties['background_color'] ?? 'var(--bg-secondary-color)' }};"
+                            style="height: 176px; {{ $platform->getFirstMedia(\App\Enums\MediaCollection::Profile)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
                         >
                             <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $platform->getFirstMediaFullUrl(\App\Enums\MediaCollection::Profile()) ?? asset('images/static/placeholders/platform_profile.webp') }}" alt="{{ $platform->name }} Profile" title="{{ $platform->name }}">
 

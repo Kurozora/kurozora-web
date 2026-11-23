@@ -7,7 +7,7 @@
 >
     <picture
         class="relative aspect-square bg-primary border-2 border-black/5 rounded-full overflow-hidden"
-        style="background-color: {{ $user?->getFirstMedia(\App\Enums\MediaCollection::Profile)?->custom_properties['background_color'] ?? 'var(--bg-secondary-color)' }};"
+        style="{{ $user?->getFirstMedia(\App\Enums\MediaCollection::Profile)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
     >
         <img
             class="w-full h-full object-cover"
