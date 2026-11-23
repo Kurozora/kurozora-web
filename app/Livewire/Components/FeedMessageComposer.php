@@ -3,6 +3,9 @@
 namespace App\Livewire\Components;
 
 use App\Models\FeedMessage;
+use Illuminate\Auth\Access\AuthorizationException;
+use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -31,11 +34,12 @@ class FeedMessageComposer extends Component
     public $meta = []; // [{ spoiler, nsfw, alt }]
 
     /**
-     * Whether the message is a reply.
+     * The ID of the message being replied to.
      *
-     * @var bool $isReply
+     * @var int|null $parentID
      */
-    public bool $isReply;
+    #[Locked]
+    public ?int $parentID = null;
 
     /**
      * The rules of the component.
@@ -53,14 +57,25 @@ class FeedMessageComposer extends Component
     /**
      * Prepare the component.
      *
-     * @param bool $isReply
+     * @param FeedMessage|null $parentMessage
      *
      * @return void
      */
-    public function mount(bool $isReply): void
+    public function mount(?FeedMessage $parentMessage = null): void
     {
-        $this->isReply = $isReply;
+        $this->parentID = $parentMessage?->id;
         $this->charLimit = FeedMessage::maxContentLength();
+    }
+
+    /**
+     * Whether the message is a reply.
+     *
+     * @return bool
+     */
+    #[Computed]
+    public function isReply(): bool
+    {
+        return $this->parentID !== null;
     }
 
     public function addAttachment($file): void
@@ -88,7 +103,13 @@ class FeedMessageComposer extends Component
         $this->meta = array_values($this->meta);
     }
 
-    public function submit()
+    /**
+     * Post the message, or the reply to the parent message.
+     *
+     * @return void
+     * @throws AuthorizationException
+     */
+    public function submit(): void
     {
         if (!auth()->check()) {
             $this->redirectRoute('sign-in', navigate: true);
@@ -97,17 +118,13 @@ class FeedMessageComposer extends Component
 
         $this->validate();
 
-        auth()->user()->feedMessages()
-            ->create([
-                'parent_feed_message_id' => null,
-                'content' => $this->content,
-                'is_nsfw' => false,
-                'is_reply' => false,
-                'is_reshare' => false,
-                'is_spoiler' => false,
-            ]);
+        FeedMessage::createFor(auth()->user(), [
+            'parent_id' => $this->parentID,
+            'content' => $this->content,
+            'is_reply' => $this->isReply,
+        ]);
 
-        $this->dispatch('postSubmitted', ['body' => $this->body, 'attachments' => $this->attachments, 'meta' => $this->meta]);
+        $this->dispatch('postSubmitted', ['content' => $this->content, 'attachments' => $this->attachments, 'meta' => $this->meta]);
     }
 
     public function render()

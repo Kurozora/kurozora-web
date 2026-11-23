@@ -6,6 +6,7 @@
     x-init="init()"
     class="space-y-4"
     x-on:keydown="handleShortcuts($event)"
+    x-on:post-submitted.camel="clear()"
 >
     <div
         id="comment-box-message-box"
@@ -93,12 +94,17 @@
                 charLimit: charLimit,
                 attachments: [],
                 lastSelection: null,
-                draftKey: '_x_feed_message_composer_draft',
                 history: [],
                 historyIndex: -1,
                 isComposing: false,
                 lastInputTime: 0,
                 charCount: 0,
+
+                get draftKey() {
+                    const parentID = this.$wire.parentID
+
+                    return parentID ? `_x_feed_message_composer_draft_${parentID}` : '_x_feed_message_composer_draft'
+                },
 
                 initializeComponent() {
                     console.log('calling this one')
@@ -144,6 +150,15 @@
                 },
                 charCountCallback(newCount) {
                     this.charCount = newCount
+                },
+                clear() {
+                    this.content = ''
+                    this.displayContent = ''
+                    this.charCount = 0
+                    this.lastSelection = null
+                    this.history = ['']
+                    this.historyIndex = 0
+                    localStorage.removeItem(this.draftKey)
                 },
                 onPaste(e) {
                     const text = (e.clipboardData || window.clipboardData).getData('text')
