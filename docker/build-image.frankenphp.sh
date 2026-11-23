@@ -38,4 +38,4 @@ docker build \
 
 echo ""
 echo ">>> Built and tagged: $ECR_TAG"
-echo ">>> Push with: docker push $ECR_TAG"
+echo ">>> Push with: composer docker:push"

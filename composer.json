@@ -192,6 +192,10 @@
         "docker:build:frankenphp": [
             "Composer\\Config::disableProcessTimeout",
             "docker/build-image.frankenphp.sh"
+        ],
+        "docker:push": [
+            "Composer\\Config::disableProcessTimeout",
+            "docker/push-image.sh"
         ]
     },
     "extra": {
