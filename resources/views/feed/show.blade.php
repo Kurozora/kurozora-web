@@ -58,7 +58,7 @@
                     <x-profile-image-view class="w-12 h-12" :user="auth()->user()" />
 
                     <div class="flex flex-col gap-2 w-full">
-                        <livewire:components.feed-message-composer is-reply="true" />
+                        <livewire:components.feed-message-composer :parent-message="$feedMessage" />
                     </div>
                 </div>
             </section>

@@ -46,7 +46,7 @@
                 <x-profile-image-view class="w-12 h-12" :user="auth()->user()" />
 
                 <div class="flex flex-col gap-2 w-full">
-                    <livewire:components.feed-message-composer is-reply="false" />
+                    <livewire:components.feed-message-composer />
 
 {{--                    <x-textarea wire:model.live.debounce.500ms="message" :autoresize="true" />--}}
 
