@@ -40,7 +40,7 @@ class CreateUserReminderRequest extends FormRequest
             'library' => ['bail', 'integer', 'in:' . implode(',', UserLibraryKind::getValues())],
             'model_id' => ['bail', 'string'],
             'model_ids' => ['bail', 'array', 'max:25'],
-            'model_ids*' => ['bail', 'string'],
+            'model_ids.*' => ['bail', 'string'],
             'is_reminded' => ['bail', 'nullable', 'boolean'],
         ];
     }

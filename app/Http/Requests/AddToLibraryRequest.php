@@ -49,7 +49,7 @@ class AddToLibraryRequest extends FormRequest
             'library' => ['bail', 'nullable', 'integer', $kindRule],
             'model_id' => ['bail', 'string'], // TODO: - Remove in favor of model_ids
             'model_ids' => ['bail', 'array', 'max:25'],
-            'model_ids*' => ['bail', 'string'],
+            'model_ids.*' => ['bail', 'string'],
         ];
     }
 }
