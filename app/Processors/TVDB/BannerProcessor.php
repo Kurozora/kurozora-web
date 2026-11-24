@@ -3,7 +3,6 @@
 namespace App\Processors\TVDB;
 
 use App\Enums\MediaCollection;
-use App\Helpers\ResmushIt;
 use App\Models\Anime;
 use Exception;
 use RoachPHP\ItemPipeline\ItemInterface;
@@ -53,16 +52,11 @@ class BannerProcessor implements ItemProcessorInterface
                     $imageURL = (count($randomKey)-1) >= $key ? $imageURLs[$randomKey[$key]] : $imageURLs[0];
                 }
 
-                if ($response = ResmushIt::compress($imageURL)) {
-                    try {
-                        $extension = pathinfo($imageURL, PATHINFO_EXTENSION);
-                        $anime->updateImageMedia(MediaCollection::Banner(), $response, $anime->original_title, [], $extension);
-                        logger()->channel('stderr')->info('✅️ [tvdb_id:' . $tvdbID . '] Done creating banner');
-                    } catch (Exception $e) {
-                        logger()->channel('stderr')->error('❌️ [tvdb_id:' . $tvdbID . '] ' . $e->getMessage());
-                    }
-                } else {
-                    logger()->channel('stderr')->error('❌️ [tvdb_id:' . $tvdbID . '] Resmush failed.');
+                try {
+                    $anime->updateImageMedia(MediaCollection::Banner(), $imageURL, $anime->original_title, ['source_url' => $imageURL]);
+                    logger()->channel('stderr')->info('✅️ [tvdb_id:' . $tvdbID . '] Done creating banner');
+                } catch (Exception $e) {
+                    logger()->channel('stderr')->error('❌️ [tvdb_id:' . $tvdbID . '] ' . $e->getMessage());
                 }
             });
         } else {
