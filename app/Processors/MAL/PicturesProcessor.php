@@ -60,7 +60,14 @@ final class PicturesProcessor extends CustomItemProcessor
 
         // Fingerprint existing images so the same picture is never stored twice
         $hashes = [];
+        $sourceKeys = [];
         foreach ($model->getMedia($collection) as $media) {
+            $sourceURL = $media->getCustomProperty('source_url');
+
+            if ($sourceURL !== null) {
+                $sourceKeys[$this->sourceKeyOf($sourceURL)] = true;
+            }
+
             $hash = $media->getCustomProperty('hash') ?? $this->hashOf($media->getFullUrl());
 
             if ($hash === null) {
@@ -78,6 +85,12 @@ final class PicturesProcessor extends CustomItemProcessor
         $name = $model->original_title ?? $model->full_name ?? $model->name ?? null;
 
         foreach ($imageURLs as $imageURL) {
+            $sourceKey = $this->sourceKeyOf($imageURL);
+
+            if (isset($sourceKeys[$sourceKey])) {
+                continue;
+            }
+
             try {
                 $response = Http::get($imageURL);
             } catch (Throwable $e) {
@@ -99,7 +112,7 @@ final class PicturesProcessor extends CustomItemProcessor
                 $model->addMediaFromString($contents)
                     ->usingName($name)
                     ->usingFileName(Str::uuid() . '.' . (pathinfo($imageURL, PATHINFO_EXTENSION) ?: 'jpg'))
-                    ->withCustomProperties(['hash' => $hash])
+                    ->withCustomProperties(['hash' => $hash, 'source_url' => $imageURL])
                     ->toMediaCollection($collection);
             } catch (Throwable $e) {
                 logger()->channel('stderr')->error('❌ [MAL_ID:' . strtoupper($type) . ':' . $malID . '] Failed adding picture: ' . $e->getMessage());
@@ -107,6 +120,7 @@ final class PicturesProcessor extends CustomItemProcessor
             }
 
             $hashes[$hash] = true;
+            $sourceKeys[$sourceKey] = true;
         }
 
         // Mark as scraped so backfills can skip it within their retention window.
@@ -114,6 +128,18 @@ final class PicturesProcessor extends CustomItemProcessor
 
         logger()->channel('stderr')->info('✅️ [MAL_ID:' . strtoupper($type) . ':' . $malID . '] Done processing pictures');
         return $item;
+    }
+
+    /**
+     * Returns the given image URL without its size suffix.
+     *
+     * @param string $url
+     *
+     * @return string
+     */
+    private function sourceKeyOf(string $url): string
+    {
+        return preg_replace('/(\d)l(\.\w+)$/', '$1$2', $url);
     }
 
     /**

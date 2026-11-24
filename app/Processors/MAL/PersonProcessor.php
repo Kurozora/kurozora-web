@@ -666,7 +666,7 @@ class PersonProcessor extends CustomItemProcessor
             try {
                 logger()->channel('stderr')->debug('🌄 [MAL_ID:PERSON:' . $person->mal_id . '] Adding profile image');
 
-                $person->updateImageMedia(MediaCollection::Profile(), $imageUrl, $person->full_name);
+                $person->updateImageMedia(MediaCollection::Profile(), $imageUrl, $person->full_name, ['source_url' => $imageUrl]);
 
                 logger()->channel('stderr')->debug('✅️ [MAL_ID:PERSON:' . $person->mal_id . '] Done adding profile image');
             } catch (Exception $e) {

@@ -968,7 +968,7 @@ class MangaProcessor extends CustomItemProcessor
     }
 
     /**
-     * Download and link the given image to the specified manga.
+     * Download and link the large version of the given image, or the image itself, to the specified manga.
      *
      * @param string|null $imageURL
      * @param Model|Builder|Manga $manga
@@ -977,10 +977,15 @@ class MangaProcessor extends CustomItemProcessor
     private function addPosterImage(?string $imageURL, Model|Builder|Manga $manga): void
     {
         if (!empty($imageURL) && empty($manga->getFirstMedia(MediaCollection::Poster))) {
-            try {
-                $manga->updateImageMedia(MediaCollection::Poster(), $imageURL, $manga->original_title);
-            } catch (Exception $e) {
-                logger()->channel('stderr')->error($e->getMessage());
+            $largeImageURL = preg_replace('/(\d)(\.jpg)$/', '$1l$2', $imageURL);
+
+            foreach (array_unique([$largeImageURL, $imageURL]) as $url) {
+                try {
+                    $manga->updateImageMedia(MediaCollection::Poster(), $url, $manga->original_title, ['source_url' => $url]);
+                    return;
+                } catch (Exception $e) {
+                    logger()->channel('stderr')->error($e->getMessage());
+                }
             }
         }
     }
