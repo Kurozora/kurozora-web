@@ -1068,7 +1068,7 @@ class AnimeProcessor extends CustomItemProcessor
     }
 
     /**
-     * Download and link the given image to the specified anime.
+     * Download and link the large version of the given image, or the image itself, to the specified anime.
      *
      * @param string|null         $imageURL
      * @param Model|Builder|Anime $anime
@@ -1078,10 +1078,15 @@ class AnimeProcessor extends CustomItemProcessor
     private function addPosterImage(?string $imageURL, Model|Builder|Anime $anime): void
     {
         if (!empty($imageURL) && empty($anime->getFirstMedia(MediaCollection::Poster))) {
-            try {
-                $anime->updateImageMedia(MediaCollection::Poster(), $imageURL, $anime->original_title);
-            } catch (Exception $e) {
-                logger()->channel('stderr')->error($e->getMessage());
+            $largeImageURL = preg_replace('/(\d)(\.jpg)$/', '$1l$2', $imageURL);
+
+            foreach (array_unique([$largeImageURL, $imageURL]) as $url) {
+                try {
+                    $anime->updateImageMedia(MediaCollection::Poster(), $url, $anime->original_title, ['source_url' => $url]);
+                    return;
+                } catch (Exception $e) {
+                    logger()->channel('stderr')->error($e->getMessage());
+                }
             }
         }
     }

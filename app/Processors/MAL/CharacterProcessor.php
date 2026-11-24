@@ -328,7 +328,7 @@ class CharacterProcessor extends CustomItemProcessor
             try {
                 logger()->channel('stderr')->debug('🌄 [MAL_ID:CHARACTER:' . $character->mal_id . '] Adding profile image');
 
-                $character->updateImageMedia(MediaCollection::Profile(), $imageUrl, $character->name);
+                $character->updateImageMedia(MediaCollection::Profile(), $imageUrl, $character->name, ['source_url' => $imageUrl]);
 
                 logger()->channel('stderr')->debug('✅️ [MAL_ID:CHARACTER:' . $character->mal_id . '] Done adding profile image');
             } catch (Exception $e) {
