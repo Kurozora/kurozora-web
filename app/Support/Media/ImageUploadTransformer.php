@@ -16,7 +16,7 @@ class ImageUploadTransformer
      *
      * @var string[]
      */
-    private const array ENCODER_MIME_TYPES = [
+    public const array ENCODER_MIME_TYPES = [
         'image/jpeg',
         'image/jpg',
         'image/png',
