@@ -2,11 +2,13 @@
 
 namespace App\Support\Media;
 
+use Log;
 use Spatie\MediaLibrary\MediaCollections\Exceptions\FileDoesNotExist;
 use Spatie\MediaLibrary\MediaCollections\Exceptions\FileIsTooBig;
 use Spatie\MediaLibrary\MediaCollections\FileAdder;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\MediaLibrary\Support\RemoteFile;
+use Throwable;
 
 class ImageTransformingFileAdder extends FileAdder
 {
@@ -22,6 +24,9 @@ class ImageTransformingFileAdder extends FileAdder
      */
     public function toMediaCollection(string $collectionName = 'default', string $diskName = ''): Media
     {
+        $sizeGenerator = new ImageSizeGenerator;
+        $copyPaths = [];
+
         if ($this->canTransform()) {
             $converted = (new ImageUploadTransformer)->transform($this->pathToFile, $collectionName);
 
@@ -32,9 +37,33 @@ class ImageTransformingFileAdder extends FileAdder
             if (ImageUploadTransformer::isEligibleImage($this->pathToFile)) {
                 $this->applyGeneratedImageAttributes();
             }
+
+            if ($this->subject !== null && ImageSizeGenerator::supports($this->subject->getMorphClass(), $collectionName)) {
+                $copyPaths = $sizeGenerator->createCopies($this->pathToFile, $collectionName);
+            }
         }
 
-        return parent::toMediaCollection($collectionName, $diskName);
+        try {
+            $media = parent::toMediaCollection($collectionName, $diskName);
+        } catch (Throwable $throwable) {
+            ImageSizeGenerator::deleteCopies($copyPaths);
+
+            throw $throwable;
+        }
+
+        if (!$media->exists) {
+            ImageSizeGenerator::deleteCopies($copyPaths);
+
+            return $media;
+        }
+
+        try {
+            $sizeGenerator->storeCopies($media, $copyPaths);
+        } catch (Throwable $throwable) {
+            Log::warning('Image size copies failed to upload.', ['media_id' => $media->id, 'error' => $throwable->getMessage()]);
+        }
+
+        return $media;
     }
 
     /**
