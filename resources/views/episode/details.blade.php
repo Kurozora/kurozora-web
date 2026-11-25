@@ -47,6 +47,11 @@
         @vite(['resources/js/watch.js', 'resources/js/chat.js'])
     </x-slot:scripts>
 
+    @php
+        $episodeBannerSrcset = $episode->getFirstMedia(\App\Enums\MediaCollection::Banner)?->srcset();
+        $seasonPosterSrcset = $season->getFirstMedia(\App\Enums\MediaCollection::Poster)?->srcset();
+    @endphp
+
     <main x-data>
         <div
             class="relative w-full"
@@ -102,7 +107,7 @@
                                                     class="h-full"
                                                     style="{{ $episode->getFirstMedia(\App\Enums\MediaCollection::Banner)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
                                                 >
-                                                    <img class="w-full h-full aspect-video object-cover lazyload" data-sizes="auto" data-src="{{ $episode->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? $anime->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? asset('images/static/placeholders/anime_banner.webp') }}" alt="{{ $episode->title }} Banner" title="{{ $episode->title }}">
+                                                    <img class="w-full h-full aspect-video object-cover lazyload" data-sizes="auto" data-src="{{ $episode->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? $anime->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? asset('images/static/placeholders/anime_banner.webp') }}" @if ($episodeBannerSrcset) data-srcset="{{ $episodeBannerSrcset }}" @endif alt="{{ $episode->title }} Banner" title="{{ $episode->title }}">
                                                 </x-picture>
                                             @endif
                                         </div>
@@ -144,7 +149,7 @@
                                         class="relative shrink-0 w-28 h-40 mr-2 rounded-lg overflow-hidden"
                                         style="{{ $season->getFirstMedia(\App\Enums\MediaCollection::Poster)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
                                     >
-                                        <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $season->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? $anime->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/placeholders/anime_poster.webp') }}" alt="{{ $season->title }} Poster" title="{{ $season->title }}">
+                                        <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $season->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? $anime->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/placeholders/anime_poster.webp') }}" @if ($seasonPosterSrcset) data-srcset="{{ $seasonPosterSrcset }}" @endif alt="{{ $season->title }} Poster" title="{{ $season->title }}">
 
                                         <div class="absolute top-0 left-0 h-full w-full border border-solid border-black/20 rounded-lg"></div>
                                     </picture>

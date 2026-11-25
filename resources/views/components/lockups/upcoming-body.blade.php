@@ -4,6 +4,7 @@
     $backgroundColorStyle = $model->getFirstMedia(\App\Enums\MediaCollection::Poster)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);';
     $gradientStyle = $model->getFirstMedia(\App\Enums\MediaCollection::Poster)?->cssColorDeclarations('background', 'background_color', 'linear-gradient(transparent, %s)') ?? 'background: linear-gradient(transparent, var(--bg-primary-color));';
     $logoUrl = $model->getFirstMediaFullUrl(\App\Enums\MediaCollection::Logo());
+    $posterSrcset = $model->getFirstMedia(\App\Enums\MediaCollection::Poster)?->srcset();
 @endphp
 
 <div {{ $attributes->merge(['class' => 'relative pb-2 w-[98%] max-w-sm shrink-0 snap-normal snap-start sm:w-80 md:w-[22rem]']) }}>
@@ -12,7 +13,7 @@
             class="relative w-full aspect-[3/4] rounded-lg overflow-hidden"
             style="{{ $backgroundColorStyle }}"
         >
-            <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $model->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/placeholders/anime_banner.webp') }}" alt="{{ $model->title }} Banner" title="{{ $model->title }}" />
+            <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $model->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/placeholders/anime_banner.webp') }}" @if ($posterSrcset) data-srcset="{{ $posterSrcset }}" @endif alt="{{ $model->title }} Banner" title="{{ $model->title }}" />
 
             <div
                 class="absolute bottom-0 left-0 right-0 pr-3 pb-3 pl-3 bg-gradient-to-t from-black/60 to-transparent"

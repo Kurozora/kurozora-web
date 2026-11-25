@@ -27,12 +27,25 @@
                 style="height: 24rem; {{ $studio->getFirstMedia(\App\Enums\MediaCollection::Banner)?->cssColorDeclarations('background-color', 'background_color') ?? $studio->getFirstMedia(\App\Enums\MediaCollection::Profile)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
             >
                 @if (!empty($bannerUrl))
-                    <div
-                        class="absolute top-0 right-0 bottom-0 left-0 bg-center bg-no-repeat bg-cover xl:bg-origin-content xl:bg-clip-content xl:safe-area-inset"
-                        style="background-image: url('{{ $bannerUrl }}');"
-                    ></div>
+                    @php
+                        $bannerMedia = $studio->getFirstMedia(\App\Enums\MediaCollection::Banner);
+                        $bannerSrcset = $bannerMedia?->srcset();
+                    @endphp
 
-                    <x-background-extension :source="$bannerUrl" />
+                    <div class="absolute top-0 right-0 bottom-0 left-0 xl:safe-area-inset">
+                        <img
+                            class="w-full h-full object-cover lazyload"
+                            data-sizes="auto"
+                            data-src="{{ $bannerUrl }}"
+                            @if ($bannerSrcset) data-srcset="{{ $bannerSrcset }}" data-parent-fit="cover" @endif
+                            width="{{ $bannerMedia?->custom_properties['width'] ?? 1920 }}"
+                            height="{{ $bannerMedia?->custom_properties['height'] ?? 1080 }}"
+                            alt="{{ $studio->name }} Banner"
+                            title="{{ $studio->name }}"
+                        >
+                    </div>
+
+                    <x-background-extension :source="$bannerUrl" :srcset="$bannerSrcset" />
                 @endif
 
                 <x-edge-blur edge="bottom" />

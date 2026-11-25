@@ -197,13 +197,15 @@ export default class TrailerHero {
             return
         }
 
+        const poster = this.#frame.querySelector('img')?.currentSrc || this.#root.dataset.poster || ''
+
         this.#frame.setAttribute('player-src', 'https://www.youtube.com/watch?v=' + code)
         this.#frame.replaceChildren(document.createElement('iframe'))
 
         this.#code = code
         this.#manager = new PlyrManager(this.#frame, {
             ...TrailerHero.playerOptions,
-            poster: this.#root.dataset.poster ?? '',
+            poster,
             youtube: {
                 ...TrailerHero.playerOptions.youtube,
                 origin: window.location.origin,

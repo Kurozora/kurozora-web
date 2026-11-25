@@ -1,5 +1,9 @@
 @props(['name', 'bannerUrl', 'bannerMedia' => null, 'profileUrl' => null, 'profileMedia' => null])
 
+@php
+    $bannerSrcset = $bannerMedia?->srcset();
+@endphp
+
 <div class="flex flex-nowrap">
     <picture
         class="relative w-full aspect-video rounded-lg overflow-hidden"
@@ -8,6 +12,7 @@
         <img class="w-full h-full object-cover lazyload"
              data-sizes="auto"
              data-src="{{ $bannerUrl }}"
+             @if ($bannerSrcset) data-srcset="{{ $bannerSrcset }}" @endif
              alt="{{ $name }} Banner"
              title="{{ $name }}"
              width="{{ $bannerMedia?->custom_properties['width'] ?? 300 }}"

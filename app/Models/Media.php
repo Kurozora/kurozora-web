@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Support\Media\ImageSizeGenerator;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Kiritokatklian\LaravelColorPalette\ColorSpace;
 use Spatie\MediaLibrary\MediaCollections\Models\Media as MediaLibrary;
+use Spatie\MediaLibrary\Support\UrlGenerator\UrlGeneratorFactory;
 
 class Media extends MediaLibrary
 {
@@ -76,6 +78,42 @@ class Media extends MediaLibrary
         }
 
         return 'center';
+    }
+
+    /**
+     * Returns the `srcset` of the image and its sized copies.
+     *
+     * @return ?string
+     */
+    public function srcset(): ?string
+    {
+        $width = (int) $this->getCustomProperty('width');
+        $height = (int) $this->getCustomProperty('height');
+
+        if ($width <= 0 || $height <= 0) {
+            return null;
+        }
+
+        $sources = [];
+
+        foreach (ImageSizeGenerator::boxesFor($this->collection_name) as $box) {
+            $conversionName = ImageSizeGenerator::conversionName($box);
+
+            if ($this->hasGeneratedConversion($conversionName)) {
+                $copyURL = UrlGeneratorFactory::createForMedia($this)
+                    ->setConversion(ImageSizeGenerator::conversion($conversionName))
+                    ->getUrl();
+                $sources[] = $copyURL . ' ' . ImageSizeGenerator::copySize($width, $height, $box)[0] . 'w';
+            }
+        }
+
+        if ($sources === []) {
+            return null;
+        }
+
+        $sources[] = $this->getFullUrl() . ' ' . $width . 'w';
+
+        return implode(', ', $sources);
     }
 
     /**

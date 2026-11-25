@@ -34,18 +34,24 @@
         anime/{{ $anime->id }}
     </x-slot:appArgument>
 
+    @php
+        $bannerMedia = $anime->getFirstMedia(\App\Enums\MediaCollection::Banner) ?? $anime->getFirstMedia(\App\Enums\MediaCollection::Poster);
+        $bannerSrcset = $bannerMedia?->srcset();
+        $posterSrcset = $anime->getFirstMedia(\App\Enums\MediaCollection::Poster)?->srcset();
+    @endphp
+
     <main x-data>
         <div class="pb-6">
             <div class="relative overflow-hidden max-h-[80vh]">
                 <div class="relative flex flex-nowrap md:h-full xl:safe-area-inset">
                     <x-picture
                         class="w-full aspect-video max-h-[80vh] overflow-hidden"
-                        style="{{ ($anime->getFirstMedia(\App\Enums\MediaCollection::Banner) ?? $anime->getFirstMedia(\App\Enums\MediaCollection::Poster))?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
+                        style="{{ $bannerMedia?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
                     >
-                        <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $bannerUrl }}" alt="{{ $anime->title }} Banner" title="{{ $anime->title }}">
+                        <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $bannerUrl }}" @if ($bannerSrcset) data-srcset="{{ $bannerSrcset }}" @endif alt="{{ $anime->title }} Banner" title="{{ $anime->title }}">
                     </x-picture>
 
-                    <x-background-extension :source="$bannerUrl" />
+                    <x-background-extension :source="$bannerUrl" :srcset="$bannerSrcset" />
 
                     @if (!empty($anime->video_url))
                         <div class="absolute top-0 bottom-0 left-0 right-0 xl:safe-area-inset">
@@ -70,7 +76,7 @@
                             class="w-28 h-40 mr-2 rounded-lg overflow-hidden"
                             style="min-width: 7rem; max-height: 10rem; {{ $anime->getFirstMedia(\App\Enums\MediaCollection::Poster)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
                         >
-                            <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $anime->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/placeholders/anime_poster.webp') }}" alt="{{ $anime->title }} Poster" title="{{ $anime->title }}">
+                            <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $anime->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/placeholders/anime_poster.webp') }}" @if ($posterSrcset) data-srcset="{{ $posterSrcset }}" @endif alt="{{ $anime->title }} Poster" title="{{ $anime->title }}">
                         </x-picture>
 
                         <div class="relative flex flex-col gap-2 justify-between w-full">
