@@ -2,6 +2,9 @@
 
 @php
     $class = $isRow ? 'lockup-detail' : 'lockup-detail-grid';
+    $ratedModel = $mediaRating->model;
+    $posterSrcset = $ratedModel instanceof \Spatie\MediaLibrary\HasMedia ? $ratedModel->getFirstMedia(\App\Enums\MediaCollection::Poster)?->srcset() : null;
+    $bannerSrcset = $ratedModel instanceof \Spatie\MediaLibrary\HasMedia ? $ratedModel->getFirstMedia(\App\Enums\MediaCollection::Banner)?->srcset() : null;
 @endphp
 
 <div {{ $attributes->merge(['class' => $class]) }}>
@@ -12,7 +15,7 @@
                     class="relative shrink-0 w-28 h-40 rounded-lg overflow-hidden"
                     style="{{ $mediaRating->model->getFirstMedia(\App\Enums\MediaCollection::Poster)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
                 >
-                    <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $mediaRating->model->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/placeholders/anime_poster.webp') }}" alt="{{ $mediaRating->model->title }} Poster" title="{{ $mediaRating->model->title }}">
+                    <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $mediaRating->model->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/placeholders/anime_poster.webp') }}" @if ($posterSrcset) data-srcset="{{ $posterSrcset }}" @endif alt="{{ $mediaRating->model->title }} Poster" title="{{ $mediaRating->model->title }}">
 
                     <div class="absolute top-0 left-0 h-full w-full border border-solid border-black/20 rounded-lg"></div>
                 </picture>
@@ -80,7 +83,7 @@
                     class="relative shrink-0 w-28 aspect-video rounded-lg overflow-hidden"
                     style="{{ $mediaRating->model->getFirstMedia(\App\Enums\MediaCollection::Banner)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
                 >
-                    <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $mediaRating->model->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? asset('images/static/placeholders/episode_banner.webp') }}" alt="{{ $mediaRating->model->title }} Banner" title="{{ $mediaRating->model->title }}">
+                    <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $mediaRating->model->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? asset('images/static/placeholders/episode_banner.webp') }}" @if ($bannerSrcset) data-srcset="{{ $bannerSrcset }}" @endif alt="{{ $mediaRating->model->title }} Banner" title="{{ $mediaRating->model->title }}">
 
                     <div class="absolute top-0 left-0 h-full w-full border border-solid border-black/20 rounded-lg"></div>
                 </picture>
@@ -114,7 +117,7 @@
                     class="relative shrink-0 w-28 h-28 rounded-3xl overflow-hidden"
                     style="{{ $mediaRating->model->getFirstMedia(\App\Enums\MediaCollection::Poster)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
                 >
-                    <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $mediaRating->model->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/placeholders/anime_poster.webp') }}" alt="{{ $mediaRating->model->title }} Poster" title="{{ $mediaRating->model->title }}">
+                    <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $mediaRating->model->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/placeholders/anime_poster.webp') }}" @if ($posterSrcset) data-srcset="{{ $posterSrcset }}" @endif alt="{{ $mediaRating->model->title }} Poster" title="{{ $mediaRating->model->title }}">
 
                     <div class="absolute top-0 left-0 h-full w-full border border-solid border-black/20 rounded-3xl"></div>
                 </picture>
@@ -151,7 +154,7 @@
                     <rect width="100%" height="100%" style="{{ $mediaRating->model->getFirstMedia(\App\Enums\MediaCollection::Poster)?->cssColorDeclarations('fill', 'background_color') ?? 'fill: var(--bg-secondary-color);' }}" mask="url(#svg-mask-book-cover)" />
 
                     <foreignObject width="112" height="160" mask="url(#svg-mask-book-cover)">
-                        <img class="h-full w-full object-cover lazyload" data-sizes="auto" data-src="{{ $mediaRating->model->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/placeholders/anime_poster.webp') }}" alt="{{ $mediaRating->model->title }} Poster" title="{{ $mediaRating->model->title }}" />
+                        <img class="h-full w-full object-cover lazyload" data-sizes="auto" data-src="{{ $mediaRating->model->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/placeholders/anime_poster.webp') }}" @if ($posterSrcset) data-srcset="{{ $posterSrcset }}" @endif alt="{{ $mediaRating->model->title }} Poster" title="{{ $mediaRating->model->title }}" />
                     </foreignObject>
 
                     <g opacity="0.40">

@@ -14,6 +14,7 @@ import iro from "@jaames/iro"
  * perceived performance even faster.
  */
 import 'lazysizes'
+import 'lazysizes/plugins/parent-fit/ls.parent-fit'
 
 window.iro = iro
 

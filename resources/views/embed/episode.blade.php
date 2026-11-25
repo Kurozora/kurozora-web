@@ -64,7 +64,11 @@
                             class="h-full"
                             style="{{ $episode->getFirstMedia(\App\Enums\MediaCollection::Banner)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
                         >
-                            <img class="w-full h-full aspect-video object-cover lazyload" data-sizes="auto" data-src="{{ $episode->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? asset('images/static/placeholders/anime_banner.webp') }}" alt="{{ $episode->title }} Banner" title="{{ $episode->title }}">
+                            @php
+                                $episodeBannerSrcset = $episode->getFirstMedia(\App\Enums\MediaCollection::Banner)?->srcset();
+                            @endphp
+
+                            <img class="w-full h-full aspect-video object-cover lazyload" data-sizes="auto" data-src="{{ $episode->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? asset('images/static/placeholders/anime_banner.webp') }}" @if ($episodeBannerSrcset) data-srcset="{{ $episodeBannerSrcset }}" @endif alt="{{ $episode->title }} Banner" title="{{ $episode->title }}">
                         </x-picture>
                     @endif
                 </div>

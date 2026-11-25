@@ -9,6 +9,8 @@
 
     $posterUrl = $title?->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster())
         ?? asset('images/static/placeholders/anime_poster.webp');
+    $posterSrcset = $title?->getFirstMedia(\App\Enums\MediaCollection::Poster)?->srcset();
+    $bannerSrcset = ($title?->getFirstMedia(\App\Enums\MediaCollection::Banner) ?? $title?->getFirstMedia(\App\Enums\MediaCollection::Poster))?->srcset();
 
     $detailsUrl = $title instanceof \App\Models\Game
         ? route('games.details', $title)
@@ -29,7 +31,7 @@
                 <div class="relative w-full aspect-video" data-trailer-hero-slot>
                     <div class="trailer-hero-stage" data-trailer-hero-stage wire:ignore.self>
                         <div class="relative bg-secondary w-full h-full overflow-hidden rounded-2xl" data-trailer-hero-frame wire:ignore>
-                            <img class="w-full h-full object-cover" src="{{ $bannerUrl }}" alt="{{ $title->title }}" title="{{ $title->title }}">
+                            <img class="w-full h-full object-cover" src="{{ $bannerUrl }}" @if ($bannerSrcset) srcset="{{ $bannerSrcset }}" sizes="(min-width: 1536px) 60vw, 100vw" @endif alt="{{ $title->title }}" title="{{ $title->title }}">
                         </div>
 
                         <button
@@ -56,7 +58,7 @@
             <div class="flex flex-col gap-2 min-w-0 flex-grow">
                 <div class="flex flex-nowrap items-start gap-3">
                     <picture class="relative shrink-0 bg-secondary w-[90px] aspect-[2/3] rounded-lg overflow-hidden">
-                        <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $posterUrl }}" alt="{{ $title->title }}" title="{{ $title->title }}">
+                        <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $posterUrl }}" @if ($posterSrcset) data-srcset="{{ $posterSrcset }}" @endif alt="{{ $title->title }}" title="{{ $title->title }}">
                     </picture>
 
                     <div class="flex flex-col gap-1 justify-between min-w-0 flex-grow self-stretch">

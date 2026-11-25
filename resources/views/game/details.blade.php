@@ -34,18 +34,24 @@
         games/{{ $game->id }}
     </x-slot:appArgument>
 
+    @php
+        $bannerMedia = $game->getFirstMedia(\App\Enums\MediaCollection::Banner) ?? $game->getFirstMedia(\App\Enums\MediaCollection::Poster);
+        $bannerSrcset = $bannerMedia?->srcset();
+        $posterSrcset = $game->getFirstMedia(\App\Enums\MediaCollection::Poster)?->srcset();
+    @endphp
+
     <main x-data>
         <div class="pb-6">
             <div class="relative overflow-hidden max-h-[80vh]">
                 <div class="relative flex flex-nowrap md:h-full xl:safe-area-inset">
                     <x-picture
                         class="w-full aspect-video max-h-[80vh] overflow-hidden"
-                        style="{{ ($game->getFirstMedia(\App\Enums\MediaCollection::Banner) ?? $game->getFirstMedia(\App\Enums\MediaCollection::Poster))?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
+                        style="{{ $bannerMedia?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
                     >
-                        <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $bannerUrl }}" alt="{{ $game->title }} Banner" title="{{ $game->title }}">
+                        <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $bannerUrl }}" @if ($bannerSrcset) data-srcset="{{ $bannerSrcset }}" @endif alt="{{ $game->title }} Banner" title="{{ $game->title }}">
                     </x-picture>
 
-                    <x-background-extension :source="$bannerUrl" />
+                    <x-background-extension :source="$bannerUrl" :srcset="$bannerSrcset" />
 
                     @if (!empty($game->video_url))
                         <div class="absolute top-0 bottom-0 left-0 right-0 xl:safe-area-inset">
@@ -71,7 +77,7 @@
                             class="w-28 h-28 mr-2 rounded-3xl overflow-hidden"
                             style="min-width: 7rem; max-height: 10rem; {{ $game->getFirstMedia(\App\Enums\MediaCollection::Poster)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
                         >
-                            <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $game->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/placeholders/game_poster.webp') }}" alt="{{ $game->title }} Poster" title="{{ $game->title }}">
+                            <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $game->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/placeholders/game_poster.webp') }}" @if ($posterSrcset) data-srcset="{{ $posterSrcset }}" @endif alt="{{ $game->title }} Poster" title="{{ $game->title }}">
                         </x-picture>
 
                         <div class="relative flex flex-col gap-2 justify-between w-full">

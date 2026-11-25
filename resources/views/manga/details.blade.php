@@ -32,18 +32,24 @@
         manga/{{ $manga->id }}
     </x-slot:appArgument>
 
+    @php
+        $bannerMedia = $manga->getFirstMedia(\App\Enums\MediaCollection::Banner) ?? $manga->getFirstMedia(\App\Enums\MediaCollection::Poster);
+        $bannerSrcset = $bannerMedia?->srcset();
+        $posterSrcset = $manga->getFirstMedia(\App\Enums\MediaCollection::Poster)?->srcset();
+    @endphp
+
     <main x-data>
         <div class="pb-6">
             <div class="relative overflow-hidden max-h-[80vh]">
                 <div class="relative flex flex-nowrap md:h-full xl:safe-area-inset">
                     <x-picture
                         class="w-full aspect-video max-h-[80vh] overflow-hidden"
-                        style="{{ ($manga->getFirstMedia(\App\Enums\MediaCollection::Banner) ?? $manga->getFirstMedia(\App\Enums\MediaCollection::Poster))?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
+                        style="{{ $bannerMedia?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
                     >
-                        <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $bannerUrl }}" alt="{{ $manga->title }} Banner" title="{{ $manga->title }}">
+                        <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $bannerUrl }}" @if ($bannerSrcset) data-srcset="{{ $bannerSrcset }}" @endif alt="{{ $manga->title }} Banner" title="{{ $manga->title }}">
                     </x-picture>
 
-                    <x-background-extension :source="$bannerUrl" />
+                    <x-background-extension :source="$bannerUrl" :srcset="$bannerSrcset" />
 
                     @if (!empty($manga->video_url))
                         <div class="absolute top-0 bottom-0 left-0 right-0 xl:safe-area-inset">
@@ -70,7 +76,7 @@
                             <rect width="100%" height="100%" style="{{ $manga->getFirstMedia(\App\Enums\MediaCollection::Poster)?->cssColorDeclarations('fill', 'background_color') ?? 'fill: var(--bg-secondary-color);' }}" mask="url(#svg-mask-book-cover)" />
 
                             <foreignObject width="112" height="160" mask="url(#svg-mask-book-cover)">
-                                <img class="h-full w-full object-cover lazyload" data-sizes="auto" data-src="{{ $manga->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/placeholders/anime_poster.webp') }}" alt="{{ $manga->title }} Poster" title="{{ $manga->title }}" />
+                                <img class="h-full w-full object-cover lazyload" data-sizes="auto" data-src="{{ $manga->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/placeholders/anime_poster.webp') }}" @if ($posterSrcset) data-srcset="{{ $posterSrcset }}" @endif alt="{{ $manga->title }} Poster" title="{{ $manga->title }}" />
                             </foreignObject>
 
                             <g opacity="0.40">

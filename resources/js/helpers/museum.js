@@ -620,7 +620,7 @@ export default class Museum {
     /**
      * Clones the poster shell and fills it with an entry's image, color, and link.
      *
-     * @param {{title: string, url: string, poster: string, backgroundColor: ?string, inLibrary: ?boolean}} item - the poster payload
+     * @param {{title: string, url: string, poster: string, posterSrcset: ?string, backgroundColor: ?string, inLibrary: ?boolean}} item - the poster payload
      *
      * @returns {HTMLElement}
      */
@@ -629,6 +629,11 @@ export default class Museum {
 
         const image = node.querySelector('img')
         image.dataset.src = item.poster
+
+        if (item.posterSrcset) {
+            image.dataset.srcset = item.posterSrcset
+        }
+
         image.alt = `${item.title} Poster`
 
         const backgroundColor = CSSColor.supported(item.backgroundColor)

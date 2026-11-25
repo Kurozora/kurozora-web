@@ -2,6 +2,7 @@
 
 @php
     $class = $isRow ? 'lockup-poster' : 'lockup-poster-grid';
+    $posterSrcset = $season->getFirstMedia(\App\Enums\MediaCollection::Poster)?->srcset();
 @endphp
 
 <div {{ $attributes->merge(['class' => $class]) }}>
@@ -10,7 +11,7 @@
             class="relative shrink-0 w-28 h-40 rounded-lg overflow-hidden"
             style="{{ $season->getFirstMedia(\App\Enums\MediaCollection::Poster)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
         >
-            <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $season->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/placeholders/anime_poster.webp') }}" alt="{{ $season->title }} Poster" title="{{ $season->title }}">
+            <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $season->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/placeholders/anime_poster.webp') }}" @if ($posterSrcset) data-srcset="{{ $posterSrcset }}" @endif alt="{{ $season->title }} Poster" title="{{ $season->title }}">
 
             <div class="absolute top-0 left-0 h-full w-full border border-solid border-black/20 rounded-lg"></div>
         </picture>
