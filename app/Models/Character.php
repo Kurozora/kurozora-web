@@ -425,6 +425,18 @@ class Character extends KModel implements HasMedia, Sitemapable
     }
 
     /**
+     * Returns the most viewed anime, manga or game the character appears in.
+     *
+     * @return Anime|Manga|Game|null
+     */
+    public function mostViewedSeries(): Anime|Manga|Game|null
+    {
+        return $this->anime()->with(['translation'])->orderByDesc(Anime::TABLE_NAME . '.view_count')->first()
+            ?? $this->manga()->with(['translation'])->orderByDesc(Manga::TABLE_NAME . '.view_count')->first()
+            ?? $this->games()->with(['translation'])->orderByDesc(Game::TABLE_NAME . '.view_count')->first();
+    }
+
+    /**
      * Returns the cast relationship the character has.
      *
      * @return HasMany

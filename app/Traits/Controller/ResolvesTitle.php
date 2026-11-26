@@ -7,9 +7,17 @@ use App\Models\Anime;
 use App\Models\Game;
 use App\Models\Manga;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 
 trait ResolvesTitle
 {
+    /**
+     * The number of names listed in a meta description.
+     *
+     * @var int
+     */
+    protected const int META_NAME_LIMIT = 3;
+
     /**
      * The library kind of the current route.
      *
@@ -68,5 +76,30 @@ trait ResolvesTitle
                 UserLibraryKind::Game => 'games',
             },
         ];
+    }
+
+    /**
+     * Returns the first few names as a sentence list.
+     *
+     * @param Collection $names
+     *
+     * @return string
+     */
+    protected function nameList(Collection $names): string
+    {
+        $names = $names->filter()
+            ->unique()
+            ->values();
+        $shownNames = $names->take(self::META_NAME_LIMIT);
+
+        if ($names->count() > $shownNames->count()) {
+            return __(':x and more', ['x' => $shownNames->join(', ')]);
+        }
+
+        if ($shownNames->count() > 1) {
+            return __(':x and :y', ['x' => $shownNames->slice(0, -1)->join(', '), 'y' => $shownNames->last()]);
+        }
+
+        return (string) $shownNames->first();
     }
 }

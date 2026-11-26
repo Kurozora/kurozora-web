@@ -1,15 +1,15 @@
 <x-base-layout>
     <x-slot:title>
-        {{ __('Cast') }} | {!! $parent->title !!}
+        {!! $pageTitle !!}
     </x-slot:title>
 
     <x-slot:description>
-        {{ __('Discover all cast of :x only on :y, the largest, free online anime, manga, game & music database in the world.', ['x' => $parent->title, 'y' => config('app.name')]) }}
+        {{ $metaDescription }}
     </x-slot:description>
 
     <x-slot:meta>
-        <meta property="og:title" content="{{ __('Cast') }} | {{ $parent->title }} — {{ config('app.name') }}" />
-        <meta property="og:description" content="{{ __('Discover all cast of :x on :y, the largest, free online anime, manga, game & music database in the world.', ['x' => $parent->title, 'y' => config('app.name')]) }}" />
+        <meta property="og:title" content="{{ $pageTitle }} — {{ config('app.name') }}" />
+        <meta property="og:description" content="{{ $metaDescription }}" />
         <meta property="og:image" content="{{ $parent->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/placeholders/' . $ogImagePoster) }}" />
         <meta property="og:type" content="{{ $ogType }}" />
         @switch ($kind)

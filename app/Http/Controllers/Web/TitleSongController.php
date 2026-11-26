@@ -8,11 +8,13 @@ use App\Http\Controllers\Controller;
 use App\Models\Anime;
 use App\Models\Game;
 use App\Models\Manga;
+use App\Models\MediaSong;
 use App\Traits\Controller\ResolvesTitle;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 
 class TitleSongController extends Controller
 {
@@ -61,6 +63,42 @@ class TitleSongController extends Controller
                 UserLibraryKind::Anime => route('anime.details', $title),
                 UserLibraryKind::Game => route('games.details', $title),
             },
+            'pageTitle' => match ($kind) {
+                UserLibraryKind::Anime => __(':x Opening & Ending Songs', ['x' => $title->title]),
+                UserLibraryKind::Game => __(':x Songs', ['x' => $title->title]),
+            },
+            'metaDescription' => $this->metaDescription($kind, $title, $mediaSongs->flatten(1)),
         ]);
+    }
+
+    /**
+     * The meta description of a title's songs page.
+     *
+     * @param int        $kind
+     * @param Anime|Game $title
+     * @param Collection $mediaSongs
+     *
+     * @return string
+     */
+    protected function metaDescription(int $kind, Anime|Game $title, Collection $mediaSongs): string
+    {
+        $songNames = $this->nameList($mediaSongs->map(function (MediaSong $mediaSong) {
+            if ($mediaSong->song === null) {
+                return null;
+            }
+
+            return filled($mediaSong->song->artist)
+                ? __('“:x” by :y', ['x' => $mediaSong->song->original_title, 'y' => $mediaSong->song->artist])
+                : __('“:x”', ['x' => $mediaSong->song->original_title]);
+        }));
+
+        if ($songNames === '') {
+            return __('Discover all openings, endings and background music of :x only on :y, the largest, free online anime, manga, game & music database in the world.', ['x' => $title->title, 'y' => config('app.name')]);
+        }
+
+        return match ($kind) {
+            UserLibraryKind::Anime => __('The songs of :x include :y. Listen to every opening and ending on :app.', ['x' => $title->title, 'y' => $songNames, 'app' => config('app.name')]),
+            UserLibraryKind::Game => __('The songs of :x include :y. Listen to every song on :app.', ['x' => $title->title, 'y' => $songNames, 'app' => config('app.name')]),
+        };
     }
 }

@@ -209,7 +209,7 @@ class Episode extends KModel implements HasMedia, Sitemapable
     }
 
     /**
-     * Ge the episode's duration as a humanly readable string.
+     * Get the episode's duration as a humanly readable string.
      *
      * @return string
      * @throws Exception
@@ -218,6 +218,16 @@ class Episode extends KModel implements HasMedia, Sitemapable
     {
         $runtime = $this->duration ?? 0;
         return CarbonInterval::seconds($runtime)->cascade()->forHumans();
+    }
+
+    /**
+     * Determines whether the episode's title is only its number.
+     *
+     * @return bool
+     */
+    public function hasNumberedTitle(): bool
+    {
+        return preg_match('/^(Episode \d+|第\d+話)$/u', trim((string) $this->title)) === 1;
     }
 
     /**

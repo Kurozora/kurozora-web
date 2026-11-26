@@ -1,15 +1,15 @@
 <x-base-layout>
     <x-slot:title>
-        {!! __('Ratings & Reviews') !!} | {!! $name !!}
+        {!! __('Ratings & Reviews') !!} | {!! $metaName !!}
     </x-slot:title>
 
     <x-slot:description>
-        {{ __('Discover all :x reviews & ratings only on :y, the largest, free online anime, manga, game & music database in the world.', ['x' => $name, 'y' => config('app.name')]) }}
+        {{ __('Discover all :x reviews & ratings only on :y, the largest, free online anime, manga, game & music database in the world.', ['x' => $metaName, 'y' => config('app.name')]) }}
     </x-slot:description>
 
     <x-slot:meta>
-        <meta property="og:title" content="{{ __('Ratings & Reviews') }} | {{ $name }} — {{ config('app.name') }}" />
-        <meta property="og:description" content="{{ __('Discover all :x reviews & ratings on :y, the largest, free online anime, manga, game & music database in the world.', ['x' => $name, 'y' => config('app.name')]) }}" />
+        <meta property="og:title" content="{{ __('Ratings & Reviews') }} | {{ $metaName }} — {{ config('app.name') }}" />
+        <meta property="og:description" content="{{ __('Discover all :x reviews & ratings on :y, the largest, free online anime, manga, game & music database in the world.', ['x' => $metaName, 'y' => config('app.name')]) }}" />
         <meta property="og:image" content="{{ $ogImage }}" />
         <meta property="og:type" content="{{ $ogType }}" />
         @switch ($kind)

@@ -1,27 +1,28 @@
 <x-base-layout>
     <x-slot:title>
-        {!! __('Watch :x episode :y', ['x' => $anime->title, 'y' => $episode->number_total]) !!} | {!! $episode->title !!}
+        {!! $pageTitle !!}
     </x-slot:title>
 
     <x-slot:description>
-        {{ __('Watch English subbed anime episodes for free.') }}
-        {{ $episode->synopsis }}
+        {{ $metaDescription }}
     </x-slot:description>
 
     <x-slot:meta>
-        <meta property="og:title" content="{{ __(':x episode :y', ['x' => $anime->title, 'y' => $episode->number_total]) }} | {{ $episode->title }} — {{ config('app.name') }}" />
-        <meta property="og:description" content="{{ $episode->synopsis ?? __('A community for anime fans with an extensive library of anime, manga, music, games, movies, specials, OVA, and ONA. Only on :x, the largest, free online anime, manga, game & music database in the world. Track, share and discover anime with friends.', ['x' => config('app.name')]) }}" />
+        <meta property="og:title" content="{{ $pageTitle }} — {{ config('app.name') }}" />
+        <meta property="og:description" content="{{ $metaDescription }}" />
         <meta property="og:image" content="{{ $episode->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? $season->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/placeholders/episode_banner.webp') }}" />
         <meta property="og:type" content="video.episode" />
-        <meta property="og:video:type" content="text/html">
         <meta property="video:series" content="{{ $anime->title }}" />
-        <meta property="og:video:url" content="{{ route('embed.episodes', $episode) }}">
-        <meta property="og:video:height" content="1080">
-        <meta property="og:video:width" content="1920">
+        @if ($videos->isNotEmpty() || $fallbackVideo !== null)
+            <meta property="og:video:type" content="text/html">
+            <meta property="og:video:url" content="{{ route('embed.episodes', $episode) }}">
+            <meta property="og:video:height" content="1080">
+            <meta property="og:video:width" content="1920">
+        @endif
         <meta property="video:duration" content="{{ $episode->duration }}" />
         <meta property="video:release_date" content="{{ $episode->started_at?->toIso8601String() }}" />
-        <meta property="twitter:title" content="{{ $episode->title }} — {{ config('app.name') }}" />
-        <meta property="twitter:description" content="{{ $episode->synopsis }}" />
+        <meta property="twitter:title" content="{{ $pageTitle }} — {{ config('app.name') }}" />
+        <meta property="twitter:description" content="{{ $metaDescription }}" />
         <meta property="twitter:card" content="summary_large_image" />
         <meta property="twitter:image" content="{{ $episode->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? $season->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/promotional/social_preview_icon_only.webp') }}" />
         <meta property="twitter:image:alt" content="{{ $episode->synopsis }}" />

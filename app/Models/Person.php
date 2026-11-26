@@ -229,6 +229,21 @@ class Person extends KModel implements HasMedia, Sitemapable
     }
 
     /**
+     * Returns the name of the person with the given name first.
+     *
+     * @return string
+     */
+    public function getNaturalNameAttribute(): string
+    {
+        $naturalName = array_filter([
+            $this->first_name,
+            $this->last_name
+        ]);
+
+        return implode(' ', $naturalName);
+    }
+
+    /**
      * Returns the full given name of the person.
      *
      * @return string

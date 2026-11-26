@@ -5,7 +5,10 @@ namespace App\Http\Controllers\Web;
 use App\Events\ModelViewed;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GetSearchIndexRequest;
+use App\Models\Anime;
 use App\Models\Character;
+use App\Models\Game;
+use App\Models\Manga;
 use App\Support\SearchCriteria;
 use App\Support\SearchIndex;
 use App\Traits\Controller\PaginatesTitles;
@@ -85,11 +88,36 @@ class CharacterController extends Controller
             $character->setRelation('mediaRatings', collect());
         }
 
+        $series = $character->mostViewedSeries();
+
         return view('character.details', [
             'character' => $character,
             'userRating' => $character->mediaRatings,
             'reviewBoxID' => str()->random(20),
+            'pageTitle' => $series === null
+                ? $character->name
+                : __(':x from :y', ['x' => $character->name, 'y' => $series->title]),
+            'metaDescription' => $this->metaDescription($character, $series),
         ]);
+    }
+
+    /**
+     * The meta description of a character's page.
+     *
+     * @param Character             $character
+     * @param Anime|Manga|Game|null $series
+     *
+     * @return string
+     */
+    protected function metaDescription(Character $character, Anime|Manga|Game|null $series): string
+    {
+        if (filled($character->about)) {
+            return $character->about;
+        }
+
+        return $series === null
+            ? __('Meet :x, rate them and read what other fans think on :app.', ['x' => $character->name, 'app' => config('app.name')])
+            : __('Meet :x from :y, rate them and read what other fans think on :app.', ['x' => $character->name, 'y' => $series->title, 'app' => config('app.name')]);
     }
 
     /**
