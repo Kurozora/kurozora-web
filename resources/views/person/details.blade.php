@@ -1,15 +1,15 @@
 <x-base-layout>
     <x-slot:title>
-        {!! $person->full_name !!}
+        {!! $person->natural_name !!}
     </x-slot:title>
 
     <x-slot:description>
-        {{ $person->about }}
+        {{ $metaDescription }}
     </x-slot:description>
 
     <x-slot:meta>
-        <meta property="og:title" content="{{ $person->full_name }} — {{ config('app.name') }}" />
-        <meta property="og:description" content="{{ $person->about ?? __('A community for anime fans with an extensive library of anime, manga, music, games, movies, specials, OVA, and ONA. Only on :x, the largest, free online anime, manga, game & music database in the world. Track, share and discover anime with friends.', ['x' => config('app.name')]) }}" />
+        <meta property="og:title" content="{{ $person->natural_name }} — {{ config('app.name') }}" />
+        <meta property="og:description" content="{{ $metaDescription }}" />
         <meta property="og:image" content="{{ $person->getFirstMediaFullUrl(\App\Enums\MediaCollection::Profile()) ?? asset('images/static/placeholders/person_poster.webp') }}" />
         <meta property="og:type" content="profile" />
         <meta property="og:profile:username" content="{{ $person->full_name }}" />

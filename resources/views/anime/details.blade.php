@@ -11,7 +11,9 @@
         <meta property="og:title" content="{{ $pageTitle }} — {{ config('app.name') }}" />
         <meta property="og:description" content="{{ $socialDescription }}" />
         <meta property="og:image" content="{{ $anime->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? $anime->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/promotional/social_preview_icon_only.webp') }}" />
-        <meta property="og:video" content="{{ $anime->video_url ?? '' }}" />
+        @if (filled($anime->video_url))
+            <meta property="og:video" content="{{ $anime->video_url }}" />
+        @endif
         <meta property="og:type" content="video.tv_show" />
         <meta property="video:duration" content="{{ $anime->duration }}" />
         <meta property="video:release_date" content="{{ $anime->started_at?->toIso8601String() }}" />

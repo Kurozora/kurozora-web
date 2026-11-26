@@ -100,11 +100,12 @@ class ReviewController extends Controller
      */
     public function episode(Request $request, Episode $episode): Application|Factory|View
     {
-        $episode->loadMissing(['media', 'translation']);
+        $episode->loadMissing(['media', 'translation', 'anime.translation']);
 
         return $this->page($request, $episode, [
             'kind' => 'episode',
             'name' => $episode->title,
+            'metaName' => __(':x Episode :y', ['x' => $episode->anime?->title, 'y' => $episode->number_total]),
             'backUrl' => $episode->schemaUrl(),
             'canonicalUrl' => route('episodes.reviews', $episode),
             'appArgument' => 'episodes/' . $episode->id . '/reviews',
@@ -124,10 +125,14 @@ class ReviewController extends Controller
     public function character(Request $request, Character $character): Application|Factory|View
     {
         $character->loadMissing(['media', 'translation']);
+        $series = $character->mostViewedSeries();
 
         return $this->page($request, $character, [
             'kind' => 'character',
             'name' => $character->name,
+            'metaName' => $series === null
+                ? $character->name
+                : __(':x from :y', ['x' => $character->name, 'y' => $series->title]),
             'backUrl' => route('characters.details', $character),
             'canonicalUrl' => route('characters.reviews', $character),
             'appArgument' => 'characters/' . $character->id . '/reviews',
@@ -151,6 +156,7 @@ class ReviewController extends Controller
         return $this->page($request, $person, [
             'kind' => 'person',
             'name' => $person->full_name,
+            'metaName' => $person->natural_name,
             'backUrl' => route('people.details', $person),
             'canonicalUrl' => route('people.reviews', $person),
             'appArgument' => 'people/' . $person->id . '/reviews',
@@ -221,6 +227,7 @@ class ReviewController extends Controller
         $reviewable->loadMissing(['mediaStat']);
 
         return view('reviews.index', $copy + [
+            'metaName' => $copy['name'],
             'reviewable' => $reviewable,
             'mediaStat' => $reviewable->mediaStat,
             'userRating' => $user === null ? null : $reviewable->mediaRatings()->firstWhere('user_id', $user->id),

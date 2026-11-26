@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Events\ModelViewed;
 use App\Http\Controllers\Controller;
+use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\Video;
 use Illuminate\Contracts\Foundation\Application;
@@ -106,6 +107,59 @@ class EpisodeController extends Controller
             'reviewBoxID' => str()->random(20),
             'schema' => $episode->toSchemaOrg(),
             'suggestedRefreshUrl' => route('episodes.section', [$episode, 'suggested-episodes'], false),
+            'pageTitle' => $this->pageTitle($episode, $anime, $videos->isNotEmpty()),
+            'metaDescription' => $this->metaDescription($episode, $anime, $videos->isNotEmpty()),
         ]);
+    }
+
+    /**
+     * The title of an episode's page.
+     *
+     * @param Episode $episode
+     * @param Anime   $anime
+     * @param bool    $hasVideo
+     *
+     * @return string
+     */
+    protected function pageTitle(Episode $episode, Anime $anime, bool $hasVideo): string
+    {
+        $replacements = ['x' => $anime->title, 'y' => $episode->number_total, 'z' => $episode->title];
+
+        if ($episode->hasNumberedTitle()) {
+            return $hasVideo
+                ? __('Watch :x Episode :y', $replacements)
+                : __(':x Episode :y', $replacements);
+        }
+
+        return $hasVideo
+            ? __('Watch :x Episode :y — :z', $replacements)
+            : __(':x Episode :y — :z', $replacements);
+    }
+
+    /**
+     * The meta description of an episode's page.
+     *
+     * @param Episode $episode
+     * @param Anime   $anime
+     * @param bool    $hasVideo
+     *
+     * @return string
+     */
+    protected function metaDescription(Episode $episode, Anime $anime, bool $hasVideo): string
+    {
+        $replacements = ['x' => $anime->title, 'y' => $episode->number_total, 'z' => $episode->title, 'app' => config('app.name')];
+        $synopsis = trim((string) $episode->synopsis);
+
+        if ($hasVideo) {
+            return trim(__('Watch :x episode :y for free on :app.', $replacements) . ' ' . $synopsis);
+        }
+
+        if ($synopsis !== '') {
+            return $synopsis;
+        }
+
+        return $episode->hasNumberedTitle()
+            ? __('Track :x episode :y, rate it and read what other fans think on :app.', $replacements)
+            : __('Track :x episode :y, “:z”, rate it and read what other fans think on :app.', $replacements);
     }
 }

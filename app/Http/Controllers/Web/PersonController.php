@@ -89,6 +89,7 @@ class PersonController extends Controller
             'person' => $person,
             'userRating' => $person->mediaRatings,
             'reviewBoxID' => str()->random(20),
+            'metaDescription' => $person->about ?: __('Explore the work of :x, rate them and read what other fans think on :app.', ['x' => $person->natural_name, 'app' => config('app.name')]),
         ]);
     }
 
