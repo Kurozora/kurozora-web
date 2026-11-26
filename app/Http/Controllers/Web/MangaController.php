@@ -120,8 +120,11 @@ class MangaController extends Controller
             $facts[] = __('Rated :x/5', ['x' => number_format($manga->mediaStat->rating_average, 1)]);
         }
 
-        $summary = array_filter([implode(' · ', $facts), $manga->synopsis]);
+        $summary = array_filter([
+            implode(' · ', $facts),
+            $manga->synopsis ?: __('Track :x, rate it and read what other fans think on :app.', ['x' => $manga->title, 'app' => config('app.name')]),
+        ]);
 
-        return implode(' — ', $summary) ?: __('A community for anime fans with an extensive library of anime, manga, music, games, movies, specials, OVA, and ONA. Only on :x, the largest, free online anime, manga, game & music database in the world. Track, share and discover anime with friends.', ['x' => config('app.name')]);
+        return implode(' — ', $summary);
     }
 }
