@@ -22,11 +22,9 @@ use App\Models\User;
 use App\Traits\Controller\WithStateVersionETag;
 use BenSampo\Enum\Exceptions\InvalidEnumKeyException;
 use BenSampo\Enum\Exceptions\InvalidEnumMemberException;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 
 class UserController extends Controller
@@ -303,17 +301,10 @@ class UserController extends Controller
      * @param DeleteUserRequest $request
      * @param DeletesUsers $deleter
      * @return JsonResponse
-     * @throws AuthorizationException
      */
     public function delete(DeleteUserRequest $request, DeletesUsers $deleter): JsonResponse
     {
-        $data = $request->validated();
         $authUser = auth()->user();
-
-        // Validate the password
-        if (!Hash::check($data['password'], $authUser->password)) {
-            throw new AuthorizationException(__('This password does not match our records.'));
-        }
 
         // Delete the user and any relevant records
         $deleter->delete($authUser->fresh());
