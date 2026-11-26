@@ -2,10 +2,13 @@
 
 namespace App\Http\Requests;
 
+use App\Traits\Request\ConfirmsIdentity;
 use Illuminate\Foundation\Http\FormRequest;
 
 class SignOutSessionsRequest extends FormRequest
 {
+    use ConfirmsIdentity;
+
     /**
      * Determine if the user is authorized to make this request.
      *
@@ -24,7 +27,7 @@ class SignOutSessionsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'password' => ['bail', 'required', 'string'],
+            ...$this->identityRules(),
             'identities' => ['bail', 'required', 'string'],
         ];
     }

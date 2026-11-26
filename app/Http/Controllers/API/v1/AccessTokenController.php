@@ -19,7 +19,6 @@ use Hash;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
 class AccessTokenController
@@ -252,18 +251,11 @@ class AccessTokenController
      *
      * @param SignOutSessionsRequest $request
      * @return JsonResponse
-     * @throws ValidationException
      */
     public function deleteMultiple(SignOutSessionsRequest $request): JsonResponse
     {
         $data = $request->validated();
         $user = auth()->user();
-
-        if (!Hash::check($data['password'], $user->password)) {
-            throw ValidationException::withMessages([
-                'password' => [__('This password does not match our records.')],
-            ]);
-        }
 
         // Never sign out the token making this request.
         $tokens = $user->tokens()

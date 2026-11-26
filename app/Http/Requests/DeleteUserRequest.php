@@ -2,10 +2,13 @@
 
 namespace App\Http\Requests;
 
+use App\Traits\Request\ConfirmsIdentity;
 use Illuminate\Foundation\Http\FormRequest;
 
 class DeleteUserRequest extends FormRequest
 {
+    use ConfirmsIdentity;
+
     /**
      * Determine if the user is authorized to make this request.
      *
@@ -23,8 +26,6 @@ class DeleteUserRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
-            'password' => ['required'],
-        ];
+        return $this->identityRules();
     }
 }

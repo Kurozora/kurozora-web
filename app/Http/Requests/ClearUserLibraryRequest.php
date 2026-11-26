@@ -3,10 +3,13 @@
 namespace App\Http\Requests;
 
 use App\Enums\UserLibraryKind;
+use App\Traits\Request\ConfirmsIdentity;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ClearUserLibraryRequest extends FormRequest
 {
+    use ConfirmsIdentity;
+
     /**
      * Determine if the user is authorized to make this request.
      *
@@ -39,7 +42,7 @@ class ClearUserLibraryRequest extends FormRequest
         $kindRule = 'in:' . implode(',', UserLibraryKind::getValues());
 
         return [
-            'password' => ['required'],
+            ...$this->identityRules(),
             'kind'    => ['bail', 'required_without:anime_id', 'integer', $kindRule],
             'library' => ['bail', 'nullable', 'integer', $kindRule],
         ];

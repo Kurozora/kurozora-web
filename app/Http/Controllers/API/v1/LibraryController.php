@@ -45,7 +45,6 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\GoneHttpException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
@@ -789,7 +788,6 @@ class LibraryController extends Controller
      * Delete the user's library.
      *
      *
-     * @throws AuthorizationException
      * @throws Throwable
      */
     public function clearLibrary(ClearUserLibraryRequest $request): JsonResponse
@@ -798,11 +796,6 @@ class LibraryController extends Controller
 
         // Get the authenticated user
         $user = auth()->user();
-
-        // Validate the password
-        if (! Hash::check($data['password'], $user->password)) {
-            throw new AuthorizationException(__('This password does not match our records.'));
-        }
 
         // Get the user
         $libraryKind = UserLibraryKind::fromValue((int) $data['kind']);
