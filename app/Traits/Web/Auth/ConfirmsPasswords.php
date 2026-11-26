@@ -6,6 +6,8 @@ use Illuminate\Validation\ValidationException;
 
 trait ConfirmsPasswords
 {
+    use ConfirmsIdentity;
+
     /**
      * Indicates if the user's password is being confirmed.
      *
@@ -66,17 +68,11 @@ trait ConfirmsPasswords
      * Confirm the user's password.
      *
      * @return void
+     * @throws ValidationException
      */
     public function confirmPassword(): void
     {
-        if (!auth()->validate([
-            'username' => auth()->user()->username,
-            'password' => $this->confirmablePassword
-        ])) {
-            throw ValidationException::withMessages([
-                'confirmable_password' => [__('This password does not match our records.')],
-            ]);
-        }
+        $this->ensureIdentityIsConfirmed($this->confirmablePassword, 'confirmable_password');
 
         session(['auth.password_confirmed_at' => time()]);
 

@@ -6,8 +6,6 @@ use App\Models\PersonalAccessToken;
 use App\Models\Session;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\ValidationException;
 
 trait InteractsWithSessions
 {
@@ -58,18 +56,14 @@ trait InteractsWithSessions
     }
 
     /**
-     * Signs out the sessions identified by the given keys after confirming the password.
+     * Signs out the sessions identified by the given keys.
      *
-     * @param array  $keys
-     * @param string $password
+     * @param array $keys
      *
      * @return void
-     * @throws ValidationException
      */
-    protected function signOutSessions(array $keys, string $password): void
+    protected function signOutSessions(array $keys): void
     {
-        $this->confirmPassword($password);
-
         $currentSessionID = request()->session()->getId();
         $webSessionIDs = [];
         $appTokenIDs = [];
@@ -102,17 +96,12 @@ trait InteractsWithSessions
     }
 
     /**
-     * Signs out every session except the current one after confirming the password.
-     *
-     * @param string $password
+     * Signs out every session except the current one.
      *
      * @return void
-     * @throws ValidationException
      */
-    protected function signOutAllOtherSessions(string $password): void
+    protected function signOutAllOtherSessions(): void
     {
-        $this->confirmPassword($password);
-
         Session::where('user_id', auth()->id())
             ->where('id', '!=', request()->session()->getId())
             ->get()
@@ -123,23 +112,6 @@ trait InteractsWithSessions
             ->get()
             ->each
             ->delete();
-    }
-
-    /**
-     * Confirms the given password matches the authenticated user.
-     *
-     * @param string $password
-     *
-     * @return void
-     * @throws ValidationException
-     */
-    private function confirmPassword(string $password): void
-    {
-        if (!Hash::check($password, auth()->user()->password)) {
-            throw ValidationException::withMessages([
-                'password' => [__('This password does not match our records.')],
-            ]);
-        }
     }
 
     /**

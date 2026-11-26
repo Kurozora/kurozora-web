@@ -64,8 +64,11 @@ Route::prefix('/siwa')
             ->middleware(['guest'])
             ->name('.sign-in');
 
+        Route::get('/confirm', [SignInWithAppleController::class, 'confirm'])
+            ->middleware(['auth'])
+            ->name('.confirm');
+
         Route::post('/callback', [SignInWithAppleController::class, 'callback'])
-            ->middleware(['guest'])
             ->name('.callback');
     });
 
