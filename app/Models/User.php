@@ -939,6 +939,16 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     }
 
     /**
+     * Replaces the remember token.
+     *
+     * @return void
+     */
+    public function cycleRememberToken(): void
+    {
+        auth()->guard('web')->getProvider()->updateRememberToken($this, Str::random(60));
+    }
+
+    /**
      * Creates a new session attribute for the user.
      *
      * Available options:
