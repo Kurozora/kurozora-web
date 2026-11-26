@@ -39,6 +39,10 @@ Route::prefix('/users')
                 Route::post('/signin', [SignInWithAppleController::class, 'signIn'])
                     ->name('.sign-in');
 
+                Route::post('/link', [SignInWithAppleController::class, 'link'])
+                    ->middleware('auth.kurozora')
+                    ->name('.link');
+
                 Route::post('/update', [SignInWithAppleController::class, 'update'])
                     ->name('.update');
             });

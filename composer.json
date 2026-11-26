@@ -40,9 +40,9 @@
         "bensampo/laravel-enum": "^6.0",
         "blade-ui-kit/blade-icons": "^1.0",
         "chrysanthos/pulse-requests": "^1.0",
-        "codercat/jwk-to-pem": "^1.0",
         "cybercog/laravel-love": "^10.0",
         "eusonlito/laravel-pulse-apps-load": "dev-master",
+        "firebase/php-jwt": "^7.2",
         "guzzlehttp/guzzle": "^7.3",
         "halaxa/json-machine": "^1.0",
         "hisorange/browser-detect": "^5.0",
@@ -67,7 +67,6 @@
         "livewire/livewire": "^3.0",
         "marvinlabs/laravel-discord-logger": "^1.0.0",
         "meilisearch/meilisearch-php": "^1.0",
-        "musa11971/php-jwt-decoder": "dev-php-7.4-and-8.0-support",
         "paulo-hortelan/requests-graph-pulse": "^1.2",
         "pragmarx/google2fa": "^8.0",
         "pusher/pusher-php-server": "^7.0",
@@ -119,10 +118,6 @@
         {
             "type": "path",
             "url": "./nova-components/online-users-card"
-        },
-        {
-            "type": "git",
-            "url": "https://github.com/kiritokatklian/php-jwt-decoder"
         },
         {
             "type": "git",

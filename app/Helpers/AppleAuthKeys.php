@@ -2,43 +2,36 @@
 
 namespace App\Helpers;
 
-use CoderCat\JWKToPEM\JWKConverter;
 use Exception;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 
 class AppleAuthKeys
 {
     private const string KEYS_ENDPOINT_URL = 'https://appleid.apple.com/auth/keys';
-    private const string KEYS_CACHE_KEY = 'apple_auth_keys';
+    private const string KEYS_CACHE_KEY = 'apple_auth_jwks';
     private const int|float CACHE_FOR_SECONDS = 24 * 60 * 60;
 
     private function __construct() { }
 
     /**
-     * Returns an array of (string) PEM public keys.
+     * Returns Apple's public keys as a JSON Web Key set.
      *
      * @return array
      */
     static function get(): array
     {
-        return Cache::remember(self::KEYS_CACHE_KEY, self::CACHE_FOR_SECONDS, function() {
-            $jwk = json_decode(file_get_contents(self::KEYS_ENDPOINT_URL));
+        try {
+            $jwks = Cache::remember(self::KEYS_CACHE_KEY, self::CACHE_FOR_SECONDS, function () {
+                return Http::get(self::KEYS_ENDPOINT_URL)
+                    ->throw()
+                    ->json();
+            });
+        } catch (Exception $exception) {
+            return [];
+        }
 
-            // Convert apple keys to PEM
-            $jwkConverter = new JWKConverter();
-
-            $keys = [];
-
-            foreach ($jwk->keys as $appleKey) {
-                try {
-                    $keys[] = $jwkConverter->toPem((array)$appleKey);
-                } catch (Exception $e) {
-                    return [];
-                }
-            }
-
-            return $keys;
-        });
+        return is_array($jwks) ? $jwks : [];
     }
 
     /**

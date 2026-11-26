@@ -65,6 +65,7 @@ class UpdateUserAccountInformation implements UpdatesUserAccountInformation
         $user->forceFill([
             'email' => $input['email'],
             'email_verified_at' => null,
+            'email_suspended' => false,
         ])->save();
 
         $user->sendEmailVerificationNotification();
