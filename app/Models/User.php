@@ -1125,6 +1125,16 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     }
 
     /**
+     * Returns the email address that receives the user's mail notifications.
+     *
+     * @return null|string
+     */
+    public function routeNotificationForMail(): ?string
+    {
+        return $this->email_suspended ? null : $this->email;
+    }
+
+    /**
      * Returns the store receipts of the user.
      *
      * @return HasMany
