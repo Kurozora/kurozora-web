@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web\Profile;
 
 use App\Http\Controllers\Controller;
+use App\Services\AppleMapsService;
 use App\Traits\InteractsWithSessions;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
@@ -15,9 +16,11 @@ class SessionController extends Controller
     /**
      * Show the sessions the signed-in user is active on.
      *
+     * @param AppleMapsService $appleMaps
+     *
      * @return Application|Factory|View
      */
-    public function index(): Application|Factory|View
+    public function index(AppleMapsService $appleMaps): Application|Factory|View
     {
         $currentSession = $this->currentSessionView();
         $otherSessions = $this->otherSessionViews();
@@ -37,7 +40,7 @@ class SessionController extends Controller
         return view('profile.sessions.index', [
             'currentSession' => $currentSession,
             'otherSessions' => $otherSessions,
-            'mapToken' => config('services.apple.maps.token'),
+            'showsMap' => $appleMaps->isConfigured(),
             'coordinates' => $coordinates,
         ]);
     }

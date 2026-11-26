@@ -25,9 +25,9 @@
     </x-slot:scripts>
 
     <main>
-        @if (filled($mapToken))
+        @if ($showsMap)
             <section>
-                <div id="sessions-map" class="w-full h-64 overflow-hidden bg-secondary" data-sessions-map data-token="{{ $mapToken }}" data-coordinates="{{ json_encode($coordinates) }}"></div>
+                <div id="sessions-map" class="w-full h-64 overflow-hidden bg-secondary" data-sessions-map data-coordinates="{{ json_encode($coordinates) }}"></div>
             </section>
         @endif
 

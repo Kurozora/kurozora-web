@@ -4,6 +4,7 @@ use App\Http\Controllers\API\v1\MiscController;
 use App\Http\Controllers\Web\Auth\ImpersonateController;
 use App\Http\Controllers\Web\HomeController;
 use App\Http\Controllers\Web\LinkPreviewController;
+use App\Http\Controllers\Web\MapKitController;
 use App\Http\Controllers\Web\MusicKitController;
 use App\Http\Controllers\Web\ScheduleController;
 use App\Http\Controllers\Web\SectionController;
@@ -54,6 +55,10 @@ Route::get('/link-preview', [LinkPreviewController::class, 'show'])
 Route::get('/musickit/token', [MusicKitController::class, 'token'])
     ->middleware(['throttle:60,1', 'cache.headers:private;max_age=300;etag'])
     ->name('musickit.token');
+
+Route::get('/mapkit/token', [MapKitController::class, 'token'])
+    ->middleware(['auth', 'throttle:30,1', 'cache.headers:private;max_age=300;etag'])
+    ->name('mapkit.token');
 
 // Authentication routes
 require 'Web/Authentication.php';
