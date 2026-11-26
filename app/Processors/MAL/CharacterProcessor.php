@@ -36,6 +36,7 @@ class CharacterProcessor extends CustomItemProcessor
         logger()->channel('stderr')->info('🔄 [MAL_ID:CHARACTER:' . $malID . '] Processing ' . $malID);
 
         $character = Character::withoutGlobalScopes()
+            ->with(['translations'])
             ->firstWhere('mal_id', '=', $malID);
 
         $imageURL = $item->get('imageURL');
@@ -89,7 +90,7 @@ class CharacterProcessor extends CustomItemProcessor
             $character->update(array_merge([
                 'mal_id' => $malID,
                 'nicknames' => $newAlternativeNames,
-                'about' => $about,
+                'about' => $about ?? $character->about,
             ], $attributes));
             logger()->channel('stderr')->debug('✅️ [MAL_ID:CHARACTER:' . $malID . '] Done updating attributes');
         }
@@ -147,7 +148,12 @@ class CharacterProcessor extends CustomItemProcessor
      */
     private function getAbout(?string $about): ?string
     {
-        $about = empty(trim($about)) ? null : $about;
+        $about = str($about ?? '')
+            ->before('No voice actors have been added to this character.')
+            ->replace('No biography written.', '')
+            ->trim()
+            ->value();
+        $about = empty($about) ? null : $about;
 
         if (!empty($about)) {
             $about = preg_replace_array('/\(Source:[^ ]*|\)$/i', ['Source', ''], $about);

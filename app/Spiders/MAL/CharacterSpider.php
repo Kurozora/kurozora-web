@@ -104,7 +104,7 @@ class CharacterSpider extends BasicSpider
             ->replace('"', '')
             ->explode(', ')
             ->toArray();
-        $synopsis = str($response->filter('#content > table > tr > td:nth-child(2)')->html(''))
+        $synopsis = str($response->filter('#content > table > tbody > tr > td:nth-child(2)')->html(''))
             ->replace('<br>', '\n')
             ->value();
         $synopsis = strip_html($this->removeChildNodes(
