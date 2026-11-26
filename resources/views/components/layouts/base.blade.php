@@ -113,7 +113,11 @@
                 </mask>
 
                 <mask id="svg-mask-avatar-status-round-80" maskContentUnits="objectBoundingBox" viewBox="0 0 1 1">
-                    <circle fill="white" cx="0.5" cy="0.5" r="0.5"></circle>
+                    <circle fill="white" cx="0.5" cy="0.5" r="0.5" mask="url(#svg-mask-status-cutout-80)"></circle>
+                </mask>
+
+                <mask id="svg-mask-status-cutout-80" maskContentUnits="objectBoundingBox" viewBox="0 0 1 1">
+                    <rect fill="white" width="1" height="1"></rect>
                     <circle fill="black" cx="0.85" cy="0.85" r="0.155"></circle>
                 </mask>
 
