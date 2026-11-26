@@ -103,7 +103,7 @@ class GenerateImageAttributes extends Command
             if ($transformer->transform($temporaryPath, $media->collection_name)) {
                 Storage::disk($media->disk)->put($media->getPathRelativeToRoot(), file_get_contents($temporaryPath));
 
-                $updates['file_name'] = ImageUploadTransformer::webPFileName($media->file_name);
+                $updates['file_name'] = ImageUploadTransformer::fileNameForContents($media->file_name, $temporaryPath);
                 $updates['mime_type'] = 'image/webp';
                 $updates['size'] = filesize($temporaryPath);
             }

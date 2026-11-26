@@ -28,11 +28,8 @@ class ImageTransformingFileAdder extends FileAdder
         $copyPaths = [];
 
         if ($this->canTransform()) {
-            $converted = (new ImageUploadTransformer)->transform($this->pathToFile, $collectionName);
-
-            if ($converted) {
-                $this->fileName = ImageUploadTransformer::webPFileName($this->fileName);
-            }
+            (new ImageUploadTransformer)->transform($this->pathToFile, $collectionName);
+            $this->fileName = ImageUploadTransformer::fileNameForContents($this->fileName, $this->pathToFile);
 
             if (ImageUploadTransformer::isEligibleImage($this->pathToFile)) {
                 $this->applyGeneratedImageAttributes();

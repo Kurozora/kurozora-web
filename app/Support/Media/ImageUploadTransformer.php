@@ -8,6 +8,7 @@ use ImagickException;
 use Log;
 use Process;
 use Spatie\MediaLibrary\Support\File;
+use Symfony\Component\Mime\MimeTypes;
 
 class ImageUploadTransformer
 {
@@ -61,18 +62,25 @@ class ImageUploadTransformer
     private const array SEQUENCE_BRANDS = ['avis', 'msf1', 'hevs', 'hevm'];
 
     /**
-     * Target encoded bytes per output pixel.
-     *
-     * @var float
-     */
-    private const float TARGET_BYTES_PER_PIXEL = 0.082;
-
-    /**
-     * The minimum byte budget for an encoded image.
+     * The WebP quality images are encoded at.
      *
      * @var int
      */
-    private const int MINIMUM_TARGET_BYTES = 24000;
+    private const int WEBP_QUALITY = 80;
+
+    /**
+     * The WebP quality small images are encoded at.
+     *
+     * @var int
+     */
+    private const int SMALL_IMAGE_WEBP_QUALITY = 95;
+
+    /**
+     * The file size in bytes below which an image counts as small.
+     *
+     * @var int
+     */
+    private const int SMALL_IMAGE_BYTES = 24000;
 
     /**
      * Fit-within, never-upscale dimension caps keyed by media collection name.
@@ -188,10 +196,8 @@ class ImageUploadTransformer
             return false;
         }
 
-        [$targetWidth, $targetHeight] = $targetDimensions;
-        $targetBytes = max(self::MINIMUM_TARGET_BYTES, (int) round($targetWidth * $targetHeight * self::TARGET_BYTES_PER_PIXEL));
-
-        $command = ['cwebp', '-quiet', '-metadata', 'icc', '-size', (string) $targetBytes, '-pass', '10', '-m', '6', '-sharp_yuv'];
+        $quality = $originalBytes < self::SMALL_IMAGE_BYTES ? self::SMALL_IMAGE_WEBP_QUALITY : self::WEBP_QUALITY;
+        $command = ['cwebp', '-quiet', '-metadata', 'icc', '-q', (string) $quality, '-m', '6', '-sharp_yuv'];
 
         if ($resizeDimensions !== null) {
             array_push($command, '-resize', (string) $resizeDimensions[0], (string) $resizeDimensions[1]);
@@ -229,16 +235,33 @@ class ImageUploadTransformer
     }
 
     /**
-     * Replaces the given file name's extension with `.webp`.
+     * Returns the given file name with the extension of the image the file at the given path holds.
      *
      * @param string $fileName
+     * @param string $filePath
      * @return string
      */
-    public static function webPFileName(string $fileName): string
+    public static function fileNameForContents(string $fileName, string $filePath): string
     {
-        $extension = pathinfo($fileName, PATHINFO_EXTENSION);
+        return self::fileNameForMimeType($fileName, File::getMimeType($filePath));
+    }
 
-        return $extension === '' ? "{$fileName}.webp" : substr($fileName, 0, -strlen($extension)) . 'webp';
+    /**
+     * Returns the given file name with the extension of the given image mime type.
+     *
+     * @param string $fileName
+     * @param string $mimeType
+     * @return string
+     */
+    public static function fileNameForMimeType(string $fileName, string $mimeType): string
+    {
+        if (!str_starts_with($mimeType, 'image/')) {
+            return $fileName;
+        }
+
+        $extension = MimeTypes::getDefault()->getExtensions($mimeType)[0] ?? null;
+
+        return $extension === null ? $fileName : pathinfo($fileName, PATHINFO_FILENAME) . '.' . $extension;
     }
 
     /**
