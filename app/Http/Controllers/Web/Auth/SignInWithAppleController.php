@@ -60,6 +60,12 @@ class SignInWithAppleController extends Controller
      */
     public function callback(Request $request): RedirectResponse|View
     {
+        if ($request->filled('error')) {
+            return auth()->check()
+                ? view('auth.apple-identity-callback', ['isConfirmed' => false])
+                : to_route('sign-in');
+        }
+
         $appleAccount = $this->getAppleAccount($request->string('code')->toString());
 
         if (auth()->check()) {
