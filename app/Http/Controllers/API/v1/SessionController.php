@@ -86,6 +86,10 @@ class SessionController extends Controller
             ->each
             ->delete();
 
+        if ($data['identities'] === 'all') {
+            $user->cycleRememberToken();
+        }
+
         return JSONResult::success();
     }
 }
