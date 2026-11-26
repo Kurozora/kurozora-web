@@ -2,6 +2,7 @@ class SessionsMap {
     #selector = '[data-sessions-map]'
     #source = 'https://cdn.apple-mapkit.com/mk/x/mapkit.core.js'
     #readyEvent = 'kurozora:mapkit-ready'
+    #tokenURL = '/mapkit/token'
 
     constructor() {
         if (document.readyState === 'loading') {
@@ -50,16 +51,21 @@ class SessionsMap {
         document.head.append(script)
     }
 
-    #render(element) {
-        const token = element.dataset.token
+    async #fetchToken() {
+        const response = await fetch(this.#tokenURL, { headers: { Accept: 'application/json' } })
+        const { token } = await response.json()
 
-        if (!window.mapkit || !token || element.dataset.mapRendered) {
+        return token
+    }
+
+    #render(element) {
+        if (!window.mapkit || element.dataset.mapRendered) {
             return
         }
 
         if (!window.kurozoraMapKitInitialized) {
             window.mapkit.init({
-                authorizationCallback: (done) => done(token),
+                authorizationCallback: (done) => this.#fetchToken().then(done),
             })
             window.kurozoraMapKitInitialized = true
         }

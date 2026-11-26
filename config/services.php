@@ -51,7 +51,7 @@ return [
             'token_ttl' => (int) env('APPLE_MUSIC_TOKEN_TTL', 43200),
         ],
         'maps' => [
-            'token' => env('MAPKIT_JS_TOKEN'),
+            'token_ttl' => (int) env('APPLE_MAPS_TOKEN_TTL', 1800),
         ],
     ],
 
