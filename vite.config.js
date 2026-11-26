@@ -127,6 +127,8 @@ export default defineConfig({
                 'resources/css/trailer.css',
                 'resources/css/watch.css',
                 'resources/js/app.js',
+                'resources/js/apple-identity-callback.js',
+                'resources/js/apple-identity.js',
                 'resources/js/charts.js',
                 'resources/js/chat.js',
                 'resources/js/db.js',

@@ -3,17 +3,19 @@
 namespace App\Livewire\Profile;
 
 use App\Contracts\DeletesUsers;
+use App\Traits\Web\Auth\ConfirmsIdentity;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Redirector;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 
 class DeleteUserForm extends Component
 {
+    use ConfirmsIdentity;
+
     /**
      * Indicates if user deletion is being confirmed.
      *
@@ -56,11 +58,7 @@ class DeleteUserForm extends Component
     {
         $this->resetErrorBag();
 
-        if (!Hash::check($this->password, auth()->user()->password)) {
-            throw ValidationException::withMessages([
-                'password' => [__('This password does not match our records.')],
-            ]);
-        }
+        $this->ensureIdentityIsConfirmed($this->password);
 
         $deleter->delete(auth()->user()->fresh());
 

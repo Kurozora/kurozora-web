@@ -3,15 +3,17 @@
 namespace App\Livewire\Profile;
 
 use App\Models\User;
+use App\Traits\Web\Auth\ConfirmsIdentity;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 
 class UnlinkUserForm extends Component
 {
+    use ConfirmsIdentity;
+
     /**
      * The object containing the user data.
      *
@@ -71,11 +73,7 @@ class UnlinkUserForm extends Component
     {
         $this->resetErrorBag();
 
-        if (!Hash::check($this->password, auth()->user()->password)) {
-            throw ValidationException::withMessages([
-                'password' => [__('This password does not match our records.')],
-            ]);
-        }
+        $this->ensureIdentityIsConfirmed($this->password);
 
         // Remove parent_id from the child's account
         $this->user->update([

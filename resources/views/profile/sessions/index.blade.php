@@ -18,6 +18,10 @@
 
     <x-slot:scripts>
         @vite(['resources/js/sessions-map.js'])
+
+        @if (!empty(auth()->user()->siwa_id))
+            @vite(['resources/js/apple-identity.js'])
+        @endif
     </x-slot:scripts>
 
     <main>
@@ -34,6 +38,7 @@
                     'selected' => __(':count Selected'),
                     'select' => __('Select Sessions'),
                 ],
+                'confirmsWithApple' => !empty(auth()->user()->siwa_id),
             ]) }})"
             x-on:sessions-signed-out.window="settle()"
             x-on:sessions-sign-out-failed.window="fail($event.detail)"
@@ -164,15 +169,21 @@
 
                 <x-slot:content>
                     <div class="pt-4 pb-4 pl-4 pr-4">
-                        <p>{{ __('Please enter your password to confirm you would like to sign out of the selected sessions.') }}</p>
-
-                        <div class="mt-4">
-                            <x-input type="password" class="mt-1 block w-3/4" placeholder="{{ __('Password') }}"
-                                     x-model="password"
-                                     x-on:keydown.enter="signOut()" />
+                        @if (!empty(auth()->user()->siwa_id))
+                            <p>{{ __('Sign in with Apple to confirm you would like to sign out of the selected sessions.') }}</p>
 
                             <p class="mt-2 text-sm text-red-600" x-show="error" x-text="error" x-cloak></p>
-                        </div>
+                        @else
+                            <p>{{ __('Please enter your password to confirm you would like to sign out of the selected sessions.') }}</p>
+
+                            <div class="mt-4">
+                                <x-input type="password" class="mt-1 block w-3/4" placeholder="{{ __('Password') }}"
+                                         x-model="password"
+                                         x-on:keydown.enter="signOut()" />
+
+                                <p class="mt-2 text-sm text-red-600" x-show="error" x-text="error" x-cloak></p>
+                            </div>
+                        @endif
                     </div>
                 </x-slot:content>
 

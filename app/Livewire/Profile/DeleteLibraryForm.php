@@ -4,16 +4,18 @@ namespace App\Livewire\Profile;
 
 use App\Contracts\DeletesLibraries;
 use App\Enums\UserLibraryKind;
+use App\Traits\Web\Auth\ConfirmsIdentity;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 
 class DeleteLibraryForm extends Component
 {
+    use ConfirmsIdentity;
+
     /**
      * The component's state.
      *
@@ -67,11 +69,7 @@ class DeleteLibraryForm extends Component
     {
         $this->resetErrorBag();
 
-        if (!Hash::check($this->password, auth()->user()->password)) {
-            throw ValidationException::withMessages([
-                'password' => [__('This password does not match our records.')],
-            ]);
-        }
+        $this->ensureIdentityIsConfirmed($this->password);
 
         $this->password = '';
 

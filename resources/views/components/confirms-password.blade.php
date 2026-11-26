@@ -2,6 +2,7 @@
 
 @php
     $confirmableId = md5($attributes->wire('then'));
+    $confirmsWithApple = !empty(auth()->user()?->siwa_id);
 @endphp
 
 <span
@@ -22,16 +23,22 @@
 
         <x-slot:content>
             <div class="pt-4 pb-4 pl-4 pr-4">
-                {{ $content }}
-
-                <div class="mt-4" x-data="{}" x-on:confirming-password.window="setTimeout(() => $refs.confirmable_password.focus(), 250)">
-                    <x-input type="password" class="mt-1 block w-3/4" placeholder="{{ __('Password') }}"
-                                 x-ref="confirmable_password"
-                                 wire:model="confirmablePassword"
-                                 wire:keydown.enter="confirmPassword" />
+                @if ($confirmsWithApple)
+                    {{ __('For your security, please sign in with Apple to continue.') }}
 
                     <x-input-error for="confirmable_password" class="mt-2" />
-                </div>
+                @else
+                    {{ $content }}
+
+                    <div class="mt-4" x-data="{}" x-on:confirming-password.window="setTimeout(() => $refs.confirmable_password.focus(), 250)">
+                        <x-input type="password" class="mt-1 block w-3/4" placeholder="{{ __('Password') }}"
+                                     x-ref="confirmable_password"
+                                     wire:model="confirmablePassword"
+                                     wire:keydown.enter="confirmPassword" />
+
+                        <x-input-error for="confirmable_password" class="mt-2" />
+                    </div>
+                @endif
             </div>
         </x-slot:content>
 
@@ -40,9 +47,15 @@
                 {{ __('Nevermind') }}
             </x-outlined-button>
 
-            <x-button class="ml-2" wire:click="confirmPassword" wire:loading.attr="disabled">
-                {{ $button }}
-            </x-button>
+            @if ($confirmsWithApple)
+                <x-button class="ml-2" data-confirms-with-apple="confirmPassword" wire:loading.attr="disabled">
+                    {{ $button }}
+                </x-button>
+            @else
+                <x-button class="ml-2" wire:click="confirmPassword" wire:loading.attr="disabled">
+                    {{ $button }}
+                </x-button>
+            @endif
         </x-slot:footer>
     </x-dialog-modal>
 @endonce

@@ -34,6 +34,7 @@ use App\Support\UserLibraryTouch;
 use App\Traits\InteractsWithSessions;
 use App\Traits\Livewire\PresentsAlert;
 use App\Traits\Livewire\PresentsSubscriptionSheet;
+use App\Traits\Web\Auth\ConfirmsIdentity;
 use BenSampo\Enum\Rules\EnumValue;
 use Cog\Laravel\Love\Reactant\Models\Reactant;
 use Cog\Laravel\Love\ReactionType\Models\ReactionType;
@@ -56,6 +57,7 @@ use Livewire\Component;
 
 class UserActions extends Component
 {
+    use ConfirmsIdentity;
     use InteractsWithSessions;
     use PresentsAlert;
     use PresentsSubscriptionSheet;
@@ -1189,7 +1191,7 @@ class UserActions extends Component
     }
 
     /**
-     * Sign the signed-in user out of other sessions after confirming the password.
+     * Sign the signed-in user out of other sessions after confirming it's them.
      *
      * @param array  $keys
      * @param bool   $all
@@ -1207,14 +1209,16 @@ class UserActions extends Component
         }
 
         try {
-            if ($all) {
-                $this->signOutAllOtherSessions($password);
-            } else {
-                $this->signOutSessions($keys, $password);
-            }
+            $this->ensureIdentityIsConfirmed($password);
         } catch (ValidationException $exception) {
             $this->dispatch('sessions-sign-out-failed', message: collect($exception->errors())->flatten()->first());
             return;
+        }
+
+        if ($all) {
+            $this->signOutAllOtherSessions();
+        } else {
+            $this->signOutSessions($keys);
         }
 
         $this->dispatch('sessions-signed-out');

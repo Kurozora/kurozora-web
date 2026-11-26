@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Hash;
 use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,11 +36,17 @@ class SignInWithAppleController extends Controller
     {
         session(['hasLocalLibrary' => $request->boolean('hasLocalLibrary')]);
 
-        // Apple's cross-site callback only carries SameSite=None cookies.
-        Cookie::queue(cookie(session()->getName(), session()->getId(), config('session.lifetime'), sameSite: 'none'));
+        return $this->redirectToApple();
+    }
 
-        return Socialite::driver('apple')
-            ->redirect();
+    /**
+     * Redirect the user to Apple to confirm it's them.
+     *
+     * @return \Symfony\Component\HttpFoundation\RedirectResponse
+     */
+    public function confirm(): \Symfony\Component\HttpFoundation\RedirectResponse
+    {
+        return $this->redirectToApple();
     }
 
     /**
@@ -47,15 +54,22 @@ class SignInWithAppleController extends Controller
      *
      * @param Request $request
      *
-     * @return RedirectResponse
+     * @return RedirectResponse|View
      * @throws LockTimeoutException
+     * @throws RandomException
      */
-    public function callback(Request $request): RedirectResponse
+    public function callback(Request $request): RedirectResponse|View
     {
+        $appleAccount = $this->getAppleAccount($request->string('code')->toString());
+
+        if (auth()->check()) {
+            return $this->confirmIdentity($appleAccount);
+        }
+
         $request->merge(['hasLocalLibrary' => session('hasLocalLibrary')]);
         session()->forget(['hasLocalLibrary']);
 
-        auth()->login($this->getUser($request->string('code')->toString()), true);
+        auth()->login($this->findOrCreateUser($appleAccount), true);
 
         return $this->signInPipeline($request)->then(function () {
             return redirect()->intended();
@@ -78,90 +92,117 @@ class SignInWithAppleController extends Controller
     }
 
     /**
-     * Returns the user that the given authorization code signs in.
+     * Returns a redirect to Apple's sign in page.
+     *
+     * @return \Symfony\Component\HttpFoundation\RedirectResponse
+     */
+    protected function redirectToApple(): \Symfony\Component\HttpFoundation\RedirectResponse
+    {
+        // Apple's cross-site callback only carries SameSite=None cookies.
+        Cookie::queue(cookie(session()->getName(), session()->getId(), config('session.lifetime'), sameSite: 'none'));
+
+        return Socialite::driver('apple')
+            ->redirect();
+    }
+
+    /**
+     * Stores the Apple Account the signed-in user confirmed it's them with.
+     *
+     * @param array $appleAccount
+     *
+     * @return View
+     */
+    protected function confirmIdentity(array $appleAccount): View
+    {
+        session(['appleIdentityConfirmation' => [
+            'id' => $appleAccount['id'],
+            'confirmed_at' => time(),
+        ]]);
+
+        return view('auth.apple-identity-callback', ['isConfirmed' => true]);
+    }
+
+    /**
+     * Returns the Apple Account that the given authorization code belongs to.
      *
      * @param string $authorizationCode
      *
-     * @return User
+     * @return array{id: string, name: null|string, email: null|string}
      * @throws LockTimeoutException
      */
-    protected function getUser(string $authorizationCode): User
+    protected function getAppleAccount(string $authorizationCode): array
     {
         $cacheKey = 'siwa_authorization_code_' . hash('sha256', $authorizationCode);
 
         return Cache::lock($cacheKey . '_lock', self::AUTHORIZATION_CODE_LOCK_SECONDS)
             ->block(self::AUTHORIZATION_CODE_LOCK_SECONDS, function () use ($cacheKey) {
-                $userID = Cache::get($cacheKey);
+                return Cache::remember($cacheKey, self::AUTHORIZATION_CODE_LIFETIME_SECONDS, function () {
+                    /** @var SocialiteUser $socialiteUser */
+                    $socialiteUser = Socialite::driver('apple')->user();
+                    $isEmailVerified = filter_var($socialiteUser->getRaw()['email_verified'] ?? false, FILTER_VALIDATE_BOOLEAN);
 
-                if ($userID !== null) {
-                    return User::findOrFail($userID);
-                }
-
-                /** @var SocialiteUser $socialiteUser */
-                $socialiteUser = Socialite::driver('apple')->user();
-                $user = $this->findOrCreateUser($socialiteUser);
-                Cache::put($cacheKey, $user->id, self::AUTHORIZATION_CODE_LIFETIME_SECONDS);
-
-                return $user;
+                    return [
+                        'id' => $socialiteUser->getId(),
+                        'name' => $socialiteUser->getName(),
+                        'email' => $isEmailVerified ? $socialiteUser->getEmail() : null,
+                    ];
+                });
             });
     }
 
     /**
      * Returns the user for the given Apple Account.
      *
-     * @param SocialiteUser $socialiteUser
+     * @param array $appleAccount
      *
      * @return User
      * @throws RandomException
      */
-    protected function findOrCreateUser(SocialiteUser $socialiteUser): User
+    protected function findOrCreateUser(array $appleAccount): User
     {
-        $subject = $socialiteUser->getId();
-        $email = filter_var($socialiteUser->getRaw()['email_verified'] ?? false, FILTER_VALIDATE_BOOLEAN) ? $socialiteUser->getEmail() : null;
-        $user = User::firstWhere('siwa_id', $subject);
+        $user = User::firstWhere('siwa_id', $appleAccount['id']);
 
-        if (empty($user) && !empty($email)) {
-            $user = User::firstWhere('email', $email);
+        if (empty($user) && !empty($appleAccount['email'])) {
+            $user = User::firstWhere('email', $appleAccount['email']);
 
             if (!empty($user) && empty($user->siwa_id)) {
                 $user->update([
-                    'siwa_id' => $subject
+                    'siwa_id' => $appleAccount['id']
                 ]);
             }
         }
 
         if (empty($user)) {
-            $user = $this->signUpUser($socialiteUser, $email);
+            $user = $this->signUpUser($appleAccount);
         }
 
         return $user;
     }
 
     /**
-     * Creates a new user from the given payload.
+     * Creates a new user from the given Apple Account.
      *
-     * @param SocialiteUser $socialiteUser
-     * @param null|string   $email
+     * @param array $appleAccount
      *
      * @return User
      * @throws RandomException
      */
-    protected function signUpUser(SocialiteUser $socialiteUser, ?string $email): User
+    protected function signUpUser(array $appleAccount): User
     {
         try {
             return User::create([
-                'username' => $socialiteUser->getName() ?? User::defaultUsername(),
-                'email' => $email,
-                'siwa_id' => $socialiteUser->getId(),
+                'username' => $appleAccount['name'] ?? User::defaultUsername(),
+                'email' => $appleAccount['email'],
+                'siwa_id' => $appleAccount['id'],
                 'email_verified_at' => now(),
                 'password' => Hash::make(Str::random(30)),
                 'can_change_username' => true,
                 'tv_rating' => 4
             ]);
         } catch (UniqueConstraintViolationException $exception) {
-            $user = User::where('siwa_id', $socialiteUser->getId())
-                ->when($email !== null, function ($query) use ($email) {
-                    $query->orWhere('email', $email);
+            $user = User::where('siwa_id', $appleAccount['id'])
+                ->when($appleAccount['email'] !== null, function ($query) use ($appleAccount) {
+                    $query->orWhere('email', $appleAccount['email']);
                 })
                 ->first();
 

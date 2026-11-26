@@ -9,6 +9,12 @@
         </h2>
     </x-slot:header>
 
+    @if (!empty(auth()->user()->siwa_id))
+        <x-slot:scripts>
+            @vite(['resources/js/apple-identity.js'])
+        </x-slot:scripts>
+    @endif
+
     <div class="xl:safe-area-inset">
         <div class="pl-4 pr-4 py-6">
             <livewire:profile.update-account-information-form :user="$user" />
