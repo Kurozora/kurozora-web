@@ -2,7 +2,7 @@
 
 @php
     $confirmableId = md5($attributes->wire('then'));
-    $confirmsWithApple = !empty(auth()->user()?->siwa_id);
+    $livewireComponent = \Livewire\Livewire::current();
 @endphp
 
 <span
@@ -15,7 +15,7 @@
     {{ $slot }}
 </span>
 
-@once
+@once('confirms-password-' . $livewireComponent->getId())
     <x-dialog-modal model="confirmingPassword">
         <x-slot:title>
             {{ $title }}
@@ -23,22 +23,26 @@
 
         <x-slot:content>
             <div class="pt-4 pb-4 pl-4 pr-4">
-                @if ($confirmsWithApple)
-                    {{ __('For your security, please sign in with Apple to continue.') }}
+                <x-auth.identity-confirmation :methods="$livewireComponent->identityMethods" :method="$livewireComponent->identityMethod" focus-on="confirming-password">
+                    <x-slot:passkey>
+                        {{ __('For your security, please use your passkey to continue.') }}
+                    </x-slot:passkey>
 
-                    <x-input-error for="confirmable_password" class="mt-2" />
-                @else
-                    {{ $content }}
+                    <x-slot:apple>
+                        {{ __('For your security, please sign in with Apple to continue.') }}
+                    </x-slot:apple>
 
-                    <div class="mt-4" x-data="{}" x-on:confirming-password.window="setTimeout(() => $refs.confirmable_password.focus(), 250)">
-                        <x-input type="password" class="mt-1 block w-3/4" placeholder="{{ __('Password') }}"
-                                     x-ref="confirmable_password"
-                                     wire:model="confirmablePassword"
-                                     wire:keydown.enter="confirmPassword" />
+                    <x-slot:password>
+                        {{ $content }}
+                    </x-slot:password>
 
-                        <x-input-error for="confirmable_password" class="mt-2" />
-                    </div>
-                @endif
+                    <x-input type="password" class="mt-1 block w-3/4" placeholder="{{ __('Password') }}"
+                                 data-identity-password
+                                 wire:model="confirmablePassword"
+                                 wire:keydown.enter="confirmPassword" />
+                </x-auth.identity-confirmation>
+
+                <x-input-error for="confirmable_password" class="mt-2" />
             </div>
         </x-slot:content>
 
@@ -47,15 +51,9 @@
                 {{ __('Nevermind') }}
             </x-outlined-button>
 
-            @if ($confirmsWithApple)
-                <x-button class="ml-2" data-confirms-with-apple="confirmPassword" wire:loading.attr="disabled">
-                    {{ $button }}
-                </x-button>
-            @else
-                <x-button class="ml-2" wire:click="confirmPassword" wire:loading.attr="disabled">
-                    {{ $button }}
-                </x-button>
-            @endif
+            <x-button class="ml-2" data-confirms-identity="confirmPassword" wire:loading.attr="disabled">
+                {{ $button }}
+            </x-button>
         </x-slot:footer>
     </x-dialog-modal>
 @endonce

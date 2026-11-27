@@ -1365,7 +1365,7 @@ document.addEventListener('alpine:init', () => {
         },
     }))
 
-    Alpine.data('sessionsPage', ({ labels, confirmsWithApple }) => Object.assign(selection('sessionKey'), {
+    Alpine.data('sessionsPage', ({ labels }) => Object.assign(selection('sessionKey'), {
         keys: [],
         all: false,
         password: '',
@@ -1390,12 +1390,7 @@ document.addEventListener('alpine:init', () => {
         },
 
         signOut() {
-            if (confirmsWithApple) {
-                window.appleIdentity.confirm(() => this.requestSignOut())
-                return
-            }
-
-            this.requestSignOut()
+            window.identityConfirmation.confirm(this.$root.querySelector('[data-identity-confirmation]'), () => this.requestSignOut())
         },
 
         requestSignOut() {

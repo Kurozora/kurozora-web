@@ -46,6 +46,7 @@ Route::prefix('/me')
         require 'Me/Library.php';
         require 'Me/Notes.php';
         require 'Me/Notifications.php';
+        require 'Me/Passkeys.php';
         require 'Me/Recap.php';
         require 'Me/Reminders.php';
         require 'Me/Scrobble.php';

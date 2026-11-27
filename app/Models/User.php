@@ -51,6 +51,8 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use IntlChar;
+use Laravel\Passkeys\Contracts\PasskeyUser;
+use Laravel\Passkeys\PasskeyAuthenticatable;
 use Laravel\Sanctum\HasApiTokens;
 use Laravel\Scout\Searchable;
 use Markdown;
@@ -72,7 +74,7 @@ use Throwable;
 use URL;
 use Xetaio\Mentions\Models\Traits\HasMentionsTrait;
 
-class User extends Authenticatable implements HasLocalePreference, HasMedia, MustVerifyEmail, ReacterableContract, Sitemapable
+class User extends Authenticatable implements HasLocalePreference, HasMedia, MustVerifyEmail, PasskeyUser, ReacterableContract, Sitemapable
 {
     use Authorizable,
         Favoriter,
@@ -98,6 +100,7 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
         MediaRater,
         Noter,
         Notifiable,
+        PasskeyAuthenticatable,
         Reacterable,
         Reminder,
         Searchable,
@@ -936,6 +939,26 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     public function userAchievements(): HasMany
     {
         return $this->hasMany(UserAchievement::class);
+    }
+
+    /**
+     * The name passkey managers show for the user's passkeys.
+     *
+     * @return string
+     */
+    public function getPasskeyDisplayName(): string
+    {
+        return $this->username ?? $this->slug;
+    }
+
+    /**
+     * The account name passkey managers show for the user's passkeys.
+     *
+     * @return string
+     */
+    public function getPasskeyUsername(): string
+    {
+        return $this->email ?? $this->slug;
     }
 
     /**

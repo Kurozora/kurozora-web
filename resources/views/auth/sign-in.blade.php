@@ -16,6 +16,10 @@
         </h2>
     </x-slot:header>
 
+    <x-slot:scripts>
+        @vite(['resources/js/passkeys.js'])
+    </x-slot:scripts>
+
     <div class="flex flex-col justify-center w-screen h-full max-w-prose mx-auto pt-4 pb-6 pl-4 pr-4">
         {{-- Header --}}
         <section>
@@ -108,24 +112,34 @@
                 </section>
 
                 <section class="flex flex-col items-center justify-end gap-4 mt-8 text-center">
-                    <x-button>
+                    <x-auth.button>
                         {{ __('Open sesame 👐') }}
-                    </x-button>
+                    </x-auth.button>
                 </section>
             </form>
 
             <div class="flex flex-col items-center justify-end gap-4 mt-4 text-center">
                 <p class="tracking-wide font-black">{{ __('———— or ————') }}</p>
 
-                <x-link class="text-sm" href="{{ route('sign-up') }}" wire:navigate>
-                    {{ __('New to :x? Join us 🔥', ['x' => config('app.name')]) }}
-                </x-link>
-
-                <p class="tracking-wide font-black">{{ __('———— or ————') }}</p>
-
                 <div>
                     <x-auth.apple-button />
                 </div>
+
+                <div class="hidden [[data-passkeys-supported]_&]:block" data-passkey-scope>
+                    <div class="flex flex-col items-center gap-2">
+                        <x-auth.button type="button" icon="person_badge_key_fill" data-passkey-action="sign-in">
+                            {{ __('Sign in with Passkey') }}
+                        </x-auth.button>
+
+                        <x-auth.passkey-error />
+                    </div>
+                </div>
+
+                <p class="tracking-wide font-black">{{ __('———— or ————') }}</p>
+
+                <x-link class="text-sm" href="{{ route('sign-up') }}" wire:navigate>
+                    {{ __('New to :x? Join us 🔥', ['x' => config('app.name')]) }}
+                </x-link>
             </div>
         </section>
 

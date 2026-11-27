@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Web;
 
+use App\Events\TwoFactorAuthenticationChallenged;
 use App\Models\User;
 use App\Providers\TwoFactorAuthenticationProvider;
 use Illuminate\Foundation\Http\FormRequest;
@@ -96,6 +97,26 @@ class TwoFactorSignInRequest extends FormRequest
                 $this->session()->forget('sign-in.id');
             }
         });
+    }
+
+    /**
+     * Challenges the given user for a two-factor code before they're signed in.
+     *
+     * @param User $user
+     * @param bool $remember
+     * @param bool $hasLocalLibrary
+     *
+     * @return void
+     */
+    public static function challenge(User $user, bool $remember, bool $hasLocalLibrary): void
+    {
+        session()->put([
+            'sign-in.id' => $user->getKey(),
+            'sign-in.remember' => $remember,
+            'sign-in.has-local-library' => $hasLocalLibrary,
+        ]);
+
+        TwoFactorAuthenticationChallenged::dispatch($user);
     }
 
     /**

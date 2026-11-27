@@ -45,6 +45,7 @@ module.exports = {
                 sans: ['Inter', ...defaultTheme.fontFamily.sans],
                 mono: ['Fira Code VF', ...defaultTheme.fontFamily.mono],
                 source: ['Source Sans Pro', ...defaultTheme.fontFamily.sans],
+                system: ['-apple-system', 'BlinkMacSystemFont', 'Inter', ...defaultTheme.fontFamily.sans],
                 'ubuntu-mono': ['Ubuntu Mono', ...defaultTheme.fontFamily.mono],
             },
         },

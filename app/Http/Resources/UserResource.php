@@ -50,8 +50,9 @@ class UserResource extends JsonResource
 
         if ($this->shouldIncludeSession) {
             $resource['attributes'] = array_merge($resource['attributes'], [
-                'email'         => $this->resource->email,
-                'siwaIsEnabled' => !empty($this->resource->siwa_id)
+                'email'            => $this->resource->email,
+                'siwaIsEnabled'    => !empty($this->resource->siwa_id),
+                'passkeyIsEnabled' => $this->resource->hasPasskeysEnabled(),
             ]);
             $relationships = array_merge($relationships, $this->getAccessTokensRelationship());
         }

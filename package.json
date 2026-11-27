@@ -24,6 +24,7 @@
     },
     "dependencies": {
         "@jaames/iro": "^5.3",
+        "@laravel/passkeys": "^0.4.1",
         "@picmo/popup-picker": "^5.1.0",
         "gifuct-js": "^2.1.2",
         "hls.js": "^0.9.1",

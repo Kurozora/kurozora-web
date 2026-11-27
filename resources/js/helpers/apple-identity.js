@@ -21,7 +21,6 @@ export default class AppleIdentity {
     #onConfirmed = null
 
     constructor() {
-        document.addEventListener('click', (event) => this.#confirmLivewireAction(event))
         this.#channel.addEventListener('message', () => this.#finishConfirming())
     }
 
@@ -44,24 +43,6 @@ export default class AppleIdentity {
         }
 
         window.close()
-    }
-
-    /**
-     * Confirms the user's identity before calling the Livewire action of the clicked button.
-     *
-     * @param {MouseEvent} event
-     */
-    #confirmLivewireAction(event) {
-        const button = event.target.closest('[data-confirms-with-apple]')
-
-        if (button === null) {
-            return
-        }
-
-        const component = window.Livewire.find(button.closest('[wire\\:id]').getAttribute('wire:id'))
-        const action = button.dataset.confirmsWithApple
-
-        this.confirm(() => component.$call(action))
     }
 
     /**

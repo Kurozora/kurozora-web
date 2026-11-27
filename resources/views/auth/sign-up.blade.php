@@ -9,6 +9,10 @@
         </h2>
     </x-slot:header>
 
+    <x-slot:scripts>
+        @vite(['resources/js/passkeys.js'])
+    </x-slot:scripts>
+
     <div class="flex flex-col justify-center w-screen h-full max-w-prose mx-auto pt-4 pb-6 pl-4 pr-4">
         <div class="mb-5 text-center">
             <h1 class="text-2xl font-bold">{{ __('New to :x?', ['x' => config('app.name')]) }}</h1>
@@ -17,7 +21,7 @@
 
         <x-validation-errors class="mb-4" />
 
-        <form method="POST" action="{{ route('sign-up') }}">
+        <form method="POST" action="{{ route('sign-up') }}" data-passkey-sign-up data-passkey-name="{{ __('Passkey') }}">
             @csrf
 
             <x-input
@@ -71,20 +75,36 @@
                 </div>
 
                 <div>
-                    <x-label for="password" value="{{ __('Password') }}" />
-                    <x-input id="password" class="mt-1 block w-full" type="password" name="password" placeholder="{{ __('Make it super secret') }} 🙊" required autocomplete="new-password" passwordrules="minlength: 5; maxlength: 255; required: lower; required: upper; required: digit; required: special;" />
+                    <x-label for="password">
+                        {{ __('Password') }} <span class="hidden [[data-passkeys-supported]_&]:inline">{{ __('(Optional)') }}</span>
+                    </x-label>
+                    <x-input id="password" class="mt-1 block w-full" type="password" name="password" placeholder="{{ __('Make it super secret') }} 🙊" autocomplete="new-password" passwordrules="minlength: 5; maxlength: 255; required: lower; required: upper; required: digit; required: special;" />
                 </div>
 
                 <div>
-                    <x-label for="password_confirmation" value="{{ __('Confirm Password') }}" />
-                    <x-input id="password_confirmation" class="mt-1 block w-full" type="password" name="password_confirmation" placeholder="{{ __('But keep it memorable') }} 🐵" required autocomplete="new-password" passwordrules="minlength: 5; maxlength: 255; required: lower; required: upper; required: digit; required: special;" />
+                    <x-label for="password_confirmation">
+                        {{ __('Confirm Password') }} <span class="hidden [[data-passkeys-supported]_&]:inline">{{ __('(Optional)') }}</span>
+                    </x-label>
+                    <x-input id="password_confirmation" class="mt-1 block w-full" type="password" name="password_confirmation" placeholder="{{ __('But keep it memorable') }} 🐵" autocomplete="new-password" passwordrules="minlength: 5; maxlength: 255; required: lower; required: upper; required: digit; required: special;" />
                 </div>
             </section>
 
             <section class="flex flex-col items-center justify-end gap-4 mt-8 text-center">
-                <x-button>
-                    {{ __('Join') }} 🤗
-                </x-button>
+                <div class="[[data-passkeys-supported]_&]:hidden [[data-passkeys-supported]_[data-has-password]_&]:block">
+                    <x-auth.button>
+                        {{ __('Join') }} 🤗
+                    </x-auth.button>
+                </div>
+
+                <div class="hidden [[data-passkeys-supported]_&]:block [[data-passkeys-supported]_[data-has-password]_&]:hidden" data-passkey-scope>
+                    <div class="flex flex-col items-center gap-2">
+                        <x-auth.button icon="person_badge_key_fill">
+                            {{ __('Join with Passkey') }}
+                        </x-auth.button>
+
+                        <x-auth.passkey-error />
+                    </div>
+                </div>
 
                 <p class="tracking-wide font-black">{{ __('———— or ————') }}</p>
 
