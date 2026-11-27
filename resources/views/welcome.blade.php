@@ -551,7 +551,7 @@
             </section>
 
             {{-- Compare --}}
-            <section class="pl-4 pr-4 pt-36 xl:safe-area-inset">
+            <section class="pl-4 pr-4 pt-36 pb-10 xl:safe-area-inset">
                 <div class="flex flex-col items-center m-auto max-w-2xl text-center">
                     <p class="my-2 text-4xl font-bold leading-tight md:text-6xl">{{ __('Coming from another tracker?') }}</p>
 
