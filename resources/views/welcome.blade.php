@@ -463,7 +463,7 @@
 
                     <p class="my-2 text-4xl font-bold leading-tight md:text-6xl">{{ __('Use :x anywhere you go.', ['x' => config('app.name')]) }}</p>
 
-                    <p class="font-semibold md:text-xl">{{ __('Explore on iPhone. Track on Mac. Share on iPad. Find the :x app on your favorite devices. Or use :x online at', ['x' => config('app.name')]) }} <x-link href="{{ route('home') }}" wire:navigate>
+                    <p class="font-semibold md:text-xl">{{ __('Explore on iPhone. Track on Apple Watch. Review on Mac. Share on iPad. Find the :x app on your favorite devices. Or use :x online at', ['x' => config('app.name')]) }} <x-link href="{{ route('home') }}" wire:navigate>
                     {{ config('app.domain') }}</x-link></p>
                 </div>
 
@@ -481,6 +481,17 @@
                     >
                         @svg('iphone_landscape', 'fill-current', ['width' => '64'])
                         <figcaption class="mb-6 text-sm font-semibold">iPhone & Android</figcaption>
+                    </figure>
+
+                    <figure
+                        class="flex flex-col basis-1/3 items-center text-center4 sm:basis-auto"
+                        x-show="shown"
+                        x-transition:enter="transition duration-1000 delay-75"
+                        x-transition:enter-start="opacity-0"
+                        x-transition:enter-end="opacity-100"
+                    >
+                        @svg('applewatch', 'fill-current', ['width' => '64'])
+                        <figcaption class="mb-6 text-sm font-semibold">Apple Watch</figcaption>
                     </figure>
 
                     <figure
@@ -523,7 +534,7 @@
                         x-transition:enter-start="opacity-0"
                         x-transition:enter-end="opacity-100"
                     >
-                        @svg('browser', 'fill-current', ['width' => '64'])
+                        @svg('interface_window', 'fill-current', ['width' => '64'])
                         <figcaption class="mb-6 text-sm font-semibold">Web & PWA</figcaption>
                     </figure>
                 </div>
@@ -570,7 +581,7 @@
                                     x-show="expanded"
                                     x-collapse
                                 >
-                                    {{ __(':x is an open-source anime, manga, game and music discovery service that offers unlimited access to a growing collection of over 90,000 Japanese media combined — featuring new releases, award winners, and beloved favorites. :x also includes episodes, characters, voice actors, staff, studios, and much more — all without ads. You can track what you’re watching, reading, playing, and listening to on iPhone, iPad, iPod touch, Mac, and through any web browser.', ['x' => config('app.name')]) }}
+                                    {{ __(':x is an open-source anime, manga, game and music discovery service that offers unlimited access to a growing collection of over 90,000 Japanese media combined — featuring new releases, award winners, and beloved favorites. :x also includes episodes, characters, voice actors, staff, studios, and much more — all without ads. You can track what you’re watching, reading, playing, and listening to on iPhone, iPad, iPod touch, Apple Watch, Mac, and through any web browser.', ['x' => config('app.name')]) }}
                                 </p>
                             </div>
                         </li>
@@ -646,7 +657,7 @@
                                     x-show="expanded"
                                     x-collapse
                                 >
-                                    <p>{{ __('You can download the app on the') }} <x-link target="_blank" href="{{ config('app.ios.store_url') }}">App Store</x-link> {{ __('on your favorite device. :x works on iPhone, iPad, iPod Touch, Mac, and Apple Vision Pro.', ['x' => config('app.name')]) }}</p>
+                                    <p>{{ __('You can download the app on the') }} <x-link target="_blank" href="{{ config('app.ios.store_url') }}">App Store</x-link> {{ __('on your favorite device. :x works on iPhone, iPad, iPod Touch, Apple Watch, Mac, and Apple Vision Pro.', ['x' => config('app.name')]) }}</p>
                                     <br />
                                     <br />
                                     <p>{{ __(':x can also be used on Android, Windows, Linux and all other devices through the website, or as a Progressive Web App (PWA), at', ['x' => config('app.name')]) }} <x-link href="{{ route('home') }}" wire:navigate>{{ config('app.domain') }}</x-link>.</p>
