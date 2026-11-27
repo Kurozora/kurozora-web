@@ -2,30 +2,44 @@
 
 namespace App\Traits\Web\Auth;
 
+use App\Helpers\IdentityConfirmation;
 use Hash;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Computed;
 
 trait ConfirmsIdentity
 {
     /**
-     * The number of seconds an Apple confirmation stays usable.
+     * The number of seconds a passkey or Apple confirmation stays usable.
      *
      * @var int
      */
-    private const int APPLE_IDENTITY_CONFIRMATION_LIFETIME_SECONDS = 5 * 60;
+    private const int IDENTITY_CONFIRMATION_LIFETIME_SECONDS = 5 * 60;
 
     /**
-     * Whether the user confirms it's them with Apple.
+     * The methods the user can confirm it's them with.
      *
-     * @return bool
+     * @return string[]
      */
-    public function getConfirmsWithAppleProperty(): bool
+    #[Computed]
+    public function identityMethods(): array
     {
-        return !empty(auth()->user()->siwa_id);
+        return IdentityConfirmation::methods(auth()->user());
     }
 
     /**
-     * Ensures the user confirmed it's them.
+     * The method the user confirms it's them with by default.
+     *
+     * @return string
+     */
+    #[Computed]
+    public function identityMethod(): string
+    {
+        return IdentityConfirmation::defaultMethod($this->identityMethods);
+    }
+
+    /**
+     * Ensures the user confirmed it's them, and remembers the method they used.
      *
      * @param string $password
      * @param string $errorKey
@@ -35,34 +49,42 @@ trait ConfirmsIdentity
      */
     protected function ensureIdentityIsConfirmed(string $password, string $errorKey = 'password'): void
     {
-        if ($this->confirmsWithApple) {
-            $this->ensureAppleIdentityIsConfirmed($errorKey);
-            return;
-        }
-
-        if (!Hash::check($password, auth()->user()->password)) {
-            throw ValidationException::withMessages([
+        $method = match (true) {
+            $this->passkeyIdentityIsConfirmed() => 'passkey',
+            $this->appleIdentityIsConfirmed($errorKey) => 'apple',
+            $password !== '' && Hash::check($password, auth()->user()->password) => 'password',
+            default => throw ValidationException::withMessages([
                 $errorKey => [__('This password does not match our records.')],
-            ]);
-        }
+            ]),
+        };
+
+        IdentityConfirmation::remember($method);
     }
 
     /**
-     * Ensures the user just confirmed it's them with their linked Apple Account.
+     * Whether the user just confirmed it's them with one of their passkeys.
+     *
+     * @return bool
+     */
+    private function passkeyIdentityIsConfirmed(): bool
+    {
+        return $this->identityConfirmationIsRecent(session()->pull('passkeyIdentityConfirmation'));
+    }
+
+    /**
+     * Whether the user just confirmed it's them with their linked Apple Account.
      *
      * @param string $errorKey
      *
-     * @return void
+     * @return bool
      * @throws ValidationException
      */
-    private function ensureAppleIdentityIsConfirmed(string $errorKey): void
+    private function appleIdentityIsConfirmed(string $errorKey): bool
     {
         $confirmation = session()->pull('appleIdentityConfirmation');
 
-        if ($confirmation === null || time() - $confirmation['confirmed_at'] > self::APPLE_IDENTITY_CONFIRMATION_LIFETIME_SECONDS) {
-            throw ValidationException::withMessages([
-                $errorKey => [__('Sign in with Apple to confirm it’s you.')],
-            ]);
+        if (!$this->identityConfirmationIsRecent($confirmation)) {
+            return false;
         }
 
         if ($confirmation['id'] !== auth()->user()->siwa_id) {
@@ -70,5 +92,19 @@ trait ConfirmsIdentity
                 $errorKey => [__('This Apple Account isn’t linked to your Kurozora account.')],
             ]);
         }
+
+        return true;
+    }
+
+    /**
+     * Whether the given passkey or Apple confirmation is still usable.
+     *
+     * @param array|null $confirmation
+     *
+     * @return bool
+     */
+    private function identityConfirmationIsRecent(?array $confirmation): bool
+    {
+        return $confirmation !== null && time() - $confirmation['confirmed_at'] <= self::IDENTITY_CONFIRMATION_LIFETIME_SECONDS;
     }
 }

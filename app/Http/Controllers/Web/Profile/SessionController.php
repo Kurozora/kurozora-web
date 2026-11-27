@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Web\Profile;
 
+use App\Helpers\IdentityConfirmation;
 use App\Http\Controllers\Controller;
 use App\Services\AppleMapsService;
 use App\Traits\InteractsWithSessions;
@@ -37,11 +38,15 @@ class SessionController extends Controller
             ])
             ->values();
 
+        $identityMethods = IdentityConfirmation::methods(auth()->user());
+
         return view('profile.sessions.index', [
             'currentSession' => $currentSession,
             'otherSessions' => $otherSessions,
             'showsMap' => $appleMaps->isConfigured(),
             'coordinates' => $coordinates,
+            'identityMethods' => $identityMethods,
+            'identityMethod' => IdentityConfirmation::defaultMethod($identityMethods),
         ]);
     }
 }

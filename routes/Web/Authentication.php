@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Web\Auth\PasskeyController;
 use App\Http\Controllers\Web\Auth\SignInWithAppleController;
 use App\Http\Controllers\Web\AuthenticatedSessionController;
 use App\Http\Controllers\Web\ConfirmedTwoFactorAuthenticationController;
@@ -55,6 +56,46 @@ Route::prefix('/sign-up')
         Route::post('/child', [SignUpUserChildController::class, 'store'])
             ->can('create_child', App\Models\User::class)
             ->middleware(['auth']);
+    });
+
+Route::prefix('/passkeys')
+    ->name('passkeys')
+    ->group(function () {
+        Route::get('/sign-in/options', [PasskeyController::class, 'signInOptions'])
+            ->middleware(['guest', 'throttle:passkeys'])
+            ->name('.sign-in.options');
+
+        Route::post('/sign-in', [PasskeyController::class, 'signIn'])
+            ->middleware(['guest', 'throttle:passkeys'])
+            ->name('.sign-in');
+
+        Route::post('/sign-up/account', [PasskeyController::class, 'prepareSignUp'])
+            ->middleware(['guest', 'throttle:passkeys'])
+            ->name('.sign-up.account');
+
+        Route::get('/sign-up/options', [PasskeyController::class, 'signUpOptions'])
+            ->middleware(['guest', 'throttle:passkeys'])
+            ->name('.sign-up.options');
+
+        Route::post('/sign-up', [PasskeyController::class, 'signUp'])
+            ->middleware(['guest', 'throttle:passkeys'])
+            ->name('.sign-up');
+
+        Route::get('/confirm/options', [PasskeyController::class, 'confirmOptions'])
+            ->middleware(['auth', 'throttle:passkeys'])
+            ->name('.confirm.options');
+
+        Route::post('/confirm', [PasskeyController::class, 'confirm'])
+            ->middleware(['auth', 'throttle:passkeys'])
+            ->name('.confirm');
+
+        Route::get('/options', [PasskeyController::class, 'registrationOptions'])
+            ->middleware(['auth', 'password.confirm', 'throttle:passkeys'])
+            ->name('.options');
+
+        Route::post('/', [PasskeyController::class, 'store'])
+            ->middleware(['auth', 'password.confirm', 'throttle:passkeys'])
+            ->name('.store');
     });
 
 Route::prefix('/siwa')

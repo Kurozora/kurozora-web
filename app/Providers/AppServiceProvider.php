@@ -7,6 +7,7 @@ use App\Extensions\KLocalizatorParser;
 use App\Models\Anime;
 use App\Models\FeedMessage;
 use App\Models\MediaRating;
+use App\Models\Passkey;
 use App\Models\PersonalAccessToken;
 use App\Models\User;
 use App\Models\UserBlock;
@@ -48,6 +49,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Octane\Events\RequestReceived;
+use Laravel\Passkeys\Passkeys;
 use Laravel\Sanctum\Sanctum;
 use RoachPHP\Roach;
 use SocialiteProviders\Manager\SocialiteWasCalled;
@@ -281,6 +283,10 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
+        RateLimiter::for('passkeys', function (Request $request) {
+            return Limit::perMinute(6)->by($request->route()->getName() . ':' . ($request->user()?->id ?: $request->ip()));
+        });
+
         // Register observers
         Anime::observe(AnimeObserver::class);
         FeedMessage::observe(FeedMessageObserver::class);
@@ -377,6 +383,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Register image transformer.
         $this->app->bind(FileAdder::class, ImageTransformingFileAdder::class);
+
+        Passkeys::ignoreRoutes();
+        Passkeys::usePasskeyModel(Passkey::class);
 
         // Localizator is a dev dependency.
         if (class_exists(Parser::class)) {

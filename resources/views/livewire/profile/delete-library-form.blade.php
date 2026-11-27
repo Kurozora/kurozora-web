@@ -9,10 +9,12 @@
 
     <x-slot:content>
         <div class="max-w-xl text-sm text-primary">
-            @if ($this->confirmsWithApple)
+            @if ($this->identityMethod === 'passkey')
+                {{ __('Once your library is deleted, all of its resources and data will be permanently deleted. This includes ratings, favorites, reminders, and watched episodes. You will be asked to use your passkey to confirm the deletion.') }}
+            @elseif ($this->identityMethod === 'apple')
                 {{ __('Once your library is deleted, all of its resources and data will be permanently deleted. This includes ratings, favorites, reminders, and watched episodes. You will be asked to sign in with Apple to confirm the deletion.') }}
             @else
-                {{ __('Once your library is deleted, all of its resources and data will be permanently deleted. This includes ratings, favorites, reminders, watched episodes, and You will be asked for your password to confirm the deletion.') }}
+                {{ __('Once your library is deleted, all of its resources and data will be permanently deleted. This includes ratings, favorites, reminders, and watched episodes. You will be asked for your password to confirm the deletion.') }}
             @endif
         </div>
 
@@ -49,22 +51,26 @@
 
             <x-slot:content>
                 <div class="pt-4 pb-4 pl-4 pr-4">
-                    @if ($this->confirmsWithApple)
-                        <p>{{ __('Are you sure you want to delete your library? Once your library is deleted, all of its resources and data will be permanently deleted. Sign in with Apple to confirm you would like to permanently delete your library.') }}</p>
+                    <x-auth.identity-confirmation :methods="$this->identityMethods" :method="$this->identityMethod" focus-on="confirming-delete-library">
+                        <x-slot:passkey>
+                            <p>{{ __('Are you sure you want to delete your library? Once your library is deleted, all of its resources and data will be permanently deleted. Use your passkey to confirm you would like to permanently delete your library.') }}</p>
+                        </x-slot:passkey>
 
-                        <x-input-error for="password" class="mt-2" />
-                    @else
-                        <p>{{ __('Are you sure you want to delete your library? Once your library is deleted, all of its resources and data will be permanently deleted. Please enter your password to confirm you would like to permanently delete your library.') }}</p>
+                        <x-slot:apple>
+                            <p>{{ __('Are you sure you want to delete your library? Once your library is deleted, all of its resources and data will be permanently deleted. Sign in with Apple to confirm you would like to permanently delete your library.') }}</p>
+                        </x-slot:apple>
 
-                        <div class="mt-4" x-data="{}" x-on:confirming-delete-library.window="setTimeout(() => $refs.password.focus(), 250)">
-                            <x-input type="password" class="mt-1 block w-3/4" placeholder="{{ __('Password') }}"
-                                     x-ref="password"
-                                     wire:model="password"
-                                     wire:keydown.enter="deleteLibrary" />
+                        <x-slot:password>
+                            <p>{{ __('Are you sure you want to delete your library? Once your library is deleted, all of its resources and data will be permanently deleted. Please enter your password to confirm you would like to permanently delete your library.') }}</p>
+                        </x-slot:password>
 
-                            <x-input-error for="password" class="mt-2" />
-                        </div>
-                    @endif
+                        <x-input type="password" class="mt-1 block w-3/4" placeholder="{{ __('Password') }}"
+                                 data-identity-password
+                                 wire:model="password"
+                                 wire:keydown.enter="deleteLibrary" />
+                    </x-auth.identity-confirmation>
+
+                    <x-input-error for="password" class="mt-2" />
                 </div>
             </x-slot:content>
 
@@ -73,15 +79,9 @@
                     {{ __('Nevermind') }}
                 </x-outlined-button>
 
-                @if ($this->confirmsWithApple)
-                    <x-danger-button class="ml-2" data-confirms-with-apple="deleteLibrary" wire:loading.attr="disabled">
-                        {{ __('Delete Library') }}
-                    </x-danger-button>
-                @else
-                    <x-danger-button class="ml-2" wire:click="deleteLibrary" wire:loading.attr="disabled">
-                        {{ __('Delete Library') }}
-                    </x-danger-button>
-                @endif
+                <x-danger-button class="ml-2" data-confirms-identity="deleteLibrary" wire:loading.attr="disabled">
+                    {{ __('Delete Library') }}
+                </x-danger-button>
             </x-slot:footer>
         </x-dialog-modal>
     </x-slot:content>

@@ -2,8 +2,8 @@
 
 namespace App\Actions\Web\Auth;
 
-use App\Events\TwoFactorAuthenticationChallenged;
 use App\Helpers\SignInRateLimiter;
+use App\Http\Requests\Web\TwoFactorSignInRequest;
 use App\Models\User;
 use App\Traits\Web\Auth\TwoFactorAuthenticatable;
 use Illuminate\Auth\Events\Failed;
@@ -112,13 +112,7 @@ class RedirectIfTwoFactorAuthenticatable
      */
     protected function twoFactorChallengeResponse(Request $request, ?User $user): Response
     {
-        $request->session()->put([
-            'sign-in.id' => $user->getKey(),
-            'sign-in.remember' => $request->filled('remember'),
-            'sign-in.has-local-library' => $request->filled('hasLocalLibrary'),
-        ]);
-
-        TwoFactorAuthenticationChallenged::dispatch($user);
+        TwoFactorSignInRequest::challenge($user, $request->filled('remember'), $request->filled('hasLocalLibrary'));
 
         return $request->wantsJson()
             ? response()->json(['two_factor' => true])

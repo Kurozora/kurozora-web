@@ -40,7 +40,7 @@ trait ConfirmsPasswords
     {
         $this->resetErrorBag();
 
-        if ($this->passwordIsConfirmed()) {
+        if ($this->reusesPasswordConfirmation() && $this->passwordIsConfirmed()) {
             $this->dispatch('password-confirmed', id: $confirmableId);
             return;
         }
@@ -50,6 +50,16 @@ trait ConfirmsPasswords
         $this->confirmablePassword = '';
 
         $this->dispatch('confirming-password');
+    }
+
+    /**
+     * Whether a recent confirmation skips asking again.
+     *
+     * @return bool
+     */
+    protected function reusesPasswordConfirmation(): bool
+    {
+        return true;
     }
 
     /**

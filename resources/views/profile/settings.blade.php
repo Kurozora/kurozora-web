@@ -9,11 +9,13 @@
         </h2>
     </x-slot:header>
 
-    @if (!empty(auth()->user()->siwa_id))
-        <x-slot:scripts>
+    <x-slot:scripts>
+        @vite(['resources/js/passkeys.js', 'resources/js/identity-confirmation.js'])
+
+        @if (!empty(auth()->user()->siwa_id))
             @vite(['resources/js/apple-identity.js'])
-        </x-slot:scripts>
-    @endif
+        @endif
+    </x-slot:scripts>
 
     <div class="xl:safe-area-inset">
         <div class="pl-4 pr-4 py-6">
@@ -62,6 +64,10 @@
 
                 <div class="pt-10">
                     <livewire:profile.update-password-form />
+                </div>
+
+                <div class="pt-10">
+                    <livewire:profile.manage-passkeys-form />
                 </div>
 
                 <div class="pt-10">
