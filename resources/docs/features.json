@@ -206,7 +206,8 @@
             "description": "Count how many times you have rewatched, with per-episode progress.",
             "support": {
                 "kurozora": {
-                    "value": true
+                    "value": true,
+                    "note": "Logs every time you watch an episode, including past viewings with or without a date."
                 },
                 "anidb": {
                     "value": "unknown"
@@ -344,6 +345,102 @@
                 },
                 "trakt": {
                     "value": false
+                }
+            }
+        },
+        {
+            "id": "apps.watchos",
+            "label": "Native Apple Watch app",
+            "description": "An official app for Apple Watch, made by the service itself.",
+            "support": {
+                "kurozora": {
+                    "value": true,
+                    "note": "Shows Up Next and your library, and marks episodes watched from your wrist."
+                },
+                "anidb": {
+                    "value": false
+                },
+                "myanimelist": {
+                    "value": false
+                },
+                "anilist": {
+                    "value": false
+                },
+                "anime-planet": {
+                    "value": false
+                },
+                "kitsu": {
+                    "value": false
+                },
+                "notify-moe": {
+                    "value": false
+                },
+                "imdb": {
+                    "value": false
+                },
+                "livechart": {
+                    "value": false
+                },
+                "simkl": {
+                    "value": false
+                },
+                "thetvdb": {
+                    "value": false
+                },
+                "tmdb": {
+                    "value": false
+                },
+                "trakt": {
+                    "value": false,
+                    "note": "The iPhone app shows a Live Activity in the Apple Watch Smart Stack, but there is no watch app."
+                }
+            }
+        },
+        {
+            "id": "library.offline",
+            "label": "Offline library",
+            "description": "Browse and update your library without a connection, with changes syncing when you're back online.",
+            "support": {
+                "kurozora": {
+                    "value": true,
+                    "note": "In the iPhone, iPad, Mac, and Apple Watch apps."
+                },
+                "anidb": {
+                    "value": false
+                },
+                "myanimelist": {
+                    "value": false
+                },
+                "anilist": {
+                    "value": false
+                },
+                "anime-planet": {
+                    "value": false
+                },
+                "kitsu": {
+                    "value": false
+                },
+                "notify-moe": {
+                    "value": false
+                },
+                "imdb": {
+                    "value": false
+                },
+                "livechart": {
+                    "value": false
+                },
+                "simkl": {
+                    "value": false
+                },
+                "thetvdb": {
+                    "value": false
+                },
+                "tmdb": {
+                    "value": false
+                },
+                "trakt": {
+                    "value": "partial",
+                    "note": "Only the web app, installed to the home screen, saves changes made offline. The iOS and Android apps don't."
                 }
             }
         },
@@ -1044,6 +1141,54 @@
                 "tmdb": {
                     "value": "partial",
                     "note": "Talk boards and reviews."
+                },
+                "trakt": {
+                    "value": true
+                }
+            }
+        },
+        {
+            "id": "account.passkeys",
+            "label": "Sign in with a passkey",
+            "description": "Sign in with Face ID, Touch ID, or your device's screen lock instead of a password.",
+            "support": {
+                "kurozora": {
+                    "value": true,
+                    "note": "On the website and in the iPhone, iPad, and Mac apps."
+                },
+                "anidb": {
+                    "value": false
+                },
+                "myanimelist": {
+                    "value": false
+                },
+                "anilist": {
+                    "value": false
+                },
+                "anime-planet": {
+                    "value": false
+                },
+                "kitsu": {
+                    "value": false
+                },
+                "notify-moe": {
+                    "value": false
+                },
+                "imdb": {
+                    "value": false,
+                    "note": "IMDb accounts have no passkeys, but signing in with an Amazon account can use Amazon's passkey."
+                },
+                "livechart": {
+                    "value": false
+                },
+                "simkl": {
+                    "value": false
+                },
+                "thetvdb": {
+                    "value": false
+                },
+                "tmdb": {
+                    "value": false
                 },
                 "trakt": {
                     "value": true
