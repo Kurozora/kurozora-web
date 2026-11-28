@@ -678,6 +678,20 @@ if (!function_exists('icon_sprite_view_box')) {
     }
 }
 
+if (!function_exists('icon_sprite_url')) {
+    /**
+     * Get the versioned URL of the icon sprite.
+     *
+     * @return string
+     */
+    function icon_sprite_url(): string
+    {
+        static $url;
+
+        return $url ??= '/images/sprite.svg?v=' . hash_file('xxh3', public_path('images/sprite.svg'));
+    }
+}
+
 if (!function_exists('icon_sprite')) {
     /**
      * Render an icon as a reference into the sprite.
@@ -699,7 +713,7 @@ if (!function_exists('icon_sprite')) {
             return (string) svg($name, $class, $attributes);
         }
 
-        $sprite = '/images/sprite.svg';
+        $sprite = icon_sprite_url();
 
         if ($class !== '') {
             $attributes['class'] = trim(($attributes['class'] ?? '') . ' ' . $class);
