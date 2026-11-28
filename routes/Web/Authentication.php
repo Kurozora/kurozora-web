@@ -42,14 +42,14 @@ Route::post('/sign-out', [AuthenticatedSessionController::class, 'destroy'])
 Route::prefix('/sign-up')
     ->group(function () {
         Route::get('/', [SignUpUserController::class, 'create'])
-            ->middleware(['guest', 'throttle:6,1'])
+            ->middleware(['guest'])
             ->name('sign-up');
 
         Route::post('/', [SignUpUserController::class, 'store'])
             ->middleware(['guest', 'throttle:6,1']);
 
         Route::get('/child', [SignUpUserChildController::class, 'create'])
-            ->middleware(['auth', 'throttle:6,1'])
+            ->middleware(['auth'])
             ->can('create_child', App\Models\User::class)
             ->name('sign-up.child');
 
