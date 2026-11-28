@@ -4,7 +4,7 @@
         "details": [
             {
                 "appID": [
-                    "X9LT9M8332.app.kurozora.tracker"
+                    "47ZEU5J4BF.app.kurozora.tracker"
                 ],
                 "components": [
                     {
@@ -60,12 +60,12 @@
     },
     "webcredentials": {
         "apps": [
-            "X9LT9M8332.app.kurozora.tracker"
+            "47ZEU5J4BF.app.kurozora.tracker"
         ]
     },
     "activitycontinuation": {
         "apps": [
-            "X9LT9M8332.app.kurozora.tracker"
+            "47ZEU5J4BF.app.kurozora.tracker"
         ]
     }
 }
