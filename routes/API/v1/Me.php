@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\API\v1\MeController;
+use App\Http\Controllers\API\v1\MePasswordController;
 use App\Http\Controllers\API\v1\MeTimeoutAppealController;
 
 Route::prefix('/me')
@@ -24,6 +25,10 @@ Route::prefix('/me')
         Route::get('/following', [MeController::class, 'getFollowing'])
             ->middleware('auth.kurozora')
             ->name('.following');
+
+        Route::post('/password', [MePasswordController::class, 'update'])
+            ->middleware('auth.kurozora')
+            ->name('.password.update');
 
         Route::get('/reviews', [MeController::class, 'getRatings'])
             ->middleware('auth.kurozora')
@@ -52,4 +57,5 @@ Route::prefix('/me')
         require 'Me/Scrobble.php';
         require 'Me/Sessions.php';
         require 'Me/Settings.php';
+        require 'Me/Two-Factor.php';
     });

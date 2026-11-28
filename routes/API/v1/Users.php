@@ -4,6 +4,7 @@ use App\Http\Controllers\API\v1\AccessTokenController;
 use App\Http\Controllers\API\v1\AchievementController;
 use App\Http\Controllers\API\v1\FollowingController;
 use App\Http\Controllers\API\v1\LibraryController;
+use App\Http\Controllers\API\v1\PasskeyController;
 use App\Http\Controllers\API\v1\RegistrationController;
 use App\Http\Controllers\API\v1\TwoFactorChallengeController;
 use App\Http\Controllers\API\v1\UserBlockController;
@@ -32,6 +33,23 @@ Route::prefix('/users')
 
         Route::post('/reset-password', [UserController::class, 'resetPassword'])
             ->name('.reset-password');
+
+        Route::prefix('/passkeys')
+            ->middleware('throttle:passkeys')
+            ->name('.passkeys')
+            ->group(function () {
+                Route::get('/signin/options', [PasskeyController::class, 'signInOptions'])
+                    ->name('.sign-in.options');
+
+                Route::post('/signin', [PasskeyController::class, 'signIn'])
+                    ->name('.sign-in');
+
+                Route::post('/signup/options', [PasskeyController::class, 'signUpOptions'])
+                    ->name('.sign-up.options');
+
+                Route::post('/signup', [PasskeyController::class, 'signUp'])
+                    ->name('.sign-up');
+            });
 
         Route::prefix('/siwa')
             ->name('.siwa')

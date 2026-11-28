@@ -17,6 +17,26 @@ class PasskeyOptionsResource extends JsonResource
     public $resource;
 
     /**
+     * The relative link to the options.
+     *
+     * @var string $href
+     */
+    private string $href = '';
+
+    /**
+     * Sets the relative link to the options.
+     *
+     * @param string $href
+     *
+     * @return self
+     */
+    public function withHref(string $href): self
+    {
+        $this->href = $href;
+        return $this;
+    }
+
+    /**
      * Transform the resource into an array.
      *
      * @param Request $request
@@ -27,7 +47,7 @@ class PasskeyOptionsResource extends JsonResource
     {
         return [
             'type' => 'passkey-options',
-            'href' => route('api.me.passkeys.confirm.options', [], false),
+            'href' => $this->href,
             'attributes' => WebAuthn::toBrowserArray($this->resource),
         ];
     }

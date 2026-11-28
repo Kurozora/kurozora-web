@@ -53,6 +53,7 @@ class UserResource extends JsonResource
                 'email'            => $this->resource->email,
                 'siwaIsEnabled'    => !empty($this->resource->siwa_id),
                 'passkeyIsEnabled' => $this->resource->hasPasskeysEnabled(),
+                'twoFactorIsEnabled' => $this->resource->hasEnabledTwoFactorAuthentication(),
             ]);
             $relationships = array_merge($relationships, $this->getAccessTokensRelationship());
         }
