@@ -1,0 +1,16 @@
+{
+    "ui_status_bar_style": 1,
+    "ui_visual_effect_view": 0,
+    "global_tint_color": "#FF9300",
+    "global_background_color": "#483E24",
+    "table_view_cell_background_color": "#5A4F31",
+    "table_view_cell_selected_background_color": "#74673F",
+    "global_border_color": "#C4B58A26",
+    "global_blur_background_color": "#483E24BF",
+    "global_tinted_background_color": "#52472A",
+    "global_tinted_button_text_color": "#F3E7BF",
+    "global_text_color": "#F3E7BF",
+    "global_sub_text_color": "#C4B58A",
+    "global_separator_color": "#C4B58A",
+    "global_separator_color_light": "#635836"
+}
