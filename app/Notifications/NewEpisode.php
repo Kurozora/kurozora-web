@@ -2,14 +2,11 @@
 
 namespace App\Notifications;
 
-use App\Models\User;
 use App\Notifications\Concerns\BroadcastsAsNotification;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Notification;
-use NotificationChannels\Apn\ApnChannel;
-use NotificationChannels\Apn\ApnMessage;
 
 class NewEpisode extends Notification implements ShouldQueue
 {
@@ -87,7 +84,7 @@ class NewEpisode extends Notification implements ShouldQueue
      */
     public function via(mixed $notifiable): array
     {
-        return ['database', 'broadcast', ApnChannel::class];
+        return ['database', 'broadcast'];
     }
 
     /**
@@ -112,26 +109,6 @@ class NewEpisode extends Notification implements ShouldQueue
     public function toBroadcast(mixed $notifiable): BroadcastMessage
     {
         return new BroadcastMessage($this->payload());
-    }
-
-    /**
-     * Get the APN representation of the notification.
-     *
-     * @param User $notifiable
-     *
-     * @return ApnMessage
-     */
-    public function toApn(User $notifiable): ApnMessage
-    {
-        return ApnMessage::create()
-            ->title(__('New episode'))
-            ->badge($notifiable->unreadNotifications()->count())
-            ->body(__('Episode :number of :title is out now.', [
-                'number' => $this->episodeNumber,
-                'title' => $this->resolvedTitle(),
-            ]))
-            ->custom('notification_id', $this->id)
-            ->custom('path', 'episode/' . $this->episodePublicID);
     }
 
     /**

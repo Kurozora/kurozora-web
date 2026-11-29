@@ -172,7 +172,7 @@ class Notification extends DatabaseNotification
             NewUserMention::class => __('Mention'),
             SubscriptionStatus::class => __('Subscription Update'),
             UserTimedOut::class, UserTimeoutExpired::class => __('Moderation'),
-            NewEpisode::class, NewEpisodes::class => __('New episode'),
+            NewEpisode::class, NewEpisodes::class => __('New Episode'),
             NewDigest::class => __('Your week'),
             default => __('Other')
         };
