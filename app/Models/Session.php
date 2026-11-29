@@ -26,6 +26,13 @@ class Session extends KModel
     public $incrementing = false;
 
     /**
+     * The data type of the primary key.
+     *
+     * @var string
+     */
+    protected $keyType = 'string';
+
+    /**
      * Indicates if the model should be timestamped.
      *
      * @var bool
