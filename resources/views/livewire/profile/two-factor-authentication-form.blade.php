@@ -22,7 +22,7 @@
 
         <div class="mt-3 max-w-xl text-sm text-primary">
             <p>
-                {{ __('When two-factor authentication is enabled, you will be prompted for a secure, random token during authentication. You may retrieve this token from your phone’s Google Authenticator application.') }}
+                {{ __('When two-factor authentication is on, you’ll enter a code from your authenticator app each time you sign in.') }}
             </p>
         </div>
 
