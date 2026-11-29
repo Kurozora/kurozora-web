@@ -39,7 +39,7 @@
                     <x-input type="password" class="mt-1 block w-3/4" placeholder="{{ __('Password') }}"
                                  data-identity-password
                                  wire:model="confirmablePassword"
-                                 wire:keydown.enter="confirmPassword" />
+                                 wire:keydown.enter.prevent="confirmPassword" />
                 </x-auth.identity-confirmation>
 
                 <x-input-error for="confirmable_password" class="mt-2" />
