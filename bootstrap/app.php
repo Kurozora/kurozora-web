@@ -15,6 +15,7 @@ use App\Http\Middleware\KAuthenticate;
 use App\Http\Middleware\Localization;
 use App\Http\Middleware\NoSessionForBotsMiddleware;
 use App\Http\Middleware\PreventRequestsDuringMaintenance;
+use App\Http\Middleware\SessionAttributes;
 use App\Http\Middleware\Timezone;
 use App\Http\Middleware\TrustProxies;
 use App\Http\Middleware\TVRating;
@@ -111,6 +112,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 NoSessionForBotsMiddleware::class,
                 StartSession::class,
                 'auth.session',
+                SessionAttributes::class,
                 Localization::class,
                 Timezone::class,
                 TVRating::class,
@@ -153,7 +155,6 @@ return Application::configure(basePath: dirname(__DIR__))
                 AddQueuedCookiesToResponse::class,
                 EnsureAPIRequestsAreStateful::class,
                 StartSession::class,
-                'auth.session',
                 Localization::class,
                 Timezone::class,
                 TVRating::class,
@@ -162,6 +163,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 ThrottleRequests::class,
                 ThrottleRequestsWithRedis::class,
                 AuthenticatesSessions::class,
+                SessionAttributes::class,
                 SubstituteBindings::class,
                 Authorize::class,
             ]);
