@@ -1,4 +1,4 @@
-@props(['submit', 'padded'])
+@props(['submit' => null, 'padded'])
 
 <div {{ $attributes->merge(['class' => 'md:grid md:grid-cols-3 md:gap-6']) }}>
     <x-section-title>
@@ -12,7 +12,7 @@
     </x-section-title>
 
     <div class="mt-5 md:mt-0 md:col-span-2">
-        <form wire:submit="{{ $submit }}">
+        <form @if ($submit) wire:submit="{{ $submit }}" @else x-data x-on:submit.prevent @endif>
             @csrf
 
             <div class="bg-primary shadow shadow-primary overflow-hidden rounded-md">
