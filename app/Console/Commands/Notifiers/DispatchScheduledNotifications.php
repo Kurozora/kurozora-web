@@ -187,7 +187,6 @@ class DispatchScheduledNotifications extends Command
 
         UserLibrary::where($libraryTable . '.trackable_type', '=', $anime->getMorphClass())
             ->where($libraryTable . '.trackable_id', '=', $anime->getKey())
-            ->where($libraryTable . '.is_hidden', '=', false)
             ->whereIn($libraryTable . '.status', $this->notifiableStatuses)
             ->join($remindersTable, function ($join) use ($remindersTable, $libraryTable) {
                 $join->on($remindersTable . '.user_id', '=', $libraryTable . '.user_id')
