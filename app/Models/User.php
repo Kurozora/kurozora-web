@@ -29,6 +29,7 @@ use App\Traits\Model\Tracker;
 use App\Traits\Model\UserBlockable;
 use App\Traits\SearchFilterable;
 use App\Traits\Web\Auth\TwoFactorAuthenticatable;
+use Browser;
 use Carbon\Carbon;
 use Cog\Contracts\Love\Reacterable\Models\Reacterable as ReacterableContract;
 use Cog\Laravel\Love\Reacterable\Models\Traits\Reacterable;
@@ -1020,6 +1021,26 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
         }
 
         return $sessionAttribute;
+    }
+
+    /**
+     * Creates a new session attribute for the web session with the current browser's platform and device.
+     *
+     * @param Session $session
+     * @param bool    $notify
+     *
+     * @return SessionAttribute
+     */
+    public function createBrowserSessionAttributes(Session $session, bool $notify = false): SessionAttribute
+    {
+        $browser = Browser::detect();
+
+        return $this->createSessionAttributes($session, [
+            'platform' => $browser->platformFamily(),
+            'platform_version' => $browser->platformVersion(),
+            'device_vendor' => $browser->deviceFamily(),
+            'device_model' => $browser->deviceModel(),
+        ], $notify);
     }
 
     /**

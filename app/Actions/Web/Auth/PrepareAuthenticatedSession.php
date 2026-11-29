@@ -4,7 +4,6 @@ namespace App\Actions\Web\Auth;
 
 use App\Helpers\SignInRateLimiter;
 use App\Models\Session;
-use Browser;
 use Illuminate\Http\Request;
 
 class PrepareAuthenticatedSession
@@ -41,14 +40,8 @@ class PrepareAuthenticatedSession
             $request->session()->save();
 
             $session = Session::firstWhere('id', $request->session()->getId());
-            $browser = Browser::detect();
 
-            auth()->user()->createSessionAttributes($session, [
-                'platform' => $browser->platformFamily(),
-                'platform_version' => $browser->platformVersion(),
-                'device_vendor' => $browser->deviceFamily(),
-                'device_model' => $browser->deviceModel(),
-            ], $regenerated);
+            auth()->user()->createBrowserSessionAttributes($session, $regenerated);
         }
 
         $this->limiter->clear($request);
