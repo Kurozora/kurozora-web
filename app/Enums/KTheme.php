@@ -15,6 +15,7 @@ use Throwable;
  * @method static KTheme GRASS()
  * @method static KTheme SKY()
  * @method static KTheme SAKURA()
+ * @method static KTheme STRAW()
  * @method static KTheme OTHER()
  */
 final class KTheme extends Enum
@@ -25,6 +26,7 @@ final class KTheme extends Enum
     const string GRASS = 'grass';
     const string SKY = 'sky';
     const string SAKURA = 'sakura';
+    const string STRAW = 'straw';
     const string OTHER = 'other';
 
     /**
@@ -41,6 +43,7 @@ final class KTheme extends Enum
             self::GRASS(),
             self::SKY(),
             self::SAKURA(),
+            self::STRAW(),
         ];
     }
 
@@ -58,6 +61,7 @@ final class KTheme extends Enum
             self::GRASS => 'Grass',
             self::SKY => 'Sky',
             self::SAKURA => 'Sakura',
+            self::STRAW => 'Straw',
             default => '',
         };
     }
@@ -78,6 +82,7 @@ final class KTheme extends Enum
             self::GRASS => __('Get off my lawn!'),
             self::SKY => __('Cloudless.'),
             self::SAKURA => __('In full bloom.'),
+            self::STRAW => __('After the harvest.'),
             self::OTHER => $theme ? $this->formatDownloadCount($theme->download_count) : '',
         };
     }
@@ -96,6 +101,7 @@ final class KTheme extends Enum
             self::GRASS => '#E5F0AC',
             self::SKY => '#CAF0FF',
             self::SAKURA => '#FFDCD2',
+            self::STRAW => '#483E24',
             self::OTHER => 'transparent',
         };
     }
@@ -137,6 +143,11 @@ final class KTheme extends Enum
                 asset('images/themes/sakura/Screenshot_1.webp'),
                 asset('images/themes/sakura/Screenshot_2.webp'),
                 asset('images/themes/sakura/Screenshot_3.webp'),
+            ],
+            self::STRAW => [
+                asset('images/themes/straw/Screenshot_1.webp'),
+                asset('images/themes/straw/Screenshot_2.webp'),
+                asset('images/themes/straw/Screenshot_3.webp'),
             ],
             self::OTHER => [],
         };
@@ -186,6 +197,7 @@ final class KTheme extends Enum
             self::GRASS => resource_path('themes/grass.json'),
             self::SKY => resource_path('themes/sky.json'),
             self::SAKURA => resource_path('themes/sakura.json'),
+            self::STRAW => resource_path('themes/straw.json'),
             default => resource_path('themes/default.json'),
         };
 
