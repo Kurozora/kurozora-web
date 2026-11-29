@@ -966,7 +966,8 @@
             "description": "Restyle the app and its home-screen icon.",
             "support": {
                 "kurozora": {
-                    "value": true
+                    "value": true,
+                    "note": "In the iPhone, iPad, and Mac apps, Dynamic changes the theme through seven stages of the day as the sun moves."
                 },
                 "anidb": {
                     "value": false
