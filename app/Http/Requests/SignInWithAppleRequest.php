@@ -25,7 +25,8 @@ class SignInWithAppleRequest extends FormRequest
     public function rules(): array
     {
         return array_merge([
-            'token' => ['required', 'string']
+            'token' => ['required', 'string'],
+            'client_supports_2fa' => ['nullable', 'boolean'],
         ], Session::platformRules());
     }
 }

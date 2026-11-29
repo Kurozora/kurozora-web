@@ -11,8 +11,10 @@ use App\Http\Requests\SignInWithAppleRequest;
 use App\Http\Requests\SignInWithAppleUpdateRequest;
 use App\Http\Resources\UserResource;
 use App\Models\PersonalAccessToken;
+use App\Models\TwoFactorChallenge;
 use App\Models\User;
 use Hash;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -29,6 +31,7 @@ class SignInWithAppleController extends Controller
      *
      * @return JsonResponse
      * @throws AuthenticationException
+     * @throws AuthorizationException
      */
     public function signIn(SignInWithAppleRequest $request): JsonResponse
     {
@@ -36,6 +39,22 @@ class SignInWithAppleController extends Controller
 
         $claims = AppleIdentityToken::decode($data['token']);
         $user = $this->getUser($claims);
+
+        if ($user->hasEnabledTwoFactorAuthentication()) {
+            if (empty($data['client_supports_2fa'])) {
+                throw new AuthorizationException(__('Your app version does not support two-factor authentication. Update to the latest version and try again.'));
+            }
+
+            return JSONResult::success([
+                'two_factor' => true,
+                'challenge_token' => TwoFactorChallenge::issue($user, [
+                    'platform' => $data['platform'],
+                    'platform_version' => $data['platform_version'],
+                    'device_vendor' => $data['device_vendor'],
+                    'device_model' => $data['device_model'],
+                ]),
+            ]);
+        }
 
         $newToken = $user->createToken($user->username . '’s ' . $data['device_model']);
         /** @var PersonalAccessToken $personalAccessToken */

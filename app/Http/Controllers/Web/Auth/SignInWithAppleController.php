@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Web\Auth;
 use App\Actions\Web\Auth\PrepareAuthenticatedSession;
 use App\Actions\Web\Auth\RedirectIfHasLocalLibrary;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Web\TwoFactorSignInRequest;
 use App\Models\User;
 use Hash;
 use Illuminate\Contracts\Cache\LockTimeoutException;
@@ -75,7 +76,15 @@ class SignInWithAppleController extends Controller
         $request->merge(['hasLocalLibrary' => session('hasLocalLibrary')]);
         session()->forget(['hasLocalLibrary']);
 
-        auth()->login($this->findOrCreateUser($appleAccount), true);
+        $user = $this->findOrCreateUser($appleAccount);
+
+        if ($user->hasEnabledTwoFactorAuthentication()) {
+            TwoFactorSignInRequest::challenge($user, true, $request->boolean('hasLocalLibrary'));
+
+            return to_route('two-factor.sign-in');
+        }
+
+        auth()->login($user, true);
 
         return $this->signInPipeline($request)->then(function () {
             return redirect()->intended();
