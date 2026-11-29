@@ -22,6 +22,13 @@ class FetchSessionLocation implements ShouldQueue
     public int $tries = 1;
 
     /**
+     * Indicates whether the job is deleted when its session attribute no longer exists.
+     *
+     * @var bool $deleteWhenMissingModels
+     */
+    public bool $deleteWhenMissingModels = true;
+
+    /**
      * The session object.
      *
      * @var SessionAttribute $sessionAttribute
@@ -79,13 +86,15 @@ class FetchSessionLocation implements ShouldQueue
         try {
             $response = file_get_contents($url, false, $context);
 
-            if ($response === false || !isset($http_response_header)) {
+            $responseHeaders = http_get_last_response_headers();
+
+            if ($response === false || $responseHeaders === null) {
                 return null;
             }
 
             // Parse headers
             $headers = [];
-            foreach ($http_response_header as $headerLine) {
+            foreach ($responseHeaders as $headerLine) {
                 if (stripos($headerLine, ':') !== false) {
                     [$key, $value] = explode(':', $headerLine, 2);
                     $headers[trim($key)] = trim($value);
@@ -109,7 +118,7 @@ class FetchSessionLocation implements ShouldQueue
                 return null;
             }
 
-            $decoded = json_decode($response, true);
+            $decoded = json_decode($response);
             if (!$decoded) {
                 return null;
             }
