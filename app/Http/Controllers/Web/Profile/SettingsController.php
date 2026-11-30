@@ -1,0 +1,150 @@
+<?php
+
+namespace App\Http\Controllers\Web\Profile;
+
+use App\Enums\UserLibraryKind;
+use App\Enums\UserLibraryStatus;
+use App\Http\Controllers\Controller;
+use App\Models\Anime;
+use App\Models\Game;
+use App\Models\Manga;
+use App\Models\User;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+class SettingsController extends Controller
+{
+    /**
+     * Show the list of settings.
+     *
+     * @return Application|Factory|View
+     */
+    public function index(): Application|Factory|View
+    {
+        return view('profile.settings.index');
+    }
+
+    /**
+     * Show the display settings.
+     *
+     * @return Application|Factory|View
+     */
+    public function display(): Application|Factory|View
+    {
+        return view('profile.settings.display');
+    }
+
+    /**
+     * Show the appearance schedule settings.
+     *
+     * @return Application|Factory|View
+     */
+    public function displaySchedule(): Application|Factory|View
+    {
+        return view('profile.settings.display-schedule');
+    }
+
+    /**
+     * Show the account settings of the signed-in user.
+     *
+     * @param Request $request
+     *
+     * @return Application|Factory|View
+     */
+    public function account(Request $request): Application|Factory|View
+    {
+        return view('profile.settings.account', [
+            'user' => $request->user(),
+        ]);
+    }
+
+    /**
+     * Show the account settings of a child account.
+     *
+     * @param Request $request
+     * @param User    $user
+     *
+     * @return Application|Factory|View|RedirectResponse
+     */
+    public function user(Request $request, User $user): Application|Factory|View|RedirectResponse
+    {
+        if ($user->is($request->user()) || $request->user()->cannot('view_settings', $user)) {
+            return to_route('profile.settings.account');
+        }
+
+        return view('profile.settings.account', [
+            'user' => $user,
+        ]);
+    }
+
+    /**
+     * Show the music settings.
+     *
+     * @return Application|Factory|View
+     */
+    public function music(): Application|Factory|View
+    {
+        return view('profile.settings.music');
+    }
+
+    /**
+     * Show the library settings.
+     *
+     * @return Application|Factory|View
+     */
+    public function library(): Application|Factory|View
+    {
+        $statuses = [
+            UserLibraryStatus::InProgress,
+            UserLibraryStatus::Planning,
+            UserLibraryStatus::Completed,
+            UserLibraryStatus::OnHold,
+            UserLibraryStatus::Dropped,
+            UserLibraryStatus::Interested,
+            UserLibraryStatus::Ignored,
+        ];
+
+        return view('profile.settings.library', [
+            'libraryKinds' => [
+                UserLibraryKind::Anime => [
+                    'title' => __('Anime'),
+                    'statuses' => collect($statuses)->mapWithKeys(fn (int $status) => [$status => UserLibraryStatus::getAnimeDescription($status)]),
+                    'orders' => Anime::webSearchOrders(),
+                ],
+                UserLibraryKind::Manga => [
+                    'title' => __('Manga'),
+                    'statuses' => collect($statuses)->mapWithKeys(fn (int $status) => [$status => UserLibraryStatus::getMangaDescription($status)]),
+                    'orders' => Manga::webSearchOrders(),
+                ],
+                UserLibraryKind::Game => [
+                    'title' => __('Games'),
+                    'statuses' => collect($statuses)->mapWithKeys(fn (int $status) => [$status => UserLibraryStatus::getGameDescription($status)]),
+                    'orders' => Game::webSearchOrders(),
+                ],
+            ],
+        ]);
+    }
+
+    /**
+     * Show the reminder settings.
+     *
+     * @return Application|Factory|View
+     */
+    public function reminders(): Application|Factory|View
+    {
+        return view('profile.settings.reminders');
+    }
+
+    /**
+     * Show the privacy settings.
+     *
+     * @return Application|Factory|View
+     */
+    public function privacy(): Application|Factory|View
+    {
+        return view('profile.settings.privacy');
+    }
+}

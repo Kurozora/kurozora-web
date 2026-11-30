@@ -48,6 +48,57 @@ final class KTheme extends Enum
     }
 
     /**
+     * Get the identifier, name and CSS of each default theme.
+     *
+     * @return array
+     * @throws Throwable
+     */
+    public static function defaultPayloads(): array
+    {
+        return array_map(fn (KTheme $theme) => $theme->payload(), self::defaultCases());
+    }
+
+    /**
+     * Get the identifier, name and CSS of the theme.
+     *
+     * @return array
+     * @throws Throwable
+     */
+    public function payload(): array
+    {
+        $payload = [
+            'id' => $this->value,
+            'name' => $this->stringValue(),
+            'css' => $this->toCSS(),
+        ];
+
+        if ($this->value === self::NIGHT) {
+            $payload['blackCSS'] = view('themes.css', [
+                'theme' => json_decode(File::get(resource_path('themes/black.json'))),
+            ])->render();
+        }
+
+        return $payload;
+    }
+
+    /**
+     * Get the background, cell and tint colors of the theme's preview.
+     *
+     * @return array
+     * @throws FileNotFoundException
+     */
+    public function previewColors(): array
+    {
+        $theme = $this->json();
+
+        return [
+            'background' => $theme->global_background_color,
+            'cell' => $theme->table_view_cell_background_color,
+            'tint' => $theme->global_tint_color,
+        ];
+    }
+
+    /**
      * Get the human-readable name of the theme.
      *
      * @return string
@@ -193,7 +244,7 @@ final class KTheme extends Enum
     {
         $filePath = match ($this->value) {
             self::DAY => resource_path('themes/day.json'),
-            self::NIGHT => resource_path('themes/black.json'),
+            self::NIGHT => resource_path('themes/night.json'),
             self::GRASS => resource_path('themes/grass.json'),
             self::SKY => resource_path('themes/sky.json'),
             self::SAKURA => resource_path('themes/sakura.json'),

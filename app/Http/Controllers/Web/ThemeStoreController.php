@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Enums\ThemeSlot;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GetSearchIndexRequest;
 use App\Models\AppTheme;
@@ -23,6 +24,35 @@ class ThemeStoreController extends Controller
      */
     public function index(GetSearchIndexRequest $request): Application|Factory|View
     {
+        return view('theme-store.index', $this->viewData($request));
+    }
+
+    /**
+     * Show the theme store in settings.
+     *
+     * @param GetSearchIndexRequest $request
+     *
+     * @return Application|Factory|View
+     */
+    public function settings(GetSearchIndexRequest $request): Application|Factory|View
+    {
+        $slot = $request->query('slot');
+
+        return view('profile.settings.theme', [
+            ...$this->viewData($request),
+            'slot' => ThemeSlot::hasValue($slot) ? $slot : null,
+        ]);
+    }
+
+    /**
+     * The search criteria and the page of themes matching them.
+     *
+     * @param GetSearchIndexRequest $request
+     *
+     * @return array
+     */
+    private function viewData(GetSearchIndexRequest $request): array
+    {
         $criteria = SearchCriteria::fromRequest(
             $request,
             filters: AppTheme::webSearchFilters(),
@@ -39,10 +69,10 @@ class ThemeStoreController extends Controller
             ->paginate()
             ->withQueryString();
 
-        return view('theme-store.index', [
+        return [
             'criteria' => $criteria,
             'themes' => $themes,
-        ]);
+        ];
     }
 
     /**

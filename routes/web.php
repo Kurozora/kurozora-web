@@ -31,7 +31,7 @@ Route::prefix('.well-known')
             ->name('.apple-app-site-association');
 
         Route::get('change-password', function () {
-            return redirect()->route('profile.settings');
+            return redirect()->route('profile.settings.account');
         })
             ->name('.change-password');
     });

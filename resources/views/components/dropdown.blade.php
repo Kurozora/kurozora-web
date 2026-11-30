@@ -24,6 +24,7 @@
     @click.away="open = false"
     @close.stop="open = false"
     x-on:menu-opened.window="closeUnless($event)"
+    x-on:settings-opened.window="open = false"
     wire:key="dropdown-{{ $id }}"
 >
     <div @click="toggle()" x-ref="trigger">

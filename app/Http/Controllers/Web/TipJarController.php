@@ -19,11 +19,31 @@ class TipJarController extends Controller
      */
     public function index(): Application|Factory|View
     {
-        return view('tip-jar.index', [
+        return view('tip-jar.index', $this->viewData());
+    }
+
+    /**
+     * Show the tip jar in settings.
+     *
+     * @return Application|Factory|View
+     */
+    public function settings(): Application|Factory|View
+    {
+        return view('profile.settings.tip-jar', $this->viewData());
+    }
+
+    /**
+     * The header, tips and features shown in the tip jar.
+     *
+     * @return array
+     */
+    private function viewData(): array
+    {
+        return [
             'headerSecondary' => $this->headerSecondary(),
             'tipRows' => $this->tipRows(),
             'features' => $this->features(),
-        ]);
+        ];
     }
 
     /**

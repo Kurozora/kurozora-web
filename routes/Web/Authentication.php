@@ -109,6 +109,18 @@ Route::prefix('/siwa')
             ->middleware(['auth'])
             ->name('.confirm');
 
+        Route::get('/link', [SignInWithAppleController::class, 'link'])
+            ->middleware(['auth', 'password.confirm'])
+            ->name('.link');
+
+        Route::get('/link/email', [SignInWithAppleController::class, 'chooseEmail'])
+            ->middleware(['auth'])
+            ->name('.link.email');
+
+        Route::post('/link', [SignInWithAppleController::class, 'storeLink'])
+            ->middleware(['auth'])
+            ->name('.link.store');
+
         Route::post('/callback', [SignInWithAppleController::class, 'callback'])
             ->name('.callback');
     });

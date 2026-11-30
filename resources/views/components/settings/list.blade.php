@@ -1,0 +1,61 @@
+@props(['user' => null])
+
+<nav {{ $attributes->merge(['class' => 'flex flex-col gap-6']) }}>
+    <x-settings.section :title="__('Account')">
+        <x-settings.account-row :user="$user" />
+    </x-settings.section>
+
+    <x-settings.section :title="__('General')">
+        <x-settings.row :href="route('profile.settings.display')" key="display" image="display" :title="__('Display & Blindness')" />
+
+        <x-settings.row :href="route('profile.settings.icon')" key="icon" :title="__('Icon')" :separated="true">
+            <x-slot:icon>
+                <span class="shrink-0">
+                    <x-app-icon size="28px" />
+                </span>
+            </x-slot:icon>
+
+            <x-slot:accessory>
+                <span class="shrink-0 text-secondary" data-app-icon-name>{{ config('app.name') }}</span>
+            </x-slot:accessory>
+        </x-settings.row>
+
+        @if ($user)
+            <x-settings.row :href="route('profile.settings.library')" key="library" image="library" :title="__('Library')" :separated="true" />
+        @endif
+
+        <x-settings.row :href="route('profile.settings.music')" key="music" image="music" :title="__('Music')" :separated="true" />
+
+        <x-settings.row :href="route('profile.settings.theme')" key="theme" image="theme" :title="__('Theme')" :separated="true" />
+    </x-settings.section>
+
+    @if ($user)
+        <x-settings.section :title="__('Alerts')">
+            <x-settings.row :href="route('profile.settings.reminders')" key="reminders" image="reminders" :title="__('Reminders')" />
+        </x-settings.section>
+    @endif
+
+    <x-settings.section :title="__('Stickers')">
+        <x-settings.row :href="route('profile.settings.stickers')" key="stickers" image="stickers" :title="__('Kuro-chan Stickers')" />
+    </x-settings.section>
+
+    <x-settings.section :title="__('Security')">
+        <x-settings.row :href="route('profile.settings.privacy')" key="privacy" image="privacy" :title="__('Privacy')" />
+    </x-settings.section>
+
+    <x-settings.section :title="__('Support Us')">
+        <x-settings.row :href="route('profile.settings.unlock-features')" key="unlock-features" image="unlock-features" :title="__('Unlock Features')" />
+
+        <x-settings.row :href="route('profile.settings.tip-jar')" key="tip-jar" image="tip-jar" :title="__('Tip Jar')" :separated="true" />
+    </x-settings.section>
+
+    <x-settings.section :title="__('Social')">
+        <x-settings.row :href="config('social.discord.url')" image="discord" :title="__('Join our Discord Community')" :external="true" />
+
+        <x-settings.row :href="config('social.github.url')" image="github" :title="__('Follow us on GitHub')" :external="true" :separated="true" />
+
+        <x-settings.row :href="config('social.mastodon.url')" image="mastodon" :title="__('Follow us on Mastodon')" :external="true" :separated="true" />
+
+        <x-settings.row :href="config('social.twitter.url')" image="twitter" :title="__('Follow us on Twitter')" :external="true" :separated="true" />
+    </x-settings.section>
+</nav>

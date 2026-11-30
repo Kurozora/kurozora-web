@@ -12,6 +12,7 @@ class SessionsMap {
         }
 
         document.addEventListener('livewire:navigated', () => this.#prepare())
+        document.addEventListener('kurozora:settings-pane-loaded', () => this.#prepare())
     }
 
     #prepare() {

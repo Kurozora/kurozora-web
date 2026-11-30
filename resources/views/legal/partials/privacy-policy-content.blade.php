@@ -1,0 +1,3 @@
+<article>
+    {!! $privacyPolicy !!}
+</article>

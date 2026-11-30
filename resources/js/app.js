@@ -7,6 +7,7 @@ import './alert'
 import './subscription-sheet'
 import './nav-notification'
 import './navigation'
+import './page-header'
 import './search'
 import './minigames/kotodama'
 

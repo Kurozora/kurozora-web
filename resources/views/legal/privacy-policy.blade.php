@@ -21,25 +21,17 @@
 
     <main>
         {{-- Header --}}
-        <section class="bg-secondary shadow">
-            <article class="xl:safe-area-inset">
-                <header class="flex pt-4 pb-6 pl-4 pr-4">
-                    <h2 class="text-2xl font-bold">{{ __('Legal') }}</h2>
-                </header>
-            </article>
-        </section>
+        <x-page-header :inline-title="__('Privacy Policy')" />
 
         {{-- Content --}}
         <section class="pt-4 pb-6 pl-4 pr-4 xl:safe-area-inset">
             <article>
-                <hedaer class="text-center mt-16">
-                    <h1 class="text-xl font-bold">{{ __('Privacy Policy') }}</h1>
-                </hedaer>
+                <header class="text-center mt-16">
+                    <h1 class="text-xl font-bold" data-page-header-title>{{ __('Privacy Policy') }}</h1>
+                </header>
             </article>
 
-            <article>
-                {!! $privacyPolicy !!}
-            </article>
+            @include('legal.partials.privacy-policy-content')
         </section>
     </main>
 </x-base-layout>

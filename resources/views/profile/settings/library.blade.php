@@ -1,0 +1,44 @@
+<x-settings-layout active="library" :page-title="__('Library')" header-image="library" :header-description="__('Customize how your library is organized by setting the default sort order for each tracking status and media type.')">
+    <div class="xl:safe-area-inset" data-library-settings>
+        <div class="flex flex-col gap-2 pl-4 pr-4">
+            <x-settings.section :title="__('Default Sorting')">
+                <div class="pt-2 pb-2 pl-4 pr-4">
+                    <x-segmented-control
+                        :label="__('Library Type')"
+                        :options="collect($libraryKinds)->map(fn (array $libraryKind) => $libraryKind['title'])"
+                        :selected="array_key_first($libraryKinds)"
+                        data-library-kind
+                    />
+                </div>
+
+                @foreach ($libraryKinds as $libraryKind => $libraryKindDetails)
+                    <div class="{{ $loop->first ? '' : 'hidden' }}" data-library-kind-statuses="{{ $libraryKind }}">
+                        @foreach ($libraryKindDetails['statuses'] as $status => $statusTitle)
+                            <x-settings.separator />
+
+                            <label class="relative flex items-center justify-between gap-3 h-11 pl-4 pr-4 cursor-pointer focus-within:bg-tertiary">
+                                <span class="truncate">{{ __($statusTitle) }}</span>
+
+                                <span class="shrink-0 font-semibold text-tint" data-library-sort-value>{{ __('Default') }}</span>
+
+                                <select class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" aria-label="{{ __($statusTitle) }}" data-library-sort-kind="{{ $libraryKind }}" data-library-sort-status="{{ $status }}">
+                                    <option value="">{{ __('Default') }}</option>
+
+                                    @foreach ($libraryKindDetails['orders'] as $field => $order)
+                                        <optgroup label="{{ $order['title'] }}">
+                                            @foreach ($order['options'] as $optionTitle => $direction)
+                                                @if ($direction !== null)
+                                                    <option value="{{ $field }}:{{ $direction }}">{{ __($optionTitle) }}</option>
+                                                @endif
+                                            @endforeach
+                                        </optgroup>
+                                    @endforeach
+                                </select>
+                            </label>
+                        @endforeach
+                    </div>
+                @endforeach
+            </x-settings.section>
+        </div>
+    </div>
+</x-settings-layout>

@@ -23,14 +23,34 @@ class StickerController extends Controller
      */
     public function index(): Application|Factory|View
     {
+        return view('stickers.index', $this->viewData());
+    }
+
+    /**
+     * Show the sticker packs in settings.
+     *
+     * @return Application|Factory|View
+     */
+    public function settings(): Application|Factory|View
+    {
+        return view('profile.settings.stickers', $this->viewData());
+    }
+
+    /**
+     * The stickers of the WhatsApp pack and the URL builder of their images.
+     *
+     * @return array
+     */
+    private function viewData(): array
+    {
         $manifestPath = public_path(self::WHATSAPP_PACK_PATH . '/manifest.json');
         $stickers = is_file($manifestPath)
             ? (json_decode((string) file_get_contents($manifestPath), true)['stickers'] ?? [])
             : [];
 
-        return view('stickers.index', [
+        return [
             'stickers' => $stickers,
             'stickerUrl' => fn (string $fileName): string => asset(self::WHATSAPP_PACK_PATH . '/' . $fileName),
-        ]);
+        ];
     }
 }

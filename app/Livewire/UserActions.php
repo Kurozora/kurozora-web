@@ -8,6 +8,7 @@ use App\Enums\KTheme;
 use App\Enums\ParentalGuideReaction;
 use App\Enums\ParentalGuideReportReason;
 use App\Enums\ReportReason;
+use App\Enums\ThemeSlot;
 use App\Enums\UserLibraryStatus;
 use App\Enums\ViewingDatePrecision;
 use App\Enums\ViewingSource;
@@ -793,21 +794,21 @@ class UserActions extends Component
     /**
      * Apply a theme for the visitor.
      *
-     * @param string $id
+     * @param string      $id
+     * @param string|null $slot
      *
      * @return void
      */
     #[On('theme-get')]
-    public function getTheme(string $id): void
+    public function getTheme(string $id, ?string $slot = null): void
     {
+        $slot = ThemeSlot::hasValue($slot) ? $slot : null;
+
         if (!is_numeric($id)) {
             $theme = KTheme::fromValue(strtolower($id));
 
-            $this->dispatch('theme-download', theme: [
-                'id' => $theme->value,
-                'css' => $theme->toCSS(),
-            ]);
-            $this->dispatch('theme-changed', id: $theme->value);
+            $this->dispatch('theme-download', theme: $theme->payload(), slot: $slot);
+            $this->dispatch('theme-changed', id: $theme->value, slot: $slot);
             return;
         }
 
@@ -833,10 +834,11 @@ class UserActions extends Component
         ]);
 
         $this->dispatch('theme-download', theme: [
-            'id' => $appTheme->id,
+            'id' => (string) $appTheme->id,
+            'name' => $appTheme->name,
             'css' => $appTheme->toCSS(),
-        ]);
-        $this->dispatch('theme-changed', id: (string) $appTheme->id);
+        ], slot: $slot);
+        $this->dispatch('theme-changed', id: (string) $appTheme->id, slot: $slot);
     }
 
     /**

@@ -266,33 +266,16 @@
                             </x-dropdown-link>
                         @endauth
 
-                        {{-- More Pages --}}
-                        <div class="block pl-2 pr-2 pt-4 pb-2 text-xs text-secondary font-semibold">
-                            {{ __('More') }}
-                        </div>
-
-                        <x-dropdown-link href="{{ route('app-icons.index') }}" wire:navigate>
-                            {{ __('App Icons') }}
-                        </x-dropdown-link>
-
-                        <x-dropdown-link href="{{ route('theme-store.index') }}" wire:navigate>
-                            {{ __('Theme Store') }}
-                        </x-dropdown-link>
-
-                        <x-dropdown-link href="{{ route('stickers.index') }}" wire:navigate>
-                            {{ __('Kuro-chan Stickers') }}
-                        </x-dropdown-link>
-
                         @auth
                             {{-- Account Management --}}
                             <div class="block pl-2 pr-2 pt-4 pb-2 text-xs text-secondary font-semibold">
                                 {{ __('Manage Account') }}
                             </div>
-
-                            <x-dropdown-link href="{{ route('profile.settings') }}" wire:navigate>
-                                {{ __('Settings') }}
-                            </x-dropdown-link>
                         @endauth
+
+                        <x-dropdown-link href="{{ route('profile.settings') }}" wire:navigate data-settings-open>
+                            {{ __('Settings') }}
+                        </x-dropdown-link>
 
                         <x-hr class="mt-2 mb-2" />
 

@@ -240,6 +240,7 @@ class Notification extends DatabaseNotification
 
                 return $link;
             case NewSession::class:
+                return route('profile.settings.sessions');
             case SubscriptionStatus::class:
                 return route('profile.settings');
             case NewEpisode::class:

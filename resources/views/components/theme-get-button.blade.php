@@ -1,4 +1,4 @@
-@props(['themeId', 'name'])
+@props(['themeId', 'name', 'slotName' => null])
 
 @php
     $themeId = (string) $themeId;
@@ -7,7 +7,7 @@
 
 <div
     class="inline-block relative"
-    x-data="themeGetButton({{ Js::from(['id' => $themeId]) }})"
+    x-data="themeGetButton({{ Js::from(['id' => $themeId, 'name' => $name, 'slot' => $slotName, 'authenticated' => auth()->check(), 'signInUrl' => route('sign-in')]) }})"
     x-on:theme-changed.window="sync($event.detail)"
     x-on:present-subscription-sheet.window="busy = false"
     x-on:user-actions-failed.window="busy = false"

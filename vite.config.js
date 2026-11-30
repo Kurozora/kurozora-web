@@ -32,7 +32,8 @@ function generateOfflineHtml() {
             if (!appCss) return
 
             const source = await readFile(sourcePath, 'utf8')
-            const output = minifyHtml(source.replaceAll('__APP_CSS__', `/build/${appCss}`))
+            const savedThemeScript = await readFile(resolve('resources/views/components/saved-theme.blade.php'), 'utf8')
+            const output = minifyHtml(source.replaceAll('__APP_CSS__', `/build/${appCss}`).replaceAll('__SAVED_THEME_SCRIPT__', () => savedThemeScript))
             await writeFile(outputPath, output)
         },
     }

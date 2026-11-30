@@ -149,7 +149,7 @@
                     </li>
 
                     <li class="mt-2">
-                        <x-footer-link href="{{ route('profile.settings') }}" wire:navigate>{{ __('Manage Your Settings') }}</x-footer-link>
+                        <x-footer-link href="{{ route('profile.settings') }}" wire:navigate data-settings-open>{{ __('Manage Your Settings') }}</x-footer-link>
                     </li>
 
                     <li class="mt-2">

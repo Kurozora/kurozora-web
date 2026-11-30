@@ -1,14 +1,13 @@
-<x-base-layout>
-    <x-slot:title>
-        {{ __('Active Sessions') }}
-    </x-slot:title>
-
+<x-settings-layout
+    active="account"
+    :page-title="__('Active Sessions')"
+    :shows-header="false"
+>
     <x-slot:description>
         {{ __('Manage and sign out your active sessions on other devices.') }}
     </x-slot:description>
 
     <x-slot:meta>
-        <meta name="robots" content="noindex" />
         <link rel="canonical" href="{{ route('profile.settings.sessions') }}">
     </x-slot:meta>
 
@@ -28,15 +27,9 @@
         @endif
     </x-slot:scripts>
 
-    <main>
-        @if ($showsMap)
-            <section>
-                <div id="sessions-map" class="w-full h-64 overflow-hidden bg-secondary" data-sessions-map data-coordinates="{{ json_encode($coordinates) }}"></div>
-            </section>
-        @endif
-
+    <div>
         <div
-            class="pt-4 pb-6"
+            class="pb-6"
             x-data="sessionsPage({{ Js::from([
                 'labels' => [
                     'selected' => __(':count Selected'),
@@ -47,18 +40,8 @@
             x-on:sessions-sign-out-failed.window="fail($event.detail)"
             x-on:user-actions-failed.window="busy = false"
         >
-            <section class="mb-4 xl:safe-area-inset">
-                <div class="flex flex-wrap items-baseline justify-between gap-2 pl-4 pr-4">
-                    <div class="flex flex-col">
-                        <h1 class="text-2xl font-bold">{{ __('Active Sessions') }}</h1>
-
-                        <p
-                            class="text-sm text-secondary leading-5"
-                            style="min-height: 1.25rem"
-                            x-text="selectMode ? countLabel() : ''"
-                        ></p>
-                    </div>
-
+            <x-settings.pane-header :title="__('Active Sessions')" :back-url="route('profile.settings.account')" :back-label="__('Account')">
+                <x-slot:actions>
                     <div class="flex items-center gap-4">
                         <template x-if="!selectMode">
                             <div class="flex items-center gap-4">
@@ -110,8 +93,22 @@
                             </div>
                         </template>
                     </div>
-                </div>
-            </section>
+                </x-slot:actions>
+
+                <p
+                    class="text-sm text-secondary leading-5"
+                    style="min-height: 1.25rem"
+                    x-text="selectMode ? countLabel() : ''"
+                ></p>
+            </x-settings.pane-header>
+
+            @if ($showsMap)
+                <section class="mb-6 xl:safe-area-inset">
+                    <div class="pl-4 pr-4">
+                        <div id="sessions-map" class="w-full h-64 overflow-hidden bg-secondary rounded-xl" data-sessions-map data-coordinates="{{ json_encode($coordinates) }}"></div>
+                    </div>
+                </section>
+            @endif
 
             <div data-paginated="sessions" data-paginated-refresh-on="sessions-signed-out">
                 @if ($currentSession !== null)
@@ -206,5 +203,5 @@
                 </x-slot:footer>
             </x-dialog-modal>
         </div>
-    </main>
-</x-base-layout>
+    </div>
+</x-settings-layout>

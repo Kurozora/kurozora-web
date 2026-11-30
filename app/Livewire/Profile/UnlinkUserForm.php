@@ -82,7 +82,7 @@ class UnlinkUserForm extends Component
 
         session()->flash('message', __('Child account disconnected successfully.'));
 
-        $this->redirectRoute('profile.settings', navigate: true);
+        $this->redirectRoute('profile.settings.account', navigate: true);
     }
 
     /**

@@ -77,7 +77,7 @@ class SignUpUserChildController extends Controller
         return $this->signUpPipeline($request)->then(function () {
             session()->flash('success', __('Account created successfully! Please check your child’s email for confirmation.'));
 
-            return to_route('settings');
+            return to_route('profile.settings.account');
         });
     }
 

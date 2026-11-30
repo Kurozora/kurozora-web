@@ -17,13 +17,7 @@
 
     <main>
         {{-- Header --}}
-        <section class="bg-secondary shadow">
-            <article>
-                <header class="flex pt-4 pb-6 pl-4 pr-4">
-                    <h2 class="text-2xl font-bold">{{ __('Create Theme') }}</h2>
-                </header>
-            </article>
-        </section>
+        <x-page-header :title="__('Create Theme')" />
 
         {{-- Content --}}
         <section class="pt-4 pb-6 pl-4 pr-4">

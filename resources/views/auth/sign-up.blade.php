@@ -4,9 +4,7 @@
     </x-slot:title>
 
     <x-slot:header>
-        <h2 class="text-2xl font-bold">
-            {{ __(':x Account', ['x' => config('app.name')]) }}
-        </h2>
+        {{ __(':x Account', ['x' => config('app.name')]) }}
     </x-slot:header>
 
     <x-slot:scripts>

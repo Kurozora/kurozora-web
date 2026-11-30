@@ -1,6 +1,9 @@
 <?php
 
 use App\Enums\UserLibraryKind;
+use App\Http\Controllers\Web\AppIconController;
+use App\Http\Controllers\Web\KurozoraPlusController;
+use App\Http\Controllers\Web\LegalController;
 use App\Http\Controllers\Web\MeController;
 use App\Http\Controllers\Web\Profile\AchievementController;
 use App\Http\Controllers\Web\Profile\BlockedController;
@@ -11,7 +14,11 @@ use App\Http\Controllers\Web\Profile\LibraryController;
 use App\Http\Controllers\Web\Profile\RatingController;
 use App\Http\Controllers\Web\Profile\ReminderController;
 use App\Http\Controllers\Web\Profile\SessionController;
+use App\Http\Controllers\Web\Profile\SettingsController;
 use App\Http\Controllers\Web\SectionController;
+use App\Http\Controllers\Web\StickerController;
+use App\Http\Controllers\Web\ThemeStoreController;
+use App\Http\Controllers\Web\TipJarController;
 use App\Http\Controllers\Web\UserProfileController;
 
 Route::prefix('/profile')
@@ -22,16 +29,60 @@ Route::prefix('/profile')
             ->name('.index');
 
         Route::prefix('/settings')
-            ->middleware('auth')
             ->group(function () {
-                Route::get('/', [UserProfileController::class, 'settings'])
+                Route::get('/', [SettingsController::class, 'index'])
                     ->name('.settings');
 
-                Route::get('/sessions', [SessionController::class, 'index'])
-                    ->name('.settings.sessions');
+                Route::get('/display', [SettingsController::class, 'display'])
+                    ->name('.settings.display');
 
-                Route::get('/{user}', [UserProfileController::class, 'settings'])
-                    ->name('.settings.user');
+                Route::get('/display/schedule', [SettingsController::class, 'displaySchedule'])
+                    ->name('.settings.display.schedule');
+
+                Route::get('/icon', [AppIconController::class, 'settings'])
+                    ->name('.settings.icon');
+
+                Route::get('/music', [SettingsController::class, 'music'])
+                    ->name('.settings.music');
+
+                Route::get('/theme', [ThemeStoreController::class, 'settings'])
+                    ->name('.settings.theme');
+
+                Route::get('/stickers', [StickerController::class, 'settings'])
+                    ->name('.settings.stickers');
+
+                Route::get('/privacy', [SettingsController::class, 'privacy'])
+                    ->name('.settings.privacy');
+
+                Route::get('/privacy/policy', [LegalController::class, 'privacyPolicySettings'])
+                    ->name('.settings.privacy.policy');
+
+                Route::get('/unlock-features', [KurozoraPlusController::class, 'settings'])
+                    ->name('.settings.unlock-features');
+
+                Route::get('/tip-jar', [TipJarController::class, 'settings'])
+                    ->name('.settings.tip-jar');
+
+                Route::middleware('auth')
+                    ->group(function () {
+                        Route::get('/account', [SettingsController::class, 'account'])
+                            ->name('.settings.account');
+
+                        Route::get('/sessions', [SessionController::class, 'index'])
+                            ->name('.settings.sessions');
+
+                        Route::get('/library', [SettingsController::class, 'library'])
+                            ->name('.settings.library');
+
+                        Route::get('/reminders', [SettingsController::class, 'reminders'])
+                            ->name('.settings.reminders');
+
+                        Route::get('/privacy/blocked', [BlockedController::class, 'settings'])
+                            ->name('.settings.privacy.blocked');
+
+                        Route::get('/{user}', [SettingsController::class, 'user'])
+                            ->name('.settings.user');
+                    });
             });
 
         Route::prefix('/{user}')

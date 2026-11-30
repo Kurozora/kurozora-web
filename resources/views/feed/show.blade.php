@@ -24,29 +24,17 @@
     </x-slot:scripts>
 
     <main>
+        <x-page-header :title="__('Post')">
+            <x-slot:navigation>
+                <a href="{{ route('feed.index') }}" class="text-secondary text-sm hover:underline" onclick="event.preventDefault(); historyManager.back('{{ route('feed.index') }}')">
+                    ← {{ __('Feed') }}
+                </a>
+            </x-slot:navigation>
+
+            <p class="text-secondary">{{ trans_choice('{1} :x reply|[2,*] :x replies', $feedMessage->replies_count, ['x' => $feedMessage->replies_count]) }}</p>
+        </x-page-header>
+
         <div class="pb-6 xl:safe-area-inset">
-            <section class="sticky top-0 pt-4 pb-4 backdrop-blur bg-blur z-10">
-                <div class="flex gap-1 pl-4 pr-4">
-                    <div class="flex flex-wrap gap-4 items-center w-full">
-                        <x-circle-button aria-label="{{ __('Back') }}" onclick="historyManager.back('{{ route('feed.index') }}')">
-                            @svg('chevron_backward', 'fill-current', ['width' => '20'])
-                        </x-circle-button>
-
-                        <div class="flex flex-col">
-                            <h1 class="text-2xl font-bold">{{ __('Post') }}</h1>
-                            <p class="text-secondary">{{ trans_choice('{1} :x reply|[2,*] :x replies', $feedMessage->replies_count, ['x' => $feedMessage->replies_count]) }}</p>
-                        </div>
-                    </div>
-
-                    <div class="flex flex-wrap flex-1 justify-end items-center w-full">
-                    </div>
-                </div>
-
-                <div>
-
-                </div>
-            </section>
-
             <section class="mb-4">
                 <x-feed.message-lockup :feed-message="$feedMessage" :is-detail-page="true" />
             </section>
