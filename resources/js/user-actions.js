@@ -1029,17 +1029,37 @@ document.addEventListener('alpine:init', () => {
         },
     }))
 
-    Alpine.data('themeGetButton', function ({ id }) {
+    Alpine.data('themeGetButton', function ({ id, name, slot, authenticated, signInUrl }) {
         return {
-            currentThemeID: this.$persist('kurozora').as('currentThemeID'),
+            currentThemeID: window.settings.themeID(slot),
             busy: false,
 
-            get() {
+            async get() {
+                if (slot === null && !(await window.settings.confirmThemeUse(id, name))) {
+                    return
+                }
+
+                const defaultTheme = window.settings.defaultTheme(id)
+
+                if (defaultTheme) {
+                    window.settings.useTheme(defaultTheme, slot)
+                    return
+                }
+
+                if (!authenticated) {
+                    window.Livewire.navigate(signInUrl)
+                    return
+                }
+
                 this.busy = true
-                window.Livewire.dispatch('theme-get', { id })
+                window.Livewire.dispatch('theme-get', { id, slot })
             },
 
-            sync({ id: themeId }) {
+            sync({ id: themeId, slot: themeSlot = null }) {
+                if (themeSlot !== slot) {
+                    return
+                }
+
                 this.currentThemeID = String(themeId)
                 this.busy = false
             },

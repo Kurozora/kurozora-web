@@ -2,6 +2,10 @@ export default class AppIconManager {
     localStorageKey = 'appIcon'
 
     apply(appIcon) {
+        document.querySelectorAll('[data-app-icon-name]').forEach(function (appIconNameElement) {
+            appIconNameElement.textContent = appIcon.name
+        })
+
         if (appIcon.url === null) {
             return
         }

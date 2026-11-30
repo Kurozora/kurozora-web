@@ -28,21 +28,10 @@
     </x-slot:appArgument>
 
     <main>
+        <x-page-header :title="__('Feed')" />
+
         <div class="pb-6 xl:safe-area-inset">
-            <section class="sticky top-0 pt-4 pb-4 backdrop-blur bg-blur z-10">
-                <div class="flex gap-1 pl-4 pr-4">
-                    <div class="flex flex-wrap items-center w-full">
-                        <h1 class="text-2xl font-bold">{{ __('Feed') }}</h1>
-                    </div>
-
-                    <div class="flex flex-wrap flex-1 justify-end items-center w-full">
-                    </div>
-                </div>
-
-                <div></div>
-            </section>
-
-            <section class="flex flex-row gap-2 mt-4 pl-4 pr-4">
+            <section class="flex flex-row gap-2 pl-4 pr-4">
                 <x-profile-image-view class="w-12 h-12" :user="auth()->user()" />
 
                 <div class="flex flex-col gap-2 w-full">

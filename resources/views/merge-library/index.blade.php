@@ -17,13 +17,7 @@
     </x-slot:meta>
 
     <main>
-        <header class="bg-secondary shadow">
-            <div class="flex pt-4 pb-6 pl-4 pr-4">
-                <h2 class="font-semibold text-xl leading-tight">
-                    {{ __('Merge Library') }}
-                </h2>
-            </div>
-        </header>
+        <x-page-header :title="__('Merge Library')" />
 
         <div class="xl:safe-area-inset">
             <div

@@ -97,6 +97,9 @@ return Application::configure(basePath: dirname(__DIR__))
             ->redirectGuestsTo(function() {
                 return route('sign-in');
             })
+            ->encryptCookies(except: [
+                'library_sort',
+            ])
             ->use([
                 // \App\Http\Middleware\TrustHosts::class,
                 TrustProxies::class,

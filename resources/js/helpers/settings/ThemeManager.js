@@ -1,11 +1,16 @@
 export default class ThemeManager {
     localStorageKey = 'theme'
 
-    apply(theme) {
+    /**
+     * Applies the given theme.
+     *
+     * @param {object} theme
+     * @param {boolean} animated
+     */
+    apply(theme, animated = false) {
+        document.documentElement.toggleAttribute('data-theme-fading', animated)
+
         let styleTag = document.getElementById('kurozora-theme-style')
-        let themeHeader = document.querySelector('[name="theme-color"]')
-        let lightThemeHeader = document.querySelector('[media*="prefers-color-scheme: light"]')
-        let darkThemeHeader = document.querySelector('[media*="prefers-color-scheme: dark"]')
 
         if (!styleTag) {
             styleTag = document.createElement('style')
@@ -15,9 +20,14 @@ export default class ThemeManager {
 
         styleTag.innerHTML = theme.css
 
-        let backgroundColor = window.getComputedStyle(document.body).getPropertyValue('--bg-primary-color');
-        themeHeader.content = backgroundColor
-        lightThemeHeader.content = backgroundColor
-        darkThemeHeader.content = backgroundColor
+        const backgroundColor = theme.css.match(/--bg-primary-color:\s*([^;]+);/)?.[1]
+
+        if (!backgroundColor) {
+            return
+        }
+
+        document.querySelectorAll('meta[name="theme-color"]').forEach((themeColorElement) => {
+            themeColorElement.content = backgroundColor
+        })
     }
 }

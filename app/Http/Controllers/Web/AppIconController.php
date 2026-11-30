@@ -21,4 +21,16 @@ class AppIconController extends Controller
             'appIcons' => AppIcon::all(),
         ]);
     }
+
+    /**
+     * Show the app icons grouped by category in settings.
+     *
+     * @return Application|Factory|View
+     */
+    public function settings(): Application|Factory|View
+    {
+        return view('profile.settings.icon', [
+            'appIcons' => AppIcon::all(),
+        ]);
+    }
 }

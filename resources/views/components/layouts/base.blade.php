@@ -70,6 +70,8 @@
         @auth
             <meta name="is-authenticated" />
         @endauth
+
+        <x-saved-theme />
     </head>
 
     <body class="app-theme bg-primary text-primary">
@@ -128,13 +130,17 @@
         </svg>
 
         <div class="flex flex-col w-full">
-            <x-navigation-sidebar :user="auth()->user()" />
+            @if ($showsNavigation)
+                <x-navigation-sidebar :user="auth()->user()" />
 
-            <x-navigation-dropdown :user="auth()->user()" />
+                <x-navigation-dropdown :user="auth()->user()" />
+
+                <x-settings.overlay />
+            @endif
 
             <div>
                 @if (!(auth()->user()?->hasVerifiedEmail() ?? true))
-                    <a class="flex items-center gap-2 bg-yellow-500 text-white text-sm pl-4 pr-4 pt-3 pb-3" role="alert" href="{{ route('settings') }}" wire:navigate>
+                    <a class="flex items-center gap-2 bg-yellow-500 text-white text-sm pl-4 pr-4 pt-3 pb-3" role="alert" href="{{ route('profile.settings.account') }}" wire:navigate>
                         @svg('exclamationmark_circle', 'fill-current', ['width' => 20])
 
                         <p class="flex">{{ __('You have not confirmed your email address yet. Please check your email inbox or spam folder.') }}</p>
@@ -151,10 +157,13 @@
 
                 {{ $slot }}
 
-                <x-footer />
+                @if ($showsNavigation)
+                    <x-footer />
+                @endif
             </div>
 
             <x-alert />
+            <x-settings.turn-off-schedule-dialog />
             <x-subscription-sheet />
 
             @auth

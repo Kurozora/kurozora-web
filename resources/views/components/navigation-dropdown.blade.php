@@ -7,6 +7,7 @@
         isNavOpen: false,
         showScrollEdgeEffect: false
     }"
+    x-on:settings-opened.window="isNavOpen = false"
     x-intersect:enter="showScrollEdgeEffect = false"
     x-intersect:leave="showScrollEdgeEffect = true"
 >
@@ -352,33 +353,16 @@
     {{--                                    </x-dropdown-link>--}}
                                     @endauth
 
-                                    {{-- More Pages --}}
-                                    <div class="block pl-2 pr-2 pt-4 pb-2 text-xs text-secondary font-semibold">
-                                        {{ __('More') }}
-                                    </div>
-
-                                    <x-dropdown-link href="{{ route('app-icons.index') }}" wire:navigate>
-                                        {{ __('App Icons') }}
-                                    </x-dropdown-link>
-
-                                    <x-dropdown-link href="{{ route('theme-store.index') }}" wire:navigate>
-                                        {{ __('Theme Store') }}
-                                    </x-dropdown-link>
-
-                                    <x-dropdown-link href="{{ route('stickers.index') }}" wire:navigate>
-                                        {{ __('Kuro-chan Stickers') }}
-                                    </x-dropdown-link>
-
                                     @auth
                                         {{-- Manage Account --}}
                                         <div class="block pl-2 pr-2 pt-4 pb-2 text-xs text-secondary font-semibold">
                                             {{ __('Manage Account') }}
                                         </div>
-
-                                        <x-dropdown-link href="{{ route('profile.settings') }}" wire:navigate>
-                                            {{ __('Settings') }}
-                                        </x-dropdown-link>
                                     @endauth
+
+                                    <x-dropdown-link href="{{ route('profile.settings') }}" wire:navigate data-settings-open>
+                                        {{ __('Settings') }}
+                                    </x-dropdown-link>
 
                                     <x-hr class="mt-2 mb-2" />
 
@@ -599,45 +583,21 @@
                         </div>
                     @endauth
 
-                    {{-- More Pages --}}
-                    <div class="pt-4">
-                        <div class="block pl-2 pr-2 pt-2 pb-2 text-xs text-secondary font-semibold">
-                            {{ __('More') }}
-                        </div>
-
-                        <x-sidebar-nav-link href="{{ route('app-icons.index') }}"
-                                               wire:navigate
-                                               :active="request()->routeIs('app-icons.index')">
-                            {{ __('App Icons') }}
-                        </x-sidebar-nav-link>
-
-                        <x-sidebar-nav-link href="{{ route('theme-store.index') }}"
-                                               wire:navigate
-                                               :active="request()->routeIs('theme-store.index')">
-                            {{ __('Theme Store') }}
-                        </x-sidebar-nav-link>
-
-                        <x-sidebar-nav-link href="{{ route('stickers.index') }}"
-                                               wire:navigate
-                                               :active="request()->routeIs('stickers.index')">
-                            {{ __('Kuro-chan Stickers') }}
-                        </x-sidebar-nav-link>
-                    </div>
-
                     {{-- Manage Account --}}
-                    @auth
-                        <div class="pt-4">
+                    <div class="pt-4">
+                        @auth
                             <div class="block pl-2 pr-2 pt-2 pb-2 text-xs text-secondary font-semibold">
                                 {{ __('Manage Account') }}
                             </div>
+                        @endauth
 
-                            <x-sidebar-nav-link href="{{ route('profile.settings') }}"
-                                                   wire:navigate
-                                                   :active="request()->routeIs('profile.settings')">
-                                {{ __('Settings') }}
-                            </x-sidebar-nav-link>
-                        </div>
-                    @endauth
+                        <x-sidebar-nav-link href="{{ route('profile.settings') }}"
+                                               wire:navigate
+                                               data-settings-open
+                                               :active="request()->routeIs('profile.settings*')">
+                            {{ __('Settings') }}
+                        </x-sidebar-nav-link>
+                    </div>
 
                     <x-hr class="mt-4 mb-4" />
 

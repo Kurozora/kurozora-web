@@ -16,6 +16,7 @@ export default class PaginationManager {
         document.addEventListener('click', (event) => this.#onClick(event))
         document.addEventListener('livewire:init', () => this.#observeLivewire())
         document.addEventListener('livewire:navigated', () => this.#subscribe())
+        document.addEventListener('kurozora:settings-pane-loaded', () => this.#subscribe())
         window.addEventListener('popstate', () => this.#onPopState())
     }
 
@@ -115,7 +116,7 @@ export default class PaginationManager {
             replacement.dataset.paginatedUrl = url
             this.#morph(container, replacement.outerHTML)
 
-            if (history !== null) {
+            if (history !== null && !container.closest('[data-paginated-without-history]')) {
                 const state = { ...(window.history.state ?? {}), paginated: container.dataset.paginated }
 
                 history === 'push'

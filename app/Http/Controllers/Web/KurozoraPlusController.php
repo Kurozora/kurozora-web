@@ -34,11 +34,31 @@ class KurozoraPlusController extends Controller
      */
     public function index(): Application|Factory|View
     {
-        return view('kurozora-plus.index', [
+        return view('kurozora-plus.index', $this->viewData());
+    }
+
+    /**
+     * Show the subscriptions in settings.
+     *
+     * @return Application|Factory|View
+     */
+    public function settings(): Application|Factory|View
+    {
+        return view('profile.settings.unlock-features', $this->viewData());
+    }
+
+    /**
+     * The current subscription, subscriptions and features shown on the page.
+     *
+     * @return array
+     */
+    private function viewData(): array
+    {
+        return [
             'currentSubscription' => $this->currentSubscription(),
             'subscriptionRows' => $this->subscriptionRows(),
             'features' => $this->features(),
-        ]);
+        ];
     }
 
     /**

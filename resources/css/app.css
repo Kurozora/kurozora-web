@@ -67,6 +67,37 @@ input:invalid, textarea:invalid, select:invalid {
 }
 
 /**
+ * Theme colors are registered as colors so they fade when the theme changes.
+ */
+@property --tint-color { syntax: '<color>'; inherits: true; initial-value: #FF9300; }
+@property --bg-primary-color { syntax: '<color>'; inherits: true; initial-value: #353A50; }
+@property --bg-secondary-color { syntax: '<color>'; inherits: true; initial-value: #454F63; }
+@property --bg-tertiary-color { syntax: '<color>'; inherits: true; initial-value: #667286; }
+@property --border-color { syntax: '<color>'; inherits: true; initial-value: #AFAFAF26; }
+@property --bg-blur-color { syntax: '<color>'; inherits: true; initial-value: #353A50BF; }
+@property --bg-tint-color { syntax: '<color>'; inherits: true; initial-value: #3E435F; }
+@property --btn-tinted-text-color { syntax: '<color>'; inherits: true; initial-value: #EEEEEE; }
+@property --primary-text-color { syntax: '<color>'; inherits: true; initial-value: #EEEEEE; }
+@property --secondary-text-color { syntax: '<color>'; inherits: true; initial-value: #AFAFAF; }
+@property --primary-separator-color { syntax: '<color>'; inherits: true; initial-value: #C6C5C5; }
+@property --secondary-separator-color { syntax: '<color>'; inherits: true; initial-value: #5A5D6D; }
+@property --nav-tint { syntax: '<color>'; inherits: true; initial-value: #00000033; }
+
+html[data-theme-fading] {
+  transition: --tint-color 0.4s ease-in-out;
+}
+
+html[data-theme-fading] .app-theme {
+  transition-property: --bg-primary-color, --bg-secondary-color, --bg-tertiary-color, --border-color, --bg-blur-color, --bg-tint-color, --btn-tinted-text-color, --primary-text-color, --secondary-text-color, --primary-separator-color, --secondary-separator-color, --nav-tint;
+  transition-duration: 0.4s;
+  transition-timing-function: ease-in-out;
+}
+
+html[data-small-titles] :is(h1.text-2xl, header h2.text-2xl) {
+  @apply text-lg font-semibold;
+}
+
+/**
  * This injects any component classes registered by plugins.
  */
 @tailwind components;

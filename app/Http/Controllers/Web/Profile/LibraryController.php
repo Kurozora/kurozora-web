@@ -74,6 +74,14 @@ class LibraryController extends Controller
         $filters = $modelClass::webSearchFilters();
         unset($filters['library_status']);
 
+        $defaultOrder = auth()->id() === $user->id && !$request->has('order')
+            ? $this->defaultOrder($request, $kind, $status->value)
+            : null;
+
+        if ($defaultOrder) {
+            $request->merge(['order' => $defaultOrder]);
+        }
+
         $criteria = SearchCriteria::fromRequest(
             $request,
             filters: $filters,
@@ -175,6 +183,29 @@ class LibraryController extends Controller
     {
         return UserLibraryStatus::fromSlug($request->string('status')->value())
             ?? UserLibraryStatus::InProgress();
+    }
+
+    /**
+     * The sort order the browser keeps as the default for a library list.
+     *
+     * @param Request $request
+     * @param int     $kind
+     * @param int     $status
+     *
+     * @return array|null
+     */
+    protected function defaultOrder(Request $request, int $kind, int $status): ?array
+    {
+        $defaultOrders = json_decode($request->cookie('library_sort') ?? '', true);
+        $defaultOrder = is_array($defaultOrders) ? ($defaultOrders[$kind][$status] ?? null) : null;
+
+        if (!is_string($defaultOrder) || !str_contains($defaultOrder, ':')) {
+            return null;
+        }
+
+        [$field, $direction] = explode(':', $defaultOrder, 2);
+
+        return [$field => $direction];
     }
 
     /**

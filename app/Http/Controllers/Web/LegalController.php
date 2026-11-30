@@ -25,6 +25,18 @@ class LegalController extends Controller
     }
 
     /**
+     * Show the privacy policy beside the settings list.
+     *
+     * @return Application|Factory|View
+     */
+    public function privacyPolicySettings(): Application|Factory|View
+    {
+        return view('profile.settings.privacy-policy', [
+            'privacyPolicy' => $this->document(resource_path('docs/privacy_policy.md')),
+        ]);
+    }
+
+    /**
      * Show the terms of use.
      *
      * @return Application|Factory|View

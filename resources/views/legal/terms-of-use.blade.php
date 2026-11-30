@@ -21,20 +21,14 @@
 
     <main>
         {{-- Header --}}
-        <section class="bg-secondary shadow">
-            <article>
-                <header class="flex pt-4 pb-6 pl-4 pr-4 xl:safe-area-inset">
-                    <h2 class="text-2xl font-bold">{{ __('Legal') }}</h2>
-                </header>
-            </article>
-        </section>
+        <x-page-header :inline-title="__('Terms of Use')" />
 
         {{-- Content --}}
         <section class="pt-4 pb-6 pl-4 pr-4 xl:safe-area-inset">
             <article>
-                <hedaer class="text-center mt-16">
-                    <h1 class="text-xl font-bold">{{ __('Terms of Use') }}</h1>
-                </hedaer>
+                <header class="text-center mt-16">
+                    <h1 class="text-xl font-bold" data-page-header-title>{{ __('Terms of Use') }}</h1>
+                </header>
             </article>
 
             <article>

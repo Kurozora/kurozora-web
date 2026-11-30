@@ -25,6 +25,7 @@ class SignInWithAppleController extends Controller
 {
     private const int AUTHORIZATION_CODE_LIFETIME_SECONDS = 5 * 60;
     private const int AUTHORIZATION_CODE_LOCK_SECONDS = 30;
+    private const int LINKING_LIFETIME_SECONDS = 10 * 60;
 
     /**
      * Redirect the user to Apple to sign in.
@@ -51,6 +52,60 @@ class SignInWithAppleController extends Controller
     }
 
     /**
+     * Redirect the signed-in user to Apple to turn on Sign in with Apple for their account.
+     *
+     * @return \Symfony\Component\HttpFoundation\RedirectResponse
+     */
+    public function link(): \Symfony\Component\HttpFoundation\RedirectResponse
+    {
+        if (auth()->user()->siwa_id !== null) {
+            return to_route('profile.settings.account');
+        }
+
+        session(['siwaLinkingStartedAt' => time()]);
+
+        return $this->redirectToApple();
+    }
+
+    /**
+     * Show the choice between the Apple Account's email address and the account's own.
+     *
+     * @return RedirectResponse|View
+     */
+    public function chooseEmail(): RedirectResponse|View
+    {
+        $pendingLink = $this->pendingLink();
+
+        if ($pendingLink === null) {
+            return to_route('profile.settings.account');
+        }
+
+        return view('auth.apple-link-email', [
+            'appleEmail' => $pendingLink['email'],
+            'currentEmail' => auth()->user()->email,
+        ]);
+    }
+
+    /**
+     * Turn on Sign in with Apple with the email address the user chose.
+     *
+     * @param Request $request
+     *
+     * @return RedirectResponse
+     */
+    public function storeLink(Request $request): RedirectResponse
+    {
+        $pendingLink = $this->pendingLink();
+        session()->forget('siwaPendingLink');
+
+        if ($pendingLink === null) {
+            return to_route('profile.settings.account');
+        }
+
+        return $this->completeLink(auth()->user(), $pendingLink['id'], $request->boolean('use_apple_email') ? $pendingLink['email'] : null);
+    }
+
+    /**
      * Handle the providers callback
      *
      * @param Request $request
@@ -61,13 +116,23 @@ class SignInWithAppleController extends Controller
      */
     public function callback(Request $request): RedirectResponse|View
     {
+        $isLinking = auth()->check() && time() - (int) session()->pull('siwaLinkingStartedAt', 0) < self::LINKING_LIFETIME_SECONDS;
+
         if ($request->filled('error')) {
+            if ($isLinking) {
+                return to_route('profile.settings.account');
+            }
+
             return auth()->check()
                 ? view('auth.apple-identity-callback', ['isConfirmed' => false])
                 : to_route('sign-in');
         }
 
         $appleAccount = $this->getAppleAccount($request->string('code')->toString());
+
+        if ($isLinking) {
+            return $this->linkAppleAccount($appleAccount);
+        }
 
         if (auth()->check()) {
             return $this->confirmIdentity($appleAccount);
@@ -135,6 +200,104 @@ class SignInWithAppleController extends Controller
         ]]);
 
         return view('auth.apple-identity-callback', ['isConfirmed' => true]);
+    }
+
+    /**
+     * Turns on Sign in with Apple for the signed-in user, or asks which email address to keep first.
+     *
+     * @param array $appleAccount
+     *
+     * @return RedirectResponse
+     */
+    protected function linkAppleAccount(array $appleAccount): RedirectResponse
+    {
+        $user = auth()->user();
+
+        if ($this->isLinkedToAnotherUser($user, $appleAccount['id'])) {
+            return to_route('profile.settings.account')
+                ->with('siwaLinkError', __('This Apple Account is already linked to another Kurozora account. Sign in with Apple to use that account instead.'));
+        }
+
+        if ($appleAccount['email'] !== null && strcasecmp($appleAccount['email'], $user->email) !== 0) {
+            session(['siwaPendingLink' => [
+                'id' => $appleAccount['id'],
+                'email' => $appleAccount['email'],
+                'created_at' => time(),
+            ]]);
+
+            return to_route('siwa.link.email');
+        }
+
+        return $this->completeLink($user, $appleAccount['id'], null);
+    }
+
+    /**
+     * Links the Apple Account to the user with the chosen email address.
+     *
+     * @param User        $user
+     * @param string      $siwaID
+     * @param string|null $email
+     *
+     * @return RedirectResponse
+     */
+    protected function completeLink(User $user, string $siwaID, ?string $email): RedirectResponse
+    {
+        if ($this->isLinkedToAnotherUser($user, $siwaID)) {
+            return to_route('profile.settings.account')
+                ->with('siwaLinkError', __('This Apple Account is already linked to another Kurozora account. Sign in with Apple to use that account instead.'));
+        }
+
+        $attributes = [
+            'siwa_id' => $siwaID,
+        ];
+
+        if ($email !== null) {
+            if (User::where('email', $email)->whereKeyNot($user->id)->exists()) {
+                return to_route('profile.settings.account')
+                    ->with('siwaLinkError', __('This email address is already used by another Kurozora account.'));
+            }
+
+            $attributes = array_merge($attributes, [
+                'email' => $email,
+                'email_verified_at' => now(),
+                'email_suspended' => false,
+            ]);
+        }
+
+        $user->update($attributes);
+
+        return to_route('profile.settings.account');
+    }
+
+    /**
+     * Whether the Apple Account is already linked to a different user.
+     *
+     * @param User   $user
+     * @param string $siwaID
+     *
+     * @return bool
+     */
+    protected function isLinkedToAnotherUser(User $user, string $siwaID): bool
+    {
+        return User::where('siwa_id', $siwaID)
+            ->whereKeyNot($user->id)
+            ->exists();
+    }
+
+    /**
+     * The Apple Account waiting for the user to choose an email address.
+     *
+     * @return array{id: string, email: string, created_at: int}|null
+     */
+    protected function pendingLink(): ?array
+    {
+        $pendingLink = session('siwaPendingLink');
+
+        if (!is_array($pendingLink) || time() - $pendingLink['created_at'] >= self::LINKING_LIFETIME_SECONDS) {
+            return null;
+        }
+
+        return $pendingLink;
     }
 
     /**

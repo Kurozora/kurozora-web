@@ -57,6 +57,8 @@
         @auth
             <meta name="is-authenticated" />
         @endauth
+
+        <x-saved-theme />
     </head>
 
     <body class="app-theme bg-primary text-primary">

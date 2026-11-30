@@ -1,0 +1,29 @@
+@props(['title' => null, 'inlineTitle' => null])
+
+<section {{ $attributes->merge(['class' => 'sticky top-0 z-10 pt-4 pb-8 xl:safe-area-inset']) }} data-page-header>
+    <x-edge-blur height="100%" plateau="calc(100% - 2rem)" />
+
+    <div class="relative flex flex-col gap-1 pl-4 pr-4">
+        {{ $navigation ?? '' }}
+
+        @if ($inlineTitle)
+            <p class="font-semibold text-center truncate opacity-0 transition-opacity duration-150" aria-hidden="true" data-page-header-inline-title>{{ $inlineTitle }}</p>
+        @endif
+
+        @if ($title || isset($actions))
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                @if ($title)
+                    <h1 class="text-2xl font-bold">{{ $title }}</h1>
+                @endif
+
+                @isset($actions)
+                    <div class="flex flex-wrap items-center justify-end gap-2">
+                        {{ $actions }}
+                    </div>
+                @endisset
+            </div>
+        @endif
+
+        {{ $slot }}
+    </div>
+</section>
