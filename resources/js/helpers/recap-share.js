@@ -338,12 +338,26 @@ export default class RecapShare {
         const color = (name, fallback) => style.getPropertyValue(name).trim() || fallback
 
         return {
-            background: color('--bg-primary-color', '#353A50'),
+            background: RecapShare.#hex(color('--bg-primary-color', '#353A50')),
             secondaryBackground: color('--bg-secondary-color', '#454F63'),
             primaryText: color('--primary-text-color', '#EEEEEE'),
             secondaryText: color('--secondary-text-color', '#AFAFAF'),
             fontFamily: style.fontFamily,
         }
+    }
+
+    /**
+     * Returns the given CSS color as an sRGB hex color.
+     *
+     * @param {string} color
+     * @returns {string}
+     */
+    static #hex(color) {
+        const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+        context.fillStyle = color
+        context.fillRect(0, 0, 1, 1)
+
+        return '#' + Array.from(context.getImageData(0, 0, 1, 1).data.slice(0, 3), (channel) => channel.toString(16).padStart(2, '0')).join('')
     }
 
     // MARK: - Glow
