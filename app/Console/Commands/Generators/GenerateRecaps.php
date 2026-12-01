@@ -89,6 +89,18 @@ class GenerateRecaps extends Command
     const array TRACKABLE_TYPES = [Anime::class, Manga::class, Game::class];
 
     /**
+     * The library statuses that don't count as tracking a title.
+     *
+     * @var array
+     */
+    const array UNTRACKED_STATUSES = [
+        UserLibraryStatus::Planning,
+        UserLibraryStatus::Dropped,
+        UserLibraryStatus::Interested,
+        UserLibraryStatus::Ignored,
+    ];
+
+    /**
      * The first moment of the recap period.
      *
      * @var string
@@ -173,6 +185,7 @@ class GenerateRecaps extends Command
                 $this->line('Generated recaps for ' . $processedCount . ' users (' . round(memory_get_usage(true) / 1048576) . ' MB)');
 
                 gc_collect_cycles();
+                gc_mem_caches();
             });
 
         if ($user == 'all') {
@@ -242,10 +255,11 @@ class GenerateRecaps extends Command
     protected function generateChunk(array $userIDs): void
     {
         $library = $this->loadLibrary($userIDs);
+        $trackedTitleIDs = $this->trackedTitleIDs($library);
         $titles = $this->loadTitles($library);
-        $ratings = $this->loadRatings($userIDs);
+        $ratings = $this->loadRatings($userIDs, $trackedTitleIDs);
         $watched = $this->loadWatchedEpisodes($userIDs);
-        $credits = $this->loadCredits($titles, $watched);
+        $credits = $this->loadCredits($trackedTitleIDs, $watched);
         $activityCounts = $this->loadActivityCounts($userIDs);
         $recapRows = [];
         $recapItems = [];
@@ -255,7 +269,8 @@ class GenerateRecaps extends Command
             $userRecaps = $this->generateUserRecaps(
                 $library[$userID] ?? [],
                 $titles,
-                $ratings[$userID] ?? [],
+                $ratings['titles'][$userID] ?? [],
+                $ratings['averages'][$userID] ?? [],
                 $watched['anime'][$userID] ?? [],
                 $credits
             );
@@ -292,7 +307,8 @@ class GenerateRecaps extends Command
 
         $this->whereLibraryInPeriod(UserLibrary::whereIn('user_id', $userIDs), UserLibrary::TABLE_NAME)
             ->toBase()
-            ->get(['user_id', 'trackable_type', 'trackable_id', 'status'])
+            ->select(['user_id', 'trackable_type', 'trackable_id', 'status'])
+            ->cursor()
             ->each(function ($userLibrary) use (&$library) {
                 $library[$userLibrary->user_id][] = [
                     'type' => $userLibrary->trackable_type,
@@ -302,6 +318,30 @@ class GenerateRecaps extends Command
             });
 
         return $library;
+    }
+
+    /**
+     * The IDs of the titles the given library entries track.
+     *
+     * @param array $library
+     *
+     * @return array
+     */
+    protected function trackedTitleIDs(array $library): array
+    {
+        $trackedTitleIDs = array_fill_keys(self::TRACKABLE_TYPES, []);
+
+        foreach ($library as $userLibrary) {
+            foreach ($userLibrary as $entry) {
+                if (!isset($trackedTitleIDs[$entry['type']]) || in_array($entry['status'], self::UNTRACKED_STATUSES)) {
+                    continue;
+                }
+
+                $trackedTitleIDs[$entry['type']][$entry['id']] = true;
+            }
+        }
+
+        return $trackedTitleIDs;
     }
 
     /**
@@ -345,7 +385,8 @@ class GenerateRecaps extends Command
                 $type::withoutGlobalScopes()
                     ->whereIn('id', $idsChunk)
                     ->toBase()
-                    ->get($columns)
+                    ->select($columns)
+                    ->cursor()
                     ->each(function ($title) use (&$titles, $type) {
                         $titles['measures'][$type][$title->id] = [
                             'duration' => (int) ($title->duration ?? 0),
@@ -357,7 +398,8 @@ class GenerateRecaps extends Command
                 MediaGenre::where('model_type', '=', $type)
                     ->whereIn('model_id', $idsChunk)
                     ->toBase()
-                    ->get(['model_id', 'genre_id'])
+                    ->select(['model_id', 'genre_id'])
+                    ->cursor()
                     ->each(function ($mediaGenre) use (&$titles, $type) {
                         $titles['genres'][$type][$mediaGenre->model_id][] = (int) $mediaGenre->genre_id;
                     });
@@ -365,7 +407,8 @@ class GenerateRecaps extends Command
                 MediaTheme::where('model_type', '=', $type)
                     ->whereIn('model_id', $idsChunk)
                     ->toBase()
-                    ->get(['model_id', 'theme_id'])
+                    ->select(['model_id', 'theme_id'])
+                    ->cursor()
                     ->each(function ($mediaTheme) use (&$titles, $type) {
                         $titles['themes'][$type][$mediaTheme->model_id][] = (int) $mediaTheme->theme_id;
                     });
@@ -376,29 +419,47 @@ class GenerateRecaps extends Command
     }
 
     /**
-     * The ratings of the given users keyed by user and title.
+     * The average rating of the given users per type, and their ratings of the given titles.
      *
      * @param array $userIDs
+     * @param array $titleIDs
      *
      * @return array
      */
-    protected function loadRatings(array $userIDs): array
+    protected function loadRatings(array $userIDs, array $titleIDs): array
     {
-        $ratings = [];
+        $ratings = [
+            'averages' => [],
+            'titles' => [],
+        ];
 
         MediaRating::whereIn('user_id', $userIDs)
             ->whereIn('model_type', self::TRACKABLE_TYPES)
+            ->groupBy(['user_id', 'model_type'])
             ->toBase()
-            ->select(['user_id', 'model_type', 'model_id', 'rating'])
-            ->selectRaw("(description IS NOT NULL AND description <> '') as has_description")
-            ->get()
-            ->each(function ($mediaRating) use (&$ratings) {
-                $ratings[$mediaRating->user_id][$mediaRating->model_type . ':' . $mediaRating->model_id] = [
-                    'type' => $mediaRating->model_type,
-                    'rating' => (float) $mediaRating->rating,
-                    'has_description' => (bool) $mediaRating->has_description,
-                ];
+            ->selectRaw('user_id, model_type, AVG(rating) as average_rating')
+            ->cursor()
+            ->each(function ($averageRating) use (&$ratings) {
+                $ratings['averages'][$averageRating->user_id][$averageRating->model_type] = (float) $averageRating->average_rating;
             });
+
+        foreach ($titleIDs as $type => $ids) {
+            foreach (array_chunk(array_keys($ids), 1000) as $idsChunk) {
+                MediaRating::whereIn('user_id', $userIDs)
+                    ->where('model_type', '=', $type)
+                    ->whereIn('model_id', $idsChunk)
+                    ->toBase()
+                    ->select(['user_id', 'model_type', 'model_id', 'rating'])
+                    ->selectRaw("(description IS NOT NULL AND description <> '') as has_description")
+                    ->cursor()
+                    ->each(function ($mediaRating) use (&$ratings) {
+                        $ratings['titles'][$mediaRating->user_id][$mediaRating->model_type . ':' . $mediaRating->model_id] = [
+                            'rating' => (float) $mediaRating->rating,
+                            'has_description' => (bool) $mediaRating->has_description,
+                        ];
+                    });
+            }
+        }
 
         return $ratings;
     }
@@ -424,7 +485,7 @@ class GenerateRecaps extends Command
         $this->watchedEpisodesQuery($userIDs)
             ->groupBy([UserWatchedEpisode::TABLE_NAME . '.user_id', Season::TABLE_NAME . '.anime_id'])
             ->selectRaw('user_watched_episodes.user_id, seasons.anime_id, COUNT(*) as episodes_count, COALESCE(SUM(episodes.duration), 0) as duration, MIN(' . $completedAt . ') as first_completed_at, MAX(' . $completedAt . ') as last_completed_at')
-            ->get()
+            ->cursor()
             ->each(function ($row) use (&$watched) {
                 $watched['anime'][$row->user_id][(int) $row->anime_id] = [
                     'count' => (int) $row->episodes_count,
@@ -442,7 +503,7 @@ class GenerateRecaps extends Command
             $this->watchedEpisodesQuery($userIDs)
                 ->groupByRaw('user_watched_episodes.user_id, ' . $expression)
                 ->selectRaw('user_watched_episodes.user_id, ' . $expression . ' as bucket, COUNT(*) as episodes_count')
-                ->get()
+                ->cursor()
                 ->each(function ($row) use (&$watched, $key) {
                     $watched[$key][$row->user_id][$row->bucket] = (int) $row->episodes_count;
                 });
@@ -452,7 +513,7 @@ class GenerateRecaps extends Command
             ->whereNotNull(UserWatchedEpisode::TABLE_NAME . '.provider_id')
             ->groupBy([UserWatchedEpisode::TABLE_NAME . '.user_id', UserWatchedEpisode::TABLE_NAME . '.provider_id'])
             ->selectRaw('user_watched_episodes.user_id, user_watched_episodes.provider_id, COUNT(*) as episodes_count')
-            ->get()
+            ->cursor()
             ->each(function ($row) use (&$watched) {
                 $watched['providers'][$row->user_id][(int) $row->provider_id] = (int) $row->episodes_count;
             });
@@ -491,19 +552,20 @@ class GenerateRecaps extends Command
     /**
      * The studios, cast and staff of the given titles.
      *
-     * @param array $titles
+     * @param array $titleIDs
      * @param array $watched
      *
      * @return array
      */
-    protected function loadCredits(array $titles, array $watched): array
+    protected function loadCredits(array $titleIDs, array $watched): array
     {
-        $titleIDs = array_map(fn ($measures) => array_keys($measures), $titles['measures']);
         $watchedAnimeIDs = [];
 
         foreach ($watched['anime'] as $userAnime) {
             foreach (array_keys($userAnime) as $animeID) {
-                $watchedAnimeIDs[$animeID] = true;
+                if (isset($titleIDs[Anime::class][$animeID])) {
+                    $watchedAnimeIDs[$animeID] = true;
+                }
             }
         }
 
@@ -514,20 +576,24 @@ class GenerateRecaps extends Command
         ];
 
         foreach ($titleIDs as $type => $ids) {
-            foreach (array_chunk($ids, 1000) as $idsChunk) {
-                MediaStudio::where('model_type', '=', $type)
-                    ->whereIn('model_id', $idsChunk)
-                    ->where('is_studio', '=', true)
-                    ->toBase()
-                    ->get(['model_id', 'studio_id'])
-                    ->each(function ($mediaStudio) use (&$credits, $type) {
-                        $credits['studios'][$type][$mediaStudio->model_id][$mediaStudio->studio_id] = true;
-                    });
+            foreach (array_chunk(array_keys($ids), 1000) as $idsChunk) {
+                if ($type === Anime::class) {
+                    MediaStudio::where('model_type', '=', $type)
+                        ->whereIn('model_id', $idsChunk)
+                        ->where('is_studio', '=', true)
+                        ->toBase()
+                        ->select(['model_id', 'studio_id'])
+                        ->cursor()
+                        ->each(function ($mediaStudio) use (&$credits, $type) {
+                            $credits['studios'][$type][$mediaStudio->model_id][$mediaStudio->studio_id] = true;
+                        });
+                }
 
                 MediaStaff::where('model_type', '=', $type)
                     ->whereIn('model_id', $idsChunk)
                     ->toBase()
-                    ->get(['model_id', 'person_id', 'staff_role_id'])
+                    ->select(['model_id', 'person_id', 'staff_role_id'])
+                    ->cursor()
                     ->each(function ($mediaStaff) use (&$credits, $type) {
                         $credits['staff'][$type][$mediaStaff->model_id][$mediaStaff->person_id] ??= $mediaStaff->staff_role_id === null ? null : (int) $mediaStaff->staff_role_id;
                     });
@@ -540,7 +606,8 @@ class GenerateRecaps extends Command
                     $query->where('cast_role_id', '!=', $this->supportingCastRoleID);
                 })
                 ->toBase()
-                ->get(['anime_id', 'character_id', 'person_id', 'language_id'])
+                ->select(['anime_id', 'character_id', 'person_id', 'language_id'])
+                ->cursor()
                 ->each(function ($animeCast) use (&$credits) {
                     $credits['cast'][$animeCast->anime_id][] = [
                         'character_id' => (int) $animeCast->character_id,
@@ -610,12 +677,13 @@ class GenerateRecaps extends Command
      * @param array $library
      * @param array $titles
      * @param array $ratings
+     * @param array $averageRatings
      * @param array $watchedAnime
      * @param array $credits
      *
      * @return array
      */
-    protected function generateUserRecaps(array $library, array $titles, array $ratings, array $watchedAnime, array $credits): array
+    protected function generateUserRecaps(array $library, array $titles, array $ratings, array $averageRatings, array $watchedAnime, array $credits): array
     {
         $baseScore = array_fill_keys(self::TRACKABLE_TYPES, 0);
         $totalPartsDurations = array_fill_keys(self::TRACKABLE_TYPES, 0);
@@ -723,8 +791,7 @@ class GenerateRecaps extends Command
         $topThemes = array_slice(array_keys($themesArray), 0, self::ITEM_LIMIT);
 
         foreach (self::TRACKABLE_TYPES as $type) {
-            $typeRatings = array_column(array_filter($ratings, fn ($rating) => $rating['type'] === $type), 'rating');
-            $averageUserRating = empty($typeRatings) ? null : array_sum($typeRatings) / count($typeRatings);
+            $averageUserRating = $averageRatings[$type] ?? null;
             $weightedAverageDuration = (max($totalPartsDurations[$type], 1) / max($totalPartsCount[$type], 1));
 
             // Combine average user rating and weighted duration into a score
@@ -735,13 +802,7 @@ class GenerateRecaps extends Command
         foreach ($library as $entry) {
             $type = $entry['type'];
 
-            if (
-                !isset($titles['measures'][$type][$entry['id']]) ||
-                $entry['status'] == UserLibraryStatus::Planning ||
-                $entry['status'] == UserLibraryStatus::Dropped ||
-                $entry['status'] == UserLibraryStatus::Interested ||
-                $entry['status'] == UserLibraryStatus::Ignored
-            ) {
+            if (!isset($titles['measures'][$type][$entry['id']]) || in_array($entry['status'], self::UNTRACKED_STATUSES)) {
                 continue;
             }
 
