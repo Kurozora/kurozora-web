@@ -64,6 +64,7 @@
 
     @foreach ($entries as $index => $entry)
         @php($model = $entry['model'])
+        @php($isGame = $model instanceof \App\Models\Game)
         @php($posterSrcset = $model->getFirstMedia(\App\Enums\MediaCollection::Poster)?->srcset())
 
         @if ($index === 1)
@@ -101,12 +102,22 @@
             </div>
 
             <picture
-                class="relative shrink-0 h-28 rounded-lg overflow-hidden"
-                style="aspect-ratio: {{ $model instanceof \App\Models\Game ? '1 / 1' : '3 / 4.23' }}; {{ $model->getFirstMedia(\App\Enums\MediaCollection::Poster)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
+                @class([
+                    'relative shrink-0 h-28 overflow-hidden',
+                    'rounded-3xl' => $isGame,
+                    'rounded-lg' => !$isGame,
+                ])
+                style="aspect-ratio: {{ $isGame ? '1 / 1' : '3 / 4.23' }}; {{ $model->getFirstMedia(\App\Enums\MediaCollection::Poster)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
             >
                 <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $model->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/placeholders/anime_poster.webp') }}" @if ($posterSrcset) data-srcset="{{ $posterSrcset }}" @endif alt="{{ $model->title }} Poster" title="{{ $model->title }}">
 
-                <div class="absolute top-0 left-0 h-full w-full border border-solid border-black/20 rounded-lg"></div>
+                <div
+                    @class([
+                        'absolute top-0 left-0 h-full w-full border border-solid border-black/20',
+                        'rounded-3xl' => $isGame,
+                        'rounded-lg' => !$isGame,
+                    ])
+                ></div>
             </picture>
         </a>
     @endforeach
