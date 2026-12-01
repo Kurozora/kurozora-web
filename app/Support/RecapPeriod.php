@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Console\Commands\Generators\GenerateRecaps;
 use App\Enums\MediaCollection;
 use App\Enums\RecapStatType;
 use App\Models\Anime;
@@ -617,6 +618,11 @@ class RecapPeriod
             'habits' => [],
             'activity' => [],
         ];
+
+        if ($tasteAge = $recapStats->get(RecapStatType::TasteAge)) {
+            $eraStartedIn = $tasteAge->occurred_at->year;
+            $cards['habits'][] = ['title' => __('Taste Age'), 'value' => number_format($tasteAge->value), 'caption' => __('Especially into titles from :start to :end', ['start' => $eraStartedIn, 'end' => $eraStartedIn + GenerateRecaps::TASTE_AGE_ERA_LENGTH - 1])];
+        }
 
         if ($weekday = $value(RecapStatType::BusiestWeekday)) {
             $cards['habits'][] = ['title' => __('Busiest Day'), 'value' => now()->startOfWeek()->addDays($weekday - 1)->translatedFormat('l'), 'caption' => null];
