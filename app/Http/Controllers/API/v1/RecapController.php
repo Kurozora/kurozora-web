@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\API\v1;
 
+use App\Enums\RecapStatType;
 use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\RecapItemResource;
@@ -21,6 +22,13 @@ use Illuminate\Http\JsonResponse;
 
 class RecapController extends Controller
 {
+    /**
+     * The last iOS app build that can't decode the taste age stat.
+     *
+     * @var int
+     */
+    const int LAST_BUILD_WITHOUT_TASTE_AGE = 1277;
+
     /**
      * Return an overview of recaps.
      *
@@ -139,11 +147,18 @@ class RecapController extends Controller
      */
     public function stats(int|string $year, int|string $month): JsonResponse
     {
+        $userAgent = parse_user_agent(request()->userAgent());
+        $hidesTasteAge = $userAgent['bundle'] === config('app.ios.bundle_id')
+            && (int) $userAgent['build'] <= self::LAST_BUILD_WITHOUT_TASTE_AGE;
+
         $recapStats = RecapStat::where([
             ['user_id', '=', auth()->id()],
             ['year', '=', $year],
             ['month', '=', $month],
         ])
+            ->when($hidesTasteAge, function (Builder $query) {
+                $query->where('stat', '!=', RecapStatType::TasteAge);
+            })
             ->with([
                 'model' => function (MorphTo $morphTo) {
                     $morphTo->constrain([

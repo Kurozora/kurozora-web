@@ -874,7 +874,8 @@
             "description": "A look back at what you watched, weekly and yearly.",
             "support": {
                 "kurozora": {
-                    "value": true
+                    "value": true,
+                    "note": "The yearly Re:CAP includes your taste age, based on the era of titles you're into more than most people."
                 },
                 "anidb": {
                     "value": false

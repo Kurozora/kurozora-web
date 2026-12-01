@@ -20,6 +20,7 @@ use BenSampo\Enum\Enum;
  * @method static RecapStatType TitlesAdded()
  * @method static RecapStatType FavoritesAdded()
  * @method static RecapStatType AchievementsEarned()
+ * @method static RecapStatType TasteAge()
  */
 final class RecapStatType extends Enum
 {
@@ -38,4 +39,5 @@ final class RecapStatType extends Enum
     const int TitlesAdded = 13;
     const int FavoritesAdded = 14;
     const int AchievementsEarned = 15;
+    const int TasteAge = 16;
 }

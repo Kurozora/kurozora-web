@@ -101,6 +101,38 @@ class GenerateRecaps extends Command
     ];
 
     /**
+     * The release date column of each trackable type.
+     *
+     * @var array
+     */
+    const array RELEASE_DATE_COLUMNS = [
+        Anime::class => 'started_at',
+        Manga::class => 'started_at',
+        Game::class => 'published_at',
+    ];
+
+    /**
+     * The number of release years in a taste age era.
+     *
+     * @var int
+     */
+    const int TASTE_AGE_ERA_LENGTH = 5;
+
+    /**
+     * The fewest titles from an era that make it a user's taste age era.
+     *
+     * @var int
+     */
+    const int TASTE_AGE_MINIMUM_TITLES = 5;
+
+    /**
+     * The age assumed in the middle of a user's taste age era.
+     *
+     * @var int
+     */
+    const int TASTE_AGE_ERA_MIDDLE_AGE = 18;
+
+    /**
      * The first moment of the recap period.
      *
      * @var string
@@ -143,6 +175,13 @@ class GenerateRecaps extends Command
     protected ?int $supportingCastRoleID;
 
     /**
+     * The number of titles everyone tracked in the recap period per release year.
+     *
+     * @var array
+     */
+    protected array $releaseYearCounts = [];
+
+    /**
      * Execute the console command.
      *
      * @return int
@@ -168,6 +207,7 @@ class GenerateRecaps extends Command
             ->toDateTimeString();
         $this->japaneseLanguageID = Language::where('code', '=', 'ja')->value('id');
         $this->supportingCastRoleID = CastRole::where('name', '=', 'Supporting Character')->value('id');
+        $this->releaseYearCounts = $this->recapMonth === 0 ? $this->loadReleaseYearCounts() : [];
 
         $processedCount = 0;
 
@@ -288,7 +328,7 @@ class GenerateRecaps extends Command
                 $recapItems[$userID . ':' . $type] = $recap['items'];
             }
 
-            array_push($statRows, ...$this->generateUserStats($userID, $watched, $activityCounts));
+            array_push($statRows, ...$this->generateUserStats($userID, $watched, $activityCounts, $this->tasteAge($library[$userID] ?? [], $titles)));
         }
 
         $this->saveChunk($userIDs, $recapRows, $recapItems, $statRows);
@@ -375,10 +415,11 @@ class GenerateRecaps extends Command
             }
 
             $ids = array_keys($ids);
+            $releaseDateColumn = self::RELEASE_DATE_COLUMNS[$type];
             $columns = match ($type) {
-                Manga::class => ['id', 'duration', 'chapter_count', 'page_count'],
-                Game::class => ['id', 'duration'],
-                default => ['id'],
+                Manga::class => ['id', 'duration', 'chapter_count', 'page_count', $releaseDateColumn],
+                Game::class => ['id', 'duration', $releaseDateColumn],
+                default => ['id', $releaseDateColumn],
             };
 
             foreach (array_chunk($ids, 1000) as $idsChunk) {
@@ -387,11 +428,12 @@ class GenerateRecaps extends Command
                     ->toBase()
                     ->select($columns)
                     ->cursor()
-                    ->each(function ($title) use (&$titles, $type) {
+                    ->each(function ($title) use (&$titles, $type, $releaseDateColumn) {
                         $titles['measures'][$type][$title->id] = [
                             'duration' => (int) ($title->duration ?? 0),
                             'chapter_count' => (int) ($title->chapter_count ?? 0),
                             'page_count' => (int) ($title->page_count ?? 0),
+                            'released_in' => $title->{$releaseDateColumn} === null ? null : (int) substr($title->{$releaseDateColumn}, 0, 4),
                         ];
                     });
 
@@ -669,6 +711,35 @@ class GenerateRecaps extends Command
             RecapStatType::AchievementsEarned => $countPerUser(UserAchievement::whereIn('user_id', $userIDs)
                 ->whereBetween('created_at', $period)),
         ];
+    }
+
+    /**
+     * The number of titles everyone tracked in the recap period per release year.
+     *
+     * @return array
+     */
+    protected function loadReleaseYearCounts(): array
+    {
+        $releaseYearCounts = [];
+
+        foreach (self::RELEASE_DATE_COLUMNS as $type => $column) {
+            $releaseDateColumn = $type::TABLE_NAME . '.' . $column;
+
+            $this->whereLibraryInPeriod(UserLibrary::where(UserLibrary::TABLE_NAME . '.trackable_type', '=', $type), UserLibrary::TABLE_NAME)
+                ->whereNotIn(UserLibrary::TABLE_NAME . '.status', self::UNTRACKED_STATUSES)
+                ->join($type::TABLE_NAME, $type::TABLE_NAME . '.id', '=', UserLibrary::TABLE_NAME . '.trackable_id')
+                ->whereNotNull($releaseDateColumn)
+                ->whereYear($releaseDateColumn, '<=', $this->year)
+                ->groupByRaw('YEAR(' . $releaseDateColumn . ')')
+                ->toBase()
+                ->selectRaw('YEAR(' . $releaseDateColumn . ') as release_year, COUNT(*) as titles_count')
+                ->cursor()
+                ->each(function ($releaseYear) use (&$releaseYearCounts) {
+                    $releaseYearCounts[(int) $releaseYear->release_year] = ($releaseYearCounts[(int) $releaseYear->release_year] ?? 0) + (int) $releaseYear->titles_count;
+                });
+        }
+
+        return $releaseYearCounts;
     }
 
     /**
@@ -1007,16 +1078,21 @@ class GenerateRecaps extends Command
     /**
      * Generates the stat rows of the given user.
      *
-     * @param int   $userID
-     * @param array $watched
-     * @param array $activityCounts
+     * @param int        $userID
+     * @param array      $watched
+     * @param array      $activityCounts
+     * @param array|null $tasteAge
      *
      * @return array
      */
-    protected function generateUserStats(int $userID, array $watched, array $activityCounts): array
+    protected function generateUserStats(int $userID, array $watched, array $activityCounts, ?array $tasteAge): array
     {
         $stats = [];
         $days = $watched['days'][$userID] ?? [];
+
+        if ($tasteAge !== null) {
+            $stats[RecapStatType::TasteAge] = $tasteAge;
+        }
 
         if (!empty($days)) {
             ksort($days);
@@ -1095,6 +1171,73 @@ class GenerateRecaps extends Command
                 'updated_at' => $now,
             ];
         }, array_keys($stats), $stats);
+    }
+
+    /**
+     * The taste age stat of the user with the given library entries.
+     *
+     * @param array $library
+     * @param array $titles
+     *
+     * @return array|null
+     */
+    protected function tasteAge(array $library, array $titles): ?array
+    {
+        if (empty($this->releaseYearCounts)) {
+            return null;
+        }
+
+        $releaseYearCounts = [];
+
+        foreach ($library as $entry) {
+            $releasedIn = $titles['measures'][$entry['type']][$entry['id']]['released_in'] ?? null;
+
+            if ($releasedIn === null || $releasedIn > $this->year || in_array($entry['status'], self::UNTRACKED_STATUSES)) {
+                continue;
+            }
+
+            $releaseYearCounts[$releasedIn] = ($releaseYearCounts[$releasedIn] ?? 0) + 1;
+        }
+
+        $titlesCount = array_sum($releaseYearCounts);
+
+        if ($titlesCount < self::TASTE_AGE_MINIMUM_TITLES) {
+            return null;
+        }
+
+        $everyoneTitlesCount = array_sum($this->releaseYearCounts);
+        $lastEraStartedIn = $this->year - self::TASTE_AGE_ERA_LENGTH + 1;
+        $highestAffinity = 0;
+        $tasteAge = null;
+
+        for ($eraStartedIn = min(array_keys($releaseYearCounts)) - self::TASTE_AGE_ERA_LENGTH + 1; $eraStartedIn <= $lastEraStartedIn; $eraStartedIn++) {
+            $eraTitlesCount = 0;
+            $eraReleaseYearsSum = 0;
+            $everyoneEraTitlesCount = 0;
+
+            for ($releasedIn = $eraStartedIn; $releasedIn < $eraStartedIn + self::TASTE_AGE_ERA_LENGTH; $releasedIn++) {
+                $eraTitlesCount += $releaseYearCounts[$releasedIn] ?? 0;
+                $eraReleaseYearsSum += $releasedIn * ($releaseYearCounts[$releasedIn] ?? 0);
+                $everyoneEraTitlesCount += $this->releaseYearCounts[$releasedIn] ?? 0;
+            }
+
+            if ($eraTitlesCount < self::TASTE_AGE_MINIMUM_TITLES || $everyoneEraTitlesCount === 0) {
+                continue;
+            }
+
+            $affinity = ($eraTitlesCount / $titlesCount) / ($everyoneEraTitlesCount / $everyoneTitlesCount);
+
+            if ($affinity > $highestAffinity) {
+                $highestAffinity = $affinity;
+                $eraReleasedIn = (int) round($eraReleaseYearsSum / $eraTitlesCount);
+                $tasteAge = [
+                    'value' => $this->year - $eraReleasedIn + self::TASTE_AGE_ERA_MIDDLE_AGE,
+                    'occurred_at' => min($eraReleasedIn - intdiv(self::TASTE_AGE_ERA_LENGTH, 2), $lastEraStartedIn) . '-01-01',
+                ];
+            }
+        }
+
+        return $tasteAge;
     }
 
     /**
