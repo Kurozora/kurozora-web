@@ -229,6 +229,10 @@ class Episode extends Resource
 
             HasMany::make('Translations', 'translations', EpisodeTranslation::class),
 
+            MorphMany::make('Cast', 'mediaCasts', MediaCast::class),
+
+            MorphMany::make('Staff', 'mediaStaff', MediaStaff::class),
+
             MorphOne::make('Stats', 'mediaStat', MediaStat::class),
         ];
     }

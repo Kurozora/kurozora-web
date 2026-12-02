@@ -10,6 +10,8 @@ use Laravel\Nova\Fields\Heading;
 use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Fields\MorphTo;
 use Laravel\Nova\Http\Requests\NovaRequest;
+use Laravel\Nova\Nova;
+use Laravel\Nova\Query\Search\SearchableMorphToRelation;
 use Validator;
 
 class MediaStaff extends Resource
@@ -41,8 +43,21 @@ class MediaStaff extends Resource
      * @var array
      */
     public static $search = [
-        'id', 'person.id', 'person.first_name', 'person.last_name', 'person.family_name', 'person.given_name', 'model.id', 'model.original_title'
+        'id', 'person.id', 'person.first_name', 'person.last_name', 'person.family_name', 'person.given_name', 'model.id'
     ];
+
+    /**
+     * Get the searchable columns for the resource.
+     *
+     * @return array
+     */
+    public static function searchableColumns(): array
+    {
+        return [
+            ...static::$search,
+            new SearchableMorphToRelation('model', 'original_title', [Anime::class, Game::class, Manga::class]),
+        ];
+    }
 
     /**
      * Get the fields displayed by the resource.
@@ -63,6 +78,7 @@ class MediaStaff extends Resource
             MorphTo::make('Model')
                 ->types([
                     Anime::class,
+                    Episode::class,
                     Game::class,
                     Manga::class,
                 ])
@@ -102,10 +118,10 @@ class MediaStaff extends Resource
     protected static function afterValidation(NovaRequest $request, $validator): void
     {
         $resourceID = $request->resourceId;
-        $modelType = $request->post('model_type');
-        $modelID = $request->post('model_id');
+        $modelType = Nova::modelInstanceForKey($request->post('model_type'))?->getMorphClass();
+        $modelID = $request->post('model');
         $person = $request->post('person');
-        $staffRole = $request->post('staff_role');
+        $staffRole = $request->post('staffRole');
 
         $unique = Rule::unique(\App\Models\MediaStaff::TABLE_NAME, 'staff_role_id')->where(function ($query) use($modelType, $resourceID, $modelID, $person, $staffRole) {
             if ($resourceID) {
@@ -121,10 +137,10 @@ class MediaStaff extends Resource
                 ]);
         });
 
-        $uniqueValidator = Validator::make($request->only('staff_role'), [
-            'staff_role' => [$unique],
+        $uniqueValidator = Validator::make($request->only('staffRole'), [
+            'staffRole' => [$unique],
         ], [
-            'staff_role' => __('validation.unique')
+            'staffRole' => __('validation.unique')
         ]);
 
         $uniqueValidator->validate();

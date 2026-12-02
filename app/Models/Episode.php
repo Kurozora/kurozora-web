@@ -8,7 +8,9 @@ use App\Support\BreadcrumbNode;
 use App\Traits\InteractsWithMediaExtension;
 use App\Traits\Model\Actionable;
 use App\Traits\Model\HasComments;
+use App\Traits\Model\HasMediaCasts;
 use App\Traits\Model\HasMediaRatings;
+use App\Traits\Model\HasMediaStaff;
 use App\Traits\Model\HasMediaStat;
 use App\Traits\Model\HasPublicID;
 use App\Traits\Model\HasSchemaOrg;
@@ -42,7 +44,9 @@ class Episode extends KModel implements HasMedia, Sitemapable
     use Actionable,
         HasComments,
         HasFactory,
+        HasMediaCasts,
         HasMediaRatings,
+        HasMediaStaff,
         HasMediaStat,
         HasPublicID,
         HasSchemaOrg,
