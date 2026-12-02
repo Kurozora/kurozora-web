@@ -14,6 +14,7 @@ use App\Http\Requests\RateModelRequest;
 use App\Http\Requests\SearchRequest;
 use App\Http\Resources\AnimeResourceIdentity;
 use App\Http\Resources\CharacterResource;
+use App\Http\Resources\EpisodeResourceIdentity;
 use App\Http\Resources\GameResourceIdentity;
 use App\Http\Resources\LiteratureResourceIdentity;
 use App\Http\Resources\MediaRatingResource;
@@ -388,6 +389,29 @@ class CharacterController extends Controller
         return JSONResult::success([
             'data' => AnimeResourceIdentity::collection($anime),
             'next' => empty($nextPageURL) ? null : $nextPageURL
+        ]);
+    }
+
+    /**
+     * Returns the episodes a character appears in.
+     *
+     * @param GetPaginatedRequest $request
+     * @param Character           $character
+     *
+     * @return JsonResponse
+     */
+    public function episodes(GetPaginatedRequest $request, Character $character): JsonResponse
+    {
+        $data = $request->validated();
+
+        $episodes = $character->episodes()
+            ->cursorPaginate($data['limit'] ?? 25);
+
+        $nextPageURL = str_replace($request->root(), '', $episodes->nextPageUrl() ?? '');
+
+        return JSONResult::success([
+            'data' => EpisodeResourceIdentity::collection($episodes),
+            'next' => empty($nextPageURL) ? null : $nextPageURL,
         ]);
     }
 

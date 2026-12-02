@@ -25,7 +25,8 @@ class GetSeasonEpisodesRequest extends FormRequest
     {
         return [
             'limit' => ['bail', 'integer', 'min:1', 'max:100'],
-            'hide_fillers' => ['bail', 'integer', 'in:0,1']
+            'hide_fillers' => ['bail', 'integer', 'in:0,1'],
+            'character_id' => ['bail', 'integer', 'min:1'],
         ];
     }
 }

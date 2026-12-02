@@ -206,6 +206,8 @@
 
             <x-character.media-section :character="$character" :type="\App\Models\Anime::class" />
 
+            <x-character.media-section :character="$character" :type="\App\Models\Episode::class" />
+
             <x-character.media-section :character="$character" :type="\App\Models\Manga::class" />
 
             <x-character.media-section :character="$character" :type="\App\Models\Game::class" />

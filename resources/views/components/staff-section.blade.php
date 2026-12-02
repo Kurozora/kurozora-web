@@ -9,7 +9,9 @@
                 @hasrole('superAdmin')
                     <x-button data-section-refresh="{{ $refreshUrl }}">{{ __('Refresh') }}</x-button>
                 @endhasrole
-                <x-section-nav-link href="{{ $seeAllUrl }}">{{ __('See All') }}</x-section-nav-link>
+                @if ($seeAllUrl)
+                    <x-section-nav-link href="{{ $seeAllUrl }}">{{ __('See All') }}</x-section-nav-link>
+                @endif
             </x-slot:action>
         </x-section-nav>
 

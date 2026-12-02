@@ -181,6 +181,27 @@ class Season extends KModel implements HasMedia, Sitemapable
     }
 
     /**
+     * Returns the cast of the season's episodes.
+     *
+     * @return Builder
+     */
+    public function episodeCast(): Builder
+    {
+        return MediaCast::where('model_type', '=', Episode::class)
+            ->whereIn('model_id', $this->episodes()->select(Episode::TABLE_NAME . '.id'));
+    }
+
+    /**
+     * Returns the characters cast in the season's episodes.
+     *
+     * @return Builder
+     */
+    public function episodeCharacters(): Builder
+    {
+        return Character::whereIn('id', Casting::select('character_id')->whereIn('id', $this->episodeCast()->select('casting_id')));
+    }
+
+    /**
      * Retrieve the model for a bound value.
      *
      * @param  Model|\Illuminate\Database\Eloquent\Relations\Relation  $query

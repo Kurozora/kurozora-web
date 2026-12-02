@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\GetSearchIndexRequest;
 use App\Models\Anime;
 use App\Models\Character;
+use App\Models\Episode;
 use App\Models\Game;
 use App\Models\Manga;
 use App\Support\SearchCriteria;
@@ -132,6 +133,41 @@ class CharacterController extends Controller
         return view('character.anime', [
             'character' => $character->load(['media']),
             'titles' => $this->paginateTitles($character->anime()),
+        ]);
+    }
+
+    /**
+     * Show the episodes a character appears in.
+     *
+     * @param Character $character
+     *
+     * @return Application|Factory|View
+     */
+    public function episodes(Character $character): Application|Factory|View
+    {
+        return view('character.episodes', [
+            'character' => $character->load(['media']),
+            'episodes' => $character->episodes()
+                ->with([
+                    'anime' => function ($query) {
+                        $query->with(['media', 'translation']);
+                    },
+                    'media',
+                    'season' => function ($query) {
+                        $query->with(['translation']);
+                    },
+                    'translation',
+                ])
+                ->when(auth()->user(), function ($query, $user) {
+                    $query->withCount([
+                        'userWatchedEpisodes as viewingsCount' => function ($query) use ($user) {
+                            $query->where('user_id', $user->id)
+                                ->completed();
+                        },
+                    ]);
+                })
+                ->orderBy(Episode::TABLE_NAME . '.started_at')
+                ->paginate(25),
         ]);
     }
 

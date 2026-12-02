@@ -7,6 +7,8 @@ use App\Events\ModelViewed;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GetSearchIndexRequest;
 use App\Models\Anime;
+use App\Models\Casting;
+use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Season;
 use App\Services\EpisodeViewingService;
@@ -17,6 +19,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
+use Laravel\Scout\Builder as ScoutBuilder;
 
 class SeasonController extends Controller
 {
@@ -81,10 +84,25 @@ class SeasonController extends Controller
             'translation',
         ]);
         $anime = $season->anime;
+        $characters = $season->episodeCharacters()
+            ->with(['translation'])
+            ->get()
+            ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
+            ->keyBy('slug');
+        $filters = Episode::webSearchFilters();
+
+        if ($characters->isNotEmpty()) {
+            $filters['character'] = [
+                'title' => __('Character'),
+                'type' => 'select',
+                'options' => $characters->map(fn (Character $character) => $character->name)->all(),
+                'selected' => null,
+            ];
+        }
 
         $criteria = SearchCriteria::fromRequest(
             $request,
-            filters: Episode::webSearchFilters(),
+            filters: $filters,
             orders: Episode::webSearchOrders(),
             searchTypes: [
                 'all' => __('All'),
@@ -95,13 +113,27 @@ class SeasonController extends Controller
             ],
         );
 
-        $episodes = (new SearchIndex(Episode::class, $criteria))
+        $searchIndex = (new SearchIndex(Episode::class, $criteria))
             ->hydrate(fn (Builder $query) => $this->hydrateEpisodes($query))
             ->letter('title', 'translations')
             ->type('filler_kind')
             ->index(fn (Builder $query) => $query->where('season_id', '=', $season->id))
-            ->where('season_id', $season->id)
-            ->paginate()
+            ->where('season_id', $season->id);
+
+        $character = $characters->get($criteria->filter['character']['selected'] ?? '');
+
+        if ($character !== null) {
+            $episodeIDs = $season->episodeCast()
+                ->whereIn('casting_id', Casting::select('id')->where('character_id', '=', $character->id))
+                ->distinct()
+                ->pluck('model_id')
+                ->all();
+
+            $searchIndex->index(fn (Builder $query) => $query->whereKey($episodeIDs))
+                ->search(fn (ScoutBuilder $query) => $query->whereIn('id', $episodeIDs));
+        }
+
+        $episodes = $searchIndex->paginate()
             ->withQueryString();
 
         if ($user = auth()->user()) {

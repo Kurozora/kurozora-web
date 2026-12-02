@@ -399,6 +399,16 @@ class Character extends KModel implements HasMedia, Sitemapable
     }
 
     /**
+     * Returns the episodes the character appears in.
+     *
+     * @return HasManyThrough
+     */
+    public function episodes(): HasManyThrough
+    {
+        return $this->viewableViaParent($this->titlesCastIn(Episode::class));
+    }
+
+    /**
      * Returns the manga the character belongs to.
      *
      * @return HasManyThrough

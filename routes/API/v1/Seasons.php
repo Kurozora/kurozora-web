@@ -16,6 +16,9 @@ Route::prefix('/seasons')
                     ->middleware('auth.kurozora:optional')
                     ->name('.details');
 
+                Route::get('/characters', [SeasonController::class, 'characters'])
+                    ->name('.characters');
+
                 Route::get('/episodes', [SeasonController::class, 'episodes'])
                     ->middleware('auth.kurozora:optional')
                     ->name('.episodes');

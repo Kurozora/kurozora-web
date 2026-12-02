@@ -26,6 +26,10 @@ Route::prefix('/characters')
                     ->middleware('auth.kurozora:optional')
                     ->name('.anime');
 
+                Route::get('/episodes', [CharacterController::class, 'episodes'])
+                    ->middleware('auth.kurozora:optional')
+                    ->name('.episodes');
+
                 Route::get('/literatures', [CharacterController::class, 'literatures'])
                     ->middleware('auth.kurozora:optional')
                     ->name('.literatures');
