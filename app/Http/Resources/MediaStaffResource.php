@@ -2,6 +2,8 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Episode;
+use App\Models\Game;
 use App\Models\Manga;
 use App\Models\MediaStaff;
 use Illuminate\Http\Request;
@@ -25,14 +27,15 @@ class MediaStaffResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $routeName = match ($this->resource->model->getMorphClass()) {
-            Manga::class => 'api.manga.staff',
-            default => 'api.anime.staff',
-        };
         $resource = [
             'id' => (string) $this->resource->id,
             'type' => 'staff',
-            'href' => route($routeName, $this->resource->model, false),
+            'href' => match ($this->resource->model->getMorphClass()) {
+                Episode::class => route('api.episodes.staff', $this->resource->model, false),
+                Game::class => route('api.games.staff', $this->resource->model, false),
+                Manga::class => route('api.manga.staff', $this->resource->model, false),
+                default => route('api.anime.staff', $this->resource->model, false),
+            },
             'attributes' => [
                 'role' => $this->resource->staffRole->only(['name', 'description']),
             ]
@@ -55,7 +58,7 @@ class MediaStaffResource extends JsonResource
     {
         return [
             'person' => [
-                'href' => route('api.people.details', $this->resource, false),
+                'href' => route('api.people.details', $this->resource->person, false),
                 'data' => PersonResourceBasic::collection([$this->resource->person]),
             ]
         ];

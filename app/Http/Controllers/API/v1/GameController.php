@@ -690,7 +690,12 @@ class GameController extends Controller
         $staff = $game->mediaStaff()
             ->with([
                 'person' => function ($query) {
-                    $query->with(['media']);
+                    $query->with(['media', 'mediaStat'])
+                        ->when(auth()->user(), function ($query, $user) {
+                            $query->with(['mediaRatings' => function ($query) use ($user) {
+                                $query->where('user_id', '=', $user->id);
+                            }]);
+                        });
                 },
                 'staffRole'
             ])
