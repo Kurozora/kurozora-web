@@ -143,6 +143,7 @@ export default defineConfig({
                 'resources/js/lyrics.js',
                 'resources/js/markdown.js',
                 'resources/js/museum.js',
+                'resources/js/notice.js',
                 'resources/js/passkeys.js',
                 'resources/js/recap-share.js',
                 'resources/js/sessions-map.js',

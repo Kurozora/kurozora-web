@@ -385,7 +385,29 @@ class UserActions extends Component
             ->select([Anime::TABLE_NAME . '.id'])
             ->first();
 
+        $this->ensureAnimeTracked($user, $anime);
+    }
+
+    /**
+     * Track an anime before recording a viewing of it.
+     *
+     * @param User  $user
+     * @param Anime $anime
+     *
+     * @return void
+     */
+    protected function ensureAnimeTracked(User $user, Anime $anime): void
+    {
+        $wasTracked = $user->hasTracked($anime);
+
         app(ScrobbleService::class)->ensureTracked($user, $anime);
+
+        if ($wasTracked) {
+            return;
+        }
+
+        $this->dispatch('library-updated', type: $anime->getMorphClass(), id: $anime->id, status: UserLibraryStatus::InProgress);
+        $this->dispatch('present-notice', kind: 'library-added');
     }
 
     /**
@@ -449,7 +471,7 @@ class UserActions extends Component
                 ->select([Anime::TABLE_NAME . '.id'])
                 ->first();
 
-            app(ScrobbleService::class)->ensureTracked($user, $anime);
+            $this->ensureAnimeTracked($user, $anime);
 
             $viewingService->markWatched($user, $episodeIDs, ViewingSource::Manual());
             $watched = true;
