@@ -8,6 +8,7 @@ use App\Processors\TVDB\EpisodeProcessor;
 use App\Spiders\TVDB\EpisodeSpider;
 use DB;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Builder;
 use Laravel\Telescope\Telescope;
 use Pulse;
 use RoachPHP\Roach;
@@ -20,7 +21,7 @@ class Episode extends Command
      *
      * @var string
      */
-    protected $signature = 'scrape:tvdb_episode {tvdbID? : TVDB series ids} {--season= : TVDB season to limit to} {--kurozora-season= : Kurozora season ids to limit to} {--rebuild-chain : Overwrite existing episode chain links} {--dry-run : Preview without writing}';
+    protected $signature = 'scrape:tvdb_episode {tvdbID? : TVDB series ids} {--season= : TVDB season to limit to} {--kurozora-season= : Kurozora season ids to limit to} {--backfill : Scrape every mapped series with missing episodes, titles or synopses} {--limit= : Cap the number of series a backfill scrapes} {--rebuild-chain : Overwrite existing episode chain links} {--dry-run : Preview without writing}';
 
     /**
      * The console command description.
@@ -41,11 +42,35 @@ class Episode extends Command
 
         $tvdbIDs = $this->argument('tvdbID');
 
-        if (empty($tvdbIDs)) {
-            $tvdbIDs = $this->ask('TVDB id');
-        }
+        if ($this->option('backfill')) {
+            if (!empty($tvdbIDs) || $this->option('season') !== null || $this->option('kurozora-season') !== null) {
+                $this->error('--backfill picks its own series. Drop the TVDB ids, --season and --kurozora-season.');
 
-        $tvdbIDs = explode(',', $tvdbIDs);
+                Pulse::startRecording();
+                Telescope::startRecording();
+
+                return Command::INVALID;
+            }
+
+            $tvdbIDs = $this->backfillTvdbIDs($this->option('limit') !== null ? (int) $this->option('limit') : null);
+
+            if (empty($tvdbIDs)) {
+                $this->info('No mapped series need a backfill.');
+
+                Pulse::startRecording();
+                Telescope::startRecording();
+
+                return Command::SUCCESS;
+            }
+
+            $this->line('Backfilling ' . count($tvdbIDs) . ' TVDB series.');
+        } else {
+            if (empty($tvdbIDs)) {
+                $tvdbIDs = $this->ask('TVDB id');
+            }
+
+            $tvdbIDs = explode(',', $tvdbIDs);
+        }
 
         if (empty($tvdbIDs)) {
             $this->info('ID is empty. Exiting...');
@@ -244,6 +269,43 @@ class Episode extends Command
         Telescope::startRecording();
 
         return Command::SUCCESS;
+    }
+
+    /**
+     * Get the TVDB series whose mapped seasons still miss episode data, most viewed first.
+     *
+     * @param int|null $limit
+     * @return array
+     */
+    protected function backfillTvdbIDs(?int $limit): array
+    {
+        $tvdbIDs = Anime::withoutGlobalScopes()
+            ->whereNull('deleted_at')
+            ->whereNotNull('tvdb_id')
+            ->whereNotIn('tvdb_id', Season::HAND_MAPPED_TVDB_IDS)
+            ->whereHas('seasons', function (Builder $query) {
+                $query->whereNotNull('tvdb_season')
+                    ->where(function (Builder $query) {
+                        $query->whereDoesntHave('episodes')
+                            ->orWhereHas('episodes', function (Builder $query) {
+                                $query->where('started_at', '<=', now())
+                                    ->whereHas('translations', function (Builder $query) {
+                                        $query->where('locale', '=', 'en')
+                                            ->where(function (Builder $query) {
+                                                $query->whereRaw("title regexp '^Episode [0-9]+$'")
+                                                    ->orWhereNull('synopsis')
+                                                    ->orWhere('synopsis', '=', '');
+                                            });
+                                    });
+                            });
+                    });
+            })
+            ->orderByDesc('view_count')
+            ->pluck('tvdb_id')
+            ->unique()
+            ->values();
+
+        return ($limit === null ? $tvdbIDs : $tvdbIDs->take($limit))->all();
     }
 
     /**
