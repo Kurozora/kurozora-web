@@ -294,6 +294,7 @@ class ReviewBox extends Component
         $this->showPopup = false;
 
         $this->dispatch('review-submitted');
+        $this->dispatch('present-notice', kind: 'rated');
     }
 
     /**
@@ -335,6 +336,10 @@ class ReviewBox extends Component
 
         $this->dispatch('review-submitted');
         $this->dispatch('star-rating-updated-' . $this->modelID . '-' . $this->modelType, id: $this->getID(), modelID: $this->modelID, modelType: $this->modelType, rating: $this->rating);
+
+        if ($mediaRating !== null) {
+            $this->dispatch('present-notice', kind: 'rated');
+        }
     }
 
     /**

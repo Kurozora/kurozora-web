@@ -49,6 +49,7 @@
             'resources/js/submenu.js',
             'resources/js/dropdown.js',
             'resources/js/user-actions.js',
+            'resources/js/notice.js',
             'resources/js/app.js',
             'resources/js/db.js',
             'resources/js/worker.js',
@@ -180,6 +181,10 @@
         @persist('music-player')
             <x-music.player />
         @endpersist
+
+        @auth
+            <x-notices />
+        @endauth
 
         <div data-lyrics-root></div>
 

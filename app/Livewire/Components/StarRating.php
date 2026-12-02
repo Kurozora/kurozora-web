@@ -183,6 +183,8 @@ class StarRating extends Component
                 ], [
                     'rating' => $this->rating,
                 ]);
+
+            $this->dispatch('present-notice', kind: 'rated');
         }
 
         UserLibraryTouch::touch($user->id, $this->modelType, [$this->modelID]);

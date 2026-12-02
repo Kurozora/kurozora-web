@@ -174,6 +174,7 @@ class QuickReactionRating extends Component
         UserLibraryTouch::touch($user->id, $this->modelType, [$this->modelID]);
 
         $this->dispatch($this->listenerKey(), id: $this->getID(), modelID: $this->modelID, modelType: $this->modelType, rating: $rating);
+        $this->dispatch('present-notice', kind: 'rated');
     }
 
     /**
