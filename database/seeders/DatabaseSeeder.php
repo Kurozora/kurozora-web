@@ -28,7 +28,7 @@ class DatabaseSeeder extends Seeder
             ThemeSeeder::class,
             TagSeeder::class,
 //            StudioSeeder::class,
-//            AnimeCastSeeder::class,
+//            MediaCastSeeder::class,
 //            MediaRelationSeeder::class,
 //            MediaStaffSeeder::class,
 //            SongSeeder::class,

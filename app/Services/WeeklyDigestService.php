@@ -6,10 +6,11 @@ use App\Enums\UserLibraryKind;
 use App\Enums\UserLibraryStatus;
 use App\Enums\WeeklyDigestSection;
 use App\Models\Anime;
-use App\Models\AnimeCast;
+use App\Models\Casting;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\MediaCast;
 use App\Models\MediaGenre;
 use App\Models\MediaStaff;
 use App\Models\Person;
@@ -348,9 +349,11 @@ class WeeklyDigestService
             ->pluck(Person::TABLE_NAME . '.id');
 
         $castIDs = Person::query()
-            ->join(AnimeCast::TABLE_NAME, AnimeCast::TABLE_NAME . '.person_id', '=', Person::TABLE_NAME . '.id')
-            ->whereIn(AnimeCast::TABLE_NAME . '.anime_id', $libraryAnimeIDs)
-            ->whereNull(AnimeCast::TABLE_NAME . '.deleted_at')
+            ->join(Casting::TABLE_NAME, Casting::TABLE_NAME . '.person_id', '=', Person::TABLE_NAME . '.id')
+            ->join(MediaCast::TABLE_NAME, MediaCast::TABLE_NAME . '.casting_id', '=', Casting::TABLE_NAME . '.id')
+            ->where(MediaCast::TABLE_NAME . '.model_type', '=', (new Anime)->getMorphClass())
+            ->whereIn(MediaCast::TABLE_NAME . '.model_id', $libraryAnimeIDs)
+            ->whereNull(MediaCast::TABLE_NAME . '.deleted_at')
             ->where($birthdayFilter)
             ->distinct()
             ->limit(self::COMING_UP_LIMIT)

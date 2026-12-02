@@ -5,10 +5,11 @@ namespace App\Processors\MAL;
 use App\Events\BareBonesCharacterAdded;
 use App\Events\BareBonesPersonAdded;
 use App\Models\Anime;
-use App\Models\AnimeCast;
 use App\Models\CastRole;
+use App\Models\Casting;
 use App\Models\Character;
 use App\Models\Language;
+use App\Models\MediaCast;
 use App\Models\MediaStaff;
 use App\Models\Person;
 use App\Models\StaffRole;
@@ -36,7 +37,7 @@ final class AnimeCharacterProcessor extends CustomItemProcessor
         $malID = $item->get('id');
         logger()->channel('stderr')->info('🔄 [MAL_ID:ANIME:' . $malID . '] Processing characters');
 
-        $anime = Anime::with(['cast', 'mediaStaff'])
+        $anime = Anime::with(['mediaCasts.casting', 'mediaStaff'])
             ->withoutGlobalScopes()
             ->firstWhere('mal_id', '=', $malID);
 
@@ -45,7 +46,7 @@ final class AnimeCharacterProcessor extends CustomItemProcessor
             return $item;
         }
 
-        $animeCast = $anime->cast;
+        $animeCast = $anime->mediaCasts;
         $mediaStaff = $anime->mediaStaff;
         $cast = collect($item->get('cast'));
         $staff = collect($item->get('staff'));
@@ -198,11 +199,11 @@ final class AnimeCharacterProcessor extends CustomItemProcessor
                     return $actorIDs->contains($person->mal_id);
                 });
 
-                $currentCast = collect($animeCast->where('character_id', '=', $character->id)->all());
+                $currentCast = collect($animeCast->where('casting.character_id', '=', $character->id)->all());
 
                 if ($currentCast->count() !== $actors->count()) {
                     $actorIDs = $actors->pluck('id');
-                    $castPersonIDs = $currentCast->pluck('person_id');
+                    $castPersonIDs = $currentCast->pluck('casting.person_id');
                     $missingIDs = $actorIDs->diff($castPersonIDs)->unique();
 
                     if ($missingIDs->isNotEmpty()) {
@@ -230,15 +231,21 @@ final class AnimeCharacterProcessor extends CustomItemProcessor
                                     return;
                                 }
 
-                                $newAnimeCast = AnimeCast::create([
-                                    'anime_id' => $anime->id,
+                                $casting = Casting::firstOrCreate([
                                     'character_id' => $character->id,
-                                    'cast_role_id' => $castRole->id,
                                     'person_id' => $missingID,
                                     'language_id' => $language->id
                                 ]);
 
-                                $animeCast->add($newAnimeCast);
+                                $newMediaCast = MediaCast::withTrashed()->firstOrCreate([
+                                    'model_type' => $anime->getMorphClass(),
+                                    'model_id' => $anime->id,
+                                    'casting_id' => $casting->id,
+                                    'cast_role_id' => $castRole->id,
+                                ]);
+                                $newMediaCast->setRelation('casting', $casting);
+
+                                $animeCast->add($newMediaCast);
                             });
                         });
                     }

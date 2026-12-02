@@ -6,7 +6,9 @@ use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GetIndexRequest;
 use App\Http\Resources\LiteratureCastResource;
-use App\Models\MangaCast;
+use App\Models\Manga;
+use App\Models\MediaCast;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
 
@@ -41,7 +43,8 @@ class LiteratureCastController extends Controller
     {
         $data = $request->validated();
 
-        $cast = MangaCast::whereIn('id', $data['ids'])
+        $cast = MediaCast::where('model_type', '=', Manga::class)
+            ->whereIn('id', $data['ids'])
             ->with([
                 'character' => function ($query) {
                     $query->with(['media', 'translation']);
@@ -58,11 +61,16 @@ class LiteratureCastController extends Controller
     /**
      * Literatures cast details.
      *
-     * @param MangaCast $cast
+     * @param MediaCast $cast
      * @return JsonResponse
+     * @throws ModelNotFoundException
      */
-    public function details(MangaCast $cast): JsonResponse
+    public function details(MediaCast $cast): JsonResponse
     {
+        if ($cast->model_type !== Manga::class) {
+            throw (new ModelNotFoundException)->setModel(MediaCast::class, [$cast->id]);
+        }
+
         $cast->load([
             'character' => function ($query) {
                 $query->with(['media', 'translation']);

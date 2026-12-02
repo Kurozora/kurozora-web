@@ -6,24 +6,25 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Laravel\Nova\Fields\BelongsTo;
+use Laravel\Nova\Fields\HasMany;
 use Laravel\Nova\Fields\Heading;
 use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Http\Requests\NovaRequest;
 use Validator;
 
-class AnimeCast extends Resource
+class Casting extends Resource
 {
     /**
      * The model the resource corresponds to.
      *
      * @var string
      */
-    public static string $model = \App\Models\AnimeCast::class;
+    public static string $model = \App\Models\Casting::class;
 
     /**
      * The underlying model resource instance.
      *
-     * @var \App\Models\AnimeCast|null
+     * @var \App\Models\Casting|null
      */
     public $resource;
 
@@ -40,7 +41,7 @@ class AnimeCast extends Resource
      * @var array
      */
     public static $search = [
-        'id',
+        'id', 'character.id', 'character.slug', 'person.id', 'person.first_name', 'person.last_name'
     ];
 
     /**
@@ -49,9 +50,9 @@ class AnimeCast extends Resource
      * @var array
      */
     public static $with = [
-        'anime.translations',
         'character.translations',
         'person',
+        'language',
     ];
 
     /**
@@ -70,11 +71,6 @@ class AnimeCast extends Resource
 
             Heading::make('Meta information'),
 
-            BelongsTo::make('Anime')
-                ->searchable()
-                ->sortable()
-                ->required(),
-
             BelongsTo::make('Character')
                 ->searchable()
                 ->sortable()
@@ -84,16 +80,14 @@ class AnimeCast extends Resource
                 ->searchable()
                 ->sortable()
                 ->nullable()
-                ->help('Sometimes unknown if the anime is a hentai. Leave empty in that case.'),
-
-            BelongsTo::make('Cast Role')
-                ->sortable()
-                ->help('If you’re not sure what role the character has, choose "Supporting Character".'),
+                ->help('The voice actor. Leave empty for manga, or when unknown.'),
 
             BelongsTo::make('Language')
                 ->sortable()
                 ->nullable()
-                ->help('Usually Japanese or English. Leave empty if unknown.'),
+                ->help('Usually Japanese or English. Leave empty for manga, or when unknown.'),
+
+            HasMany::make('Cast', 'mediaCasts', MediaCast::class),
         ];
     }
 
@@ -104,13 +98,26 @@ class AnimeCast extends Resource
      */
     public function title(): string
     {
-        $animeCast = $this->resource;
+        $casting = $this->resource;
 
-        $animeTitle = $animeCast->anime?->title ?? 'Unknown';
-        $characterName = $animeCast->character?->name ?? 'Unknown';
-        $personName = $animeCast->person?->full_name ?? 'Unknown';
+        $details = collect([
+            $casting->person?->full_name,
+            $casting->language?->name,
+            'ID: ' . $casting->id,
+        ])->filter()->implode(', ');
 
-        return $personName . ' as ' . $characterName . ' in ' . $animeTitle . ' (ID: ' . $animeCast->id . ')';
+        return ($casting->character?->name ?? 'Unknown') . ' (' . $details . ')';
+    }
+
+    /**
+     * Determine if this resource is available for navigation.
+     *
+     * @param Request $request
+     * @return bool
+     */
+    public static function availableForNavigation(Request $request): bool
+    {
+        return $request->user()->can('viewCasting');
     }
 
     /**
@@ -124,28 +131,24 @@ class AnimeCast extends Resource
     protected static function afterValidation(NovaRequest $request, $validator): void
     {
         $resourceID = $request->resourceId;
-        $anime = $request->post('anime');
         $character = $request->post('character');
         $person = $request->post('person');
-        $castRole = $request->post('castRole');
         $language = $request->post('language');
 
-        $unique = Rule::unique(\App\Models\AnimeCast::TABLE_NAME, 'language_id')->where(function ($query) use ($resourceID, $anime, $character, $person, $castRole, $language) {
+        $unique = Rule::unique(\App\Models\Casting::TABLE_NAME, 'character_id')->where(function ($query) use ($resourceID, $character, $person, $language) {
             if ($resourceID) {
                 $query->whereNotIn('id', [$resourceID]);
             }
 
             return $query->where([
-                ['anime_id', $anime],
                 ['character_id', $character],
                 ['person_id', $person],
-                ['cast_role_id', $castRole],
                 ['language_id', $language],
             ]);
         });
 
-        $uniqueValidator = Validator::make($request->only('language'), [
-            'language'  => [$unique],
+        $uniqueValidator = Validator::make($request->only('character'), [
+            'character' => [$unique],
         ]);
 
         $uniqueValidator->validate();

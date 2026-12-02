@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\Anime;
-use App\Models\AnimeCast;
 use App\Models\CastRole;
 use App\Models\Character;
 use App\Models\Language;
@@ -20,7 +19,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create(AnimeCast::TABLE_NAME, function (Blueprint $table) {
+        Schema::create('anime_casts', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('anime_id');
             $table->unsignedBigInteger('character_id');
@@ -31,7 +30,7 @@ return new class extends Migration
             $table->softDeletes();
         });
 
-        Schema::table(AnimeCast::TABLE_NAME, function(Blueprint $table) {
+        Schema::table('anime_casts', function(Blueprint $table) {
             // Set index key constraints
             $table->index(['anime_id', 'deleted_at', 'id']);
 
@@ -77,6 +76,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists(AnimeCast::TABLE_NAME);
+        Schema::dropIfExists('anime_casts');
     }
 };

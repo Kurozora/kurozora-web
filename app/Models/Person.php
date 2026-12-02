@@ -313,13 +313,7 @@ class Person extends KModel implements HasMedia, Sitemapable
 
         return $this->viewableViaParent(
             Anime::where(function (Builder $query) use ($personKey) {
-                $query->whereIn(
-                    'id',
-                    AnimeCast::query()
-                        ->withoutGlobalScopes()
-                        ->select('anime_id')
-                        ->where('person_id', $personKey)
-                )
+                $query->whereIn('id', $this->castModelIDs(Anime::class))
                     ->orWhereIn(
                         'id',
                         MediaStaff::query()
@@ -356,13 +350,7 @@ class Person extends KModel implements HasMedia, Sitemapable
 
         return $this->viewableViaParent(
             Game::where(function (Builder $query) use ($personKey) {
-                $query->whereIn(
-                    'id',
-                    GameCast::query()
-                        ->withoutGlobalScopes()
-                        ->select('game_id')
-                        ->where('person_id', $personKey)
-                )
+                $query->whereIn('id', $this->castModelIDs(Game::class))
                     ->orWhereIn(
                         'id',
                         MediaStaff::query()
@@ -382,28 +370,50 @@ class Person extends KModel implements HasMedia, Sitemapable
      */
     public function characters(): BelongsToMany
     {
-        return $this->belongsToMany(Character::class, AnimeCast::class)
-            ->distinct();
+        return $this->belongsToMany(Character::class, Casting::TABLE_NAME)
+            ->whereExists(function ($query) {
+                $query->selectRaw(1)
+                    ->from(MediaCast::TABLE_NAME)
+                    ->whereColumn(MediaCast::TABLE_NAME . '.casting_id', Casting::TABLE_NAME . '.id')
+                    ->whereNull(MediaCast::TABLE_NAME . '.deleted_at');
+            })
+            ->distinct([Character::TABLE_NAME . '.id']);
     }
 
     /**
-     * Returns the cast relationship the character has.
+     * Returns the castings of the person.
      *
      * @return HasMany
      */
-    public function animeCast(): HasMany
+    public function castings(): HasMany
     {
-        return $this->hasMany(AnimeCast::class, 'person_id');
+        return $this->hasMany(Casting::class);
     }
 
     /**
-     * Returns the cast relationship the character has.
+     * Returns the cast relationship the person has.
      *
-     * @return HasMany
+     * @return HasManyThrough
      */
-    public function gameCast(): HasMany
+    public function mediaCasts(): HasManyThrough
     {
-        return $this->hasMany(GameCast::class, 'person_id');
+        return $this->hasManyThrough(MediaCast::class, Casting::class, 'person_id', 'casting_id');
+    }
+
+    /**
+     * Returns a query for the IDs of the titles of the given kind the person is cast in.
+     *
+     * @param class-string<Anime|Game> $modelClass
+     *
+     * @return Builder
+     */
+    protected function castModelIDs(string $modelClass): Builder
+    {
+        return MediaCast::query()
+            ->join(Casting::TABLE_NAME, Casting::TABLE_NAME . '.id', '=', MediaCast::TABLE_NAME . '.casting_id')
+            ->select(MediaCast::TABLE_NAME . '.model_id')
+            ->where(MediaCast::TABLE_NAME . '.model_type', '=', $modelClass)
+            ->where(Casting::TABLE_NAME . '.person_id', '=', $this->getKey());
     }
 
     /**

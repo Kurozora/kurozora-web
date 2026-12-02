@@ -2,10 +2,10 @@
 
 namespace Database\Seeders;
 
-use App\Models\AnimeCast;
+use App\Models\MediaCast;
 use Illuminate\Database\Seeder;
 
-class AnimeCastSeeder extends Seeder
+class MediaCastSeeder extends Seeder
 {
     /**
      * Run the database seeds.
@@ -14,6 +14,6 @@ class AnimeCastSeeder extends Seeder
      */
     public function run(): void
     {
-        AnimeCast::factory(10)->create();
+        MediaCast::factory(10)->create();
     }
 }

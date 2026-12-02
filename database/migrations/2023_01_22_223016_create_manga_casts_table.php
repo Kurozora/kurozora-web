@@ -3,7 +3,6 @@
 use App\Models\CastRole;
 use App\Models\Character;
 use App\Models\Manga;
-use App\Models\MangaCast;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -17,7 +16,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create(MangaCast::TABLE_NAME, function (Blueprint $table) {
+        Schema::create('manga_casts', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('manga_id');
             $table->unsignedBigInteger('character_id');
@@ -26,7 +25,7 @@ return new class extends Migration
             $table->softDeletes();
         });
 
-        Schema::table(MangaCast::TABLE_NAME, function(Blueprint $table) {
+        Schema::table('manga_casts', function(Blueprint $table) {
             // Set index key constraints
             $table->index(['manga_id', 'deleted_at', 'id']);
 
@@ -59,6 +58,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists(MangaCast::TABLE_NAME);
+        Schema::dropIfExists('manga_casts');
     }
 };

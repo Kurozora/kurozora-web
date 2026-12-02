@@ -6,7 +6,9 @@ use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GetIndexRequest;
 use App\Http\Resources\ShowCastResource;
-use App\Models\AnimeCast;
+use App\Models\Anime;
+use App\Models\MediaCast;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
 
@@ -41,7 +43,8 @@ class ShowCastController extends Controller
     {
         $data = $request->validated();
 
-        $cast = AnimeCast::whereIn('id', $data['ids'])
+        $cast = MediaCast::where('model_type', '=', Anime::class)
+            ->whereIn('id', $data['ids'])
             ->with([
                 'person' => function ($query) {
                     $query->with(['media', 'mediaStat', 'mediaRatings']);
@@ -62,11 +65,16 @@ class ShowCastController extends Controller
     /**
      * Shows cast details.
      *
-     * @param AnimeCast $cast
+     * @param MediaCast $cast
      * @return JsonResponse
+     * @throws ModelNotFoundException
      */
-    public function details(AnimeCast $cast): JsonResponse
+    public function details(MediaCast $cast): JsonResponse
     {
+        if ($cast->model_type !== Anime::class) {
+            throw (new ModelNotFoundException)->setModel(MediaCast::class, [$cast->id]);
+        }
+
         $cast->load([
             'person' => function ($query) {
                 $query->with(['media', 'mediaStat', 'mediaRatings']);

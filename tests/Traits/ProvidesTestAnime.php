@@ -3,9 +3,10 @@
 namespace Tests\Traits;
 
 use App\Models\Anime;
-use App\Models\AnimeCast;
+use App\Models\Casting;
 use App\Models\Character;
 use App\Models\Episode;
+use App\Models\MediaCast;
 use App\Models\MediaRelation;
 use App\Models\Person;
 use App\Models\Season;
@@ -34,8 +35,8 @@ trait ProvidesTestAnime
     /** @var Character $character */
     public Character $character;
 
-    /** @var AnimeCast $animeCast */
-    public AnimeCast $animeCast;
+    /** @var MediaCast $animeCast */
+    public MediaCast $animeCast;
 
     /**
      * Creates the test Anime data to be used in tests.
@@ -77,12 +78,15 @@ trait ProvidesTestAnime
             ->create();
 
         // Create a cast form person and character
-        $this->animeCast = AnimeCast::factory()
-            ->create([
-                'anime_id' => $this->anime->id,
+        $this->animeCast = MediaCast::factory()
+            ->for(Casting::factory()->state([
                 'character_id' => $this->character->id,
                 'person_id' => $this->person->id,
                 'language_id' => 73 // only japanese cast for now
+            ]))
+            ->create([
+                'model_type' => $this->anime->getMorphClass(),
+                'model_id' => $this->anime->id,
             ]);
 
         // Create a relationship between main and related anime

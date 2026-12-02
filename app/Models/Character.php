@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Laravel\Scout\Searchable;
@@ -375,53 +376,67 @@ class Character extends KModel implements HasMedia, Sitemapable
     {
         // Pagination doesn't take distinct into account if we don't specify
         // a column explicitly. Noice.
-        return $this->belongsToMany(Person::class, AnimeCast::class)
+        return $this->belongsToMany(Person::class, Casting::TABLE_NAME)
+            ->whereExists(function ($query) {
+                $query->selectRaw(1)
+                    ->from(MediaCast::TABLE_NAME)
+                    ->whereColumn(MediaCast::TABLE_NAME . '.casting_id', Casting::TABLE_NAME . '.id')
+                    ->whereNull(MediaCast::TABLE_NAME . '.deleted_at');
+            })
             ->distinct([Person::TABLE_NAME . '.id']);
     }
 
     /**
      * Returns the anime the character belongs to.
      *
-     * @return BelongsToMany
+     * @return HasManyThrough
      */
-    function anime(): BelongsToMany
+    function anime(): HasManyThrough
     {
         // Pagination doesn't take distinct into account if we don't specify
         // a column explicitly. Noice.
-        return $this->viewableViaParent(
-            $this->belongsToMany(Anime::class, AnimeCast::class)
-                ->distinct([Anime::TABLE_NAME . '.id']),
-        );
+        return $this->viewableViaParent($this->titlesCastIn(Anime::class));
     }
 
     /**
      * Returns the manga the character belongs to.
      *
-     * @return BelongsToMany
+     * @return HasManyThrough
      */
-    function manga(): BelongsToMany
+    function manga(): HasManyThrough
     {
         // Pagination doesn't take distinct into account if we don't specify
         // a column explicitly. Noice.
-        return $this->viewableViaParent(
-            $this->belongsToMany(Manga::class, MangaCast::class)
-                ->distinct([Manga::TABLE_NAME . '.id']),
-        );
+        return $this->viewableViaParent($this->titlesCastIn(Manga::class));
     }
 
     /**
      * Returns the games the character belongs to.
      *
-     * @return BelongsToMany
+     * @return HasManyThrough
      */
-    function games(): BelongsToMany
+    function games(): HasManyThrough
     {
         // Pagination doesn't take distinct into account if we don't specify
         // a column explicitly. Noice.
-        return $this->viewableViaParent(
-            $this->belongsToMany(Game::class, GameCast::class)
-                ->distinct([Game::TABLE_NAME . '.id']),
-        );
+        return $this->viewableViaParent($this->titlesCastIn(Game::class));
+    }
+
+    /**
+     * Returns the titles of the given kind the character is cast in.
+     *
+     * @param class-string<Anime|Manga|Game> $modelClass
+     *
+     * @return HasManyThrough
+     */
+    protected function titlesCastIn(string $modelClass): HasManyThrough
+    {
+        $model = new $modelClass;
+
+        return $this->hasManyThrough($modelClass, MediaCast::class, Casting::TABLE_NAME . '.character_id', 'id', 'id', 'model_id')
+            ->join(Casting::TABLE_NAME, Casting::TABLE_NAME . '.id', '=', MediaCast::TABLE_NAME . '.casting_id')
+            ->where(MediaCast::TABLE_NAME . '.model_type', '=', $model->getMorphClass())
+            ->distinct([$model->getQualifiedKeyName()]);
     }
 
     /**
@@ -439,11 +454,21 @@ class Character extends KModel implements HasMedia, Sitemapable
     /**
      * Returns the cast relationship the character has.
      *
+     * @return HasManyThrough
+     */
+    public function cast(): HasManyThrough
+    {
+        return $this->hasManyThrough(MediaCast::class, Casting::class, 'character_id', 'casting_id');
+    }
+
+    /**
+     * Returns the castings of the character.
+     *
      * @return HasMany
      */
-    public function cast(): HasMany
+    public function castings(): HasMany
     {
-        return $this->hasMany(AnimeCast::class);
+        return $this->hasMany(Casting::class);
     }
 
     /**

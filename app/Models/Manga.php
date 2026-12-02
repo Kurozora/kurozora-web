@@ -11,6 +11,7 @@ use App\Support\BreadcrumbNode;
 use App\Traits\InteractsWithMediaExtension;
 use App\Traits\Model\Actionable;
 use App\Traits\Model\Favorable;
+use App\Traits\Model\HasMediaCasts;
 use App\Traits\Model\HasMediaFranchises;
 use App\Traits\Model\HasMediaGenres;
 use App\Traits\Model\HasMediaLanguages;
@@ -42,8 +43,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -61,6 +60,7 @@ class Manga extends KModel implements HasMedia, Sitemapable
     use Actionable,
         Favorable,
         HasFactory,
+        HasMediaCasts,
         HasMediaFranchises,
         HasMediaGenres,
         HasMediaLanguages,
@@ -729,27 +729,6 @@ class Manga extends KModel implements HasMedia, Sitemapable
     {
         return $this->belongsTo(MediaType::class)
             ->where('type', '=', 'manga');
-    }
-
-    /**
-     * Get the Manga's characters.
-     *
-     * @return BelongsToMany
-     */
-    public function characters(): BelongsToMany
-    {
-        return $this->belongsToMany(Character::class, MangaCast::class)
-            ->distinct(['character_id']);
-    }
-
-    /**
-     * Get the Manga's cast
-     *
-     * @return HasMany
-     */
-    public function cast(): HasMany
-    {
-        return $this->hasMany(MangaCast::class);
     }
 
     /**

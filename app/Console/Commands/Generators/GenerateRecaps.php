@@ -5,14 +5,15 @@ namespace App\Console\Commands\Generators;
 use App\Enums\RecapStatType;
 use App\Enums\UserLibraryStatus;
 use App\Models\Anime;
-use App\Models\AnimeCast;
 use App\Models\CastRole;
+use App\Models\Casting;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
 use App\Models\Genre;
 use App\Models\Language;
 use App\Models\Manga;
+use App\Models\MediaCast;
 use App\Models\MediaGenre;
 use App\Models\MediaRating;
 use App\Models\MediaStaff;
@@ -643,12 +644,14 @@ class GenerateRecaps extends Command
         }
 
         foreach (array_chunk(array_keys($watchedAnimeIDs), 1000) as $animeIDsChunk) {
-            AnimeCast::whereIn('anime_id', $animeIDsChunk)
+            MediaCast::join(Casting::TABLE_NAME, Casting::TABLE_NAME . '.id', '=', MediaCast::TABLE_NAME . '.casting_id')
+                ->where(MediaCast::TABLE_NAME . '.model_type', '=', Anime::class)
+                ->whereIn(MediaCast::TABLE_NAME . '.model_id', $animeIDsChunk)
                 ->when($this->supportingCastRoleID, function ($query) {
-                    $query->where('cast_role_id', '!=', $this->supportingCastRoleID);
+                    $query->where(MediaCast::TABLE_NAME . '.cast_role_id', '!=', $this->supportingCastRoleID);
                 })
                 ->toBase()
-                ->select(['anime_id', 'character_id', 'person_id', 'language_id'])
+                ->select([MediaCast::TABLE_NAME . '.model_id as anime_id', Casting::TABLE_NAME . '.character_id', Casting::TABLE_NAME . '.person_id', Casting::TABLE_NAME . '.language_id'])
                 ->cursor()
                 ->each(function ($animeCast) use (&$credits) {
                     $credits['cast'][$animeCast->anime_id][] = [

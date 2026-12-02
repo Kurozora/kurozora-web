@@ -9,7 +9,6 @@ use Ebess\AdvancedNovaMediaLibrary\Fields\Images;
 use Illuminate\Http\Request;
 use Kiritokatklian\NovaAstrotranslatable\HandlesTranslatable;
 use Laravel\Nova\Fields\Avatar;
-use Laravel\Nova\Fields\BelongsToMany;
 use Laravel\Nova\Fields\Code;
 use Laravel\Nova\Fields\HasMany;
 use Laravel\Nova\Fields\Heading;
@@ -244,13 +243,7 @@ class Character extends Resource
 
             HasMany::make('Translations', 'translations', CharacterTranslation::class),
 
-            HasMany::make('Cast', 'cast', AnimeCast::class),
-
-            BelongsToMany::make('Anime')
-                ->searchable(),
-
-            BelongsToMany::make('People')
-                ->searchable(),
+            HasMany::make('Castings', 'castings', Casting::class),
         ];
     }
 

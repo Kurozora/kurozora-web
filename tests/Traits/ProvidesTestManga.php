@@ -2,9 +2,10 @@
 
 namespace Tests\Traits;
 
+use App\Models\Casting;
 use App\Models\Character;
 use App\Models\Manga;
-use App\Models\MangaCast;
+use App\Models\MediaCast;
 use App\Models\MediaRelation;
 use App\Models\Person;
 use App\Models\TvRating;
@@ -26,8 +27,8 @@ trait ProvidesTestManga
     /** @var Character $character */
     public Character $character;
 
-    /** @var MangaCast $mangaCast */
-    public MangaCast $mangaCast;
+    /** @var MediaCast $mangaCast */
+    public MediaCast $mangaCast;
 
     /**
      * Creates the test Manga data to be used in tests.
@@ -57,10 +58,15 @@ trait ProvidesTestManga
             ->create();
 
         // Create a cast form person and character
-        $this->mangaCast = MangaCast::factory()
-            ->create([
-                'manga_id' => $this->manga->id,
+        $this->mangaCast = MediaCast::factory()
+            ->for(Casting::factory()->state([
                 'character_id' => $this->character->id,
+                'person_id' => null,
+                'language_id' => null,
+            ]))
+            ->create([
+                'model_type' => $this->manga->getMorphClass(),
+                'model_id' => $this->manga->id,
             ]);
 
         // Create a relationship between main and related manga

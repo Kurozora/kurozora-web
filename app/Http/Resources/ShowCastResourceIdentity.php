@@ -2,7 +2,7 @@
 
 namespace App\Http\Resources;
 
-use App\Models\AnimeCast;
+use App\Models\MediaCast;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -11,7 +11,7 @@ class ShowCastResourceIdentity extends JsonResource
     /**
      * The resource instance.
      *
-     * @var AnimeCast $resource
+     * @var MediaCast $resource
      */
     public $resource;
 

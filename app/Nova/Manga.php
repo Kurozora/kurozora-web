@@ -351,7 +351,7 @@ class Manga extends Resource
 
             MorphMany::make('Languages', 'mediaLanguages', MediaLanguage::class),
 
-            HasMany::make('Cast', 'cast', MangaCast::class),
+            MorphMany::make('Cast', 'mediaCasts', MediaCast::class),
 
             MorphMany::make('Relations', 'mediaRelations', MediaRelation::class),
 

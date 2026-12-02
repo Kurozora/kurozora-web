@@ -20,6 +20,6 @@ class CastRole extends KModel
      */
     public function cast(): HasMany
     {
-        return $this->hasMany(AnimeCast::class);
+        return $this->hasMany(MediaCast::class);
     }
 }

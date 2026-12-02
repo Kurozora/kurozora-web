@@ -3,7 +3,7 @@
 @php
     $containerWidth = $isRow ? 'lockup-cast' : 'lockup-cast-grid';
     $castNamesContainerWidth = 'flex-grow';
-    /** @var \App\Models\AnimeCast|\App\Models\GameCast $cast */
+    /** @var \App\Models\MediaCast $cast */
 @endphp
 
 <div {{ $attributes->merge(['class' => $containerWidth]) }}>

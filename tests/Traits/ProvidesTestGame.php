@@ -2,10 +2,11 @@
 
 namespace Tests\Traits;
 
+use App\Models\Casting;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
-use App\Models\GameCast;
+use App\Models\MediaCast;
 use App\Models\MediaRelation;
 use App\Models\Person;
 use App\Models\Season;
@@ -34,8 +35,8 @@ trait ProvidesTestGame
     /** @var Character $character */
     public Character $character;
 
-    /** @var GameCast $gameCast */
-    public GameCast $gameCast;
+    /** @var MediaCast $gameCast */
+    public MediaCast $gameCast;
 
     /**
      * Creates the test Game data to be used in tests.
@@ -65,12 +66,15 @@ trait ProvidesTestGame
             ->create();
 
         // Create a cast form person and character
-        $this->gameCast = GameCast::factory()
-            ->create([
-                'game_id' => $this->game->id,
+        $this->gameCast = MediaCast::factory()
+            ->for(Casting::factory()->state([
                 'character_id' => $this->character->id,
                 'person_id' => $this->person->id,
                 'language_id' => 73 // only japanese cast for now
+            ]))
+            ->create([
+                'model_type' => $this->game->getMorphClass(),
+                'model_id' => $this->game->id,
             ]);
 
         // Create a relationship between main and related game
