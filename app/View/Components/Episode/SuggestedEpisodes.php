@@ -6,6 +6,8 @@ use App\Models\Episode;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
 use Illuminate\View\Component;
+use Meilisearch\Exceptions\CommunicationException;
+use Meilisearch\Exceptions\TimeOutException;
 
 class SuggestedEpisodes extends Component
 {
@@ -85,31 +87,37 @@ class SuggestedEpisodes extends Component
             return collect();
         }
 
-        return Episode::search($title)
-            ->take(10)
-            ->query(function ($query) {
-                $query->with([
-                    'anime' => function ($query) {
-                        $query->with([
-                            'media',
-                            'translation',
-                        ]);
-                    },
-                    'media',
-                    'season' => function ($query) {
-                        $query->with(['translation']);
-                    },
-                    'translation',
-                ])
-                ->when(auth()->user(), function ($query, $user) {
-                    $query->withCount([
-                        'userWatchedEpisodes as viewingsCount' => function ($query) use ($user) {
-                            $query->where('user_id', $user->id)
-                                ->completed();
+        try {
+            return Episode::search($title)
+                ->take(10)
+                ->query(function ($query) {
+                    $query->with([
+                        'anime' => function ($query) {
+                            $query->with([
+                                'media',
+                                'translation',
+                            ]);
                         },
-                    ]);
-                });
-            })
-            ->get();
+                        'media',
+                        'season' => function ($query) {
+                            $query->with(['translation']);
+                        },
+                        'translation',
+                    ])
+                    ->when(auth()->user(), function ($query, $user) {
+                        $query->withCount([
+                            'userWatchedEpisodes as viewingsCount' => function ($query) use ($user) {
+                                $query->where('user_id', $user->id)
+                                    ->completed();
+                            },
+                        ]);
+                    });
+                })
+                ->get();
+        } catch (CommunicationException | TimeOutException $exception) {
+            report($exception);
+
+            return collect();
+        }
     }
 }
