@@ -3,7 +3,6 @@
 use App\Models\CastRole;
 use App\Models\Character;
 use App\Models\Game;
-use App\Models\GameCast;
 use App\Models\Language;
 use App\Models\Person;
 use Illuminate\Database\Migrations\Migration;
@@ -20,7 +19,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create(GameCast::TABLE_NAME, function (Blueprint $table) {
+        Schema::create('game_casts', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('game_id');
             $table->unsignedBigInteger('character_id')->nullable();
@@ -31,7 +30,7 @@ return new class extends Migration
             $table->softDeletes();
         });
 
-        Schema::table(GameCast::TABLE_NAME, function(Blueprint $table) {
+        Schema::table('game_casts', function(Blueprint $table) {
             // Set index key constraints
             $table->index(['game_id', 'deleted_at', 'id']);
 
@@ -77,6 +76,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists(GameCast::TABLE_NAME);
+        Schema::dropIfExists('game_casts');
     }
 };

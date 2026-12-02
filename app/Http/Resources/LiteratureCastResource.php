@@ -2,7 +2,7 @@
 
 namespace App\Http\Resources;
 
-use App\Models\MangaCast;
+use App\Models\MediaCast;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -11,7 +11,7 @@ class LiteratureCastResource extends JsonResource
     /**
      * The resource instance.
      *
-     * @var MangaCast $resource
+     * @var MediaCast $resource
      */
     public $resource;
 

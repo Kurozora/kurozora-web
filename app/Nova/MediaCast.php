@@ -8,22 +8,25 @@ use Illuminate\Validation\ValidationException;
 use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\Heading;
 use Laravel\Nova\Fields\ID;
+use Laravel\Nova\Fields\MorphTo;
 use Laravel\Nova\Http\Requests\NovaRequest;
+use Laravel\Nova\Nova;
+use Laravel\Nova\Query\Search\SearchableMorphToRelation;
 use Validator;
 
-class MangaCast extends Resource
+class MediaCast extends Resource
 {
     /**
      * The model the resource corresponds to.
      *
      * @var string
      */
-    public static string $model = \App\Models\MangaCast::class;
+    public static string $model = \App\Models\MediaCast::class;
 
     /**
      * The underlying model resource instance.
      *
-     * @var \App\Models\MangaCast|null
+     * @var \App\Models\MediaCast|null
      */
     public $resource;
 
@@ -40,8 +43,21 @@ class MangaCast extends Resource
      * @var array
      */
     public static $search = [
-        'id',
+        'id', 'model.id'
     ];
+
+    /**
+     * Get the searchable columns for the resource.
+     *
+     * @return array
+     */
+    public static function searchableColumns(): array
+    {
+        return [
+            ...static::$search,
+            new SearchableMorphToRelation('model', 'original_title', [Anime::class, Game::class, Manga::class]),
+        ];
+    }
 
     /**
      * The relationships that should be eager loaded on index queries.
@@ -49,8 +65,10 @@ class MangaCast extends Resource
      * @var array
      */
     public static $with = [
-        'manga.translations',
-        'character.translations'
+        'model.translations',
+        'casting.character.translations',
+        'casting.person',
+        'casting.language',
     ];
 
     /**
@@ -69,15 +87,20 @@ class MangaCast extends Resource
 
             Heading::make('Meta information'),
 
-            BelongsTo::make('Manga')
+            MorphTo::make('Model')
+                ->types([
+                    Anime::class,
+                    Episode::class,
+                    Game::class,
+                    Manga::class,
+                ])
                 ->searchable()
-                ->sortable()
                 ->required(),
 
-            BelongsTo::make('Character')
+            BelongsTo::make('Casting')
                 ->searchable()
-                ->sortable()
-                ->required(),
+                ->required()
+                ->help('The character, voice actor and language. Create the casting first if it doesn’t exist yet.'),
 
             BelongsTo::make('Cast Role')
                 ->sortable()
@@ -92,13 +115,24 @@ class MangaCast extends Resource
      */
     public function title(): string
     {
-        $mangaCast = $this->resource;
+        $mediaCast = $this->resource;
 
-        $mangaTitle = $mangaCast->manga?->title ?? 'Unknown';
-        $characterName = $mangaCast->character?->name ?? 'Unknown';
-        $personName = $mangaCast->person?->full_name ?? 'Unknown';
+        $modelTitle = $mediaCast->model?->title ?? 'Unknown';
+        $characterName = $mediaCast->casting?->character?->name ?? 'Unknown';
+        $personName = $mediaCast->casting?->person?->full_name ?? 'Unknown';
 
-        return $personName . ' as ' . $characterName . ' in ' . $mangaTitle . ' (ID: ' . $mangaCast->id . ')';
+        return $personName . ' as ' . $characterName . ' in ' . $modelTitle . ' (ID: ' . $mediaCast->id . ')';
+    }
+
+    /**
+     * Determine if this resource is available for navigation.
+     *
+     * @param Request $request
+     * @return bool
+     */
+    public static function availableForNavigation(Request $request): bool
+    {
+        return $request->user()->can('viewMediaCast');
     }
 
     /**
@@ -112,24 +146,26 @@ class MangaCast extends Resource
     protected static function afterValidation(NovaRequest $request, $validator): void
     {
         $resourceID = $request->resourceId;
-        $manga = $request->post('manga');
-        $character = $request->post('character');
+        $modelType = Nova::modelInstanceForKey($request->post('model_type'))?->getMorphClass();
+        $modelID = $request->post('model');
+        $casting = $request->post('casting');
         $castRole = $request->post('castRole');
 
-        $unique = Rule::unique(\App\Models\MangaCast::TABLE_NAME, 'cast_role_id')->where(function ($query) use ($resourceID, $manga, $character, $castRole) {
+        $unique = Rule::unique(\App\Models\MediaCast::TABLE_NAME, 'cast_role_id')->where(function ($query) use ($resourceID, $modelType, $modelID, $casting, $castRole) {
             if ($resourceID) {
                 $query->whereNotIn('id', [$resourceID]);
             }
 
             return $query->where([
-                ['manga_id', $manga],
-                ['character_id', $character],
+                ['model_type', $modelType],
+                ['model_id', $modelID],
+                ['casting_id', $casting],
                 ['cast_role_id', $castRole],
             ]);
         });
 
         $uniqueValidator = Validator::make($request->only('castRole'), [
-            'castRole'  => [$unique],
+            'castRole' => [$unique],
         ]);
 
         $uniqueValidator->validate();

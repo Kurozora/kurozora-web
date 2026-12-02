@@ -65,7 +65,7 @@ class CastRole extends Resource
                 ->help('A short description of the role.')
                 ->required(),
 
-            HasMany::make('Cast', 'cast', AnimeCast::class),
+            HasMany::make('Cast', 'cast', MediaCast::class),
         ];
     }
 

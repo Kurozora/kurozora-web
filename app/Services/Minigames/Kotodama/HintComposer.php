@@ -8,6 +8,7 @@ use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Game;
 use App\Models\Manga;
+use App\Models\MediaCast;
 use App\Models\MediaSong;
 use App\Models\MediaStaff;
 use App\Models\Minigames\Kotodama\Word;
@@ -207,7 +208,7 @@ class HintComposer
                 };
             },
             function () use ($person): ?string {
-                return match (self::band($person->animeCast()->count())) {
+                return match (self::band($person->mediaCasts()->where(MediaCast::TABLE_NAME . '.model_type', '=', Anime::class)->count())) {
                     self::BAND_SINGLE => __('The name of a voice actor with a role in a single title.'),
                     self::BAND_HANDFUL => __('The name of a voice actor with roles in a handful of titles.'),
                     self::BAND_TEN => __('The name of a voice actor with roles in more than ten titles.'),

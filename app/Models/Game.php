@@ -11,6 +11,7 @@ use App\Support\BreadcrumbNode;
 use App\Traits\InteractsWithMediaExtension;
 use App\Traits\Model\Actionable;
 use App\Traits\Model\Favorable;
+use App\Traits\Model\HasMediaCasts;
 use App\Traits\Model\HasMediaFranchises;
 use App\Traits\Model\HasMediaGameModes;
 use App\Traits\Model\HasMediaGenres;
@@ -47,8 +48,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Laravel\Scout\Searchable;
@@ -65,6 +64,7 @@ class Game extends KModel implements HasMedia, Sitemapable
     use Actionable,
         Favorable,
         HasFactory,
+        HasMediaCasts,
         HasMediaFranchises,
         HasMediaGameModes,
         HasMediaGenres,
@@ -692,27 +692,6 @@ class Game extends KModel implements HasMedia, Sitemapable
     {
         return $this->belongsTo(Game::class, 'parent_id')
             ->withoutGlobalScopes();
-    }
-
-    /**
-     * Get the game's characters.
-     *
-     * @return BelongsToMany
-     */
-    public function characters(): BelongsToMany
-    {
-        return $this->belongsToMany(Character::class, GameCast::class)
-            ->distinct(['character_id']);
-    }
-
-    /**
-     * Get the game's cast
-     *
-     * @return HasMany
-     */
-    public function cast(): HasMany
-    {
-        return $this->hasMany(GameCast::class);
     }
 
     /**

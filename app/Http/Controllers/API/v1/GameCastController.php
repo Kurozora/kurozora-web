@@ -6,7 +6,9 @@ use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GetIndexRequest;
 use App\Http\Resources\GameCastResource;
-use App\Models\GameCast;
+use App\Models\Game;
+use App\Models\MediaCast;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
 
@@ -41,7 +43,8 @@ class GameCastController extends Controller
     {
         $data = $request->validated();
 
-        $cast = GameCast::whereIn('id', $data['ids'])
+        $cast = MediaCast::where('model_type', '=', Game::class)
+            ->whereIn('id', $data['ids'])
             ->with([
                 'person' => function ($query) {
                     $query->with(['media', 'mediaStat', 'mediaRatings']);
@@ -62,12 +65,17 @@ class GameCastController extends Controller
     /**
      * Games cast details.
      *
-     * @param GameCast $cast
+     * @param MediaCast $cast
      *
      * @return JsonResponse
+     * @throws ModelNotFoundException
      */
-    public function details(GameCast $cast): JsonResponse
+    public function details(MediaCast $cast): JsonResponse
     {
+        if ($cast->model_type !== Game::class) {
+            throw (new ModelNotFoundException)->setModel(MediaCast::class, [$cast->id]);
+        }
+
         $cast->load([
             'person' => function ($query) {
                 $query->with(['media', 'mediaStat', 'mediaRatings']);

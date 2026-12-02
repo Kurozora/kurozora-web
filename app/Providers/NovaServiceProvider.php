@@ -5,11 +5,11 @@ namespace App\Providers;
 use App\Nova\Achievement;
 use App\Nova\Activity;
 use App\Nova\Anime;
-use App\Nova\AnimeCast;
 use App\Nova\AnimeTranslation;
 use App\Nova\APIClientToken;
 use App\Nova\AppTheme;
 use App\Nova\CastRole;
+use App\Nova\Casting;
 use App\Nova\Character;
 use App\Nova\CharacterTranslation;
 use App\Nova\Comment;
@@ -25,16 +25,15 @@ use App\Nova\FeedMessage;
 use App\Nova\FeedMessageHashtag;
 use App\Nova\Franchise;
 use App\Nova\Game;
-use App\Nova\GameCast;
 use App\Nova\GameTranslation;
 use App\Nova\Genre;
 use App\Nova\Hashtag;
 use App\Nova\Language;
 use App\Nova\LinkPreview;
 use App\Nova\Manga;
-use App\Nova\MangaCast;
 use App\Nova\MangaTranslation;
 use App\Nova\Media;
+use App\Nova\MediaCast;
 use App\Nova\MediaFranchise;
 use App\Nova\MediaGenre;
 use App\Nova\MediaLanguage;
@@ -158,7 +157,6 @@ if (class_exists('Laravel\Nova\NovaApplicationServiceProvider')) {
                         collect([
                             Anime::class,
                             AnimeTranslation::class,
-                            AnimeCast::class,
                         ])->map(fn($resource) => MenuItem::resource($resource))
                     )
                         ->collapsable()
@@ -169,7 +167,6 @@ if (class_exists('Laravel\Nova\NovaApplicationServiceProvider')) {
                         collect([
                             Manga::class,
                             MangaTranslation::class,
-                            MangaCast::class,
                         ])->map(fn($resource) => MenuItem::resource($resource))
                     )
                         ->collapsable()
@@ -180,7 +177,6 @@ if (class_exists('Laravel\Nova\NovaApplicationServiceProvider')) {
                         collect([
                             Game::class,
                             GameTranslation::class,
-                            GameCast::class,
                         ])->map(fn($resource) => MenuItem::resource($resource))
                     )
                         ->collapsable()
@@ -217,6 +213,7 @@ if (class_exists('Laravel\Nova\NovaApplicationServiceProvider')) {
                             Character::class,
                             CharacterTranslation::class,
                             Person::class,
+                            Casting::class,
                         ])->map(fn($resource) => MenuItem::resource($resource))
                     )
                         ->collapsable()
@@ -246,6 +243,7 @@ if (class_exists('Laravel\Nova\NovaApplicationServiceProvider')) {
                     MenuSection::make(
                         __('Media'),
                         collect([
+                            MediaCast::class,
                             MediaFranchise::class,
                             MediaGenre::class,
                             MediaLanguage::class,

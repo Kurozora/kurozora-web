@@ -2,7 +2,7 @@
 
 namespace App\Http\Resources;
 
-use App\Models\GameCast;
+use App\Models\MediaCast;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -11,7 +11,7 @@ class GameCastResource extends JsonResource
     /**
      * The resource instance.
      *
-     * @var GameCast $resource
+     * @var MediaCast $resource
      */
     public $resource;
 

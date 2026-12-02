@@ -2,12 +2,12 @@
 
 namespace App\Policies;
 
-use App\Models\MangaCast;
+use App\Models\MediaCast;
 use App\Models\User;
 use Illuminate\Auth\Access\HandlesAuthorization;
 use Illuminate\Auth\Access\Response;
 
-class MangaCastPolicy
+class MediaCastPolicy
 {
     use HandlesAuthorization;
 
@@ -26,10 +26,10 @@ class MangaCastPolicy
      * Determine whether the user can view the model.
      *
      * @param User $user
-     * @param MangaCast $mangaCast
+     * @param MediaCast $mediaCast
      * @return Response|bool
      */
-    public function view(User $user, MangaCast $mangaCast): Response|bool
+    public function view(User $user, MediaCast $mediaCast): Response|bool
     {
         return true;
     }
@@ -42,54 +42,54 @@ class MangaCastPolicy
      */
     public function create(User $user): Response|bool
     {
-        return $user->can('createMangaCast');
+        return $user->can('createMediaCast');
     }
 
     /**
      * Determine whether the user can update the model.
      *
      * @param User $user
-     * @param MangaCast $mangaCast
+     * @param MediaCast $mediaCast
      * @return Response|bool
      */
-    public function update(User $user, MangaCast $mangaCast): Response|bool
+    public function update(User $user, MediaCast $mediaCast): Response|bool
     {
-        return $user->can('updateMangaCast');
+        return $user->can('updateMediaCast');
     }
 
     /**
      * Determine whether the user can delete the model.
      *
      * @param User $user
-     * @param MangaCast $mangaCast
+     * @param MediaCast $mediaCast
      * @return Response|bool
      */
-    public function delete(User $user, MangaCast $mangaCast): Response|bool
+    public function delete(User $user, MediaCast $mediaCast): Response|bool
     {
-        return $user->can('deleteMangaCast');
+        return $user->can('deleteMediaCast');
     }
 
     /**
      * Determine whether the user can restore the model.
      *
      * @param User $user
-     * @param MangaCast $mangaCast
+     * @param MediaCast $mediaCast
      * @return Response|bool
      */
-    public function restore(User $user, MangaCast $mangaCast): Response|bool
+    public function restore(User $user, MediaCast $mediaCast): Response|bool
     {
-        return $user->can('restoreMangaCast');
+        return $user->can('restoreMediaCast');
     }
 
     /**
      * Determine whether the user can permanently delete the model.
      *
      * @param User $user
-     * @param MangaCast $mangaCast
+     * @param MediaCast $mediaCast
      * @return Response|bool
      */
-    public function forceDelete(User $user, MangaCast $mangaCast): Response|bool
+    public function forceDelete(User $user, MediaCast $mediaCast): Response|bool
     {
-        return $user->can('forceDeleteMangaCast');
+        return $user->can('forceDeleteMediaCast');
     }
 }

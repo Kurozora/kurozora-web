@@ -4,9 +4,10 @@ namespace App\Processors\MAL;
 
 use App\Events\BareBonesCharacterAdded;
 use App\Models\CastRole;
+use App\Models\Casting;
 use App\Models\Character;
 use App\Models\Manga;
-use App\Models\MangaCast;
+use App\Models\MediaCast;
 use App\Spiders\MAL\Models\MangaCharacterItem;
 use DB;
 use RoachPHP\ItemPipeline\ItemInterface;
@@ -130,9 +131,16 @@ final class MangaCharacterProcessor extends CustomItemProcessor
                     return;
                 }
 
-                MangaCast::firstOrCreate([
-                    'manga_id' => $manga->id,
+                $casting = Casting::firstOrCreate([
                     'character_id' => $character->id,
+                    'person_id' => null,
+                    'language_id' => null,
+                ]);
+
+                MediaCast::withTrashed()->firstOrCreate([
+                    'model_type' => $manga->getMorphClass(),
+                    'model_id' => $manga->id,
+                    'casting_id' => $casting->id,
                     'cast_role_id' => $castRole->id,
                 ]);
             });

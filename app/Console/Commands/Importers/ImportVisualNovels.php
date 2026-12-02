@@ -9,11 +9,12 @@ use App\Enums\PersonRelationshipType;
 use App\Enums\StudioType;
 use App\Models\Anime;
 use App\Models\CastRole;
+use App\Models\Casting;
 use App\Models\Character;
 use App\Models\Game;
-use App\Models\GameCast;
 use App\Models\Genre;
 use App\Models\Language;
+use App\Models\MediaCast;
 use App\Models\MediaGenre;
 use App\Models\MediaLanguage;
 use App\Models\MediaPlatform;
@@ -1371,12 +1372,14 @@ class ImportVisualNovels extends Command
 
         $gamesByCharacter = [];
 
-        GameCast::on(self::CONNECTION)->withoutGlobalScopes()
-            ->whereNotNull('character_id')
-            ->select(['id', 'game_id', 'character_id'])
+        MediaCast::on(self::CONNECTION)->withoutGlobalScopes()
+            ->join(Casting::TABLE_NAME, Casting::TABLE_NAME . '.id', '=', MediaCast::TABLE_NAME . '.casting_id')
+            ->where(MediaCast::TABLE_NAME . '.model_type', '=', (new Game)->getMorphClass())
+            ->whereNotNull(Casting::TABLE_NAME . '.character_id')
+            ->select([MediaCast::TABLE_NAME . '.id', MediaCast::TABLE_NAME . '.model_id', Casting::TABLE_NAME . '.character_id'])
             ->chunk(2000, function ($casts) use (&$gamesByCharacter) {
                 foreach ($casts as $cast) {
-                    $gamesByCharacter[$cast->character_id][$cast->game_id] = $cast->game_id;
+                    $gamesByCharacter[$cast->character_id][$cast->model_id] = $cast->model_id;
                 }
             });
 
@@ -1933,7 +1936,7 @@ class ImportVisualNovels extends Command
             $actors = $seiyuu[$characterID] ?? [];
 
             if (empty($actors)) {
-                $rows[] = ['game_id' => $game->id, 'character_id' => $character, 'person_id' => null, 'cast_role_id' => $castRoleID, 'language_id' => null];
+                $rows[] = ['character_id' => $character, 'person_id' => null, 'cast_role_id' => $castRoleID, 'language_id' => null];
 
                 continue;
             }
@@ -1946,7 +1949,6 @@ class ImportVisualNovels extends Command
                 }
 
                 $rows[] = [
-                    'game_id' => $game->id,
                     'character_id' => $character,
                     'person_id' => $this->resolvePerson($staffID),
                     'cast_role_id' => $castRoleID,
@@ -1955,7 +1957,68 @@ class ImportVisualNovels extends Command
             }
         }
 
-        $this->insertMany(GameCast::TABLE_NAME, $rows);
+        if (empty($rows)) {
+            return;
+        }
+
+        $castingIDs = $this->castingIDs($rows);
+        $morphClass = $game->getMorphClass();
+        $mediaCasts = [];
+
+        foreach ($rows as $row) {
+            $castingID = $castingIDs[$this->castingKey($row)] ?? null;
+
+            if ($castingID === null) {
+                continue;
+            }
+
+            $mediaCasts[$castingID . ':' . $row['cast_role_id']] = [
+                'model_type' => $morphClass,
+                'model_id' => $game->id,
+                'casting_id' => $castingID,
+                'cast_role_id' => $row['cast_role_id'],
+            ];
+        }
+
+        $this->insertMany(MediaCast::TABLE_NAME, array_values($mediaCasts));
+    }
+
+    /**
+     * Create the castings of the given cast rows and return their IDs by key.
+     *
+     * @param array $rows
+     * @return array<string, int>
+     */
+    protected function castingIDs(array $rows): array
+    {
+        $castings = [];
+
+        foreach ($rows as $row) {
+            $castings[$this->castingKey($row)] = [
+                'character_id' => $row['character_id'],
+                'person_id' => $row['person_id'],
+                'language_id' => $row['language_id'],
+            ];
+        }
+
+        $this->insertMany(Casting::TABLE_NAME, array_values($castings));
+
+        return Casting::on(self::CONNECTION)
+            ->whereIn('character_id', array_unique(array_column($castings, 'character_id')))
+            ->get(['id', 'character_id', 'person_id', 'language_id'])
+            ->mapWithKeys(fn (Casting $casting) => [$this->castingKey($casting->getAttributes()) => $casting->id])
+            ->all();
+    }
+
+    /**
+     * Get the unique key of a casting.
+     *
+     * @param array $row
+     * @return string
+     */
+    protected function castingKey(array $row): string
+    {
+        return $row['character_id'] . ':' . $row['person_id'] . ':' . $row['language_id'];
     }
 
     /**

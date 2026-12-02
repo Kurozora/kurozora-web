@@ -72,7 +72,7 @@ class BackfillCast extends Command
                 'anime',
                 Anime::withoutGlobalScopes()->when(!$includesCast, function (Builder $query) {
                     $query->where(function (Builder $query) {
-                        $query->doesntHave('cast')->orDoesntHave('mediaStaff');
+                        $query->doesntHave('mediaCasts')->orDoesntHave('mediaStaff');
                     });
                 }),
                 fn ($malID) => str(config('scraper.domains.mal.anime_characters'))->replace(':x', $malID)->value(),
@@ -86,7 +86,7 @@ class BackfillCast extends Command
             $count = $this->scrapeMissing(
                 'manga',
                 Manga::withoutGlobalScopes()->when(!$includesCast, function (Builder $query) {
-                    $query->doesntHave('cast');
+                    $query->doesntHave('mediaCasts');
                 }),
                 fn ($malID) => str(config('scraper.domains.mal.manga_characters'))->replace(':x', $malID)->value(),
                 $limit,

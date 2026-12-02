@@ -7,7 +7,6 @@ use App\Enums\MediaCollection;
 use Ebess\AdvancedNovaMediaLibrary\Fields\Images;
 use Illuminate\Http\Request;
 use Laravel\Nova\Fields\Avatar;
-use Laravel\Nova\Fields\BelongsToMany;
 use Laravel\Nova\Fields\Code;
 use Laravel\Nova\Fields\Date;
 use Laravel\Nova\Fields\HasMany;
@@ -193,14 +192,9 @@ class Person extends Resource
                 ->help('The URLs to the official website of the person. Separated by ","')
                 ->nullable(),
 
-            HasMany::make('Anime Cast'),
-
-            HasMany::make('Game Cast'),
+            HasMany::make('Castings', 'castings', Casting::class),
 
             HasMany::make('Media Staff'),
-
-            BelongsToMany::make('Characters')
-                ->searchable(),
         ];
     }
 

@@ -11,6 +11,7 @@ use App\Scopes\TvRatingScope;
 use App\Traits\InteractsWithMediaExtension;
 use App\Traits\Model\Actionable;
 use App\Traits\Model\Favorable;
+use App\Traits\Model\HasMediaCasts;
 use App\Traits\Model\HasMediaFranchises;
 use App\Traits\Model\HasMediaGenres;
 use App\Traits\Model\HasMediaLanguages;
@@ -66,6 +67,7 @@ class Anime extends KModel implements HasMedia, Sitemapable
         Favorable,
         Remindable,
         HasFactory,
+        HasMediaCasts,
         HasMediaFranchises,
         HasMediaGenres,
         HasMediaLanguages,
@@ -564,27 +566,6 @@ class Anime extends KModel implements HasMedia, Sitemapable
         }
 
         return $this->duration * $this->episode_count;
-    }
-
-    /**
-     * Get the Anime's characters.
-     *
-     * @return BelongsToMany
-     */
-    public function characters(): BelongsToMany
-    {
-        return $this->belongsToMany(Character::class, AnimeCast::class)
-            ->distinct(['character_id']);
-    }
-
-    /**
-     * Get the Anime's cast
-     *
-     * @return HasMany
-     */
-    public function cast(): HasMany
-    {
-        return $this->hasMany(AnimeCast::class);
     }
 
     /**
