@@ -35,6 +35,13 @@ class Season extends KModel implements HasMedia, Sitemapable
     // Maximum relationships fetch limit
     const int MAXIMUM_RELATIONSHIPS_LIMIT = 10;
 
+    // TVDB series whose season mappings and episode links are maintained by hand
+    const array HAND_MAPPED_TVDB_IDS = [
+        81797, // One Piece
+        72454, // Detective Conan
+        76703, // Pokémon
+    ];
+
     // Table name
     const string TABLE_NAME = 'seasons';
     protected $table = self::TABLE_NAME;
