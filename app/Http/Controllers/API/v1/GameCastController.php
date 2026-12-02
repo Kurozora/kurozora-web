@@ -45,16 +45,7 @@ class GameCastController extends Controller
 
         $cast = MediaCast::where('model_type', '=', Game::class)
             ->whereIn('id', $data['ids'])
-            ->with([
-                'person' => function ($query) {
-                    $query->with(['media', 'mediaStat', 'mediaRatings']);
-                },
-                'character' => function ($query) {
-                    $query->with(['media', 'translation', 'mediaStat', 'mediaRatings']);
-                },
-                'castRole',
-                'language'
-            ]);
+            ->with($this->castRelations());
 
         // Return cast details
         return JSONResult::success([
@@ -76,20 +67,38 @@ class GameCastController extends Controller
             throw (new ModelNotFoundException)->setModel(MediaCast::class, [$cast->id]);
         }
 
-        $cast->load([
-            'person' => function ($query) {
-                $query->with(['media', 'mediaStat', 'mediaRatings']);
-            },
-            'character' => function ($query) {
-                $query->with(['media', 'translation', 'mediaStat', 'mediaRatings']);
-            },
-            'castRole',
-            'language'
-        ]);
+        $cast->load($this->castRelations());
 
         // Return cast details
         return JSONResult::success([
             'data' => GameCastResource::collection([$cast])
         ]);
+    }
+
+    /**
+     * The relations the cast resource reads.
+     *
+     * @return array
+     */
+    protected function castRelations(): array
+    {
+        $withUserRatings = function ($query, $user) {
+            $query->with(['mediaRatings' => function ($query) use ($user) {
+                $query->where('user_id', '=', $user->id);
+            }]);
+        };
+
+        return [
+            'person' => function ($query) use ($withUserRatings) {
+                $query->with(['media', 'mediaStat'])
+                    ->when(auth()->user(), $withUserRatings);
+            },
+            'character' => function ($query) use ($withUserRatings) {
+                $query->with(['media', 'translation', 'mediaStat'])
+                    ->when(auth()->user(), $withUserRatings);
+            },
+            'castRole',
+            'language',
+        ];
     }
 }
