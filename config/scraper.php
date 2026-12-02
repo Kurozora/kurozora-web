@@ -19,6 +19,7 @@ return [
             'base' => 'https://myanimelist.net',
             'anime' => 'https://myanimelist.net/anime',
             'anime_characters' => 'https://myanimelist.net/anime/:x/MAL/characters',
+            'anime_episodes' => 'https://myanimelist.net/anime/:x/MAL/episode',
             'anime_pictures' => 'https://myanimelist.net/anime/:x/MAL/pics',
             'anime_videos' => 'https://myanimelist.net/anime/:x/MAL/video',
             'anime_season' => 'https://myanimelist.net/anime/season',
