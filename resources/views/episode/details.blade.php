@@ -442,6 +442,10 @@
                             </x-information-list>
                         </div>
                     </section>
+
+                    <x-cast-section :kind="\App\Enums\UserLibraryKind::Anime" :model="$episode" />
+
+                    <x-staff-section :kind="\App\Enums\UserLibraryKind::Anime" :model="$episode" />
                 </div>
 
                 <div class="flex flex-col gap-4 pb-4 lg:w-1/4">

@@ -16,6 +16,12 @@ Route::prefix('/episodes')
                     ->middleware('auth.kurozora:optional')
                     ->name('.details');
 
+                Route::get('/cast', [EpisodeController::class, 'cast'])
+                    ->name('.cast');
+
+                Route::get('/staff', [EpisodeController::class, 'staff'])
+                    ->name('.staff');
+
                 Route::get('/suggestions', [EpisodeController::class, 'suggestions'])
                     ->middleware('auth.kurozora:optional')
                     ->name('.suggestions');

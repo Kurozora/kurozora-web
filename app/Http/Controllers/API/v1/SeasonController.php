@@ -8,10 +8,14 @@ use App\Events\ModelViewed;
 use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GetIndexRequest;
+use App\Http\Requests\GetPaginatedRequest;
 use App\Http\Requests\GetSeasonEpisodesRequest;
 use App\Http\Requests\MarkSeasonAsWatchedRequest;
+use App\Http\Resources\CharacterResourceIdentity;
 use App\Http\Resources\EpisodeResourceIdentity;
 use App\Http\Resources\SeasonResource;
+use App\Models\Casting;
+use App\Models\Episode;
 use App\Models\Season;
 use App\Services\EpisodeViewingService;
 use App\Services\ScrobbleService;
@@ -86,6 +90,29 @@ class SeasonController extends Controller
     }
 
     /**
+     * Returns the characters cast in a season's episodes.
+     *
+     * @param GetPaginatedRequest $request
+     * @param Season              $season
+     *
+     * @return JsonResponse
+     */
+    public function characters(GetPaginatedRequest $request, Season $season): JsonResponse
+    {
+        $data = $request->validated();
+
+        $characters = $season->episodeCharacters()
+            ->cursorPaginate($data['limit'] ?? 25);
+
+        $nextPageURL = str_replace($request->root(), '', $characters->nextPageUrl() ?? '');
+
+        return JSONResult::success([
+            'data' => CharacterResourceIdentity::collection($characters),
+            'next' => empty($nextPageURL) ? null : $nextPageURL,
+        ]);
+    }
+
+    /**
      * Returns the episodes for a season
      *
      * @param GetSeasonEpisodesRequest $request
@@ -108,6 +135,12 @@ class SeasonController extends Controller
                 EpisodeFillerKind::Filler,
                 EpisodeFillerKind::MixedCanonFiller,
             ]);
+        }
+
+        if (isset($data['character_id'])) {
+            $episodes->whereIn(Episode::TABLE_NAME . '.id', $season->episodeCast()
+                ->select('model_id')
+                ->whereIn('casting_id', Casting::select('id')->where('character_id', '=', $data['character_id'])));
         }
 
         // Paginate

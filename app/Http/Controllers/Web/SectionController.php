@@ -139,6 +139,7 @@ class SectionController extends Controller
     {
         return $this->render(match ($section) {
             'anime' => new CharacterMediaSection($character, Anime::class),
+            'episodes' => new CharacterMediaSection($character, Episode::class),
             'people' => new CharacterMediaSection($character, Person::class),
             'manga' => new CharacterMediaSection($character, Manga::class),
             'games' => new CharacterMediaSection($character, Game::class),
@@ -160,6 +161,7 @@ class SectionController extends Controller
         return $this->render(match ($section) {
             'anime' => new PersonMediaSection($person, Anime::class),
             'characters' => new PersonMediaSection($person, Character::class),
+            'episodes' => new PersonMediaSection($person, Episode::class),
             'manga' => new PersonMediaSection($person, Manga::class),
             'games' => new PersonMediaSection($person, Game::class),
             'reviews' => new ReviewsSection($person, $this->requestedReviewBox($request)),
@@ -294,6 +296,8 @@ class SectionController extends Controller
     public function episode(Request $request, Episode $episode, string $section): Response
     {
         return $this->render(match ($section) {
+            'cast' => new CastSection(UserLibraryKind::Anime, $episode),
+            'staff' => new StaffSection(UserLibraryKind::Anime, $episode),
             'reviews' => new ReviewsSection($episode, $this->requestedReviewBox($request)),
             'suggested-episodes' => new SuggestedEpisodes($episode->title, $episode->next_episode_id, route('episodes.section', [$episode, 'suggested-episodes'], false)),
             'viewings' => new ViewingsSection($episode),

@@ -190,6 +190,8 @@
 
             <x-person.media-section :person="$person" :type="\App\Models\Anime::class" />
 
+            <x-person.media-section :person="$person" :type="\App\Models\Episode::class" />
+
             <x-person.media-section :person="$person" :type="\App\Models\Manga::class" />
 
             <x-person.media-section :person="$person" :type="\App\Models\Game::class" />

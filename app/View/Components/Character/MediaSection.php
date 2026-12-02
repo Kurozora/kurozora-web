@@ -4,6 +4,7 @@ namespace App\View\Components\Character;
 
 use App\Models\Anime;
 use App\Models\Character;
+use App\Models\Episode;
 use App\Models\Game;
 use App\Models\Manga;
 use App\Models\Person;
@@ -67,18 +68,21 @@ class MediaSection extends Component
         $this->type = $type;
         $this->title = match ($type) {
             Anime::class => __('Anime'),
+            Episode::class => __('Episode Appearances'),
             Person::class => __('People'),
             Manga::class => __('Manga'),
             Game::class => __('Games'),
         };
         $this->seeAllUrl = match ($type) {
             Anime::class => route('characters.anime', $character),
+            Episode::class => route('characters.episodes', $character),
             Person::class => route('characters.people', $character),
             Manga::class => route('characters.manga', $character),
             Game::class => route('characters.games', $character),
         };
         $this->refreshUrl = match ($type) {
             Anime::class => route('characters.section', [$character, 'anime'], false),
+            Episode::class => route('characters.section', [$character, 'episodes'], false),
             Person::class => route('characters.section', [$character, 'people'], false),
             Manga::class => route('characters.section', [$character, 'manga'], false),
             Game::class => route('characters.section', [$character, 'games'], false),
@@ -121,6 +125,28 @@ class MediaSection extends Component
                         $query->where('user_id', '=', $user->id);
                     }]);
                 })
+                ->limit(Character::MAXIMUM_RELATIONSHIPS_LIMIT)
+                ->get(),
+            Episode::class => $this->character->episodes()
+                ->with([
+                    'anime' => function ($query) {
+                        $query->with(['media', 'translation']);
+                    },
+                    'media',
+                    'season' => function ($query) {
+                        $query->with(['translation']);
+                    },
+                    'translation',
+                ])
+                ->when(auth()->user(), function ($query, $user) {
+                    $query->withCount([
+                        'userWatchedEpisodes as viewingsCount' => function ($query) use ($user) {
+                            $query->where('user_id', $user->id)
+                                ->completed();
+                        },
+                    ]);
+                })
+                ->orderBy(Episode::TABLE_NAME . '.started_at')
                 ->limit(Character::MAXIMUM_RELATIONSHIPS_LIMIT)
                 ->get(),
             Person::class => $this->character->people()

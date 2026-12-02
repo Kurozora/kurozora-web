@@ -21,7 +21,7 @@ Route::prefix('/episodes')
                 ->name('.share');
 
             Route::get('/sections/{section}', [SectionController::class, 'episode'])
-                ->where('section', 'reviews|suggested-episodes|viewings')
+                ->where('section', 'cast|staff|reviews|suggested-episodes|viewings')
                 ->middleware('auth')
                 ->name('.section');
 

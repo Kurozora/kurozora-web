@@ -327,6 +327,29 @@ class Person extends KModel implements HasMedia, Sitemapable
     }
 
     /**
+     * Returns the episodes the person worked on.
+     *
+     * @return Builder
+     */
+    public function episodes(): Builder
+    {
+        $episodeIDs = $this->castModelIDs(Episode::class)
+            ->pluck(MediaCast::TABLE_NAME . '.model_id')
+            ->merge(
+                MediaStaff::query()
+                    ->withoutGlobalScopes()
+                    ->where('person_id', '=', $this->getKey())
+                    ->where('model_type', '=', Episode::class)
+                    ->pluck('model_id')
+            )
+            ->unique()
+            ->values()
+            ->all();
+
+        return $this->viewableViaParent(Episode::whereKey($episodeIDs));
+    }
+
+    /**
      * Returns the manga the person belongs to.
      *
      * @return HasManyThrough
@@ -403,7 +426,7 @@ class Person extends KModel implements HasMedia, Sitemapable
     /**
      * Returns a query for the IDs of the titles of the given kind the person is cast in.
      *
-     * @param class-string<Anime|Game> $modelClass
+     * @param class-string<Anime|Episode|Game> $modelClass
      *
      * @return Builder
      */

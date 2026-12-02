@@ -175,7 +175,7 @@ final class SearchCriteria
         $whereIns = [];
 
         foreach ($this->filter as $attribute => $filter) {
-            if ($attribute === 'library_status') {
+            if ($attribute === 'library_status' || $attribute === 'character') {
                 continue;
             }
 

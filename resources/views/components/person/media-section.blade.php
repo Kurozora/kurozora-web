@@ -18,6 +18,9 @@
             @case(\App\Models\Anime::class)
                 <x-rows.small-lockup :animes="$models" />
                 @break
+            @case(\App\Models\Episode::class)
+                <x-rows.episode-lockup :episodes="$models" />
+                @break
             @case(\App\Models\Character::class)
                 <x-rows.character-lockup :characters="$models" />
                 @break

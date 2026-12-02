@@ -37,6 +37,10 @@ Route::prefix('/people')
                 Route::get('/characters', [PersonController::class, 'characters'])
                     ->name('.characters');
 
+                Route::get('/episodes', [PersonController::class, 'episodes'])
+                    ->middleware('auth.kurozora:optional')
+                    ->name('.episodes');
+
                 Route::prefix('rate')
                     ->middleware(['auth.kurozora', 'user.not-timed-out'])
                     ->group(function () {

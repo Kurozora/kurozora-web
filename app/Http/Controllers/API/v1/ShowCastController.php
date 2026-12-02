@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\GetIndexRequest;
 use App\Http\Resources\ShowCastResource;
 use App\Models\Anime;
+use App\Models\Episode;
 use App\Models\MediaCast;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
@@ -43,7 +44,7 @@ class ShowCastController extends Controller
     {
         $data = $request->validated();
 
-        $cast = MediaCast::where('model_type', '=', Anime::class)
+        $cast = MediaCast::whereIn('model_type', [Anime::class, Episode::class])
             ->whereIn('id', $data['ids'])
             ->with([
                 'person' => function ($query) {
@@ -71,7 +72,7 @@ class ShowCastController extends Controller
      */
     public function details(MediaCast $cast): JsonResponse
     {
-        if ($cast->model_type !== Anime::class) {
+        if (!in_array($cast->model_type, [Anime::class, Episode::class], true)) {
             throw (new ModelNotFoundException)->setModel(MediaCast::class, [$cast->id]);
         }
 

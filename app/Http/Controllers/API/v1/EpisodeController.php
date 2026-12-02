@@ -13,6 +13,8 @@ use App\Http\Requests\RateModelRequest;
 use App\Http\Resources\EpisodeResource;
 use App\Http\Resources\MediaRatingResource;
 use App\Http\Resources\MediaRatingResourceIdentity;
+use App\Http\Resources\MediaStaffResource;
+use App\Http\Resources\ShowCastResourceIdentity;
 use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\MediaRating;
@@ -188,6 +190,67 @@ class EpisodeController extends Controller
         // Show the character details response
         return JSONResult::success([
             'data' => EpisodeResource::collection($episode->get()),
+        ]);
+    }
+
+    /**
+     * Returns the cast of an episode.
+     *
+     * @param GetPaginatedRequest $request
+     * @param Episode             $episode
+     *
+     * @return JsonResponse
+     */
+    public function cast(GetPaginatedRequest $request, Episode $episode): JsonResponse
+    {
+        $data = $request->validated();
+
+        $cast = $episode->cast()
+            ->cursorPaginate($data['limit'] ?? 25);
+
+        $nextPageURL = str_replace($request->root(), '', $cast->nextPageUrl() ?? '');
+
+        return JSONResult::success([
+            'data' => ShowCastResourceIdentity::collection($cast),
+            'next' => empty($nextPageURL) ? null : $nextPageURL,
+        ]);
+    }
+
+    /**
+     * Returns the staff of an episode.
+     *
+     * @param GetPaginatedRequest $request
+     * @param Episode             $episode
+     *
+     * @return JsonResponse
+     */
+    public function staff(GetPaginatedRequest $request, Episode $episode): JsonResponse
+    {
+        $data = $request->validated();
+
+        $staff = $episode->mediaStaff()
+            ->with([
+                'person' => function ($query) {
+                    $query->with(['media', 'mediaStat'])
+                        ->when(auth()->user(), function ($query, $user) {
+                            $query->with(['mediaRatings' => function ($query) use ($user) {
+                                $query->where('user_id', '=', $user->id);
+                            }]);
+                        });
+                },
+                'staffRole',
+            ])
+            ->cursorPaginate($data['limit'] ?? 25);
+
+        $nextPageURL = str_replace($request->root(), '', $staff->nextPageUrl() ?? '');
+
+        $staff->each(function ($mediaStaff) use ($episode) {
+            $mediaStaff->setRelation('model', $episode);
+        });
+
+        return JSONResult::success([
+            'data' => MediaStaffResource::collection($staff),
+            'next' => empty($nextPageURL) ? null : $nextPageURL,
         ]);
     }
 

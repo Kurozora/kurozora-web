@@ -4,6 +4,7 @@ namespace App\View\Components;
 
 use App\Enums\UserLibraryKind;
 use App\Models\Anime;
+use App\Models\Episode;
 use App\Models\Game;
 use App\Models\Manga;
 use Illuminate\Contracts\View\View;
@@ -20,11 +21,11 @@ class CastSection extends Component
     public int $kind;
 
     /**
-     * The anime, manga, or game whose cast is shown.
+     * The anime, manga, game, or episode whose cast is shown.
      *
-     * @var Anime|Manga|Game $model
+     * @var Anime|Manga|Game|Episode $model
      */
-    public Anime|Manga|Game $model;
+    public Anime|Manga|Game|Episode $model;
 
     /**
      * The cast entries shown in the section.
@@ -36,9 +37,9 @@ class CastSection extends Component
     /**
      * The URL of the full cast page.
      *
-     * @var string $seeAllUrl
+     * @var string|null $seeAllUrl
      */
-    public string $seeAllUrl;
+    public ?string $seeAllUrl;
 
     /**
      * The URL that renders the section again.
@@ -50,14 +51,21 @@ class CastSection extends Component
     /**
      * Create the component.
      *
-     * @param int              $kind
-     * @param Anime|Manga|Game $model
+     * @param int                      $kind
+     * @param Anime|Manga|Game|Episode $model
      */
-    public function __construct(int $kind, Anime|Manga|Game $model)
+    public function __construct(int $kind, Anime|Manga|Game|Episode $model)
     {
         $this->kind = $kind;
         $this->model = $model;
         $this->cast = $this->loadCast();
+
+        if ($model instanceof Episode) {
+            $this->seeAllUrl = null;
+            $this->refreshUrl = route('episodes.section', [$model, 'cast'], false);
+            return;
+        }
+
         $this->seeAllUrl = match ($kind) {
             UserLibraryKind::Anime => route('anime.cast', $model),
             UserLibraryKind::Manga => route('manga.cast', $model),
@@ -117,7 +125,9 @@ class CastSection extends Component
 
         return $this->model->cast()
             ->with($eagerLoads)
-            ->limit($this->maximumLimit())
+            ->unless($this->model instanceof Episode, function ($query) {
+                $query->limit($this->maximumLimit());
+            })
             ->get();
     }
 
