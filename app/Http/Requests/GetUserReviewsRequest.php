@@ -7,6 +7,7 @@ use App\Http\Sorters\MediaRatingDateSorter;
 use App\Http\Sorters\MediaRatingRatingSorter;
 use App\Http\Sorters\MediaRatingTitleSorter;
 use App\Models\MediaRating;
+use BenSampo\Enum\Rules\EnumValue;
 use Illuminate\Foundation\Http\FormRequest;
 use kiritokatklian\SortRequest\Traits\SortsViaRequest;
 
@@ -48,7 +49,7 @@ class GetUserReviewsRequest extends FormRequest
      */
     public function rules(): array
     {
-        $kindRule = 'in:' . implode(',', ReviewKind::getValues());
+        $kindRule = new EnumValue(ReviewKind::class, false);
 
         return array_merge([
             'kind' => ['bail', $this->filled('ids') ? 'required' : 'nullable', 'integer', $kindRule],

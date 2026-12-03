@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\ReviewKind;
+use BenSampo\Enum\Rules\EnumValue;
 use Illuminate\Foundation\Http\FormRequest;
 
 class GetUserNotesRequest extends FormRequest
@@ -42,7 +43,7 @@ class GetUserNotesRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'kind' => ['bail', 'required', 'integer', 'in:' . implode(',', ReviewKind::getValues())],
+            'kind' => ['bail', 'required', 'integer', new EnumValue(ReviewKind::class, false)],
             'ids' => ['bail', 'required', 'array', 'min:1', 'max:' . self::MAX_IDS],
             'ids.*' => ['bail', 'string'],
         ];

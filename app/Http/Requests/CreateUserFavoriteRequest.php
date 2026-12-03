@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\FavoriteKind;
+use BenSampo\Enum\Rules\EnumValue;
 use Illuminate\Foundation\Http\FormRequest;
 
 class CreateUserFavoriteRequest extends FormRequest
@@ -40,7 +41,7 @@ class CreateUserFavoriteRequest extends FormRequest
      */
     public function rules(): array
     {
-        $kindRule = 'in:' . implode(',', FavoriteKind::getValues());
+        $kindRule = new EnumValue(FavoriteKind::class, false);
 
         return [
             'kind' => ['bail', 'required', 'integer', $kindRule],

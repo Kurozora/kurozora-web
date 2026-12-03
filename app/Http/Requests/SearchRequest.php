@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\SearchScope;
 use App\Enums\SearchType;
 use App\Rules\ValidateBase64;
+use BenSampo\Enum\Rules\EnumValue;
 use Illuminate\Foundation\Http\FormRequest;
 
 class SearchRequest extends FormRequest
@@ -27,9 +28,9 @@ class SearchRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'scope'     => ['bail', 'required', 'string', 'in:' . implode(',', SearchScope::getValues())],
+            'scope'     => ['bail', 'required', 'string', new EnumValue(SearchScope::class, false)],
             'types'     => ['bail', 'required', 'array'],
-            'types.*'   => ['bail', 'required', 'string', 'distinct', 'in:' . implode(',', SearchType::getValues())],
+            'types.*'   => ['bail', 'required', 'string', 'distinct', new EnumValue(SearchType::class, false)],
             'query'     => ['bail', 'nullable', 'string'],
             'filter'    => ['bail', 'nullable', new ValidateBase64()],
             'sort'      => ['bail', 'nullable', new ValidateBase64()],

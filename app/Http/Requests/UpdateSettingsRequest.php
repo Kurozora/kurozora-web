@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\DiscordActivityName;
 use App\Enums\DiscordPresenceImage;
 use App\Enums\RatingStyle;
+use BenSampo\Enum\Rules\EnumValue;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateSettingsRequest extends FormRequest
@@ -29,9 +30,9 @@ class UpdateSettingsRequest extends FormRequest
         return [
             'scrobbleThreshold' => ['bail', 'integer', 'min:80', 'max:100'],
             'discordRichPresenceEnabled' => ['bail', 'boolean'],
-            'discordPresenceImage' => ['bail', 'integer', 'in:' . implode(',', DiscordPresenceImage::getValues())],
-            'discordActivityName' => ['bail', 'integer', 'in:' . implode(',', DiscordActivityName::getValues())],
-            'ratingStyle' => ['bail', 'integer', 'in:' . implode(',', RatingStyle::getValues())],
+            'discordPresenceImage' => ['bail', 'integer', new EnumValue(DiscordPresenceImage::class, false)],
+            'discordActivityName' => ['bail', 'integer', new EnumValue(DiscordActivityName::class, false)],
+            'ratingStyle' => ['bail', 'integer', new EnumValue(RatingStyle::class, false)],
         ];
     }
 }

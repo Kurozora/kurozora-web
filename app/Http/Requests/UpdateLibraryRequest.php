@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\UserLibraryKind;
+use BenSampo\Enum\Rules\EnumValue;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -39,7 +40,7 @@ class UpdateLibraryRequest extends FormRequest
      */
     public function rules(): array
     {
-        $kindRule = 'in:' . implode(',', UserLibraryKind::getValues());
+        $kindRule = new EnumValue(UserLibraryKind::class, false);
 
         return [
             'kind' => ['bail', 'required', 'integer', $kindRule],

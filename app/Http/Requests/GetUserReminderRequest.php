@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\UserLibraryKind;
+use BenSampo\Enum\Rules\EnumValue;
 use Illuminate\Foundation\Http\FormRequest;
 
 class GetUserReminderRequest extends FormRequest
@@ -25,7 +26,7 @@ class GetUserReminderRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'library' => ['bail', 'integer', 'in:' . implode(',', UserLibraryKind::getValues())],
+            'library' => ['bail', 'integer', new EnumValue(UserLibraryKind::class, false)],
             'limit' => ['bail', 'integer', 'min:1', 'max:100']
         ];
     }
