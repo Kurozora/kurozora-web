@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\AppThemeDownloadKind;
+use BenSampo\Enum\Rules\EnumValue;
 use Illuminate\Foundation\Http\FormRequest;
 
 class DownloadAppThemeRequest extends FormRequest
@@ -25,7 +26,7 @@ class DownloadAppThemeRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'type' => ['nullable', 'integer', 'in:' . implode(',', AppThemeDownloadKind::getValues())],
+            'type' => ['bail', 'nullable', 'integer', new EnumValue(AppThemeDownloadKind::class, false)],
         ];
     }
 }

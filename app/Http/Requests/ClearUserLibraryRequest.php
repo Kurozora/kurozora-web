@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\UserLibraryKind;
 use App\Traits\Request\ConfirmsIdentity;
+use BenSampo\Enum\Rules\EnumValue;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ClearUserLibraryRequest extends FormRequest
@@ -39,7 +40,7 @@ class ClearUserLibraryRequest extends FormRequest
      */
     public function rules(): array
     {
-        $kindRule = 'in:' . implode(',', UserLibraryKind::getValues());
+        $kindRule = new EnumValue(UserLibraryKind::class, false);
 
         return [
             ...$this->identityRules(),

@@ -9,6 +9,7 @@ use App\Http\Sorters\LibraryPopularitySorter;
 use App\Http\Sorters\LibraryRatingSorter;
 use App\Http\Sorters\LibraryTitleSorter;
 use App\Rules\ValidateLibraryStatus;
+use BenSampo\Enum\Rules\EnumValue;
 use Illuminate\Foundation\Http\FormRequest;
 use kiritokatklian\SortRequest\Traits\SortsViaRequest;
 
@@ -46,8 +47,8 @@ class GetLibraryRequest extends FormRequest
     public function rules(): array
     {
         return array_merge([
-            'kind' => ['bail', 'nullable', 'integer', 'in:' . implode(',', UserLibraryKind::getValues())],
-            'library' => ['bail', 'nullable', 'integer', 'in:' . implode(',', UserLibraryKind::getValues())],
+            'kind' => ['bail', 'nullable', 'integer', new EnumValue(UserLibraryKind::class, false)],
+            'library' => ['bail', 'nullable', 'integer', new EnumValue(UserLibraryKind::class, false)],
             'status' => ['bail', 'required', new ValidateLibraryStatus],
             'limit' => ['bail', 'integer', 'min:1', 'max:100'],
             'page' => ['bail', 'integer', 'min:1'],

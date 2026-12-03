@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\UserLibraryKind;
 use App\Rules\ValidateLibraryStatus;
+use BenSampo\Enum\Rules\EnumValue;
 use Illuminate\Foundation\Http\FormRequest;
 
 class AddToLibraryRequest extends FormRequest
@@ -41,7 +42,7 @@ class AddToLibraryRequest extends FormRequest
      */
     public function rules(): array
     {
-        $kindRule = 'in:' . implode(',', UserLibraryKind::getValues());
+        $kindRule = new EnumValue(UserLibraryKind::class, false);
 
         return [
             'status' => ['bail', 'required', new ValidateLibraryStatus],

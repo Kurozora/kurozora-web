@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\MediaCollection;
 use App\Enums\MediaType;
+use BenSampo\Enum\Rules\EnumValue;
 use Illuminate\Foundation\Http\FormRequest;
 
 class GetRandomImageRequest extends FormRequest
@@ -26,8 +27,8 @@ class GetRandomImageRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'type' => ['required', 'string', 'in:' . implode(',', MediaType::getValues())],
-            'collection' => ['required', 'string', 'in:' . implode(',', MediaCollection::getValues())],
+            'type' => ['bail', 'required', 'string', new EnumValue(MediaType::class, false)],
+            'collection' => ['bail', 'required', 'string', new EnumValue(MediaCollection::class, false)],
             'limit' => ['nullable', 'numeric', 'min:1', 'max:25'],
         ];
     }

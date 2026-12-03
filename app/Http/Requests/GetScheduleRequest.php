@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\UserLibraryKind;
+use BenSampo\Enum\Rules\EnumValue;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -24,7 +25,7 @@ class GetScheduleRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'type' => ['bail', 'required', 'string', 'in:' . implode(',', UserLibraryKind::getValues())],
+            'type' => ['bail', 'required', 'string', new EnumValue(UserLibraryKind::class, false)],
             'date' => ['bail', 'nullable', 'string', 'date', 'date_format:Y-m-d'],
         ];
     }

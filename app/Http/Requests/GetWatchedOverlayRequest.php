@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\WatchedKind;
+use BenSampo\Enum\Rules\EnumValue;
 use Illuminate\Foundation\Http\FormRequest;
 
 class GetWatchedOverlayRequest extends FormRequest
@@ -42,7 +43,7 @@ class GetWatchedOverlayRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'kind' => ['bail', 'required', 'integer', 'in:' . implode(',', WatchedKind::getValues())],
+            'kind' => ['bail', 'required', 'integer', new EnumValue(WatchedKind::class, false)],
             'ids' => ['bail', 'required', 'array', 'max:' . self::MAX_IDS],
             'ids.*' => ['bail', 'string'],
         ];

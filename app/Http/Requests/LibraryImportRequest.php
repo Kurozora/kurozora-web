@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\ImportBehavior;
 use App\Enums\ImportService;
 use App\Enums\UserLibraryKind;
+use BenSampo\Enum\Rules\EnumValue;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -39,14 +40,14 @@ class LibraryImportRequest extends FormRequest
      */
     public function rules(): array
     {
-        $kindRule = 'in:' . implode(',', UserLibraryKind::getValues());
+        $kindRule = new EnumValue(UserLibraryKind::class, false);
         $importService = ImportService::coerce((int) $this->input('service'));
 
         return [
             'kind'      => ['bail', Rule::requiredIf(!$importService?->canInferLibraryKind()), 'nullable', 'integer', $kindRule],
             'library'   => ['bail', 'nullable', 'integer', $kindRule],
-            'service'   => ['bail', 'required', 'integer', 'in:' . implode(',', ImportService::getValues())],
-            'behavior'  => ['bail', 'required', 'integer', 'in:' . implode(',', ImportBehavior::getValues())],
+            'service'   => ['bail', 'required', 'integer', new EnumValue(ImportService::class, false)],
+            'behavior'  => ['bail', 'required', 'integer', new EnumValue(ImportBehavior::class, false)],
             'file'      => ['bail', 'required', 'file', 'mimes:xml,gz,zip', 'max:' . config('import.max_xml_file_size')],
         ];
     }

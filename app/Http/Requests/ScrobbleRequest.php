@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\WatchedKind;
+use BenSampo\Enum\Rules\EnumValue;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ScrobbleRequest extends FormRequest
@@ -27,7 +28,7 @@ class ScrobbleRequest extends FormRequest
         $isStop = $this->routeIs('*.scrobble.stop');
 
         return [
-            'kind' => ['bail', 'nullable', 'integer', 'in:' . implode(',', WatchedKind::getValues())],
+            'kind' => ['bail', 'nullable', 'integer', new EnumValue(WatchedKind::class, false)],
             'progress' => ['bail', $isStop ? 'required' : 'nullable', 'numeric', 'min:0', 'max:100'],
             'position' => ['bail', 'nullable', 'integer', 'min:0'],
             'watchedAt' => ['bail', 'nullable', 'integer', 'min:0'],
