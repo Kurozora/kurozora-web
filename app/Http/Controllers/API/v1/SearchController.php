@@ -90,7 +90,7 @@ class SearchController extends Controller
 
                     $nextPageURL = $this->nextPageUrlFor($request, $resource, $type);
 
-                    $response[$type] = [
+                    $response[SearchType::Characters] = [
                         'data' => CharacterResourceIdentity::collection($resource),
                         'next' => empty($nextPageURL) ? null : $nextPageURL
                     ];
@@ -103,7 +103,7 @@ class SearchController extends Controller
 
                     $nextPageURL = $this->nextPageUrlFor($request, $resource, $type);
 
-                    $response[$type] = [
+                    $response[SearchType::Episodes] = [
                         'data' => EpisodeResourceIdentity::collection($resource),
                         'next' => empty($nextPageURL) ? null : $nextPageURL
                     ];
@@ -120,7 +120,7 @@ class SearchController extends Controller
 
                     $nextPageURL = $this->nextPageUrlFor($request, $resource, $type);
 
-                    $response[$type] = [
+                    $response[SearchType::Games] = [
                         'data' => GameResourceIdentity::collection($resource),
                         'next' => empty($nextPageURL) ? null : $nextPageURL
                     ];
@@ -137,7 +137,7 @@ class SearchController extends Controller
 
                     $nextPageURL = $this->nextPageUrlFor($request, $resource, $type);
 
-                    $response[$type] = [
+                    $response[SearchType::Literatures] = [
                         'data' => LiteratureResourceIdentity::collection($resource),
                         'next' => empty($nextPageURL) ? null : $nextPageURL
                     ];
@@ -150,7 +150,7 @@ class SearchController extends Controller
 
                     $nextPageURL = $this->nextPageUrlFor($request, $resource, $type);
 
-                    $response[$type] = [
+                    $response[SearchType::People] = [
                         'data' => PersonResourceIdentity::collection($resource),
                         'next' => empty($nextPageURL) ? null : $nextPageURL
                     ];
@@ -167,7 +167,7 @@ class SearchController extends Controller
 
                     $nextPageURL = $this->nextPageUrlFor($request, $resource, $type);
 
-                    $response[$type] = [
+                    $response[SearchType::Shows] = [
                         'data' => AnimeResourceIdentity::collection($resource),
                         'next' => empty($nextPageURL) ? null : $nextPageURL
                     ];
@@ -180,7 +180,7 @@ class SearchController extends Controller
 
                     $nextPageURL = $this->nextPageUrlFor($request, $resource, $type);
 
-                    $response[$type] = [
+                    $response[SearchType::Songs] = [
                         'data' => SongResourceIdentity::collection($resource),
                         'next' => empty($nextPageURL) ? null : $nextPageURL
                     ];
@@ -193,7 +193,7 @@ class SearchController extends Controller
 
                     $nextPageURL = $this->nextPageUrlFor($request, $resource, $type);
 
-                    $response[$type] = [
+                    $response[SearchType::Studios] = [
                         'data' => StudioResourceIdentity::collection($resource),
                         'next' => empty($nextPageURL) ? null : $nextPageURL
                     ];
@@ -209,7 +209,7 @@ class SearchController extends Controller
 
                     $nextPageURL = $this->nextPageUrlFor($request, $resource, $type);
 
-                    $response[$type] = [
+                    $response[SearchType::Users] = [
                         'data' => UserResourceIdentity::collection($resource),
                         'next' => empty($nextPageURL) ? null : $nextPageURL
                     ];
@@ -579,7 +579,7 @@ class SearchController extends Controller
                     $resource = collect(Character::search($query)
                         ->take($data['limit'] ?? 5)
                         ->raw()['hits'])
-                        ->map(function ($item) {
+                        ->map(function (array $item): ?string {
                             return $item['name'];
                         });
                     $response = $response->merge($resource);
@@ -588,7 +588,7 @@ class SearchController extends Controller
                     $resource = collect(Episode::search($query)
                         ->take($data['limit'] ?? 5)
                         ->raw()['hits'])
-                        ->map(function ($item) {
+                        ->map(function (array $item): ?string {
                             return $item['title'];
                         });
                     $response = $response->merge($resource);
@@ -600,7 +600,7 @@ class SearchController extends Controller
                         $resource = collect(Game::search($query)
                             ->take($data['limit'] ?? 5)
                             ->raw()['hits'])
-                            ->map(function ($item) {
+                            ->map(function (array $item): ?string {
                                 return $item['title'];
                             })
                             ->toArray();
@@ -615,7 +615,7 @@ class SearchController extends Controller
                         $resource = collect(Manga::search($query)
                             ->take($data['limit'] ?? 5)
                             ->raw()['hits'])
-                            ->map(function ($item) {
+                            ->map(function (array $item): ?string {
                                 return $item['title'];
                             })
                             ->toArray();
@@ -627,7 +627,7 @@ class SearchController extends Controller
                     $resource = collect(Person::search($query)
                         ->take($data['limit'] ?? 5)
                         ->raw()['hits'])
-                        ->map(function ($item) {
+                        ->map(function (array $item): ?string {
                             return $item['full_name'];
                         });
                     $response = $response->merge($resource);
@@ -639,7 +639,7 @@ class SearchController extends Controller
                         $resource = collect(Anime::search($query)
                             ->take($data['limit'] ?? 5)
                             ->raw()['hits'])
-                            ->map(function ($item) {
+                            ->map(function (array $item): ?string {
                                 return $item['title'];
                             });
                     }
@@ -649,7 +649,7 @@ class SearchController extends Controller
                 case SearchType::Songs:
                     $resource = collect(Song::search($query)
                         ->raw()['hits'])
-                        ->map(function ($item) {
+                        ->map(function (array $item): ?string {
                             return $item['title'];
                         });
                     $response = $response->merge($resource);
@@ -658,7 +658,7 @@ class SearchController extends Controller
                     $resource = collect(Studio::search($query)
                         ->take($data['limit'] ?? 5)
                         ->raw()['hits'])
-                        ->map(function ($item) {
+                        ->map(function (array $item): ?string {
                             return $item['name'];
                         });
                     $response = $response->merge($resource);
@@ -667,7 +667,7 @@ class SearchController extends Controller
                     $resource = collect(User::search($query)
                         ->take($data['limit'] ?? 5)
                         ->raw()['hits'])
-                        ->map(function ($item) {
+                        ->map(function (array $item): ?string {
                             return $item['username'];
                         });
                     $response = $response->merge($resource);

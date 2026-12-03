@@ -6,6 +6,7 @@ use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\BroadcastingAuthRequest;
 use App\Services\Presence\SocketSourceMarker;
+use Dedoc\Scramble\Attributes\ExcludeRouteFromDocs;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Broadcast;
 
@@ -19,6 +20,7 @@ class BroadcastingController extends Controller
      *
      * @return JsonResponse
      */
+    #[ExcludeRouteFromDocs]
     public function auth(BroadcastingAuthRequest $request, SocketSourceMarker $sourceMarker): JsonResponse
     {
         $user = $request->user();

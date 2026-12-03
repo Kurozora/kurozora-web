@@ -17,7 +17,7 @@ class CreateSessionAttributeRequest extends FormRequest
     {
         return array_merge([
             'email' => ['bail', 'required', new ValidateEmail],
-            'password' => ['bail', 'required'],
+            'password' => ['bail', 'required', 'string'],
             'client_supports_2fa' => ['nullable', 'boolean'],
         ], Session::platformRules());
     }

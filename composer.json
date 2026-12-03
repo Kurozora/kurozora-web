@@ -90,6 +90,7 @@
         "barryvdh/laravel-ide-helper": "^3.0",
         "beyondcode/laravel-query-detector": "^2.0",
         "brianium/paratest": "^7.0",
+        "dedoc/scramble": "^0.13.55",
         "fakerphp/faker": "^1.19",
         "laravel/sail": "^1.41",
         "mockery/mockery": "^1.5",
@@ -171,6 +172,10 @@
         "format": "vendor/bin/duster fix",
         "duster": "vendor/bin/duster",
         "test": "vendor/bin/phpunit",
+        "openapi": [
+            "@php artisan scramble:export --path=.build/openapi.json --fail-on-unknown",
+            "@php -r \"file_put_contents('public/openapi.json', json_encode(json_decode(file_get_contents('.build/openapi.json'), flags: JSON_THROW_ON_ERROR), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)); unlink('.build/openapi.json');\""
+        ],
         "octane:up": "valet unlink kurozora 2>/dev/null; valet proxy kurozora http://127.0.0.1:8000 --secure",
         "octane:down": "valet unproxy kurozora 2>/dev/null; valet link kurozora",
         "octane:dev": [

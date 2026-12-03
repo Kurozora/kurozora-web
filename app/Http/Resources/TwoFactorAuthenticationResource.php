@@ -65,7 +65,7 @@ class TwoFactorAuthenticationResource extends JsonResource
         ];
 
         if ($this->shouldIncludeSetupKey) {
-            $attributes['setupKey'] = decrypt($this->resource->two_factor_secret);
+            $attributes['setupKey'] = (string) decrypt($this->resource->two_factor_secret);
             $attributes['setupURL'] = $this->resource->twoFactorQrCodeUrl();
         }
 

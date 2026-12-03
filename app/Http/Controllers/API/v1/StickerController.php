@@ -19,17 +19,7 @@ class StickerController extends Controller
     public function whatsAppBundle(): JsonResponse
     {
         $packPath = $this->whatsAppPackPath();
-        $manifestPath = $packPath . '/manifest.json';
-        abort_unless(is_file($manifestPath), 404);
-
-        // Get manifest
-        $manifest = json_decode(File::get($manifestPath), true);
-
-        if (!is_array($manifest)) {
-            throw new HttpException(500, __('Sticker pack manifest is malformed.'));
-        }
-
-        // Get tray
+        $manifest = $this->whatsAppManifest($packPath . '/manifest.json');
         $trayPath = $packPath . '/' . ($manifest['tray_image_file'] ?? 'tray.png');
 
         if (!is_file($trayPath)) {
@@ -71,6 +61,27 @@ class StickerController extends Controller
         ];
 
         return response()->json(array_filter($bundle, fn($value) => $value !== null));
+    }
+
+    /**
+     * Returns the decoded manifest of the Kuro-chan WhatsApp sticker pack.
+     *
+     * @param string $manifestPath
+     *
+     * @return array
+     * @throws FileNotFoundException
+     */
+    private function whatsAppManifest(string $manifestPath): array
+    {
+        abort_unless(is_file($manifestPath), 404);
+
+        $manifest = json_decode(File::get($manifestPath), true);
+
+        if (!is_array($manifest)) {
+            throw new HttpException(500, __('Sticker pack manifest is malformed.'));
+        }
+
+        return $manifest;
     }
 
     /**

@@ -12,6 +12,13 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class BrowseSeasonResource extends JsonResource
 {
     /**
+     * The resource instance.
+     *
+     * @var array $resource
+     */
+    public $resource;
+
+    /**
      * Transform the resource into an array.
      *
      * @return array<string, mixed>

@@ -122,7 +122,8 @@ return [
     ],
 
     'ignore_commands' => [
-        //
+        'scramble:analyze',
+        'scramble:export',
     ],
 
     /*
