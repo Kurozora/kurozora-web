@@ -1,34 +1,31 @@
-<html lang="en">
+<!DOCTYPE html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark light">
+    <meta name="theme-color" content="#353A50">
+    <meta name="theme-color" content="#353A50" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#353A50" media="(prefers-color-scheme: dark)">
     <title>{{ __(':x API', ['x' => config('app.name')]) }}</title>
 
-    <meta charset="UTF-8">
     <link rel="icon" href="{{ asset('images/static/favicon.ico') }}">
 
     {{-- Don't index the API docs --}}
     <meta name="robots" content="noindex">
 
     {{-- Swagger CSS --}}
-    <link rel="stylesheet" type="text/css" href="{{ asset('css/app.css') }}">
     <link rel="stylesheet" type="text/css" href="{{ asset('css/swagger-ui.css') }}">
+
+    {{-- Styles & Scripts --}}
+    @vite([
+        'resources/css/app.css',
+        'resources/css/api-docs.css',
+        'resources/js/settings.js',
+    ])
 
     {{-- Custom Style --}}
     <style>
-        body {
-            margin: 0;
-            background: #FFF9F7;
-        }
-
-        .info a.link {
-            color: var(--tint-color) !important;
-        }
-
-        .swagger-ui .scheme-container {
-            background: #FFF9F7;
-            box-shadow: 0 8px 12px 0 rgba(0, 0, 0, 0.05);
-        }
-
         .topbar-wrapper a svg {
             visibility: collapse;
         }
@@ -50,8 +47,10 @@
             content: '{{ config('app.name') }}';
         }
     </style>
+
+    <x-saved-theme />
 </head>
-<body>
+<body class="app-theme bg-primary text-primary">
     <div id="swagger-ui"></div>
 
     {{-- Include Swagger JS files --}}
