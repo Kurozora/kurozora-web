@@ -1,0 +1,163 @@
+/* Text */
+.app-theme .swagger-ui,
+.app-theme .swagger-ui :is(
+    .opblock-tag,
+    .opblock-tag small,
+    .parameter__type,
+    .parameter__name,
+    .opblock .opblock-section-header > label,
+    .opblock .opblock-section-header h4,
+    .opblock .opblock-summary-operation-id,
+    .opblock .opblock-summary-path,
+    .opblock .opblock-summary-path__deprecated,
+    .opblock .opblock-summary-description,
+    .tab li,
+    .opblock-description-wrapper,
+    .opblock-description-wrapper :is(h4, p),
+    .opblock-external-docs-wrapper,
+    .opblock-external-docs-wrapper :is(h4, p),
+    .opblock-title_normal,
+    .opblock-title_normal :is(h4, p),
+    .responses-inner :is(h4, h5),
+    .response-col_status,
+    .response-col_links,
+    .scheme-container .schemes > .schemes-server-container > label,
+    .servers > label,
+    .loading-container .loading::after,
+    section h3,
+    .btn,
+    select,
+    label,
+    textarea:not(.curl),
+    .checkbox p,
+    .dialog-ux .modal-ux-content :is(p, h4),
+    .dialog-ux .modal-ux-header h3,
+    .model,
+    table.headers td,
+    table thead tr :is(td, th),
+    .info :is(h1, h2, h3, h4, h5, li, p, table, .base-url, .title),
+    .auth-container .errors,
+    .scopes h2,
+    .errors-wrapper :is(.errors h4, hgroup h4),
+    .json-schema-2020-12-keyword--const :is(.json-schema-2020-12-json-viewer__name, .json-schema-2020-12-json-viewer__value),
+    .json-schema-2020-12-keyword--default :is(.json-schema-2020-12-json-viewer__name, .json-schema-2020-12-json-viewer__value),
+    .json-schema-2020-12-keyword--enum :is(.json-schema-2020-12-json-viewer__name, .json-schema-2020-12-json-viewer__value),
+    .json-schema-2020-12-keyword--examples :is(.json-schema-2020-12-json-viewer__name, .json-schema-2020-12-json-viewer__value),
+    .json-schema-2020-12-property .json-schema-2020-12__title,
+    .json-schema-2020-12__constraint,
+    .json-schema-2020-12__attribute,
+    .json-schema-2020-12-keyword__name--primary,
+    .json-schema-2020-12-keyword__value--primary,
+    .json-schema-2020-12-keyword__value--warning,
+    .json-schema-2020-12-json-viewer__name--primary,
+    .json-schema-2020-12-json-viewer__value--primary,
+    .json-schema-2020-12-json-viewer__value--warning
+) {
+    color: var(--primary-text-color);
+}
+
+.app-theme .swagger-ui :is(
+    .download-url-wrapper .loading,
+    .filter .loading,
+    .fallback,
+    .model .property,
+    .model .property.primitive,
+    table.model tr.extension,
+    section.models h4,
+    .model-title,
+    .prop-format,
+    table.headers .header-example,
+    .errors-wrapper .errors small,
+    .json-schema-2020-12__title,
+    .json-schema-2020-12-keyword--description,
+    .json-schema-2020-12-json-viewer-extension-keyword :is(.json-schema-2020-12-json-viewer__name, .json-schema-2020-12-json-viewer__value),
+    .json-schema-2020-12-keyword__name--secondary,
+    .json-schema-2020-12-keyword__name--extension,
+    .json-schema-2020-12-keyword__value,
+    .json-schema-2020-12-keyword__value--secondary,
+    .json-schema-2020-12-keyword__value--extension,
+    .json-schema-2020-12-json-viewer__name--secondary,
+    .json-schema-2020-12-json-viewer__name--extension,
+    .json-schema-2020-12-json-viewer__value,
+    .json-schema-2020-12-json-viewer__value--secondary,
+    .json-schema-2020-12-json-viewer__value--extension,
+    .json-schema-2020-12-expand-deep-button
+) {
+    color: var(--secondary-text-color);
+}
+
+.app-theme .swagger-ui .topbar a {
+    color: var(--primary-text-color);
+}
+
+.app-theme .swagger-ui .info a,
+.app-theme .swagger-ui .info a:hover,
+.app-theme .swagger-ui :is(.markdown, .renderedMarkdown) code {
+    color: var(--tint-color);
+}
+
+/* Icons */
+.app-theme .swagger-ui :is(
+    .arrow,
+    .expand-methods svg,
+    .expand-operation svg,
+    .authorization__btn svg,
+    .json-schema-2020-12-accordion__icon svg
+) {
+    fill: currentColor;
+}
+
+/* Surfaces */
+.app-theme .swagger-ui .topbar {
+    background-color: var(--bg-secondary-color);
+}
+
+.app-theme .swagger-ui .topbar .download-url-wrapper :is(input[type=text], .select-label select) {
+    border-color: var(--tint-color);
+}
+
+.app-theme .swagger-ui .topbar .download-url-wrapper .download-url-button {
+    background-color: var(--tint-color);
+    color: var(--btn-tinted-text-color);
+}
+
+.app-theme .swagger-ui .scheme-container {
+    background-color: var(--bg-primary-color);
+    box-shadow: 0 8px 12px 0 rgb(0 0 0 / 0.05);
+}
+
+.app-theme .swagger-ui .opblock .opblock-section-header,
+.app-theme .swagger-ui .dialog-ux .modal-ux {
+    background-color: var(--bg-secondary-color);
+}
+
+.app-theme .swagger-ui :is(input[type=email], input[type=file], input[type=password], input[type=search], input[type=text], textarea:not(.curl), select) {
+    background-color: var(--bg-secondary-color);
+    border-color: var(--border-color);
+    color: var(--primary-text-color);
+}
+
+.app-theme .swagger-ui :is(input, select, textarea)[disabled] {
+    background-color: var(--bg-tertiary-color);
+}
+
+.app-theme .swagger-ui :is(
+    .opblock-tag,
+    section.models.is-open h4,
+    table thead tr :is(td, th),
+    .dialog-ux .modal-ux-header,
+    .auth-container
+) {
+    border-bottom-color: var(--border-color);
+}
+
+.app-theme .swagger-ui :is(section.models, .dialog-ux .modal-ux) {
+    border-color: var(--border-color);
+}
+
+/* Markdown lists */
+.app-theme .swagger-ui :is(.markdown, .renderedMarkdown) :is(ul, ol) {
+    list-style: revert;
+    margin: revert;
+    padding: revert;
+}

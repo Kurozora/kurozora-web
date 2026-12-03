@@ -123,6 +123,7 @@ export default defineConfig({
     plugins: [
         laravel({
             input: [
+                'resources/css/api-docs.css',
                 'resources/css/app.css',
                 'resources/css/chat.css',
                 'resources/css/trailer.css',
