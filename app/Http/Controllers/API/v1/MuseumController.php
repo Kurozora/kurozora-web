@@ -13,6 +13,7 @@ use App\Http\Resources\LiteratureResourcePoster;
 use App\Models\Anime;
 use App\Models\Game;
 use App\Models\Manga;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -31,7 +32,7 @@ class MuseumController extends Controller
         $kind = (int) $request->route('kind');
         $dateColumn = $this->dateColumn($kind);
 
-        $years = $this->modelClass($kind)::withoutIgnoreList()
+        $years = $this->query($kind)
             ->whereNotNull($dateColumn)
             ->selectRaw('YEAR(' . $dateColumn . ') as year, COUNT(*) as count')
             ->groupByRaw('YEAR(' . $dateColumn . ')')
@@ -62,7 +63,7 @@ class MuseumController extends Controller
         $kind = (int) $request->route('kind');
         $dateColumn = $this->dateColumn($kind);
 
-        $entries = $this->modelClass($kind)::withoutIgnoreList()
+        $entries = $this->query($kind)
             ->whereBetween($dateColumn, [$year . '-01-01', $year . '-12-31'])
             ->with([
                 'translation',
@@ -79,6 +80,18 @@ class MuseumController extends Controller
             'data' => $this->posterCollection($kind, $entries),
             'next' => empty($nextPageURL) ? null : $nextPageURL,
         ]);
+    }
+
+    /**
+     * Returns the query of the entries of the given kind.
+     *
+     * @param int $kind
+     *
+     * @return Builder
+     */
+    private function query(int $kind): Builder
+    {
+        return $this->modelClass($kind)::withoutIgnoreList();
     }
 
     /**

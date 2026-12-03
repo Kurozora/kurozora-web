@@ -13,7 +13,7 @@ use Illuminate\Http\JsonResponse;
 class ImageController extends Controller
 {
     /**
-     * Generate an overview of genres.
+     * Returns random images from a collection of the given media type.
      *
      * @param GetRandomImageRequest $request
      *

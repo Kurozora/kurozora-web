@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Dedoc\Scramble\Attributes\ExcludeRouteFromDocs;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -82,6 +83,7 @@ class MiscController extends Controller
      *
      * @return Application|Factory|View
      */
+    #[ExcludeRouteFromDocs]
     public function apiIndex(): Application|Factory|View
     {
         return view('misc.api-index');

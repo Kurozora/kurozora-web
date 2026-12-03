@@ -37,7 +37,7 @@ class Word extends KModel
     /**
      * The composed hints.
      *
-     * @var array|null
+     * @var string[]|null
      */
     protected ?array $hints = null;
 
@@ -88,7 +88,7 @@ class Word extends KModel
      *
      * @param int $limit
      *
-     * @return array
+     * @return string[]
      */
     public function getHints(int $limit = 1): array
     {

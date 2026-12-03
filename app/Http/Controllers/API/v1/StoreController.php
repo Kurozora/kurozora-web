@@ -20,12 +20,15 @@ use AppStoreServerLibrary\SignedDataVerifier;
 use AppStoreServerLibrary\SignedDataVerifier\VerificationException;
 use AppStoreServerLibrary\SignedDataVerifier\VerificationStatus;
 use Carbon\Carbon;
+use Dedoc\Scramble\Attributes\ExcludeRouteFromDocs;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Imdhemy\AppStore\Exceptions\InvalidReceiptException;
 use Imdhemy\AppStore\Receipts\ReceiptResponse;
+use Imdhemy\Purchases\Http\Controllers\ServerNotificationController;
 use Subscription;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
@@ -130,6 +133,21 @@ class StoreController extends Controller
         return JSONResult::success([
             'data' => StoreTransactionResource::collection($transactions),
         ]);
+    }
+
+    /**
+     * Handles an App Store Server Notification.
+     *
+     * @param Request $request
+     *
+     * @return mixed
+     */
+    #[ExcludeRouteFromDocs]
+    public function appStoreServerNotification(Request $request): mixed
+    {
+        $request->merge(['provider' => 'app-store']);
+
+        return app()->call(ServerNotificationController::class);
     }
 
     /**

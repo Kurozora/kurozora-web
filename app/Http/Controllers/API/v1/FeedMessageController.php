@@ -14,6 +14,7 @@ use App\Models\FeedMessage;
 use App\Models\Report;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\JsonResponse;
 use Throwable;
 
@@ -139,7 +140,7 @@ class FeedMessageController extends Controller
      */
     function quotes(GetSortedPaginatedRequest $request, FeedMessage $feedMessage): JsonResponse
     {
-        return $this->paginatedReShares($request, $feedMessage, simple: false);
+        return $this->paginatedReShares($request, $feedMessage->quoteReShares());
     }
 
     /**
@@ -152,26 +153,25 @@ class FeedMessageController extends Controller
      */
     function reShares(GetSortedPaginatedRequest $request, FeedMessage $feedMessage): JsonResponse
     {
-        return $this->paginatedReShares($request, $feedMessage, simple: true);
+        return $this->paginatedReShares($request, $feedMessage->simpleReShares());
     }
 
     /**
      * Get the paginated re-shares of the feed message.
      *
      * @param GetSortedPaginatedRequest $request
-     * @param FeedMessage               $feedMessage
-     * @param bool                      $simple
+     * @param HasMany                   $reShares
      *
      * @return JsonResponse
      */
-    private function paginatedReShares(GetSortedPaginatedRequest $request, FeedMessage $feedMessage, bool $simple): JsonResponse
+    private function paginatedReShares(GetSortedPaginatedRequest $request, HasMany $reShares): JsonResponse
     {
         $data = $request->validated();
         $sort = $data['sort'] ?? 'recent';
         $authUser = auth()->user();
         $loveReactantLoader = FeedMessage::loveReactantLoader($authUser);
 
-        $query = ($simple ? $feedMessage->simpleReShares() : $feedMessage->quoteReShares())
+        $query = $reShares
             ->with([
                 'user' => fn($query) => $this->eagerLoadUser($query),
                 'loveReactant' => $loveReactantLoader,

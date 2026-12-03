@@ -181,30 +181,26 @@ class LibraryController extends Controller
         $syncTime = now()->timestamp;
 
         $entries = $this->syncEntries($user, $since['entries'] ?? [], $limit, $syncTime);
-
-        $attributes = ['syncTime' => $syncTime, 'streams' => ['entries' => $entries['stream']]];
-        $trackables = [];
-
-        foreach (UserLibraryKind::syncStreams() as $stream => $morphClass) {
-            $result = $this->syncTrackables(
+        $results = collect(UserLibraryKind::syncStreams())
+            ->map(fn (string $morphClass, string $stream) => $this->syncTrackables(
                 $user,
                 $morphClass,
                 $since[$stream] ?? [],
                 $limit,
                 $entries['referencedIDs'][$morphClass] ?? [],
                 $syncTime
-            );
-
-            $attributes['streams'][$stream] = $result['stream'];
-            $trackables = array_merge($trackables, $result['rows']);
-        }
+            ));
+        $streams = $results->map(fn (array $result) => $result['stream'])->all();
 
         return JSONResult::success([
             'data' => [
-                'attributes' => $attributes,
+                'attributes' => [
+                    'syncTime' => $syncTime,
+                    'streams' => ['entries' => $entries['stream'], ...$streams],
+                ],
                 'relationships' => [
                     'entries' => $entries['rows'],
-                    'trackables' => $trackables,
+                    'trackables' => $results->flatMap(fn (array $result) => $result['rows'])->all(),
                     'episodes' => $this->syncEpisodes($user),
                 ],
             ],
@@ -324,7 +320,7 @@ class LibraryController extends Controller
         $table = $morphClass::TABLE_NAME;
         $libraryTable = UserLibrary::TABLE_NAME;
 
-        $query = $morphClass::withoutGlobalScopes()
+        $query = $this->trackableQuery($morphClass)
             ->with(['translation', 'media', 'genres', 'status', 'mediaType', 'mediaStat', 'studios', 'tvRating'])
             ->when($morphClass === Anime::class, function ($query) {
                 $query->with(['latestAiredEpisode', 'nextEpisode']);
@@ -356,7 +352,7 @@ class LibraryController extends Controller
 
         if (!empty($gapIDs)) {
             $models = $models->concat(
-                $morphClass::withoutGlobalScopes()
+                $this->trackableQuery($morphClass)
                     ->with(['translation', 'media', 'genres', 'status', 'mediaType', 'mediaStat', 'studios', 'tvRating'])
                     ->when($morphClass === Anime::class, function ($query) {
                         $query->with(['latestAiredEpisode', 'nextEpisode']);
@@ -501,6 +497,18 @@ class LibraryController extends Controller
         }
 
         return $incoming + ['syncedAt' => $syncTime];
+    }
+
+    /**
+     * Returns the query of the given trackable model without its global scopes.
+     *
+     * @param string $morphClass
+     *
+     * @return Builder
+     */
+    private function trackableQuery(string $morphClass): Builder
+    {
+        return $morphClass::withoutGlobalScopes();
     }
 
     /**
@@ -863,11 +871,11 @@ class LibraryController extends Controller
     /**
      * Projects a catalog model into the trackables-stream shape.
      *
-     * @param mixed $trackable
+     * @param Anime|Manga|Game $trackable
      * @param string $morphClass
      * @return array
      */
-    private function buildTrackableRow(mixed $trackable, string $morphClass): array
+    private function buildTrackableRow(Anime|Manga|Game $trackable, string $morphClass): array
     {
         $poster = $trackable->media->where('collection_name', '=', MediaCollection::Poster)
             ->sortBy('order_column')
@@ -886,12 +894,12 @@ class LibraryController extends Controller
             default => null,
         };
         $scheduleDay = match ($morphClass) {
-            Anime::class => $trackable->local_air_day,
-            default => $trackable->local_publication_day,
+            Anime::class => $trackable->local_air_day?->value,
+            default => $trackable->local_publication_day?->value,
         };
         $scheduleSeason = match ($morphClass) {
-            Anime::class => $trackable->air_season,
-            default => $trackable->publication_season,
+            Anime::class => $trackable->air_season?->value,
+            default => $trackable->publication_season?->value,
         };
         $episodeCount = match ($morphClass) {
             Anime::class => $trackable->episode_count,
@@ -940,8 +948,8 @@ class LibraryController extends Controller
             'sourceID' => $trackable->source_id !== null ? (int) $trackable->source_id : null,
             'countryOfOrigin' => $trackable->country_id,
             'isNSFW' => $trackable->is_nsfw !== null ? (bool) $trackable->is_nsfw : null,
-            'scheduleDay' => $scheduleDay?->value,
-            'scheduleSeason' => $scheduleSeason?->value,
+            'scheduleDay' => $scheduleDay,
+            'scheduleSeason' => $scheduleSeason,
             'episodeCount' => $episodeCount !== null ? (int) $episodeCount : null,
             'seasonCount' => $seasonCount !== null ? (int) $seasonCount : null,
             'firstAired' => $firstAired ? Carbon::parse($firstAired)->timestamp : null,

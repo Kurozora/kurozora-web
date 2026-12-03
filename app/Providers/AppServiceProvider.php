@@ -31,6 +31,7 @@ use App\Support\Media\ImageTransformingFileAdder;
 use Barryvdh\Debugbar\LaravelDebugbar;
 use BeyondCode\QueryDetector\QueryDetector;
 use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Cog\Laravel\Love\Reaction\Models\Reaction;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Connection;
@@ -73,7 +74,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // Returns the receiver shifted into the requesting user's preferred timezone.
-        Carbon::macro('inUserTimezone', function () {
+        Carbon::macro('inUserTimezone', function (): CarbonInterface {
             /** @var Carbon $this */
             return $this->setTimezone(request()?->attributes->get('formatTimezone', 'UTC'));
         });
@@ -85,7 +86,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // Counts the distinct values of a column across one or more relationships.
-        Builder::macro('withDistinctCount', function (array|string $relations, ?string $column = null) {
+        Builder::macro('withDistinctCount', function (array|string $relations, ?string $column = null): Builder {
             /** @var Builder $this */
             $relations = is_array($relations) ? $relations : [$relations => $column];
             $aggregates = [];
