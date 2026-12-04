@@ -2,8 +2,6 @@
 
 namespace App\Http\Resources;
 
-use App\Enums\BrowseSeasonKind;
-use App\Models\Anime;
 use App\Models\Game;
 use App\Models\Manga;
 use Illuminate\Http\Request;
@@ -26,8 +24,8 @@ class BrowseSeasonResource extends JsonResource
     public function toArray(Request $request): array
     {
         $key = match ($this->resource['type']) {
-            BrowseSeasonKind::Game => 'games',
-            BrowseSeasonKind::Manga => 'literatures',
+            Game::class => 'games',
+            Manga::class => 'literatures',
             default => 'shows',
         };
         $mediaType = $this->resource['mediaType'];
@@ -37,15 +35,11 @@ class BrowseSeasonResource extends JsonResource
             'attributes' => [
                 'type' => $mediaType->only(['name', 'description']),
             ],
-            'relationships' => [
-                $key => [
-                    'data' => match ($this->resource['type']) {
-                        Anime::class => AnimeResource::collection($this->resource['models']),
-                        Game::class => GameResource::collection($this->resource['models']),
-                        Manga::class => LiteratureResource::collection($this->resource['models']),
-                    }
-                ]
-            ]
+            'relationships' => match ($this->resource['type']) {
+                Game::class => ['games' => ['data' => GameResource::collection($this->resource['models'])]],
+                Manga::class => ['literatures' => ['data' => LiteratureResource::collection($this->resource['models'])]],
+                default => ['shows' => ['data' => AnimeResource::collection($this->resource['models'])]],
+            },
         ];
     }
 }
