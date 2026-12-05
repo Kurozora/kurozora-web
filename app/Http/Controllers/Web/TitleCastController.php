@@ -56,6 +56,7 @@ class TitleCastController extends Controller
                     $query->with(['media', 'translation']);
                 },
                 'castRole',
+                'language',
             ],
         };
 

@@ -120,6 +120,7 @@ class CastSection extends Component
                     $query->with(['media', 'translation']);
                 },
                 'castRole',
+                'language',
             ],
         };
 
