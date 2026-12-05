@@ -426,6 +426,16 @@ class Episode extends KModel implements HasMedia, Sitemapable
     }
 
     /**
+     * Get the ISO 639-1 language the episode was originally made in.
+     *
+     * @return string|null
+     */
+    public function originLanguage(): ?string
+    {
+        return $this->anime?->originLanguage();
+    }
+
+    /**
      * Returns the season this episode belongs to.
      *
      * @return BelongsTo

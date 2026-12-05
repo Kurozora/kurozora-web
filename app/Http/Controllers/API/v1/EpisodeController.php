@@ -6,17 +6,20 @@ use App\Enums\ViewingSource;
 use App\Events\ModelViewed;
 use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\GetCastRequest;
 use App\Http\Requests\GetIndexRequest;
 use App\Http\Requests\GetPaginatedRequest;
 use App\Http\Requests\MarkEpisodeAsWatchedRequest;
 use App\Http\Requests\RateModelRequest;
 use App\Http\Resources\EpisodeResource;
+use App\Http\Resources\LanguageResource;
 use App\Http\Resources\MediaRatingResource;
 use App\Http\Resources\MediaRatingResourceIdentity;
 use App\Http\Resources\MediaStaffResource;
 use App\Http\Resources\ShowCastResourceIdentity;
 use App\Models\Anime;
 use App\Models\Episode;
+use App\Models\Language;
 use App\Models\MediaRating;
 use App\Scopes\PublicScope;
 use App\Services\EpisodeViewingService;
@@ -196,23 +199,39 @@ class EpisodeController extends Controller
     /**
      * Returns the cast of an episode.
      *
-     * @param GetPaginatedRequest $request
-     * @param Episode             $episode
+     * @param GetCastRequest $request
+     * @param Episode        $episode
      *
      * @return JsonResponse
      */
-    public function cast(GetPaginatedRequest $request, Episode $episode): JsonResponse
+    public function cast(GetCastRequest $request, Episode $episode): JsonResponse
     {
         $data = $request->validated();
+        $language = isset($data['language']) ? Language::firstWhere('code', '=', $data['language']) : null;
 
-        $cast = $episode->cast()
-            ->cursorPaginate($data['limit'] ?? 25);
+        $cast = $episode->castIn($language)
+            ->cursorPaginate($data['limit'] ?? 25)
+            ->appends($data);
 
         $nextPageURL = str_replace($request->root(), '', $cast->nextPageUrl() ?? '');
 
         return JSONResult::success([
             'data' => ShowCastResourceIdentity::collection($cast),
             'next' => empty($nextPageURL) ? null : $nextPageURL,
+        ]);
+    }
+
+    /**
+     * Returns the languages the cast of an episode is voiced in.
+     *
+     * @param Episode $episode
+     *
+     * @return JsonResponse
+     */
+    public function castLanguages(Episode $episode): JsonResponse
+    {
+        return JSONResult::success([
+            'data' => LanguageResource::collection($episode->castLanguages()->get()),
         ]);
     }
 

@@ -37,6 +37,10 @@ class TitleCastController extends Controller
         $title = $this->title($request, $anime, $manga, $game)
             ->loadMissing(['media', 'translation']);
 
+        $castLanguages = $kind === UserLibraryKind::Manga ? collect() : $title->castLanguages()->get();
+        $castLanguage = $castLanguages->firstWhere('code', '=', $request->string('language')->toString()) ?? $castLanguages->first();
+        $cast = $kind === UserLibraryKind::Manga ? $title->cast() : $title->castIn($castLanguage);
+
         $eagerLoads = match ($kind) {
             UserLibraryKind::Manga => [
                 'character' => function ($query) {
@@ -56,9 +60,11 @@ class TitleCastController extends Controller
         };
 
         return view('title.cast', $this->titleViewData($kind, $title) + [
-            'cast' => $title->cast()
-                ->with($eagerLoads)
-                ->paginate(25),
+            'cast' => $cast->with($eagerLoads)
+                ->paginate(25)
+                ->withQueryString(),
+            'castLanguages' => $castLanguages,
+            'castLanguage' => $castLanguage,
             'canonicalUrl' => match ($kind) {
                 UserLibraryKind::Anime => route('anime.cast', $title),
                 UserLibraryKind::Manga => route('manga.cast', $title),

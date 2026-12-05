@@ -57,6 +57,9 @@ Route::prefix('/games')
                 Route::get('/cast', [GameController::class, 'cast'])
                     ->name('.cast');
 
+                Route::get('/cast-languages', [GameController::class, 'castLanguages'])
+                    ->name('.cast-languages');
+
                 Route::get('/languages', [GameController::class, 'languages'])
                     ->name('.languages');
 

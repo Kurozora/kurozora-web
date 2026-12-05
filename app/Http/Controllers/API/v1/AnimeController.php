@@ -10,6 +10,7 @@ use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GetAnimeSeasonsRequest;
 use App\Http\Requests\GetBrowseSeasonRequest;
+use App\Http\Requests\GetCastRequest;
 use App\Http\Requests\GetIndexRequest;
 use App\Http\Requests\GetMediaSongsRequest;
 use App\Http\Requests\GetPaginatedRequest;
@@ -20,6 +21,7 @@ use App\Http\Resources\AnimeMappingResource;
 use App\Http\Resources\AnimeResource;
 use App\Http\Resources\AnimeResourceIdentity;
 use App\Http\Resources\CharacterResourceIdentity;
+use App\Http\Resources\LanguageResource;
 use App\Http\Resources\MediaLanguageResource;
 use App\Http\Resources\MediaRatingResource;
 use App\Http\Resources\MediaRatingResourceIdentity;
@@ -31,6 +33,7 @@ use App\Http\Resources\ShowCastResourceIdentity;
 use App\Http\Resources\StudioResource;
 use App\Http\Resources\VideoResource;
 use App\Models\Anime;
+use App\Models\Language;
 use App\Models\MediaRating;
 use App\Models\MediaRelation;
 use App\Support\UserLibraryTouch;
@@ -488,18 +491,20 @@ class AnimeController extends Controller
     /**
      * Returns the cast information of an Anime.
      *
-     * @param GetPaginatedRequest $request
-     * @param Anime               $anime
+     * @param GetCastRequest $request
+     * @param Anime          $anime
      *
      * @return JsonResponse
      */
-    public function cast(GetPaginatedRequest $request, Anime $anime): JsonResponse
+    public function cast(GetCastRequest $request, Anime $anime): JsonResponse
     {
         $data = $request->validated();
+        $language = isset($data['language']) ? Language::firstWhere('code', '=', $data['language']) : null;
 
         // Get the anime cast
-        $animeCast = $anime->cast()
-            ->cursorPaginate($data['limit'] ?? 25);
+        $animeCast = $anime->castIn($language)
+            ->cursorPaginate($data['limit'] ?? 25)
+            ->appends($data);
 
         // Get next page url minus domain
         $nextPageURL = str_replace($request->root(), '', $animeCast->nextPageUrl() ?? '');
@@ -507,6 +512,20 @@ class AnimeController extends Controller
         return JSONResult::success([
             'data' => ShowCastResourceIdentity::collection($animeCast),
             'next' => empty($nextPageURL) ? null : $nextPageURL,
+        ]);
+    }
+
+    /**
+     * Returns the languages the cast of an Anime is voiced in.
+     *
+     * @param Anime $anime
+     *
+     * @return JsonResponse
+     */
+    public function castLanguages(Anime $anime): JsonResponse
+    {
+        return JSONResult::success([
+            'data' => LanguageResource::collection($anime->castLanguages()->get()),
         ]);
     }
 
