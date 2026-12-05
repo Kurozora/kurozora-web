@@ -19,6 +19,9 @@ Route::prefix('/episodes')
                 Route::get('/cast', [EpisodeController::class, 'cast'])
                     ->name('.cast');
 
+                Route::get('/cast-languages', [EpisodeController::class, 'castLanguages'])
+                    ->name('.cast-languages');
+
                 Route::get('/staff', [EpisodeController::class, 'staff'])
                     ->name('.staff');
 

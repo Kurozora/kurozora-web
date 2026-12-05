@@ -123,8 +123,9 @@ class CastSection extends Component
             ],
         };
 
-        return $this->model->cast()
-            ->with($eagerLoads)
+        $cast = $this->kind === UserLibraryKind::Manga ? $this->model->cast() : $this->model->castIn(null);
+
+        return $cast->with($eagerLoads)
             ->unless($this->model instanceof Episode, function ($query) {
                 $query->limit($this->maximumLimit());
             })

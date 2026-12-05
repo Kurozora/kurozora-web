@@ -41,7 +41,32 @@
                 :url="$parent->schemaUrl()"
                 :label="$parent->title"
                 :title="__(':x’s Cast', ['x' => $parent->title])"
-            />
+            >
+                @if ($castLanguages->count() > 1)
+                    <x-slot:actions>
+                        <x-dropdown align="right" width="48">
+                            <x-slot:trigger>
+                                <x-square-button title="{{ __('Language') }}">
+                                    @svg('character_bubble', 'fill-current', ['width' => '18'])
+                                    <p class="ml-2 mr-2">{{ $castLanguage->name }}</p>
+                                </x-square-button>
+                            </x-slot:trigger>
+
+                            <x-slot:content>
+                                @foreach ($castLanguages as $language)
+                                    <a
+                                        class="block w-full pl-4 pr-4 pt-2 pb-2 text-primary text-xs text-center font-semibold hover:bg-tertiary focus:bg-secondary {{ $language->is($castLanguage) ? 'text-tint' : '' }}"
+                                        href="{{ request()->fullUrlWithQuery(['language' => $language->code, 'page' => null]) }}"
+                                        wire:navigate
+                                    >
+                                        {{ $language->name }}
+                                    </a>
+                                @endforeach
+                            </x-slot:content>
+                        </x-dropdown>
+                    </x-slot:actions>
+                @endif
+            </x-back-link>
 
             @if ($cast->count())
                 <section class="xl:safe-area-inset" data-paginated="cast">

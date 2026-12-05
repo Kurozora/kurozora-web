@@ -11,6 +11,7 @@ use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GetAdaptedRequest;
 use App\Http\Requests\GetBrowseSeasonRequest;
+use App\Http\Requests\GetCastRequest;
 use App\Http\Requests\GetIndexRequest;
 use App\Http\Requests\GetMediaSongsRequest;
 use App\Http\Requests\GetPaginatedRequest;
@@ -21,6 +22,7 @@ use App\Http\Resources\EditorialResource;
 use App\Http\Resources\GameCastResourceIdentity;
 use App\Http\Resources\GameResource;
 use App\Http\Resources\GameResourceIdentity;
+use App\Http\Resources\LanguageResource;
 use App\Http\Resources\MediaLanguageResource;
 use App\Http\Resources\MediaRatingResource;
 use App\Http\Resources\MediaRatingResourceIdentity;
@@ -29,6 +31,7 @@ use App\Http\Resources\MediaSongResource;
 use App\Http\Resources\MediaStaffResource;
 use App\Http\Resources\StudioResource;
 use App\Models\Game;
+use App\Models\Language;
 use App\Models\MediaRating;
 use App\Models\MediaRelation;
 use App\Support\UserLibraryTouch;
@@ -448,13 +451,23 @@ class GameController extends Controller
         ]);
     }
 
-    public function cast(GetPaginatedRequest $request, game $game): JsonResponse
+    /**
+     * Returns the cast information of a game.
+     *
+     * @param GetCastRequest $request
+     * @param Game           $game
+     *
+     * @return JsonResponse
+     */
+    public function cast(GetCastRequest $request, Game $game): JsonResponse
     {
         $data = $request->validated();
+        $language = isset($data['language']) ? Language::firstWhere('code', '=', $data['language']) : null;
 
         // Get the anime cast
-        $cast = $game->cast()
-            ->cursorPaginate($data['limit'] ?? 25);
+        $cast = $game->castIn($language)
+            ->cursorPaginate($data['limit'] ?? 25)
+            ->appends($data);
 
         // Get next page url minus domain
         $nextPageURL = str_replace($request->root(), '', $cast->nextPageUrl() ?? '');
@@ -462,6 +475,20 @@ class GameController extends Controller
         return JSONResult::success([
             'data' => GameCastResourceIdentity::collection($cast),
             'next' => empty($nextPageURL) ? null : $nextPageURL
+        ]);
+    }
+
+    /**
+     * Returns the languages the cast of a game is voiced in.
+     *
+     * @param Game $game
+     *
+     * @return JsonResponse
+     */
+    public function castLanguages(Game $game): JsonResponse
+    {
+        return JSONResult::success([
+            'data' => LanguageResource::collection($game->castLanguages()->get()),
         ]);
     }
 

@@ -57,6 +57,9 @@ Route::prefix('/anime')
                 Route::get('/cast', [AnimeController::class, 'cast'])
                     ->name('.cast');
 
+                Route::get('/cast-languages', [AnimeController::class, 'castLanguages'])
+                    ->name('.cast-languages');
+
                 Route::get('/videos', [AnimeController::class, 'videos'])
                     ->name('.videos');
 
