@@ -16,25 +16,27 @@
                         @foreach ($libraryKindDetails['statuses'] as $status => $statusTitle)
                             <x-settings.separator />
 
-                            <label class="relative flex items-center justify-between gap-3 h-11 pl-4 pr-4 cursor-pointer focus-within:bg-tertiary">
+                            <div class="flex items-center justify-between gap-3 h-11 pl-4 pr-4">
                                 <span class="truncate">{{ __($statusTitle) }}</span>
 
-                                <span class="shrink-0 font-semibold text-tint" data-library-sort-value>{{ __('Default') }}</span>
+                                <span class="relative shrink-0">
+                                    <span class="font-semibold text-tint" data-library-sort-value>{{ __('Default') }}</span>
 
-                                <select class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" aria-label="{{ __($statusTitle) }}" data-library-sort-kind="{{ $libraryKind }}" data-library-sort-status="{{ $status }}">
-                                    <option value="">{{ __('Default') }}</option>
+                                    <select class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" aria-label="{{ __($statusTitle) }}" data-library-sort-kind="{{ $libraryKind }}" data-library-sort-status="{{ $status }}">
+                                        <option value="">{{ __('Default') }}</option>
 
-                                    @foreach ($libraryKindDetails['orders'] as $field => $order)
-                                        <optgroup label="{{ $order['title'] }}">
-                                            @foreach ($order['options'] as $optionTitle => $direction)
-                                                @if ($direction !== null)
-                                                    <option value="{{ $field }}:{{ $direction }}">{{ __($optionTitle) }}</option>
-                                                @endif
-                                            @endforeach
-                                        </optgroup>
-                                    @endforeach
-                                </select>
-                            </label>
+                                        @foreach ($libraryKindDetails['orders'] as $field => $order)
+                                            <optgroup label="{{ $order['title'] }}">
+                                                @foreach ($order['options'] as $optionTitle => $direction)
+                                                    @if ($direction !== null)
+                                                        <option value="{{ $field }}:{{ $direction }}">{{ __($optionTitle) }}</option>
+                                                    @endif
+                                                @endforeach
+                                            </optgroup>
+                                        @endforeach
+                                    </select>
+                                </span>
+                            </div>
                         @endforeach
                     </div>
                 @endforeach
