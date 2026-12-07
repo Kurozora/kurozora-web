@@ -10,6 +10,7 @@ precacheAndRoute(self.__WB_MANIFEST)
 
 // Don't intercept these endpoints
 const exemptEndpoints = [
+    '/embed/',
     '/forgot-password',
     '/merge-library',
     '/reset-password',

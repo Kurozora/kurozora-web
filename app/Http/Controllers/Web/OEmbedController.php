@@ -7,6 +7,7 @@ use App\Http\Requests\GetOEmbedRequest;
 use App\Http\Resources\OEmbedResource;
 use App\Models\Anime;
 use App\Models\Episode;
+use App\Models\LibraryEmbed;
 use App\Models\Song;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
@@ -52,6 +53,12 @@ class OEmbedController extends Controller
                 ->with(['translation'])
                 ->where($lookupColumn, '=', $identifier)
                 ->firstOrFail(),
+            'embed' => match ($identifier) {
+                'library' => LibraryEmbed::with(['user'])
+                    ->where('public_id', '=', (string) ($modelAttributes[2] ?? ''))
+                    ->firstOrFail(),
+                default => throw new ModelNotFoundException(),
+            },
             default => throw new ModelNotFoundException()
         };
 

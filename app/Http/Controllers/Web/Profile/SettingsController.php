@@ -7,6 +7,7 @@ use App\Enums\UserLibraryStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Anime;
 use App\Models\Game;
+use App\Models\LibraryEmbed;
 use App\Models\Manga;
 use App\Models\User;
 use Illuminate\Contracts\Foundation\Application;
@@ -125,6 +126,22 @@ class SettingsController extends Controller
                     'orders' => Game::webSearchOrders(),
                 ],
             ],
+        ]);
+    }
+
+    /**
+     * Show the settings of one of the user's library embeds.
+     *
+     * @param LibraryEmbed $libraryEmbed
+     *
+     * @return Application|Factory|View
+     */
+    public function libraryEmbed(LibraryEmbed $libraryEmbed): Application|Factory|View
+    {
+        abort_unless($libraryEmbed->user_id === auth()->id(), 404);
+
+        return view('profile.settings.library-embed', [
+            'libraryEmbed' => $libraryEmbed,
         ]);
     }
 

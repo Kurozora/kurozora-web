@@ -21,6 +21,7 @@ use App\Models\AppTheme;
 use App\Models\Episode;
 use App\Models\FeedMessage;
 use App\Models\Game;
+use App\Models\LibraryEmbed;
 use App\Models\Manga;
 use App\Models\MediaRating;
 use App\Models\ParentalGuideEntry;
@@ -818,12 +819,18 @@ class UserActions extends Component
      *
      * @param string      $id
      * @param string|null $slot
+     * @param string|null $embed
      *
      * @return void
      */
     #[On('theme-get')]
-    public function getTheme(string $id, ?string $slot = null): void
+    public function getTheme(string $id, ?string $slot = null, ?string $embed = null): void
     {
+        if ($embed !== null) {
+            $this->useLibraryEmbedTheme($id, $slot, $embed);
+            return;
+        }
+
         $slot = ThemeSlot::hasValue($slot) ? $slot : null;
 
         if (!is_numeric($id)) {
@@ -861,6 +868,46 @@ class UserActions extends Component
             'css' => $appTheme->toCSS(),
         ], slot: $slot);
         $this->dispatch('theme-changed', id: (string) $appTheme->id, slot: $slot);
+    }
+
+    /**
+     * Use a theme for an appearance slot of one of the user's library embeds.
+     *
+     * @param string      $id
+     * @param string|null $slot
+     * @param string      $embed
+     *
+     * @return void
+     */
+    protected function useLibraryEmbedTheme(string $id, ?string $slot, string $embed): void
+    {
+        $user = $this->user();
+
+        if ($user === null || !in_array($slot, [ThemeSlot::LIGHT, ThemeSlot::DARK], true)) {
+            return;
+        }
+
+        if (LibraryEmbed::isPremiumTheme($id) && !($user->is_subscribed || $user->is_pro)) {
+            $this->presentSubscriptionSheet(
+                title: __('Dynamic Themes'),
+                message: __('Choose from a range of themes to create a look that reflects your personality and style.'),
+                tipJarEnabled: true
+            );
+            return;
+        }
+
+        $themeID = LibraryEmbed::themeIdentifierFrom($id);
+
+        if ($themeID === null) {
+            return;
+        }
+
+        $user->libraryEmbeds()
+            ->where('public_id', '=', $embed)
+            ->firstOrFail()
+            ->update([$slot === ThemeSlot::DARK ? 'dark_theme' : 'light_theme' => $themeID]);
+
+        $this->dispatch('theme-changed', id: $themeID, slot: $slot, embed: $embed);
     }
 
     /**

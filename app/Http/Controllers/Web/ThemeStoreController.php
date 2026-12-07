@@ -37,10 +37,17 @@ class ThemeStoreController extends Controller
     public function settings(GetSearchIndexRequest $request): Application|Factory|View
     {
         $slot = $request->query('slot');
+        $slot = ThemeSlot::hasValue($slot) ? $slot : null;
+
+        $libraryEmbed = $request->filled('embed') && in_array($slot, [ThemeSlot::LIGHT, ThemeSlot::DARK], true)
+            ? auth()->user()?->libraryEmbeds()->where('public_id', '=', $request->string('embed')->value())->first()
+            : null;
 
         return view('profile.settings.theme', [
             ...$this->viewData($request),
-            'slot' => ThemeSlot::hasValue($slot) ? $slot : null,
+            'slot' => $slot,
+            'embed' => $libraryEmbed?->public_id,
+            'embedThemeId' => $libraryEmbed?->themeIdentifier($slot),
         ]);
     }
 

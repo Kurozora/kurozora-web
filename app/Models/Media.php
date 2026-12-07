@@ -81,6 +81,44 @@ class Media extends MediaLibrary
     }
 
     /**
+     * Returns the disk path of the image's smallest sized copy.
+     *
+     * @return string
+     */
+    public function smallestCopyPath(): string
+    {
+        $urlGenerator = UrlGeneratorFactory::createForMedia($this);
+
+        foreach (ImageSizeGenerator::boxesFor($this->collection_name) as $box) {
+            $conversionName = ImageSizeGenerator::conversionName($box);
+
+            if ($this->hasGeneratedConversion($conversionName)) {
+                return $urlGenerator
+                    ->setConversion(ImageSizeGenerator::conversion($conversionName))
+                    ->getPathRelativeToRoot();
+            }
+        }
+
+        return $urlGenerator->getPathRelativeToRoot();
+    }
+
+    /**
+     * Returns the disk of the image's smallest sized copy.
+     *
+     * @return string
+     */
+    public function smallestCopyDisk(): string
+    {
+        foreach (ImageSizeGenerator::boxesFor($this->collection_name) as $box) {
+            if ($this->hasGeneratedConversion(ImageSizeGenerator::conversionName($box))) {
+                return $this->conversions_disk ?: $this->disk;
+            }
+        }
+
+        return $this->disk;
+    }
+
+    /**
      * Returns the `srcset` of the image and its sized copies.
      *
      * @return ?string

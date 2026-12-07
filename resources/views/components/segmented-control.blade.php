@@ -1,4 +1,4 @@
-@props(['label', 'options', 'selected' => null])
+@props(['label', 'options', 'selected' => null, 'wireModel' => null])
 
 <div {{ $attributes->merge(['class' => 'flex gap-1 pt-0.5 pb-0.5 pl-0.5 pr-0.5 bg-primary rounded-full']) }} role="radiogroup" aria-label="{{ $label }}">
     @foreach ($options as $value => $title)
@@ -8,6 +8,7 @@
             role="radio"
             aria-checked="{{ (string) $value === (string) $selected ? 'true' : 'false' }}"
             data-segment="{{ $value }}"
+            @if ($wireModel) wire:click="$set('{{ $wireModel }}', '{{ $value }}')" @endif
         >{{ $title }}</button>
     @endforeach
 </div>

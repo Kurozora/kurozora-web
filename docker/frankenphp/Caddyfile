@@ -40,12 +40,18 @@
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Cross-Origin-Opener-Policy "same-origin-allow-popups"
-		Cross-Origin-Resource-Policy "same-site"
 		Permissions-Policy "accelerometer=*, ambient-light-sensor=(), autoplay=*, battery=(), camera=*, cross-origin-isolated=*, display-capture=*, document-domain=*, encrypted-media=*, execution-while-not-rendered=(), execution-while-out-of-viewport=(), fullscreen=*, geolocation=*, gyroscope=*, keyboard-map=(), magnetometer=(), microphone=*, midi=(), navigation-override=(), payment=(), picture-in-picture=*, publickey-credentials-get=(self), screen-wake-lock=(), sync-xhr=(), usb=(), web-share=*, xr-spatial-tracking=(), clipboard-read=*, clipboard-write=*, gamepad=*, speaker-selection=*"
 		-Server
 		-X-Powered-By
 		-X-CF-Powered-By
 		-X-Runtime
+	}
+
+	# Library embed image cards are loaded by other websites...
+	@same_site_resources not path_regexp ^/embed/library/[^/]+/card\.svg$
+	header @same_site_resources {
+		Cross-Origin-Resource-Policy "same-site"
+		defer
 	}
 
 	# HSTS and HTTPS redirect, gated on upstream-set X-Forwarded-Proto...
@@ -140,6 +146,7 @@
 		@static {
 			path *.css *.js *.jpg *.jpeg *.png *.gif *.svg *.webp *.ico *.pdf
 			not path /service-worker.js
+			not path_regexp ^/embed/library/[^/]+/card\.svg$
 		}
 		header @static Cache-Control "public, max-age=10368000"
 

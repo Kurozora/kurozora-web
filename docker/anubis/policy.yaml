@@ -35,6 +35,19 @@ bots:
   - import: (data)/crawlers/huawei-cloud.yaml
   - import: (data)/crawlers/alibaba-cloud.yaml
 
+  # Library embeds load inside other websites, where the challenge can't run.
+  - name: allow-library-embeds
+    path_regex: ^/embed/library/
+    action: ALLOW
+
+  - name: allow-library-embed-oembed
+    action: ALLOW
+    expression:
+      all:
+        - 'path == "/oembed" || path == "/oembed/"'
+        - '"url" in query'
+        - 'query["url"].matches("^https?://[^/?#]+/embed/library/[A-Za-z0-9]+/?([?#].*)?$")'
+
   - name: challenge-everything-else
     path_regex: ^/
     action: CHALLENGE

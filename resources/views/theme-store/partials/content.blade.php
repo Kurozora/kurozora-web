@@ -15,7 +15,7 @@
                 </div>
             @endif
 
-            <x-search-bar :criteria="$criteria" :action="$searchAction" :hidden="$slot ? ['slot' => $slot] : []" />
+            <x-search-bar :criteria="$criteria" :action="$searchAction" :hidden="array_filter(['slot' => $slot, 'embed' => $embed ?? null])" />
         </div>
     </section>
 
@@ -33,6 +33,8 @@
                         :color="$theme->colorValue()"
                         :images="$theme->imageValues()"
                         :slot-name="$slot"
+                        :embed="$embed ?? null"
+                        :embed-theme-id="$embedThemeId ?? null"
                     />
                 @endforeach
 
@@ -52,7 +54,7 @@
         @if ($themes->count())
             <div class="flex flex-wrap gap-4 justify-between pl-4 pr-4">
                 @foreach ($themes as $platformTheme)
-                    <x-lockups.platform-theme-lockup :theme="$platformTheme" :slot-name="$slot" />
+                    <x-lockups.platform-theme-lockup :theme="$platformTheme" :slot-name="$slot" :embed="$embed ?? null" :embed-theme-id="$embedThemeId ?? null" />
                 @endforeach
 
                 <div class="w-64 md:w-80 flex-grow"></div>

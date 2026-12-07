@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\API\v1\LibraryController;
+use App\Http\Controllers\API\v1\LibraryEmbedController;
 use App\Http\Controllers\API\v1\MeController;
 
 Route::prefix('/library')
@@ -18,6 +19,31 @@ Route::prefix('/library')
 
         Route::post('/delete', [LibraryController::class, 'delete'])
             ->name('.delete');
+
+        Route::prefix('/embeds')
+            ->name('.embeds')
+            ->group(function () {
+                Route::get('/', [LibraryEmbedController::class, 'index'])
+                    ->name('.index');
+
+                Route::post('/', [LibraryEmbedController::class, 'create'])
+                    ->name('.create');
+
+                Route::prefix('{libraryEmbed}')
+                    ->group(function () {
+                        Route::get('/', [LibraryEmbedController::class, 'details'])
+                            ->can('view', 'libraryEmbed')
+                            ->name('.details');
+
+                        Route::post('/update', [LibraryEmbedController::class, 'update'])
+                            ->can('update', 'libraryEmbed')
+                            ->name('.update');
+
+                        Route::post('/delete', [LibraryEmbedController::class, 'delete'])
+                            ->can('delete', 'libraryEmbed')
+                            ->name('.delete');
+                    });
+            });
 
         Route::post('/import', [LibraryController::class, 'import'])
             ->name('.import');

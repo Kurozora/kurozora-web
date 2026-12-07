@@ -1,4 +1,4 @@
-@props(['title', 'subtitle', 'color', 'images', 'slotName' => null])
+@props(['title', 'subtitle', 'color', 'images', 'slotName' => null, 'embed' => null, 'embedThemeId' => null])
 
 <div class="relative flex-grow w-[98%] sm:w-80">
     <div class="flex items-end gap-2 pt-4 pb-4">
@@ -8,7 +8,7 @@
         </div>
 
         <div class="flex gap-2">
-            <x-theme-get-button :theme-id="strtolower($title)" :name="$title" :slot-name="$slotName" />
+            <x-theme-get-button :theme-id="strtolower($title)" :name="$title" :slot-name="$slotName" :embed="$embed" :embed-theme-id="$embedThemeId" />
         </div>
     </div>
 

@@ -1029,12 +1029,18 @@ document.addEventListener('alpine:init', () => {
         },
     }))
 
-    Alpine.data('themeGetButton', function ({ id, name, slot, authenticated, signInUrl }) {
+    Alpine.data('themeGetButton', function ({ id, name, slot, embed, embedThemeID, authenticated, signInUrl }) {
         return {
-            currentThemeID: window.settings.themeID(slot),
+            currentThemeID: embed === null ? window.settings.themeID(slot) : String(embedThemeID),
             busy: false,
 
             async get() {
+                if (embed !== null) {
+                    this.busy = true
+                    window.Livewire.dispatch('theme-get', { id, slot, embed })
+                    return
+                }
+
                 if (slot === null && !(await window.settings.confirmThemeUse(id, name))) {
                     return
                 }
@@ -1055,8 +1061,8 @@ document.addEventListener('alpine:init', () => {
                 window.Livewire.dispatch('theme-get', { id, slot })
             },
 
-            sync({ id: themeId, slot: themeSlot = null }) {
-                if (themeSlot !== slot) {
+            sync({ id: themeId, slot: themeSlot = null, embed: themeEmbed = null }) {
+                if (themeSlot !== slot || themeEmbed !== embed) {
                     return
                 }
 

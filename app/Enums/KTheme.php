@@ -99,6 +99,25 @@ final class KTheme extends Enum
     }
 
     /**
+     * Get the background, cell, text and tint colors of the theme.
+     *
+     * @return array
+     * @throws FileNotFoundException
+     */
+    public function colors(): array
+    {
+        $theme = $this->json();
+
+        return [
+            'background' => $theme->global_background_color,
+            'cell' => $theme->table_view_cell_background_color,
+            'text' => $theme->global_text_color,
+            'secondaryText' => $theme->global_sub_text_color,
+            'tint' => $theme->global_tint_color,
+        ];
+    }
+
+    /**
      * Get the human-readable name of the theme.
      *
      * @return string

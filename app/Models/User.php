@@ -49,6 +49,7 @@ use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Foundation\Auth\Access\Authorizable;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use IntlChar;
@@ -591,6 +592,17 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     }
 
     /**
+     * The lists from the user's library that the user embeds on other websites.
+     *
+     * @return HasMany
+     */
+    public function libraryEmbeds(): HasMany
+    {
+        return $this->hasMany(LibraryEmbed::class)
+            ->chaperone();
+    }
+
+    /**
      * Increments the user's state version.
      *
      * @return void
@@ -819,6 +831,29 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     public function userWatchedEpisodes(): HasMany
     {
         return $this->hasMany(UserWatchedEpisode::class);
+    }
+
+    /**
+     * Returns the number of episodes the user watched of each of the given anime.
+     *
+     * @param Collection $animeIDs
+     *
+     * @return Collection
+     */
+    public function watchedEpisodeCounts(Collection $animeIDs): Collection
+    {
+        if ($animeIDs->isEmpty()) {
+            return collect();
+        }
+
+        return UserWatchedEpisode::completed()
+            ->where(UserWatchedEpisode::TABLE_NAME . '.user_id', '=', $this->id)
+            ->join(Episode::TABLE_NAME, Episode::TABLE_NAME . '.id', '=', UserWatchedEpisode::TABLE_NAME . '.episode_id')
+            ->join(Season::TABLE_NAME, Season::TABLE_NAME . '.id', '=', Episode::TABLE_NAME . '.season_id')
+            ->whereIn(Season::TABLE_NAME . '.anime_id', $animeIDs)
+            ->groupBy(Season::TABLE_NAME . '.anime_id')
+            ->selectRaw(Season::TABLE_NAME . '.anime_id as anime_id, COUNT(DISTINCT ' . UserWatchedEpisode::TABLE_NAME . '.episode_id) as watched_count')
+            ->pluck('watched_count', 'anime_id');
     }
 
     /**

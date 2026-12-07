@@ -1,3 +1,5 @@
+@props(['usesSiteTheme' => true])
+
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
@@ -37,11 +39,18 @@
         <link href="https://fonts.bunny.net/css?family=inter:100,200,300,400,500,600,700,800,900&display=swap" rel="stylesheet" />
 
         <!-- Styles & Scripts -->
-        @vite([
-            'resources/css/app.css',
-            'resources/js/settings.js',
-            'resources/js/app.js',
-        ])
+        @if ($usesSiteTheme)
+            @vite([
+                'resources/css/app.css',
+                'resources/js/settings.js',
+                'resources/js/app.js',
+            ])
+        @else
+            @vite([
+                'resources/css/app.css',
+                'resources/js/app.js',
+            ])
+        @endif
         @if (app()->isLocal())
             @vite(['resources/js/debug.js'])
         @endif
@@ -58,7 +67,9 @@
             <meta name="is-authenticated" />
         @endauth
 
-        <x-saved-theme />
+        @if ($usesSiteTheme)
+            <x-saved-theme />
+        @endif
     </head>
 
     <body class="app-theme bg-primary text-primary">

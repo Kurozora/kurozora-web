@@ -100,25 +100,16 @@ class LibraryController extends Controller
                 'titleSuffix' => __('Anime Library'),
                 'randomUrl' => route('profile.anime.library.random', $user),
                 'randomLabel' => 'random anime from ' . $statusSlug . ' library',
-                'emptyImage' => 'empty_anime_library.webp',
-                'emptyHeading' => __('No Shows'),
-                'emptyDescription' => __('Add a show to your :x list and it will show up here.', ['x' => $statusSlug]),
             ],
             UserLibraryKind::Manga => [
                 'titleSuffix' => __('Manga Library'),
                 'randomUrl' => route('profile.manga.library.random', $user),
                 'randomLabel' => 'random manga from ' . $statusSlug . ' library',
-                'emptyImage' => 'empty_manga_library.webp',
-                'emptyHeading' => __('No Manga'),
-                'emptyDescription' => __('Add a manga to your :x list and it will show up here.', ['x' => $statusSlug]),
             ],
             UserLibraryKind::Game => [
                 'titleSuffix' => __('Game Library'),
                 'randomUrl' => route('profile.games.library.random', $user),
                 'randomLabel' => 'random game from ' . $statusSlug . ' library',
-                'emptyImage' => 'empty_game_library.webp',
-                'emptyHeading' => __('No Games'),
-                'emptyDescription' => __('Add a game to your :x list and it will show up here.', ['x' => $statusSlug]),
             ],
         };
 

@@ -665,7 +665,7 @@ class WeeklyDigestService
             ->get()
             ->filter(fn (Episode $episode) => $episode->anime !== null);
 
-        $watchedCounts = $this->watchedCountsByAnime($user, $episodes->pluck('anime.id')->unique());
+        $watchedCounts = $user->watchedEpisodeCounts($episodes->pluck('anime.id')->unique());
 
         return $episodes
             ->groupBy(fn (Episode $episode) => $episode->anime->getKey())
@@ -712,30 +712,6 @@ class WeeklyDigestService
                 'totalCount' => 0,
             ])
             ->values();
-    }
-
-    /**
-     * Returns the user's watched episode counts for the given anime.
-     *
-     * @param User       $user
-     * @param Collection $animeIDs
-     *
-     * @return Collection
-     */
-    private function watchedCountsByAnime(User $user, Collection $animeIDs): Collection
-    {
-        if ($animeIDs->isEmpty()) {
-            return collect();
-        }
-
-        return UserWatchedEpisode::completed()
-            ->where(UserWatchedEpisode::TABLE_NAME . '.user_id', '=', $user->id)
-            ->join(Episode::TABLE_NAME, Episode::TABLE_NAME . '.id', '=', UserWatchedEpisode::TABLE_NAME . '.episode_id')
-            ->join(Season::TABLE_NAME, Season::TABLE_NAME . '.id', '=', Episode::TABLE_NAME . '.season_id')
-            ->whereIn(Season::TABLE_NAME . '.anime_id', $animeIDs)
-            ->groupBy(Season::TABLE_NAME . '.anime_id')
-            ->selectRaw(Season::TABLE_NAME . '.anime_id as anime_id, COUNT(DISTINCT ' . UserWatchedEpisode::TABLE_NAME . '.episode_id) as watched_count')
-            ->pluck('watched_count', 'anime_id');
     }
 
     /**
