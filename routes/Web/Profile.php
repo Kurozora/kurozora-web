@@ -74,6 +74,12 @@ Route::prefix('/profile')
                         Route::get('/library', [SettingsController::class, 'library'])
                             ->name('.settings.library');
 
+                        Route::get('/library/import', [SettingsController::class, 'libraryImport'])
+                            ->name('.settings.library.import');
+
+                        Route::get('/library/delete', [SettingsController::class, 'libraryDelete'])
+                            ->name('.settings.library.delete');
+
                         Route::get('/library/embeds/{libraryEmbed}', [SettingsController::class, 'libraryEmbed'])
                             ->name('.settings.library.embed');
 

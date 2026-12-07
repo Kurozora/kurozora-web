@@ -19,10 +19,6 @@
         <livewire:profile.select-preferred-rating-style-form :user="$user" />
 
         @if ($user === auth()->user())
-            <livewire:profile.import-library-form />
-
-            <livewire:profile.delete-library-form />
-
             <livewire:profile.update-password-form />
 
             <livewire:profile.manage-passkeys-form />

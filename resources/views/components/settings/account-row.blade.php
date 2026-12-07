@@ -31,7 +31,7 @@
 
         <p class="text-sm leading-tight text-secondary">
             @if ($user)
-                {{ __(':x Account, Sign in with Apple & Library Import', ['x' => config('app.name')]) }}
+                {{ __(':x Account, Sign in with Apple & Passkeys', ['x' => config('app.name')]) }}
             @else
                 {{ __('Setup :x Account and more.', ['x' => config('app.name')]) }}
             @endif
