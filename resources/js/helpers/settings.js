@@ -253,7 +253,7 @@ export default class KSettings {
             window.dispatchEvent(new CustomEvent('theme-changed', { detail: { id: theme.id, slot } }))
             window.dispatchEvent(new CustomEvent('appearance-changed'))
 
-            if (this.activeSlot === slot) {
+            if ((this.appearance.dynamic || this.appearance.automatic) && this.activeSlot === slot) {
                 this.applySlot(slot)
             }
 

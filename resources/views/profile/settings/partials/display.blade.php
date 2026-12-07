@@ -15,7 +15,6 @@
                             :slot-name="$appearanceSlot->value"
                             :title="$appearanceSlot->stringValue()"
                             :default-theme="$appearanceSlot->defaultTheme()"
-                            :checked="$appearanceSlot->value === \App\Enums\ThemeSlot::LIGHT"
                         />
                     @endforeach
                 </div>
@@ -27,13 +26,10 @@
                                 :slot-name="$dynamicSlot->value"
                                 :title="$dynamicSlot->stringValue()"
                                 :default-theme="$dynamicSlot->defaultTheme()"
-                                :selectable="false"
                             />
                         @endforeach
                     </div>
                 </div>
-
-                <x-settings.separator />
 
                 <div class="flex items-center h-11 pl-4 pr-4">
                     <x-checkbox :trailing="true" data-appearance-dynamic>{{ __('Dynamic') }}</x-checkbox>
