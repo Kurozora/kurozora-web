@@ -130,6 +130,26 @@ class SettingsController extends Controller
     }
 
     /**
+     * Show the library import settings.
+     *
+     * @return Application|Factory|View
+     */
+    public function libraryImport(): Application|Factory|View
+    {
+        return view('profile.settings.library-import');
+    }
+
+    /**
+     * Show the library delete settings.
+     *
+     * @return Application|Factory|View
+     */
+    public function libraryDelete(): Application|Factory|View
+    {
+        return view('profile.settings.library-delete');
+    }
+
+    /**
      * Show the settings of one of the user's library embeds.
      *
      * @param LibraryEmbed $libraryEmbed

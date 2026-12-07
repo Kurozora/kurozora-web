@@ -87,10 +87,7 @@ class DeleteLibraryForm extends Component
      */
     public function getLibraryProperty(): ?UserLibraryKind
     {
-        if (!isset($this->state['library'])) {
-            return null;
-        }
-        return UserLibraryKind::fromValue((int) $this->state['library']);
+        return UserLibraryKind::coerce((int) ($this->state['library'] ?? -1));
     }
 
     /**
