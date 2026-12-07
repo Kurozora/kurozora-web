@@ -3,6 +3,8 @@ export default class DisplaySettings {
     #revealedStage = null
     #checkedClasses = ['bg-tint', 'border-transparent', 'btn-text-tinted']
     #uncheckedClasses = ['border-primary', 'text-transparent']
+    #themeNameClasses = ['text-tint', 'hover:underline']
+    #lockedThemeNameClasses = ['text-secondary', 'pointer-events-none']
     #colorPatterns = {
         background: /--bg-primary-color:\s*([^;]+);/,
         cell: /--bg-secondary-color:\s*([^;]+);/,
@@ -21,14 +23,6 @@ export default class DisplaySettings {
     }
 
     #onClick(event) {
-        const option = event.target.closest('[data-appearance-select]')
-
-        if (option && !option.disabled) {
-            this.#settings.updateAppearance({ option: option.dataset.appearanceSelect })
-            this.#settings.applySlot(option.dataset.appearanceSelect)
-            return
-        }
-
         const scheduleOption = event.target.closest('[data-appearance-schedule-option]')
 
         if (scheduleOption) {
@@ -50,8 +44,6 @@ export default class DisplaySettings {
 
             if (target.checked) {
                 this.#settings.locate()
-            } else if (!this.#settings.appearance.automatic) {
-                this.#settings.applySlot(this.#settings.appearance.option)
             }
         } else if (target.matches('[data-appearance-automatic]')) {
             this.#settings.updateAppearance({ automatic: target.checked })
@@ -86,21 +78,22 @@ export default class DisplaySettings {
                 }
             }
 
-            for (const select of container.querySelectorAll('[data-appearance-select]')) {
-                this.#paintCheck(select, select.dataset.appearanceSelect === activeSlot)
-                select.disabled = appearance.automatic
-            }
-
             const stageStarts = appearance.dynamic ? this.#settings.stageStarts() : {}
 
             for (const stage of container.querySelectorAll('[data-appearance-stage]')) {
                 const start = stageStarts[stage.dataset.appearanceStage]
 
-                this.#paintCheck(stage, appearance.dynamic && stage.dataset.appearanceStage === activeSlot)
+                this.#paintCheck(stage, (appearance.dynamic || appearance.automatic) && stage.dataset.appearanceStage === activeSlot)
                 stage.closest('[data-appearance-option]').querySelector('[data-appearance-stage-start]').textContent = start ? this.#formatDate(start) : ''
             }
 
-            container.querySelector('[data-appearance-pair]').classList.toggle('hidden', appearance.dynamic)
+            const appearancePair = container.querySelector('[data-appearance-pair]')
+            appearancePair.classList.toggle('hidden', appearance.dynamic)
+            appearancePair.setAttribute('aria-disabled', String(!appearance.automatic))
+
+            for (const option of appearancePair.querySelectorAll('[data-appearance-option]')) {
+                this.#paintPairOption(option, appearance.automatic)
+            }
             container.querySelector('[data-appearance-lineup]').classList.toggle('hidden', !appearance.dynamic)
             container.querySelector('[data-appearance-automatic-row]').classList.toggle('hidden', appearance.dynamic)
             container.querySelector('[data-appearance-dynamic]').checked = appearance.dynamic
@@ -140,6 +133,22 @@ export default class DisplaySettings {
         button.setAttribute('aria-checked', String(isChecked))
         button.classList.remove(...(isChecked ? this.#uncheckedClasses : this.#checkedClasses))
         button.classList.add(...(isChecked ? this.#checkedClasses : this.#uncheckedClasses))
+    }
+
+    /**
+     * Shows the given light or dark option as in use, or dims it and locks its theme.
+     *
+     * @param {HTMLElement} option
+     * @param {boolean} isEnabled
+     */
+    #paintPairOption(option, isEnabled) {
+        const themeName = option.querySelector('[data-appearance-theme-name]')
+
+        option.querySelector('[data-theme-preview]').style.opacity = isEnabled ? '' : '0.5'
+        themeName.classList.remove(...(isEnabled ? this.#lockedThemeNameClasses : this.#themeNameClasses))
+        themeName.classList.add(...(isEnabled ? this.#themeNameClasses : this.#lockedThemeNameClasses))
+        themeName.toggleAttribute('aria-disabled', !isEnabled)
+        themeName.tabIndex = isEnabled ? 0 : -1
     }
 
     #scheduleDetail(optionsRow, appearance) {

@@ -14,7 +14,9 @@
                 @foreach ($libraryKinds as $libraryKind => $libraryKindDetails)
                     <div class="{{ $loop->first ? '' : 'hidden' }}" data-library-kind-statuses="{{ $libraryKind }}">
                         @foreach ($libraryKindDetails['statuses'] as $status => $statusTitle)
-                            <x-settings.separator />
+                            @unless ($loop->first)
+                                <x-settings.separator />
+                            @endunless
 
                             <div class="flex items-center justify-between gap-3 h-11 pl-4 pr-4">
                                 <span class="truncate">{{ __($statusTitle) }}</span>
