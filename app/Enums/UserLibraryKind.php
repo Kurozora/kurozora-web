@@ -47,4 +47,48 @@ final class UserLibraryKind extends Enum
             default => self::Anime,
         };
     }
+
+    /**
+     * The file name of the empty library image of the kind.
+     *
+     * @return string
+     */
+    public function emptyLibraryImage(): string
+    {
+        return match ($this->value) {
+            self::Manga => 'empty_manga_library.webp',
+            self::Game => 'empty_game_library.webp',
+            default => 'empty_anime_library.webp',
+        };
+    }
+
+    /**
+     * The heading of the empty library of the kind.
+     *
+     * @return string
+     */
+    public function emptyLibraryHeading(): string
+    {
+        return match ($this->value) {
+            self::Manga => __('No Manga'),
+            self::Game => __('No Games'),
+            default => __('No Shows'),
+        };
+    }
+
+    /**
+     * The description of the empty library list of the kind.
+     *
+     * @param string $status
+     *
+     * @return string
+     */
+    public function emptyLibraryDescription(string $status): string
+    {
+        return match ($this->value) {
+            self::Manga => __('Add a manga to your :x list and it will show up here.', ['x' => $status]),
+            self::Game => __('Add a game to your :x list and it will show up here.', ['x' => $status]),
+            default => __('Add a show to your :x list and it will show up here.', ['x' => $status]),
+        };
+    }
 }

@@ -1,6 +1,6 @@
 <x-settings-layout active="library" :page-title="__('Library')" header-image="library" :header-description="__('Customize how your library is organized by setting the default sort order for each tracking status and media type.')">
     <div class="xl:safe-area-inset" data-library-settings>
-        <div class="flex flex-col gap-2 pl-4 pr-4">
+        <div class="flex flex-col gap-6 pl-4 pr-4">
             <x-settings.section :title="__('Default Sorting')">
                 <div class="pt-2 pb-2 pl-4 pr-4">
                     <x-segmented-control
@@ -41,6 +41,8 @@
                     </div>
                 @endforeach
             </x-settings.section>
+
+            <livewire:profile.manage-library-embeds-form />
         </div>
     </div>
 </x-settings-layout>

@@ -74,6 +74,9 @@ Route::prefix('/profile')
                         Route::get('/library', [SettingsController::class, 'library'])
                             ->name('.settings.library');
 
+                        Route::get('/library/embeds/{libraryEmbed}', [SettingsController::class, 'libraryEmbed'])
+                            ->name('.settings.library.embed');
+
                         Route::get('/reminders', [SettingsController::class, 'reminders'])
                             ->name('.settings.reminders');
 

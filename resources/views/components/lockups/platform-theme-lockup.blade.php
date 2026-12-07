@@ -1,4 +1,4 @@
-@props(['theme', 'slotName' => null])
+@props(['theme', 'slotName' => null, 'embed' => null, 'embedThemeId' => null])
 
 <div class="relative flex-grow w-[98%] sm:w-80">
     <div class="flex items-end gap-2 pt-4 pb-4">
@@ -8,7 +8,7 @@
         </div>
 
         <div class="flex gap-2">
-            <x-theme-get-button :theme-id="$theme->id" :name="$theme->name" :slot-name="$slotName" />
+            <x-theme-get-button :theme-id="$theme->id" :name="$theme->name" :slot-name="$slotName" :embed="$embed" :embed-theme-id="$embedThemeId" />
 
             @hasrole('superAdmin')
                 <x-nova-link :href="route('theme-store.edit', $theme)">

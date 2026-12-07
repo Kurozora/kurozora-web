@@ -25,6 +25,26 @@ export default class SettingsOverlay {
         document.addEventListener('livewire:navigating', () => this.#onNavigating())
         document.addEventListener('livewire:navigated', () => this.#onNavigated())
         window.addEventListener('popstate', (event) => this.#onPopState(event))
+        window.addEventListener('settings-load', (event) => this.#onSettingsLoad(event))
+    }
+
+    #onSettingsLoad(event) {
+        const overlay = this.#overlay
+        const url = event.detail?.url
+
+        if (!overlay || !url || (!this.#isOpen(overlay) && !this.#isStandalone(overlay))) {
+            return
+        }
+
+        if (!this.#isSettingsPath(new URL(url, window.location.href).pathname)) {
+            return
+        }
+
+        if (event.detail.back) {
+            this.#goBack(overlay, url)
+        } else {
+            this.#load(overlay, url, { history: 'push' })
+        }
     }
 
     get #overlay() {

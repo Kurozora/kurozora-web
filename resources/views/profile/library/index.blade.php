@@ -65,7 +65,7 @@
                         </div>
                     </section>
                 @else
-                    <x-empty-state :image="$emptyImage" alt="Empty Library" :heading="$emptyHeading" :description="$emptyDescription" />
+                    <x-library-empty-state :kind="$kind" :status="$status" />
                 @endif
             </div>
         </div>

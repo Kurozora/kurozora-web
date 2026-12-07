@@ -140,6 +140,7 @@ export default defineConfig({
                 'resources/js/gif.js',
                 'resources/js/history.js',
                 'resources/js/identity-confirmation.js',
+                'resources/js/library-embed.js',
                 'resources/js/listen.js',
                 'resources/js/lyrics.js',
                 'resources/js/markdown.js',

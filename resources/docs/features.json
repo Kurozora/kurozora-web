@@ -822,6 +822,58 @@
             }
         },
         {
+            "id": "library.embeds",
+            "label": "Show your library on your website",
+            "description": "Embed a list from your library, like what you're watching, on your own website.",
+            "support": {
+                "kurozora": {
+                    "value": true,
+                    "note": "Free, for anime, manga, and games, with themes and a transparent background, and only on the websites you choose, or as an image for GitHub profiles and forums, or as JSON to build your own design. Set up on the website or in the app. Premium themes need Kurozora+."
+                },
+                "anidb": {
+                    "value": "partial",
+                    "note": "A signature image of your stats, not your list."
+                },
+                "myanimelist": {
+                    "value": "partial",
+                    "note": "A signature image of your stats and an RSS feed of recent updates, not your list."
+                },
+                "anilist": {
+                    "value": false
+                },
+                "anime-planet": {
+                    "value": "partial",
+                    "note": "A forum signature image of your stats, not your list."
+                },
+                "kitsu": {
+                    "value": false
+                },
+                "notify-moe": {
+                    "value": false
+                },
+                "imdb": {
+                    "value": false
+                },
+                "livechart": {
+                    "value": false
+                },
+                "simkl": {
+                    "value": "paid",
+                    "note": "RSS and JSON feeds of your watchlist require VIP. There's no embed."
+                },
+                "thetvdb": {
+                    "value": false
+                },
+                "tmdb": {
+                    "value": false
+                },
+                "trakt": {
+                    "value": "paid",
+                    "note": "RSS feeds of your lists require VIP. There's no embed."
+                }
+            }
+        },
+        {
             "id": "experience.title-language",
             "label": "Titles in your preferred language",
             "description": "Choose between English, romaji, and Japanese titles.",

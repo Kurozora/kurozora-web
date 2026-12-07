@@ -3,6 +3,7 @@ export default class LibrarySettings {
     #storageKey = 'librarySortTypes'
     #cookieName = 'library_sort'
     #cookieLifetime = 34560000
+    #maximumPreviewHeight = 640
 
     constructor(settings) {
         this.#settings = settings
@@ -12,6 +13,21 @@ export default class LibrarySettings {
         document.addEventListener('change', (event) => this.#onChange(event))
         document.addEventListener('livewire:navigated', () => this.#render())
         document.addEventListener('kurozora:settings-pane-loaded', () => this.#render())
+        window.addEventListener('message', (event) => this.#onEmbedMessage(event))
+    }
+
+    #onEmbedMessage(event) {
+        const height = event.data?.kurozoraEmbedHeight
+
+        if (event.origin !== window.location.origin || typeof height !== 'number') {
+            return
+        }
+
+        for (const frame of document.querySelectorAll('[data-library-embed-preview][data-automatic-height] iframe')) {
+            if (frame.contentWindow === event.source) {
+                frame.style.height = `${Math.min(height, this.#maximumPreviewHeight)}px`
+            }
+        }
     }
 
     #sortTypes() {
@@ -19,6 +35,13 @@ export default class LibrarySettings {
     }
 
     #onClick(event) {
+        const copyButton = event.target.closest('[data-library-embed-copy]')
+
+        if (copyButton) {
+            this.#copyEmbedCode(copyButton)
+            return
+        }
+
         const segment = event.target.closest('[data-library-kind] [data-segment]')
 
         if (!segment) {
@@ -30,6 +53,17 @@ export default class LibrarySettings {
         }
 
         this.#showKind(segment.closest('[data-library-settings]'), segment.dataset.segment)
+    }
+
+    #copyEmbedCode(button) {
+        const code = button.closest('[data-library-embed]')?.querySelector('[data-library-embed-code]')
+
+        if (!code) {
+            return
+        }
+
+        code.select()
+        navigator.clipboard?.writeText(code.value).catch(() => code.select())
     }
 
     #onChange(event) {

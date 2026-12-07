@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Enums\MediaCollection;
 use App\Models\Episode;
+use App\Models\LibraryEmbed;
 use App\Models\Song;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -58,6 +59,26 @@ class OEmbedResource extends JsonResource
                         'url' => route('embed.songs', $song),
                         'title' => $song->title,
                     ]))->trim()
+                ];
+            case LibraryEmbed::class:
+                /** @var LibraryEmbed $libraryEmbed */
+                $libraryEmbed = $this->resource;
+                return [
+                    'type' => 'rich',
+                    'version' => '1.0',
+                    'cache_age' => 3600,
+                    'provider_name' => config('app.name'),
+                    'provider_url' => config('app.url'),
+                    'title' => $libraryEmbed->libraryTitle(),
+                    'author_name' => $libraryEmbed->user->username,
+                    'author_url' => route('profile.details', $libraryEmbed->user->slug),
+                    'width' => 640,
+                    'height' => $libraryEmbed->frameHeight(),
+                    'html' => str(view('components.embeds.library', [
+                        'url' => route('embed.library', $libraryEmbed),
+                        'title' => $libraryEmbed->libraryTitle(),
+                        'height' => $libraryEmbed->frameHeight(),
+                    ]))->trim(),
                 ];
             default:
                 break;
