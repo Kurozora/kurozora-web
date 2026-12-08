@@ -133,6 +133,7 @@ export default defineConfig({
                 'resources/js/apple-identity.js',
                 'resources/js/charts.js',
                 'resources/js/chat.js',
+                'resources/js/compare.js',
                 'resources/js/db.js',
                 'resources/js/debug.js',
                 'resources/js/dropdown.js',

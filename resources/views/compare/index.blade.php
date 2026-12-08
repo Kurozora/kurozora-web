@@ -17,6 +17,10 @@
         compare
     </x-slot:appArgument>
 
+    <x-slot:scripts>
+        @vite(['resources/js/compare.js'])
+    </x-slot:scripts>
+
     <main>
         <div class="pt-4 pb-6">
             <section class="xl:safe-area-inset">
@@ -36,8 +40,17 @@
                         <x-simple-link href="{{ $dataFileUrl }}" target="_blank">{{ __('View data on GitHub') }}</x-simple-link>
                     </div>
 
+                    <div class="sticky top-0" style="height: 0; z-index: 2;" aria-hidden="true">
+                        <div class="no-scrollbar overflow-x-auto border border-primary" data-compare-pinned-head hidden>
+                            <table class="table-fixed text-sm border-separate border-spacing-0">
+                                <x-compare.table-head :services="$services" />
+                            </table>
+                        </div>
+                    </div>
+
                     <div
-                        class="overflow-x-auto rounded-lg border border-primary"
+                        class="isolate overflow-x-auto rounded-lg border border-primary"
+                        data-compare-scroller
                         x-data="{ openNote: null, noteWidth: 0, isMd: true }"
                         x-init="isMd = window.matchMedia('(min-width: 768px)').matches; noteWidth = $el.clientWidth"
                         x-on:resize.window="isMd = window.matchMedia('(min-width: 768px)').matches; noteWidth = $el.clientWidth"
@@ -47,29 +60,7 @@
                             style="width: {{ 16 + count($services) * 10 }}rem;"
                             x-bind:style="'width: ' + (isMd ? 16 + {{ count($services) }} * 10 : 8 + {{ count($services) }} * 8) + 'rem'"
                         >
-                            <colgroup>
-                                <col class="w-32 md:w-64">
-
-                                @foreach ($services as $service)
-                                    <col class="w-32 md:w-40">
-                                @endforeach
-                            </colgroup>
-
-                            <thead>
-                                <tr>
-                                    <th scope="col" class="sticky left-0 z-10 bg-secondary pl-4 pr-4 pt-3 pb-3 text-left font-semibold"></th>
-
-                                    @foreach ($services as $service)
-                                        <th scope="col" class="{{ $loop->first ? 'sticky left-32 md:left-64 z-10 border-r border-primary text-tint' : '' }} bg-secondary pl-4 pr-4 pt-3 pb-3 text-center font-semibold">
-                                            {{ $service['name'] }}
-
-                                            @if (!empty($service['note']))
-                                                <p class="text-xs text-secondary font-normal">{{ $service['note'] }}</p>
-                                            @endif
-                                        </th>
-                                    @endforeach
-                                </tr>
-                            </thead>
+                            <x-compare.table-head :services="$services" />
 
                             <tbody>
                                 @foreach ($featureRows as $featureRow)
