@@ -36,7 +36,14 @@ class ProcessMALImport implements ShouldQueue
      *
      * @var int $tries
      */
-    public int $tries = 1;
+    public int $tries = 2;
+
+    /**
+     * The number of exceptions the job may throw before it fails.
+     *
+     * @var int $maxExceptions
+     */
+    public int $maxExceptions = 1;
 
     /**
      * The number of seconds the job can run before timing out.
