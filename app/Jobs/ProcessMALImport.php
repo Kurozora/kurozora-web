@@ -162,9 +162,9 @@ class ProcessMALImport implements ShouldQueue
     {
         $malID = $entry['mal_id'];
 
-        // Skip records where id is not numeric
-        if ($malID === null) {
-            $this->registerFailure(null, 'MAL ID is not a valid number.');
+        // Skip records without a valid ID
+        if ($malID === null || $malID < 1) {
+            $this->registerFailure($malID, 'MAL ID is not a valid number.');
             return;
         }
 
