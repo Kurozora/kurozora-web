@@ -85,7 +85,7 @@ class UnlinkUserForm extends Component
 
         EntitlementService::refreshFlags($this->user);
 
-        session()->flash('message', __('Child account disconnected successfully.'));
+        session()->flash('success', __('Child account disconnected successfully.'));
 
         $this->redirectRoute('profile.settings.family', navigate: true);
     }

@@ -148,14 +148,6 @@
                     </a>
                 @endif
 
-                @if (session()->has('success'))
-                    <x-alert :message="session('success')" type="success"></x-alert>
-                @endif
-
-                @if (session()->has('error'))
-                    <x-alert :message="session('error')" type="error"></x-alert>
-                @endif
-
                 {{ $slot }}
 
                 @if ($showsNavigation)
@@ -164,6 +156,15 @@
             </div>
 
             <x-alert />
+
+            @if (session()->has('success'))
+                <x-flash-message :message="session('success')" />
+            @endif
+
+            @if (session()->has('error'))
+                <x-flash-message :message="session('error')" type="error" />
+            @endif
+
             <x-settings.turn-off-schedule-dialog />
             <x-subscription-sheet />
 
