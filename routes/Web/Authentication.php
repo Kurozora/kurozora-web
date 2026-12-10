@@ -4,6 +4,7 @@ use App\Http\Controllers\Web\Auth\PasskeyController;
 use App\Http\Controllers\Web\Auth\SignInWithAppleController;
 use App\Http\Controllers\Web\AuthenticatedSessionController;
 use App\Http\Controllers\Web\ConfirmedTwoFactorAuthenticationController;
+use App\Http\Controllers\Web\EmailChangeController;
 use App\Http\Controllers\Web\EmailVerificationNotificationController;
 use App\Http\Controllers\Web\EmailVerificationPromptController;
 use App\Http\Controllers\Web\Invitation\FamilyInviteController;
@@ -124,6 +125,12 @@ Route::prefix('/siwa')
         Route::post('/callback', [SignInWithAppleController::class, 'callback'])
             ->name('.callback');
     });
+
+// Email Change
+Route::get('/email/change/{id}/{address}/{hash}', [EmailChangeController::class, 'confirm'])
+    ->middleware(['signed'])
+    ->where('address', 'current|new')
+    ->name('email.change.confirm');
 
 // Family
 Route::name('family')

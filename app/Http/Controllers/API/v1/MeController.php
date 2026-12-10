@@ -14,6 +14,7 @@ use App\Http\Requests\GetWatchedEpisodesRequest;
 use App\Http\Requests\UpdateProfileRequest;
 use App\Http\Resources\EpisodeResourceIdentity;
 use App\Http\Resources\UserResource;
+use App\Services\EmailChangeService;
 use BenSampo\Enum\Exceptions\InvalidEnumKeyException;
 use BenSampo\Enum\Exceptions\InvalidEnumMemberException;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -98,6 +99,11 @@ class MeController extends Controller
             }
         }
 
+        if ($request->has('email') && $data['email'] !== $user->email) {
+            app(EmailChangeService::class)->request($user, $data['email']);
+            $changedFields[] = 'email';
+        }
+
         // Update nickname
         if ($request->has('nickname')) {
             $user->username = $data['nickname'];
@@ -171,6 +177,7 @@ class MeController extends Controller
         return JSONResult::success([
             'data' => [
                 'username' => $user->slug,
+                'pendingEmail' => app(EmailChangeService::class)->pendingEmail($user),
                 'nickname' => $user->username,
                 'biography' => $user->biography,
                 'profileImageURL' => $user->getFirstMediaFullUrl(MediaCollection::Profile()),
