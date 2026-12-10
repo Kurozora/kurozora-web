@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\API\v1\MeController;
+use App\Http\Controllers\API\v1\MeEmailVerificationNotificationController;
 use App\Http\Controllers\API\v1\MePasswordController;
 use App\Http\Controllers\API\v1\MeTimeoutAppealController;
 
@@ -13,6 +14,10 @@ Route::prefix('/me')
         Route::post('/', [MeController::class, 'updateProfile'])
             ->middleware(['auth.kurozora', 'user.not-timed-out'])
             ->name('.update');
+
+        Route::post('/email/verification-notification', [MeEmailVerificationNotificationController::class, 'store'])
+            ->middleware(['auth.kurozora', 'throttle:api.email.verification'])
+            ->name('.email.verification-notification');
 
         Route::get('/blocked', [MeController::class, 'getBlocked'])
             ->middleware('auth.kurozora')
