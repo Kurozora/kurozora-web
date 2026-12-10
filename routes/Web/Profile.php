@@ -68,6 +68,9 @@ Route::prefix('/profile')
                         Route::get('/account', [SettingsController::class, 'account'])
                             ->name('.settings.account');
 
+                        Route::get('/family', [SettingsController::class, 'family'])
+                            ->name('.settings.family');
+
                         Route::get('/sessions', [SessionController::class, 'index'])
                             ->name('.settings.sessions');
 

@@ -6,8 +6,10 @@
             <livewire:profile.update-profile-information-form />
         @endif
 
-        @if ($user->parent_id === null)
-            <livewire:profile.select-preferred-child-form :user="$user" />
+        @if ($user === auth()->user() && $user->parent_id === null)
+            <x-settings.section>
+                <x-settings.row :href="route('profile.settings.family')" image="family" :title="__('Family')" />
+            </x-settings.section>
         @endif
 
         <livewire:profile.select-preferred-language-form :user="$user" />

@@ -63,6 +63,22 @@ class SettingsController extends Controller
     }
 
     /**
+     * Show the family settings of the signed-in user.
+     *
+     * @param Request $request
+     *
+     * @return Application|Factory|View|RedirectResponse
+     */
+    public function family(Request $request): Application|Factory|View|RedirectResponse
+    {
+        if ($request->user()->parent_id !== null) {
+            return to_route('profile.settings.account');
+        }
+
+        return view('profile.settings.family');
+    }
+
+    /**
      * Show the account settings of a child account.
      *
      * @param Request $request
