@@ -9,6 +9,15 @@ export default class SubscriptionSheetManager {
         })
 
         window.addEventListener('present-subscription-sheet', (event) => this.present(event.detail))
+        document.addEventListener('click', (event) => this.#onClick(event))
+    }
+
+    #onClick(event) {
+        const trigger = event.target.closest('[data-subscription-sheet]')
+
+        if (trigger) {
+            this.present(JSON.parse(trigger.dataset.subscriptionSheet))
+        }
     }
 
     present(payload) {

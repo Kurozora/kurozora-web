@@ -32,6 +32,7 @@ export default class SettingsForms {
         const copyRow = event.target.closest('[data-settings-copy]')
 
         if (copyRow) {
+            copyRow.closest('[data-settings-copy-field]')?.querySelector('input')?.select()
             navigator.clipboard?.writeText(copyRow.dataset.settingsCopy)
         }
     }
