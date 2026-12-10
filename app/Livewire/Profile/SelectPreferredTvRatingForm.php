@@ -90,17 +90,19 @@ class SelectPreferredTvRatingForm extends Component
     }
 
     /**
-     * Get the name of the parent who sets the user's TV rating.
+     * Get the name of the selected TV rating.
      *
-     * @return string|null
+     * @return string
      */
-    public function getParentNameProperty(): ?string
+    public function getSelectedTvRatingNameProperty(): string
     {
-        if ($this->user->parent_id === null) {
-            return null;
+        if ((int) $this->state['tv_rating'] === -1) {
+            return __('Allow All Titles');
         }
 
-        return User::whereKey($this->user->parent_id)->value('username');
+        return $this->tvRatings->firstWhere('weight', $this->state['tv_rating'])?->name
+            ?? TvRating::where('weight', $this->state['tv_rating'])->value('name')
+            ?? '';
     }
 
     /**

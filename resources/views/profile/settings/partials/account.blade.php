@@ -1,59 +1,79 @@
+<x-settings.account-header :user="$user" :subtitle="$user === auth()->user() ? $user->email : __('@:x', ['x' => $user->slug])" />
+
 <div class="xl:safe-area-inset">
-    <div class="flex flex-col gap-10 pl-4 pr-4">
+    <div class="flex flex-col gap-6 pl-4 pr-4">
         @if ($user === auth()->user())
-            <livewire:profile.update-account-information-form :user="$user" />
-
-            <livewire:profile.update-profile-information-form />
-        @endif
-
-        @if ($user === auth()->user() && $user->parent_id === null)
             <x-settings.section>
-                <x-settings.row :href="route('profile.settings.family')" image="family" :title="__('Family')" />
+                <x-settings.row :href="route('profile.settings.account.personal-information')" image="personal-information" :title="__('Personal Information')" />
             </x-settings.section>
+
+            @if ($user->parent_id === null)
+                <x-settings.section>
+                    <x-settings.row :href="route('profile.settings.family')" image="family" :title="__('Family')" />
+                </x-settings.section>
+            @endif
         @endif
 
-        <livewire:profile.select-preferred-language-form :user="$user" />
+        <div class="flex flex-col gap-2">
+            <x-settings.section>
+                <livewire:profile.select-preferred-language-form :user="$user" />
 
-        <livewire:profile.select-preferred-tv-rating-form :user="$user" />
+                <x-settings.separator />
 
-        <livewire:profile.select-preferred-timezone-form :user="$user" />
+                <livewire:profile.select-preferred-tv-rating-form :user="$user" />
 
-        <livewire:profile.select-preferred-rating-style-form :user="$user" />
+                <x-settings.separator />
+
+                <livewire:profile.select-preferred-timezone-form :user="$user" />
+
+                <x-settings.row
+                    :href="$user === auth()->user() ? route('profile.settings.account.rating-style') : route('profile.settings.user.rating-style', $user)"
+                    image="rating-style"
+                    :title="__('Rating Style')"
+                    :detail="($user->settings?->rating_style ?? \App\Enums\RatingStyle::fromValue(\App\Enums\RatingStyle::Standard))->description"
+                    separated
+                />
+            </x-settings.section>
+
+            @if ($user->parent !== null && auth()->user()->cannot('update_tv_rating', $user))
+                <p class="pl-4 pr-4 text-sm text-secondary">{{ __('Your TV rating is set by :x.', ['x' => $user->parent->username]) }}</p>
+            @endif
+        </div>
 
         @if ($user === auth()->user())
-            <livewire:profile.update-password-form />
+            <x-settings.section>
+                <x-settings.row :href="route('profile.settings.account.password')" image="password" :title="__('Password')" />
+                <x-settings.row :href="route('profile.settings.account.passkeys')" image="passkeys" :title="__('Passkeys')" separated />
+                <x-settings.row
+                    :href="route('profile.settings.account.two-factor-authentication')"
+                    image="two-factor-authentication"
+                    :title="__('Two-Factor Authentication')"
+                    :detail="$user->hasEnabledTwoFactorAuthentication() ? __('On') : __('Off')"
+                    separated
+                />
 
-            <livewire:profile.manage-passkeys-form />
+                @if ($user->siwa_id === null)
+                    <x-settings.row :href="route('profile.settings.account.sign-in-with-apple')" image="sign-in-with-apple" :title="__('Start using Sign in with Apple')" separated />
+                @endif
+            </x-settings.section>
 
-            <livewire:profile.two-factor-authentication-form />
+            <x-settings.section>
+                <x-settings.row :href="route('profile.settings.sessions')" image="sessions" :title="__('Manage Active Sessions')" />
+            </x-settings.section>
 
-            @if ($user->siwa_id === null)
-                <livewire:profile.link-sign-in-with-apple-form />
-            @endif
+            <x-settings.section>
+                <form method="POST" action="{{ route('sign-out') }}">
+                    @csrf
 
-            <livewire:profile.active-sessions-form />
+                    <x-settings.action-row variant="destructive" type="submit">
+                        {{ __('Sign Out') }}
+                    </x-settings.action-row>
+                </form>
 
-            <x-action-section>
-                <x-slot:title>
-                    {{ __('Sign Out') }}
-                </x-slot:title>
+                <x-settings.separator />
 
-                <x-slot:description>
-                    {{ __('Sign out of your :x Account on this browser.', ['x' => config('app.name')]) }}
-                </x-slot:description>
-
-                <x-slot:content>
-                    <form method="POST" action="{{ route('sign-out') }}">
-                        @csrf
-
-                        <x-outlined-button type="submit">
-                            {{ __('Sign Out') }}
-                        </x-outlined-button>
-                    </form>
-                </x-slot:content>
-            </x-action-section>
-
-            <livewire:profile.delete-user-form />
+                <livewire:profile.delete-user-form />
+            </x-settings.section>
         @else
             <livewire:profile.unlink-user-form :user="$user" />
         @endif

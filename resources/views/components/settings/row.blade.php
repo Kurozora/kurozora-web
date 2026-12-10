@@ -19,7 +19,7 @@
 >
     @if ($image)
         <span class="shrink-0">
-            <x-app-icon size="28px" :image-url="asset('images/static/settings/' . $image . '.webp')" />
+            <x-settings.icon :image="$image" />
         </span>
     @elseif (isset($icon))
         {{ $icon }}

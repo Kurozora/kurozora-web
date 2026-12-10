@@ -73,7 +73,7 @@ class SelectPreferredTimezoneForm extends Component
     }
 
     /**
-     * Get the TV ratings.
+     * Get the time zones.
      *
      * @return Collection
      */

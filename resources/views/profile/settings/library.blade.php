@@ -28,7 +28,7 @@
                                 <span class="truncate">{{ __($statusTitle) }}</span>
 
                                 <span class="relative shrink-0">
-                                    <span class="font-semibold text-tint" data-library-sort-value>{{ __('Default') }}</span>
+                                    <span class="text-tint" data-library-sort-value>{{ __('Default') }}</span>
 
                                     <select class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" aria-label="{{ __($statusTitle) }}" data-library-sort-kind="{{ $libraryKind }}" data-library-sort-status="{{ $status }}">
                                         <option value="">{{ __('Default') }}</option>

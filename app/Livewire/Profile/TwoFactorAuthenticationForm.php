@@ -155,6 +155,26 @@ class TwoFactorAuthenticationForm extends Component
     }
 
     /**
+     * Get the key for setting up an authenticator app.
+     *
+     * @return string
+     */
+    public function getSetupKeyProperty(): string
+    {
+        return decrypt($this->user->two_factor_secret);
+    }
+
+    /**
+     * Get the user's recovery codes.
+     *
+     * @return array
+     */
+    public function getRecoveryCodesProperty(): array
+    {
+        return json_decode(decrypt($this->user->two_factor_recovery_codes), true);
+    }
+
+    /**
      * Render the component.
      *
      * @return Application|Factory|View

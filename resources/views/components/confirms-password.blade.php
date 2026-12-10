@@ -7,6 +7,7 @@
 
 <span
     {{ $attributes->wire('then') }}
+    {{ $attributes->only('class') }}
     x-data
     x-ref="span"
     x-on:click="$wire.startConfirmingPassword('{{ $confirmableId }}')"

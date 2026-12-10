@@ -1,133 +1,139 @@
-<x-action-section>
-    <x-slot:title>
-        {{ __('Two-Factor Authentication') }}
-    </x-slot:title>
+<div class="xl:safe-area-inset">
+    <div class="flex flex-col gap-6 pl-4 pr-4">
+        @if (!$this->enabled)
+            <div class="flex flex-col gap-2">
+                <x-settings.section>
+                    <x-confirms-password class="block" wire:then="enableTwoFactorAuthentication">
+                        <x-settings.action-row wire:loading.attr="disabled">
+                            {{ __('Turn On Two-Factor Authentication') }}
+                        </x-settings.action-row>
+                    </x-confirms-password>
+                </x-settings.section>
 
-    <x-slot:description>
-        {{ __('Add additional security to your account using two-factor authentication.') }}
-    </x-slot:description>
-
-    <x-slot:content>
-        <h3 class="text-lg font-medium text-primary">
-            @if ($this->enabled)
-                @if ($showingConfirmation)
-                    {{ __('Finish enabling two-factor authentication.') }}
-                @else
-                    {{ __('You have enabled two-factor authentication.') }}
-                @endif
-            @else
-                {{ __('You have not enabled two-factor authentication.') }}
-            @endif
-        </h3>
-
-        <div class="mt-3 max-w-xl text-sm text-primary">
-            <p>
-                {{ __('When two-factor authentication is on, you’ll enter a code from your authenticator app each time you sign in.') }}
-            </p>
-        </div>
-
-        @if ($this->enabled)
+                <p class="pl-4 pr-4 text-sm text-secondary">{{ __('When two-factor authentication is on, you’ll enter a code from your authenticator app each time you sign in.') }}</p>
+            </div>
+        @else
             @if ($showingQrCode)
-                <div class="mt-4 max-w-xl text-sm text-primary">
-                    <p class="font-semibold">
-                        @if ($showingConfirmation)
-                            {{ __('To finish enabling two-factor authentication, scan the following QR code using your phone’s authenticator application or enter the setup key and provide the generated OTP code.') }}
-                        @else
-                            {{ __('Two factor authentication is now enabled. Scan the following QR code using your phone’s authenticator application or enter the setup key.') }}
-                        @endif
-                    </p>
-                </div>
+                <x-settings.section>
+                    <div class="flex justify-center pt-4 pb-4 pl-4 pr-4">
+                        {!! $this->user->twoFactorQrCodeSvg() !!}
+                    </div>
+                </x-settings.section>
 
-                <div class="mt-4">
-                    {!! $this->user->twoFactorQrCodeSvg() !!}
-                </div>
+                <div class="flex flex-col gap-6" data-settings-form>
+                    <div class="flex flex-col gap-2">
+                        <x-settings.section>
+                            @browser('isMac')
+                                <x-settings.action-row :href="'apple-' . $this->user->twoFactorQrCodeUrl()" :navigates="false">
+                                    {{ __('Set Up in Passwords') }}
+                                </x-settings.action-row>
 
-                <div class="mt-4 max-w-xl text-sm text-primary">
-                    <p class="font-semibold">
-                        {{ __('Setup Key') }}: {{ decrypt($this->user->two_factor_secret) }}
-                    </p>
-                </div>
+                                <x-settings.separator />
+                            @endbrowser
 
-                @browser('isMac')
-                    <div class="mt-4 max-w-xl text-sm text-primary">
-                        <p class="font-semibold">
-                            {{ __('Or click on the button below to setup using iCloud Keychain.') }}
+                            <x-settings.copy-row :value="$this->setupKey" :detail="$this->setupKey">
+                                {{ __('Setup Key') }}
+                            </x-settings.copy-row>
+
+                            @if ($showingConfirmation)
+                                <x-settings.separator />
+
+                                <x-settings.text-field-row
+                                    :label="__('Verification Code')"
+                                    inputmode="numeric"
+                                    pattern="[0-9]{6}"
+                                    required
+                                    autocomplete="one-time-code"
+                                    wire:model="code"
+                                    wire:keydown.enter="confirmTwoFactorAuthentication"
+                                />
+                            @endif
+                        </x-settings.section>
+
+                        @error('code')
+                            <p class="pl-4 pr-4 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+
+                        <p class="pl-4 pr-4 text-sm text-secondary">
+                            @if ($showingConfirmation)
+                                {{ __('Add the setup key to your authenticator app, or scan the QR code with another device, then enter the code it shows.') }}
+                            @else
+                                {{ __('Two factor authentication is now enabled. Scan the following QR code using your phone’s authenticator application or enter the setup key.') }}
+                            @endif
                         </p>
                     </div>
 
-                    <div class="mt-4 max-w-xl text-sm text-primary">
-                        <x-link-button href="apple-{!! $this->user->twoFactorQrCodeUrl() !!}">{{ __('Setup in iCloud Keychain') }}</x-link-button>
-                    </div>
-                @endbrowser
+                    @if ($showingConfirmation)
+                        <div class="flex items-center justify-end gap-3">
+                            <x-confirms-password wire:then="disableTwoFactorAuthentication">
+                                <x-outlined-button wire:loading.attr="disabled">
+                                    {{ __('Cancel') }}
+                                </x-outlined-button>
+                            </x-confirms-password>
 
-                @if ($showingConfirmation)
-                    <div class="mt-4">
-                        <x-label for="code" value="{{ __('Code') }}" />
-
-                        <x-input id="code" type="text" name="code" class="block mt-1 w-1/2" inputmode="numeric" autofocus autocomplete="one-time-code" wire:model="code" wire:keydown.enter="confirmTwoFactorAuthentication" />
-
-                        <x-input-error for="code" class="mt-2" />
-                    </div>
-                @endif
+                            <x-confirms-password wire:then="confirmTwoFactorAuthentication">
+                                <x-button type="button" :disabled="!preg_match('/^[0-9]{6}$/', $code)" data-settings-form-action>
+                                    {{ __('Confirm') }}
+                                </x-button>
+                            </x-confirms-password>
+                        </div>
+                    @endif
+                </div>
             @endif
 
             @if ($showingRecoveryCodes)
-                <div class="mt-4 max-w-xl text-sm text-primary">
-                    <p class="font-semibold">
-                        {{ __('Store these recovery codes in a secure password manager. They can be used to recover access to your account if your two-factor authentication device is lost.') }}
-                    </p>
-                </div>
+                <div class="flex flex-col gap-2">
+                    <x-settings.section :title="__('Recovery Codes')">
+                        @foreach ($this->recoveryCodes as $recoveryCode)
+                            @unless ($loop->first)
+                                <x-settings.separator />
+                            @endunless
 
-                <div class="grid gap-1 max-w-xl mt-4 pl-4 pr-4 pt-4 pb-4 font-mono text-sm bg-secondary rounded-lg">
-                    @foreach (json_decode(decrypt($this->user->two_factor_recovery_codes), true) as $code)
-                        <div>{{ $code }}</div>
-                    @endforeach
+                            <x-settings.copy-row class="font-mono" :value="$recoveryCode">
+                                {{ $recoveryCode }}
+                            </x-settings.copy-row>
+                        @endforeach
+
+                        <x-settings.separator />
+
+                        <x-settings.action-row :data-settings-copy="implode(PHP_EOL, $this->recoveryCodes)">
+                            {{ __('Copy Recovery Codes') }}
+                        </x-settings.action-row>
+                    </x-settings.section>
+
+                    <p class="pl-4 pr-4 text-sm text-secondary">{{ __('Store these recovery codes in a secure password manager. They can be used to recover access to your account if your two-factor authentication device is lost.') }}</p>
                 </div>
             @endif
+
+            @unless ($showingConfirmation)
+                <div class="flex flex-col gap-2">
+                    <x-settings.section>
+                        @if ($showingRecoveryCodes)
+                            <x-confirms-password class="block" wire:then="regenerateRecoveryCodes">
+                                <x-settings.action-row wire:loading.attr="disabled">
+                                    {{ __('Regenerate Recovery Codes') }}
+                                </x-settings.action-row>
+                            </x-confirms-password>
+                        @else
+                            <x-confirms-password class="block" wire:then="showRecoveryCodes">
+                                <x-settings.action-row wire:loading.attr="disabled">
+                                    {{ __('Show Recovery Codes') }}
+                                </x-settings.action-row>
+                            </x-confirms-password>
+                        @endif
+                    </x-settings.section>
+
+                    <p class="pl-4 pr-4 text-sm text-secondary">{{ __('Two-factor authentication is on. Keep your recovery codes somewhere safe in case you lose your authenticator app.') }}</p>
+                </div>
+
+                <x-settings.section>
+                    <x-confirms-password class="block" wire:then="disableTwoFactorAuthentication">
+                        <x-settings.action-row variant="destructive" wire:loading.attr="disabled">
+                            {{ __('Turn Off Two-Factor Authentication') }}
+                        </x-settings.action-row>
+                    </x-confirms-password>
+                </x-settings.section>
+            @endunless
         @endif
-
-        <div class="mt-5">
-            @if (!$this->enabled)
-                <x-confirms-password wire:then="enableTwoFactorAuthentication">
-                    <x-button type="button" wire:loading.attr="disabled">
-                        {{ __('Enable') }}
-                    </x-button>
-                </x-confirms-password>
-            @else
-                @if ($showingRecoveryCodes)
-                    <x-confirms-password wire:then="regenerateRecoveryCodes">
-                        <x-outlined-button class="mr-3">
-                            {{ __('Regenerate Recovery Codes') }}
-                        </x-outlined-button>
-                    </x-confirms-password>
-                @elseif ($showingConfirmation)
-                    <x-confirms-password wire:then="confirmTwoFactorAuthentication">
-                        <x-button type="button" class="mr-3" wire:loading.attr="disabled">
-                            {{ __('Confirm') }}
-                        </x-button>
-                    </x-confirms-password>
-                @else
-                    <x-confirms-password wire:then="showRecoveryCodes">
-                        <x-outlined-button class="mr-3">
-                            {{ __('Show Recovery Codes') }}
-                        </x-outlined-button>
-                    </x-confirms-password>
-                @endif
-
-                @if ($showingConfirmation)
-                    <x-confirms-password wire:then="disableTwoFactorAuthentication">
-                        <x-outlined-button wire:loading.attr="disabled">
-                            {{ __('Cancel') }}
-                        </x-outlined-button>
-                    </x-confirms-password>
-                @else
-                    <x-confirms-password wire:then="disableTwoFactorAuthentication">
-                        <x-danger-button wire:loading.attr="disabled">
-                            {{ __('Disable') }}
-                        </x-danger-button>
-                    </x-confirms-password>
-                @endif
-            @endif
-        </div>
-    </x-slot:content>
-</x-action-section>
+    </div>
+</div>

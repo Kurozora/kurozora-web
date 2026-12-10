@@ -16,12 +16,9 @@
             <x-settings.separator />
         @endif
 
-        <button
-            class="flex items-center w-full h-11 pl-4 pr-4 font-semibold text-tint transition duration-150 ease-in-out hover:bg-tertiary"
-            type="button"
-            wire:click="addEmbed"
-            wire:loading.attr="disabled"
-        >{{ __('Add Embed') }}</button>
+        <x-settings.action-row wire:click="addEmbed" wire:loading.attr="disabled">
+            {{ __('Add Embed') }}
+        </x-settings.action-row>
     </x-settings.section>
 
     @error('embeds')

@@ -12,7 +12,7 @@
     @if ($image || isset($icon))
         <span class="shrink-0" style="align-self: center">
             @if ($image)
-                <x-app-icon size="28px" :image-url="asset('images/static/settings/' . $image . '.webp')" />
+                <x-settings.icon :image="$image" />
             @else
                 {{ $icon }}
             @endif
