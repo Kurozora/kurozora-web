@@ -1250,6 +1250,65 @@
             }
         },
         {
+            "id": "account.family",
+            "label": "Family accounts",
+            "description": "Create or invite accounts for your children, choose the TV rating they see, and share your paid plan with them.",
+            "support": {
+                "kurozora": {
+                    "value": true,
+                    "note": "On the website and in the iPhone, iPad, and Mac apps."
+                },
+                "anidb": {
+                    "value": false,
+                    "note": "One account can use another's list with its approval, but there are no family accounts or parental controls."
+                },
+                "myanimelist": {
+                    "value": false,
+                    "note": "Children under 13 need a parent's consent to use it, but there are no family accounts."
+                },
+                "anilist": {
+                    "value": false,
+                    "note": "Accounts are for people 13 and older."
+                },
+                "anime-planet": {
+                    "value": false,
+                    "note": "Ad-free browsing is a Patreon tier for one account, with no family plan."
+                },
+                "kitsu": {
+                    "value": false,
+                    "note": "Meant for people over 13, with no family accounts."
+                },
+                "notify-moe": {
+                    "value": false,
+                    "note": "Accounts are for people 13 and older, one account each."
+                },
+                "imdb": {
+                    "value": false,
+                    "note": "Not meant for anyone under 18."
+                },
+                "livechart": {
+                    "value": false,
+                    "note": "Accounts are personal, with no family accounts."
+                },
+                "simkl": {
+                    "value": false,
+                    "note": "Pro and VIP are per account, with no family plan."
+                },
+                "thetvdb": {
+                    "value": false,
+                    "note": "Accounts are for people 13 and older, and subscriptions can't be shared."
+                },
+                "tmdb": {
+                    "value": false,
+                    "note": "Accounts are for people 13 and older."
+                },
+                "trakt": {
+                    "value": false,
+                    "note": "No family accounts, and a way to hide R-rated titles for family viewing is still a feature request."
+                }
+            }
+        },
+        {
             "id": "experience.no-ads",
             "label": "No ads",
             "description": "No advertising at all, without paying to remove it.",
