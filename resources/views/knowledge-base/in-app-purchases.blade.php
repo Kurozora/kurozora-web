@@ -75,7 +75,7 @@
 
                     <p>{{ __('Use the presented options to manage your subscription. You can choose a different subscription offering or tap Cancel Subscription to cancel your subscription. After you cancel, your subscription will stop at the end of the current billing cycle.') }}</p>
 
-                    <p>{{ __('You can also manage subscriptions through your Apple ID. Please refer to') }} <a target="_blank" href="https://support.apple.com/en-us/HT202039">{{ __('this') }}</a> {{ __('Apple support page for more information.') }}</p>
+                    <p>{{ __('You can also manage subscriptions through your Apple Account. Please refer to') }} <a target="_blank" href="https://support.apple.com/en-us/HT202039">{{ __('this') }}</a> {{ __('Apple support page for more information.') }}</p>
 
                     <x-hr />
                 </div>
