@@ -1,8 +1,8 @@
 <x-settings-layout
     active="account"
     :page-title="$user === auth()->user() ? __(':x Account', ['x' => config('app.name')]) : $user->username"
-    :back-url="$user === auth()->user() ? null : route('profile.settings.account')"
-    :back-label="$user === auth()->user() ? null : __(':x Account', ['x' => config('app.name')])"
+    :back-url="$user === auth()->user() ? null : route('profile.settings.family')"
+    :back-label="$user === auth()->user() ? null : __('Family')"
 >
     <x-slot:scripts>
         @include('profile.settings.partials.account-scripts')
