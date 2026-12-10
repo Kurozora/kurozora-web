@@ -129,9 +129,13 @@ Route::prefix('/siwa')
 Route::name('family')
     ->prefix('/family')
     ->group(function () {
-        Route::get('/invite/{id}/{hash}', [FamilyInviteController::class, '__invoke'])
-            ->middleware(['auth', 'signed', 'throttle:6,1'])
+        Route::get('/invite/{id}/{hash}', [FamilyInviteController::class, 'show'])
+            ->middleware(['auth', 'signed'])
             ->name('.invite');
+
+        Route::post('/invite/{id}/{hash}', [FamilyInviteController::class, 'store'])
+            ->middleware(['auth', 'signed', 'throttle:6,1'])
+            ->name('.invite.store');
     });
 
 // Email Verification

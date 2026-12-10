@@ -4,6 +4,7 @@ namespace App\Livewire\Profile;
 
 use App\Models\User;
 use App\Notifications\InviteToFamilyEmail;
+use App\Traits\Livewire\WithRateLimiting;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Database\Eloquent\Collection;
@@ -13,6 +14,8 @@ use Livewire\Component;
 
 class SelectPreferredChildForm extends Component
 {
+    use WithRateLimiting;
+
     /**
      * The email to end an invitation to.
      *
@@ -38,7 +41,9 @@ class SelectPreferredChildForm extends Component
      */
     public function mount(User $user): void
     {
-        $this->children = $user->children;
+        $this->children = $user->children()
+            ->with(['media'])
+            ->get();
     }
 
     /**
@@ -48,14 +53,18 @@ class SelectPreferredChildForm extends Component
      */
     public function inviteAccount(): void
     {
+        $this->authorize('create_child', User::class);
+
         $this->validateOnly('email');
+
+        $this->rateLimit(5, 60 * 60);
 
         $user = User::where('email', '=', $this->email)
             ->where('id', '!=', auth()->id())
             ->first();
 
         if ($user) {
-            $user->notify(new InviteToFamilyEmail());
+            $user->notify(new InviteToFamilyEmail(auth()->user()));
         }
 
         $this->dispatch('invitation-sent');

@@ -71,6 +71,8 @@ class UpdateAccountInformationForm extends Component
      */
     public function updateAccountInformation(UpdatesUserAccountInformation $updater): void
     {
+        $this->authorize('update', $this->user);
+
         $this->resetErrorBag();
 
         $attributes = $this->state;

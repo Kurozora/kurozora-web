@@ -78,6 +78,10 @@ class MeController extends Controller
         $data = $request->validated();
         $user = auth()->user();
 
+        if ($request->has('preferredTVRating') && (int) $data['preferredTVRating'] !== (int) $user->tv_rating) {
+            $this->authorize('update_tv_rating', $user);
+        }
+
         // Track if anything changed
         $changedFields = [];
 

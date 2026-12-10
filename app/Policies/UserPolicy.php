@@ -36,6 +36,23 @@ class UserPolicy
         return $user->id === $model->parent_id;
     }
 
+    /**
+     * Determine whether the user can update a user's TV rating.
+     *
+     * @param User $user
+     * @param User $model
+     *
+     * @return bool
+     */
+    public function update_tv_rating(User $user, User $model): bool
+    {
+        if ($model->parent_id !== null) {
+            return $user->id === $model->parent_id;
+        }
+
+        return $user->id === $model->id;
+    }
+
 //    /**
 //     * Determine whether the user can view any models.
 //     *
@@ -82,7 +99,7 @@ class UserPolicy
      */
     public function create_child(User $user): Response|bool
     {
-        return $user->parent_id === null && $user->children()->count() < 6;
+        return $user->parent_id === null && $user->children()->count() < User::MAX_CHILDREN;
     }
 
     /**

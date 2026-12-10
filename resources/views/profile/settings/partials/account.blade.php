@@ -1,8 +1,8 @@
 <div class="xl:safe-area-inset">
     <div class="flex flex-col gap-10 pl-4 pr-4">
-        <livewire:profile.update-account-information-form :user="$user" />
-
         @if ($user === auth()->user())
+            <livewire:profile.update-account-information-form :user="$user" />
+
             <livewire:profile.update-profile-information-form />
         @endif
 

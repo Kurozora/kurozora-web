@@ -15,7 +15,7 @@ final class EntitlementService
     public const string SOURCE_APPLE_RECEIPT = 'apple_receipt';
 
     /**
-     * Recompute the user's Apple-receipt-backed entitlements.
+     * Recompute the user's entitlements and return their Pro and Kurozora+ status.
      *
      * @return array{pro: bool, plus: bool}
      */
@@ -26,8 +26,8 @@ final class EntitlementService
         self::persist($user, $computed);
 
         return [
-            'pro' => $computed['pro'],
-            'plus' => $computed['plus'],
+            'pro' => (bool) $user->is_pro,
+            'plus' => (bool) $user->is_subscribed,
         ];
     }
 
@@ -209,14 +209,39 @@ final class EntitlementService
             ->whereNotIn('key', $finalKeys)
             ->delete();
 
+        self::refreshFlags($user);
+
+        User::where('parent_id', '=', $user->id)
+            ->get()
+            ->each(fn (User $child) => self::refreshFlags($child));
+    }
+
+    /**
+     * Update the user's Kurozora+ flags from their own entitlements and their parent's.
+     *
+     * @param User $user
+     *
+     * @return void
+     */
+    public static function refreshFlags(User $user): void
+    {
+        $ownerUUIDs = [$user->uuid];
+
+        if ($user->parent_id !== null) {
+            $ownerUUIDs[] = User::whereKey($user->parent_id)->value('uuid');
+        }
+
+        $entitlements = UserEntitlement::whereIn('user_id', array_filter($ownerUUIDs))
+            ->where('source_type', self::SOURCE_APPLE_RECEIPT)
+            ->whereIn('key', ['pro', 'plus'])
+            ->get(['user_id', 'key', 'granted_at']);
+
+        $plusEntitlements = $entitlements->where('key', 'plus');
+
         $user->update([
-            'is_pro' => $computed['pro'],
-            'is_subscribed' => $computed['plus'],
-            'subscribed_at' => $computed['plus']
-                ? UserEntitlement::where('user_id', $user->uuid)
-                    ->where('key', 'plus')
-                    ->value('granted_at')
-                : null,
+            'is_pro' => $entitlements->contains('key', 'pro'),
+            'is_subscribed' => $plusEntitlements->isNotEmpty(),
+            'subscribed_at' => ($plusEntitlements->firstWhere('user_id', $user->uuid) ?? $plusEntitlements->first())?->granted_at,
         ]);
     }
 }
