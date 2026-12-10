@@ -105,7 +105,28 @@ export default class KSettings {
 
     #loadSettings() {
         const storedSettings = localStorage.getItem(this.#localStorageKey)
-        return storedSettings ? this.#decryptData(storedSettings) : this.#defaultSettingsData()
+        const settingsData = storedSettings ? this.#decryptData(storedSettings) : this.#defaultSettingsData()
+        const appIconKey = this.#appIconManager.localStorageKey
+
+        if (settingsData[appIconKey]) {
+            settingsData[appIconKey] = this.#migratedAppIcon(settingsData[appIconKey])
+        }
+
+        return settingsData
+    }
+
+    /**
+     * Points an app icon picked before app icons moved to `images/app-icons` at its new address.
+     *
+     * @param {object} appIcon
+     * @returns {object}
+     */
+    #migratedAppIcon(appIcon) {
+        if (typeof appIcon.url !== 'string') {
+            return appIcon
+        }
+
+        return { ...appIcon, url: appIcon.url.replace(/^\/?images\/icons\//, '/images/app-icons/') }
     }
 
     save(key, value) {

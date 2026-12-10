@@ -59,6 +59,13 @@ class SettingsLayout extends Component
     public ?string $headerImage;
 
     /**
+     * The name of the brand icon shown above the page's title.
+     *
+     * @var string|null
+     */
+    public ?string $headerBrand;
+
+    /**
      * The description shown below the page's title.
      *
      * @var string|null
@@ -89,10 +96,11 @@ class SettingsLayout extends Component
      * @param string|null $backUrl
      * @param string|null $backLabel
      * @param string|null $headerImage
+     * @param string|null $headerBrand
      * @param string|null $headerDescription
      * @param string|null $headerLinkUrl
      */
-    public function __construct(?string $active = null, bool $isIndex = false, ?string $pageTitle = null, bool $showsHeader = true, ?string $backUrl = null, ?string $backLabel = null, ?string $headerImage = null, ?string $headerDescription = null, ?string $headerLinkUrl = null)
+    public function __construct(?string $active = null, bool $isIndex = false, ?string $pageTitle = null, bool $showsHeader = true, ?string $backUrl = null, ?string $backLabel = null, ?string $headerImage = null, ?string $headerBrand = null, ?string $headerDescription = null, ?string $headerLinkUrl = null)
     {
         $this->active = $active;
         $this->isIndex = $isIndex;
@@ -101,6 +109,7 @@ class SettingsLayout extends Component
         $this->backUrl = $backUrl;
         $this->backLabel = $backLabel;
         $this->headerImage = $headerImage;
+        $this->headerBrand = $headerBrand;
         $this->headerDescription = $headerDescription;
         $this->headerLinkUrl = $headerLinkUrl;
         $this->rendersPaneOnly = request()->hasHeader('X-Settings-Pane');
