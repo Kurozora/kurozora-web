@@ -46,6 +46,7 @@ Route::prefix('/me')
         require 'Me/Achievements.php';
         require 'Me/Digest.php';
         require 'Me/Episodes.php';
+        require 'Me/Family.php';
         require 'Me/Favorites.php';
         require 'Me/Feed-Messages.php';
         require 'Me/Library.php';

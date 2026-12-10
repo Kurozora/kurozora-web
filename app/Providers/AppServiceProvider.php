@@ -288,6 +288,10 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(6)->by($request->route()->getName() . ':' . ($request->user()?->id ?: $request->ip()));
         });
 
+        RateLimiter::for('api.family.invite', function (Request $request) {
+            return Limit::perHour(5)->by('family.invite:' . ($request->user()?->id ?: $request->ip()));
+        });
+
         // Register observers
         Anime::observe(AnimeObserver::class);
         FeedMessage::observe(FeedMessageObserver::class);

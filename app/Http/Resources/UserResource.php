@@ -55,7 +55,7 @@ class UserResource extends JsonResource
                 'passkeyIsEnabled' => $this->resource->hasPasskeysEnabled(),
                 'twoFactorIsEnabled' => $this->resource->hasEnabledTwoFactorAuthentication(),
             ]);
-            $relationships = array_merge($relationships, $this->getAccessTokensRelationship());
+            $relationships = array_merge($relationships, $this->getAccessTokensRelationship(), $this->getParentRelationship());
         }
 
         if ($this->shouldIncludeTimeout()) {
@@ -120,6 +120,30 @@ class UserResource extends JsonResource
             'accessTokens' => [
                 'data' => AccessTokenResource::collection([$this->personalAccessToken])
             ]
+        ];
+    }
+
+    /**
+     * Returns the parent relationship for the resource.
+     *
+     * @return array
+     */
+    protected function getParentRelationship(): array
+    {
+        $parent = match (true) {
+            $this->resource->parent_id === null => null,
+            $this->resource->relationLoaded('parent') => $this->resource->parent,
+            default => $this->resource->parent()
+                ->withProfileEagerLoad(auth()->user())
+                ->first(),
+        };
+
+        return [
+            'parent' => [
+                'data' => $parent !== null
+                    ? UserResourceBasic::collection([$parent])
+                    : [],
+            ],
         ];
     }
 

@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Enums\MediaCollection;
+use App\Enums\RatingStyle;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -116,6 +117,8 @@ class UserResourceBasic extends JsonResource
             'preferredLanguage' => $this->resource->language_id,
             'preferredTVRating' => $this->resource->tv_rating,
             'preferredTimezone' => $this->resource->timezone,
+            'ratingStyle' => (int) ($this->resource->settings?->rating_style?->value ?? RatingStyle::Standard),
+            'emailIsVerified' => $this->resource->hasVerifiedEmail(),
             'canChangeUsername' => $this->resource->can_change_username,
             'role' => $this->resource->roles->first()?->id,
         ];

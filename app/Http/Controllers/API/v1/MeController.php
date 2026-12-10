@@ -46,7 +46,11 @@ class MeController extends Controller
                 },
                 'activeTimeout',
                 'media',
+                'parent' => function ($query) {
+                    $query->withProfileEagerLoad(auth()->user());
+                },
                 'roles',
+                'settings',
             ])
             ->loadCount(['followers', 'following', 'mediaRatings', 'achievements'])
             // Since we already have the latest access token, we
