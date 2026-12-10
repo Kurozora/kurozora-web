@@ -291,7 +291,7 @@
                         wire:keydown.enter.prevent="addWebsite"
                     >
 
-                    <button class="shrink-0 font-semibold text-tint" type="button" wire:click="addWebsite" wire:loading.attr="disabled">{{ __('Add') }}</button>
+                    <button class="shrink-0 text-tint" type="button" wire:click="addWebsite" wire:loading.attr="disabled">{{ __('Add') }}</button>
                 </div>
             @endif
         </x-settings.section>

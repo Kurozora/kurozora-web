@@ -1,35 +1,43 @@
-<x-form-section>
-    <x-slot:title>
-        {{ __('Update Password') }}
-    </x-slot:title>
+<div class="xl:safe-area-inset" data-settings-form>
+    <div class="flex flex-col gap-6 pl-4 pr-4">
+        <div class="flex flex-col gap-2">
+            <x-settings.section>
+                <x-settings.text-field-row
+                    type="password"
+                    :label="__('New Password')"
+                    required
+                    autocomplete="new-password"
+                    wire:model="state.password"
+                    data-settings-form-name="password"
+                />
 
-    <x-slot:description>
-        {{ __('Ensure your account is using a long, random password to stay secure.') }}
-    </x-slot:description>
+                <x-settings.separator />
 
-    <x-slot:form>
-        <div class="col-span-6 sm:col-span-4">
-            <x-label for="password" value="{{ __('New Password') }}" />
-            <x-input id="password" type="password" class="mt-1 block w-full" wire:model="state.password" autocomplete="new-password" />
-            <x-input-error for="password" class="mt-2" />
+                <x-settings.text-field-row
+                    type="password"
+                    :label="__('Confirm New Password')"
+                    required
+                    autocomplete="new-password"
+                    wire:model="state.password_confirmation"
+                    data-settings-form-matches="password"
+                />
+            </x-settings.section>
+
+            @if ($errorMessage = $errors->first('password') ?: $errors->first('password_confirmation'))
+                <p class="pl-4 pr-4 text-sm text-red-600">{{ $errorMessage }}</p>
+            @endif
         </div>
 
-        <div class="col-span-6 sm:col-span-4">
-            <x-label for="password_confirmation" value="{{ __('Confirm Password') }}" />
-            <x-input id="password_confirmation" type="password" class="mt-1 block w-full" wire:model="state.password_confirmation" autocomplete="new-password" />
-            <x-input-error for="password_confirmation" class="mt-2" />
+        <div class="flex items-center justify-end gap-3">
+            <x-action-message class="text-sm text-secondary" on="saved">
+                {{ __('Saved.') }}
+            </x-action-message>
+
+            <x-confirms-password wire:then="updatePassword">
+                <x-button type="button" :disabled="blank($state['password']) || $state['password'] !== $state['password_confirmation']" data-settings-form-action>
+                    {{ __('Change') }}
+                </x-button>
+            </x-confirms-password>
         </div>
-    </x-slot:form>
-
-    <x-slot:actions>
-        <x-action-message class="mr-3" on="saved">
-            {{ __('Saved.') }}
-        </x-action-message>
-
-        <x-confirms-password wire:then="updatePassword">
-            <x-button wire:loading.attr="disabled">
-                {{ __('Save') }}
-            </x-button>
-        </x-confirms-password>
-    </x-slot:actions>
-</x-form-section>
+    </div>
+</div>

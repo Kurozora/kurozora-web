@@ -58,8 +58,78 @@ class SettingsController extends Controller
     public function account(Request $request): Application|Factory|View
     {
         return view('profile.settings.account', [
+            'user' => $request->user()->loadMissing(['parent', 'settings']),
+        ]);
+    }
+
+    /**
+     * Show the personal information settings of the signed-in user.
+     *
+     * @return Application|Factory|View
+     */
+    public function accountPersonalInformation(): Application|Factory|View
+    {
+        return view('profile.settings.account.personal-information');
+    }
+
+    /**
+     * Show the rating style settings of the signed-in user.
+     *
+     * @param Request $request
+     *
+     * @return Application|Factory|View
+     */
+    public function accountRatingStyle(Request $request): Application|Factory|View
+    {
+        return view('profile.settings.account.rating-style', [
             'user' => $request->user(),
         ]);
+    }
+
+    /**
+     * Show the password settings of the signed-in user.
+     *
+     * @return Application|Factory|View
+     */
+    public function accountPassword(): Application|Factory|View
+    {
+        return view('profile.settings.account.password');
+    }
+
+    /**
+     * Show the passkey settings of the signed-in user.
+     *
+     * @return Application|Factory|View
+     */
+    public function accountPasskeys(): Application|Factory|View
+    {
+        return view('profile.settings.account.passkeys');
+    }
+
+    /**
+     * Show the two-factor authentication settings of the signed-in user.
+     *
+     * @return Application|Factory|View
+     */
+    public function accountTwoFactorAuthentication(): Application|Factory|View
+    {
+        return view('profile.settings.account.two-factor-authentication');
+    }
+
+    /**
+     * Show the Sign in with Apple settings of the signed-in user.
+     *
+     * @param Request $request
+     *
+     * @return Application|Factory|View|RedirectResponse
+     */
+    public function accountSignInWithApple(Request $request): Application|Factory|View|RedirectResponse
+    {
+        if ($request->user()->siwa_id !== null) {
+            return to_route('profile.settings.account');
+        }
+
+        return view('profile.settings.account.sign-in-with-apple');
     }
 
     /**
@@ -93,6 +163,29 @@ class SettingsController extends Controller
         }
 
         return view('profile.settings.account', [
+            'user' => $user->loadMissing(['parent', 'settings']),
+        ]);
+    }
+
+    /**
+     * Show the rating style settings of a child account.
+     *
+     * @param Request $request
+     * @param User    $user
+     *
+     * @return Application|Factory|View|RedirectResponse
+     */
+    public function userRatingStyle(Request $request, User $user): Application|Factory|View|RedirectResponse
+    {
+        if ($user->is($request->user())) {
+            return to_route('profile.settings.account.rating-style');
+        }
+
+        if ($request->user()->cannot('view_settings', $user)) {
+            return to_route('profile.settings.account');
+        }
+
+        return view('profile.settings.account.rating-style', [
             'user' => $user,
         ]);
     }

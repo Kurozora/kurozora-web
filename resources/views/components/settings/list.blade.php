@@ -16,7 +16,7 @@
             </x-slot:icon>
 
             <x-slot:accessory>
-                <span class="shrink-0 text-secondary" data-app-icon-name>{{ config('app.name') }}</span>
+                <span class="shrink-0 text-secondary text-xs" data-app-icon-name>{{ config('app.name') }}</span>
             </x-slot:accessory>
         </x-settings.row>
 

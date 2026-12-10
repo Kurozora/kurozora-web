@@ -214,7 +214,7 @@ class SignInWithAppleController extends Controller
         $user = auth()->user();
 
         if ($this->isLinkedToAnotherUser($user, $appleAccount['id'])) {
-            return to_route('profile.settings.account')
+            return to_route('profile.settings.account.sign-in-with-apple')
                 ->with('siwaLinkError', __('This Apple Account is already linked to another Kurozora account. Sign in with Apple to use that account instead.'));
         }
 
@@ -243,7 +243,7 @@ class SignInWithAppleController extends Controller
     protected function completeLink(User $user, string $siwaID, ?string $email): RedirectResponse
     {
         if ($this->isLinkedToAnotherUser($user, $siwaID)) {
-            return to_route('profile.settings.account')
+            return to_route('profile.settings.account.sign-in-with-apple')
                 ->with('siwaLinkError', __('This Apple Account is already linked to another Kurozora account. Sign in with Apple to use that account instead.'));
         }
 
@@ -253,7 +253,7 @@ class SignInWithAppleController extends Controller
 
         if ($email !== null) {
             if (User::where('email', $email)->whereKeyNot($user->id)->exists()) {
-                return to_route('profile.settings.account')
+                return to_route('profile.settings.account.sign-in-with-apple')
                     ->with('siwaLinkError', __('This email address is already used by another Kurozora account.'));
             }
 

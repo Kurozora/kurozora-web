@@ -55,6 +55,20 @@ class SelectPreferredRatingStyleForm extends Component
     }
 
     /**
+     * Select and save the user's preferred rating style.
+     *
+     * @param int $ratingStyle
+     *
+     * @return void
+     */
+    public function selectRatingStyle(int $ratingStyle): void
+    {
+        $this->state['rating_style'] = $ratingStyle;
+
+        $this->updatePreferredRatingStyle(app(UpdatesUserPreferredRatingStyle::class));
+    }
+
+    /**
      * Get the rating styles.
      *
      * @return array

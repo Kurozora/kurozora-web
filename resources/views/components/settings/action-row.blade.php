@@ -1,13 +1,22 @@
-@props(['href' => null])
+@props(['href' => null, 'variant' => 'tinted', 'navigates' => true])
+
+@php
+    $class = 'flex items-center w-full h-11 pl-4 pr-4 transition duration-150 ease-in-out hover:bg-tertiary ' . match ($variant) {
+        'destructive' => 'justify-center text-red-500',
+        default => 'text-tint',
+    };
+@endphp
 
 @if ($href)
     <a
-        {{ $attributes->merge(['class' => 'flex items-center w-full h-11 pl-4 pr-4 font-semibold text-tint transition duration-150 ease-in-out hover:bg-tertiary']) }}
+        {{ $attributes->merge(['class' => $class]) }}
         href="{{ $href }}"
-        wire:navigate
+        @if ($navigates)
+            wire:navigate
+        @endif
     >{{ $slot }}</a>
 @else
     <button
-        {{ $attributes->merge(['class' => 'flex items-center w-full h-11 pl-4 pr-4 font-semibold text-tint transition duration-150 ease-in-out hover:bg-tertiary', 'type' => 'button']) }}
+        {{ $attributes->merge(['class' => $class, 'type' => 'button']) }}
     >{{ $slot }}</button>
 @endif

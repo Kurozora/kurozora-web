@@ -66,6 +66,13 @@ class SettingsLayout extends Component
     public ?string $headerDescription;
 
     /**
+     * The URL of the Learn More link below the page's description.
+     *
+     * @var string|null
+     */
+    public ?string $headerLinkUrl;
+
+    /**
      * Whether the settings overlay asked for the page's pane alone.
      *
      * @var bool
@@ -83,8 +90,9 @@ class SettingsLayout extends Component
      * @param string|null $backLabel
      * @param string|null $headerImage
      * @param string|null $headerDescription
+     * @param string|null $headerLinkUrl
      */
-    public function __construct(?string $active = null, bool $isIndex = false, ?string $pageTitle = null, bool $showsHeader = true, ?string $backUrl = null, ?string $backLabel = null, ?string $headerImage = null, ?string $headerDescription = null)
+    public function __construct(?string $active = null, bool $isIndex = false, ?string $pageTitle = null, bool $showsHeader = true, ?string $backUrl = null, ?string $backLabel = null, ?string $headerImage = null, ?string $headerDescription = null, ?string $headerLinkUrl = null)
     {
         $this->active = $active;
         $this->isIndex = $isIndex;
@@ -94,6 +102,7 @@ class SettingsLayout extends Component
         $this->backLabel = $backLabel;
         $this->headerImage = $headerImage;
         $this->headerDescription = $headerDescription;
+        $this->headerLinkUrl = $headerLinkUrl;
         $this->rendersPaneOnly = request()->hasHeader('X-Settings-Pane');
     }
 

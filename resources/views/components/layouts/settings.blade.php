@@ -17,7 +17,7 @@
         @endif
 
         @if ($headerImage)
-            <x-settings.header :image="$headerImage" :title="$pageTitle" :description="$headerDescription" />
+            <x-settings.header :image="$headerImage" :title="$pageTitle" :description="$headerDescription" :link-url="$headerLinkUrl" />
         @endif
 
         {{ $slot }}
@@ -64,7 +64,7 @@
                         @endif
 
                         @if ($headerImage)
-                            <x-settings.header :image="$headerImage" :title="$pageTitle" :description="$headerDescription" />
+                            <x-settings.header :image="$headerImage" :title="$pageTitle" :description="$headerDescription" :link-url="$headerLinkUrl" />
                         @endif
 
                         {{ $slot }}

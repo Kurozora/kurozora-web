@@ -75,19 +75,51 @@ class UpdateAccountInformationForm extends Component
 
         $this->resetErrorBag();
 
-        $attributes = $this->state;
-
-        $updater->update($this->user, $attributes);
+        $updater->update($this->user, $this->state);
 
         $this->dispatch('saved');
+    }
 
-        if (!$this->user->hasVerifiedEmail()) {
-            $this->rateLimit(1, $this->rateLimitDecay);
+    /**
+     * Send a new email verification link to the user.
+     *
+     * @return void
+     */
+    public function resendVerificationEmail(): void
+    {
+        $this->authorize('update', $this->user);
 
-            $this->user->sendEmailVerificationNotification();
+        $this->resetErrorBag();
 
-            $this->dispatch('verification-link-sent', countdown: $this->rateLimitDecay);
+        if ($this->user->hasVerifiedEmail()) {
+            return;
         }
+
+        $this->rateLimit(1, $this->rateLimitDecay);
+
+        $this->user->sendEmailVerificationNotification();
+
+        $this->dispatch('verification-link-sent');
+    }
+
+    /**
+     * Whether the user has verified their email address.
+     *
+     * @return bool
+     */
+    public function getHasVerifiedEmailProperty(): bool
+    {
+        return $this->user->hasVerifiedEmail();
+    }
+
+    /**
+     * Whether the user can change their username.
+     *
+     * @return bool
+     */
+    public function getCanChangeUsernameProperty(): bool
+    {
+        return $this->user->is_subscribed || $this->user->can_change_username;
     }
 
     /**
@@ -97,18 +129,6 @@ class UpdateAccountInformationForm extends Component
      */
     public function render(): Application|Factory|View
     {
-        $hasVerifiedEmail = $this->user->hasVerifiedEmail();
-
-        if ($hasVerifiedEmail) {
-            $rateLimitDecay = 0;
-        } else {
-            $errors = $this->getErrorBag();
-            $rateLimitDecay = $errors->has('seconds_until_available') ? (int) $errors->get('seconds_until_available')[0] : $this->rateLimitAvailableIn('updateAccountInformation');
-        }
-
-        return view('livewire.profile.update-account-information-form', [
-            'hasVerifiedEmail' => $hasVerifiedEmail,
-            'rateLimitDecay' => $rateLimitDecay,
-        ]);
+        return view('livewire.profile.update-account-information-form');
     }
 }

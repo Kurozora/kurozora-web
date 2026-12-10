@@ -1,28 +1,25 @@
-<x-form-section submit="updatePreferredRatingStyle">
-    <x-slot:title>
-        {{ __('Update Rating Style') }}
-    </x-slot:title>
+<div class="xl:safe-area-inset">
+    <div class="flex flex-col gap-6 pl-4 pr-4">
+        <div class="flex flex-col gap-2">
+            <x-settings.section role="radiogroup" :aria-label="__('Rating Style')">
+                @foreach ($this->ratingStyles as $value => $description)
+                    @unless ($loop->first)
+                        <x-settings.separator />
+                    @endunless
 
-    <x-slot:description>
-        {{ __('Select how you want to rate titles.') }}
-    </x-slot:description>
+                    <x-settings.check-row :checked="$value == $state['rating_style']" wire:click="selectRatingStyle({{ $value }})">
+                        {{ $description }}
+                    </x-settings.check-row>
+                @endforeach
+            </x-settings.section>
 
-    <x-slot:form>
-        <div class="col-span-6">
-            <div class="max-w-xl text-sm text-primary">
-                <p>{{ __('Rating styles range from a quick emoji reaction to a detailed per-category review. Your choice changes how you rate anime, manga, and games.') }}</p>
-            </div>
+            <x-input-error class="pl-4 pr-4" for="rating_style" />
 
-            <div class="mt-5">
-                <x-select id="rating_style" wire:model.live="state.rating_style">
-                    @foreach ($this->ratingStyles as $value => $description)
-                        <option value="{{ $value }}" {{ $value == $state['rating_style'] ? 'selected' : '' }}>{{ $description }}</option>
-                    @endforeach
-                </x-select>
-                <x-input-error for="rating_style" class="mt-2" />
-            </div>
+            <p class="pl-4 pr-4 text-sm text-secondary">{{ __('Every style is stored on the same five star scale, so you can switch whenever you like without losing your ratings.') }}</p>
+        </div>
 
-            <div class="flex flex-col gap-2 mt-4 pt-4 pr-4 pb-4 pl-4 bg-secondary rounded-lg">
+        <x-settings.section :title="__('Preview')">
+            <div class="flex flex-col gap-2 pt-3 pr-4 pb-3 pl-4">
                 @switch((int) $state['rating_style'])
                     @case(\App\Enums\RatingStyle::QuickReaction)
                         <div
@@ -105,16 +102,6 @@
                         <p class="text-sm text-secondary">{{ __('The classic 5-star rating you know and love.') }}</p>
                 @endswitch
             </div>
-        </div>
-    </x-slot:form>
-
-    <x-slot:actions>
-        <x-action-message class="mr-3" on="saved">
-            {{ __('Saved.') }}
-        </x-action-message>
-
-        <x-button>
-            {{ __('Save') }}
-        </x-button>
-    </x-slot:actions>
-</x-form-section>
+        </x-settings.section>
+    </div>
+</div>

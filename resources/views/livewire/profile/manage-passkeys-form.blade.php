@@ -1,55 +1,47 @@
-<x-action-section>
-    <x-slot:title>
-        {{ __('Passkeys') }}
-    </x-slot:title>
+<div class="xl:safe-area-inset" data-passkey-scope data-passkey-registration data-passkey-name="{{ __('Passkey') }}">
+    <div class="flex flex-col gap-6 pl-4 pr-4">
+        <div class="flex flex-col gap-2">
+            <x-settings.section>
+                @forelse ($this->passkeys as $passkey)
+                    @unless ($loop->first)
+                        <x-settings.separator />
+                    @endunless
 
-    <x-slot:description>
-        {{ __('Sign in and confirm it’s you with Face ID, Touch ID, or your device’s screen lock instead of a password.') }}
-    </x-slot:description>
+                    <div class="flex items-center gap-3 pt-2 pb-2 pl-4 pr-4" wire:key="passkey-{{ $passkey->credential_id }}">
+                        <div class="flex flex-col flex-1 min-w-0">
+                            <p class="leading-tight truncate">{{ $passkey->authenticator ?? $passkey->name }}</p>
 
-    <x-slot:content>
-        <div data-passkey-scope data-passkey-registration data-passkey-name="{{ __('Passkey') }}">
-            @if ($this->passkeys->isNotEmpty())
-                <div class="space-y-4">
-                    @foreach ($this->passkeys as $passkey)
-                        <div class="flex items-center justify-between gap-4" wire:key="passkey-{{ $passkey->credential_id }}">
-                            <div class="flex flex-col text-sm">
-                                <span class="font-semibold text-primary">{{ $passkey->authenticator ?? $passkey->name }}</span>
+                            <p class="text-sm leading-tight text-secondary truncate">
+                                {{ __('Added :date', ['date' => $passkey->created_at->diffForHumans()]) }}
 
-                                <span class="text-secondary">
-                                    {{ __('Added :date', ['date' => $passkey->created_at->diffForHumans()]) }}
-
-                                    @if ($passkey->last_used_at !== null)
-                                        · {{ __('Last used :date', ['date' => $passkey->last_used_at->diffForHumans()]) }}
-                                    @endif
-                                </span>
-                            </div>
-
-                            <x-confirms-password wire:then="deletePasskey('{{ $passkey->credential_id }}')">
-                                <x-outlined-button wire:loading.attr="disabled">
-                                    {{ __('Remove') }}
-                                </x-outlined-button>
-                            </x-confirms-password>
+                                @if ($passkey->last_used_at !== null)
+                                    · {{ __('Last used :date', ['date' => $passkey->last_used_at->diffForHumans()]) }}
+                                @endif
+                            </p>
                         </div>
-                    @endforeach
-                </div>
-            @else
-                <div class="max-w-xl text-sm text-primary">
-                    {{ __('You haven’t added any passkeys yet.') }}
-                </div>
-            @endif
 
-            <div class="hidden [[data-passkeys-supported]_&]:block">
-                <div class="mt-5">
-                    <x-confirms-password wire:then="addPasskey">
-                        <x-button type="button" wire:loading.attr="disabled">
-                            {{ __('Add Passkey') }}
-                        </x-button>
-                    </x-confirms-password>
-                </div>
-            </div>
+                        <x-confirms-password class="shrink-0" wire:then="deletePasskey('{{ $passkey->credential_id }}')">
+                            <button class="text-red-500" type="button" wire:loading.attr="disabled">
+                                {{ __('Remove') }}
+                            </button>
+                        </x-confirms-password>
+                    </div>
+                @empty
+                    <p class="flex items-center h-11 pl-4 pr-4 text-secondary">{{ __('You haven’t added any passkeys yet.') }}</p>
+                @endforelse
+            </x-settings.section>
 
-            <x-auth.passkey-error class="mt-2" />
+            <x-auth.passkey-error class="pl-4 pr-4" />
         </div>
-    </x-slot:content>
-</x-action-section>
+
+        <div class="hidden [[data-passkeys-supported]_&]:block">
+            <div class="flex justify-end">
+                <x-confirms-password wire:then="addPasskey">
+                    <x-button type="button" wire:loading.attr="disabled">
+                        {{ __('Add Passkey') }}
+                    </x-button>
+                </x-confirms-password>
+            </div>
+        </div>
+    </div>
+</div>

@@ -68,6 +68,24 @@ Route::prefix('/profile')
                         Route::get('/account', [SettingsController::class, 'account'])
                             ->name('.settings.account');
 
+                        Route::get('/account/personal-information', [SettingsController::class, 'accountPersonalInformation'])
+                            ->name('.settings.account.personal-information');
+
+                        Route::get('/account/rating-style', [SettingsController::class, 'accountRatingStyle'])
+                            ->name('.settings.account.rating-style');
+
+                        Route::get('/account/password', [SettingsController::class, 'accountPassword'])
+                            ->name('.settings.account.password');
+
+                        Route::get('/account/passkeys', [SettingsController::class, 'accountPasskeys'])
+                            ->name('.settings.account.passkeys');
+
+                        Route::get('/account/two-factor-authentication', [SettingsController::class, 'accountTwoFactorAuthentication'])
+                            ->name('.settings.account.two-factor-authentication');
+
+                        Route::get('/account/sign-in-with-apple', [SettingsController::class, 'accountSignInWithApple'])
+                            ->name('.settings.account.sign-in-with-apple');
+
                         Route::get('/family', [SettingsController::class, 'family'])
                             ->name('.settings.family');
 
@@ -94,6 +112,9 @@ Route::prefix('/profile')
 
                         Route::get('/{user}', [SettingsController::class, 'user'])
                             ->name('.settings.user');
+
+                        Route::get('/{user}/rating-style', [SettingsController::class, 'userRatingStyle'])
+                            ->name('.settings.user.rating-style');
                     });
             });
 

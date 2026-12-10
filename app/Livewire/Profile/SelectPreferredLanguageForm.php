@@ -88,6 +88,18 @@ class SelectPreferredLanguageForm extends Component
     }
 
     /**
+     * Get the name of the selected language.
+     *
+     * @return string
+     */
+    public function getSelectedLanguageNameProperty(): string
+    {
+        return $this->languages->firstWhere('code', $this->state['language'])?->name
+            ?? Language::where('code', $this->state['language'])->value('name')
+            ?? $this->state['language'];
+    }
+
+    /**
      * Render the component.
      *
      * @return Application|Factory|View
