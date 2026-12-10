@@ -3,6 +3,7 @@
 namespace App\Livewire\Profile;
 
 use App\Models\User;
+use App\Services\EntitlementService;
 use App\Traits\Web\Auth\ConfirmsIdentity;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
@@ -71,6 +72,8 @@ class UnlinkUserForm extends Component
      */
     public function disconnectUser(): void
     {
+        $this->authorize('view_settings', $this->user);
+
         $this->resetErrorBag();
 
         $this->ensureIdentityIsConfirmed($this->password);
@@ -79,6 +82,8 @@ class UnlinkUserForm extends Component
         $this->user->update([
             'parent_id' => null
         ]);
+
+        EntitlementService::refreshFlags($this->user);
 
         session()->flash('message', __('Child account disconnected successfully.'));
 

@@ -74,7 +74,7 @@ return new class extends Migration
             $table->foreign('parent_id')
                 ->references('id')
                 ->on(User::TABLE_NAME)
-                ->cascadeOnDelete()
+                ->nullOnDelete()
                 ->cascadeOnUpdate();
             $table->foreign('love_reacter_id')
                 ->references('id')

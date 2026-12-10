@@ -121,6 +121,9 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     const int MINIMUM_USERNAME_LENGTH = 1;
     const int MAXIMUM_USERNAME_LENGTH = 30;
 
+    // Family limits
+    const int MAX_CHILDREN = 6;
+
     // Table name
     const string TABLE_NAME = 'users';
     protected $table = self::TABLE_NAME;

@@ -6,6 +6,7 @@ use App\Enums\MediaCollection;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\SignUpRequest;
 use App\Models\User;
+use App\Services\EntitlementService;
 use Hash;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Contracts\Foundation\Application;
@@ -71,6 +72,8 @@ class SignUpUserChildController extends Controller
             // Save the uploaded profile image
             $newUser->updateImageMedia(MediaCollection::Profile(), $request->file('profileImage'));
         }
+
+        EntitlementService::refreshFlags($newUser);
 
         event(new Registered($newUser));
 

@@ -19,6 +19,7 @@
                     <x-label for="inviteEmail" value="{{ __('Email') }}" />
                     <x-input id="inviteEmail" label="{{ __('Invite Child') }}" type="email" class="mt-1 block w-full" autocomplete="email" wire:model="email" />
                     <x-input-error for="email" class="mt-2" />
+                    <x-input-error for="rate_limit" class="mt-2" />
                     <x-action-message class="mt-2" on="invitation-sent">
                         <p>{{ __('An invitation has been sent to the provided email address if an account exists.') }}</p>
                     </x-action-message>

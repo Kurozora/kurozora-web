@@ -4,6 +4,7 @@ namespace App\Actions\Web;
 
 use App\Contracts\DeletesUsers;
 use App\Models\User;
+use App\Services\EntitlementService;
 
 class DeleteUser implements DeletesUsers
 {
@@ -16,6 +17,16 @@ class DeleteUser implements DeletesUsers
      */
     public function delete(User $user): void
     {
+        $user->children()
+            ->get()
+            ->each(function (User $child) {
+                $child->update([
+                    'parent_id' => null,
+                ]);
+
+                EntitlementService::refreshFlags($child);
+            });
+
         $user->tokens()->delete();
         $user->sessions()->delete();
         $user->notifications()->delete();

@@ -65,6 +65,8 @@ class SelectPreferredTvRatingForm extends Component
      */
     public function updatePreferredTvRating(UpdatesUserPreferredTvRating $updater): void
     {
+        $this->authorize('update_tv_rating', $this->user);
+
         $this->resetErrorBag();
 
         $updater->update($this->user, $this->state);
@@ -85,6 +87,20 @@ class SelectPreferredTvRatingForm extends Component
 
         return TvRating::where('id', '!=', 1)
             ->get();
+    }
+
+    /**
+     * Get the name of the parent who sets the user's TV rating.
+     *
+     * @return string|null
+     */
+    public function getParentNameProperty(): ?string
+    {
+        if ($this->user->parent_id === null) {
+            return null;
+        }
+
+        return User::whereKey($this->user->parent_id)->value('username');
     }
 
     /**
