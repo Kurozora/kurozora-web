@@ -1,19 +1,27 @@
-@props(['href', 'title', 'key' => null, 'image' => null, 'brand' => null, 'detail' => null, 'external' => false, 'separated' => false])
+@props(['href' => null, 'title', 'key' => null, 'image' => null, 'brand' => null, 'detail' => null, 'external' => false, 'navigates' => true, 'separated' => false])
+
+@php
+    $tag = $href ? 'a' : 'button';
+@endphp
 
 @if ($separated)
     <x-settings.separator />
 @endif
 
-<a
-    {{ $attributes->merge(['class' => 'flex items-center gap-3 h-11 pl-4 pr-4 transition duration-150 ease-in-out hover:bg-tertiary']) }}
-    href="{{ $href }}"
+<{{ $tag }}
+    {{ $attributes->merge(['class' => 'flex items-center gap-3 w-full h-11 pl-4 pr-4 text-left transition duration-150 ease-in-out hover:bg-tertiary']) }}
+    @if ($href)
+        href="{{ $href }}"
+    @else
+        type="button"
+    @endif
     @if ($key)
         data-settings-row="{{ $key }}"
     @endif
     @if ($external)
         target="_blank"
         rel="noopener"
-    @else
+    @elseif ($href && $navigates)
         wire:navigate
     @endif
 >
@@ -33,9 +41,9 @@
         <span class="shrink-0 text-secondary">{{ $detail }}</span>
     @endif
 
-    @unless ($external)
+    @if ($navigates && !$external)
         <span class="shrink-0 text-secondary">
             @svg('chevron_forward', 'fill-current', ['width' => 12])
         </span>
-    @endunless
-</a>
+    @endif
+</{{ $tag }}>

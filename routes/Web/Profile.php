@@ -107,6 +107,9 @@ Route::prefix('/profile')
                         Route::get('/reminders', [SettingsController::class, 'reminders'])
                             ->name('.settings.reminders');
 
+                        Route::get('/reminders/subscription', [SettingsController::class, 'remindersSubscription'])
+                            ->name('.settings.reminders.subscription');
+
                         Route::get('/privacy/blocked', [BlockedController::class, 'settings'])
                             ->name('.settings.privacy.blocked');
 

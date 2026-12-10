@@ -285,6 +285,66 @@ class SettingsController extends Controller
     }
 
     /**
+     * Show the calendar apps the signed-in user can subscribe to their reminders from.
+     *
+     * @param Request $request
+     *
+     * @return Application|Factory|View|RedirectResponse
+     */
+    public function remindersSubscription(Request $request): Application|Factory|View|RedirectResponse
+    {
+        if (!$request->user()->is_subscribed) {
+            return to_route('profile.settings.reminders');
+        }
+
+        $subscriptionURL = str(route('api.me.reminders.download'))
+            ->replaceMatches('/^https?:/', 'webcal:')
+            ->toString();
+
+        return view('profile.settings.reminders-subscription', [
+            'subscriptionURL' => $subscriptionURL,
+            'calendarApps' => [
+                [
+                    'title' => __('Calendar'),
+                    'brand' => 'apple-calendar',
+                    'url' => $subscriptionURL,
+                    'opensInNewTab' => false,
+                ],
+                [
+                    'title' => 'Fantastical',
+                    'brand' => 'fantastical',
+                    'url' => 'x-fantastical3://addcalendar?' . http_build_query(['url' => $subscriptionURL]),
+                    'opensInNewTab' => false,
+                ],
+                [
+                    'title' => 'Google Calendar',
+                    'brand' => 'google-calendar',
+                    'url' => 'https://calendar.google.com/calendar/r?' . http_build_query(['cid' => $subscriptionURL]),
+                    'opensInNewTab' => true,
+                ],
+                [
+                    'title' => 'Outlook',
+                    'brand' => 'outlook',
+                    'url' => 'https://outlook.live.com/calendar/0/addfromweb?' . http_build_query(['url' => $subscriptionURL, 'name' => config('app.name')]),
+                    'opensInNewTab' => true,
+                ],
+                [
+                    'title' => 'Proton Calendar',
+                    'brand' => 'proton-calendar',
+                    'url' => 'protoncalendar://',
+                    'opensInNewTab' => false,
+                ],
+                [
+                    'title' => 'Yahoo Calendar',
+                    'brand' => 'yahoo-mail',
+                    'url' => 'https://calendar.yahoo.com/?' . http_build_query(['v' => 60, 'view' => 'cal', 'type' => 24, 'url' => $subscriptionURL]),
+                    'opensInNewTab' => true,
+                ],
+            ],
+        ]);
+    }
+
+    /**
      * Show the privacy settings.
      *
      * @return Application|Factory|View
