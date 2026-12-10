@@ -11,7 +11,7 @@
         class="relative overflow-hidden"
         style="border-radius: 26%;"
         x-data="{
-            selectedAppIcon: settings.selectedAppIcon?.url ?? '{{ asset('images/icons/Default/Kurozora/Kurozora.webp') }}'
+            selectedAppIcon: settings.selectedAppIcon?.url ?? '{{ asset('images/app-icons/Default/Kurozora/Kurozora.webp') }}'
         }"
     >
         <div id="app-icon" class="bg-cover bg-no-repeat" :style="`background-image: url('${selectedAppIcon}'); border-radius: 26%; height: {{ $size }}; width: {{ $size }};`"></div>

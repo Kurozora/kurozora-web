@@ -1,4 +1,4 @@
-@props(['href', 'title', 'key' => null, 'image' => null, 'detail' => null, 'external' => false, 'separated' => false])
+@props(['href', 'title', 'key' => null, 'image' => null, 'brand' => null, 'detail' => null, 'external' => false, 'separated' => false])
 
 @if ($separated)
     <x-settings.separator />
@@ -17,9 +17,9 @@
         wire:navigate
     @endif
 >
-    @if ($image)
+    @if ($image || $brand)
         <span class="shrink-0">
-            <x-settings.icon :image="$image" />
+            <x-settings.icon :image="$image" :brand="$brand" />
         </span>
     @elseif (isset($icon))
         {{ $icon }}

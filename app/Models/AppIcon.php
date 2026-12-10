@@ -12,7 +12,7 @@ class AppIcon
      *
      * @var string
      */
-    const string DIRECTORY = 'images/icons';
+    const string DIRECTORY = 'images/app-icons';
 
     /**
      * The categories in display order.

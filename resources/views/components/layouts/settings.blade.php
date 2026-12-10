@@ -1,5 +1,6 @@
 @php
     $documentTitle = ($isIndex ? __('Settings') : ($pageTitle ?? __('Settings'))) . ' — ' . config('app.name');
+    $showsHeaderCard = $headerImage !== null || $headerBrand !== null;
 @endphp
 
 @if ($rendersPaneOnly)
@@ -7,7 +8,7 @@
         {{ $scripts ?? '' }}
 
         @if ($showsHeader)
-            <x-settings.pane-header :title="$headerImage ? null : $pageTitle" :inline-title="$headerImage ? $pageTitle : null" :back-url="$backUrl" :back-label="$backLabel">
+            <x-settings.pane-header :title="$showsHeaderCard ? null : $pageTitle" :inline-title="$showsHeaderCard ? $pageTitle : null" :back-url="$backUrl" :back-label="$backLabel">
                 @isset($headerActions)
                     <x-slot:actions>
                         {{ $headerActions }}
@@ -16,8 +17,8 @@
             </x-settings.pane-header>
         @endif
 
-        @if ($headerImage)
-            <x-settings.header :image="$headerImage" :title="$pageTitle" :description="$headerDescription" :link-url="$headerLinkUrl" />
+        @if ($showsHeaderCard)
+            <x-settings.header :image="$headerImage" :brand="$headerBrand" :title="$pageTitle" :description="$headerDescription" :link-url="$headerLinkUrl" />
         @endif
 
         {{ $slot }}
@@ -54,7 +55,7 @@
                 @if ($slot->isNotEmpty())
                     <div data-settings-pane-content data-settings-active="{{ $active }}" data-settings-url="{{ url()->full() }}" data-settings-title="{{ $documentTitle }}">
                         @if ($showsHeader)
-                            <x-settings.pane-header :title="$headerImage ? null : $pageTitle" :inline-title="$headerImage ? $pageTitle : null" :back-url="$backUrl" :back-label="$backLabel">
+                            <x-settings.pane-header :title="$showsHeaderCard ? null : $pageTitle" :inline-title="$showsHeaderCard ? $pageTitle : null" :back-url="$backUrl" :back-label="$backLabel">
                                 @isset($headerActions)
                                     <x-slot:actions>
                                         {{ $headerActions }}
@@ -63,8 +64,8 @@
                             </x-settings.pane-header>
                         @endif
 
-                        @if ($headerImage)
-                            <x-settings.header :image="$headerImage" :title="$pageTitle" :description="$headerDescription" :link-url="$headerLinkUrl" />
+                        @if ($showsHeaderCard)
+                            <x-settings.header :image="$headerImage" :brand="$headerBrand" :title="$pageTitle" :description="$headerDescription" :link-url="$headerLinkUrl" />
                         @endif
 
                         {{ $slot }}

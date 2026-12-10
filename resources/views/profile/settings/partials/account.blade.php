@@ -53,7 +53,7 @@
                 />
 
                 @if ($user->siwa_id === null)
-                    <x-settings.row :href="route('profile.settings.account.sign-in-with-apple')" image="sign-in-with-apple" :title="__('Start using Sign in with Apple')" separated />
+                    <x-settings.row :href="route('profile.settings.account.sign-in-with-apple')" brand="apple" :title="__('Start using Sign in with Apple')" separated />
                 @endif
             </x-settings.section>
 

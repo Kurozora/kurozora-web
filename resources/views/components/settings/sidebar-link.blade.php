@@ -1,4 +1,4 @@
-@props(['href', 'title', 'key' => null, 'image' => null, 'active' => false, 'external' => false])
+@props(['href', 'title', 'key' => null, 'image' => null, 'brand' => null, 'active' => false, 'external' => false])
 
 <x-sidebar-nav-link
     :href="$href"
@@ -9,10 +9,10 @@
     :target="$external ? '_blank' : null"
     :rel="$external ? 'noopener' : null"
 >
-    @if ($image || isset($icon))
+    @if ($image || $brand || isset($icon))
         <span class="shrink-0" style="align-self: center">
-            @if ($image)
-                <x-settings.icon :image="$image" />
+            @if ($image || $brand)
+                <x-settings.icon :image="$image" :brand="$brand" />
             @else
                 {{ $icon }}
             @endif

@@ -144,13 +144,13 @@
                 </div>
 
                 <div class="ml-2 mr-2">
-                    <x-settings.sidebar-link :href="config('social.discord.url')" image="discord" :title="__('Join our Discord Community')" :external="true" />
+                    <x-settings.sidebar-link :href="config('social.discord.url')" brand="discord" :title="__('Join our Discord Community')" :external="true" />
 
-                    <x-settings.sidebar-link :href="config('social.github.url')" image="github" :title="__('Follow us on GitHub')" :external="true" />
+                    <x-settings.sidebar-link :href="config('social.github.url')" brand="github" :title="__('Follow us on GitHub')" :external="true" />
 
-                    <x-settings.sidebar-link :href="config('social.mastodon.url')" image="mastodon" :title="__('Follow us on Mastodon')" :external="true" />
+                    <x-settings.sidebar-link :href="config('social.mastodon.url')" brand="mastodon" :title="__('Follow us on Mastodon')" :external="true" />
 
-                    <x-settings.sidebar-link :href="config('social.twitter.url')" image="twitter" :title="__('Follow us on Twitter')" :external="true" />
+                    <x-settings.sidebar-link :href="config('social.twitter.url')" brand="twitter" :title="__('Follow us on Twitter')" :external="true" />
                 </div>
             </section>
         </div>

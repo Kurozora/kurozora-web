@@ -50,12 +50,12 @@
     </x-settings.section>
 
     <x-settings.section :title="__('Social')">
-        <x-settings.row :href="config('social.discord.url')" image="discord" :title="__('Join our Discord Community')" :external="true" />
+        <x-settings.row :href="config('social.discord.url')" brand="discord" :title="__('Join our Discord Community')" :external="true" />
 
-        <x-settings.row :href="config('social.github.url')" image="github" :title="__('Follow us on GitHub')" :external="true" :separated="true" />
+        <x-settings.row :href="config('social.github.url')" brand="github" :title="__('Follow us on GitHub')" :external="true" :separated="true" />
 
-        <x-settings.row :href="config('social.mastodon.url')" image="mastodon" :title="__('Follow us on Mastodon')" :external="true" :separated="true" />
+        <x-settings.row :href="config('social.mastodon.url')" brand="mastodon" :title="__('Follow us on Mastodon')" :external="true" :separated="true" />
 
-        <x-settings.row :href="config('social.twitter.url')" image="twitter" :title="__('Follow us on Twitter')" :external="true" :separated="true" />
+        <x-settings.row :href="config('social.twitter.url')" brand="twitter" :title="__('Follow us on Twitter')" :external="true" :separated="true" />
     </x-settings.section>
 </nav>
