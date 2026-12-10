@@ -6,7 +6,7 @@ use App\Contracts\UpdatesUserAccountInformation;
 use App\Models\User;
 use App\Rules\ValidateEmail;
 use App\Rules\ValidateUserSlug;
-use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Services\EmailChangeService;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
@@ -34,13 +34,8 @@ class UpdateUserAccountInformation implements UpdatesUserAccountInformation
 
         Validator::make($input, $rules)->validateWithBag('updateAccountInformation');
 
-        if ($input['email'] !== $user->email &&
-            $user instanceof MustVerifyEmail) {
-            $this->updateVerifiedUser($user, $input);
-        } else {
-            $user->forceFill([
-                'email' => $input['email'],
-            ])->save();
+        if ($input['email'] !== $user->email) {
+            app(EmailChangeService::class)->request($user, $input['email']);
         }
 
         if ($user->is_subscribed || $user->can_change_username) {
@@ -51,23 +46,5 @@ class UpdateUserAccountInformation implements UpdatesUserAccountInformation
                 $user->save();
             }
         }
-    }
-
-    /**
-     * Update the given verified user's profile information.
-     *
-     * @param User|MustVerifyEmail $user
-     * @param array $input
-     * @return void
-     */
-    protected function updateVerifiedUser(User|MustVerifyEmail $user, array $input): void
-    {
-        $user->forceFill([
-            'email' => $input['email'],
-            'email_verified_at' => null,
-            'email_suspended' => false,
-        ])->save();
-
-        $user->sendEmailVerificationNotification();
     }
 }

@@ -41,6 +41,8 @@
 
             @if ($errorMessage = $errors->first('email') ?: $errors->first('rate_limit'))
                 <p class="pl-4 pr-4 text-sm text-red-600">{{ $errorMessage }}</p>
+            @elseif ($this->pendingEmail)
+                <p class="pl-4 pr-4 text-sm text-secondary">{{ __('To change your email address to :x, open the links sent to both your current and new email addresses.', ['x' => $this->pendingEmail]) }}</p>
             @elseif (!$this->hasVerifiedEmail)
                 <p class="pl-4 pr-4 text-sm text-secondary">{{ __('Account is pending verification. Could you verify your email address by clicking the link we sent you? If you didn’t receive the email, please double-check that the address you entered is correct, and check both your inbox and spam folder. If needed, we’ll gladly send you another.') }}</p>
             @endif

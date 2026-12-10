@@ -4,6 +4,7 @@ namespace App\Livewire\Profile;
 
 use App\Contracts\UpdatesUserAccountInformation;
 use App\Models\User;
+use App\Services\EmailChangeService;
 use App\Traits\Livewire\WithRateLimiting;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
@@ -77,6 +78,8 @@ class UpdateAccountInformationForm extends Component
 
         $updater->update($this->user, $this->state);
 
+        $this->state['email'] = $this->user->email;
+
         $this->dispatch('saved');
     }
 
@@ -110,6 +113,16 @@ class UpdateAccountInformationForm extends Component
     public function getHasVerifiedEmailProperty(): bool
     {
         return $this->user->hasVerifiedEmail();
+    }
+
+    /**
+     * Get the email address the user is changing to.
+     *
+     * @return string|null
+     */
+    public function getPendingEmailProperty(): ?string
+    {
+        return app(EmailChangeService::class)->pendingEmail($this->user);
     }
 
     /**
