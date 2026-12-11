@@ -275,9 +275,5 @@ return [
                 '#^/_debugbar#', // DebugBar dashboard...
             ],
         ],
-
-        \Vcian\Pulse\PulseActiveSessions\Recorders\PulseActiveSessionRecorder::class => [
-            'active_session_threshold' => 100,
-        ],
     ],
 ];

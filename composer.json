@@ -53,7 +53,7 @@
         "jaybizzle/crawler-detect": "^1.2",
         "kiritokatklian/laravel-color-palette": "^4.0",
         "kiritokatklian/laravel-sort-request": "^2.0",
-        "laravel-notification-channels/apn": "^v5.0",
+        "laravel-notification-channels/apn": "^6.5",
         "laravel-notification-channels/webpush": "^13.0",
         "laravel/framework": "^12.0",
         "laravel/octane": "^2.5",
@@ -70,7 +70,7 @@
         "marvinlabs/laravel-discord-logger": "^1.0.0",
         "meilisearch/meilisearch-php": "^1.0",
         "paulo-hortelan/requests-graph-pulse": "^1.2",
-        "pragmarx/google2fa": "^8.0",
+        "pragmarx/google2fa": "^9.0",
         "pusher/pusher-php-server": "^7.0",
         "roach-php/laravel": "^3.2.1",
         "robertogallea/pulse-db-size": "^1.2",
@@ -83,7 +83,6 @@
         "spatie/laravel-sitemap": "^7.0",
         "spatie/laravel-sluggable": "^3.0",
         "staudenmeir/eloquent-json-relations": "^1.14",
-        "vcian/pulse-active-sessions": "^1.7",
         "xetaio/xetaravel-mentions": "^12.0"
     },
     "require-dev": {

@@ -89,8 +89,10 @@ class UserTimedOut extends Notification implements ShouldQueue
             ->title(__('Account Suspended'))
             ->badge($notifiable->unreadNotifications()->count())
             ->body($body)
-            ->custom('notification_id', $this->id)
-            ->custom('timeout_id', (string) $this->issuedTimeout->id);
+            ->custom([
+                'notification_id' => $this->id,
+                'timeout_id' => (string) $this->issuedTimeout->id,
+            ]);
     }
 
     /**
