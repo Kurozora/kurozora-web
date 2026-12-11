@@ -45,7 +45,7 @@
         <div class="flex items-center gap-2 min-w-0">
             <img
                 class="shrink-0 w-6 h-6 rounded"
-                src="{{ asset('images/symbols/notifications/' . $notification->iconAsset . '.png') }}"
+                src="{{ asset('images/icons/' . $notification->iconAsset . '.svg') }}"
                 alt=""
                 aria-hidden="true"
                 width="24"

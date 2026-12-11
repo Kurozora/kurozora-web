@@ -1,4 +1,4 @@
-<x-settings-layout active="reminders" :page-title="__('Reminders')" header-image="reminders" :header-description="__('Choose how you\'re reminded about the titles you follow.')">
+<x-settings-layout active="reminders" :page-title="__('Reminders')" header-image="reminder" :header-description="__('Choose how you\'re reminded about the titles you follow.')">
     <div class="xl:safe-area-inset">
         <div class="flex flex-col gap-6 pl-4 pr-4">
             <div class="flex flex-col gap-2">

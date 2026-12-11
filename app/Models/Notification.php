@@ -179,25 +179,25 @@ class Notification extends DatabaseNotification
     }
 
     /**
-     * The PNG asset slug for the notification's type icon tile.
+     * The name of the notification type's icon in `images/icons`.
      *
      * @return string
      */
     public function getIconAssetAttribute(): string
     {
         return match ($this->type) {
-            NewFollower::class => 'follower',
+            NewFollower::class => 'person.2.fill',
             NewFeedMessageReply::class,
             NewFeedMessageReShare::class,
             NewUserMention::class => 'message',
             NewSession::class => 'session',
             LibraryImportFinished::class,
             LocalLibraryImportFinished::class,
-            LibraryImportUnsupported::class => 'library',
+            LibraryImportUnsupported::class => 'rectangle.stack.fill',
             SubscriptionStatus::class => 'unlock',
-            UserTimedOut::class, UserTimeoutExpired::class => 'shield_checkered',
-            NewEpisode::class, NewEpisodes::class => 'tv_sparkle',
-            NewDigest::class => 'library_chart_bar_xaxis_ascending_badge_clock',
+            UserTimedOut::class, UserTimeoutExpired::class => 'shield.checkered',
+            NewEpisode::class, NewEpisodes::class => 'tv.sparkle',
+            NewDigest::class => 'library.chart.bar.xaxis.ascending.badge.clock',
             default => 'notifications',
         };
     }
