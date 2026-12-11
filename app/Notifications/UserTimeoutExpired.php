@@ -83,8 +83,10 @@ class UserTimeoutExpired extends Notification implements ShouldQueue
             ->title(__('Suspension Lifted'))
             ->badge($notifiable->unreadNotifications()->count())
             ->body(__('Your account suspension has ended. Welcome back!'))
-            ->custom('notification_id', $this->id)
-            ->custom('timeout_id', (string) $this->issuedTimeout->id);
+            ->custom([
+                'notification_id' => $this->id,
+                'timeout_id' => (string) $this->issuedTimeout->id,
+            ]);
     }
 
     /**

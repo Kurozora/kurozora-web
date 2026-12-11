@@ -107,8 +107,10 @@ class SubscriptionStatus extends Notification
             ->title($this->getTitle())
             ->body($this->getDescription())
             ->badge($notifiable->unreadNotifications()->count())
-            ->custom('notification_id', $this->id)
-            ->custom('path', 'kurozora-plus');
+            ->custom([
+                'notification_id' => $this->id,
+                'path' => 'kurozora-plus',
+            ]);
     }
 
     /**

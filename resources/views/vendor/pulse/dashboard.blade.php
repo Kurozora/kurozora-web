@@ -7,8 +7,6 @@
 
     <livewire:pulse.queues cols="8" />
 
-    <livewire:pulse_active_session cols='4' />
-
     <livewire:pulse.schedule cols="8" />
 
     <livewire:pulse.dbsize cols="6" />

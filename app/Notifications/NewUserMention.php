@@ -163,16 +163,16 @@ class NewUserMention extends Notification
      */
     public function toApn(User $notifiable): ApnMessage
     {
-        $apnMessage = ApnMessage::create()
+        $customValues = ['notification_id' => $this->id];
+
+        if ($this->model instanceof FeedMessage) {
+            $customValues['path'] = 'feed/' . $this->model->getKey();
+        }
+
+        return ApnMessage::create()
             ->title($this->model->user->username . ' mentioned you')
             ->badge($notifiable->unreadNotifications()->count())
             ->body($this->model->content)
-            ->custom('notification_id', $this->id);
-
-        if ($this->model instanceof FeedMessage) {
-            $apnMessage->custom('path', 'feed/' . $this->model->getKey());
-        }
-
-        return $apnMessage;
+            ->custom($customValues);
     }
 }
