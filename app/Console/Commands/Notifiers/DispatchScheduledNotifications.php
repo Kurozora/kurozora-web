@@ -72,7 +72,7 @@ class DispatchScheduledNotifications extends Command
             ->where('scheduled_at', '<=', $now)
             ->with(['subject' => function ($morphTo) {
                 $morphTo->constrain([
-                    Episode::class => fn ($query) => $query->with(['anime' => fn ($animeQuery) => $animeQuery->with('media')]),
+                    Episode::class => fn ($query) => $query->with(['media', 'anime' => fn ($animeQuery) => $animeQuery->with('media')]),
                 ]);
             }])
             ->orderBy('scheduled_at')
@@ -197,6 +197,7 @@ class DispatchScheduledNotifications extends Command
             ->when($this->option('user'), fn ($query, $userID) => $query->where($libraryTable . '.user_id', '=', $userID))
             ->chunkById(500, function (Collection $libraryEntries) use ($notification) {
                 $users = User::whereIn('id', $libraryEntries->pluck('user_id'))
+                    ->withExists('pushSubscriptions')
                     ->get();
 
                 Notification::send($users, $notification);
@@ -219,11 +220,12 @@ class DispatchScheduledNotifications extends Command
             ->all();
         $fallbackTitle = $anime->original_title;
         $posterImageURL = $anime->getFirstMediaFullUrl(MediaCollection::Poster());
+        $bannerImageURL = $episodes[0]->getFirstMediaFullUrl(MediaCollection::Banner());
 
         if (count($episodes) === 1) {
             $episode = $episodes[0];
 
-            return new NewEpisode($episode->public_id, $episode->number, $anime->slug, $animeTitles, $fallbackTitle, $posterImageURL);
+            return new NewEpisode($episode->public_id, $episode->number, $anime->slug, $animeTitles, $fallbackTitle, $posterImageURL, $bannerImageURL);
         }
 
         $episodeSummaries = array_map(static fn (Episode $episode): array => [
@@ -231,6 +233,6 @@ class DispatchScheduledNotifications extends Command
             'number' => $episode->number,
         ], $episodes);
 
-        return new NewEpisodes($anime->slug, $animeTitles, $fallbackTitle, $posterImageURL, $episodeSummaries);
+        return new NewEpisodes($anime->slug, $animeTitles, $fallbackTitle, $posterImageURL, $bannerImageURL, $episodeSummaries);
     }
 }

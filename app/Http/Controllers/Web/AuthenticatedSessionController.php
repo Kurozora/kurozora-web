@@ -8,6 +8,7 @@ use App\Actions\Web\Auth\RedirectIfHasLocalLibrary;
 use App\Actions\Web\Auth\RedirectIfTwoFactorAuthenticatable;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\SignInRequest;
+use App\Models\PushSubscription;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -65,6 +66,10 @@ class AuthenticatedSessionController extends Controller
      */
     public function destroy(Request $request): Application|Redirector|RedirectResponse
     {
+        if ($request->session()->has(PushSubscription::SESSION_KEY)) {
+            $request->user()?->deletePushSubscription($request->session()->get(PushSubscription::SESSION_KEY)['endpoint']);
+        }
+
         auth()->logout();
 
         $request->session()->invalidate();

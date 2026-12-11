@@ -258,7 +258,7 @@
                         </x-dropdown-link>
 
                         @auth
-                            <x-dropdown-link href="{{ route('notifications.index') }}" wire:navigate>
+                            <x-dropdown-link href="{{ route('notifications.index') }}" wire:navigate data-release-reminders-ask>
                                 <span class="flex items-center justify-between w-full">
                                     {{ __('Notifications') }}
                                     <span class="bg-tint aspect-square rounded-full @if (!$hasUnreadNotifications) hidden @endif" style="width: 0.40rem;" data-nav-notification-badge></span>

@@ -171,6 +171,16 @@
             @auth
                 <livewire:user-actions />
                 <x-episode.viewing-dialogs />
+
+                <div
+                    hidden
+                    data-release-reminders
+                    data-release-reminders-url="{{ route('profile.settings.reminders.push-subscription.store', absolute: false) }}"
+                    data-release-reminders-key="{{ config('webpush.vapid.public_key') }}"
+                    @if (\App\Models\PushSubscription::isLinked(request()))
+                        data-release-reminders-attached
+                    @endif
+                ></div>
             @endauth
 
             <x-episode.share-dialog />

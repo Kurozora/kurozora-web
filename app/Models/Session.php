@@ -7,6 +7,7 @@ use App\Rules\ValidatePlatformVersion;
 use App\Traits\Model\HasSessionAttribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
 
 class Session extends KModel
@@ -40,6 +41,18 @@ class Session extends KModel
     public $timestamps = false;
 
     /**
+     * Perform any actions required after the model boots.
+     *
+     * @return void
+     */
+    protected static function booted(): void
+    {
+        static::deleting(function (Session $session) {
+            $session->pushSubscriptions()->delete();
+        });
+    }
+
+    /**
      * Returns the user that owns the session.
      *
      * @return BelongsTo
@@ -57,6 +70,16 @@ class Session extends KModel
     public function sessionAttribute(): MorphOne
     {
         return $this->morphOne(SessionAttribute::class, 'model');
+    }
+
+    /**
+     * Returns the push subscriptions the session turned on.
+     *
+     * @return HasMany
+     */
+    public function pushSubscriptions(): HasMany
+    {
+        return $this->hasMany(PushSubscription::class, 'session_id');
     }
 
     /**

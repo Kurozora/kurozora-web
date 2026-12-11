@@ -3,15 +3,18 @@
 namespace App\Notifications;
 
 use App\Notifications\Concerns\BroadcastsAsNotification;
+use App\Notifications\Concerns\SendsReleaseReminders;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Notification;
+use NotificationChannels\WebPush\WebPushMessage;
 
 class NewEpisode extends Notification implements ShouldQueue
 {
     use BroadcastsAsNotification,
-        Queueable;
+        Queueable,
+        SendsReleaseReminders;
 
     /**
      * The public id of the episode that aired.
@@ -56,6 +59,13 @@ class NewEpisode extends Notification implements ShouldQueue
     private ?string $posterImageURL;
 
     /**
+     * The banner image url of the episode.
+     *
+     * @var string|null $bannerImageURL
+     */
+    private ?string $bannerImageURL = null;
+
+    /**
      * Create a new notification instance.
      *
      * @param string      $episodePublicID
@@ -64,8 +74,9 @@ class NewEpisode extends Notification implements ShouldQueue
      * @param array       $animeTitles
      * @param string      $fallbackTitle
      * @param string|null $posterImageURL
+     * @param string|null $bannerImageURL
      */
-    public function __construct(string $episodePublicID, int $episodeNumber, string $animeSlug, array $animeTitles, string $fallbackTitle, ?string $posterImageURL)
+    public function __construct(string $episodePublicID, int $episodeNumber, string $animeSlug, array $animeTitles, string $fallbackTitle, ?string $posterImageURL, ?string $bannerImageURL)
     {
         $this->episodePublicID = $episodePublicID;
         $this->episodeNumber = $episodeNumber;
@@ -73,6 +84,7 @@ class NewEpisode extends Notification implements ShouldQueue
         $this->animeTitles = $animeTitles;
         $this->fallbackTitle = $fallbackTitle;
         $this->posterImageURL = $posterImageURL;
+        $this->bannerImageURL = $bannerImageURL;
     }
 
     /**
@@ -84,7 +96,7 @@ class NewEpisode extends Notification implements ShouldQueue
      */
     public function via(mixed $notifiable): array
     {
-        return ['database', 'broadcast'];
+        return $this->releaseChannels($notifiable);
     }
 
     /**
@@ -109,6 +121,26 @@ class NewEpisode extends Notification implements ShouldQueue
     public function toBroadcast(mixed $notifiable): BroadcastMessage
     {
         return new BroadcastMessage($this->payload());
+    }
+
+    /**
+     * Get the web push representation of the notification.
+     *
+     * @param mixed $notifiable
+     *
+     * @return WebPushMessage
+     */
+    public function toWebPush(mixed $notifiable): WebPushMessage
+    {
+        return $this->releaseReminder(
+            __('Episode :number of :title is out now.', [
+                'number' => $this->episodeNumber,
+                'title' => $this->resolvedTitle(),
+            ]),
+            'episode-' . $this->episodePublicID,
+            route('episodes.details', $this->episodePublicID),
+            $this->bannerImageURL
+        );
     }
 
     /**
