@@ -450,7 +450,8 @@
             "description": "A notification on your device the moment a tracked show airs a new episode.",
             "support": {
                 "kurozora": {
-                    "value": "free"
+                    "value": "free",
+                    "note": "In the app, and in your browser through web push."
                 },
                 "anidb": {
                     "value": false
