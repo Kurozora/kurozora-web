@@ -18,7 +18,7 @@
                 </div>
 
                 @foreach ($libraryKinds as $libraryKind => $libraryKindDetails)
-                    <div class="{{ $loop->first ? '' : 'hidden' }}" data-library-kind-statuses="{{ $libraryKind }}">
+                    <div data-library-kind-statuses="{{ $libraryKind }}" @unless ($loop->first) hidden @endunless>
                         @foreach ($libraryKindDetails['statuses'] as $status => $statusTitle)
                             @unless ($loop->first)
                                 <x-settings.separator />

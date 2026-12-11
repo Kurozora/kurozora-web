@@ -35,7 +35,7 @@
             style="padding-top: 15%; {{ $anime->getFirstMedia(\App\Enums\MediaCollection::Banner)?->cssColorDeclarations('background', 'background_color', 'linear-gradient(transparent, %s)') ?? 'background: linear-gradient(transparent, var(--bg-primary-color));' }} mask-image: linear-gradient(to top, black 50%, transparent); backdrop-filter: blur(8px);"
         >
             <div
-                class="max-w-[50%] pr-3 pb-3 pl-3 text-pretty text-balance text-break"
+                class="max-w-[50%] pr-3 pb-3 pl-3 text-pretty"
                 style="{{ $anime->getFirstMedia(\App\Enums\MediaCollection::Banner)?->cssColorDeclarations('color', 'background_color') ?? 'color: var(--bg-primary-color);' }} filter: invert(1) grayscale(1) brightness(1.3) contrast(9000); mix-blend-mode: luminosity;"
             >
                 <p class="text-lg font-semibold leading-tight line-clamp-2 md:text-4xl" title="{{ $anime->title }}">{{ $anime->title }}</p>

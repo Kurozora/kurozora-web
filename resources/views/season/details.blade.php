@@ -35,10 +35,10 @@
                         @foreach ($seasons as $season)
                             <x-lockups.season-lockup :season="$season" :isRow="false" />
                         @endforeach
-                        <div class="w-64 md:w-80 flex-grow"></div>
-                        <div class="w-64 md:w-80 flex-grow"></div>
-                        <div class="w-64 md:w-80 flex-grow"></div>
-                        <div class="w-64 md:w-80 flex-grow"></div>
+                        <div class="w-64 md:w-80 grow"></div>
+                        <div class="w-64 md:w-80 grow"></div>
+                        <div class="w-64 md:w-80 grow"></div>
+                        <div class="w-64 md:w-80 grow"></div>
                     </div>
 
                     <div class="mt-4 pl-4 pr-4">

@@ -18,7 +18,7 @@
                 {{ __('Not connected') }}
             </span>
 
-            <span data-music-connected class="hidden inline-flex items-center gap-2">
+            <span data-music-connected hidden class="inline-flex items-center gap-2">
                 @svg('checkmark_circle', 'fill-current', ['width' => 18])
                 {{ __('Connected') }}
             </span>
@@ -29,7 +29,7 @@
                 {{ __('Connect Apple Music') }}
             </x-button>
 
-            <x-danger-button type="button" data-music-disconnect data-music-connected class="hidden">
+            <x-danger-button type="button" data-music-disconnect data-music-connected hidden>
                 {{ __('Disconnect') }}
             </x-danger-button>
         </div>

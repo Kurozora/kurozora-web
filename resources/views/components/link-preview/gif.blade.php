@@ -22,7 +22,7 @@
             <div class="absolute top-0 bottom-0 left-0 right-0">
                 <div class="flex flex-col justify-center items-center h-full" x-ref="controlOverlay">
                     <button
-                        class="inline-flex items-center pl-2 pr-2 pt-2 pb-2 sm:px-4 sm:py-4 bg-blur backdrop-blur border border-transparent rounded-full font-semibold text-xs uppercase tracking-widest shadow-md hover:bg-tint-800 hover:btn-text-tinted active:bg-tint active:btn-text-tinted focus:outline-none disabled:bg-gray-100 disabled:text-gray-300 disabled:cursor-default disabled:opacity-100 transition ease-in-out duration-150"
+                        class="inline-flex items-center pl-2 pr-2 pt-2 pb-2 sm:px-4 sm:py-4 bg-blur backdrop-blur-sm border border-transparent rounded-full font-semibold text-xs uppercase tracking-widest shadow-md hover:bg-tint-800 hover:btn-text-tinted active:bg-tint active:btn-text-tinted focus:outline-hidden disabled:bg-gray-100 disabled:text-gray-300 disabled:cursor-default disabled:opacity-100 transition ease-in-out duration-150"
                         x-on:click="manager.toggle()"
                         x-bind:title="manager?.isPlaying ? '{{ __('Pause') }}' : '{{ __('Play') }}'"
                     >
@@ -37,7 +37,7 @@
                 </div>
             </div>
 
-            <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black to-transparent p-2 rounded-md">
+            <div class="absolute bottom-0 left-0 right-0 bg-linear-to-t from-black to-transparent p-2 rounded-md">
                 <div class="flex items-center gap-1">
                     <span x-text="manager?.currentTimeFormatted ?? '0:00'"></span>
 

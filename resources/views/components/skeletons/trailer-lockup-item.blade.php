@@ -8,7 +8,7 @@
     <p class="w-full aspect-video bg-secondary rounded-xl"></p>
 
     <div class="flex flex-nowrap items-start gap-2 mt-3">
-        <div class="flex flex-col flex-grow w-full gap-1">
+        <div class="flex flex-col grow w-full gap-1">
             <p class="bg-secondary rounded-md" style="width: 100%; height: 18px"></p>
             <p class="bg-secondary rounded-md" style="width: 60%; height: 14px"></p>
         </div>

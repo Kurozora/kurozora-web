@@ -75,27 +75,27 @@
 
                     <div>
                         <x-label for="password">
-                            {{ __('Password') }} <span class="hidden [[data-passkeys-supported]_&]:inline">{{ __('(Optional)') }}</span>
+                            {{ __('Password') }} <span class="hidden in-data-passkeys-supported:inline">{{ __('(Optional)') }}</span>
                         </x-label>
                         <x-input id="password" class="mt-1 block w-full" type="password" name="password" placeholder="{{ __('Make it super secret') }} 🙊" autocomplete="new-password" passwordrules="minlength: 5; maxlength: 255; required: lower; required: upper; required: digit; required: special;" />
                     </div>
 
                     <div>
                         <x-label for="password_confirmation">
-                            {{ __('Confirm Password') }} <span class="hidden [[data-passkeys-supported]_&]:inline">{{ __('(Optional)') }}</span>
+                            {{ __('Confirm Password') }} <span class="hidden in-data-passkeys-supported:inline">{{ __('(Optional)') }}</span>
                         </x-label>
                         <x-input id="password_confirmation" class="mt-1 block w-full" type="password" name="password_confirmation" placeholder="{{ __('But keep it memorable') }} 🐵" autocomplete="new-password" passwordrules="minlength: 5; maxlength: 255; required: lower; required: upper; required: digit; required: special;" />
                     </div>
                 </section>
 
                 <section class="flex flex-col items-center justify-end gap-4 mt-8 text-center">
-                    <div class="[[data-passkeys-supported]_&]:hidden [[data-passkeys-supported]_[data-has-password]_&]:block">
+                    <div class="in-data-passkeys-supported:hidden [[data-passkeys-supported]_[data-has-password]_&]:block">
                         <x-auth.button>
                             {{ __('Join') }} 🤗
                         </x-auth.button>
                     </div>
 
-                    <div class="hidden [[data-passkeys-supported]_&]:block [[data-passkeys-supported]_[data-has-password]_&]:hidden" data-passkey-scope>
+                    <div class="hidden in-data-passkeys-supported:block [[data-passkeys-supported]_[data-has-password]_&]:hidden" data-passkey-scope>
                         <div class="flex flex-col items-center gap-2">
                             <x-auth.button icon="person_badge_key_fill">
                                 {{ __('Join with Passkey') }}

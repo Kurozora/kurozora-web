@@ -88,22 +88,22 @@ export default class DisplaySettings {
             }
 
             const appearancePair = container.querySelector('[data-appearance-pair]')
-            appearancePair.classList.toggle('hidden', appearance.dynamic)
+            appearancePair.hidden = appearance.dynamic
             appearancePair.setAttribute('aria-disabled', String(!appearance.automatic))
 
             for (const option of appearancePair.querySelectorAll('[data-appearance-option]')) {
                 this.#paintPairOption(option, appearance.automatic)
             }
-            container.querySelector('[data-appearance-lineup]').classList.toggle('hidden', !appearance.dynamic)
-            container.querySelector('[data-appearance-automatic-row]').classList.toggle('hidden', appearance.dynamic)
+            container.querySelector('[data-appearance-lineup]').hidden = !appearance.dynamic
+            container.querySelector('[data-appearance-automatic-row]').hidden = appearance.dynamic
             container.querySelector('[data-appearance-dynamic]').checked = appearance.dynamic
             container.querySelector('[data-appearance-automatic]').checked = appearance.automatic
             container.querySelector('[data-appearance-true-black]').checked = appearance.trueBlack
             container.querySelector('[data-large-titles]').checked = this.#settings.largeTitles
-            container.querySelector('[data-appearance-dynamic-location-footer]').classList.toggle('hidden', !appearance.dynamic || !usesTimeZone)
+            container.querySelector('[data-appearance-dynamic-location-footer]').hidden = !appearance.dynamic || !usesTimeZone
 
             const optionsRow = container.querySelector('[data-appearance-options]')
-            optionsRow.classList.toggle('hidden', appearance.dynamic || !appearance.automatic)
+            optionsRow.hidden = appearance.dynamic || !appearance.automatic
             optionsRow.querySelector('[data-appearance-schedule-detail]').textContent = this.#scheduleDetail(optionsRow, appearance)
 
             const activeStage = appearance.dynamic ? container.querySelector(`[data-appearance-lineup] [data-appearance-option="${activeSlot}"]`) : null
@@ -122,8 +122,8 @@ export default class DisplaySettings {
                 option.querySelector('[data-appearance-schedule-check]').classList.toggle('invisible', !isChecked)
             }
 
-            container.querySelector('[data-appearance-location-footer]').classList.toggle('hidden', appearance.schedule !== 'sunset' || !usesTimeZone)
-            container.querySelector('[data-appearance-custom-schedule]').classList.toggle('hidden', appearance.schedule !== 'custom')
+            container.querySelector('[data-appearance-location-footer]').hidden = appearance.schedule !== 'sunset' || !usesTimeZone
+            container.querySelector('[data-appearance-custom-schedule]').hidden = appearance.schedule !== 'custom'
             container.querySelector('[data-appearance-light-start]').value = appearance.lightStart
             container.querySelector('[data-appearance-dark-start]').value = appearance.darkStart
         }

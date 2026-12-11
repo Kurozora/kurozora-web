@@ -52,7 +52,7 @@ export default class SectionRefreshManager {
         const spinner = section.querySelector('[data-section-spinner]')
 
         section.dataset.busy = 'true'
-        spinner?.classList.remove('hidden')
+        spinner?.toggleAttribute('hidden', false)
 
         try {
             const response = await fetch(url, { headers: { Accept: 'text/html' } })
@@ -66,7 +66,7 @@ export default class SectionRefreshManager {
             section.replaceWith(markup)
         } finally {
             delete section.dataset.busy
-            spinner?.classList.add('hidden')
+            spinner?.toggleAttribute('hidden', true)
         }
     }
 }

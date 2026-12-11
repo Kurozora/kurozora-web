@@ -26,6 +26,6 @@
         @click="handleExpand()"
         x-show="isCollapsed"
         x-text="'{{ str(__('More'))->lower() }}'"
-        class="absolute bottom-0 right-0 text-base tracking-normal leading-snug"
+        class="absolute bottom-0 right-0 leading-snug"
     />
 </p>

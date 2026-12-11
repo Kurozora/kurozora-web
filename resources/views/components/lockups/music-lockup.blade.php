@@ -37,17 +37,17 @@
                         type="button"
                         data-music-play
                         title="{{ __('Play') }}"
-                        class="inline-flex items-center pt-2 pr-2 pb-2 pl-2 bg-blur backdrop-blur border border-transparent rounded-full font-semibold text-xs uppercase tracking-widest shadow-md hover:bg-tint-800 hover:btn-text-tinted active:bg-tint active:btn-text-tinted focus:outline-none transition ease-in-out duration-150"
+                        class="inline-flex items-center pt-2 pr-2 pb-2 pl-2 bg-blur backdrop-blur-sm border border-transparent rounded-full font-semibold text-xs uppercase tracking-widest shadow-md hover:bg-tint-800 hover:btn-text-tinted active:bg-tint active:btn-text-tinted focus:outline-hidden transition ease-in-out duration-150"
                     >
                         <span data-music-icon="play">@svg('play_fill', 'fill-current', ['width' => '18'])</span>
-                        <span data-music-icon="pause" class="hidden">@svg('pause_fill', 'fill-current', ['width' => '18'])</span>
+                        <span data-music-icon="pause" hidden>@svg('pause_fill', 'fill-current', ['width' => '18'])</span>
                     </button>
                 </div>
             </div>
         @endif
     </div>
 
-    <div class="relative flex flex-grow mt-2">
+    <div class="relative flex grow mt-2">
         <div class="flex flex-col w-full gap-2 justify-between">
             <div>
             @if ($isRanked)

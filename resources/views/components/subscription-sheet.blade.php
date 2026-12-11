@@ -18,7 +18,7 @@
         <div class="inline-flex items-center gap-2">
             <x-button variant="secondary" x-on:click="show = false">{{ __('Not Now') }}</x-button>
 
-            <span class="hidden" data-subscription-tip-jar>
+            <span data-subscription-tip-jar hidden>
                 <x-link-button href="{{ route('tip-jar') }}" wire:navigate>{{ __('Tip Jar') }}</x-link-button>
             </span>
 

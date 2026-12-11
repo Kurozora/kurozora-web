@@ -7,16 +7,16 @@
     $posterSrcset = $model->getFirstMedia(\App\Enums\MediaCollection::Poster)?->srcset();
 @endphp
 
-<div {{ $attributes->merge(['class' => 'relative pb-2 w-[98%] max-w-sm shrink-0 snap-normal snap-start sm:w-80 md:w-[22rem]']) }}>
+<div {{ $attributes->merge(['class' => 'relative pb-2 w-[98%] max-w-sm shrink-0 snap-normal snap-start sm:w-80 md:w-88']) }}>
     <div class="flex flex-nowrap">
         <picture
-            class="relative w-full aspect-[3/4] rounded-lg overflow-hidden"
+            class="relative w-full aspect-3/4 rounded-lg overflow-hidden"
             style="{{ $backgroundColorStyle }}"
         >
             <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $model->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/placeholders/anime_banner.webp') }}" @if ($posterSrcset) data-srcset="{{ $posterSrcset }}" @endif alt="{{ $model->title }} Banner" title="{{ $model->title }}" />
 
             <div
-                class="absolute bottom-0 left-0 right-0 pr-3 pb-3 pl-3 bg-gradient-to-t from-black/60 to-transparent"
+                class="absolute bottom-0 left-0 right-0 pr-3 pb-3 pl-3 bg-linear-to-t from-black/60 to-transparent"
                 style="height: 20%; padding-top: 15%;"
             ></div>
 

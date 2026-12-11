@@ -113,7 +113,7 @@ export default class Charts {
         this.#libraryToggle.classList.toggle('bg-primary', !this.#dimLibrary)
         this.#libraryToggle.classList.toggle('text-tint', !this.#dimLibrary)
         this.#libraryToggle.classList.toggle('border-tint', !this.#dimLibrary)
-        this.#libraryToggle.querySelector('[data-charts-library-icon-off]')?.classList.toggle('hidden', this.#dimLibrary)
-        this.#libraryToggle.querySelector('[data-charts-library-icon-on]')?.classList.toggle('hidden', !this.#dimLibrary)
+        this.#libraryToggle.querySelector('[data-charts-library-icon-off]')?.toggleAttribute('hidden', this.#dimLibrary)
+        this.#libraryToggle.querySelector('[data-charts-library-icon-on]')?.toggleAttribute('hidden', !this.#dimLibrary)
     }
 }

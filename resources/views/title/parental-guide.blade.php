@@ -93,7 +93,7 @@
                             @endphp
 
                             <div id="{{ $categorySlug }}" class="flex flex-col gap-4 pb-6" style="scroll-margin-top: 4rem;">
-                                <x-section-nav class="!mb-0">
+                                <x-section-nav class="mb-0!">
                                     <x-slot:title>
                                         <a href="#{{ $categorySlug }}">{{ $category->description }}</a>
                                     </x-slot:title>

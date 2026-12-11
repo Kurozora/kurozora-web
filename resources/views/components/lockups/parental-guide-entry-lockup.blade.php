@@ -133,7 +133,7 @@
 
     <button
         type="button"
-        class="absolute inset-0 backdrop-blur bg-tertiary text-sm rounded-md text-center"
+        class="absolute inset-0 backdrop-blur-sm bg-tertiary text-sm rounded-md text-center"
         x-show="isDisabled"
         x-on:click="dismissSpoiler()"
         x-cloak

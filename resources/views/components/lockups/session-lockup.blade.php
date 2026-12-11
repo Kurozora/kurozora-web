@@ -16,7 +16,7 @@
         >
             <input
                 type="checkbox"
-                class="shrink-0 form-checkbox h-4 w-4 text-tint rounded shadow-sm focus:border-tint focus:ring-tint cursor-pointer"
+                class="shrink-0 form-checkbox h-4 w-4 text-tint rounded-sm shadow-xs focus:border-tint focus:ring-tint cursor-pointer"
                 :checked="isSelected('{{ $session->key }}')"
                 @click.stop="toggleSelection('{{ $session->key }}')"
             />

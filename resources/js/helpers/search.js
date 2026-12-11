@@ -40,7 +40,7 @@ export default class SearchManager {
         const controller = new AbortController()
         this.#controllers.set(input, controller)
 
-        spinner?.classList.remove('hidden')
+        spinner?.toggleAttribute('hidden', false)
 
         try {
             const response = await fetch(this.#url + '?q=' + encodeURIComponent(input.value), {
@@ -59,7 +59,7 @@ export default class SearchManager {
             }
         } finally {
             if (!controller.signal.aborted) {
-                spinner?.classList.add('hidden')
+                spinner?.toggleAttribute('hidden', true)
             }
         }
     }

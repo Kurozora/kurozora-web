@@ -33,7 +33,7 @@
                     <img class="aspect-square lazyload" width="250px" data-sizes="auto" data-src="{{ $genre->getFirstMediaFullUrl(\App\Enums\MediaCollection::Symbol()) ?? asset('images/static/icon/logo.webp') }}" alt="{{ $genre->name }} Symbol" title="{{ $genre->name }}">
                 </picture>
 
-                <div class="pr-3 pl-3 pt-4 pb-4 bg-black/30 backdrop-blur text-center">
+                <div class="pr-3 pl-3 pt-4 pb-4 bg-black/30 backdrop-blur-sm text-center">
                     <p class="text-white font-bold leading-tight line-clamp-1">{{ $genre->name }}</p>
                     <p class="text-sm text-white/90 leading-tight">{{ $genre->description }}</p>
                 </div>

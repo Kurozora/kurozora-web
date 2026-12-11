@@ -7,7 +7,7 @@
             data-label-translation="{{ __('Translation') }}"
             data-label-off="{{ __('Off') }}"
             data-label-pronunciation="{{ __('Pronunciation') }}"
-            class="fixed inset-0 z-[1000] flex flex-col"
+            class="fixed inset-0 z-1000 flex flex-col"
         >
             <header class="relative flex shrink-0 items-center justify-center h-14 pl-4 pr-4">
                 <button type="button" data-lyrics-close class="absolute left-4 inline-flex h-9 w-9 items-center justify-center rounded-full bg-secondary text-primary" title="{{ __('Done') }}">

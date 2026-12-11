@@ -35,7 +35,7 @@
             @endif
         </div>
 
-        <div class="flex flex-grow">
+        <div class="flex grow">
             <div class="flex flex-col flex-1 items-center pr-3 pl-3">
                 <p class="font-bold text-2xl" x-text="days"></p>
                 <p class="text-sm text-secondary">{{ __('days') }}</p>

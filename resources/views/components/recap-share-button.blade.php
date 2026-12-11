@@ -3,6 +3,7 @@
 <x-circle-button
     {{ $attributes->merge(['class' => 'group aria-busy:cursor-wait']) }}
     color="glass"
+    size="lg"
     data-recap-share="{{ $shareKey }}"
     aria-label="{{ $label }}"
     title="{{ $label }}"

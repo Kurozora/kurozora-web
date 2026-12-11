@@ -76,7 +76,8 @@
 
                                 <span
                                     data-music-explicit
-                                    class="hidden pt-1 pr-1 pb-1 pl-1 uppercase text-xs font-bold border rounded-md cursor-default"
+                                    hidden
+                                    class="pt-1 pr-1 pb-1 pl-1 uppercase text-xs font-bold border rounded-md cursor-default"
                                     style="color: var(--am-bg, #A660B2); background-color: var(--am-text-1, #ffffff); border-color: var(--am-text-1, #ffffff);"
                                 >{{ __('E') }}</span>
                             </div>
@@ -94,11 +95,11 @@
                                 type="button"
                                 data-music-play
                                 title="{{ __('Play') }}"
-                                class="inline-flex items-center pt-2 pr-2 pb-2 pl-2 border border-transparent rounded-full font-semibold text-xs uppercase tracking-widest shadow-md hover:bg-tint-800 hover:btn-text-tinted active:bg-tint active:btn-text-tinted focus:outline-none transition ease-in-out duration-150"
+                                class="inline-flex items-center pt-2 pr-2 pb-2 pl-2 border border-transparent rounded-full font-semibold text-xs uppercase tracking-widest shadow-md hover:bg-tint-800 hover:btn-text-tinted active:bg-tint active:btn-text-tinted focus:outline-hidden transition ease-in-out duration-150"
                                 style="color: var(--am-bg, #A660B2); background-color: var(--am-text-4, #ffffff);"
                             >
                                 <span data-music-icon="play">@svg('play_fill', 'fill-current', ['width' => '24'])</span>
-                                <span data-music-icon="pause" class="hidden">@svg('pause_fill', 'fill-current', ['width' => '24'])</span>
+                                <span data-music-icon="pause" hidden>@svg('pause_fill', 'fill-current', ['width' => '24'])</span>
                             </button>
                         @endif
 

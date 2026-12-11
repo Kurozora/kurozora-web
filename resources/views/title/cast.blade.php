@@ -80,10 +80,10 @@
                                     <x-lockups.cast-lockup :cast="$castEntry" :isRow="false" />
                                 @endforeach
 
-                                <div class="w-[98%] sm:w-96 flex-grow"></div>
-                                <div class="w-[98%] sm:w-96 flex-grow"></div>
-                                <div class="w-[98%] sm:w-96 flex-grow"></div>
-                                <div class="w-[98%] sm:w-96 flex-grow"></div>
+                                <div class="w-[98%] sm:w-96 grow"></div>
+                                <div class="w-[98%] sm:w-96 grow"></div>
+                                <div class="w-[98%] sm:w-96 grow"></div>
+                                <div class="w-[98%] sm:w-96 grow"></div>
                             </div>
                     @endswitch
 

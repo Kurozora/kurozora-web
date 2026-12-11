@@ -20,7 +20,7 @@
             <a class="absolute w-full h-full" href="{{ route('characters.details', $cast->character) }}" wire:navigate></a>
         </section>
 
-        <section class="flex flex-col justify-between gap-2 flex-grow min-w-0">
+        <section class="flex flex-col justify-between gap-2 grow min-w-0">
             <div class="flex flex-col gap-1">
                 <a class="leading-tight line-clamp-2" href="{{ route('characters.details', $cast->character) }}" wire:navigate>{{ $cast->character->name }}</a>
                 <p class="text-xs leading-tight opacity-75 line-clamp-1">{{ $cast->castRole->name }}</p>

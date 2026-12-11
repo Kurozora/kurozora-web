@@ -31,7 +31,7 @@
     @endif
 
     @if($shareText)
-        <pre class="whitespace-pre-wrap text-center font-mono text-sm leading-none bg-primary text-primary rounded pl-2 pr-2 pt-2 pb-2 select-all">{{ $shareText }}</pre>
+        <pre class="whitespace-pre-wrap text-center font-mono text-sm leading-none bg-primary text-primary rounded-sm pl-2 pr-2 pt-2 pb-2 select-all">{{ $shareText }}</pre>
 
         <div class="flex justify-center mt-3 gap-2 flex-wrap" x-data="{ copied: false, shareText: @js($shareText) }">
             <x-button

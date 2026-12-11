@@ -2,171 +2,50 @@
  * This injects Tailwind's base styles, which is a combination of
  * Normalize.css and some additional base styles.
  */
-@tailwind base;
+@import 'tailwindcss' source(none);
 
-html, body {
-  @apply h-full
-  w-full
-  scroll-smooth;
-  -webkit-tap-highlight-color: transparent;
-  overscroll-behavior-y: contain;
+@config '../../tailwind.config.cjs';
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
 }
 
-/* Kill 300ms double-tap zoom on interactive surfaces */
-button, a, [role="button"], label, summary {
-  touch-action: manipulation;
-}
+@custom-variant hover (&:hover);
 
-img {
-  -webkit-user-drag: none;
-}
-
-code {
-  @apply tracking-normal;
-}
-
-::placeholder {
-  @apply text-secondary !important;
-}
-
-::selection {
-  @apply btn-text-tinted
-  bg-tint;
-}
-
-:focus:not(:focus-visible) {
-  @apply outline-none
-  ring-0
-  ring-offset-0;
-}
-
-:focus-visible {
-  @apply outline-none
-  ring-2
-  ring-offset-2
-  ring-tint
-  rounded;
-}
-
-/* clears the ‘x’ from Internet Explorer */
-input[type=search]::-ms-clear { display: none; width : 0; height: 0; }
-input[type=search]::-ms-reveal { display: none; width : 0; height: 0; }
-/* clears the ‘x’ from Chrome */
-input[type="search"]::-webkit-search-decoration,
-input[type="search"]::-webkit-search-cancel-button,
-input[type="search"]::-webkit-search-results-button,
-input[type="search"]::-webkit-search-results-decoration { display: none; }
-
-/**
- * Remove the default box-shadow for invalid elements to prevent
- * inputs in Livewire components showing with a
- * red border by default in Firefox.
- */
-input:invalid, textarea:invalid, select:invalid {
-  box-shadow: none;
-}
-
-/**
- * Theme colors are registered as colors so they fade when the theme changes.
- */
-@property --tint-color { syntax: '<color>'; inherits: true; initial-value: #FF9300; }
-@property --bg-primary-color { syntax: '<color>'; inherits: true; initial-value: #353A50; }
-@property --bg-secondary-color { syntax: '<color>'; inherits: true; initial-value: #454F63; }
-@property --bg-tertiary-color { syntax: '<color>'; inherits: true; initial-value: #667286; }
-@property --border-color { syntax: '<color>'; inherits: true; initial-value: #AFAFAF26; }
-@property --bg-blur-color { syntax: '<color>'; inherits: true; initial-value: #353A50BF; }
-@property --bg-tint-color { syntax: '<color>'; inherits: true; initial-value: #3E435F; }
-@property --btn-tinted-text-color { syntax: '<color>'; inherits: true; initial-value: #EEEEEE; }
-@property --primary-text-color { syntax: '<color>'; inherits: true; initial-value: #EEEEEE; }
-@property --secondary-text-color { syntax: '<color>'; inherits: true; initial-value: #AFAFAF; }
-@property --primary-separator-color { syntax: '<color>'; inherits: true; initial-value: #C6C5C5; }
-@property --secondary-separator-color { syntax: '<color>'; inherits: true; initial-value: #5A5D6D; }
-@property --nav-tint { syntax: '<color>'; inherits: true; initial-value: #00000033; }
-
-html[data-theme-fading] {
-  transition: --tint-color 0.4s ease-in-out;
-}
-
-html[data-theme-fading] .app-theme {
-  transition-property: --bg-primary-color, --bg-secondary-color, --bg-tertiary-color, --border-color, --bg-blur-color, --bg-tint-color, --btn-tinted-text-color, --primary-text-color, --secondary-text-color, --primary-separator-color, --secondary-separator-color, --nav-tint;
-  transition-duration: 0.4s;
-  transition-timing-function: ease-in-out;
-}
-
-html[data-small-titles] :is(h1.text-2xl, header h2.text-2xl) {
-  @apply text-lg font-semibold;
-}
-
-/**
- * This injects any component classes registered by plugins.
- */
-@tailwind components;
-
-/**
- * Here you would add any of your custom component classes; stuff that you'd
- * want loaded *before* the utilities so that the utilities could still
- * override them.
- *
- * Example:
- *
- * .btn { ... }
- * .form-input { ... }
- */
-
-/* Global styles */
-ul, ol {
-  margin: 1em 0 1em 1.1em;
-}
-
-body {
-  @apply flex
-  flex-col
-  leading-snug
-  tracking-tight;
-
-  quotes: "“" "”";
-}
-
-main {
-  @apply flex-grow;
-}
-
-img {
-  @apply select-none;
-}
-
-picture::before {
-  @apply absolute
-  block
-  bg-transparent
-  h-full
-  w-full;
-
-  content: "";
-}
-
-/**
- * This injects all of Tailwind's utility classes, generated based on the
- * config file.
- */
-@tailwind utilities;
-@layer utilities {
+@utility no-scrollbar {
   /* Chrome, Safari and Opera */
-  .no-scrollbar::-webkit-scrollbar {
+  &::-webkit-scrollbar {
     @apply hidden;
   }
+  -ms-overflow-style: none; /* IE and Edge */
+  scrollbar-width: none; /* Firefox */
+}
 
-  .no-scrollbar {
-    -ms-overflow-style: none;  /* IE and Edge */
-    scrollbar-width: none;  /* Firefox */
-  }
+@utility text-unset {
+  text-align: unset;
+}
 
-  .text-unset {
-    text-align: unset;
-  }
-
-  .natural-shadow {
-    filter: url('data:image/svg+xml,\
+@utility natural-shadow {
+  filter: url('data:image/svg+xml,\
     <svg xmlns="http://www.w3.org/2000/svg">\
       <filter id="naturalShadow" x="-5" y="-5" width="10" height="10">\
         <feOffset in="SourceGraphic" dx="0" dy="4" />\
@@ -177,10 +56,10 @@ picture::before {
         </feMerge>\
       </filter>\
     </svg>#naturalShadow');
-  }
+}
 
-  .natural-shadow-lg {
-    filter: url('data:image/svg+xml,\
+@utility natural-shadow-lg {
+  filter: url('data:image/svg+xml,\
     <svg xmlns="http://www.w3.org/2000/svg">\
       <filter id="naturalShadow" x="-10" y="-10" width="20" height="20">\
         <feOffset in="SourceGraphic" dx="0" dy="4" />\
@@ -191,302 +70,555 @@ picture::before {
         </feMerge>\
       </filter>\
     </svg>#naturalShadow');
-  }
+}
 
+@utility lockup-media {
   /**
    * Lockup sizing
    *
    * Each lockup and its skeleton apply the same class so the two cannot drift.
    */
-  .lockup-media {
-    @apply relative flex-grow w-[98%] max-w-sm sm:w-80 pb-2 shrink-0 snap-normal snap-start;
-  }
+  @apply relative grow w-[98%] max-w-sm sm:w-80 pb-2 shrink-0 snap-normal snap-start;
+}
 
-  .lockup-media-grid {
-    @apply relative flex-grow w-full sm:w-80;
-  }
+@utility lockup-media-grid {
+  @apply relative grow w-full sm:w-80;
+}
 
-  .lockup-banner {
-    @apply relative flex flex-col flex-grow w-[98%] sm:w-80 max-w-sm pb-2 shrink-0 snap-normal snap-start;
-  }
+@utility lockup-banner {
+  @apply relative flex flex-col grow w-[98%] sm:w-80 max-w-sm pb-2 shrink-0 snap-normal snap-start;
+}
 
-  .lockup-banner-grid {
-    @apply relative flex flex-col flex-grow w-[98%] sm:w-80;
-  }
+@utility lockup-banner-grid {
+  @apply relative flex flex-col grow w-[98%] sm:w-80;
+}
 
-  .lockup-wide {
-    @apply relative flex flex-col flex-grow w-[98%] sm:w-80 pb-2 shrink-0 snap-normal snap-center;
-  }
+@utility lockup-wide {
+  @apply relative flex flex-col grow w-[98%] sm:w-80 pb-2 shrink-0 snap-normal snap-center;
+}
 
-  .lockup-wide-grid {
-    @apply relative flex flex-col flex-grow w-[98%] sm:w-80;
-  }
+@utility lockup-wide-grid {
+  @apply relative flex flex-col grow w-[98%] sm:w-80;
+}
 
-  .lockup-review {
-    @apply relative flex-grow w-[98%] sm:w-96 pb-2 shrink-0 snap-normal snap-center;
-  }
+@utility lockup-review {
+  @apply relative grow w-[98%] sm:w-96 pb-2 shrink-0 snap-normal snap-center;
+}
 
-  .lockup-review-grid {
-    @apply relative flex-grow w-[98%] sm:w-96;
-  }
+@utility lockup-review-grid {
+  @apply relative grow w-[98%] sm:w-96;
+}
 
-  .lockup-detail {
-    @apply relative flex-grow w-[98%] sm:w-80 pb-2 shrink-0 snap-normal snap-center;
-  }
+@utility lockup-detail {
+  @apply relative grow w-[98%] sm:w-80 pb-2 shrink-0 snap-normal snap-center;
+}
 
-  .lockup-detail-grid {
-    @apply relative flex-grow w-[98%] sm:w-80;
-  }
+@utility lockup-detail-grid {
+  @apply relative grow w-[98%] sm:w-80;
+}
 
-  .lockup-poster {
-    @apply relative flex-grow w-[98%] sm:w-80 max-w-sm pb-2 shrink-0 snap-normal snap-start;
-  }
+@utility lockup-poster {
+  @apply relative grow w-[98%] sm:w-80 max-w-sm pb-2 shrink-0 snap-normal snap-start;
+}
 
-  .lockup-poster-grid {
-    @apply relative flex-grow w-[98%] sm:w-80;
-  }
+@utility lockup-poster-grid {
+  @apply relative grow w-[98%] sm:w-80;
+}
 
-  .lockup-music {
-    @apply relative pb-2 w-[98%] sm:w-64 max-w-[16rem] shrink-0 snap-normal snap-start;
-  }
+@utility lockup-music {
+  @apply relative pb-2 w-[98%] sm:w-64 max-w-[16rem] shrink-0 snap-normal snap-start;
+}
 
-  .lockup-music-grid {
-    @apply relative pb-2 w-[98%] sm:w-64 flex-grow snap-normal snap-start;
-  }
+@utility lockup-music-grid {
+  @apply relative pb-2 w-[98%] sm:w-64 grow snap-normal snap-start;
+}
 
-  .lockup-cast {
-    @apply relative pb-2 w-[98%] max-w-sm shrink-0 snap-normal snap-start;
-  }
+@utility lockup-cast {
+  @apply relative pb-2 w-[98%] max-w-sm shrink-0 snap-normal snap-start;
+}
 
-  .lockup-cast-grid {
-    @apply relative pb-2 w-[98%] sm:w-96 flex-grow;
-  }
+@utility lockup-cast-grid {
+  @apply relative pb-2 w-[98%] sm:w-96 grow;
+}
 
-  .lockup-trailer {
-    @apply w-[98%] sm:w-80 pb-2 shrink-0 snap-normal snap-center;
-  }
+@utility lockup-trailer {
+  @apply w-[98%] sm:w-80 pb-2 shrink-0 snap-normal snap-center;
+}
 
-  .lockup-trailer-grid {
-    @apply w-[98%] sm:w-80 pb-2 flex-grow;
-  }
+@utility lockup-trailer-grid {
+  @apply w-[98%] sm:w-80 pb-2 grow;
+}
 
-  .lockup-profile {
-    @apply relative flex-grow w-28 pb-2 shrink-0 snap-normal snap-center;
-  }
+@utility lockup-profile {
+  @apply relative grow w-28 pb-2 shrink-0 snap-normal snap-center;
+}
 
-  .lockup-profile-grid {
-    @apply relative flex-grow w-28;
-  }
+@utility lockup-profile-grid {
+  @apply relative grow w-28;
+}
 
-  .lockup-profile-wide {
-    @apply relative flex-grow w-60 pb-2 shrink-0 snap-normal snap-center;
-  }
+@utility lockup-profile-wide {
+  @apply relative grow w-60 pb-2 shrink-0 snap-normal snap-center;
+}
 
-  .lockup-profile-wide-grid {
-    @apply relative flex-grow w-60;
-  }
+@utility lockup-profile-wide-grid {
+  @apply relative grow w-60;
+}
 
-  .lockup-relationship {
-    @apply relative flex-grow w-[98%] sm:w-80 max-w-sm pb-2 shrink-0 snap-normal snap-start;
-  }
+@utility lockup-relationship {
+  @apply relative grow w-[98%] sm:w-80 max-w-sm pb-2 shrink-0 snap-normal snap-start;
+}
 
+@utility safe-area-inset {
   /**
    * Sidebar utilities
    */
-  .safe-area-inset:not(.no-safe-area) {
+  &:not(.no-safe-area) {
     padding-left: var(--sidebar-width);
     scroll-padding-left: var(--sidebar-width);
   }
+}
 
-  .safe-area-inset-scroll:not(.no-safe-area) {
+@utility safe-area-inset-scroll {
+  &:not(.no-safe-area) {
     padding-left: calc(var(--sidebar-width) + var(--sidebar-gutter));
     scroll-padding-left: calc(var(--sidebar-width) + var(--sidebar-gutter));
   }
+}
 
-  .background-extension {
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    overflow: hidden;
-    pointer-events: none;
-  }
+@utility background-extension {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
 
-  .background-extension-mirror {
-    position: absolute;
-    top: 0;
-    left: var(--sidebar-width);
-    width: calc(100% - var(--sidebar-width));
-    height: 100%;
-    object-fit: cover;
-    transform: scaleX(-1);
-    transform-origin: left center;
-  }
+@utility background-extension-mirror {
+  position: absolute;
+  top: 0;
+  left: var(--sidebar-width);
+  width: calc(100% - var(--sidebar-width));
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+  transform-origin: left center;
+}
 
-  .background-extension-blur {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: var(--sidebar-width);
-    height: 100%;
-  }
+@utility background-extension-blur {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--sidebar-width);
+  height: 100%;
 
-  .background-extension-blur:nth-of-type(1) {
+  &:nth-of-type(1) {
     backdrop-filter: blur(3px);
     mask-image: linear-gradient(to left, transparent 0%, #000 3%);
   }
 
-  .background-extension-blur:nth-of-type(2) {
+  &:nth-of-type(2) {
     backdrop-filter: blur(6px);
     mask-image: linear-gradient(to left, transparent 3%, #000 10%);
   }
 
-  .background-extension-blur:nth-of-type(3) {
+  &:nth-of-type(3) {
     backdrop-filter: blur(12px);
     mask-image: linear-gradient(to left, transparent 10%, #000 22%);
   }
 
-  .background-extension-blur:nth-of-type(4) {
+  &:nth-of-type(4) {
     backdrop-filter: blur(24px);
     mask-image: linear-gradient(to left, transparent 22%, #000 40%);
   }
+}
 
-  .edge-blur {
-    transition: --edge-blur-strength 500ms cubic-bezier(0.4, 0, 0.2, 1);
-  }
+@utility edge-blur {
+  transition: --edge-blur-strength 500ms cubic-bezier(0.4, 0, 0.2, 1);
+}
 
-  .edge-blur-hidden {
-    --edge-blur-strength: 0;
-  }
+@utility edge-blur-hidden {
+  --edge-blur-strength: 0;
+}
 
-  .edge-blur-top {
-    --edge-blur-direction: to bottom;
-  }
+@utility edge-blur-top {
+  --edge-blur-direction: to bottom;
+}
 
-  .edge-blur-bottom {
-    --edge-blur-direction: to top;
-  }
+@utility edge-blur-bottom {
+  --edge-blur-direction: to top;
+}
 
-  .edge-blur-layer {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-  }
+@utility edge-blur-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
 
-  .edge-blur-layer:nth-of-type(1) {
+  &:nth-of-type(1) {
     backdrop-filter: blur(calc(0.8px * var(--edge-blur-strength, 1)));
     mask-image: linear-gradient(
       var(--edge-blur-direction, to bottom),
-      #000 calc(var(--edge-blur-plateau, 0px) + (100% - var(--edge-blur-plateau, 0px)) * 0.7),
+      #000
+        calc(
+          var(--edge-blur-plateau, 0px) +
+            (100% - var(--edge-blur-plateau, 0px)) * 0.7
+        ),
       transparent 100%
     );
   }
 
-  .edge-blur-layer:nth-of-type(2) {
+  &:nth-of-type(2) {
     backdrop-filter: blur(calc(2px * var(--edge-blur-strength, 1)));
     mask-image: linear-gradient(
       var(--edge-blur-direction, to bottom),
-      #000 calc(var(--edge-blur-plateau, 0px) + (100% - var(--edge-blur-plateau, 0px)) * 0.5),
-      transparent calc(var(--edge-blur-plateau, 0px) + (100% - var(--edge-blur-plateau, 0px)) * 0.75)
+      #000
+        calc(
+          var(--edge-blur-plateau, 0px) +
+            (100% - var(--edge-blur-plateau, 0px)) * 0.5
+        ),
+      transparent
+        calc(
+          var(--edge-blur-plateau, 0px) +
+            (100% - var(--edge-blur-plateau, 0px)) * 0.75
+        )
     );
   }
 
-  .edge-blur-layer:nth-of-type(3) {
+  &:nth-of-type(3) {
     backdrop-filter: blur(calc(4px * var(--edge-blur-strength, 1)));
     mask-image: linear-gradient(
       var(--edge-blur-direction, to bottom),
-      #000 calc(var(--edge-blur-plateau, 0px) + (100% - var(--edge-blur-plateau, 0px)) * 0.2),
-      transparent calc(var(--edge-blur-plateau, 0px) + (100% - var(--edge-blur-plateau, 0px)) * 0.55)
+      #000
+        calc(
+          var(--edge-blur-plateau, 0px) +
+            (100% - var(--edge-blur-plateau, 0px)) * 0.2
+        ),
+      transparent
+        calc(
+          var(--edge-blur-plateau, 0px) +
+            (100% - var(--edge-blur-plateau, 0px)) * 0.55
+        )
     );
   }
+}
 
-  .edge-blur-tint {
-    opacity: var(--edge-blur-strength, 1);
-  }
+@utility edge-blur-tint {
+  opacity: var(--edge-blur-strength, 1);
+}
 
+@utility bg-primary {
   /**
    * Theme utilities
    */
-  .bg-primary {
-    background-color: var(--bg-primary-color);
-  }
-  .bg-secondary {
-    background-color: var(--bg-secondary-color);
-  }
-  .bg-tertiary {
-    background-color: var(--bg-tertiary-color);
-  }
-  .bg-inverse-primary {
-    background-color: var(--primary-text-color);
-  }
-  .bg-inverse-secondary {
-    background-color: var(--secondary-text-color);
-  }
-  .bg-tinted {
-    background-color: var(--bg-tint-color);
-  }
-  .bg-blur {
-    background-color: var(--bg-blur-color);
-  }
-  .bg-tint {
-    background-color: var(--tint-color);
-  }
-  .bg-tint-800 {
-    background-color: color-mix(in srgb, var(--tint-color), #444 20%);
+  background-color: var(--bg-primary-color);
+}
+
+@utility bg-secondary {
+  background-color: var(--bg-secondary-color);
+}
+
+@utility bg-tertiary {
+  background-color: var(--bg-tertiary-color);
+}
+
+@utility bg-inverse-primary {
+  background-color: var(--primary-text-color);
+}
+
+@utility bg-inverse-secondary {
+  background-color: var(--secondary-text-color);
+}
+
+@utility bg-tinted {
+  background-color: var(--bg-tint-color);
+}
+
+@utility bg-blur {
+  background-color: var(--bg-blur-color);
+}
+
+@utility bg-tint {
+  background-color: var(--tint-color);
+}
+
+@utility bg-tint-800 {
+  background-color: color-mix(in srgb, var(--tint-color), #444 20%);
+}
+
+@utility border-tint {
+  border-color: var(--tint-color);
+}
+
+@utility border-primary {
+  border-color: var(--border-color);
+}
+
+@utility ring-tint {
+  --tw-ring-color: var(--tint-color);
+}
+
+@utility outline-tint {
+  outline-color: var(--tint-color);
+}
+
+@utility text-primary {
+  color: var(--primary-text-color);
+}
+
+@utility text-secondary {
+  color: var(--secondary-text-color);
+}
+
+@utility text-tint {
+  color: var(--tint-color);
+}
+
+@utility text-tint-800 {
+  color: color-mix(in srgb, var(--tint-color), #444 20%);
+}
+
+@utility btn-text-tinted {
+  color: var(--btn-tinted-text-color);
+}
+
+@utility primary-separator {
+  background-color: var(--primary-separator-color);
+}
+
+@utility secondary-separator-color {
+  background-color: var(--secondary-separator-color);
+}
+
+@utility shadow-primary {
+  --tw-shadow-color: var(--primary-separator-color);
+}
+
+@layer base {
+  html,
+  body {
+    @apply h-full
+  w-full
+  scroll-smooth;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: contain;
   }
 
-  .border-tint {
-    border-color: var(--tint-color);
-  }
-  .border-primary {
-    border-color: var(--border-color);
-  }
-  .ring-tint {
-    --tw-ring-color: var(--tint-color);
-  }
-  .outline-tint {
-    outline-color: var(--tint-color);
+  /* Kill 300ms double-tap zoom on interactive surfaces */
+  button,
+  a,
+  [role='button'],
+  label,
+  summary {
+    touch-action: manipulation;
   }
 
-  .text-primary {
-    color: var(--primary-text-color);
-  }
-  .text-secondary {
-    color: var(--secondary-text-color);
-  }
-  .text-tint {
-    color: var(--tint-color);
-  }
-  .text-tint-800 {
-    color: color-mix(in srgb, var(--tint-color), #444 20%);
-  }
-  .btn-text-tinted {
-    color: var(--btn-tinted-text-color);
+  img {
+    -webkit-user-drag: none;
   }
 
-  .primary-separator {
-    background-color: var(--primary-separator-color);
-  }
-  .secondary-separator-color {
-    background-color: var(--secondary-separator-color);
+  code {
+    @apply tracking-normal;
   }
 
-  .shadow-primary {
-    --tw-shadow-color: var(--primary-separator-color);
-    --tw-shadow: var(--tw-shadow-colored);
+  ::placeholder {
+    @apply text-secondary!;
+  }
+
+  ::selection {
+    @apply btn-text-tinted
+  bg-tint;
+  }
+
+  :focus:not(:focus-visible) {
+    @apply outline-hidden
+  ring-0
+  ring-offset-0;
+  }
+
+  :focus-visible {
+    @apply outline-hidden
+  ring-2
+  ring-offset-2
+  ring-tint
+  rounded-sm;
+  }
+
+  /* clears the ‘x’ from Internet Explorer */
+  input[type='search']::-ms-clear {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+  input[type='search']::-ms-reveal {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+  /* clears the ‘x’ from Chrome */
+  input[type='search']::-webkit-search-decoration,
+  input[type='search']::-webkit-search-cancel-button,
+  input[type='search']::-webkit-search-results-button,
+  input[type='search']::-webkit-search-results-decoration {
+    display: none;
+  }
+
+  /**
+ * Remove the default box-shadow for invalid elements to prevent
+ * inputs in Livewire components showing with a
+ * red border by default in Firefox.
+ */
+  input:invalid,
+  textarea:invalid,
+  select:invalid {
+    box-shadow: none;
+  }
+
+  /**
+ * Theme colors are registered as colors so they fade when the theme changes.
+ */
+  @property --tint-color {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #ff9300;
+  }
+  @property --bg-primary-color {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #353a50;
+  }
+  @property --bg-secondary-color {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #454f63;
+  }
+  @property --bg-tertiary-color {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #667286;
+  }
+  @property --border-color {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #afafaf26;
+  }
+  @property --bg-blur-color {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #353a50bf;
+  }
+  @property --bg-tint-color {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #3e435f;
+  }
+  @property --btn-tinted-text-color {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #eeeeee;
+  }
+  @property --primary-text-color {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #eeeeee;
+  }
+  @property --secondary-text-color {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #afafaf;
+  }
+  @property --primary-separator-color {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #c6c5c5;
+  }
+  @property --secondary-separator-color {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #5a5d6d;
+  }
+  @property --nav-tint {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #00000033;
+  }
+
+  html[data-theme-fading] {
+    transition: --tint-color 0.4s ease-in-out;
+  }
+
+  html[data-theme-fading] .app-theme {
+    transition-property:
+      --bg-primary-color, --bg-secondary-color, --bg-tertiary-color,
+      --border-color, --bg-blur-color, --bg-tint-color, --btn-tinted-text-color,
+      --primary-text-color, --secondary-text-color, --primary-separator-color,
+      --secondary-separator-color, --nav-tint;
+    transition-duration: 0.4s;
+    transition-timing-function: ease-in-out;
+  }
+
+  html[data-small-titles] :is(h1.text-2xl, header h2.text-2xl) {
+    @apply text-lg font-semibold;
   }
 }
 
-@property --edge-blur-strength {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 1;
+@layer components {
+  /**
+ * Here you would add any of your custom component classes; stuff that you'd
+ * want loaded *before* the utilities so that the utilities could still
+ * override them.
+ *
+ * Example:
+ *
+ * .btn { ... }
+ * .form-input { ... }
+ */
+
+  /* Global styles */
+  ul,
+  ol {
+    margin: 1em 0 1em 1.1em;
+  }
+
+  body {
+    @apply flex
+  flex-col
+  leading-snug
+  tracking-tight;
+
+    quotes: '“' '”';
+  }
+
+  main {
+    @apply grow;
+  }
+
+  img {
+    @apply select-none;
+  }
+
+  picture::before {
+    @apply absolute
+  block
+  bg-transparent
+  h-full
+  w-full;
+
+    content: '';
+  }
 }
 
-/**
+@layer utilities {
+  @property --edge-blur-strength {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 1;
+  }
+
+  /**
  * Here you would add any custom utilities you need that don't come out of the
  * box with Tailwind.
  *
@@ -496,308 +628,308 @@ picture::before {
  * .skew-45 { ... }
  */
 
-img:not([src]):not([srcset]) {
-  visibility: hidden;
-}
+  img:not([src]):not([srcset]) {
+    visibility: hidden;
+  }
 
-:root {
-  --sidebar-width: 18rem;
-  --sidebar-gutter: 1rem;
-  --tint-color: #FF9300;
-}
+  :root {
+    --sidebar-width: 18rem;
+    --sidebar-gutter: 1rem;
+    --tint-color: #ff9300;
+  }
 
-.app-theme {
-  --bg-primary-color: #353A50;
-  --bg-secondary-color: #454F63;
-  --bg-tertiary-color: #667286;
-  --border-color: #AFAFAF26;
-  --bg-blur-color: #353A50BF;
-  --bg-tint-color: #3e435f;
-  --btn-tinted-text-color: #EEEEEE;
-  --primary-text-color: #EEEEEE;
-  --secondary-text-color: #AFAFAF;
-  --primary-separator-color: #C6C5C5;
-  --secondary-separator-color: #5A5D6D;
-  --nav-tint: #00000033;
-}
+  .app-theme {
+    --bg-primary-color: #353a50;
+    --bg-secondary-color: #454f63;
+    --bg-tertiary-color: #667286;
+    --border-color: #afafaf26;
+    --bg-blur-color: #353a50bf;
+    --bg-tint-color: #3e435f;
+    --btn-tinted-text-color: #eeeeee;
+    --primary-text-color: #eeeeee;
+    --secondary-text-color: #afafaf;
+    --primary-separator-color: #c6c5c5;
+    --secondary-separator-color: #5a5d6d;
+    --nav-tint: #00000033;
+  }
 
-a[href*="#"]:not([href="#"]):not(.no-external-icon) {
-  color: inherit;
-  text-decoration: none;
-}
+  a[href*='#']:not([href='#']):not(.no-external-icon) {
+    color: inherit;
+    text-decoration: none;
+  }
 
-a[href*="#"]:not([href="#"]):not(.no-external-icon):hover::after,
-a[href*="#"]:not([href="#"]):not(.no-external-icon):focus::after {
-  content: "\0020\1F517";
-  white-space: nowrap;
-}
+  a[href*='#']:not([href='#']):not(.no-external-icon):hover::after,
+  a[href*='#']:not([href='#']):not(.no-external-icon):focus::after {
+    content: '\0020\1F517';
+    white-space: nowrap;
+  }
 
-[x-cloak] {
-  display: none !important;
-}
+  [x-cloak] {
+    display: none !important;
+  }
 
-[target="_blank"]:not(.no-external-icon)::after {
-  content: "\0020\2197";
-  white-space: nowrap;
-}
+  [target='_blank']:not(.no-external-icon)::after {
+    content: '\0020\2197';
+    white-space: nowrap;
+  }
 
-[disabled] {
-  cursor: default;
-  pointer-events: none;
-  opacity: 25%;
-}
+  [disabled] {
+    cursor: default;
+    pointer-events: none;
+    opacity: 25%;
+  }
 
-/* Tints the sidebar darker on dark themes and lighter on light themes. */
-.navigation-tint {
-  background-image: linear-gradient(var(--nav-tint), var(--nav-tint));
-}
+  /* Tints the sidebar darker on dark themes and lighter on light themes. */
+  .navigation-tint {
+    background-image: linear-gradient(var(--nav-tint), var(--nav-tint));
+  }
 
-/* Lays two actions side by side when both fit, and stacks them otherwise. */
-.prompt-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-.prompt-actions > * {
-  flex: 1 1 100%;
-  white-space: nowrap;
-}
-.prompt-actions > :first-child:nth-last-child(2),
-.prompt-actions > :first-child:nth-last-child(2) ~ * {
-  flex-basis: calc(50% - 0.25rem);
-}
+  /* Lays two actions side by side when both fit, and stacks them otherwise. */
+  .prompt-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .prompt-actions > * {
+    flex: 1 1 100%;
+    white-space: nowrap;
+  }
+  .prompt-actions > :first-child:nth-last-child(2),
+  .prompt-actions > :first-child:nth-last-child(2) ~ * {
+    flex-basis: calc(50% - 0.25rem);
+  }
 
-/* Presents a submenu as an overlay above its dimmed parent menu. */
-[data-dropdown-surface].is-dimmed {
-  transform: scale(0.95);
-  transform-origin: center;
-  transition: transform 0.2s ease;
-}
+  /* Presents a submenu as an overlay above its dimmed parent menu. */
+  [data-dropdown-surface].is-dimmed {
+    transform: scale(0.95);
+    transform-origin: center;
+    transition: transform 0.2s ease;
+  }
 
-[data-dropdown-surface].is-dimmed > * {
-  opacity: 0.4;
-  pointer-events: none;
-  transition: opacity 0.2s ease;
-}
+  [data-dropdown-surface].is-dimmed > * {
+    opacity: 0.4;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
 
-[data-submenu-flyout].is-overlay > [data-submenu-header] {
-  display: flex;
-}
+  [data-submenu-flyout].is-overlay > [data-submenu-header] {
+    display: flex;
+  }
 
-[data-submenu-flyout].is-overlay > [data-overlay-divider] {
-  display: block;
-}
+  [data-submenu-flyout].is-overlay > [data-overlay-divider] {
+    display: block;
+  }
 
-/* Time-synced lyrics */
-@property --fill {
-  syntax: "<percentage>";
-  inherits: false;
-  initial-value: 0%;
-}
+  /* Time-synced lyrics */
+  @property --fill {
+    syntax: '<percentage>';
+    inherits: false;
+    initial-value: 0%;
+  }
 
-[data-lyrics] {
-  background-color: var(--bg-primary-color);
-  opacity: 0;
-  transform: translateY(16px);
-  transition: opacity 0.3s ease, transform 0.3s ease;
-}
-[data-lyrics][data-open] {
-  opacity: 1;
-  transform: translateY(0);
-}
-body:has([data-lyrics][data-open]) {
-  overflow: hidden;
-}
+  [data-lyrics] {
+    background-color: var(--bg-primary-color);
+    opacity: 0;
+    transform: translateY(16px);
+    transition:
+      opacity 0.3s ease,
+      transform 0.3s ease;
+  }
+  [data-lyrics][data-open] {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  body:has([data-lyrics][data-open]) {
+    overflow: hidden;
+  }
 
-[data-lyrics-list] {
-  --am-sung: var(--primary-text-color);
-  --am-unsung: color-mix(in srgb, var(--primary-text-color) 35%, transparent);
-  padding-top: 16px;
-  padding-bottom: 70vh;
-  overscroll-behavior: contain;
-}
+  [data-lyrics-list] {
+    --am-sung: var(--primary-text-color);
+    --am-unsung: color-mix(in srgb, var(--primary-text-color) 35%, transparent);
+    padding-top: 16px;
+    padding-bottom: 70vh;
+    overscroll-behavior: contain;
+  }
 
-/**
+  /**
  * Kotodama
  */
-.kotodama-tile-hit {
-  background-color: #FF9300;
-  border-color: #FF9300;
-  color: #FFFFFF;
-}
-.kotodama-tile-present {
-  background-color: #A550CC;
-  border-color: #A550CC;
-  color: #FFFFFF;
-}
-.kotodama-tile-miss {
-  background-color: #000000;
-  border-color: #000000;
-  color: #FFFFFF;
-}
+  .kotodama-tile-hit {
+    background-color: #ff9300;
+    border-color: #ff9300;
+    color: #ffffff;
+  }
+  .kotodama-tile-present {
+    background-color: #a550cc;
+    border-color: #a550cc;
+    color: #ffffff;
+  }
+  .kotodama-tile-miss {
+    background-color: #000000;
+    border-color: #000000;
+    color: #ffffff;
+  }
 
-/* Differentiate tile states without color (system "Increase Contrast" setting, or manual override) */
-.kotodama-board.kotodama-differentiate .kotodama-tile-hit::after {
-  content: '';
-  position: absolute;
-  top: 3px;
-  right: 3px;
-  width: 8px;
-  height: 8px;
-  border-radius: 9999px;
-  background-color: #FFFFFF;
-}
-.kotodama-board.kotodama-differentiate .kotodama-tile-present::after {
-  content: '';
-  position: absolute;
-  top: 3px;
-  right: 3px;
-  width: 8px;
-  height: 8px;
-  border-radius: 9999px;
-  border: 2px solid #FFFFFF;
-  background-color: transparent;
-}
+  /* Differentiate tile states without color (system "Increase Contrast" setting, or manual override) */
+  .kotodama-board.kotodama-differentiate .kotodama-tile-hit::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    background-color: #ffffff;
+  }
+  .kotodama-board.kotodama-differentiate .kotodama-tile-present::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    border: 2px solid #ffffff;
+    background-color: transparent;
+  }
 
-/**
+  /**
  * Lyrics
  */
-.lyrics-line {
-  padding: 12px 20px;
-  font-size: 26px;
-  cursor: pointer;
-  transition: filter 0.3s ease;
-}
-[data-lyrics-list][data-scrolling] .lyrics-line {
-  filter: none !important;
-}
+  .lyrics-line {
+    padding: 12px 20px;
+    font-size: 26px;
+    cursor: pointer;
+    transition: filter 0.3s ease;
+  }
+  [data-lyrics-list][data-scrolling] .lyrics-line {
+    filter: none !important;
+  }
 
-.lyrics-main,
-.lyrics-background {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  row-gap: 0.5em;
-}
+  .lyrics-main,
+  .lyrics-background {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    row-gap: 0.5em;
+  }
 
-.lyrics-background {
-  display: none;
-  font-size: 0.65em;
-  opacity: 0.85;
-}
-.lyrics-line[data-active] .lyrics-background,
-[data-lyrics-list][data-static] .lyrics-background {
-  display: flex;
-}
+  .lyrics-background {
+    display: none;
+    font-size: 0.65em;
+    opacity: 0.85;
+  }
+  .lyrics-line[data-active] .lyrics-background,
+  [data-lyrics-list][data-static] .lyrics-background {
+    display: flex;
+  }
 
-.lyrics-line[data-align="right"] .lyrics-main,
-.lyrics-line[data-align="right"] .lyrics-background {
-  justify-content: flex-end;
-}
-.lyrics-line[data-align="right"] .lyrics-translation {
-  text-align: right;
-}
+  .lyrics-line[data-align='right'] .lyrics-main,
+  .lyrics-line[data-align='right'] .lyrics-background {
+    justify-content: flex-end;
+  }
+  .lyrics-line[data-align='right'] .lyrics-translation {
+    text-align: right;
+  }
 
-.lyrics-tile {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: flex-start;
-  margin-right: 4px;
-}
-.lyrics-tile[data-space] {
-  margin-right: 0.28em;
-}
+  .lyrics-tile {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    margin-right: 4px;
+  }
+  .lyrics-tile[data-space] {
+    margin-right: 0.28em;
+  }
 
-.lyrics-word,
-.lyrics-romaji {
-  color: var(--am-unsung);
-}
-.lyrics-word {
-  font-size: 1em;
-  font-weight: 700;
-  line-height: 1.2;
-}
-.lyrics-romaji {
-  max-height: 0;
-  margin-top: 0;
-  overflow: hidden;
-  opacity: 0;
-  font-size: 0.615em;
-  font-weight: 600;
-  line-height: 1.2;
-  white-space: nowrap;
-  transition: max-height 0.3s ease, margin-top 0.3s ease, opacity 0.3s ease;
-}
-[data-lyrics-list][data-show-romaji] .lyrics-romaji {
-  max-height: 1.5em;
-  margin-top: 2px;
-  opacity: 1;
-}
+  .lyrics-word,
+  .lyrics-romaji {
+    color: var(--am-unsung);
+  }
+  .lyrics-word {
+    font-size: 1em;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .lyrics-romaji {
+    max-height: 0;
+    margin-top: 0;
+    overflow: hidden;
+    opacity: 0;
+    font-size: 0.615em;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    transition:
+      max-height 0.3s ease,
+      margin-top 0.3s ease,
+      opacity 0.3s ease;
+  }
+  [data-lyrics-list][data-show-romaji] .lyrics-romaji {
+    max-height: 1.5em;
+    margin-top: 2px;
+    opacity: 1;
+  }
 
-/* The active line fills each syllable left-to-right as it is sung, with a fixed
+  /* The active line fills each syllable left-to-right as it is sung, with a fixed
    feather, driven by the browser's animation engine via --fill. */
-.lyrics-line[data-active] .lyrics-word,
-.lyrics-line[data-active] .lyrics-romaji {
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-  -webkit-background-clip: text;
-  background-clip: text;
-  background-image: linear-gradient(
-    to right,
-    var(--am-sung) calc(var(--fill, 0%) - 20%),
-    var(--am-unsung) var(--fill, 0%)
-  );
-}
+  .lyrics-line[data-active] .lyrics-word,
+  .lyrics-line[data-active] .lyrics-romaji {
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    -webkit-background-clip: text;
+    background-clip: text;
+    background-image: linear-gradient(
+      to right,
+      var(--am-sung) calc(var(--fill, 0%) - 20%),
+      var(--am-unsung) var(--fill, 0%)
+    );
+  }
 
-/* Reveal a line in full on hover, and reveal everything when unsynced. */
-.lyrics-line:not([data-active]):hover .lyrics-word,
-.lyrics-line:not([data-active]):hover .lyrics-romaji,
-[data-lyrics-list][data-static] .lyrics-word,
-[data-lyrics-list][data-static] .lyrics-romaji {
-  color: var(--am-sung);
-}
+  /* Reveal a line in full on hover, and reveal everything when unsynced. */
+  .lyrics-line:not([data-active]):hover .lyrics-word,
+  .lyrics-line:not([data-active]):hover .lyrics-romaji,
+  [data-lyrics-list][data-static] .lyrics-word,
+  [data-lyrics-list][data-static] .lyrics-romaji {
+    color: var(--am-sung);
+  }
 
-.lyrics-translation {
-  margin-top: 6px;
-  font-size: 15px;
-  font-weight: 400;
-  line-height: 1.3;
-  color: var(--secondary-text-color);
-}
+  .lyrics-translation {
+    margin-top: 6px;
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.3;
+    color: var(--secondary-text-color);
+  }
 
-.lyrics-interlude {
-  display: flex;
-  align-items: center;
-  height: 0;
-  padding: 0 20px;
-  overflow: hidden;
-  opacity: 0;
-  transition: opacity 0.35s ease;
-}
-.lyrics-interlude[data-active] {
-  height: auto;
-  padding: 16px 20px;
-  opacity: 1;
-}
-.lyrics-dots {
-  display: flex;
-  gap: 13px;
-  transform-origin: left center;
-}
-.lyrics-dot {
-  width: 13px;
-  height: 13px;
-  border-radius: 9999px;
-  background-color: var(--primary-text-color);
-  opacity: 0.25;
-}
+  .lyrics-interlude {
+    display: flex;
+    align-items: center;
+    height: 0;
+    padding: 0 20px;
+    overflow: hidden;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+  }
+  .lyrics-interlude[data-active] {
+    height: auto;
+    padding: 16px 20px;
+    opacity: 1;
+  }
+  .lyrics-dots {
+    display: flex;
+    gap: 13px;
+    transform-origin: left center;
+  }
+  .lyrics-dot {
+    width: 13px;
+    height: 13px;
+    border-radius: 9999px;
+    background-color: var(--primary-text-color);
+    opacity: 0.25;
+  }
 
-.dim-in-library [data-in-library] {
-  opacity: 0.25;
+  .dim-in-library [data-in-library] {
+    opacity: 0.25;
+  }
 }
-
-/**
- * This injects all of Tailwind's screen classes, generated based on the
- * config file.
- */
-@tailwind variants;

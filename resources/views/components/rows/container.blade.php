@@ -30,6 +30,6 @@
     {{ $slot }}
 
     @for ($spacerIndex = 0; $spacerIndex < $spacerCount; $spacerIndex++)
-        <div class="{{ $spacerWidth }} flex-grow"></div>
+        <div class="{{ $spacerWidth }} grow"></div>
     @endfor
 </div>

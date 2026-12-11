@@ -79,7 +79,7 @@
             </section>
 
             <section id="badges" class="flex flex-row flex-nowrap whitespace-nowrap justify-between items-center text-center pt-4 pb-5 pl-4 pr-4 overflow-x-scroll no-scrollbar xl:safe-area-inset-scroll">
-                <div id="ratingBadge" class="flex-grow pr-12">
+                <div id="ratingBadge" class="grow pr-12">
                     <a class="flex flex-col items-center no-external-icon" href="#ratingsAndReviews">
                         <p class="font-bold text-tint">
                             {{ number_format($studio->mediaStat->rating_average, 1) }}
@@ -91,7 +91,7 @@
                     </a>
                 </div>
 
-                <div id="rankingBadge" class="flex-grow px-12 border-l border-primary">
+                <div id="rankingBadge" class="grow px-12 border-l border-primary">
                     <a class="flex flex-col items-center" href="{{ route('charts.top', App\Enums\ChartKind::Studios) }}" wire:navigate>
                         <p class="font-bold">{{ trans_choice('{0} -|[1,*] #:x', $studio?->mediaStat?->rank_total ?? 0, ['x' => $studio?->mediaStat?->rank_total ?? 0]) }}</p>
                         <p class="text-tint">
@@ -101,7 +101,7 @@
                     </a>
                 </div>
 
-                <div id="tvRatingBadge" class="flex-grow px-12 border-l border-primary">
+                <div id="tvRatingBadge" class="grow px-12 border-l border-primary">
                     <a class="flex flex-col items-center" href="#tvRating">
                         <p class="font-bold">{{ $studio->tvRating->name }}</p>
                         <p class="text-tint">
@@ -112,7 +112,7 @@
                 </div>
 
                 @if (!empty($studio->successor))
-                    <div id="studioBadge" class="flex-grow px-12 border-l border-primary">
+                    <div id="studioBadge" class="grow px-12 border-l border-primary">
                         <a class="flex flex-col items-center" href="{{ route('studios.details', $studio->successor) }}" wire:navigate>
                             <p class="font-bold">{{ $studio->successor->name }}</p>
                             <p class="text-tint">
@@ -190,7 +190,7 @@
                     </div>
 
                     <div class="flex justify-between">
-                        <x-simple-button class="flex gap-1" x-on:click="Livewire.dispatch('show-review-box', { id: {{ Js::from($reviewBoxID) }} })">
+                        <x-simple-button class="gap-1" x-on:click="Livewire.dispatch('show-review-box', { id: {{ Js::from($reviewBoxID) }} })">
                             @svg('pencil', 'fill-current', ['width' => 18])
                             {{ __('Write a Review') }}
                         </x-simple-button>

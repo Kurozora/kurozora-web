@@ -43,7 +43,7 @@
                     </div>
 
                     <div class="flex flex-wrap justify-between gap-4 mt-10">
-                        <a class="relative flex-grow w-64 bg-primary overflow-hidden rounded-lg md:w-80" href="{{ route('kb.guidelines') }}" wire:navigate>
+                        <a class="relative grow w-64 bg-primary overflow-hidden rounded-lg md:w-80" href="{{ route('kb.guidelines') }}" wire:navigate>
                             <div class="flex flex-row items-center gap-2 pt-4 pb-4 pr-4 pl-4">
                                 @svg('text_page_fill', 'fill-current', ['width' => 24])
 
@@ -51,7 +51,7 @@
                             </div>
                         </a>
 
-                        <a class="relative flex-grow w-64 bg-primary overflow-hidden rounded-lg md:w-80" href="{{ route('kb.iap') }}" wire:navigate>
+                        <a class="relative grow w-64 bg-primary overflow-hidden rounded-lg md:w-80" href="{{ route('kb.iap') }}" wire:navigate>
                             <div class="flex flex-row items-center gap-2 pt-4 pb-4 pr-4 pl-4">
                                 @svg('lock_fill', 'fill-current', ['width' => 24])
 
@@ -59,7 +59,7 @@
                             </div>
                         </a>
 
-                        <a class="relative flex-grow w-64 bg-primary overflow-hidden rounded-lg md:w-80" href="{{ route('kb.personalization') }}" wire:navigate>
+                        <a class="relative grow w-64 bg-primary overflow-hidden rounded-lg md:w-80" href="{{ route('kb.personalization') }}" wire:navigate>
                             <div class="flex flex-row items-center gap-2 pt-4 pb-4 pr-4 pl-4">
                                 @svg('person_fill', 'fill-current', ['width' => 24])
 
@@ -67,7 +67,7 @@
                             </div>
                         </a>
 
-                        <a class="relative flex-grow w-64 bg-primary overflow-hidden rounded-lg md:w-80" href="{{ route('misc.press-kit') }}" wire:navigate>
+                        <a class="relative grow w-64 bg-primary overflow-hidden rounded-lg md:w-80" href="{{ route('misc.press-kit') }}" wire:navigate>
                             <div class="flex flex-row items-center gap-2 pt-4 pb-4 pr-4 pl-4">
                                 @svg('megaphone_fill', 'fill-current', ['width' => 24])
 
@@ -75,7 +75,7 @@
                             </div>
                         </a>
 
-                        <a class="relative flex-grow w-64 bg-primary overflow-hidden rounded-lg md:w-80" href="{{ route('legal.privacy-policy') }}" wire:navigate>
+                        <a class="relative grow w-64 bg-primary overflow-hidden rounded-lg md:w-80" href="{{ route('legal.privacy-policy') }}" wire:navigate>
                             <div class="flex flex-row items-center gap-2 pt-4 pb-4 pr-4 pl-4">
                                 @svg('hand_raised_fill', 'fill-current', ['width' => 24])
 
@@ -83,7 +83,7 @@
                             </div>
                         </a>
 
-                        <a class="relative flex-grow w-64 bg-primary overflow-hidden rounded-lg md:w-80" href="{{ route('legal.terms-of-use') }}" wire:navigate>
+                        <a class="relative grow w-64 bg-primary overflow-hidden rounded-lg md:w-80" href="{{ route('legal.terms-of-use') }}" wire:navigate>
                             <div class="flex flex-row items-center gap-2 pt-4 pb-4 pr-4 pl-4">
                                 @svg('text_page_fill', 'fill-current', ['width' => 24])
 
@@ -91,8 +91,8 @@
                             </div>
                         </a>
 
-                        <div class="relative flex-grow w-64 md:w-80"></div>
-                        <div class="relative flex-grow w-64 md:w-80"></div>
+                        <div class="relative grow w-64 md:w-80"></div>
+                        <div class="relative grow w-64 md:w-80"></div>
                     </div>
                 </div>
             </section>
@@ -110,7 +110,7 @@
 
                     <div class="mt-10">
                         <form action="mailto:kurozoraapp@gmail.com" method="GET" enctype="application/x-www-form-urlencoded">
-                            <div class="bg-primary shadow shadow-primary overflow-hidden sm:rounded-md">
+                            <div class="bg-primary shadow-sm shadow-primary overflow-hidden sm:rounded-md">
                                 <div class="pt-4 pr-4 pb-4 pl-4 sm:p-6">
                                     <div class="col-span-6 sm:col-span-4">
                                         <x-label for="subject" value="{{ __('Subject') }}" />

@@ -59,7 +59,7 @@
                                 <x-button x-on:click="$dispatch('open-modal', { id: 'edit-profile' })">{{ __('Edit') }}</x-button>
                             @else
                                 <x-button
-                                    class="!bg-red-500 hover:!bg-red-600"
+                                    class="bg-red-500! hover:bg-red-600!"
                                     x-on:click="$dispatch('open-modal', { id: 'block-user' })"
                                     x-bind:disabled="busy"
                                     x-show="blocked"

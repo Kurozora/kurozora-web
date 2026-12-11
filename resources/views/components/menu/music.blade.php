@@ -6,14 +6,14 @@
             <span class="shrink-0">@svg('play_fill', 'fill-current', ['width' => 12])</span>
             {{ __('Play') }}
         </span>
-        <span data-music-icon="pause" class="hidden inline-flex items-center gap-2">
+        <span data-music-icon="pause" hidden class="inline-flex items-center gap-2">
             <span class="shrink-0">@svg('pause_fill', 'fill-current', ['width' => 12])</span>
             {{ __('Pause') }}
         </span>
     </x-menu.item>
 
-    <x-menu.item icon="plus" data-music-add class="hidden">{{ __('Add to Apple Music') }}</x-menu.item>
-    <x-menu.item icon="checkmark" data-music-added class="hidden">{{ __('In Apple Music Library') }}</x-menu.item>
+    <x-menu.item icon="plus" data-music-add hidden>{{ __('Add to Apple Music') }}</x-menu.item>
+    <x-menu.item icon="checkmark" data-music-added hidden>{{ __('In Apple Music Library') }}</x-menu.item>
 
     <x-hr class="my-1" />
 @endif
@@ -22,13 +22,13 @@
     <x-menu.item icon="music_note" data-music-goto>{{ __('Go to Song') }}</x-menu.item>
 @endif
 
-<div data-music-services class="hidden">
+<div data-music-services hidden>
     <x-menu.submenu icon="arrow_up_forward" :label="__('View on')">
-        <x-menu.item icon="music_smile_circle_fill" :href="$links['amazon'] ?? '#'" data-music-service="amazon" class="hidden">{{ __('View on Amazon Music') }}</x-menu.item>
-        <x-menu.item icon="music_note_circle_fill" href="#" data-music-service="appleMusic" class="hidden">{{ __('View on Apple Music') }}</x-menu.item>
-        <x-menu.item icon="music_waveform_circle_fill" :href="$links['deezer'] ?? '#'" data-music-service="deezer" class="hidden">{{ __('View on Deezer') }}</x-menu.item>
-        <x-menu.item icon="wave_3_up_circle_fill" :href="$links['spotify'] ?? '#'" data-music-service="spotify" class="hidden">{{ __('View on Spotify') }}</x-menu.item>
-        <x-menu.item icon="play_circle_circle_fill" :href="$links['youtube'] ?? '#'" data-music-service="youtube" class="hidden">{{ __('View on Youtube Music') }}</x-menu.item>
+        <x-menu.item icon="music_smile_circle_fill" :href="$links['amazon'] ?? '#'" data-music-service="amazon" hidden>{{ __('View on Amazon Music') }}</x-menu.item>
+        <x-menu.item icon="music_note_circle_fill" href="#" data-music-service="appleMusic" hidden>{{ __('View on Apple Music') }}</x-menu.item>
+        <x-menu.item icon="music_waveform_circle_fill" :href="$links['deezer'] ?? '#'" data-music-service="deezer" hidden>{{ __('View on Deezer') }}</x-menu.item>
+        <x-menu.item icon="wave_3_up_circle_fill" :href="$links['spotify'] ?? '#'" data-music-service="spotify" hidden>{{ __('View on Spotify') }}</x-menu.item>
+        <x-menu.item icon="play_circle_circle_fill" :href="$links['youtube'] ?? '#'" data-music-service="youtube" hidden>{{ __('View on Youtube Music') }}</x-menu.item>
     </x-menu.submenu>
 
     <x-hr class="my-1" />

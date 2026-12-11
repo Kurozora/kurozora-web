@@ -59,7 +59,7 @@
                         <div class="absolute top-0 bottom-0 left-0 right-0 xl:safe-area-inset">
                             <div class="flex flex-col justify-center items-center h-full md:pb-40 lg:pb-0">
                                 <button
-                                    class="inline-flex items-center pt-4 pr-4 pb-4 pl-4 bg-blur backdrop-blur border border-transparent rounded-full font-semibold text-xs uppercase tracking-widest shadow-md hover:bg-tint-800 hover:btn-text-tinted active:bg-tint active:btn-text-tinted focus:outline-none disabled:bg-gray-100 disabled:text-gray-300 disabled:cursor-default disabled:opacity-100 transition ease-in-out duration-150"
+                                    class="inline-flex items-center pt-4 pr-4 pb-4 pl-4 bg-blur backdrop-blur-sm border border-transparent rounded-full font-semibold text-xs uppercase tracking-widest shadow-md hover:bg-tint-800 hover:btn-text-tinted active:bg-tint active:btn-text-tinted focus:outline-hidden disabled:bg-gray-100 disabled:text-gray-300 disabled:cursor-default disabled:opacity-100 transition ease-in-out duration-150"
                                     x-on:click="$dispatch('open-modal', { id: 'trailer-video' })"
                                 >
                                     @svg('play_fill', 'fill-current', ['width' => '34'])
@@ -70,8 +70,8 @@
                 </div>
 
                 <div class="md:absolute md:bottom-0 md:left-0 md:right-0 lg:pl-4 lg:pr-4 xl:safe-area-inset">
-                    <div class="relative flex flex-nowrap pt-4 pb-8 pl-4 pr-4 md:mx-auto md:mb-8 md:p-2 md:max-w-lg md:bg-blur md:backdrop-filter md:backdrop-blur md:rounded-lg">
-                        <div class="absolute top-0 right-0 left-0 h-full rounded-lg md:bg-blur md:backdrop-filter md:backdrop-blur"></div>
+                    <div class="relative flex flex-nowrap pt-4 pb-8 pl-4 pr-4 md:mx-auto md:mb-8 md:p-2 md:max-w-lg md:bg-blur md:backdrop-filter md:backdrop-blur-sm md:rounded-lg">
+                        <div class="absolute top-0 right-0 left-0 h-full rounded-lg md:bg-blur md:backdrop-filter md:backdrop-blur-sm"></div>
 
                         <x-picture
                             :border="true"
@@ -89,9 +89,9 @@
                                 <p class="text-sm leading-tight">{{ $game->information_summary }}</p>
 
                                 <div class="flex w-full justify-between mt-2 gap-1 sm:gap-4">
-                                    <p class="flex-grow pt-1 pr-1 pb-1 pl-1 text-white text-center text-xs font-semibold whitespace-nowrap rounded-md" style="background-color: {{ $game->status->color }};">{{ $game->status->name }}</p>
+                                    <p class="grow pt-1 pr-1 pb-1 pl-1 text-white text-center text-xs font-semibold whitespace-nowrap rounded-md" style="background-color: {{ $game->status->color }};">{{ $game->status->name }}</p>
 
-                                    <p class="flex-grow pt-1 pr-1 pb-1 pl-1 bg-white text-black text-center text-xs font-semibold whitespace-nowrap rounded-md"> {{ trans_choice('{0} Rank -|[1,*] Rank #:x', $game?->mediaStat?->rank_total ?? 0, ['x' => $game?->mediaStat?->rank_total ?? 0]) }}</p>
+                                    <p class="grow pt-1 pr-1 pb-1 pl-1 bg-white text-black text-center text-xs font-semibold whitespace-nowrap rounded-md"> {{ trans_choice('{0} Rank -|[1,*] Rank #:x', $game?->mediaStat?->rank_total ?? 0, ['x' => $game?->mediaStat?->rank_total ?? 0]) }}</p>
                                 </div>
                             </div>
 
@@ -140,7 +140,7 @@
 
             <div>
                 <section id="badges" class="flex flex-row flex-nowrap whitespace-nowrap justify-between items-center text-center pt-4 pb-5 pl-4 pr-4 overflow-x-scroll no-scrollbar xl:safe-area-inset-scroll">
-                    <div id="ratingBadge" class="flex-grow pr-12">
+                    <div id="ratingBadge" class="grow pr-12">
                         <a class="flex flex-col items-center no-external-icon" href="#ratingsAndReviews">
                             <p class="font-bold text-tint">
                                 {{ number_format($game->mediaStat->rating_average, 1) }}
@@ -153,7 +153,7 @@
                     </div>
 
                     @if ($game->published_at && $game->publication_season)
-                        <div id="seasonBadge" class="flex-grow px-12 border-l border-primary">
+                        <div id="seasonBadge" class="grow px-12 border-l border-primary">
                             <a class="flex flex-col items-center" href="{{ route('games.seasons.year.season', [$game->published_at->year, $game->publication_season->key]) }}" wire:navigate>
                                 <p class="font-bold">{{ $game->publication_season->description }}</p>
                                 <p class="text-tint">
@@ -163,7 +163,7 @@
                             </a>
                         </div>
                     @elseif ($game->publication_season)
-                        <div id="seasonBadge" class="flex-grow px-12 border-l border-primary">
+                        <div id="seasonBadge" class="grow px-12 border-l border-primary">
                             <a class="flex flex-col items-center no-external-icon" href="#published">
                                 <p class="font-bold">{{ $game->publication_season->description }}</p>
                                 <p class="text-tint">
@@ -174,7 +174,7 @@
                         </div>
                     @endif
 
-                    <div id="rankingBadge" class="flex-grow px-12 border-l border-primary">
+                    <div id="rankingBadge" class="grow px-12 border-l border-primary">
                         <a class="flex flex-col items-center" href="{{ route('charts.top', App\Enums\ChartKind::Games) }}" wire:navigate>
                             <p class="font-bold">{{ trans_choice('{0} -|[1,*] #:x', $game?->mediaStat?->rank_total ?? 0, ['x' => $game?->mediaStat?->rank_total ?? 0]) }}</p>
                             <p class="text-tint">
@@ -184,7 +184,7 @@
                         </a>
                     </div>
 
-                    <div id="tvRatingBadge" class="flex-grow px-12 border-l border-primary">
+                    <div id="tvRatingBadge" class="grow px-12 border-l border-primary">
                         <a class="flex flex-col items-center" href="{{ route('games.parentalguide', $game) }}" wire:navigate>
                             <p class="font-bold">{{ $game->tvRating->name }}</p>
                             <p class="text-tint">
@@ -195,7 +195,7 @@
                     </div>
 
                     @if (!empty($studio))
-                        <div id="studioBadge" class="flex-grow px-12 border-l border-primary">
+                        <div id="studioBadge" class="grow px-12 border-l border-primary">
                             <a class="flex flex-col items-center" href="{{ route('studios.details', $studio) }}" wire:navigate>
                                 <p class="font-bold">{{ $studio->name }}</p>
                                 <p class="text-tint">
@@ -207,7 +207,7 @@
                     @endif
 
                     @if (!empty($game->countryOfOrigin))
-                        <div id="countryBadge" class="flex-grow px-12 border-l border-primary">
+                        <div id="countryBadge" class="grow px-12 border-l border-primary">
                             <a class="flex flex-col items-center no-external-icon" href="#country">
                                 <p class="font-bold">{{ strtoupper($game->countryOfOrigin->code) }}</p>
                                 <p class="text-tint">
@@ -219,7 +219,7 @@
                     @endif
 
                     @if ($primaryLanguage = $game->primaryLanguage())
-                        <div id="languageBadge" class="flex-grow px-12 border-l border-primary">
+                        <div id="languageBadge" class="grow px-12 border-l border-primary">
                             <a class="flex flex-col items-center no-external-icon" href="#languages">
                                 <p class="font-bold">{{ strtoupper($primaryLanguage->code) }}</p>
                                 <p class="text-tint">
@@ -309,7 +309,7 @@
                         </div>
 
                         <div class="flex justify-between">
-                            <x-simple-button class="flex gap-1" x-on:click="Livewire.dispatch('show-review-box', { id: {{ Js::from($reviewBoxID) }} })">
+                            <x-simple-button class="gap-1" x-on:click="Livewire.dispatch('show-review-box', { id: {{ Js::from($reviewBoxID) }} })">
                                 @svg('pencil', 'fill-current', ['width' => 18])
                                 {{ __('Write a Review') }}
                             </x-simple-button>

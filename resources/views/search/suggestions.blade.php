@@ -60,7 +60,7 @@
             @if (!empty($quickLinks) && empty($searchResults))
                 <x-search-header
                     x-show="isSearchEnabled"
-                    x-transition:enter="ease duration-[400ms] transform"
+                    x-transition:enter="ease duration-400 transform"
                     x-transition:enter-start="opacity-0 translate-x-8"
                     x-transition:enter-end="opacity-100 translate-x-0"
                     x-transition:leave="ease-in duration-200"

@@ -33,7 +33,7 @@
         >
             <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $bannerUrl }}" @if ($bannerSrcset) data-srcset="{{ $bannerSrcset }}" @endif alt="{{ $title->title }}" title="{{ $title->title }}">
 
-            <span class="absolute top-1/2 left-1/2 flex items-center justify-center w-12 h-12 -translate-x-1/2 -translate-y-1/2 bg-blur backdrop-blur rounded-full transition group-hover:scale-110">
+            <span class="absolute top-1/2 left-1/2 flex items-center justify-center w-12 h-12 -translate-x-1/2 -translate-y-1/2 bg-blur backdrop-blur-sm rounded-full transition group-hover:scale-110">
                 <span data-trailer-glyph-play>
                     @svg('play_fill', 'fill-current', ['width' => 20])
                 </span>
@@ -45,7 +45,7 @@
         </button>
 
         <div class="flex flex-nowrap items-start gap-2 mt-3">
-            <a class="min-w-0 flex-grow" href="{{ $detailsUrl }}" wire:navigate>
+            <a class="min-w-0 grow" href="{{ $detailsUrl }}" wire:navigate>
                 <p class="text-sm font-semibold leading-tight line-clamp-2" title="{{ $title->title }}">{{ $title->title }}</p>
 
                 <p class="text-xs leading-tight text-secondary line-clamp-1 mt-1">{{ $video->getMetaLine() }}</p>

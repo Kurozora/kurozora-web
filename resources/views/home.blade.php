@@ -42,7 +42,7 @@
                             {{-- Play/Pause Button --}}
                             <div class="absolute top-4 right-4">
                                 <button
-                                    class="inline-flex items-center pt-2 pr-2 pb-2 pl-2 bg-blur backdrop-blur border border-transparent rounded-full font-semibold text-xs uppercase tracking-widest shadow-md hover:bg-tint-800 hover:btn-text-tinted active:bg-tint active:btn-text-tinted focus:outline-none disabled:bg-secondary disabled:text-gray-300 disabled:cursor-default disabled:opacity-100 transition ease-in-out duration-150"
+                                    class="inline-flex items-center pt-2 pr-2 pb-2 pl-2 bg-blur backdrop-blur-sm border border-transparent rounded-full font-semibold text-xs uppercase tracking-widest shadow-md hover:bg-tint-800 hover:btn-text-tinted active:bg-tint active:btn-text-tinted focus:outline-hidden disabled:bg-secondary disabled:text-gray-300 disabled:cursor-default disabled:opacity-100 transition ease-in-out duration-150"
                                     x-on:click="toggleAutoScroll()"
                                 >
                                     <template x-if="isPlaying">
@@ -101,8 +101,8 @@
 {{--                                        }--}}
 {{--                                    @endphp--}}
 
-{{--                                    <a class="relative pb-2 snap-normal snap-center min-w-[18rem] md:min-w-[30rem]" href="{{ route('profile.details', $user) }}" wire:navigate>--}}
-{{--                                        <div class="h-full rounded-lg shadow-sm overflow-hidden" style="background-color: {{ $backgroundColor }};">--}}
+{{--                                    <a class="relative pb-2 snap-normal snap-center min-w-[18rem] md:min-w-120" href="{{ route('profile.details', $user) }}" wire:navigate>--}}
+{{--                                        <div class="h-full rounded-lg shadow-xs overflow-hidden" style="background-color: {{ $backgroundColor }};">--}}
 {{--                                            <div class="relative flex justify-center bg-gray-800">--}}
 {{--                                                <picture class="relative overflow-hidden">--}}
 {{--                                                    <img class="w-full h-full object-cover" style="max-height: 16rem;" width="300" height="168" src="{{ $imageURL }}" alt="{{ $user->username }} art contest 2024 submission" title="{{ $user->username }} art contest 2024 submission">--}}

@@ -60,7 +60,7 @@ export default class SettingsOverlay {
     }
 
     #isOpen(overlay) {
-        return !overlay.classList.contains('hidden')
+        return !overlay.hidden
     }
 
     #isPlainClick(event) {
@@ -190,7 +190,7 @@ export default class SettingsOverlay {
             return
         }
 
-        overlay.classList.add('hidden')
+        overlay.hidden = true
         this.#setView(overlay, 'list')
         overlay.querySelector(this.#paneSelector).replaceChildren()
         this.#markActive(overlay, null)
@@ -322,13 +322,13 @@ export default class SettingsOverlay {
     #show(overlay) {
         window.dispatchEvent(new CustomEvent('settings-opened'))
         this.#baseTitle = document.title
-        overlay.classList.remove('hidden')
+        overlay.hidden = false
         document.documentElement.classList.add('overflow-hidden')
     }
 
     #hide(overlay) {
         this.#cancelLoad(overlay)
-        overlay.classList.add('hidden')
+        overlay.hidden = true
         document.documentElement.classList.remove('overflow-hidden')
 
         if (this.#baseTitle !== null) {
@@ -424,7 +424,7 @@ export default class SettingsOverlay {
 
     #setView(overlay, view) {
         overlay.dataset.view = view
-        overlay.querySelector(this.#listSelector).classList.toggle('hidden', view === 'pane')
+        overlay.querySelector(this.#listSelector).hidden = view === 'pane'
         overlay.querySelector(this.#paneSelector).classList.toggle('hidden', view === 'list')
     }
 

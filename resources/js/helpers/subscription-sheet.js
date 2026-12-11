@@ -40,7 +40,7 @@ export default class SubscriptionSheetManager {
             ? container.dataset.subscriptionAvailabilityWithTipJar
             : container.dataset.subscriptionAvailabilityWithoutTipJar
 
-        tipJarElement?.classList.toggle('hidden', !tipJarEnabled)
+        tipJarElement?.toggleAttribute('hidden', !tipJarEnabled)
 
         window.dispatchEvent(new CustomEvent('open-modal', { detail: { id: this.#id } }))
     }

@@ -12,7 +12,7 @@
         data-feed-label-one="{{ __('Show :x message', ['x' => ':x']) }}"
         data-feed-label-many="{{ __('Show :x messages', ['x' => ':x']) }}"
     >
-        <div class="hidden text-center" data-feed-newer>
+        <div class="text-center" data-feed-newer hidden>
             <button class="w-full pt-4 pb-4 font-semibold text-tint border-b border-primary hover:bg-tertiary focus:bg-secondary" data-feed-show-newer></button>
         </div>
 
@@ -23,7 +23,7 @@
         </div>
 
         @if ($nextCursor)
-            <div class="flex justify-center pt-4 pb-4 hidden" data-feed-loading>
+            <div class="flex justify-center pt-4 pb-4" data-feed-loading hidden>
                 <x-spinner :wire-loading-enabled="false" />
             </div>
 

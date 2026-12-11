@@ -9,7 +9,7 @@
         <div class="flex gap-1">
             @foreach($row['cells'] as $column => $cell)
                 <div @class([
-                    'relative flex items-center justify-center w-12 h-12 border-2 rounded text-lg font-bold uppercase',
+                    'relative flex items-center justify-center w-12 h-12 border-2 rounded-sm text-lg font-bold uppercase',
                     'kotodama-tile-hit' => $cell['feedback'] === \App\Enums\Minigames\Kotodama\Feedback::Hit,
                     'kotodama-tile-present' => $cell['feedback'] === \App\Enums\Minigames\Kotodama\Feedback::Present,
                     'kotodama-tile-miss' => $cell['feedback'] === \App\Enums\Minigames\Kotodama\Feedback::Miss,

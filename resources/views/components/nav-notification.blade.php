@@ -7,7 +7,7 @@
     href="{{ route('notifications.index') }}"
     wire:navigate
     x-show="! isSearchEnabled"
-    x-transition:enter="ease-out duration-150 delay-[350ms] transform"
+    x-transition:enter="ease-out duration-150 delay-350 transform"
     x-transition:enter-start="opacity-0 scale-75"
     x-transition:enter-end="opacity-100 scale-100"
     x-transition:leave="ease-in duration-200 transform"
@@ -18,9 +18,10 @@
     @auth data-nav-notification="{{ auth()->id() }}" data-release-reminders-ask @endauth
 >
     <span
-        class="absolute bg-tint aspect-square rounded-full z-1 @if (!$hasUnreadNotifications) hidden @endif"
+        class="absolute bg-tint aspect-square rounded-full z-1"
         style="top: 0.45rem; right: 0.45rem; width: 0.40rem;"
         data-nav-notification-badge
+        @if (!$hasUnreadNotifications) hidden @endif
     ></span>
 
     @svg('app_badge', 'fill-current', ['width' => '18'])

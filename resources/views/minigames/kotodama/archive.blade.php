@@ -35,7 +35,7 @@
                 <section class="pl-4 pr-4 xl:safe-area-inset-scroll">
                     <div class="flex flex-wrap gap-2">
                         @foreach($entries as $entry)
-                            <x-link-button variant="secondary" :href="route('kotodama.archive.play', ['date' => $entry->date])" class="flex-grow w-32 md:w-48" wire:navigate>
+                            <x-link-button variant="secondary" :href="route('kotodama.archive.play', ['date' => $entry->date])" class="grow w-32 md:w-48" wire:navigate>
                                 <span class="text-xs text-secondary">#{{ $entry->puzzleNumber }}</span>
                                 <span class="text-sm font-semibold text-primary">{{ $entry->formattedDate }}</span>
 
@@ -46,12 +46,12 @@
                                 @endif
                             </x-link-button>
                         @endforeach
-                        <div class="w-32 md:w-48 flex-grow"></div>
-                        <div class="w-32 md:w-48 flex-grow"></div>
-                        <div class="w-32 md:w-48 flex-grow"></div>
-                        <div class="w-32 md:w-48 flex-grow"></div>
-                        <div class="w-32 md:w-48 flex-grow"></div>
-                        <div class="w-32 md:w-48 flex-grow"></div>
+                        <div class="w-32 md:w-48 grow"></div>
+                        <div class="w-32 md:w-48 grow"></div>
+                        <div class="w-32 md:w-48 grow"></div>
+                        <div class="w-32 md:w-48 grow"></div>
+                        <div class="w-32 md:w-48 grow"></div>
+                        <div class="w-32 md:w-48 grow"></div>
                     </div>
                 </section>
             @endif

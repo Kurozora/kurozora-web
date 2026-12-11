@@ -99,7 +99,7 @@
 
                     <section class="flex flex-wrap justify-between gap-2 mt-4">
                         <label for="remember_me" class="flex items-center">
-                            <input id="remember_me" type="checkbox" class="h-4 w-4 rounded focus:ring-0 focus:ring-offset-0 text-tint focus:border-tint" name="remember">
+                            <input id="remember_me" type="checkbox" class="h-4 w-4 rounded-sm focus:ring-0 focus:ring-offset-0 text-tint focus:border-tint" name="remember">
                             <span class="ml-2 text-sm text-secondary">{{ __('Remember me') }}</span>
                         </label>
 
@@ -124,7 +124,7 @@
                         <x-auth.apple-button />
                     </div>
 
-                    <div class="hidden [[data-passkeys-supported]_&]:block" data-passkey-scope>
+                    <div class="hidden in-data-passkeys-supported:block" data-passkey-scope>
                         <div class="flex flex-col items-center gap-2">
                             <x-auth.button type="button" icon="person_badge_key_fill" data-passkey-action="sign-in">
                                 {{ __('Sign in with Passkey') }}

@@ -10,7 +10,7 @@
     $itemCount = $count ?? ($isRow ? ($lockup === 'person' ? 15 : 5) : 25);
 @endphp
 
-<x-rows.container :lockup="$lockup" :is-row="$isRow" :safe-area-inset-enabled="$safeAreaInsetEnabled" class="justify-start" {{ $attributes }}>
+<x-rows.container :lockup="$lockup" :is-row="$isRow" :safe-area-inset-enabled="$safeAreaInsetEnabled" {{ $attributes }}>
     @for ($index = 0; $index < $itemCount; $index++)
         @switch($lockup)
             @case('episode')

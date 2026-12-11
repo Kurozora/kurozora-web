@@ -1,4 +1,4 @@
-@props(['disabled' => false, 'chevronClass' => 'btn-text-tinted', 'chevronStrokeWidth' => '2', 'rounded' => 'md'])
+@props(['disabled' => false, 'chevronClass' => 'btn-text-tinted', 'chevronStrokeWidth' => '2', 'rounded' => 'md', 'borderEnabled' => true])
 
 @php
     $rounded = match ($rounded) {
@@ -8,7 +8,7 @@
 @endphp
 
 <div class="inline-block relative">
-    <select {{ $disabled ? 'disabled' : '' }} {!! $attributes->merge(['class' => 'form-select bg-none w-full border border-transparent shadow-sm ' . $rounded . ' focus:border-tint focus:ring-tint disabled:border-gray-300']) !!}>
+    <select {{ $disabled ? 'disabled' : '' }} {!! $attributes->merge(['class' => 'form-select bg-none w-full shadow-xs ' . $rounded . ' focus:ring-tint ' . ($borderEnabled ? 'border border-transparent focus:border-tint disabled:border-gray-300' : 'border-0')]) !!}>
         {{ $slot }}
     </select>
 

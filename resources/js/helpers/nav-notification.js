@@ -41,6 +41,6 @@ export default class NavNotificationManager {
 
         const { hasUnread } = await response.json()
 
-        badges.forEach((badge) => badge.classList.toggle('hidden', !hasUnread))
+        badges.forEach((badge) => badge.hidden = !hasUnread)
     }
 }

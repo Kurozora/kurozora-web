@@ -1,4 +1,4 @@
-<div {{ $attributes->merge(['class' => 'relative flex-grow w-[98%] sm:w-80']) }}>
+<div {{ $attributes->merge(['class' => 'relative grow w-[98%] sm:w-80']) }}>
     <div class="flex items-end gap-2 pt-4 pb-4">
         <div class="flex flex-col w-full gap-1">
             <p class="bg-secondary rounded-md" style="width: 60%; height: 20px"></p>

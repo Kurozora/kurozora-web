@@ -66,7 +66,7 @@
         x-transition:leave="transition ease-in duration-200"
         x-transition:leave-start="transform opacity-100 scale-100"
         x-transition:leave-end="transform opacity-0 scale-95"
-        class="absolute z-[9] w-64 rounded-md shadow-lg"
+        class="absolute z-9 w-64 rounded-md shadow-lg"
         style="display: none;"
     >
         <div data-dropdown-surface role="menu" aria-label="{{ $episode->title }}" class="rounded-xl border border-primary bg-secondary p-1" x-on:keydown="navigateMenu($event)">

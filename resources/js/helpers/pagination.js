@@ -174,7 +174,7 @@ export default class PaginationManager {
                 continue
             }
 
-            indicator.classList.toggle('hidden', !loading)
+            indicator.hidden = !loading
         }
     }
 }

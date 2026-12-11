@@ -27,7 +27,7 @@
                         <div class="w-full h-full bg-black/60"></div>
                     </div>
 
-                    <div class="relative max-w-2xl mx-auto text-center drop-shadow">
+                    <div class="relative max-w-2xl mx-auto text-center drop-shadow-sm">
                         <div class="flex flex-col items-center">
                             <img class="mt-10 mb-4" width="82" height="82" src="{{ asset('images/static/icon/app_icon.gif') }}" alt="{{ config('app.name') }}">
 
@@ -56,7 +56,7 @@
 
                     <div class="flex flex-wrap gap-4 m-auto mt-16 max-w-7xl">
                         <div
-                            class="relative flex items-center justify-center flex-grow w-64 md:w-80 bg-secondary pl-4 pr-4 pt-4 pb-4 border-2 rounded-3xl"
+                            class="relative flex items-center justify-center grow w-64 md:w-80 bg-secondary pl-4 pr-4 pt-4 pb-4 border-2 rounded-3xl"
                             style="background: url('{{ asset('images/static/patterns/checkerboard_dark.svg') }}'); background-size: 24px;"
                         >
                             <img class="mt-8 mb-8 pr-5 pl-5" src="https://raw.githubusercontent.com/Kurozora/kurozora-press-kit/master/Logos/4_Full_Logo_Lockup_Monochrome/full_logo_orange_RGB_monochrome.png" alt="{{ __(':x full logo orange RGB monochrome', ['x' => config('app.name')]) }}">
@@ -68,7 +68,7 @@
                         </div>
 
                         <div
-                            class="relative flex items-center justify-center flex-grow w-64 md:w-80 bg-secondary pl-4 pr-4 pt-4 pb-4 border-2 rounded-3xl"
+                            class="relative flex items-center justify-center grow w-64 md:w-80 bg-secondary pl-4 pr-4 pt-4 pb-4 border-2 rounded-3xl"
                             style="background: url('{{ asset('images/static/patterns/checkerboard_light.svg') }}'); background-size: 24px;"
                         >
                             <img class="mt-8 mb-8 pr-5 pl-5" src="https://raw.githubusercontent.com/Kurozora/kurozora-press-kit/master/Logos/4_Full_Logo_Lockup_Monochrome/full_logo_blueberry_RGB_monochrome.png" alt="{{ __(':x full logo blueberry RGB monochrome', ['x' => config('app.name')]) }}">
@@ -80,7 +80,7 @@
                         </div>
 
                         <div
-                            class="relative flex items-center justify-center flex-grow w-64 md:w-80 pl-4 pr-4 pt-4 pb-4 border-2 rounded-3xl"
+                            class="relative flex items-center justify-center grow w-64 md:w-80 pl-4 pr-4 pt-4 pb-4 border-2 rounded-3xl"
                             style="background: url('{{ asset('images/static/patterns/checkerboard_dark.svg') }}'); background-size: 24px;"
                         >
                             <img class="mt-8 mb-8 pr-5 pl-5" src="https://raw.githubusercontent.com/Kurozora/kurozora-press-kit/master/Logos/4_Full_Logo_Lockup_Monochrome/full_logo_white_RGB_monochrome.png" alt="{{ __(':x full logo white RGB monochrome', ['x' => config('app.name')]) }}">
@@ -92,7 +92,7 @@
                         </div>
 
                         <div
-                            class="relative flex items-center justify-center flex-grow w-64 md:w-80 bg-secondary pl-4 pr-4 pt-4 pb-4 border-2 rounded-3xl"
+                            class="relative flex items-center justify-center grow w-64 md:w-80 bg-secondary pl-4 pr-4 pt-4 pb-4 border-2 rounded-3xl"
                             style="background: url('{{ asset('images/static/patterns/checkerboard_light.svg') }}'); background-size: 24px;"
                         >
                             <img class="mt-8 mb-8 pr-5 pl-5" src="https://raw.githubusercontent.com/Kurozora/kurozora-press-kit/master/Logos/4_Full_Logo_Lockup_Monochrome/full_logo_black_RGB_monochrome.png" alt="{{ __(':x full logo black RGB monochrome', ['x' => config('app.name')]) }}">
@@ -103,8 +103,8 @@
                             </div>
                         </div>
 
-                        <div class="flex-grow w-64 md:w-80"></div>
-                        <div class="flex-grow w-64 md:w-80"></div>
+                        <div class="grow w-64 md:w-80"></div>
+                        <div class="grow w-64 md:w-80"></div>
                     </div>
                 </div>
             </section>
@@ -121,7 +121,7 @@
                     </div>
 
                     <div class="flex flex-wrap gap-4 m-auto mt-16 max-w-7xl">
-                        <div class="relative flex items-center justify-center flex-grow w-64 md:w-80 pl-4 pr-4 pt-4 pb-4">
+                        <div class="relative flex items-center justify-center grow w-64 md:w-80 pl-4 pr-4 pt-4 pb-4">
                             <img src="{{ asset('images/static/spacing_guids.webp') }}" alt="{{ __(':x spacing guide', ['x' => config('app.name')]) }}">
                         </div>
                     </div>
@@ -140,7 +140,7 @@
                     </div>
 
                     <div class="flex flex-wrap gap-4 m-auto mt-16 max-w-7xl">
-                        <div class="flex flex-col justify-between flex-grow w-64 md:w-80 pl-4 pr-4 pt-4 pb-4 text-white border border-primary rounded-3xl shadow-lg" style="background-color: #353A50">
+                        <div class="flex flex-col justify-between grow w-64 md:w-80 pl-4 pr-4 pt-4 pb-4 text-white border border-primary rounded-3xl shadow-lg" style="background-color: #353A50">
                             <p class="text-lg font-bold">{{ __('Blueberry') }}</p>
                             <div class="mt-12 font-semibold opacity-75">
                                 <p>#353A50</p>
@@ -151,7 +151,7 @@
                             </div>
                         </div>
 
-                        <div class="flex flex-col justify-between flex-grow w-64 md:w-80 pl-4 pr-4 pt-4 pb-4 bg-orange-500 text-white border border-primary rounded-3xl shadow-lg">
+                        <div class="flex flex-col justify-between grow w-64 md:w-80 pl-4 pr-4 pt-4 pb-4 bg-orange-500 text-white border border-primary rounded-3xl shadow-lg">
                             <p class="text-lg font-bold">{{ __('Orange') }}</p>
                             <div class="mt-12 font-semibold opacity-75">
                                 <p>#FF9300</p>
@@ -162,7 +162,7 @@
                             </div>
                         </div>
 
-                        <div class="flex flex-col justify-between flex-grow w-64 md:w-80 pl-4 pr-4 pt-4 pb-4 bg-yellow-500 text-white border border-primary rounded-3xl shadow-lg">
+                        <div class="flex flex-col justify-between grow w-64 md:w-80 pl-4 pr-4 pt-4 pb-4 bg-yellow-500 text-white border border-primary rounded-3xl shadow-lg">
                             <p class="text-lg font-bold">{{ __('Lemon') }}</p>
                             <div class="mt-12 font-semibold opacity-75">
                                 <p>#EAB308</p>
@@ -173,7 +173,7 @@
                             </div>
                         </div>
 
-                        <div class="flex flex-col justify-between flex-grow w-64 md:w-80 pl-4 pr-4 pt-4 pb-4 bg-lime-500 text-white border border-primary rounded-3xl shadow-lg">
+                        <div class="flex flex-col justify-between grow w-64 md:w-80 pl-4 pr-4 pt-4 pb-4 bg-lime-500 text-white border border-primary rounded-3xl shadow-lg">
                             <p class="text-lg font-bold">{{ __('Lime') }}</p>
                             <div class="mt-12 font-semibold opacity-75">
                                 <p>#84CC16</p>
@@ -184,7 +184,7 @@
                             </div>
                         </div>
 
-                        <div class="flex flex-col justify-between flex-grow w-64 md:w-80 pl-4 pr-4 pt-4 pb-4 bg-sky-500 text-white border border-primary rounded-3xl shadow-lg">
+                        <div class="flex flex-col justify-between grow w-64 md:w-80 pl-4 pr-4 pt-4 pb-4 bg-sky-500 text-white border border-primary rounded-3xl shadow-lg">
                             <p class="text-lg font-bold">{{ __('Cerulean') }}</p>
                             <div class="mt-12 font-semibold opacity-75">
                                 <p>#0EA5E9</p>
@@ -195,7 +195,7 @@
                             </div>
                         </div>
 
-                        <div class="flex flex-col justify-between flex-grow w-64 md:w-80 pl-4 pr-4 pt-4 pb-4 bg-pink-500 text-white border border-primary rounded-3xl shadow-lg">
+                        <div class="flex flex-col justify-between grow w-64 md:w-80 pl-4 pr-4 pt-4 pb-4 bg-pink-500 text-white border border-primary rounded-3xl shadow-lg">
                             <p class="text-lg font-bold">{{ __('Raspberry') }}</p>
                             <div class="mt-12 font-semibold opacity-75">
                                 <p>#EC4899</p>
@@ -206,7 +206,7 @@
                             </div>
                         </div>
 
-                        <div class="flex flex-col justify-between flex-grow w-64 md:w-80 pl-4 pr-4 pt-4 pb-4 bg-red-500 text-white border border-primary rounded-3xl shadow-lg">
+                        <div class="flex flex-col justify-between grow w-64 md:w-80 pl-4 pr-4 pt-4 pb-4 bg-red-500 text-white border border-primary rounded-3xl shadow-lg">
                             <p class="text-lg font-bold">{{ __('Strawberry') }}</p>
                             <div class="mt-12 font-semibold opacity-75">
                                 <p>#EF4444</p>
@@ -217,7 +217,7 @@
                             </div>
                         </div>
 
-                        <div class="flex flex-col justify-between flex-grow w-64 md:w-80 pl-4 pr-4 pt-4 pb-4 bg-white text-black border border-primary rounded-3xl shadow-lg">
+                        <div class="flex flex-col justify-between grow w-64 md:w-80 pl-4 pr-4 pt-4 pb-4 bg-white text-black border border-primary rounded-3xl shadow-lg">
                             <p class="text-lg font-bold">{{ __('White') }}</p>
                             <div class="mt-12 font-semibold opacity-75">
                                 <p>#FFFFFF</p>
@@ -228,7 +228,7 @@
                             </div>
                         </div>
 
-                        <div class="flex flex-col justify-between flex-grow w-64 md:w-80 pl-4 pr-4 pt-4 pb-4 bg-black text-white border border-primary rounded-3xl shadow-lg">
+                        <div class="flex flex-col justify-between grow w-64 md:w-80 pl-4 pr-4 pt-4 pb-4 bg-black text-white border border-primary rounded-3xl shadow-lg">
                             <p class="text-lg font-bold">{{ __('Black') }}</p>
                             <div class="mt-12 font-semibold opacity-75">
                                 <p>#000000</p>
@@ -238,7 +238,7 @@
                                 <p>CIELab 0.00, 0.00, 0.00</p>
                             </div>
                         </div>
-                        <div class="w-64 md:w-80 flex-grow"></div>
+                        <div class="w-64 md:w-80 grow"></div>
                     </div>
                 </div>
             </section>
