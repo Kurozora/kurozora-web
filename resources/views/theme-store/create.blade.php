@@ -34,7 +34,7 @@
             <p>{{ __ ('Use the button below to submit your theme to the :x team for approval.', ['x' => config('app.name')]) }}</p>
 
             <div class="mt-6">
-                <x-button class="rounded-full font-bold">
+                <x-button>
                     {{ __('Submit') }}
                 </x-button>
             </div>

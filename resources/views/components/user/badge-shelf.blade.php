@@ -2,7 +2,7 @@
 
 <div class="relative" x-data="badgeShelf()">
     <div class="overflow-hidden">
-        <div class="flex gap-1 pl-1 pr-1 pt-1 pb-1 rounded overflow-x-scroll no-scrollbar">
+        <div class="flex gap-1 pl-1 pr-1 pt-1 pb-1 rounded-sm overflow-x-scroll no-scrollbar">
             @if ($user->is_verified)
                 <span
                     class="block cursor-pointer"

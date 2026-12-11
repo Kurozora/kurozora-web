@@ -98,7 +98,7 @@
                 x-bind:style="blurred && { minHeight: '2.25rem' }"
             >
                 <button
-                    class="absolute inset-0 flex items-center justify-center pl-2 pr-2 pt-2 pb-2 backdrop-blur bg-tertiary text-sm rounded-md text-center"
+                    class="absolute inset-0 flex items-center justify-center pl-2 pr-2 pt-2 pb-2 backdrop-blur-sm bg-tertiary text-sm rounded-md text-center"
                     x-show="blurred"
                     x-on:click="blurred = false"
                     @if (!($displayMessage->is_spoiler || $displayMessage->is_nsfw)) style="display: none;" @endif

@@ -52,7 +52,7 @@ export default class FeedManager {
     async #loadMore(sentinel) {
         const spinner = this.#root.querySelector('[data-feed-loading]')
 
-        spinner?.classList.remove('hidden')
+        spinner?.toggleAttribute('hidden', false)
 
         try {
             const page = await this.#fetchPage({ cursor: sentinel.dataset.feedCursor })
@@ -70,7 +70,7 @@ export default class FeedManager {
                 sentinel.remove()
             }
         } finally {
-            spinner?.classList.add('hidden')
+            spinner?.toggleAttribute('hidden', true)
         }
     }
 
@@ -112,7 +112,7 @@ export default class FeedManager {
             return
         }
 
-        container.classList.toggle('hidden', this.#pending === 0)
+        container.hidden = this.#pending === 0
 
         const template = this.#pending === 1 ? this.#root.dataset.feedLabelOne : this.#root.dataset.feedLabelMany
 

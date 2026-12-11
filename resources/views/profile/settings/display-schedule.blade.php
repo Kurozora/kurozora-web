@@ -38,9 +38,9 @@
                 @endforeach
             </x-settings.section>
 
-            <p class="hidden pl-4 pr-4 text-sm text-secondary" data-appearance-location-footer>{{ __('Without location access, sunrise and sunset are estimated from your time zone and may be off by an hour or more.') }}</p>
+            <p class="pl-4 pr-4 text-sm text-secondary" data-appearance-location-footer hidden>{{ __('Without location access, sunrise and sunset are estimated from your time zone and may be off by an hour or more.') }}</p>
 
-            <x-settings.section class="hidden mt-4" data-appearance-custom-schedule>
+            <x-settings.section class="mt-4" data-appearance-custom-schedule hidden>
                 <label class="flex items-center justify-between gap-3 pl-4 pr-4 pt-2 pb-2">
                     <span>{{ __('Light Appearance') }}</span>
 

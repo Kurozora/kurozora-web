@@ -436,7 +436,7 @@ export default class LyricsManager {
         }
 
         menu.innerHTML = rows.join('')
-        button.classList.toggle('hidden', rows.length === 0)
+        button.hidden = rows.length === 0
     }
 
     /**

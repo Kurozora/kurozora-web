@@ -14,8 +14,8 @@
         default => 'edge-blur-top'
     };
     $gradient = match($edge) {
-        'bottom' => 'from-transparent to-[var(--bg-blur-color)]',
-        default => 'from-[var(--bg-blur-color)] to-transparent'
+        'bottom' => 'from-transparent to-(--bg-blur-color)',
+        default => 'from-(--bg-blur-color) to-transparent'
     };
 @endphp
 
@@ -27,6 +27,6 @@
     <div class="edge-blur-layer"></div>
 
     @if ($tint)
-        <div class="edge-blur-tint absolute inset-x-0 {{ $edgePosition }} h-full bg-gradient-to-b {{ $gradient }}"></div>
+        <div class="edge-blur-tint absolute inset-x-0 {{ $edgePosition }} h-full bg-linear-to-b {{ $gradient }}"></div>
     @endif
 </div>

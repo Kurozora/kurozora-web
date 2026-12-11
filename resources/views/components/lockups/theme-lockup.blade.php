@@ -34,7 +34,7 @@
                         style="color: {{ $theme->text_color_1 }};"
                     >{{ $theme->name }}</p>
                     <x-hr
-                        class="mt-1 mb-2 rounded border"
+                        class="mt-1 mb-2 rounded-sm border"
                         style="border-color: {{ $theme->text_color_1 }};"
                     />
                 </div>

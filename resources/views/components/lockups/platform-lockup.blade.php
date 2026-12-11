@@ -15,7 +15,7 @@
 
     <a class="absolute bottom-0 w-full h-full" href="{{ route('platforms.details', $platform) }}" wire:navigate></a>
 
-    <div class="relative flex flex-grow mt-2">
+    <div class="relative flex grow mt-2">
         <div class="flex flex-col w-full gap-2 justify-between">
             <div>
                 @if ($isRanked)

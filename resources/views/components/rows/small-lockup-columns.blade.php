@@ -8,7 +8,7 @@
                     <div class="flex flex-nowrap gap-2" aria-hidden="true">
                         <div class="shrink-0 w-3 -ml-4 -mr-1"></div>
                         <div class="shrink-0 w-28"></div>
-                        <div class="flex-grow h-px secondary-separator-color"></div>
+                        <div class="grow h-px secondary-separator-color"></div>
                     </div>
                 @endif
 

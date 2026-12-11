@@ -11,7 +11,7 @@
                     <x-lockups.user-lockup :user="$blockedUser" :is-row="false" x-show="blocked">
                         <x-slot:trailingAction>
                             <x-button
-                                class="!bg-red-500 hover:!bg-red-600"
+                                class="bg-red-500! hover:bg-red-600!"
                                 x-on:click="busy = true; Livewire.dispatch('user-block', { id: {{ $blockedUser->id }} })"
                                 x-bind:disabled="busy"
                             >
@@ -22,8 +22,8 @@
                 </div>
             @endforeach
 
-            <div class="w-64 md:w-80 flex-grow"></div>
-            <div class="w-64 md:w-80 flex-grow"></div>
+            <div class="w-64 md:w-80 grow"></div>
+            <div class="w-64 md:w-80 grow"></div>
         </div>
 
         <div class="mt-4 pl-4 pr-4">

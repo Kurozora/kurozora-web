@@ -19,7 +19,7 @@
                     @endforeach
                 </div>
 
-                <div class="hidden flex overflow-x-auto overflow-y-hidden pt-4 pb-4" style="height: 248px" data-appearance-lineup>
+                <div class="flex overflow-x-auto overflow-y-hidden pt-4 pb-4" style="height: 248px" data-appearance-lineup hidden>
                     <div class="flex shrink-0 gap-4 mx-auto pl-4 pr-4">
                         @foreach ($dynamicSlots as $dynamicSlot)
                             <x-settings.appearance-option
@@ -44,7 +44,7 @@
                 </div>
 
                 <div
-                    class="hidden"
+                    hidden
                     data-appearance-options
                     data-label-system="{{ __('Sync With Device Settings') }}"
                     data-label-day-until-sunset="{{ __('Light Until Sunset') }}"
@@ -68,7 +68,7 @@
 
             <p class="pl-4 pr-4 text-sm text-secondary">{{ __('Dynamic changes your theme through seven stages of the day, from dawn to night, as the sun moves where you are.') }}</p>
 
-            <p class="hidden pl-4 pr-4 text-sm text-secondary" data-appearance-dynamic-location-footer>{{ __('Without location access, sunrise and sunset are estimated from your time zone and may be off by an hour or more.') }}</p>
+            <p class="pl-4 pr-4 text-sm text-secondary" data-appearance-dynamic-location-footer hidden>{{ __('Without location access, sunrise and sunset are estimated from your time zone and may be off by an hour or more.') }}</p>
         </div>
 
         <div class="flex flex-col gap-2">

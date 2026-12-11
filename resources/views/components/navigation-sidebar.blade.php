@@ -4,12 +4,12 @@
     $hasUnreadNotifications = $user !== null && $user->unreadNotifications()->exists();
 @endphp
 
-<aside class="hidden absolute flex-col h-screen z-[999] xl:flex" data-navigation-sidebar @if ($user) data-nav-notification="{{ $user->id }}" @endif>
+<aside class="hidden absolute flex-col h-screen z-999 xl:flex" data-navigation-sidebar @if ($user) data-nav-notification="{{ $user->id }}" @endif>
     <nav
         class="fixed flex flex-col mt-2 ml-2 border-primary rounded-xl shadow-lg"
         style="width: calc(var(--sidebar-width) - 0.5rem); height: calc(100% - 1rem); border-width: 0.5px"
     >
-        <div class="absolute top-0 right-0 bottom-0 left-0 bg-blur backdrop-blur navigation-tint rounded-xl"></div>
+        <div class="absolute top-0 right-0 bottom-0 left-0 bg-blur backdrop-blur-sm navigation-tint rounded-xl"></div>
 
         <div class="absolute top-0 left-0 right-0 z-20">
             {{-- Scroll Edge Effect --}}
@@ -23,7 +23,7 @@
                     x-transition:enter="ease-out duration-150 delay-100 transform sm:delay-[0ms]"
                     x-transition:enter-start="opacity-0 scale-75"
                     x-transition:enter-end="opacity-100 scale-100"
-                    x-transition:leave="ease-in duration-200 delay-[50ms] transform sm:delay-[400ms]"
+                    x-transition:leave="ease-in duration-200 delay-50 transform sm:delay-400"
                     x-transition:leave-start="opacity-100 scale-100"
                     x-transition:leave-end="opacity-0 scale-75"
                 >
@@ -227,7 +227,7 @@
                                     <div class="absolute top-0 left-0 h-full w-full border border-solid border-black/20 rounded-full"></div>
                                 </x-picture>
 
-                                <span class="absolute bg-tint aspect-square rounded-full z-1 @if (!$hasUnreadNotifications) hidden @endif" style="top: -0.1rem; right: -0.1rem; width: 0.40rem;" data-nav-notification-badge></span>
+                                <span class="absolute bg-tint aspect-square rounded-full z-1" style="top: -0.1rem; right: -0.1rem; width: 0.40rem;" data-nav-notification-badge @if (!$hasUnreadNotifications) hidden @endif></span>
                             </div>
 
                             <div class="ml-3">
@@ -261,7 +261,7 @@
                             <x-dropdown-link href="{{ route('notifications.index') }}" wire:navigate data-release-reminders-ask>
                                 <span class="flex items-center justify-between w-full">
                                     {{ __('Notifications') }}
-                                    <span class="bg-tint aspect-square rounded-full @if (!$hasUnreadNotifications) hidden @endif" style="width: 0.40rem;" data-nav-notification-badge></span>
+                                    <span class="bg-tint aspect-square rounded-full" style="width: 0.40rem;" data-nav-notification-badge @if (!$hasUnreadNotifications) hidden @endif></span>
                                 </span>
                             </x-dropdown-link>
                         @endauth

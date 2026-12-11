@@ -75,7 +75,7 @@
                     @if ($languageGroups->count() > 1)
                         <div class="flex flex-wrap gap-1 mt-1.5">
                             @foreach ($row['labels'] as $label)
-                                <span class="pt-0.5 pr-1.5 pb-0.5 pl-1.5 bg-secondary text-xs rounded">{{ $label }}</span>
+                                <span class="pt-0.5 pr-1.5 pb-0.5 pl-1.5 bg-secondary text-xs rounded-sm">{{ $label }}</span>
                             @endforeach
                         </div>
                     @endif

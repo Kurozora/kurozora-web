@@ -3,7 +3,8 @@
 <div
     id="{{ $id }}"
     data-prompt
-    class="hidden opacity-0 fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 transition-opacity duration-200 ease-out"
+    hidden
+    class="opacity-0 fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 transition-opacity duration-200 ease-out"
     role="alertdialog"
     aria-modal="true"
     aria-labelledby="{{ $id }}-title"
@@ -11,7 +12,7 @@
 >
     <div
         data-prompt-card
-        class="opacity-0 scale-95 w-80 rounded-3xl border border-primary bg-blur backdrop-blur shadow-lg transition duration-200 ease-out"
+        class="opacity-0 scale-95 w-80 rounded-3xl border border-primary bg-blur backdrop-blur-sm shadow-lg transition duration-200 ease-out"
     >
         <div class="pt-4 pl-4 pr-4 pb-4">
             @if ($image)

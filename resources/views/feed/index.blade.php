@@ -40,7 +40,7 @@
 {{--                    <x-textarea wire:model.live.debounce.500ms="message" :autoresize="true" />--}}
 
 {{--                    @if ($linkPreview)--}}
-{{--                        <div class="mt-4 border rounded p-3">--}}
+{{--                        <div class="mt-4 border rounded-sm p-3">--}}
 {{--                            @if ($linkPreview->embed_html)--}}
 {{--                                {!! $linkPreview->embed_html !!}--}}
 {{--                            @else--}}
@@ -49,7 +49,7 @@
 {{--                                    <p class="text-primary">{{ $linkPreview->title }}</p><br>--}}
 {{--                                    <p class="text-sm text-secondary line-clamp-2">{!! nl2br(e($linkPreview->description)) !!}</p><br>--}}
 {{--                                    @if ($linkPreview->media_url)--}}
-{{--                                        <img src="{{ $linkPreview->media_url }}" class="mt-2 rounded max-w-2xl" />--}}
+{{--                                        <img src="{{ $linkPreview->media_url }}" class="mt-2 rounded-sm max-w-2xl" />--}}
 {{--                                    @endif--}}
 {{--                                </div>--}}
 {{--                            @endif--}}

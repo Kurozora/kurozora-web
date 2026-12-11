@@ -253,7 +253,7 @@
                     </section>
 
                     <section id="badges" class="flex flex-row flex-nowrap whitespace-nowrap justify-between items-center text-center pt-4 pb-5 pl-4 pr-4 overflow-x-scroll no-scrollbar xl:safe-area-inset-scroll">
-                        <div id="ratingBadge" class="flex-grow pr-12">
+                        <div id="ratingBadge" class="grow pr-12">
                             <a class="flex flex-col items-center no-external-icon" href="#ratingsAndReviews">
                                 <p class="font-bold text-tint">
                                     {{ number_format($episode->mediaStat->rating_average, 1) }}
@@ -265,7 +265,7 @@
                             </a>
                         </div>
 
-                        <div id="seasonBadge" class="flex-grow px-12 border-l border-primary">
+                        <div id="seasonBadge" class="grow px-12 border-l border-primary">
                             <a class="flex flex-col items-center" href="{{ route('anime.seasons', $anime) }}" wire:navigate>
                                 <p class="font-bold">{{ __('#:x', ['x' => $season->number]) }}</p>
                                 <p class="text-tint">
@@ -275,7 +275,7 @@
                             </a>
                         </div>
 
-                        <div id="rankingBadge" class="flex-grow px-12 border-l border-primary">
+                        <div id="rankingBadge" class="grow px-12 border-l border-primary">
                             <a class="flex flex-col items-center" href="{{ route('charts.top', App\Enums\ChartKind::Episodes) }}" wire:navigate>
                                 <p class="font-bold">{{ trans_choice('{0} -|[1,*] #:x', $episode?->mediaStat?->rank_total ?? 0, ['x' => $episode?->mediaStat?->rank_total ?? 0]) }}</p>
                                 <p class="text-tint">
@@ -286,7 +286,7 @@
                         </div>
 
                         @if ($previousEpisode)
-                            <div id="previousEpisodeBadge" class="flex-grow px-12 border-l border-primary">
+                            <div id="previousEpisodeBadge" class="grow px-12 border-l border-primary">
                                 <a class="flex flex-col items-center" href="{{ route('episodes.details', $previousEpisode) }}" wire:navigate>
                                     <p class="font-bold">{{ __('Episode :x', ['x' => $previousEpisode->number_total]) }}</p>
                                     <p class="text-tint">
@@ -298,7 +298,7 @@
                         @endif
 
                         @if ($nextEpisode)
-                            <div id="nextEpisodeBadge" class="flex-grow px-12 border-l border-primary">
+                            <div id="nextEpisodeBadge" class="grow px-12 border-l border-primary">
                                 <a class="flex flex-col items-center" href="{{ route('episodes.details', $nextEpisode) }}" wire:navigate>
                                     <p class="font-bold">{{ __('Episode :x', ['x' => $nextEpisode->number_total]) }}</p>
                                     <p class="text-tint">
@@ -309,7 +309,7 @@
                             </div>
                         @endif
 
-                        <div id="animeBadge" class="flex-grow px-12 border-l border-primary">
+                        <div id="animeBadge" class="grow px-12 border-l border-primary">
                             <a class="flex flex-col items-center" href="{{ route('anime.details', $anime) }}" wire:navigate>
                                 <p class="font-bold line-clamp-1">{{ substr($anime->title, 0, 25) }}</p>
                                 <p class="text-tint">
@@ -380,7 +380,7 @@
                             </div>
 
                             <div class="flex justify-between">
-                                <x-simple-button class="flex gap-1" x-on:click="Livewire.dispatch('show-review-box', { id: {{ Js::from($reviewBoxID) }} })">
+                                <x-simple-button class="gap-1" x-on:click="Livewire.dispatch('show-review-box', { id: {{ Js::from($reviewBoxID) }} })">
                                     @svg('pencil', 'fill-current', ['width' => 18])
                                     {{ __('Write a Review') }}
                                 </x-simple-button>

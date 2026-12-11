@@ -819,8 +819,8 @@ export default class Museum {
         this.#libraryToggle.classList.toggle('bg-primary', !this.#dimLibrary)
         this.#libraryToggle.classList.toggle('text-tint', !this.#dimLibrary)
         this.#libraryToggle.classList.toggle('border-tint', !this.#dimLibrary)
-        this.#libraryToggle.querySelector('[data-museum-library-icon-off]')?.classList.toggle('hidden', this.#dimLibrary)
-        this.#libraryToggle.querySelector('[data-museum-library-icon-on]')?.classList.toggle('hidden', !this.#dimLibrary)
+        this.#libraryToggle.querySelector('[data-museum-library-icon-off]')?.toggleAttribute('hidden', this.#dimLibrary)
+        this.#libraryToggle.querySelector('[data-museum-library-icon-on]')?.toggleAttribute('hidden', !this.#dimLibrary)
     }
 
     /**
@@ -1097,7 +1097,7 @@ export default class Museum {
         this.#chip.textContent = this.#chip.dataset.label
             .replace(':year', year)
             .replace(':count', this.#countForYear(year))
-        this.#chip.classList.remove('hidden')
+        this.#chip.hidden = false
 
         const half = this.#chip.offsetWidth / 2
         const minCenter = this.#contentLeft() + half + 4
@@ -1110,7 +1110,7 @@ export default class Museum {
      * Hides the chip.
      */
     #hideChip() {
-        this.#chip?.classList.add('hidden')
+        this.#chip?.toggleAttribute('hidden', true)
     }
 
     /**

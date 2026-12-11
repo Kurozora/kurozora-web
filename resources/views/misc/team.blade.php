@@ -66,7 +66,7 @@
                             }
                         @endphp
 
-                        <div class="relative flex-grow w-64 md:w-80">
+                        <div class="relative grow w-64 md:w-80">
                             <a class="block pt-6 pb-6 pl-6 pr-6 text-center rounded-lg shadow-lg" style="background: url({{ asset('images/static/patterns/genre_pattern.svg') }}) no-repeat center center / cover, url({{ asset('images/static/patterns/grain.svg') }}), {{ $backgroundColor }};" href="{{ route('profile.details', $user) }}" wire:navigate>
                                 <div class="flex justify-center mb-3">
                                     <picture class="relative w-40 h-40 rounded-full shadow-lg overflow-hidden">
@@ -83,10 +83,10 @@
                         </div>
                     @endforeach
 
-                    <div class="w-64 md:w-80 flex-grow"></div>
-                    <div class="w-64 md:w-80 flex-grow"></div>
-                    <div class="w-64 md:w-80 flex-grow"></div>
-                    <div class="w-64 md:w-80 flex-grow"></div>
+                    <div class="w-64 md:w-80 grow"></div>
+                    <div class="w-64 md:w-80 grow"></div>
+                    <div class="w-64 md:w-80 grow"></div>
+                    <div class="w-64 md:w-80 grow"></div>
                 </div>
             </section>
 
@@ -110,7 +110,7 @@
                             }
                         @endphp
 
-                        <div class="relative flex-grow w-64 md:w-80">
+                        <div class="relative grow w-64 md:w-80">
                             <a class="block pt-6 pb-6 pl-6 pr-6 text-center rounded-lg shadow-lg" style="background: url({{ asset('images/static/patterns/genre_pattern.svg') }}) no-repeat center center / cover, url({{ asset('images/static/patterns/grain.svg') }}), {{ $backgroundColor }};" href="{{ route('profile.details', $user) }}" wire:navigate>
                                 <div class="flex justify-center mb-3">
                                     <picture class="relative w-40 h-40 rounded-full shadow-lg overflow-hidden">
@@ -127,9 +127,9 @@
                         </div>
                     @endforeach
 
-                    <div class="w-64 md:w-80 flex-grow"></div>
-                    <div class="w-64 md:w-80 flex-grow"></div>
-                    <div class="w-64 md:w-80 flex-grow"></div>
+                    <div class="w-64 md:w-80 grow"></div>
+                    <div class="w-64 md:w-80 grow"></div>
+                    <div class="w-64 md:w-80 grow"></div>
                 </div>
             </section>
 

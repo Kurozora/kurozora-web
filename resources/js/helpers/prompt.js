@@ -11,7 +11,7 @@ export default class Prompt {
         }
 
         const card = overlay.querySelector('[data-prompt-card]')
-        overlay.classList.remove('hidden')
+        overlay.hidden = false
 
         requestAnimationFrame(() => requestAnimationFrame(() => {
             overlay.classList.remove('opacity-0')
@@ -34,6 +34,6 @@ export default class Prompt {
         overlay.classList.add('opacity-0')
         card?.classList.add('opacity-0', 'scale-95')
 
-        setTimeout(() => overlay.classList.add('hidden'), 200)
+        setTimeout(() => overlay.hidden = true, 200)
     }
 }

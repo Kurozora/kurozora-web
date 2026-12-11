@@ -12,7 +12,7 @@
 
 <button
     @class([
-        'drop-shadow inline-flex justify-center items-center pl-4 pr-4 pt-2 pb-2 font-semibold text-xs uppercase tracking-widest border-0 rounded-full shadow-md focus:ring-0 disabled:backdrop-filter disabled:bg-white/80 disabled:backdrop-blur disabled:text-gray-400 disabled:cursor-default',
+        'drop-shadow-sm inline-flex justify-center items-center pl-4 pr-4 pt-2 pb-2 font-semibold text-xs uppercase tracking-widest border-0 rounded-full shadow-md focus:ring-0 disabled:backdrop-filter disabled:bg-white/80 disabled:backdrop-blur-sm disabled:text-gray-400 disabled:cursor-default',
         'bg-white text-gray-500 disabled:opacity-100' => $reminderButton['reminded'],
         'bg-tint btn-text-tinted hover:bg-tint-800 active:bg-tint' => !$reminderButton['reminded'],
     ])

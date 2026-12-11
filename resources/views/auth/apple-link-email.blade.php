@@ -21,9 +21,9 @@
             <form class="flex flex-col items-center gap-2" method="POST" action="{{ route('siwa.link.store') }}">
                 @csrf
 
-                <x-button class="normal-case" type="submit" name="use_apple_email" value="1">{{ $appleEmail }}</x-button>
+                <x-button :uppercase-enabled="false" type="submit" name="use_apple_email" value="1">{{ $appleEmail }}</x-button>
 
-                <x-outlined-button class="normal-case" type="submit" name="use_apple_email" value="0">{{ $currentEmail }}</x-outlined-button>
+                <x-outlined-button :uppercase-enabled="false" type="submit" name="use_apple_email" value="0">{{ $currentEmail }}</x-outlined-button>
             </form>
 
             <div class="mt-4 text-center">

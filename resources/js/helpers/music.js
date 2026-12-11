@@ -348,8 +348,8 @@ export default class MusicManager {
 
         document.querySelectorAll('[data-music-song]').forEach((root) => {
             const isCurrent = root.dataset.amId === playingID
-            root.querySelectorAll('[data-music-icon="play"]').forEach((icon) => icon.classList.toggle('hidden', isCurrent))
-            root.querySelectorAll('[data-music-icon="pause"]').forEach((icon) => icon.classList.toggle('hidden', !isCurrent))
+            root.querySelectorAll('[data-music-icon="play"]').forEach((icon) => icon.hidden = isCurrent)
+            root.querySelectorAll('[data-music-icon="pause"]').forEach((icon) => icon.hidden = !isCurrent)
         })
     }
 
@@ -383,23 +383,23 @@ export default class MusicManager {
      * Hides the "Preview" badge once the listener has connected Apple Music.
      */
     #updatePreviewBadges() {
-        document.querySelectorAll('[data-music-preview-badge]').forEach((badge) => badge.classList.toggle('hidden', this.isAuthorized))
+        document.querySelectorAll('[data-music-preview-badge]').forEach((badge) => badge.hidden = this.isAuthorized)
     }
 
     /**
      * Swaps preview wording for full-playback wording once connected.
      */
     #updatePlaybackLabels() {
-        document.querySelectorAll('[data-music-when-preview]').forEach((label) => label.classList.toggle('hidden', this.isAuthorized))
-        document.querySelectorAll('[data-music-when-authorized]').forEach((label) => label.classList.toggle('hidden', !this.isAuthorized))
+        document.querySelectorAll('[data-music-when-preview]').forEach((label) => label.hidden = this.isAuthorized)
+        document.querySelectorAll('[data-music-when-authorized]').forEach((label) => label.hidden = !this.isAuthorized)
     }
 
     /**
      * Toggles the connect and disconnect controls to match authorization.
      */
     #updateConnectionState() {
-        document.querySelectorAll('[data-music-connected]').forEach((control) => control.classList.toggle('hidden', !this.isAuthorized))
-        document.querySelectorAll('[data-music-disconnected]').forEach((control) => control.classList.toggle('hidden', this.isAuthorized))
+        document.querySelectorAll('[data-music-connected]').forEach((control) => control.hidden = !this.isAuthorized)
+        document.querySelectorAll('[data-music-disconnected]').forEach((control) => control.hidden = this.isAuthorized)
     }
 
     /**
@@ -409,8 +409,8 @@ export default class MusicManager {
      */
     #updateLibraryState(root) {
         const inLibrary = root.dataset.musicInLibrary === '1'
-        root.querySelectorAll('[data-music-add]').forEach((entry) => entry.classList.toggle('hidden', !this.isAuthorized || inLibrary))
-        root.querySelectorAll('[data-music-added]').forEach((entry) => entry.classList.toggle('hidden', !this.isAuthorized || !inLibrary))
+        root.querySelectorAll('[data-music-add]').forEach((entry) => entry.hidden = !this.isAuthorized || inLibrary)
+        root.querySelectorAll('[data-music-added]').forEach((entry) => entry.hidden = !this.isAuthorized || !inLibrary)
     }
 
     /**
@@ -422,10 +422,10 @@ export default class MusicManager {
         let hasService = false
         root.querySelectorAll('[data-music-service]').forEach((link) => {
             const visible = link.getAttribute('href') && link.getAttribute('href') !== '#'
-            link.classList.toggle('hidden', !visible)
+            link.hidden = !visible
             hasService = hasService || !!visible
         })
-        root.querySelectorAll('[data-music-services]').forEach((group) => group.classList.toggle('hidden', !hasService))
+        root.querySelectorAll('[data-music-services]').forEach((group) => group.hidden = !hasService)
     }
 
     /**
@@ -535,7 +535,7 @@ export default class MusicManager {
         })
 
         root.querySelectorAll('[data-music-album]').forEach((label) => label.textContent = attributes.albumName ?? '')
-        root.querySelectorAll('[data-music-explicit]').forEach((badge) => badge.classList.toggle('hidden', attributes.contentRating !== 'explicit'))
+        root.querySelectorAll('[data-music-explicit]').forEach((badge) => badge.hidden = attributes.contentRating !== 'explicit')
 
         root.querySelectorAll('[data-music-service="appleMusic"]').forEach((link) => {
             if (attributes.url) {

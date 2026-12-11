@@ -30,8 +30,8 @@
                             <div class="flex items-center gap-2">
                                 <span class="w-4 text-sm font-semibold text-primary">{{ $bar->bucket }}</span>
 
-                                <div class="flex-1 bg-secondary rounded h-5 relative">
-                                    <div class="h-full rounded bg-tint" style="width: {{ $bar->percent }}%;"></div>
+                                <div class="flex-1 bg-secondary rounded-sm h-5 relative">
+                                    <div class="h-full rounded-sm bg-tint" style="width: {{ $bar->percent }}%;"></div>
                                     <span class="absolute inset-0 flex items-center justify-end pr-2 text-xs font-semibold btn-text-tinted">{{ $bar->count }}</span>
                                 </div>
                             </div>

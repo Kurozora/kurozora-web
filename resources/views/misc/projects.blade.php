@@ -51,7 +51,7 @@
 
                     <div class="flex flex-wrap justify-between gap-4 mt-10">
                         @foreach ($projects as $project)
-                            <div class="relative flex-grow w-64 bg-primary overflow-hidden rounded-lg md:w-80">
+                            <div class="relative grow w-64 bg-primary overflow-hidden rounded-lg md:w-80">
                                 <x-picture>
                                     <img
                                         class="w-full h-full object-cover lazyload"
@@ -77,8 +77,8 @@
                             </div>
                         @endforeach
 
-                        <div class="relative flex-grow w-64 md:w-80"></div>
-                        <div class="relative flex-grow w-64 md:w-80"></div>
+                        <div class="relative grow w-64 md:w-80"></div>
+                        <div class="relative grow w-64 md:w-80"></div>
                     </div>
                 </div>
             </section>

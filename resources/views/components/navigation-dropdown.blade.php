@@ -12,7 +12,7 @@
     x-intersect:leave="showScrollEdgeEffect = true"
 >
     <div class="xl:hidden">
-        <nav class="relative bg-primary text-primary border-b border-black/20 z-[300]">
+        <nav class="relative bg-primary text-primary border-b border-black/20 z-300">
             {{-- Primary Navigation Menu --}}
             <div class="pl-4 pr-2">
                 <div class="flex justify-between gap-2 h-12">
@@ -20,10 +20,10 @@
                     <div
                         class="-mr-2 flex items-center md:hidden"
                         x-show="! isSearchEnabled"
-                        x-transition:enter="ease-out duration-150 delay-[50ms] transform sm:delay-300"
+                        x-transition:enter="ease-out duration-150 delay-50 transform sm:delay-300"
                         x-transition:enter-start="opacity-0 scale-75"
                         x-transition:enter-end="opacity-100 scale-100"
-                        x-transition:leave="ease-in duration-200 delay-100 transform sm:delay-[50ms]"
+                        x-transition:leave="ease-in duration-200 delay-100 transform sm:delay-50"
                         x-transition:leave-start="opacity-100 scale-100"
                         x-transition:leave-end="opacity-0 scale-75"
                     >
@@ -75,7 +75,7 @@
                            x-transition:enter="ease-out duration-150 delay-100 transform sm:delay-[0ms]"
                            x-transition:enter-start="opacity-0 scale-75"
                            x-transition:enter-end="opacity-100 scale-100"
-                           x-transition:leave="ease-in duration-200 delay-[50ms] transform sm:delay-[400ms]"
+                           x-transition:leave="ease-in duration-200 delay-50 transform sm:delay-400"
                            x-transition:leave-start="opacity-100 scale-100"
                            x-transition:leave-end="opacity-0 scale-75"
                         >
@@ -92,26 +92,26 @@
                                x-transition:enter="ease-out duration-150 delay-100 transform sm:delay-[0ms]"
                                x-transition:enter-start="opacity-0 scale-75"
                                x-transition:enter-end="opacity-100 scale-100"
-                               x-transition:leave="ease-in duration-200 delay-[50ms] transform sm:delay-[400ms]"
+                               x-transition:leave="ease-in duration-200 delay-50 transform sm:delay-400"
                                x-transition:leave-start="opacity-100 scale-100"
                                x-transition:leave-end="opacity-0 scale-75"
                             >
                                 <x-app-icon />
                             </a>
 
-                            <x-nav-link class="hidden md:inline-flex" href="{{ route('home') }}" wire:navigate :active="request()->routeIs('home')"
+                            <x-nav-link href="{{ route('home') }}" wire:navigate :active="request()->routeIs('home')"
                                         x-show="! isSearchEnabled"
-                                        x-transition:enter="ease-out duration-150 delay-[50ms] transform"
+                                        x-transition:enter="ease-out duration-150 delay-50 transform"
                                         x-transition:enter-start="opacity-0 scale-75"
                                         x-transition:enter-end="opacity-100 scale-100"
-                                        x-transition:leave="ease-in duration-200 delay-[350ms] transform"
+                                        x-transition:leave="ease-in duration-200 delay-350 transform"
                                         x-transition:leave-start="opacity-100 scale-100"
                                         x-transition:leave-end="opacity-0 scale-75"
                             >
                                 {{ __('Explore') }}
                             </x-nav-link>
 
-                            <x-nav-link class="hidden md:inline-flex" href="{{ route('anime.index') }}" wire:navigate :active="request()->routeIs('anime.index')"
+                            <x-nav-link href="{{ route('anime.index') }}" wire:navigate :active="request()->routeIs('anime.index')"
                                         x-show="! isSearchEnabled"
                                         x-transition:enter="ease-out duration-150 delay-100 transform"
                                         x-transition:enter-start="opacity-0 scale-75"
@@ -123,19 +123,19 @@
                                 {{ __('Anime') }}
                             </x-nav-link>
 
-                            <x-nav-link class="hidden md:inline-flex" href="{{ route('manga.index') }}" wire:navigate :active="request()->routeIs('manga.index')"
+                            <x-nav-link href="{{ route('manga.index') }}" wire:navigate :active="request()->routeIs('manga.index')"
                                         x-show="! isSearchEnabled"
                                         x-transition:enter="ease-out duration-150 delay-150 transform"
                                         x-transition:enter-start="opacity-0 scale-75"
                                         x-transition:enter-end="opacity-100 scale-100"
-                                        x-transition:leave="ease-in duration-200 delay-[250ms] transform"
+                                        x-transition:leave="ease-in duration-200 delay-250 transform"
                                         x-transition:leave-start="opacity-100 scale-100"
                                         x-transition:leave-end="opacity-0 scale-75"
                             >
                                 {{ __('Manga') }}
                             </x-nav-link>
 
-                            <x-nav-link class="hidden md:inline-flex" href="{{ route('games.index') }}" wire:navigate :active="request()->routeIs('games.index')"
+                            <x-nav-link href="{{ route('games.index') }}" wire:navigate :active="request()->routeIs('games.index')"
                                         x-show="! isSearchEnabled"
                                         x-transition:enter="ease-out duration-150 delay-100 transform"
                                         x-transition:enter-start="opacity-0 scale-75"
@@ -148,7 +148,7 @@
                             </x-nav-link>
 
                             @if (app()->isLocal())
-                            <x-nav-link class="hidden md:inline-flex" href="#"
+                            <x-nav-link href="#"
                                         x-show="! isSearchEnabled"
                                         x-transition:enter="ease-out duration-150 delay-100 transform"
                                         x-transition:enter-start="opacity-0 scale-75"
@@ -161,7 +161,7 @@
                             </x-nav-link>
                             @endif
 
-                            <x-nav-link class="hidden md:inline-flex" href="{{ route('songs.index') }}" wire:navigate :active="request()->routeIs('songs.index')"
+                            <x-nav-link href="{{ route('songs.index') }}" wire:navigate :active="request()->routeIs('songs.index')"
                                         x-show="! isSearchEnabled"
                                         x-transition:enter="ease-out duration-150 delay-200 transform"
                                         x-transition:enter-start="opacity-0 scale-75"
@@ -173,7 +173,7 @@
                                 {{ __('Songs') }}
                             </x-nav-link>
 
-                            <x-nav-link class="hidden md:inline-flex" href="{{ route('schedule') }}" wire:navigate :active="request()->routeIs('schedule')"
+                            <x-nav-link href="{{ route('schedule') }}" wire:navigate :active="request()->routeIs('schedule')"
                                         x-show="! isSearchEnabled"
                                         x-transition:enter="ease-out duration-150 delay-200 transform"
                                         x-transition:enter-start="opacity-0 scale-75"
@@ -185,9 +185,9 @@
                                 {{ __('Schedule') }}
                             </x-nav-link>
 
-                            <x-nav-link class="hidden md:inline-flex" href="{{ route('charts.index') }}" wire:navigate :active="request()->routeIs('charts.index')"
+                            <x-nav-link href="{{ route('charts.index') }}" wire:navigate :active="request()->routeIs('charts.index')"
                                         x-show="! isSearchEnabled"
-                                        x-transition:enter="ease-out duration-150 delay-[250ms] transform"
+                                        x-transition:enter="ease-out duration-150 delay-250 transform"
                                         x-transition:enter-start="opacity-0 scale-75"
                                         x-transition:enter-end="opacity-100 scale-100"
                                         x-transition:leave="ease-in duration-200 delay-150 transform"
@@ -197,7 +197,7 @@
                                 {{ __('Charts') }}
                             </x-nav-link>
 
-                            <x-nav-link class="hidden md:inline-flex" href="{{ route('characters.index') }}" wire:navigate :active="request()->routeIs('characters.index')"
+                            <x-nav-link href="{{ route('characters.index') }}" wire:navigate :active="request()->routeIs('characters.index')"
                                         x-show="! isSearchEnabled"
                                         x-transition:enter="ease-out duration-150 delay-300 transform"
                                         x-transition:enter-start="opacity-0 scale-75"
@@ -209,9 +209,9 @@
                                 {{ __('Characters') }}
                             </x-nav-link>
 
-                            <x-nav-link class="hidden md:inline-flex" href="{{ route('people.index') }}" wire:navigate :active="request()->routeIs('people.index')"
+                            <x-nav-link href="{{ route('people.index') }}" wire:navigate :active="request()->routeIs('people.index')"
                                         x-show="! isSearchEnabled"
-                                        x-transition:enter="ease-out duration-150 delay-[350ms] transform"
+                                        x-transition:enter="ease-out duration-150 delay-350 transform"
                                         x-transition:enter-start="opacity-0 scale-75"
                                         x-transition:enter-end="opacity-100 scale-100"
                                         x-transition:leave="ease-in duration-200 delay-75 transform"
@@ -221,12 +221,12 @@
                                 {{ __('People') }}
                             </x-nav-link>
 
-                            <x-nav-link class="hidden md:inline-flex" href="{{ route('studios.index') }}" wire:navigate :active="request()->routeIs('studios.index')"
+                            <x-nav-link href="{{ route('studios.index') }}" wire:navigate :active="request()->routeIs('studios.index')"
                                         x-show="! isSearchEnabled"
-                                        x-transition:enter="ease-out duration-150 delay-[400ms] transform"
+                                        x-transition:enter="ease-out duration-150 delay-400 transform"
                                         x-transition:enter-start="opacity-0 scale-75"
                                         x-transition:enter-end="opacity-100 scale-100"
-                                        x-transition:leave="ease-in duration-200 delay-[50ms] transform"
+                                        x-transition:leave="ease-in duration-200 delay-50 transform"
                                         x-transition:leave-start="opacity-100 scale-100"
                                         x-transition:leave-end="opacity-0 scale-75"
                             >
@@ -234,12 +234,12 @@
                             </x-nav-link>
 
                             @if (app()->isLocal())
-                            <x-nav-link class="hidden md:inline-flex" href="{{ route('platforms.index') }}" wire:navigate :active="request()->routeIs('platforms.index')"
+                            <x-nav-link href="{{ route('platforms.index') }}" wire:navigate :active="request()->routeIs('platforms.index')"
                                         x-show="! isSearchEnabled"
-                                        x-transition:enter="ease-out duration-150 delay-[400ms] transform"
+                                        x-transition:enter="ease-out duration-150 delay-400 transform"
                                         x-transition:enter-start="opacity-0 scale-75"
                                         x-transition:enter-end="opacity-100 scale-100"
-                                        x-transition:leave="ease-in duration-200 delay-[50ms] transform"
+                                        x-transition:leave="ease-in duration-200 delay-50 transform"
                                         x-transition:leave-start="opacity-100 scale-100"
                                         x-transition:leave-end="opacity-0 scale-75"
                             >
@@ -254,7 +254,7 @@
                                     x-transition:enter="ease-out duration-150 delay-150 transform sm:delay-300"
                                     x-transition:enter-start="opacity-0 scale-75"
                                     x-transition:enter-end="opacity-100 scale-100"
-                                    x-transition:leave="ease-in duration-200 transform sm:delay-[50ms]"
+                                    x-transition:leave="ease-in duration-200 transform sm:delay-50"
                                     x-transition:leave-start="opacity-100 scale-100"
                                     x-transition:leave-end="opacity-0 scale-75"
                             >
@@ -269,7 +269,7 @@
                                     <button
                                         class="hidden md:flex text-sm border-2 border-transparent rounded-full transition duration-150 ease-in-out focus:border-primary"
                                         x-show="! isSearchEnabled"
-                                        x-transition:enter="ease-out duration-150 delay-[350ms] transform"
+                                        x-transition:enter="ease-out duration-150 delay-350 transform"
                                         x-transition:enter-start="opacity-0 scale-75"
                                         x-transition:enter-end="opacity-100 scale-100"
                                         x-transition:leave="ease-in duration-200 transform"
@@ -408,7 +408,7 @@
 
             {{-- Responsive Navigation Menu --}}
             <div
-                class="block absolute pl-4 pr-2 w-full bg-primary rounded-b-2xl z-[300] md:hidden"
+                class="block absolute pl-4 pr-2 w-full bg-primary rounded-b-2xl z-300 md:hidden"
                 x-cloak
                 x-show="isNavOpen"
                 x-collapse.duration.400ms=""
@@ -643,7 +643,7 @@
 
         {{-- Responsive Overlay --}}
         <div
-            class="fixed inset-0 transform transition-all z-[299] md:hidden"
+            class="fixed inset-0 transform transition-all z-299 md:hidden"
             x-cloak
             x-show="isNavOpen"
             x-on:click="isNavOpen = false;"

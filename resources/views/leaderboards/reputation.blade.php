@@ -80,7 +80,7 @@
 
                                     <p class="mt-2 font-bold">{{ '#' . $rank }}</p>
 
-                                    <p class="text-sm leading-tight line-clamp-2 max-w-[8rem]" title="{{ $podiumUser->username }}">{{ $podiumUser->username }}</p>
+                                    <p class="text-sm leading-tight line-clamp-2 max-w-32" title="{{ $podiumUser->username }}">{{ $podiumUser->username }}</p>
 
                                     <p class="text-xs leading-tight text-secondary">{{ number_shorten($podiumUser->reputation_count, 0, true) }}</p>
                                 </a>
@@ -112,8 +112,8 @@
                                 </x-lockups.user-lockup>
                             @endforeach
 
-                            <div class="w-64 md:w-80 flex-grow"></div>
-                            <div class="w-64 md:w-80 flex-grow"></div>
+                            <div class="w-64 md:w-80 grow"></div>
+                            <div class="w-64 md:w-80 grow"></div>
                         </div>
 
                         <div class="mt-4 pl-4 pr-4">

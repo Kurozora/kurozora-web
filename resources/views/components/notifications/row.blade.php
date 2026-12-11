@@ -25,7 +25,7 @@
         @if ($supportsSelect)
             <input
                 type="checkbox"
-                class="shrink-0 form-checkbox h-4 w-4 text-tint rounded shadow-sm focus:border-tint focus:ring-tint cursor-pointer"
+                class="shrink-0 form-checkbox h-4 w-4 text-tint rounded-sm shadow-xs focus:border-tint focus:ring-tint cursor-pointer"
                 x-show="selectMode"
                 :checked="isSelected('{{ $notification->id }}')"
                 @click.stop="toggleSelection('{{ $notification->id }}', {{ $isUnread ? 'true' : 'false' }})"
@@ -44,7 +44,7 @@
     <header class="relative z-10 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
             <img
-                class="shrink-0 w-6 h-6 rounded"
+                class="shrink-0 w-6 h-6 rounded-sm"
                 src="{{ asset('images/icons/' . $notification->iconAsset . '.svg') }}"
                 alt=""
                 aria-hidden="true"

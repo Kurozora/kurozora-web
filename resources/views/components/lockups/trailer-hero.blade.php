@@ -55,13 +55,13 @@
                 </div>
             </div>
 
-            <div class="flex flex-col gap-2 min-w-0 flex-grow">
+            <div class="flex flex-col gap-2 min-w-0 grow">
                 <div class="flex flex-nowrap items-start gap-3">
-                    <picture class="relative shrink-0 bg-secondary w-[90px] aspect-[2/3] rounded-lg overflow-hidden">
+                    <picture class="relative shrink-0 bg-secondary w-[90px] aspect-2/3 rounded-lg overflow-hidden">
                         <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $posterUrl }}" @if ($posterSrcset) data-srcset="{{ $posterSrcset }}" @endif alt="{{ $title->title }}" title="{{ $title->title }}">
                     </picture>
 
-                    <div class="flex flex-col gap-1 justify-between min-w-0 flex-grow self-stretch">
+                    <div class="flex flex-col gap-1 justify-between min-w-0 grow self-stretch">
                         <div class="flex flex-col gap-1 min-w-0">
                             <a href="{{ $detailsUrl }}" wire:navigate>
                                 <h2 class="text-2xl font-bold leading-tight line-clamp-2">{{ $title->title }}</h2>

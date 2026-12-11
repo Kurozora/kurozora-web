@@ -51,7 +51,7 @@
 @endphp
 
 <div
-    {{ $attributes->merge(['class' => 'relative flex flex-col w-full shrink-0 bg-blur backdrop-blur rounded-xl shadow-md overflow-hidden snap-start', 'style' => 'min-width: 256px; max-width: 384px; --recap-gradient-color1: ' . $recap->background_color1 . '; --recap-gradient-color2: ' . $recap->background_color2 . ';']) }}
+    {{ $attributes->merge(['class' => 'relative flex flex-col w-full shrink-0 bg-blur backdrop-blur-sm rounded-xl shadow-md overflow-hidden snap-start', 'style' => 'min-width: 256px; max-width: 384px; --recap-gradient-color1: ' . $recap->background_color1 . '; --recap-gradient-color2: ' . $recap->background_color2 . ';']) }}
 >
     <div class="recap-comparison-gradient recap-comparison-gradient--current" aria-hidden="true">
         <div></div>

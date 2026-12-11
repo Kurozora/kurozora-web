@@ -5,7 +5,7 @@
     $isGame = $kind === \App\Enums\UserLibraryKind::Game;
     $widthClass = match (true) {
         $layout === \App\Enums\LibraryEmbedLayout::Vertical => 'w-full',
-        $layout === \App\Enums\LibraryEmbedLayout::Grid => 'w-full sm:w-80 flex-grow',
+        $layout === \App\Enums\LibraryEmbedLayout::Grid => 'w-full sm:w-80 grow',
         default => 'w-3/4 max-w-sm sm:w-80 shrink-0 snap-normal snap-start',
     };
     $subtitle = empty($model->tagline)

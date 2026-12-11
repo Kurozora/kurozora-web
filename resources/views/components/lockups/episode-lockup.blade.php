@@ -28,7 +28,7 @@
                 aria-label="{{ __('More') }}"
                 aria-haspopup="menu"
                 aria-expanded="false"
-                class="inline-flex items-center pt-2 pr-2 pb-2 pl-2 bg-blur backdrop-blur border border-transparent rounded-full shadow-md opacity-0 pointer-events-none hover:bg-tint-800 hover:btn-text-tinted active:bg-tint active:btn-text-tinted focus:outline-none focus-visible:opacity-100 focus-visible:pointer-events-auto focus-visible:ring-2 focus-visible:ring-tint aria-expanded:opacity-100 aria-expanded:pointer-events-auto [@media(hover:hover)]:group-hover/lockup:opacity-100 [@media(hover:hover)]:group-hover/lockup:pointer-events-auto transition ease-in-out duration-150"
+                class="inline-flex items-center pt-2 pr-2 pb-2 pl-2 bg-blur backdrop-blur-sm border border-transparent rounded-full shadow-md opacity-0 pointer-events-none hover:bg-tint-800 hover:btn-text-tinted active:bg-tint active:btn-text-tinted focus:outline-hidden focus-visible:opacity-100 focus-visible:pointer-events-auto focus-visible:ring-2 focus-visible:ring-tint aria-expanded:opacity-100 aria-expanded:pointer-events-auto [@media(hover:hover)]:group-hover/lockup:opacity-100 [@media(hover:hover)]:group-hover/lockup:pointer-events-auto transition ease-in-out duration-150"
                 x-data
                 x-on:click="$dispatch('episode-menu-requested', { trigger: $el })"
             >
@@ -37,7 +37,7 @@
         </div>
     </div>
 
-    <div class="relative flex flex-grow mt-2">
+    <div class="relative flex grow mt-2">
         <div class="flex flex-col w-full gap-2 justify-between">
             <div>
                 <div>

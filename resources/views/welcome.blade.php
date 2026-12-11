@@ -125,7 +125,7 @@
 
                     <div class="absolute bottom-4 right-4">
                         <button
-                            class="inline-flex items-center pt-3 pr-3 pb-3 pl-3 bg-blur backdrop-blur border border-transparent rounded-full font-semibold text-xs uppercase tracking-widest shadow-md hover:bg-tint-800 hover:btn-text-tinted active:bg-tint active:btn-text-tinted focus:outline-none disabled:bg-secondary disabled:text-gray-300 disabled:cursor-default disabled:opacity-100 transition ease-in-out duration-150"
+                            class="inline-flex items-center pt-3 pr-3 pb-3 pl-3 bg-blur backdrop-blur-sm border border-transparent rounded-full font-semibold text-xs uppercase tracking-widest shadow-md hover:bg-tint-800 hover:btn-text-tinted active:bg-tint active:btn-text-tinted focus:outline-hidden disabled:bg-secondary disabled:text-gray-300 disabled:cursor-default disabled:opacity-100 transition ease-in-out duration-150"
                             x-on:click="$refs.hero_video.paused ? $refs.hero_video.play() : $refs.hero_video.pause(); isPlaying = !$refs.hero_video.paused"
                         >
                             <template x-if="isPlaying">
@@ -202,7 +202,7 @@
                             <li
                                 class="m-10 mb-0 text-2xl md:text-6xl font-bold leading-tight"
                                 x-show="shown"
-                                x-transition:enter="transition duration-1000 delay-[300ms]"
+                                x-transition:enter="transition duration-1000 delay-300"
                                 x-transition:enter-start="opacity-0 translate-y-full"
                                 x-transition:enter-end="opacity-100 translate-y-0"
                             >
@@ -216,7 +216,7 @@
                             <li
                                 class="m-10 mb-0 text-2xl md:text-6xl font-bold leading-tight"
                                 x-show="shown"
-                                x-transition:enter="transition duration-1000 delay-[400ms]"
+                                x-transition:enter="transition duration-1000 delay-400"
                                 x-transition:enter-start="opacity-0 translate-y-full"
                                 x-transition:enter-end="opacity-100 translate-y-0"
                             >
@@ -231,7 +231,7 @@
                         x-intersect.full.once="shown = true"
                     >
                         <div
-                            class="flex flex-col flex-grow md:basis-1/3 items-center text-center"
+                            class="flex flex-col grow md:basis-1/3 items-center text-center"
                             x-show="shown"
                             x-transition:enter="transition duration-1000 delay-500"
                             x-transition:enter-start="opacity-0"
@@ -245,7 +245,7 @@
                         </div>
 
                         <div
-                            class="flex flex-col flex-grow md:basis-1/3 items-center text-center"
+                            class="flex flex-col grow md:basis-1/3 items-center text-center"
                             x-show="shown"
                             x-transition:enter="transition duration-1000 delay-500"
                             x-transition:enter-start="opacity-0"
@@ -259,7 +259,7 @@
                         </div>
 
                         <div
-                            class="flex flex-col flex-grow md:basis-1/3 items-center text-center"
+                            class="flex flex-col grow md:basis-1/3 items-center text-center"
                             x-show="shown"
                             x-transition:enter="transition duration-1000 delay-500"
                             x-transition:enter-start="opacity-0"
@@ -441,7 +441,7 @@
 
                     <div class="absolute bottom-4 right-4">
                         <button
-                            class="inline-flex items-center pt-3 pr-3 pb-3 pl-3 bg-blur backdrop-blur border border-transparent rounded-full font-semibold text-xs uppercase tracking-widest shadow-md hover:bg-tint-800 hover:btn-text-tinted active:bg-tint active:btn-text-tinted focus:outline-none disabled:bg-secondary disabled:text-gray-300 disabled:cursor-default disabled:opacity-100 transition ease-in-out duration-150"
+                            class="inline-flex items-center pt-3 pr-3 pb-3 pl-3 bg-blur backdrop-blur-sm border border-transparent rounded-full font-semibold text-xs uppercase tracking-widest shadow-md hover:bg-tint-800 hover:btn-text-tinted active:bg-tint active:btn-text-tinted focus:outline-hidden disabled:bg-secondary disabled:text-gray-300 disabled:cursor-default disabled:opacity-100 transition ease-in-out duration-150"
                             x-on:click="isPlaying = !isPlaying"
                         >
                             <template x-if="isPlaying">

@@ -109,7 +109,7 @@ export default class LibrarySettings {
 
     #showKind(container, kind) {
         for (const statuses of container.querySelectorAll('[data-library-kind-statuses]')) {
-            statuses.classList.toggle('hidden', statuses.dataset.libraryKindStatuses !== kind)
+            statuses.hidden = statuses.dataset.libraryKindStatuses !== kind
         }
     }
 

@@ -8,7 +8,7 @@
 <div class="flex flex-wrap gap-2">
     <x-input
         type="date"
-        class="flex-grow disabled:bg-gray-200 disabled:border-gray-300 disabled:text-gray-400 disabled:cursor-default"
+        class="grow disabled:bg-gray-200 disabled:border-gray-300 disabled:text-gray-400 disabled:cursor-default"
         :title="__('Date')"
         x-model="{{ $model }}.date"
         x-bind:max="localToday()"

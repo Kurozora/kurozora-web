@@ -1,3 +1,5 @@
+@reference "./app.css";
+
 /* Light theme styles */
 div.light, .auto {
     --accent-color: theme('colors.orange.500');

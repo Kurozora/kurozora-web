@@ -5,7 +5,7 @@
         </x-slot:title>
 
         <x-slot:action>
-            <x-spinner :wire-loading-enabled="false" class="hidden" data-section-spinner />
+            <x-spinner :wire-loading-enabled="false" hidden data-section-spinner />
 
             @hasrole('superAdmin')
                 <x-button data-section-refresh="{{ $refreshUrl }}">{{ __('Refresh') }}</x-button>

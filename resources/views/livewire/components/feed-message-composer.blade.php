@@ -10,7 +10,7 @@
 >
     <div
         id="comment-box-message-box"
-        class="w-full rounded whitespace-pre-wrap break-words focus:ring-0 focus:ring-offset-0"
+        class="w-full rounded-sm whitespace-pre-wrap wrap-break-word focus:ring-0 focus:ring-offset-0"
         style="min-height: 100px"
         role="textbox"
         aria-multiline="true"

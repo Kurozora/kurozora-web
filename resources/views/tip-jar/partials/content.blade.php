@@ -31,17 +31,17 @@
         <div class="flex flex-wrap gap-4 justify-between pl-4 pr-4">
             @foreach ($features as $productFeature)
                 <x-purchase.feature-card
-                    class="w-64 md:w-80 flex-grow"
+                    class="w-64 md:w-80 grow"
                     :image="$productFeature['image']"
                     :title="$productFeature['title']"
                     :description="$productFeature['description']"
                 />
             @endforeach
 
-            <div class="w-64 md:w-80 flex-grow"></div>
-            <div class="w-64 md:w-80 flex-grow"></div>
-            <div class="w-64 md:w-80 flex-grow"></div>
-            <div class="w-64 md:w-80 flex-grow"></div>
+            <div class="w-64 md:w-80 grow"></div>
+            <div class="w-64 md:w-80 grow"></div>
+            <div class="w-64 md:w-80 grow"></div>
+            <div class="w-64 md:w-80 grow"></div>
         </div>
     </section>
 

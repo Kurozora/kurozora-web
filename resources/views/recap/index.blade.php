@@ -37,7 +37,7 @@
 
                         <div class="flex items-center gap-2">
                             @if (isset($shareCards['cards']['summary']))
-                                <x-recap-share-button class="w-9 h-9" share-key="summary" :label="__('Share your Re:CAP')" />
+                                <x-recap-share-button share-key="summary" :label="__('Share your Re:CAP')" />
                             @endif
 
                             <form id="recap-form" method="get" action="{{ route('recap.index') }}" data-search-bar>
@@ -45,8 +45,9 @@
 
                                 <x-select-button
                                     rounded="full"
+                                    :border-enabled="false"
                                     chevronClass="w-5 h-5 text-primary"
-                                    class="pl-4 pr-8 pt-1 pb-1 bg-blur backdrop-blur text-primary text-lg font-semibold border-0 shadow-md focus:ring-0"
+                                    class="pl-4 pr-8 pt-1 pb-1 bg-blur backdrop-blur-sm text-primary text-lg font-semibold focus:ring-0"
                                     aria-label="{{ __('Select a year to see your recap') }}"
                                     name="year"
                                     x-data
@@ -71,7 +72,7 @@
                                     </x-tinted-pill-button>
                                 @else
                                     <x-tinted-pill-button
-                                        class="shadow-none text-secondary hover:text-primary"
+                                        class="text-secondary hover:text-primary"
                                         color="transparent"
                                         type="button"
                                         form="recap-form"
@@ -123,7 +124,7 @@
                                         </x-tinted-pill-button>
                                     @else
                                         <x-tinted-pill-button
-                                            class="shadow-none text-secondary hover:text-primary"
+                                            class="text-secondary hover:text-primary"
                                             color="transparent"
                                             type="button"
                                             form="recap-form"
@@ -388,7 +389,6 @@
                                 @switch($recap->type)
                                     @case(\App\Models\Anime::class)
                                         <x-lockups.milestone-lockup
-                                            class="pb-5"
                                             style="min-width: 100%; max-width: 100%;"
                                             :recap="null"
                                             :title="__('You were in the top :x% of anime watchers this year.', ['x' => round($recap->top_percentile / 0.05) * 0.05])"
@@ -399,7 +399,6 @@
                                         @break
                                     @case(\App\Models\Manga::class)
                                         <x-lockups.milestone-lockup
-                                            class="pb-5"
                                             style="min-width: 100%; max-width: 100%;"
                                             :recap="null"
                                             :title="__('You were in the top :x% of manga readers this year.', ['x' => round($recap->top_percentile / 0.05) * 0.05])"
@@ -436,7 +435,8 @@
             </div>
 
             <div
-                class="hidden absolute top-0 bottom-0 left-0 right-0 mx-auto mb-8 pl-5 pr-5 pb-6 text-primary z-10"
+                hidden
+                class="absolute top-0 bottom-0 left-0 right-0 mx-auto mb-8 pl-5 pr-5 pb-6 text-primary z-10"
                 data-loading
             >
                 <x-recap-backdrop :recap="$period->backdropRecap()" />

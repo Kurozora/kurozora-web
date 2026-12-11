@@ -15,7 +15,7 @@
         <form @if ($submit) wire:submit="{{ $submit }}" @else x-data x-on:submit.prevent @endif>
             @csrf
 
-            <div class="bg-primary shadow shadow-primary overflow-hidden rounded-md">
+            <div class="bg-primary shadow-sm shadow-primary overflow-hidden rounded-md">
                 @if (isset($header))
                     <div>
                         {{ $header }}

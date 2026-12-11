@@ -13,7 +13,7 @@
         </div>
 
         <div class="flex flex-1 items-center justify-end space-x-1">
-            <x-spinner :wire-loading-enabled="false" class="hidden" data-loading />
+            <x-spinner :wire-loading-enabled="false" hidden data-loading />
 
             {{-- Order --}}
             @if (!empty($criteria->order))

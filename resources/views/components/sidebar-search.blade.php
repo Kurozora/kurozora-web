@@ -57,7 +57,7 @@
         class="relative flex items-center gap-2 w-full"
         action="{{ route('search.index') }}"
         method="get"
-        x-transition:enter="ease duration-[500ms] delay-300 transform"
+        x-transition:enter="ease duration-500 delay-300 transform"
         x-transition:enter-start="opacity-0 translate-x-8"
         x-transition:enter-end="opacity-100 translate-x-0"
         x-transition:leave="ease-in duration-200"
@@ -72,7 +72,8 @@
 
         {{-- Search field --}}
         <x-input
-            class="pr-8 pl-8 h-8 w-full text-sm bg-blur border-secondary"
+            variant="blur"
+            class="pr-8 pl-8 h-8 w-full text-sm"
             type="search"
             name="q"
             placeholder="{{ [__('Search'), '⌘+K, ctrl+K or /'][array_rand([0,1])] }}"
@@ -87,7 +88,7 @@
             x-cloak
             x-show="isSearchEnabled && searchQuery !== ''"
             x-on:click="resetAndClose()"
-            x-transition:enter="ease duration-[400ms] delay-[325ms] transform"
+            x-transition:enter="ease duration-400 delay-325 transform"
             x-transition:enter-start="opacity-0 translate-x-1"
             x-transition:enter-end="opacity-100 translate-x-0"
             x-transition:leave="ease-in duration-200"
@@ -107,7 +108,7 @@
         x-show="isSearchEnabled"
     >
         <div class="flex justify-center">
-            <x-spinner :wire-loading-enabled="false" data-search-spinner class="hidden" />
+            <x-spinner :wire-loading-enabled="false" data-search-spinner hidden />
         </div>
 
         <div data-search-results>

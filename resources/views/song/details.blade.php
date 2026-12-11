@@ -65,12 +65,12 @@
                                 <span data-music-icon="play" class="inline-flex items-center gap-1">
                                     @svg('play_fill', 'fill-current', ['width' => '14'])
                                     <span data-music-when-preview>{{ __('Preview') }}</span>
-                                    <span data-music-when-authorized class="hidden">{{ __('Play') }}</span>
+                                    <span data-music-when-authorized hidden>{{ __('Play') }}</span>
                                 </span>
-                                <span data-music-icon="pause" class="hidden inline-flex items-center gap-1">
+                                <span data-music-icon="pause" hidden class="inline-flex items-center gap-1">
                                     @svg('pause_fill', 'fill-current', ['width' => '14'])
                                     <span data-music-when-preview>{{ __('Stop') }}</span>
-                                    <span data-music-when-authorized class="hidden">{{ __('Pause') }}</span>
+                                    <span data-music-when-authorized hidden>{{ __('Pause') }}</span>
                                 </span>
                             </x-tinted-pill-button>
                         @endif
@@ -269,7 +269,7 @@
                                 @click="handleExpand()"
                                 x-show="isCollapsed"
                                 x-text="'{{ str(__('More'))->lower() }}'"
-                                class="absolute bottom-0 right-0 mr-4 text-base tracking-normal leading-snug"
+                                class="absolute bottom-0 right-0 mr-4 leading-snug"
                             />
                         </div>
                     </section>
@@ -325,7 +325,7 @@
                         </div>
 
                         <div class="flex justify-between">
-                            <x-simple-button class="flex gap-1" x-on:click="Livewire.dispatch('show-review-box', { id: {{ Js::from($reviewBoxID) }} })">
+                            <x-simple-button class="gap-1" x-on:click="Livewire.dispatch('show-review-box', { id: {{ Js::from($reviewBoxID) }} })">
                                 @svg('pencil', 'fill-current', ['width' => 18])
                                 {{ __('Write a Review') }}
                             </x-simple-button>

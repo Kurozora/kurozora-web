@@ -12,7 +12,7 @@
 @endphp
 
 <div class="fixed top-0 right-0 mt-16 ml-4 mr-4 transition-opacity duration-300" style="z-index: 999;" role="status" data-flash-message>
-    <div class="flex items-center gap-2 {{ $colorClass }} text-white text-sm pl-4 pr-4 pt-3 pb-3 rounded shadow-md">
+    <div class="flex items-center gap-2 {{ $colorClass }} text-white text-sm pl-4 pr-4 pt-3 pb-3 rounded-sm shadow-md">
         @svg($symbol, 'fill-current', ['width' => 20])
 
         <p class="flex">{{ $message }}</p>

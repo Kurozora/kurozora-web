@@ -41,10 +41,10 @@
                            <x-lockups.achievement-lockup :achievement="$achievement" />
                         @endforeach
 
-                        <div class="w-[98%] sm:w-72 flex-grow"></div>
-                        <div class="w-[98%] sm:w-72 flex-grow"></div>
-                        <div class="w-[98%] sm:w-72 flex-grow"></div>
-                        <div class="w-[98%] sm:w-72 flex-grow"></div>
+                        <div class="w-[98%] sm:w-72 grow"></div>
+                        <div class="w-[98%] sm:w-72 grow"></div>
+                        <div class="w-[98%] sm:w-72 grow"></div>
+                        <div class="w-[98%] sm:w-72 grow"></div>
                     </div>
 
                     <div class="mt-4 pl-4 pr-4">

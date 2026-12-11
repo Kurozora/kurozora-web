@@ -29,7 +29,7 @@
                         </div>
 
                         <div class="flex flex-1 gap-1 justify-end items-center w-full">
-                            <x-spinner :wire-loading-enabled="false" class="hidden" data-loading />
+                            <x-spinner :wire-loading-enabled="false" hidden data-loading />
 
                             <x-search-order-dropdown :criteria="$criteria" />
 

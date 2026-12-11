@@ -10,7 +10,7 @@
     aria-label="{{ __('Settings') }}"
     data-settings-sidebar
 >
-    <div class="absolute top-0 right-0 bottom-0 left-0 bg-blur backdrop-blur navigation-tint rounded-xl"></div>
+    <div class="absolute top-0 right-0 bottom-0 left-0 bg-blur backdrop-blur-sm navigation-tint rounded-xl"></div>
 
     <div class="absolute top-0 left-0 right-0 z-20">
         <x-edge-blur class="rounded-t-xl" :tint="false" height="80px" plateau="48px" />

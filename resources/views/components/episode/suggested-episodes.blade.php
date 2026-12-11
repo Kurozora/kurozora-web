@@ -10,7 +10,7 @@
         </x-slot:title>
 
         <x-slot:action>
-            <x-spinner :wire-loading-enabled="false" class="hidden" data-section-spinner />
+            <x-spinner :wire-loading-enabled="false" hidden data-section-spinner />
 
             @hasrole('superAdmin')
                 @if ($refreshUrl)

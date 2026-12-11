@@ -7,7 +7,7 @@
 @endphp
 
 <div
-    class="fixed inset-0 z-[999] overflow-y-auto bg-primary {{ $standalone ? '' : 'hidden' }}"
+    class="fixed inset-0 z-999 overflow-y-auto bg-primary"
     role="dialog"
     aria-modal="true"
     aria-label="{{ __('Settings') }}"
@@ -18,12 +18,13 @@
     @if ($standalone)
         data-settings-standalone
     @else
+        hidden
         data-paginated-without-history
     @endif
 >
     <x-settings.sidebar :user="$user" :active="$active" :close-url="$closeURL" :standalone="$standalone" />
 
-    <div class="flex flex-col gap-4 pt-4 pb-6 pl-4 pr-4 xl:hidden {{ $showsPane ? 'hidden' : '' }}" data-settings-list>
+    <div class="flex flex-col gap-4 pt-4 pb-6 pl-4 pr-4 xl:hidden" data-settings-list @if ($showsPane) hidden @endif>
         <header class="flex items-center gap-3">
             <x-settings.close-button :href="$closeURL" :standalone="$standalone" />
 

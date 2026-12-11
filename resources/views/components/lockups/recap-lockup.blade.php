@@ -1,7 +1,7 @@
 @props(['recap', 'isRow' => true])
 
 @php
-    $class = $isRow ? 'max-w-sm sm:w-80 shrink-0' : 'flex-grow';
+    $class = $isRow ? 'max-w-sm sm:w-80 shrink-0' : 'grow';
     $year = __('’:x', ['x' => substr($recap->year, -2)]);
     $foreground = $recap->is_light ? 'rgb(0 0 0 / 55%)' : 'rgb(255 255 255 / 94%)';
     $bloom = $recap->is_light ? '0 0 0' : '255 255 255';

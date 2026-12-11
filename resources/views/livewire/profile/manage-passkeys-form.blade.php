@@ -34,7 +34,7 @@
             <x-auth.passkey-error class="pl-4 pr-4" />
         </div>
 
-        <div class="hidden [[data-passkeys-supported]_&]:block">
+        <div class="hidden in-data-passkeys-supported:block">
             <div class="flex justify-end">
                 <x-confirms-password wire:then="addPasskey">
                     <x-button type="button" wire:loading.attr="disabled">
