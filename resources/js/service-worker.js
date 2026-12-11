@@ -63,29 +63,41 @@ async function doBackgroundSync() {
     console.log('Background sync is triggered!')
 }
 
-// Notifications API
+// Release reminders
 self.addEventListener('push', (event) => {
-    const data = event.data.json()
+    if (!event.data) {
+        return
+    }
 
-    self.registration.showNotification(data.title, {
-        body: data.body,
-        icon: '/images/static/icon/app_icon.webp',
-    })
+    const { title, ...options } = event.data.json()
+
+    event.waitUntil(self.registration.showNotification(title, options))
 })
 
 self.addEventListener('notificationclick', (event) => {
-    // Handle notification click event
-    const notification = event.notification
-    const action = event.action
-
-    // if (action === 'open-url') {
-    //     // Open a specific URL when the notification is clicked
-    //     clients.openWindow('https://kurozora.app')
-    // }
+    const url = event.notification.data?.url
 
     event.notification.close()
+
+    if (url) {
+        event.waitUntil(showNotificationPage(url))
+    }
 })
 
-self.addEventListener('notificationclose', (event) => {
-    console.log('Notification closed:', event.notification)
-})
+// Shows the page in the open window
+async function showNotificationPage(url) {
+    const [windowClient] = await self.clients.matchAll({ type: 'window' })
+
+    if (!windowClient) {
+        await self.clients.openWindow(url)
+        return
+    }
+
+    try {
+        const focusedClient = await windowClient.focus()
+        await focusedClient.navigate(url)
+    } catch (error) {
+        console.error('Showing the notification page in the open window failed:', error)
+        await self.clients.openWindow(url)
+    }
+}

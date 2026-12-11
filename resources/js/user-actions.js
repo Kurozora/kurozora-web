@@ -708,6 +708,7 @@ document.addEventListener('alpine:init', () => {
             }
 
             this.busy = true
+            window.dispatchEvent(new CustomEvent('kurozora:reminder-turned-on'))
             window.Livewire.dispatch('title-remind', { type, id })
         },
 
@@ -734,6 +735,11 @@ document.addEventListener('alpine:init', () => {
 
         remind() {
             this.busy = true
+
+            if (!this.reminded) {
+                window.dispatchEvent(new CustomEvent('kurozora:reminder-turned-on'))
+            }
+
             window.Livewire.dispatch('title-remind', { type, id })
         },
 

@@ -29,6 +29,7 @@ class DeleteUser implements DeletesUsers
 
         $user->tokens()->delete();
         $user->sessions()->delete();
+        $user->pushSubscriptions()->delete();
         $user->notifications()->delete();
         $user->delete();
     }

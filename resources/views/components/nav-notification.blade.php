@@ -15,7 +15,7 @@
     x-transition:leave-end="opacity-0 scale-75"
     aria-label="{{ __('Notifications') }}"
     title="{{ __('Notifications') }}"
-    @auth data-nav-notification="{{ auth()->id() }}" @endauth
+    @auth data-nav-notification="{{ auth()->id() }}" data-release-reminders-ask @endauth
 >
     <span
         class="absolute bg-tint aspect-square rounded-full z-1 @if (!$hasUnreadNotifications) hidden @endif"

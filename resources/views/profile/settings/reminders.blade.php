@@ -3,6 +3,31 @@
         <div class="flex flex-col gap-6 pl-4 pr-4">
             <div class="flex flex-col gap-2">
                 <x-settings.section>
+                    <div class="flex items-center h-11 pl-4 pr-4">
+                        <x-checkbox :trailing="true" data-release-reminders-checkbox>{{ __('Release Reminders') }}</x-checkbox>
+                    </div>
+
+                    @if (config('app.debug'))
+                        <x-settings.row
+                            title="Send Test Reminder"
+                            :navigates="false"
+                            :separated="true"
+                            class="disabled:pointer-events-none disabled:text-secondary"
+                            disabled
+                            data-release-reminders-test
+                            :data-release-reminders-test-url="route('profile.settings.reminders.test-reminder', absolute: false)"
+                        />
+                    @endif
+                </x-settings.section>
+
+                <p class="pl-4 pr-4 text-sm text-secondary">
+                    {{ __('Get a notification in this browser when an episode you\'re reminded about is released, even when :x isn\'t open.', ['x' => config('app.name')]) }}
+                    <span hidden data-release-reminders-home-screen-hint>{{ __('On iPhone and iPad, add :x to your Home Screen, then turn on Release Reminders from there.', ['x' => config('app.name')]) }}</span>
+                </p>
+            </div>
+
+            <div class="flex flex-col gap-2">
+                <x-settings.section>
                     @if (auth()->user()->is_subscribed)
                         <x-settings.row :href="route('profile.settings.reminders.subscription')" :title="__('Subscribe to Reminders')" />
                     @else

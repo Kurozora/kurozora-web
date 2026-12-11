@@ -11,6 +11,7 @@ use App\Http\Controllers\Web\Profile\FavoriteController;
 use App\Http\Controllers\Web\Profile\FollowerController;
 use App\Http\Controllers\Web\Profile\FollowingController;
 use App\Http\Controllers\Web\Profile\LibraryController;
+use App\Http\Controllers\Web\Profile\PushSubscriptionController;
 use App\Http\Controllers\Web\Profile\RatingController;
 use App\Http\Controllers\Web\Profile\ReminderController;
 use App\Http\Controllers\Web\Profile\SessionController;
@@ -109,6 +110,17 @@ Route::prefix('/profile')
 
                         Route::get('/reminders/subscription', [SettingsController::class, 'remindersSubscription'])
                             ->name('.settings.reminders.subscription');
+
+                        Route::post('/reminders/push-subscription', [PushSubscriptionController::class, 'store'])
+                            ->name('.settings.reminders.push-subscription.store');
+
+                        Route::delete('/reminders/push-subscription', [PushSubscriptionController::class, 'destroy'])
+                            ->name('.settings.reminders.push-subscription.destroy');
+
+                        if (config('app.debug')) {
+                            Route::post('/reminders/test-reminder', [PushSubscriptionController::class, 'test'])
+                                ->name('.settings.reminders.test-reminder');
+                        }
 
                         Route::get('/privacy/blocked', [BlockedController::class, 'settings'])
                             ->name('.settings.privacy.blocked');

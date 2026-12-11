@@ -37,6 +37,7 @@ use DB;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids as HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\MassPrunable;
@@ -58,6 +59,7 @@ use Laravel\Passkeys\PasskeyAuthenticatable;
 use Laravel\Sanctum\HasApiTokens;
 use Laravel\Scout\Searchable;
 use Markdown;
+use NotificationChannels\WebPush\HasPushSubscriptions;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\IcalendarGenerator\Components\Alert;
@@ -88,6 +90,7 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
         HasJsonRelationships,
         HasMentionsTrait,
         HasPermissions,
+        HasPushSubscriptions,
         HasRoles,
         HasSlug,
         HasUuids,
@@ -1224,6 +1227,18 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     public function routeNotificationForMail(): ?string
     {
         return $this->email_suspended ? null : $this->email;
+    }
+
+    /**
+     * Returns the push subscriptions of the user's browsers that are still signed in.
+     *
+     * @return EloquentCollection
+     */
+    public function routeNotificationForWebPush(): EloquentCollection
+    {
+        return $this->pushSubscriptions()
+            ->signedIn($this)
+            ->get();
     }
 
     /**

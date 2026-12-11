@@ -577,6 +577,7 @@
 
                             <x-sidebar-nav-link href="{{ route('notifications.index') }}"
                                                 wire:navigate
+                                                data-release-reminders-ask
                                                 :active="request()->routeIs('notifications.index')">
                                 @svg('app_badge', 'fill-current', ['width' => '18']) {{ __('Notifications') }}
                             </x-sidebar-nav-link>
