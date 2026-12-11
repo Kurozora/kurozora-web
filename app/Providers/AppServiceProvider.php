@@ -28,17 +28,17 @@ use App\Services\AppStoreService;
 use App\Services\LinkPreviewService;
 use App\Services\ReputationService;
 use App\Support\Media\ImageTransformingFileAdder;
-use Barryvdh\Debugbar\LaravelDebugbar;
 use BeyondCode\QueryDetector\QueryDetector;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Cog\Laravel\Love\Reaction\Models\Reaction;
+use Fruitcake\LaravelDebugbar\LaravelDebugbar;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Console\Seeds\SeedCommand;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Events\QueryExecuted;
-use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Blade;
@@ -250,7 +250,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // CSRF verification exceptions
-        VerifyCsrfToken::except([
+        PreventRequestForgery::except([
             '/siwa/callback'
         ]);
 

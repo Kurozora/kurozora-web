@@ -55,7 +55,7 @@
         "kiritokatklian/laravel-sort-request": "^2.0",
         "laravel-notification-channels/apn": "^6.5",
         "laravel-notification-channels/webpush": "^13.0",
-        "laravel/framework": "^12.0",
+        "laravel/framework": "^13.0",
         "laravel/octane": "^2.5",
         "laravel/passkeys": "^0.3",
         "laravel/pulse": "^1.4",
@@ -64,7 +64,7 @@
         "laravel/scout": "^10.0",
         "laravel/socialite": "^5.2",
         "laravel/telescope": "^5.0",
-        "laravel/tinker": "^2.10",
+        "laravel/tinker": "^3.0",
         "league/flysystem-aws-s3-v3": "^3.0",
         "livewire/livewire": "^3.0",
         "marvinlabs/laravel-discord-logger": "^1.0.0",
@@ -75,7 +75,7 @@
         "roach-php/laravel": "^3.2.1",
         "robertogallea/pulse-db-size": "^1.2",
         "socialiteproviders/apple": "^5.0",
-        "spatie/eloquent-sortable": "^4.0",
+        "spatie/eloquent-sortable": "^5.0",
         "spatie/icalendar-generator": "^2.3",
         "spatie/laravel-activitylog": "^4.4",
         "spatie/laravel-medialibrary": "^11.0",
@@ -86,16 +86,16 @@
         "xetaio/xetaravel-mentions": "^12.0"
     },
     "require-dev": {
-        "barryvdh/laravel-debugbar": "^3.6",
         "barryvdh/laravel-ide-helper": "^3.0",
         "beyondcode/laravel-query-detector": "^2.0",
         "brianium/paratest": "^7.0",
         "dedoc/scramble": "^0.13.55",
         "fakerphp/faker": "^1.19",
+        "fruitcake/laravel-debugbar": "^4.4",
         "laravel/sail": "^1.41",
         "mockery/mockery": "^1.5",
         "nunomaduro/collision": "^8.6",
-        "phpunit/phpunit": "^11.5",
+        "phpunit/phpunit": "^12.0",
         "spatie/browsershot": "^5.0",
         "spatie/laravel-ignition": "^2.0",
         "spatie/phpunit-snapshot-assertions": "^5.0",
@@ -128,6 +128,30 @@
         {
             "type": "git",
             "url": "https://github.com/kiritokatklian/roach-php-laravel"
+        },
+        {
+            "type": "git",
+            "url": "https://github.com/kiritokatklian/laravel-helpers"
+        },
+        {
+            "type": "git",
+            "url": "https://github.com/kiritokatklian/laravel-log-viewer"
+        },
+        {
+            "type": "git",
+            "url": "https://github.com/kiritokatklian/laravel-pagination"
+        },
+        {
+            "type": "git",
+            "url": "https://github.com/kiritokatklian/localizator"
+        },
+        {
+            "type": "git",
+            "url": "https://github.com/kiritokatklian/pulse-users"
+        },
+        {
+            "type": "git",
+            "url": "https://github.com/kiritokatklian/Xetaravel-Mentions"
         }
     ],
     "autoload": {
