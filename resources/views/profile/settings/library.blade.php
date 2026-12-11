@@ -1,10 +1,10 @@
-<x-settings-layout active="library" :page-title="__('Library')" header-image="library" :header-description="__('Customize how your library is organized by setting the default sort order for each tracking status and media type.')">
+<x-settings-layout active="library" :page-title="__('Library')" header-image="rectangle.stack.fill" :header-description="__('Customize how your library is organized by setting the default sort order for each tracking status and media type.')">
     <div class="xl:safe-area-inset" data-library-settings>
         <div class="flex flex-col gap-6 pl-4 pr-4">
             <x-settings.section>
-                <x-settings.row :href="route('profile.settings.library.import')" :title="__('Import Library')" image="import-library" />
+                <x-settings.row :href="route('profile.settings.library.import')" :title="__('Import Library')" image="library.arrow.down.document" />
 
-                <x-settings.row :href="route('profile.settings.library.delete')" :title="__('Delete Library')" image="delete-library" :separated="true" />
+                <x-settings.row :href="route('profile.settings.library.delete')" :title="__('Delete Library')" image="library.trash" :separated="true" />
             </x-settings.section>
 
             <x-settings.section :title="__('Default Sorting')">

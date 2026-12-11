@@ -4,12 +4,12 @@
     <div class="flex flex-col gap-6 pl-4 pr-4">
         @if ($user === auth()->user())
             <x-settings.section>
-                <x-settings.row :href="route('profile.settings.account.personal-information')" image="personal-information" :title="__('Personal Information')" />
+                <x-settings.row :href="route('profile.settings.account.personal-information')" image="person.text.rectangle.fill" :title="__('Personal Information')" />
             </x-settings.section>
 
             @if ($user->parent_id === null)
                 <x-settings.section>
-                    <x-settings.row :href="route('profile.settings.family')" image="family" :title="__('Family')" />
+                    <x-settings.row :href="route('profile.settings.family')" image="person.3.fill" :title="__('Family')" />
                 </x-settings.section>
             @endif
         @endif
@@ -28,7 +28,7 @@
 
                 <x-settings.row
                     :href="$user === auth()->user() ? route('profile.settings.account.rating-style') : route('profile.settings.user.rating-style', $user)"
-                    image="rating-style"
+                    image="star.fill"
                     :title="__('Rating Style')"
                     :detail="($user->settings?->rating_style ?? \App\Enums\RatingStyle::fromValue(\App\Enums\RatingStyle::Standard))->description"
                     separated
@@ -42,11 +42,11 @@
 
         @if ($user === auth()->user())
             <x-settings.section>
-                <x-settings.row :href="route('profile.settings.account.password')" image="password" :title="__('Password')" />
-                <x-settings.row :href="route('profile.settings.account.passkeys')" image="passkeys" :title="__('Passkeys')" separated />
+                <x-settings.row :href="route('profile.settings.account.password')" image="key.circle" :title="__('Password')" />
+                <x-settings.row :href="route('profile.settings.account.passkeys')" image="person.badge.key.fill" :title="__('Passkeys')" separated />
                 <x-settings.row
                     :href="route('profile.settings.account.two-factor-authentication')"
-                    image="two-factor-authentication"
+                    image="lock"
                     :title="__('Two-Factor Authentication')"
                     :detail="$user->hasEnabledTwoFactorAuthentication() ? __('On') : __('Off')"
                     separated
@@ -58,7 +58,7 @@
             </x-settings.section>
 
             <x-settings.section>
-                <x-settings.row :href="route('profile.settings.sessions')" image="sessions" :title="__('Manage Active Sessions')" />
+                <x-settings.row :href="route('profile.settings.sessions')" image="session" :title="__('Manage Active Sessions')" />
             </x-settings.section>
 
             <x-settings.section>

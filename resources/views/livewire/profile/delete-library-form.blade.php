@@ -1,5 +1,5 @@
 <div>
-    <x-settings.header image="delete-library" :title="__('Delete Library')" :description="__('Permanently delete your library.')" />
+    <x-settings.header image="library.trash" :title="__('Delete Library')" :description="__('Permanently delete your library.')" />
 
     <div class="xl:safe-area-inset">
         <div class="flex flex-col gap-6 pl-4 pr-4">

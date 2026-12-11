@@ -1,6 +1,6 @@
 <div wire:init="loadSection">
     <x-settings.select-row
-        image="language"
+        image="translation"
         :title="__('Language')"
         :value="$this->selectedLanguageName"
         wire:model="state.language"

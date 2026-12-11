@@ -66,7 +66,7 @@ class ImportLibraryForm extends Component
         return match ($this->importService?->value) {
             ImportService::MAL => asset('images/brands/MyAnimeList.svg'),
             ImportService::Kitsu => asset('images/brands/Kitsu.svg'),
-            default => asset('images/icons/import-library.webp'),
+            default => asset('images/icons/library.arrow.down.document.svg'),
         };
     }
 

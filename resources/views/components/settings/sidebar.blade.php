@@ -85,7 +85,7 @@
                     </x-settings.sidebar-link>
 
                     @if ($user)
-                        <x-settings.sidebar-link :href="route('profile.settings.library')" key="library" image="library" :title="__('Library')" :active="$active === 'library'" />
+                        <x-settings.sidebar-link :href="route('profile.settings.library')" key="library" image="rectangle.stack.fill" :title="__('Library')" :active="$active === 'library'" />
                     @endif
 
                     <x-settings.sidebar-link :href="route('profile.settings.music')" key="music" image="music" :title="__('Music')" :active="$active === 'music'" />
@@ -101,7 +101,7 @@
                     </div>
 
                     <div class="ml-2 mr-2">
-                        <x-settings.sidebar-link :href="route('profile.settings.reminders')" key="reminders" image="reminders" :title="__('Reminders')" :active="$active === 'reminders'" />
+                        <x-settings.sidebar-link :href="route('profile.settings.reminders')" key="reminders" image="reminder" :title="__('Reminders')" :active="$active === 'reminders'" />
                     </div>
                 </section>
             @endif
@@ -132,9 +132,9 @@
                 </div>
 
                 <div class="ml-2 mr-2">
-                    <x-settings.sidebar-link :href="route('profile.settings.unlock-features')" key="unlock-features" image="unlock-features" :title="__('Unlock Features')" :active="$active === 'unlock-features'" />
+                    <x-settings.sidebar-link :href="route('profile.settings.unlock-features')" key="unlock-features" image="unlock" :title="__('Unlock Features')" :active="$active === 'unlock-features'" />
 
-                    <x-settings.sidebar-link :href="route('profile.settings.tip-jar')" key="tip-jar" image="tip-jar" :title="__('Tip Jar')" :active="$active === 'tip-jar'" />
+                    <x-settings.sidebar-link :href="route('profile.settings.tip-jar')" key="tip-jar" image="tip.jar" :title="__('Tip Jar')" :active="$active === 'tip-jar'" />
                 </div>
             </section>
 

@@ -21,7 +21,7 @@
         </x-settings.row>
 
         @if ($user)
-            <x-settings.row :href="route('profile.settings.library')" key="library" image="library" :title="__('Library')" :separated="true" />
+            <x-settings.row :href="route('profile.settings.library')" key="library" image="rectangle.stack.fill" :title="__('Library')" :separated="true" />
         @endif
 
         <x-settings.row :href="route('profile.settings.music')" key="music" image="music" :title="__('Music')" :separated="true" />
@@ -31,7 +31,7 @@
 
     @if ($user)
         <x-settings.section :title="__('Alerts')">
-            <x-settings.row :href="route('profile.settings.reminders')" key="reminders" image="reminders" :title="__('Reminders')" />
+            <x-settings.row :href="route('profile.settings.reminders')" key="reminders" image="reminder" :title="__('Reminders')" />
         </x-settings.section>
     @endif
 
@@ -44,9 +44,9 @@
     </x-settings.section>
 
     <x-settings.section :title="__('Support Us')">
-        <x-settings.row :href="route('profile.settings.unlock-features')" key="unlock-features" image="unlock-features" :title="__('Unlock Features')" />
+        <x-settings.row :href="route('profile.settings.unlock-features')" key="unlock-features" image="unlock" :title="__('Unlock Features')" />
 
-        <x-settings.row :href="route('profile.settings.tip-jar')" key="tip-jar" image="tip-jar" :title="__('Tip Jar')" :separated="true" />
+        <x-settings.row :href="route('profile.settings.tip-jar')" key="tip-jar" image="tip.jar" :title="__('Tip Jar')" :separated="true" />
     </x-settings.section>
 
     <x-settings.section :title="__('Social')">

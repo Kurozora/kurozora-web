@@ -1,6 +1,6 @@
 <div wire:init="loadSection">
     <x-settings.select-row
-        image="tv-rating"
+        image="tv.pg"
         :title="__('TV Rating')"
         :value="$this->selectedTvRatingName"
         :disabled="auth()->user()->cannot('update_tv_rating', $user)"

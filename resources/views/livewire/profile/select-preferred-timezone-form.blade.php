@@ -1,6 +1,6 @@
 <div wire:init="loadSection">
     <x-settings.select-row
-        image="time-zone"
+        image="globe"
         :title="__('Time Zone')"
         :value="$state['timezone']"
         wire:model="state.timezone"

@@ -1,7 +1,7 @@
 <x-settings-layout
     active="account"
     :page-title="__('Two-Factor Authentication')"
-    header-image="two-factor-authentication"
+    header-image="lock"
     :header-description="__('Add additional security to your account using two-factor authentication.')"
     :back-url="route('profile.settings.account')"
     :back-label="__(':x Account', ['x' => config('app.name')])"

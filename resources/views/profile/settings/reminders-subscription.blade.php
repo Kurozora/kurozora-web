@@ -1,7 +1,7 @@
 <x-settings-layout
     active="reminders"
     :page-title="__('Subscribe to Reminders')"
-    header-image="reminders"
+    header-image="reminder"
     :header-description="__('Pick a calendar app to subscribe to your :x reminders, or copy the subscription link to use elsewhere.', ['x' => config('app.name')])"
     :back-url="route('profile.settings.reminders')"
     :back-label="__('Reminders')"
