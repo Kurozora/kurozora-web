@@ -16,7 +16,6 @@ use App\Models\TwoFactorChallenge;
 use App\Models\User;
 use App\Services\PasskeyService;
 use Hash;
-use Illuminate\Auth\AuthenticationException;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -72,7 +71,6 @@ class PasskeyController extends Controller
      * @param VerifyPasskey        $verifyPasskey
      *
      * @return JsonResponse
-     * @throws AuthenticationException
      * @throws ValidationException
      */
     public function signIn(PasskeySignInRequest $request, VerifyPasskey $verifyPasskey): JsonResponse
@@ -92,10 +90,6 @@ class PasskeyController extends Controller
         $user = User::where('id', '=', $passkey->user_id)
             ->withProfileEagerLoad()
             ->firstOrFail();
-
-        if (!$user->hasVerifiedEmail()) {
-            throw new AuthenticationException(__('You have not confirmed your email address yet. Please check your email inbox or spam folder.'));
-        }
 
         $platformData = [
             'platform' => $data['platform'],
@@ -153,7 +147,7 @@ class PasskeyController extends Controller
     }
 
     /**
-     * Creates an account with the given passkey.
+     * Creates an account with the given passkey and issues an access token.
      *
      * @param CreatePasskeyAccountRequest $request
      * @param StorePasskey                $storePasskey
@@ -211,7 +205,28 @@ class PasskeyController extends Controller
 
         event(new Registered($user));
 
-        return JSONResult::success();
+        $data = $request->validated();
+        $newToken = $user->createToken($user->username . '’s ' . $data['device_model']);
+        /** @var PersonalAccessToken $personalAccessToken */
+        $personalAccessToken = $newToken->accessToken;
+
+        $user->createSessionAttributes($personalAccessToken, [
+            'platform' => $data['platform'],
+            'platform_version' => $data['platform_version'],
+            'device_vendor' => $data['device_vendor'],
+            'device_model' => $data['device_model'],
+        ], true);
+
+        $user = User::where('id', '=', $user->id)
+            ->withProfileEagerLoad()
+            ->firstOrFail();
+
+        return JSONResult::success([
+            'data' => [
+                UserResource::make($user)->includingAccessToken($personalAccessToken),
+            ],
+            'authenticationToken' => $newToken->plainTextToken
+        ]);
     }
 
     /**
