@@ -86,6 +86,8 @@
                         </x-label>
                         <x-input id="password_confirmation" class="mt-1 block w-full" type="password" name="password_confirmation" placeholder="{{ __('But keep it memorable') }} 🐵" autocomplete="new-password" passwordrules="minlength: 5; maxlength: 255; required: lower; required: upper; required: digit; required: special;" />
                     </div>
+
+                    <p class="text-sm text-secondary">{{ __('Your password needs at least 5 characters, including an uppercase letter, a number, and a symbol.') }}</p>
                 </section>
 
                 <section class="flex flex-col items-center justify-end gap-4 mt-8 text-center">
