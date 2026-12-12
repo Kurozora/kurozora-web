@@ -116,13 +116,7 @@
             </form>
 
             {{-- Services --}}
-            <section class="flex flex-col items-center space-y-4 mt-16 text-center">
-                <x-picture class="max-w-sm">
-                    <img src="{{ asset('images/static/promotional/kurozora_services.webp') }}" alt="{{ __(':x services', ['x' => config('app.name')]) }}" title="{{ __(':x services', ['x' => config('app.name')]) }}">
-                </x-picture>
-
-                <p class="text-sm">{{ __('Your :x Account lets you access your library, favorites, reminders, reviews, and more on your devices, automatically.', ['x' => config('app.name')]) }}</p>
-            </section>
+            <x-auth.services />
 
             {{-- Legal --}}
             <section class="space-y-1 mt-16 text-center text-sm">
