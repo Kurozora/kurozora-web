@@ -31,6 +31,7 @@ class UserWatchedEpisodeResource extends JsonResource
             'type' => 'viewings',
             'attributes' => [
                 'watchedAt' => $isDated ? $this->resource->completed_at?->timestamp : null,
+                'loggedAt' => $isDated ? null : $this->resource->completed_at?->timestamp,
                 'datePrecision' => $this->resource->date_precision->value,
                 'source' => $this->resource->source->value,
             ],

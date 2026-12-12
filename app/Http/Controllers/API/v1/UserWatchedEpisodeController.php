@@ -128,7 +128,9 @@ class UserWatchedEpisodeController extends Controller
         $data = $request->validated();
         $publicIDs = $data['model_ids'] ?? (isset($data['model_id']) ? [$data['model_id']] : []);
         $viewings = $this->viewingsQuery(auth()->user(), empty($publicIDs) ? null : $this->episodeIDs($publicIDs))
-            ->cursorPaginate($data['limit'] ?? 25);
+            ->when(isset($data['date_precision']), fn ($query) => $query->where('date_precision', '=', $data['date_precision']))
+            ->cursorPaginate($data['limit'] ?? 25)
+            ->appends($data);
         $nextPageURL = str_replace($request->root(), '', $viewings->nextPageUrl() ?? '');
 
         return JSONResult::success([
