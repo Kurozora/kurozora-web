@@ -38,6 +38,35 @@ start_anubis() {
         /usr/local/bin/anubis &
 }
 
+# Replaces the shell with FrankenPHP.
+start_frankenphp() {
+    echo ""
+    echo "***********************************"
+    echo "        Starting FrankenPHP...     "
+    echo "***********************************"
+
+    WORKERS="${OCTANE_WORKERS:-auto}"
+    if [ "$WORKERS" = "auto" ]; then
+        WORKERS=""
+    fi
+
+    export APP_BASE_PATH=/var/www/html
+    export APP_PUBLIC_PATH=/var/www/html/public
+    export LARAVEL_OCTANE=1
+    export MAX_REQUESTS="${OCTANE_MAX_REQUESTS:-500}"
+    export REQUEST_MAX_EXECUTION_TIME=30
+    export CADDY_GLOBAL_OPTIONS="auto_https disable_redirects"
+    export CADDY_SERVER_ADMIN_HOST=localhost
+    export CADDY_SERVER_ADMIN_PORT=2019
+    export CADDY_SERVER_LOG_LEVEL="${CADDY_LOG_LEVEL:-INFO}"
+    export CADDY_SERVER_LOGGER=json
+    export CADDY_SERVER_SERVER_NAME="http://:80"
+    export CADDY_SERVER_WORKER_DIRECTIVE="${WORKERS:+num $WORKERS}"
+
+    cd /var/www/html
+    exec frankenphp run -c /etc/caddy/Caddyfile
+}
+
 if [ -f /var/www/html/artisan ]; then
     php /var/www/html/artisan config:cache
     php /var/www/html/artisan route:cache
@@ -55,18 +84,7 @@ fi
 case "$ROLE" in
     web)
         start_anubis
-
-        echo ""
-        echo "***********************************"
-        echo "        Starting FrankenPHP...     "
-        echo "***********************************"
-        exec php /var/www/html/artisan octane:frankenphp \
-            --host=0.0.0.0 \
-            --port=80 \
-            --workers="${OCTANE_WORKERS:-auto}" \
-            --max-requests="${OCTANE_MAX_REQUESTS:-500}" \
-            --caddyfile=/etc/caddy/Caddyfile \
-            --log-level="${CADDY_LOG_LEVEL:-INFO}"
+        start_frankenphp
         ;;
 
     worker)
@@ -122,18 +140,7 @@ case "$ROLE" in
         sh -c 'echo 1000 > /proc/self/oom_score_adj; exec supervisord -c /etc/supervisor/supervisord.conf'
 
         start_anubis
-
-        echo ""
-        echo "***********************************"
-        echo "        Starting FrankenPHP...     "
-        echo "***********************************"
-        exec php /var/www/html/artisan octane:frankenphp \
-            --host=0.0.0.0 \
-            --port=80 \
-            --workers="${OCTANE_WORKERS:-auto}" \
-            --max-requests="${OCTANE_MAX_REQUESTS:-500}" \
-            --caddyfile=/etc/caddy/Caddyfile \
-            --log-level="${CADDY_LOG_LEVEL:-INFO}"
+        start_frankenphp
         ;;
 
     *)
