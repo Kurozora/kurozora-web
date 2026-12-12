@@ -32,7 +32,7 @@ Schedule::command('scrape:mal_upcoming_anime')
 /**********************************************/
 // Scrape upcoming manga twice a day
 Schedule::command('scrape:mal_upcoming_manga')
-    ->twiceDaily(3, 15)
+    ->twiceDaily(4, 16)
     ->name('Scrape upcoming manga')
     ->onOneServer();
 
@@ -41,14 +41,12 @@ Schedule::command('scrape:mal_upcoming_manga')
 Schedule::command('fix:anime_details')
     ->everySixHours()
     ->name('Fix anime details')
-    ->withoutOverlapping(350)
-    ->onOneServer()
-    ->runInBackground();
+    ->onOneServer();
 
 /**********************************************/
-// Fix manga details every day at 03:00
+// Fix manga details every day at 04:00
 Schedule::command('fix:manga_details')
-    ->dailyAt('3:00')
+    ->dailyAt('4:00')
     ->name('Fix manga details')
     ->withoutOverlapping(1430)
     ->onOneServer()
@@ -159,7 +157,7 @@ Schedule::command('calculate:episode_stats')
 /**********************************************/
 // Prune all models that match their respective criteria every day
 Schedule::command('model:prune')
-    ->dailyAt('3:00')
+    ->dailyAt('4:00')
     ->name('Prune models')
     ->onOneServer();
 
