@@ -30,7 +30,7 @@ class AuthenticateAPIClient
     {
         $userAgent = parse_user_agent($request->userAgent());
 
-        if ($request->routeIs('api') || $request->routeIs('api.index')) {
+        if ($request->routeIs('api') || $request->routeIs('api.index') || $request->routeIs('api.users.siwa.update')) {
             return $next($request);
         }
 
