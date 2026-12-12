@@ -13,7 +13,7 @@
 
         <meta property="og:title" content="{{ __(':x episode :y', ['x' => $anime?->title, 'y' => $episode->number_total]) }} | {{ $episode->title }} — {{ config('app.name') }}" />
         <meta property="og:description" content="{{ $episode->synopsis ?? __('A community for anime fans with an extensive library of anime, manga, music, games, movies, specials, OVA, and ONA. Only on :x, the largest, free online anime, manga, game & music database in the world. Track, share and discover anime with friends.', ['x' => config('app.name')]) }}" />
-        <meta property="og:image" content="{{ $episode->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? asset('images/static/placeholders/episode_banner.webp') }}" />
+        <meta property="og:image" content="{{ $episode->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? asset('images/placeholders/episode_banner.webp') }}" />
         <meta property="og:type" content="video.episode" />
         <meta property="og:video:type" content="text/html">
         <meta property="video:series" content="{{ $anime?->title }}" />
@@ -25,7 +25,7 @@
         <meta property="twitter:title" content="{{ $episode->title }} — {{ config('app.name') }}" />
         <meta property="twitter:description" content="{{ $episode->synopsis }}" />
         <meta property="twitter:card" content="summary_large_image" />
-        <meta property="twitter:image" content="{{ $episode->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? asset('images/static/promotional/social_preview_icon_only.webp') }}" />
+        <meta property="twitter:image" content="{{ $episode->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? asset('images/promotional/social_preview_icon_only.webp') }}" />
         <meta property="twitter:image:alt" content="{{ $episode->synopsis }}" />
         <link rel="canonical" href="{{ route('embed.episodes', $episode) }}">
         <x-misc.schema :data="$schema" />
@@ -68,7 +68,7 @@
                                 $episodeBannerSrcset = $episode->getFirstMedia(\App\Enums\MediaCollection::Banner)?->srcset();
                             @endphp
 
-                            <img class="w-full h-full aspect-video object-cover lazyload" data-sizes="auto" data-src="{{ $episode->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? asset('images/static/placeholders/anime_banner.webp') }}" @if ($episodeBannerSrcset) data-srcset="{{ $episodeBannerSrcset }}" @endif alt="{{ $episode->title }} Banner" title="{{ $episode->title }}">
+                            <img class="w-full h-full aspect-video object-cover lazyload" data-sizes="auto" data-src="{{ $episode->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? asset('images/placeholders/anime_banner.webp') }}" @if ($episodeBannerSrcset) data-srcset="{{ $episodeBannerSrcset }}" @endif alt="{{ $episode->title }} Banner" title="{{ $episode->title }}">
                         </x-picture>
                     @endif
                 </div>

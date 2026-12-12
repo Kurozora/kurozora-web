@@ -146,52 +146,52 @@ class KurozoraPlusController extends Controller
     {
         return [
             [
-                'image' => asset('images/static/in-app_purchases/unified_anime_linking.png'),
+                'image' => asset('images/products/unified_anime_linking.png'),
                 'title' => __('Unified Anime Linking'),
                 'description' => __('Seamlessly transition from other services to :x. Add ‘:site’ to any URL and let us bring all your anime data in one place.', ['x' => config('app.name'), 'site' => config('app.domain')]),
             ],
             [
-                'image' => asset('images/static/in-app_purchases/reminders.png'),
+                'image' => asset('images/products/reminders.png'),
                 'title' => __('Integrate with Calendar'),
                 'description' => __('Integrate your anime schedule into your calendar. Never miss an episode again with reminders for new airings.'),
             ],
             [
-                'image' => asset('images/static/in-app_purchases/themes.png'),
+                'image' => asset('images/products/themes.png'),
                 'title' => __('Dynamic Themes'),
                 'description' => __('Choose from a range of themes to create a look that reflects your personality and style.'),
             ],
             [
-                'image' => asset('images/static/in-app_purchases/icons.png'),
+                'image' => asset('images/products/icons.png'),
                 'title' => __('Stylish App Icons'),
                 'description' => __('Make your home screen stand out with premium and limited time app icons.'),
             ],
             [
-                'image' => asset('images/static/in-app_purchases/chimes.jpg'),
+                'image' => asset('images/products/chimes.jpg'),
                 'title' => __('Startup Chimes'),
                 'description' => __('Immerse yourself in the world of anime from the very start with serene chimes and iconic anime sounds.'),
             ],
             [
-                'image' => asset('images/static/in-app_purchases/gifs.png'),
+                'image' => asset('images/products/gifs.png'),
                 'title' => __('Get Animated'),
                 'description' => __('Upgrade your profile with a gif image that captures your unique style.'),
             ],
             [
-                'image' => asset('images/static/in-app_purchases/username.jpg'),
+                'image' => asset('images/products/username.jpg'),
                 'title' => __('Change Your Identity'),
                 'description' => __('Switch things up every now an then with a fresh username that truly represents you.'),
             ],
             [
-                'image' => asset('images/static/in-app_purchases/character_count_500.jpg'),
+                'image' => asset('images/products/character_count_1000.jpg'),
                 'title' => __('Up to :x Characters', ['x' => 1000]),
                 'description' => __('Dive even deeper into discussions with an extended 1000 character limit for your feed messages.'),
             ],
             [
-                'image' => asset('images/static/in-app_purchases/subscriber_badge.jpg'),
+                'image' => asset('images/products/subscriber_badge.jpg'),
                 'title' => __('Unlock Subscriber Badge'),
                 'description' => __('Stand out in the community with an exclusive subscription badge that evolves over time as you continue to support :x!', ['x' => config('app.name')]),
             ],
             [
-                'image' => asset('images/static/in-app_purchases/support.jpg'),
+                'image' => asset('images/products/support.jpg'),
                 'title' => __('Support the Community'),
                 'description' => __('Your contribution helps with maintaining the servers, paying for software licenses, and fund events and activities.'),
             ],
@@ -237,7 +237,7 @@ class KurozoraPlusController extends Controller
             default => 'one_month.jpg',
         };
 
-        return asset('images/static/in-app_purchases/' . $fileName);
+        return asset('images/products/' . $fileName);
     }
 
     /**

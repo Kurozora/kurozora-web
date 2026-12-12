@@ -3,7 +3,7 @@
 @php
     $bannerUrl = $anime->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner())
         ?? $anime->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster())
-        ?? asset('images/static/placeholders/anime_banner.webp');
+        ?? asset('images/placeholders/anime_banner.webp');
     $bannerMedia = $anime->getFirstMedia(\App\Enums\MediaCollection::Banner) ?? $anime->getFirstMedia(\App\Enums\MediaCollection::Poster);
     $bannerSrcset = $bannerMedia?->srcset();
 @endphp

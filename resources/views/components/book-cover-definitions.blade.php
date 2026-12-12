@@ -11,7 +11,7 @@
         <rect id="svg-rect-book-cover" x="0" y="0" width="112" height="160" rx="4" />
 
         <pattern id="svg-pattern-book-cover-1" width="258" height="258" x="-258" y="-258" patternUnits="userSpaceOnUse">
-            <image width="258" height="258" xlink:href="{{ asset('images/static/patterns/book_cover_noise.png') }}" />
+            <image width="258" height="258" xlink:href="{{ asset('images/patterns/book_cover_noise.png') }}" />
         </pattern>
 
         <filter x="-0.6%" y="-0.4%" width="101.2%" height="100.8%" filterUnits="objectBoundingBox" id="svg-filter-book-cover-1">

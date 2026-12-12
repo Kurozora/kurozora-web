@@ -6,7 +6,7 @@
     <x-slot:meta>
         <meta property="og:title" content="Welcome to {{ config('app.name') }}" />
         <meta property="og:description" content="{{ __('A community for anime fans with an extensive library of anime, manga, music, games, movies, specials, OVA, and ONA. Only on :x, the largest, free online anime, manga, game & music database in the world. Track, share and discover anime with friends.', ['x' => config('app.name')]) }}" />
-        <meta property="og:image" content="{{ asset('images/static/promotional/social_preview_icon_only.webp') }}" />
+        <meta property="og:image" content="{{ asset('images/promotional/social_preview_icon_only.webp') }}" />
         <meta property="og:type" content="website" />
         <link rel="canonical" href="{{ route('welcome') }}">
     </x-slot:meta>
@@ -144,7 +144,7 @@
             <section class="pl-4 pr-4 pt-36">
                 <div class="xl:safe-area-inset">
                     <div class="flex flex-col items-center mx-auto max-w-2xl text-center">
-                        <img class="mt-10 mb-4" width="82" height="82" src="{{ asset('images/static/icon/app_icon.webp') }}" alt="{{ config('app.name') }}">
+                        <img class="mt-10 mb-4" width="82" height="82" src="{{ asset('images/logos/app_icon.webp') }}" alt="{{ config('app.name') }}">
 
                         <p class="my-2 text-xl font-semibold">{{ config('app.name') }}</p>
 
@@ -159,7 +159,7 @@
                         </div>
                     </div>
 
-                    <img src="{{ asset('images/static/promotional/kurozora_on_device.webp') }}" alt="{{ __(':x on device', ['x' => config('app.name')]) }}">
+                    <img src="{{ asset('images/promotional/kurozora_on_device.webp') }}" alt="{{ __(':x on device', ['x' => config('app.name')]) }}">
                 </div>
             </section>
 
@@ -459,7 +459,7 @@
             {{-- Call to Action --}}
             <section class="pl-4 pr-4 pt-36 pb-10 bg-secondary xl:safe-area-inset">
                 <div class="flex flex-col items-center m-auto max-w-2xl text-center">
-                    <img class="mt-10 mb-4" width="82" height="82" src="{{ asset('images/static/icon/app_icon.webp') }}" alt="{{ config('app.name') }}">
+                    <img class="mt-10 mb-4" width="82" height="82" src="{{ asset('images/logos/app_icon.webp') }}" alt="{{ config('app.name') }}">
 
                     <p class="my-2 text-4xl font-bold leading-tight md:text-6xl">{{ __('Use :x anywhere you go.', ['x' => config('app.name')]) }}</p>
 

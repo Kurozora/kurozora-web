@@ -15,7 +15,7 @@
     <x-slot:meta>
         <meta property="og:title" content="{{ __('Parents Guide') }} | {{ $parent->title }} — {{ config('app.name') }}" />
         <meta property="og:description" content="{{ __(':x parental guide on :y, the largest, free online anime, manga, game & music database in the world.', ['x' => $parent->title, 'y' => config('app.name')]) }}" />
-        <meta property="og:image" content="{{ $parent->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/placeholders/' . $ogImagePoster) }}" />
+        <meta property="og:image" content="{{ $parent->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/placeholders/anime_poster.webp') }}" />
         <meta property="og:type" content="{{ $ogType }}" />
         @switch ($kind)
             @case (\App\Enums\UserLibraryKind::Anime)

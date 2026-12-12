@@ -10,7 +10,7 @@
     <x-slot:meta>
         <meta property="og:title" content="{{ $song->original_title }} — {{ config('app.name') }}" />
         <meta property="og:description" content="{{ __('A community for anime fans with an extensive library of anime, manga, music, games, movies, specials, OVA, and ONA. Only on :x, the largest, free online anime, manga, game & music database in the world. Track, share and discover anime with friends.', ['x' => config('app.name')]) }}" />
-        <meta property="og:image" content="{{ $song->getFirstMediaFullUrl(\App\Enums\MediaCollection::Artwork()) ?? asset('images/static/placeholders/song_banner.webp') }}" />
+        <meta property="og:image" content="{{ $song->getFirstMediaFullUrl(\App\Enums\MediaCollection::Artwork()) ?? asset('images/placeholders/music_album.webp') }}" />
         <meta property="og:type" content="music.song" />
         <meta property="og:url" content="{{ route('embed.songs', $song) }}">
         <meta property="twitter:title" content="{{ $song->original_title }} — {{ config('app.name') }}" />
@@ -50,7 +50,7 @@
                              data-music-artwork
                              alt="{{ $song->original_title }}" title="{{ $song->original_title }}"
                              width="500" height="500"
-                             src="{{ $song->getFirstMediaFullUrl(\App\Enums\MediaCollection::Artwork()) ?? asset('images/static/placeholders/music_album.webp') }}"
+                             src="{{ $song->getFirstMediaFullUrl(\App\Enums\MediaCollection::Artwork()) ?? asset('images/placeholders/music_album.webp') }}"
                              style="background-color: var(--am-bg, #A660B2);"
                         >
 

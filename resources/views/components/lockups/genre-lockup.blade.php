@@ -4,7 +4,7 @@
     <div class="flex">
         <picture
             class="relative rounded-lg overflow-hidden"
-            style="background: url({{ asset('images/static/patterns/grain.svg') }}), linear-gradient(-180deg, {{ $genre->background_color_1 }} 32%, {{ $genre->background_color_2 }} 98%);"
+            style="background: url({{ asset('images/patterns/grain.svg') }}), linear-gradient(-180deg, {{ $genre->background_color_1 }} 32%, {{ $genre->background_color_2 }} 98%);"
         >
             <div
                 class="relative"
@@ -12,15 +12,15 @@
             >
                 <img
                     class="pt-3 pr-3 pb-3 pl-3 aspect-square lazyload"
-                    style="background: url({{ asset('images/static/patterns/genre_pattern.svg') }})"
+                    style="background: url({{ asset('images/patterns/genre_pattern.svg') }})"
                     data-sizes="auto"
-                    data-src="{{ $genre->getFirstMediaFullUrl(\App\Enums\MediaCollection::Symbol()) ?? asset('images/static/placeholders/empty.webp') }}"
+                    data-src="{{ $genre->getFirstMediaFullUrl(\App\Enums\MediaCollection::Symbol()) ?? asset('images/placeholders/empty.webp') }}"
                     alt="{{ $genre->name }} Symbol"
                     title="{{ $genre->name }}"
                 >
                 <div
                     class="absolute w-full h-full top-0 left-0"
-                    style="background: url({{ asset('images/static/patterns/grain.svg') }})"
+                    style="background: url({{ asset('images/patterns/grain.svg') }})"
                 ></div>
             </div>
 

@@ -40,7 +40,7 @@ class ReviewController extends Controller
             'canonicalUrl' => route('anime.reviews', $anime),
             'appArgument' => 'anime/' . $anime->id . '/reviews',
             'ogType' => 'video.tv_show',
-            'ogImage' => $anime->getFirstMediaFullUrl(MediaCollection::Poster()) ?? asset('images/static/placeholders/anime_poster.webp'),
+            'ogImage' => $anime->getFirstMediaFullUrl(MediaCollection::Poster()) ?? asset('images/placeholders/anime_poster.webp'),
         ]);
     }
 
@@ -63,7 +63,7 @@ class ReviewController extends Controller
             'canonicalUrl' => route('manga.reviews', $manga),
             'appArgument' => 'manga/' . $manga->id . '/reviews',
             'ogType' => 'book',
-            'ogImage' => $manga->getFirstMediaFullUrl(MediaCollection::Poster()) ?? asset('images/static/placeholders/manga_poster.webp'),
+            'ogImage' => $manga->getFirstMediaFullUrl(MediaCollection::Poster()) ?? asset('images/placeholders/anime_poster.webp'),
         ]);
     }
 
@@ -86,7 +86,7 @@ class ReviewController extends Controller
             'canonicalUrl' => route('games.reviews', $game),
             'appArgument' => 'games/' . $game->id . '/reviews',
             'ogType' => 'video.tv_show',
-            'ogImage' => $game->getFirstMediaFullUrl(MediaCollection::Poster()) ?? asset('images/static/placeholders/game_poster.webp'),
+            'ogImage' => $game->getFirstMediaFullUrl(MediaCollection::Poster()) ?? asset('images/placeholders/anime_poster.webp'),
         ]);
     }
 
@@ -110,7 +110,7 @@ class ReviewController extends Controller
             'canonicalUrl' => route('episodes.reviews', $episode),
             'appArgument' => 'episodes/' . $episode->id . '/reviews',
             'ogType' => 'video.episode',
-            'ogImage' => $episode->getFirstMediaFullUrl(MediaCollection::Banner()) ?? asset('images/static/placeholders/episode_banner.webp'),
+            'ogImage' => $episode->getFirstMediaFullUrl(MediaCollection::Banner()) ?? asset('images/placeholders/episode_banner.webp'),
         ]);
     }
 
@@ -137,7 +137,7 @@ class ReviewController extends Controller
             'canonicalUrl' => route('characters.reviews', $character),
             'appArgument' => 'characters/' . $character->id . '/reviews',
             'ogType' => 'profile',
-            'ogImage' => $character->getFirstMediaFullUrl(MediaCollection::Profile()) ?? asset('images/static/placeholders/person_poster.webp'),
+            'ogImage' => $character->getFirstMediaFullUrl(MediaCollection::Profile()) ?? asset('images/placeholders/person_poster.webp'),
         ]);
     }
 
@@ -161,7 +161,7 @@ class ReviewController extends Controller
             'canonicalUrl' => route('people.reviews', $person),
             'appArgument' => 'people/' . $person->id . '/reviews',
             'ogType' => 'profile',
-            'ogImage' => $person->getFirstMediaFullUrl(MediaCollection::Profile()) ?? asset('images/static/placeholders/person_poster.webp'),
+            'ogImage' => $person->getFirstMediaFullUrl(MediaCollection::Profile()) ?? asset('images/placeholders/person_poster.webp'),
         ]);
     }
 
@@ -184,7 +184,7 @@ class ReviewController extends Controller
             'canonicalUrl' => route('songs.reviews', $song),
             'appArgument' => 'songs/' . $song->id . '/reviews',
             'ogType' => 'music.song',
-            'ogImage' => $song->getFirstMediaFullUrl(MediaCollection::Artwork()) ?? asset('images/static/placeholders/song_banner.webp'),
+            'ogImage' => $song->getFirstMediaFullUrl(MediaCollection::Artwork()) ?? asset('images/placeholders/music_album.webp'),
         ]);
     }
 
@@ -207,7 +207,7 @@ class ReviewController extends Controller
             'canonicalUrl' => route('studios.reviews', $studio),
             'appArgument' => 'studios/' . $studio->id . '/reviews',
             'ogType' => 'profile',
-            'ogImage' => $studio->getFirstMediaFullUrl(MediaCollection::Profile()) ?? asset('images/static/placeholders/person_poster.webp'),
+            'ogImage' => $studio->getFirstMediaFullUrl(MediaCollection::Profile()) ?? asset('images/placeholders/person_poster.webp'),
         ]);
     }
 

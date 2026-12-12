@@ -17,9 +17,9 @@
     @case (\App\Enums\LibraryCellStyle::Detailed)
         @php
             $bannerMedia = $model->getFirstMedia(\App\Enums\MediaCollection::Banner) ?? $model->getFirstMedia(\App\Enums\MediaCollection::Poster);
-            $bannerURL = $model->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? $model->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/placeholders/anime_banner.webp');
+            $bannerURL = $model->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? $model->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/placeholders/anime_banner.webp');
             $posterMedia = $model->getFirstMedia(\App\Enums\MediaCollection::Poster);
-            $posterURL = $model->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/placeholders/anime_poster.webp');
+            $posterURL = $model->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/placeholders/anime_poster.webp');
         @endphp
 
         <a

@@ -10,7 +10,7 @@
     <x-slot:meta>
         <meta property="og:title" content="{{ $pageTitle }} — {{ config('app.name') }}" />
         <meta property="og:description" content="{{ $metaDescription }}" />
-        <meta property="og:image" content="{{ asset('images/static/placeholders/music_album.webp') }}" />
+        <meta property="og:image" content="{{ asset('images/placeholders/music_album.webp') }}" />
         <meta property="og:type" content="music.song" />
         <meta property="music:musician" content="{{ $detailsUrl }}" />
         <meta property="music:song:disc" content="1" />

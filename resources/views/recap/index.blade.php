@@ -10,7 +10,7 @@
     <x-slot:meta>
         <meta property="og:title" content="{{ __('Re:CAP :x', ['x' => $period->year]) }} — {{ config('app.name') }}" />
         <meta property="og:description" content="{{ __('Look back at the top anime, manga, games and songs that defined your year. Discover your personalized :x :y Re:CAP.', ['x' => $period->year, 'y' => config('app.name')]) }}" />
-        <meta property="og:image" content="{{ asset('images/static/banners/kurozora_recap_year.webp') }}" />
+        <meta property="og:image" content="{{ asset('images/banners/kurozora_recap_year.webp') }}" />
         <meta property="og:type" content="website" />
         <link rel="canonical" href="{{ route('recap.index') }}">
     </x-slot:meta>

@@ -7,7 +7,7 @@
 <div {{ $attributes->merge(['class' => $class]) }}>
     <x-lockups.banner-tile
         :name="$studio->name"
-        :banner-url="$studio->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? $studio->getFirstMediaFullUrl(\App\Enums\MediaCollection::Profile()) ?? asset('images/static/placeholders/studio_profile.webp')"
+        :banner-url="$studio->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? $studio->getFirstMediaFullUrl(\App\Enums\MediaCollection::Profile()) ?? asset('images/placeholders/studio_profile.webp')"
         :banner-media="$studio->getFirstMedia(\App\Enums\MediaCollection::Banner) ?? $studio->getFirstMedia(\App\Enums\MediaCollection::Profile)"
         :profile-url="$studio->getFirstMediaFullUrl(\App\Enums\MediaCollection::Profile())"
         :profile-media="$studio->getFirstMedia(\App\Enums\MediaCollection::Profile)"

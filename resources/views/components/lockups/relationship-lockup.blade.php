@@ -3,7 +3,7 @@
 @php
     $relatedPerson = $relationship->relatedPerson;
     $media = $relatedPerson?->getFirstMedia(\App\Enums\MediaCollection::Profile);
-    $imageUrl = $relatedPerson?->getFirstMediaFullUrl(\App\Enums\MediaCollection::Profile()) ?? asset('images/static/placeholders/person_poster.webp');
+    $imageUrl = $relatedPerson?->getFirstMediaFullUrl(\App\Enums\MediaCollection::Profile()) ?? asset('images/placeholders/person_poster.webp');
 
     $startYear = $relationship->started_on?->year;
     $endYear = $relationship->ended_on?->year;

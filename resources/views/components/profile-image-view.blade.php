@@ -11,7 +11,7 @@
     >
         <img
             class="w-full h-full object-cover"
-            src="{{ $user?->getFirstMediaFullUrl(\App\Enums\MediaCollection::Profile()) ?? asset('images/static/placeholders/user_profile.webp') }}"
+            src="{{ $user?->getFirstMediaFullUrl(\App\Enums\MediaCollection::Profile()) ?? asset('images/placeholders/user_profile.webp') }}"
             alt="{{ $user?->username ?? __('Guest') }} {{ __('Profile') }}"
             title="{{ $user?->username ?? __('Guest') }}"
             width="{{ $user?->getFirstMedia(\App\Enums\MediaCollection::Profile)?->custom_properties['width'] ?? 96 }}"

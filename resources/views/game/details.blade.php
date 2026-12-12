@@ -10,7 +10,7 @@
     <x-slot:meta>
         <meta property="og:title" content="{{ __(':x — Game, Cast & Reviews', ['x' => $game->title]) }} — {{ config('app.name') }}" />
         <meta property="og:description" content="{{ $game->synopsis ?? __('A community for anime fans with an extensive library of anime, manga, music, games, movies, specials, OVA, and ONA. Only on :x, the largest, free online anime, manga, game & music database in the world. Track, share and discover anime with friends.', ['x' => config('app.name')]) }}" />
-        <meta property="og:image" content="{{ $game->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? $game->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/promotional/social_preview_icon_only.webp') }}" />
+        <meta property="og:image" content="{{ $game->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? $game->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/promotional/social_preview_icon_only.webp') }}" />
         @if (filled($game->video_url))
             <meta property="og:video" content="{{ $game->video_url }}" />
         @endif
@@ -23,7 +23,7 @@
         <meta property="twitter:title" content="{{ __(':x — Game, Cast & Reviews', ['x' => $game->title]) }} — {{ config('app.name') }}" />
         <meta property="twitter:description" content="{{ $game->synopsis }}" />
         <meta property="twitter:card" content="summary_large_image" />
-        <meta property="twitter:image" content="{{ $game->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? $game->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/promotional/social_preview_icon_only.webp') }}" />
+        <meta property="twitter:image" content="{{ $game->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? $game->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/promotional/social_preview_icon_only.webp') }}" />
         <meta property="twitter:image:alt" content="{{ $game->synopsis }}" />
         @if ($game->is_nsfw)
             <meta name="rating" content="adult" />
@@ -79,7 +79,7 @@
                             class="w-28 h-28 mr-2 rounded-3xl overflow-hidden"
                             style="min-width: 7rem; max-height: 10rem; {{ $game->getFirstMedia(\App\Enums\MediaCollection::Poster)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
                         >
-                            <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $game->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/placeholders/game_poster.webp') }}" @if ($posterSrcset) data-srcset="{{ $posterSrcset }}" @endif alt="{{ $game->title }} Poster" title="{{ $game->title }}">
+                            <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $game->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/placeholders/anime_poster.webp') }}" @if ($posterSrcset) data-srcset="{{ $posterSrcset }}" @endif alt="{{ $game->title }} Poster" title="{{ $game->title }}">
                         </x-picture>
 
                         <div class="relative flex flex-col gap-2 justify-between w-full">

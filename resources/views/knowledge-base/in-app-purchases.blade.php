@@ -10,14 +10,14 @@
     <x-slot:meta>
         <meta property="og:title" content="{{ __('About In-App Purchases') }} — {{ config('app.name') }}" />
         <meta property="og:description" content="{{ __('Find out everything about in-app purchases on :x. What does :x+ cost? How to manage or cancel subscription? How is privacy managed?', ['x' => config('app.name')]) }}" />
-        <meta property="og:image" content="{{ asset('images/static/promotional/social_preview_icon_only.webp') }}" />
+        <meta property="og:image" content="{{ asset('images/promotional/social_preview_icon_only.webp') }}" />
         <meta property="og:type" content="website" />
     </x-slot:meta>
 
     <main>
         <div class="pt-4 pb-6 max-w-full prose prose-theme lg:prose-lg">
             <x-picture class="mb-8 ml-4 mr-4 not-prose">
-                <img class="h-32 w-full object-cover object-center rounded-lg shadow-lg sm:h-60" src="{{ asset('images/static/banners/in-app_purchases.webp') }}"  alt="In-App Purchases" />
+                <img class="h-32 w-full object-cover object-center rounded-lg shadow-lg sm:h-60" src="{{ asset('images/banners/in-app_purchases.webp') }}"  alt="In-App Purchases" />
             </x-picture>
 
             {{-- Header --}}
@@ -70,7 +70,7 @@
                     <p>{{ __('Unlike donations and :x One, :x+ renews until you choose to end it. If you wish to cancel your subscription, you can easily change renewal settings from the :x app. On the :x app, go to settings and scroll down to the Support Us section. Next, tap Manage Subscriptions.', ['x' => config('app.name')]) }}</p>
 
                     <x-picture style="max-width: 320px;">
-                        <img class="rounded-lg shadow-lg" src="{{ asset('images/static/screenshots/manage_subscriptions.webp') }}" alt="{{ __('Manage :x Subscriptions', ['x' => config('app.name')]) }}">
+                        <img class="rounded-lg shadow-lg" src="{{ asset('images/screenshots/manage_subscriptions.webp') }}" alt="{{ __('Manage :x Subscriptions', ['x' => config('app.name')]) }}">
                     </x-picture>
 
                     <p>{{ __('Use the presented options to manage your subscription. You can choose a different subscription offering or tap Cancel Subscription to cancel your subscription. After you cancel, your subscription will stop at the end of the current billing cycle.') }}</p>

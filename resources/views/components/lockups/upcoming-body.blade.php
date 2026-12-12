@@ -13,7 +13,7 @@
             class="relative w-full aspect-3/4 rounded-lg overflow-hidden"
             style="{{ $backgroundColorStyle }}"
         >
-            <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $model->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/placeholders/anime_banner.webp') }}" @if ($posterSrcset) data-srcset="{{ $posterSrcset }}" @endif alt="{{ $model->title }} Banner" title="{{ $model->title }}" />
+            <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $model->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/placeholders/anime_banner.webp') }}" @if ($posterSrcset) data-srcset="{{ $posterSrcset }}" @endif alt="{{ $model->title }} Banner" title="{{ $model->title }}" />
 
             <div
                 class="absolute bottom-0 left-0 right-0 pr-3 pb-3 pl-3 bg-linear-to-t from-black/60 to-transparent"

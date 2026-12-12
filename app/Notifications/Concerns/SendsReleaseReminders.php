@@ -47,7 +47,7 @@ trait SendsReleaseReminders
         return (new WebPushMessage)
             ->title(__('New Episode'))
             ->body($body)
-            ->icon($imageURL ?? asset('images/static/icon/app_icon.webp'))
+            ->icon($imageURL ?? asset('images/logos/app_icon.webp'))
             ->tag($tag)
             ->data(['url' => $url])
             ->options(['TTL' => self::RELEASE_REMINDER_TTL]);

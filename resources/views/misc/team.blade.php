@@ -10,7 +10,7 @@
     <x-slot:meta>
         <meta property="og:title" content="{{ __('Team') }} — {{ config('app.name') }}" />
         <meta property="og:description" content="{{ __('The amazing people behind :x — the largest, free online anime, manga, game & music database.', ['x' => config('app.name')]) }}" />
-        <meta property="og:image" content="{{ asset('images/static/promotional/social_preview_icon_only.webp') }}" />
+        <meta property="og:image" content="{{ asset('images/promotional/social_preview_icon_only.webp') }}" />
         <meta property="og:type" content="website" />
         <link rel="canonical" href="{{ route('misc.team') }}">
     </x-slot:meta>
@@ -18,7 +18,7 @@
     <main>
         <div class="pt-4 pb-6">
             <x-picture class="ml-4 mr-4">
-                <img class="h-32 w-full object-cover object-center rounded-lg shadow-lg sm:h-60" src="{{ asset('images/static/banners/made_with_love.webp') }}" alt="Made with love by an amazing community." />
+                <img class="h-32 w-full object-cover object-center rounded-lg shadow-lg sm:h-60" src="{{ asset('images/banners/made_with_love.webp') }}" alt="Made with love by an amazing community." />
             </x-picture>
 
             {{-- Staff --}}
@@ -67,7 +67,7 @@
                         @endphp
 
                         <div class="relative grow w-64 md:w-80">
-                            <a class="block pt-6 pb-6 pl-6 pr-6 text-center rounded-lg shadow-lg" style="background: url({{ asset('images/static/patterns/genre_pattern.svg') }}) no-repeat center center / cover, url({{ asset('images/static/patterns/grain.svg') }}), {{ $backgroundColor }};" href="{{ route('profile.details', $user) }}" wire:navigate>
+                            <a class="block pt-6 pb-6 pl-6 pr-6 text-center rounded-lg shadow-lg" style="background: url({{ asset('images/patterns/genre_pattern.svg') }}) no-repeat center center / cover, url({{ asset('images/patterns/grain.svg') }}), {{ $backgroundColor }};" href="{{ route('profile.details', $user) }}" wire:navigate>
                                 <div class="flex justify-center mb-3">
                                     <picture class="relative w-40 h-40 rounded-full shadow-lg overflow-hidden">
                                         <img class="w-full h-full object-cover" width="160" height="160" src="{{ $user->getFirstMediaFullUrl(\App\Enums\MediaCollection::Profile()) }}" alt="{{ $user->username }} Profile Image" title="{{ $user->username }}">
@@ -111,7 +111,7 @@
                         @endphp
 
                         <div class="relative grow w-64 md:w-80">
-                            <a class="block pt-6 pb-6 pl-6 pr-6 text-center rounded-lg shadow-lg" style="background: url({{ asset('images/static/patterns/genre_pattern.svg') }}) no-repeat center center / cover, url({{ asset('images/static/patterns/grain.svg') }}), {{ $backgroundColor }};" href="{{ route('profile.details', $user) }}" wire:navigate>
+                            <a class="block pt-6 pb-6 pl-6 pr-6 text-center rounded-lg shadow-lg" style="background: url({{ asset('images/patterns/genre_pattern.svg') }}) no-repeat center center / cover, url({{ asset('images/patterns/grain.svg') }}), {{ $backgroundColor }};" href="{{ route('profile.details', $user) }}" wire:navigate>
                                 <div class="flex justify-center mb-3">
                                     <picture class="relative w-40 h-40 rounded-full shadow-lg overflow-hidden">
                                         <img class="w-full h-full object-cover" width="160" height="160" src="{{ $user->getFirstMediaFullUrl(\App\Enums\MediaCollection::Profile()) }}" alt="{{ $user->username }} Profile Image" title="{{ $user->username }}">
@@ -144,10 +144,10 @@
                     @endphp
 
                     <a class="block pt-6 pb-6 pl-6 pr-6 text-center rounded-lg shadow-lg"
-                         style="background: url({{ asset('images/static/patterns/genre_pattern.svg') }}) no-repeat center center / cover, url({{ asset('images/static/patterns/grain.svg') }}), var(--tint-color);" href="{{ $href }}" wire:navigate>
+                         style="background: url({{ asset('images/patterns/genre_pattern.svg') }}) no-repeat center center / cover, url({{ asset('images/patterns/grain.svg') }}), var(--tint-color);" href="{{ $href }}" wire:navigate>
                         <div class="flex justify-center mb-3">
                             <picture class="relative w-40 h-40 rounded-full shadow-lg overflow-hidden">
-                                <img class="w-full h-full object-cover" width="160" height="160" src="{{ $user?->getFirstMediaFullUrl(\App\Enums\MediaCollection::Profile()) ?? asset('images/static/placeholders/user_profile.webp') }}" alt="{{ $user?->username ?? __('Guest') }} Profile Image" title="{{ $user?->username ?? __('Guest Profile') }}">
+                                <img class="w-full h-full object-cover" width="160" height="160" src="{{ $user?->getFirstMediaFullUrl(\App\Enums\MediaCollection::Profile()) ?? asset('images/placeholders/user_profile.webp') }}" alt="{{ $user?->username ?? __('Guest') }} Profile Image" title="{{ $user?->username ?? __('Guest Profile') }}">
 
                                 <div class="absolute top-0 left-0 h-full w-full border-4 border-solid border-black/20 rounded-full"></div>
                             </picture>

@@ -10,7 +10,7 @@
     <x-slot:meta>
         <meta property="og:title" content="{{ $pageTitle }} — {{ config('app.name') }}" />
         <meta property="og:description" content="{{ $metaDescription }}" />
-        <meta property="og:image" content="{{ $parent->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/placeholders/' . $ogImagePoster) }}" />
+        <meta property="og:image" content="{{ $parent->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/placeholders/anime_poster.webp') }}" />
         <meta property="og:type" content="{{ $ogType }}" />
         @switch ($kind)
             @case (\App\Enums\UserLibraryKind::Anime)

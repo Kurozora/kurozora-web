@@ -10,7 +10,7 @@
     <x-slot:meta>
         <meta property="og:title" content="{{ __(':x Schedule', ['x' => class_basename($class)]) }} — {{ config('app.name') }}" />
         <meta property="og:description" content="{{ __('Explore the latest :x schedule on :y. Stay updated with upcoming episode broadcasts and countdowns.', ['x' => strtolower(class_basename($class)), 'y' => config('app.name')]) }}" />
-        <meta property="og:image" content="{{ asset('images/static/promotional/social_preview_icon_only.webp') }}" />
+        <meta property="og:image" content="{{ asset('images/promotional/social_preview_icon_only.webp') }}" />
         <meta property="og:type" content="website" />
         <link rel="canonical" href="{{ route('schedule') }}">
     </x-slot:meta>

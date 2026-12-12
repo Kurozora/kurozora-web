@@ -4,7 +4,7 @@
     $posterMedia = $model->getFirstMedia(\App\Enums\MediaCollection::Poster);
     $backgroundColorStyle = $posterMedia?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);';
     $fillStyle = $posterMedia?->cssColorDeclarations('fill', 'background_color') ?? 'fill: var(--bg-secondary-color);';
-    $posterUrl = $model->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/placeholders/anime_poster.webp');
+    $posterUrl = $model->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/placeholders/anime_poster.webp');
     $posterSrcset = $posterMedia?->srcset();
 @endphp
 

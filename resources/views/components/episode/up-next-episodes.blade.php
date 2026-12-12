@@ -11,7 +11,7 @@
         <section id="up-next-empty" class="mb-16 xl:safe-area-inset">
             <div class="flex flex-col items-center justify-center mt-4 text-center">
                 <x-picture>
-                    <img class="w-full max-w-sm" src="{{ asset('images/static/placeholders/empty_anime_library.webp') }}" alt="Empty Up-Next" title="Empty Up-Next">
+                    <img class="w-full max-w-sm" src="{{ asset('images/illustrations/empty_anime_library.webp') }}" alt="Empty Up-Next" title="Empty Up-Next">
                 </x-picture>
 
                 <p class="font-bold">{{ __('You watched them all!') }}</p>

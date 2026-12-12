@@ -15,7 +15,7 @@
     >
         <img
             class="w-full h-full object-cover"
-            src="{{ $user->getFirstMediaFullUrl(\App\Enums\MediaCollection::Profile()) ?? asset('images/static/placeholders/user_profile.webp') }}"
+            src="{{ $user->getFirstMediaFullUrl(\App\Enums\MediaCollection::Profile()) ?? asset('images/placeholders/user_profile.webp') }}"
             alt=""
             width="48"
             height="48"

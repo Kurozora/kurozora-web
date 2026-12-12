@@ -10,7 +10,7 @@
     <x-slot:meta>
         <meta property="og:title" content="{{ __('Community Guidelines') }} — {{ config('app.name') }}" />
         <meta property="og:description" content="{{ __('The rules for posting on :x, and a quick note on what the app actually is.', ['x' => config('app.name')]) }}" />
-        <meta property="og:image" content="{{ asset('images/static/promotional/social_preview_icon_only.webp') }}" />
+        <meta property="og:image" content="{{ asset('images/promotional/social_preview_icon_only.webp') }}" />
         <meta property="og:type" content="website" />
         <link rel="canonical" href="{{ route('kb.guidelines') }}">
     </x-slot:meta>
@@ -22,7 +22,7 @@
     <main>
         <div class="pt-4 pb-6 max-w-full prose prose-theme lg:prose-lg">
             <x-picture class="mb-8 ml-4 mr-4 not-prose">
-                <img class="h-32 w-full object-cover object-center rounded-lg shadow-lg sm:h-60" src="{{ asset('images/static/banners/community_guidelines.webp') }}" alt="{{ __('Community Guidelines') }}" />
+                <img class="h-32 w-full object-cover object-center rounded-lg shadow-lg sm:h-60" src="{{ asset('images/banners/community_guidelines.webp') }}" alt="{{ __('Community Guidelines') }}" />
             </x-picture>
 
             {{-- Header --}}

@@ -183,7 +183,7 @@ return [
     */
 
     'brand' => [
-        'logo' => realpath(__DIR__ . '/../public/images/static/icon/logo_gray.svg'),
+        'logo' => realpath(__DIR__ . '/../public/images/logos/logo_gray.svg'),
 
         'colors' => [
             '400' => '255, 147, 0, 0.5',

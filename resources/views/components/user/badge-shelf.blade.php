@@ -69,23 +69,23 @@
                         @php ($subscribedMonths = (int) $user->created_at?->diffInMonths(now()))
 
                         @if ($subscribedMonths >= 24)
-                            <img src="{{ asset('images/static/badges/24_months.webp') }}" alt="{{ __(':x+ 24 months', ['x' => config('app.name')]) }}">
+                            <img src="{{ asset('images/badges/subscription/24_months.webp') }}" alt="{{ __(':x+ 24 months', ['x' => config('app.name')]) }}">
                         @elseif ($subscribedMonths >= 18)
-                            <img src="{{ asset('images/static/badges/18_months.webp') }}" alt="{{ __(':x+ 18 months', ['x' => config('app.name')]) }}">
+                            <img src="{{ asset('images/badges/subscription/18_months.webp') }}" alt="{{ __(':x+ 18 months', ['x' => config('app.name')]) }}">
                         @elseif ($subscribedMonths >= 15)
-                            <img src="{{ asset('images/static/badges/15_months.webp') }}" alt="{{ __(':x+ 15 months', ['x' => config('app.name')]) }}">
+                            <img src="{{ asset('images/badges/subscription/15_months.webp') }}" alt="{{ __(':x+ 15 months', ['x' => config('app.name')]) }}">
                         @elseif ($subscribedMonths >= 12)
-                            <img src="{{ asset('images/static/badges/12_months.webp') }}" alt="{{ __(':x+ 12 months', ['x' => config('app.name')]) }}">
+                            <img src="{{ asset('images/badges/subscription/12_months.webp') }}" alt="{{ __(':x+ 12 months', ['x' => config('app.name')]) }}">
                         @elseif ($subscribedMonths >= 9)
-                            <img src="{{ asset('images/static/badges/9_months.webp') }}" alt="{{ __(':x+ 9 months', ['x' => config('app.name')]) }}">
+                            <img src="{{ asset('images/badges/subscription/9_months.webp') }}" alt="{{ __(':x+ 9 months', ['x' => config('app.name')]) }}">
                         @elseif ($subscribedMonths >= 6)
-                            <img src="{{ asset('images/static/badges/6_months.webp') }}" alt="{{ __(':x+ 6 months', ['x' => config('app.name')]) }}">
+                            <img src="{{ asset('images/badges/subscription/6_months.webp') }}" alt="{{ __(':x+ 6 months', ['x' => config('app.name')]) }}">
                         @elseif ($subscribedMonths >= 3)
-                            <img src="{{ asset('images/static/badges/3_months.webp') }}" alt="{{ __(':x+ 3 months', ['x' => config('app.name')]) }}">
+                            <img src="{{ asset('images/badges/subscription/3_months.webp') }}" alt="{{ __(':x+ 3 months', ['x' => config('app.name')]) }}">
                         @elseif ($subscribedMonths >= 2)
-                            <img src="{{ asset('images/static/badges/2_months.webp') }}" alt="{{ __(':x+ 2 months', ['x' => config('app.name')]) }}">
+                            <img src="{{ asset('images/badges/subscription/2_months.webp') }}" alt="{{ __(':x+ 2 months', ['x' => config('app.name')]) }}">
                         @else
-                            <img src="{{ asset('images/static/badges/1_month.webp') }}" alt="{{ __(':x+ 1 month', ['x' => config('app.name')]) }}">
+                            <img src="{{ asset('images/badges/subscription/1_month.webp') }}" alt="{{ __(':x+ 1 month', ['x' => config('app.name')]) }}">
                         @endif
                     </x-picture>
                 </span>

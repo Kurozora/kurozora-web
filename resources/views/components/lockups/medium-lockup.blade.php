@@ -8,15 +8,15 @@
         >
             <div
                 class="absolute top-0 left-0 h-full w-full"
-                style="background: url({{ asset('images/static/patterns/genre_pattern.svg') }}) no-repeat center; background-size: cover;"
+                style="background: url({{ asset('images/patterns/genre_pattern.svg') }}) no-repeat center; background-size: cover;"
             ></div>
 
             <picture class="relative">
-                <img class="h-full m-auto lazyload" data-sizes="auto" data-src="{{ $genre->getFirstMediaFullUrl(\App\Enums\MediaCollection::Symbol()) ?? asset('images/static/icon/logo.webp') }}" alt="{{ $genre->name }} Symbol" title="{{ $genre->name }}">
+                <img class="h-full m-auto lazyload" data-sizes="auto" data-src="{{ $genre->getFirstMediaFullUrl(\App\Enums\MediaCollection::Symbol()) ?? asset('images/logos/logo.webp') }}" alt="{{ $genre->name }} Symbol" title="{{ $genre->name }}">
 
                 <div
                     class="absolute w-full h-full top-0 left-0"
-                    style="background: url({{ asset('images/static/patterns/grain.svg') }})"
+                    style="background: url({{ asset('images/patterns/grain.svg') }})"
                 ></div>
             </picture>
         </div>
@@ -33,15 +33,15 @@
         >
             <div
                 class="absolute top-0 left-0 h-full w-full"
-                style="background: url({{ asset('images/static/patterns/genre_pattern.svg') }}) no-repeat center; background-size: cover;"
+                style="background: url({{ asset('images/patterns/genre_pattern.svg') }}) no-repeat center; background-size: cover;"
             ></div>
 
             <picture class="relative">
-                <img class="h-full m-auto lazyload" data-sizes="auto" data-src="{{ $theme->getFirstMediaFullUrl(\App\Enums\MediaCollection::Symbol()) ?? asset('images/static/icon/logo.webp') }}" alt="{{ $theme->name }} Symbol" title="{{ $theme->name }}">
+                <img class="h-full m-auto lazyload" data-sizes="auto" data-src="{{ $theme->getFirstMediaFullUrl(\App\Enums\MediaCollection::Symbol()) ?? asset('images/logos/logo.webp') }}" alt="{{ $theme->name }} Symbol" title="{{ $theme->name }}">
 
                 <div
                     class="absolute w-full h-full top-0 left-0"
-                    style="background: url({{ asset('images/static/patterns/grain.svg') }})"
+                    style="background: url({{ asset('images/patterns/grain.svg') }})"
                 ></div>
             </picture>
         </div>

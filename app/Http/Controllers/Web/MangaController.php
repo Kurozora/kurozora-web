@@ -87,7 +87,7 @@ class MangaController extends Controller
             'reviewBoxID' => str()->random(20),
             'bannerUrl' => $manga->getFirstMediaFullUrl(MediaCollection::Banner())
                 ?? $manga->getFirstMediaFullUrl(MediaCollection::Poster())
-                ?? asset('images/static/placeholders/anime_banner.webp'),
+                ?? asset('images/placeholders/anime_banner.webp'),
             'metaDescription' => $this->metaDescription($manga),
             'schema' => $manga->toSchemaOrg(),
         ]);

@@ -64,9 +64,9 @@ class Player extends Resource
 
             Avatar::make('Logo')
                 ->thumbnail(function () {
-                    return $this->resource->getFirstMediaFullUrl(MediaCollection::Logo()) ?? asset('images/static/placeholders/platform_profile.webp');
+                    return $this->resource->getFirstMediaFullUrl(MediaCollection::Logo()) ?? asset('images/placeholders/studio_profile.webp');
                 })->preview(function () {
-                    return $this->resource->getFirstMediaFullUrl(MediaCollection::Logo()) ?? asset('images/static/placeholders/platform_profile.webp');
+                    return $this->resource->getFirstMediaFullUrl(MediaCollection::Logo()) ?? asset('images/placeholders/studio_profile.webp');
                 })
                 ->rounded()
                 ->deletable(false)

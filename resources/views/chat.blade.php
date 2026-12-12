@@ -78,7 +78,7 @@
             >
                 <div
                     class="absolute inset-0 opacity-25"
-                    style="background: url({{ asset('images/static/chatroom_pattern.png') }}); z-index: 0;"
+                    style="background: url({{ asset('images/patterns/chatroom_pattern.png') }}); z-index: 0;"
                 >
                 </div>
 
@@ -240,7 +240,7 @@
             >
                 <div
                     class="absolute inset-0 opacity-25"
-                    style="background: url({{ asset('images/static/chatroom_pattern.png') }}); z-index: 0;"
+                    style="background: url({{ asset('images/patterns/chatroom_pattern.png') }}); z-index: 0;"
                 >
                 </div>
 
