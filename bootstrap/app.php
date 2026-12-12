@@ -98,6 +98,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 return route('sign-in');
             })
             ->encryptCookies(except: [
+                'journal_view',
                 'library_sort',
             ])
             ->use([
