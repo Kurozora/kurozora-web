@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Session;
 use App\Rules\ValidateProfileImage;
 use App\Traits\Request\ReadsPasskeyCredential;
 use Illuminate\Foundation\Http\FormRequest;
@@ -30,6 +31,6 @@ class CreatePasskeyAccountRequest extends FormRequest
         return array_merge($this->credentialRules(), [
             'name' => ['bail', 'required', 'string', 'max:255'],
             'profileImage' => ['bail', new ValidateProfileImage],
-        ]);
+        ], Session::platformRules());
     }
 }

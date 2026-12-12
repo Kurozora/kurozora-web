@@ -152,11 +152,6 @@ class AccessTokenController
             throw new AuthenticationException(__('Your :x Account or password was incorrect.', ['x' => config('app.name')]));
         }
 
-        // Check if email is confirmed
-        if (!$user->hasVerifiedEmail()) {
-            throw new AuthenticationException(__('You have not confirmed your email address yet. Please check your email inbox or spam folder.'));
-        }
-
         // Issue a 2FA challenge if the account has it enabled
         if (!$resolvedViaSplit && $user->hasEnabledTwoFactorAuthentication()) {
             if (empty($data['client_supports_2fa'])) {
