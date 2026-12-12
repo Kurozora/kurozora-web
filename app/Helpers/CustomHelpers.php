@@ -692,6 +692,24 @@ if (!function_exists('icon_sprite_url')) {
     }
 }
 
+if (!function_exists('versioned_asset')) {
+    /**
+     * Get the versioned URL of a public asset.
+     *
+     * @param string $path
+     *
+     * @return string
+     */
+    function versioned_asset(string $path): string
+    {
+        static $versions = [];
+
+        $version = $versions[$path] ??= is_file(public_path($path)) ? hash_file('xxh3', public_path($path)) : '';
+
+        return $version === '' ? asset($path) : asset($path) . '?v=' . $version;
+    }
+}
+
 if (!function_exists('icon_sprite')) {
     /**
      * Render an icon as a reference into the sprite.

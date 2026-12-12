@@ -64,9 +64,9 @@ class ImportLibraryForm extends Component
     public function getServiceIconUrlProperty(): string
     {
         return match ($this->importService?->value) {
-            ImportService::MAL => asset('images/brands/MyAnimeList.svg'),
-            ImportService::Kitsu => asset('images/brands/Kitsu.svg'),
-            default => asset('images/icons/library.arrow.down.document.svg'),
+            ImportService::MAL => versioned_asset('images/brands/MyAnimeList.svg'),
+            ImportService::Kitsu => versioned_asset('images/brands/Kitsu.svg'),
+            default => versioned_asset('images/icons/library.arrow.down.document.svg'),
         };
     }
 
