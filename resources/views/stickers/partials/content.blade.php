@@ -11,7 +11,7 @@
 
     <section class="mb-4 xl:safe-area-inset">
         <div class="pl-4 pr-4">
-            <h2 class="text-lg font-bold uppercase">{{ __('Add to Messaging App') }}</h2>
+            <h2 class="text-lg font-bold">{{ __('Add to Messaging App') }}</h2>
         </div>
 
         <div class="flex flex-wrap gap-4 pl-4 pr-4">
@@ -23,7 +23,7 @@
                 rel="noopener"
                 title="{{ __('Add to Messages') }}"
             >
-                <img src="{{ asset('images/brands/messages.webp') }}" class="w-16 h-16 rounded-xl" alt="{{ __('Messages') }}">
+                <x-settings.icon brand="messages" size="64px" />
                 <p class="text-center leading-tight line-clamp-2">{{ __('Messages') }}</p>
             </a>
 
@@ -35,7 +35,7 @@
                 rel="noopener"
                 title="{{ __('Add to Signal') }}"
             >
-                <img src="{{ asset('stickers/signal/icon.png') }}" class="w-16 h-16 rounded-xl" alt="{{ __('Signal') }}">
+                <x-settings.icon :image-url="asset('stickers/signal/icon.png')" size="64px" />
                 <p class="text-center leading-tight line-clamp-2">{{ __('Signal') }}</p>
             </a>
 
@@ -47,7 +47,7 @@
                 rel="noopener"
                 title="{{ __('Add to Telegram') }}"
             >
-                <img src="{{ asset('stickers/telegram/icon.png') }}" class="w-16 h-16 rounded-xl" alt="{{ __('Telegram') }}">
+                <x-settings.icon :image-url="asset('stickers/telegram/icon.png')" size="64px" />
                 <p class="text-center leading-tight line-clamp-2">{{ __('Telegram') }}</p>
             </a>
 
@@ -57,7 +57,7 @@
                 href="kurozora://stickers/whatsapp"
                 title="{{ __('Add to WhatsApp') }}"
             >
-                <img src="{{ asset('stickers/whatsapp/kurochan/tray.png') }}" class="w-16 h-16 rounded-xl" alt="{{ __('WhatsApp') }}">
+                <x-settings.icon :image-url="asset('stickers/whatsapp/kurochan/tray.png')" size="64px" />
                 <p class="text-center leading-tight line-clamp-2">{{ __('WhatsApp') }}</p>
             </a>
         </div>
@@ -71,9 +71,9 @@
     </section>
 
     @if (count($stickers))
-        <section class="xl:safe-area-inset">
-            <div class="pl-4 pr-4">
-                <h2 class="text-lg font-bold uppercase">{{ __('Preview') }}</h2>
+        <section class="pt-4 xl:safe-area-inset">
+            <div class="pt-4 pl-4 pr-4">
+                <h2 class="text-lg font-bold">{{ __('Preview') }}</h2>
             </div>
 
             <div class="flex flex-wrap gap-4 pl-4 pr-4">

@@ -43,14 +43,7 @@
 
     <header class="relative z-10 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
-            <img
-                class="shrink-0 w-6 h-6 rounded-sm"
-                src="{{ asset('images/icons/' . $notification->iconAsset . '.svg') }}"
-                alt=""
-                aria-hidden="true"
-                width="24"
-                height="24"
-            />
+            <x-settings.icon class="shrink-0" :image="$notification->iconAsset" size="24px" />
 
             <p class="text-xs font-semibold uppercase tracking-wide text-secondary truncate" title="{{ $notification->localized_type }}">
                 {{ $notification->localized_type }}
