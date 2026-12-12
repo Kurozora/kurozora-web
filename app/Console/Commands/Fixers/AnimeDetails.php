@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\Fixers;
 
+use App\Jobs\FixAnimeDetails;
 use App\Models\Anime;
 use Illuminate\Console\Command;
 
@@ -34,10 +35,10 @@ class AnimeDetails extends Command
             ->whereDate('updated_at', '<', today())
             ->pluck('mal_id');
 
-        $this->info('Fixing ' . $animes->count() . ' anime');
+        $this->info('Queueing ' . $animes->count() . ' anime');
 
-        $animes->chunk(1000)->each(function ($chunk) {
-            $this->call('scrape:mal_anime', ['malID' => $chunk->implode(',')]);
+        $animes->each(function ($malID) {
+            FixAnimeDetails::dispatch((string) $malID);
         });
 
         return Command::SUCCESS;
