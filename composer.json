@@ -80,7 +80,7 @@
         "spatie/laravel-activitylog": "^4.4",
         "spatie/laravel-medialibrary": "^11.0",
         "spatie/laravel-permission": "^7.0",
-        "spatie/laravel-sitemap": "^7.0",
+        "spatie/laravel-sitemap": "^8.0",
         "spatie/laravel-sluggable": "^3.0",
         "staudenmeir/eloquent-json-relations": "^1.14",
         "xetaio/xetaravel-mentions": "^12.0"
@@ -95,7 +95,7 @@
         "laravel/sail": "^1.41",
         "mockery/mockery": "^1.5",
         "nunomaduro/collision": "^8.6",
-        "phpunit/phpunit": "^12.0",
+        "phpunit/phpunit": "^13.0",
         "spatie/browsershot": "^5.0",
         "spatie/laravel-ignition": "^2.0",
         "spatie/phpunit-snapshot-assertions": "^5.0",
