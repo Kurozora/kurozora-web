@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\ViewingDatePrecision;
+use BenSampo\Enum\Rules\EnumValue;
 use Illuminate\Foundation\Http\FormRequest;
 
 class GetUserWatchedEpisodesRequest extends FormRequest
@@ -39,6 +41,7 @@ class GetUserWatchedEpisodesRequest extends FormRequest
             'model_id' => ['bail', 'nullable', 'string'],
             'model_ids' => ['bail', 'nullable', 'array', 'max:100'],
             'model_ids.*' => ['bail', 'string'],
+            'date_precision' => ['bail', 'nullable', 'integer', new EnumValue(ViewingDatePrecision::class, false)],
             'limit' => ['bail', 'integer', 'min:1', 'max:100'],
         ];
     }
