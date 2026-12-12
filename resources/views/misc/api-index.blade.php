@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#353A50" media="(prefers-color-scheme: dark)">
     <title>{{ __(':x API', ['x' => config('app.name')]) }}</title>
 
-    <link rel="icon" href="{{ asset('images/static/favicon.ico') }}">
+    <link rel="icon" href="{{ asset('favicon.ico') }}">
 
     {{-- Don't index the API docs --}}
     <meta name="robots" content="noindex">
@@ -35,7 +35,7 @@
         }
 
         .topbar-wrapper .link:before {
-            background-image: url('{{ asset('images/static/icon/app_icon.webp') }}');
+            background-image: url('{{ asset('images/logos/app_icon.webp') }}');
             background-size: 48px 48px;
             content: '';
             margin-right: 0.5rem;

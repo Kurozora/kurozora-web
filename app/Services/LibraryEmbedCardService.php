@@ -190,7 +190,7 @@ class LibraryEmbedCardService
             }
         }
 
-        return $this->dataURI($contents ?? File::get(public_path('images/static/placeholders/' . $placeholder)));
+        return $this->dataURI($contents ?? File::get(public_path('images/placeholders/' . $placeholder)));
     }
 
     /**
@@ -204,7 +204,7 @@ class LibraryEmbedCardService
     {
         $fileName = UserLibraryKind::fromValue($libraryEmbed->kind)->emptyLibraryImage();
 
-        return $this->dataURI(File::get(public_path('images/static/placeholders/' . $fileName)));
+        return $this->dataURI(File::get(public_path('images/illustrations/' . $fileName)));
     }
 
     /**

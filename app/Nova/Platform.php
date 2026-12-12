@@ -71,9 +71,9 @@ class Platform extends Resource
 
             Avatar::make('Profile')
                 ->thumbnail(function () {
-                    return $this->resource->getFirstMediaFullUrl(MediaCollection::Profile()) ?? asset('images/static/placeholders/platform_profile.webp');
+                    return $this->resource->getFirstMediaFullUrl(MediaCollection::Profile()) ?? asset('images/placeholders/studio_profile.webp');
                 })->preview(function () {
-                    return $this->resource->getFirstMediaFullUrl(MediaCollection::Profile()) ?? asset('images/static/placeholders/platform_profile.webp');
+                    return $this->resource->getFirstMediaFullUrl(MediaCollection::Profile()) ?? asset('images/placeholders/studio_profile.webp');
                 })
                 ->rounded()
                 ->deletable(false)

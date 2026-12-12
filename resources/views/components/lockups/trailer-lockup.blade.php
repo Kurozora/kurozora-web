@@ -9,7 +9,7 @@
 
     $bannerUrl = $title?->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner())
         ?? $title?->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster())
-        ?? asset('images/static/placeholders/anime_banner.webp');
+        ?? asset('images/placeholders/anime_banner.webp');
     $bannerSrcset = ($title?->getFirstMedia(\App\Enums\MediaCollection::Banner) ?? $title?->getFirstMedia(\App\Enums\MediaCollection::Poster))?->srcset();
 @endphp
 

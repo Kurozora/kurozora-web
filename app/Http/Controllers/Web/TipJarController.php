@@ -99,37 +99,37 @@ class TipJarController extends Controller
     {
         return [
             [
-                'image' => asset('images/static/in-app_purchases/icons.png'),
+                'image' => asset('images/products/icons.png'),
                 'title' => __('Stylish App Icons'),
                 'description' => __('Make your home screen stand out with premium and limited time app icons.'),
             ],
             [
-                'image' => asset('images/static/in-app_purchases/chimes.jpg'),
+                'image' => asset('images/products/chimes.jpg'),
                 'title' => __('Startup Chimes'),
                 'description' => __('Immerse yourself in the world of anime from the very start with serene chimes and iconic anime sounds.'),
             ],
             [
-                'image' => asset('images/static/in-app_purchases/gifs.png'),
+                'image' => asset('images/products/gifs.png'),
                 'title' => __('Get Animated'),
                 'description' => __('Upgrade your profile with a gif image that captures your unique style.'),
             ],
             [
-                'image' => asset('images/static/in-app_purchases/username.jpg'),
+                'image' => asset('images/products/username.jpg'),
                 'title' => __('Change Your Identity'),
                 'description' => __('Switch things up every now an then with a fresh username that truly represents you.'),
             ],
             [
-                'image' => asset('images/static/in-app_purchases/character_count_500.jpg'),
+                'image' => asset('images/products/character_count_500.jpg'),
                 'title' => __('Up to :x Characters', ['x' => 500]),
                 'description' => __('Have more to say? Express yourself fully with a 500 character limit for your feed messages.'),
             ],
             [
-                'image' => asset('images/static/in-app_purchases/pro_badge.jpg'),
+                'image' => asset('images/products/pro_badge.jpg'),
                 'title' => __('Unlock Pro Badge'),
                 'description' => __('Elevate your status in the :x community with the prestigious Pro badge next to your username, and show your support for :x.', ['x' => config('app.name')]),
             ],
             [
-                'image' => asset('images/static/in-app_purchases/support.jpg'),
+                'image' => asset('images/products/support.jpg'),
                 'title' => __('Support the Community'),
                 'description' => __('Your contribution helps with maintaining the servers, paying for software licenses, and fund events and activities.'),
             ],

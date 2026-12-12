@@ -80,7 +80,7 @@ class MuseumController extends Controller
             $entries->map(fn (KModel $entry) => [
                 'title' => $entry->title,
                 'url' => $this->detailsUrl($kind, $entry),
-                'poster' => $entry->getFirstMediaFullUrl(MediaCollection::Poster()) ?? asset('images/static/placeholders/anime_poster.webp'),
+                'poster' => $entry->getFirstMediaFullUrl(MediaCollection::Poster()) ?? asset('images/placeholders/anime_poster.webp'),
                 'posterSrcset' => $entry->getFirstMedia(MediaCollection::Poster)?->srcset(),
                 'backgroundColor' => $entry->getFirstMedia(MediaCollection::Poster)?->cssColor('background_color') ?? '#244630',
                 'inLibrary' => (bool) ($entry->in_library ?? false),

@@ -10,7 +10,7 @@
     <x-slot:meta>
         <meta property="og:title" content="{{ __('Press-Kit') }} — {{ config('app.name') }}" />
         <meta property="og:description" content="{{ __('Get Started! Download the full :x press-kit which includes logos and banners. Download Press-Kit.', ['x' => config('app.name')]) }}" />
-        <meta property="og:image" content="{{ asset('images/static/promotional/social_preview_icon_only.webp') }}" />
+        <meta property="og:image" content="{{ asset('images/promotional/social_preview_icon_only.webp') }}" />
         <meta property="og:type" content="website" />
         <link rel="canonical" href="{{ route('misc.press-kit') }}">
     </x-slot:meta>
@@ -22,14 +22,14 @@
                 <div class="pl-4 pr-4">
                     <div
                         class="absolute top-0 left-0 w-full h-full"
-                        style="background: url('{{ asset('images/static/backgrounds/background_blur.gif') }}') no-repeat center; background-size: cover; filter: blur(100px); transform: scale(3);"
+                        style="background: url('{{ asset('images/backgrounds/background_blur.gif') }}') no-repeat center; background-size: cover; filter: blur(100px); transform: scale(3);"
                     >
                         <div class="w-full h-full bg-black/60"></div>
                     </div>
 
                     <div class="relative max-w-2xl mx-auto text-center drop-shadow-sm">
                         <div class="flex flex-col items-center">
-                            <img class="mt-10 mb-4" width="82" height="82" src="{{ asset('images/static/icon/app_icon.gif') }}" alt="{{ config('app.name') }}">
+                            <img class="mt-10 mb-4" width="82" height="82" src="{{ asset('images/logos/app_icon.gif') }}" alt="{{ config('app.name') }}">
 
                             <p class="text-xl font-semibold">{{ config('app.name') }}</p>
 
@@ -57,7 +57,7 @@
                     <div class="flex flex-wrap gap-4 m-auto mt-16 max-w-7xl">
                         <div
                             class="relative flex items-center justify-center grow w-64 md:w-80 bg-secondary pl-4 pr-4 pt-4 pb-4 border-2 rounded-3xl"
-                            style="background: url('{{ asset('images/static/patterns/checkerboard_dark.svg') }}'); background-size: 24px;"
+                            style="background: url('{{ asset('images/patterns/checkerboard_dark.svg') }}'); background-size: 24px;"
                         >
                             <img class="mt-8 mb-8 pr-5 pl-5" src="https://raw.githubusercontent.com/Kurozora/kurozora-press-kit/master/Logos/4_Full_Logo_Lockup_Monochrome/full_logo_orange_RGB_monochrome.png" alt="{{ __(':x full logo orange RGB monochrome', ['x' => config('app.name')]) }}">
 
@@ -69,7 +69,7 @@
 
                         <div
                             class="relative flex items-center justify-center grow w-64 md:w-80 bg-secondary pl-4 pr-4 pt-4 pb-4 border-2 rounded-3xl"
-                            style="background: url('{{ asset('images/static/patterns/checkerboard_light.svg') }}'); background-size: 24px;"
+                            style="background: url('{{ asset('images/patterns/checkerboard_light.svg') }}'); background-size: 24px;"
                         >
                             <img class="mt-8 mb-8 pr-5 pl-5" src="https://raw.githubusercontent.com/Kurozora/kurozora-press-kit/master/Logos/4_Full_Logo_Lockup_Monochrome/full_logo_blueberry_RGB_monochrome.png" alt="{{ __(':x full logo blueberry RGB monochrome', ['x' => config('app.name')]) }}">
 
@@ -81,7 +81,7 @@
 
                         <div
                             class="relative flex items-center justify-center grow w-64 md:w-80 pl-4 pr-4 pt-4 pb-4 border-2 rounded-3xl"
-                            style="background: url('{{ asset('images/static/patterns/checkerboard_dark.svg') }}'); background-size: 24px;"
+                            style="background: url('{{ asset('images/patterns/checkerboard_dark.svg') }}'); background-size: 24px;"
                         >
                             <img class="mt-8 mb-8 pr-5 pl-5" src="https://raw.githubusercontent.com/Kurozora/kurozora-press-kit/master/Logos/4_Full_Logo_Lockup_Monochrome/full_logo_white_RGB_monochrome.png" alt="{{ __(':x full logo white RGB monochrome', ['x' => config('app.name')]) }}">
 
@@ -93,7 +93,7 @@
 
                         <div
                             class="relative flex items-center justify-center grow w-64 md:w-80 bg-secondary pl-4 pr-4 pt-4 pb-4 border-2 rounded-3xl"
-                            style="background: url('{{ asset('images/static/patterns/checkerboard_light.svg') }}'); background-size: 24px;"
+                            style="background: url('{{ asset('images/patterns/checkerboard_light.svg') }}'); background-size: 24px;"
                         >
                             <img class="mt-8 mb-8 pr-5 pl-5" src="https://raw.githubusercontent.com/Kurozora/kurozora-press-kit/master/Logos/4_Full_Logo_Lockup_Monochrome/full_logo_black_RGB_monochrome.png" alt="{{ __(':x full logo black RGB monochrome', ['x' => config('app.name')]) }}">
 
@@ -122,7 +122,7 @@
 
                     <div class="flex flex-wrap gap-4 m-auto mt-16 max-w-7xl">
                         <div class="relative flex items-center justify-center grow w-64 md:w-80 pl-4 pr-4 pt-4 pb-4">
-                            <img src="{{ asset('images/static/spacing_guids.webp') }}" alt="{{ __(':x spacing guide', ['x' => config('app.name')]) }}">
+                            <img src="{{ asset('images/logos/spacing_guide.webp') }}" alt="{{ __(':x spacing guide', ['x' => config('app.name')]) }}">
                         </div>
                     </div>
                 </div>
@@ -247,7 +247,7 @@
             <section class="pt-36 pb-10 bg-secondary xl:safe-area-inset">
                 <div class="pl-4 pr-4">
                     <div class="flex flex-col items-center mx-auto max-w-7xl text-center">
-                        <img class="mt-10 mb-4" width="82" height="82" src="{{ asset('images/static/icon/app_icon.webp') }}" alt="{{ config('app.name') }}">
+                        <img class="mt-10 mb-4" width="82" height="82" src="{{ asset('images/logos/app_icon.webp') }}" alt="{{ config('app.name') }}">
 
                         <p class="mt-2 text-4xl font-bold leading-tight tracking-tight">{{ __('Get Started') }}</p>
                     </div>

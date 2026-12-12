@@ -5,7 +5,7 @@
         @svg($icon, 'fill-current w-32')
     @elseif (!empty($image))
         <x-picture>
-            <img class="w-full max-w-sm" src="{{ asset('images/static/placeholders/' . $image) }}" alt="{{ $alt ?? $heading }}" title="{{ $alt ?? $heading }}">
+            <img class="w-full max-w-sm" src="{{ asset('images/illustrations/' . $image) }}" alt="{{ $alt ?? $heading }}" title="{{ $alt ?? $heading }}">
         </x-picture>
     @endif
 

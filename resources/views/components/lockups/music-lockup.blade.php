@@ -2,7 +2,7 @@
 
 @php
     $class = $isRow ? 'lockup-music' : 'lockup-music-grid';
-    $artworkURL = $song->getFirstMediaFullUrl(\App\Enums\MediaCollection::Artwork()) ?? asset('images/static/placeholders/music_album.webp');
+    $artworkURL = $song->getFirstMediaFullUrl(\App\Enums\MediaCollection::Artwork()) ?? asset('images/placeholders/music_album.webp');
     $typeColor = match ($type?->value) {
         \App\Enums\SongType::Ending => 'bg-red-500',
         \App\Enums\SongType::Background => 'bg-yellow-400',

@@ -6,7 +6,7 @@
     <x-slot:meta>
         <meta property="og:title" content="{{ config('app.name') }}" />
         <meta property="og:description" content="{{ __('A community for anime fans with an extensive library of anime, manga, music, games, movies, specials, OVA, and ONA. Only on :x, the largest, free online anime, manga, game & music database in the world. Track, share and discover anime with friends.', ['x' => config('app.name')]) }}" />
-        <meta property="og:image" content="{{ asset('images/static/promotional/social_preview_icon_only.webp') }}" />
+        <meta property="og:image" content="{{ asset('images/promotional/social_preview_icon_only.webp') }}" />
         <meta property="og:type" content="website" />
         <link rel="canonical" href="{{ route('home') }}">
         <x-misc.schema :data="$schema" />
@@ -166,7 +166,7 @@
                 <section class="xl:safe-area-inset">
                     <a href="{{ route('recap.index') }}" wire:navigate>
                         <x-picture>
-                            <img class="h-40 w-full object-cover md:h-80" src="{{ asset('images/static/banners/kurozora_recap.webp') }}" alt="Kurozora Recap {{ now()->year }}">
+                            <img class="h-40 w-full object-cover md:h-80" src="{{ asset('images/banners/kurozora_recap.webp') }}" alt="Kurozora Recap {{ now()->year }}">
                         </x-picture>
                     </a>
                 </section>

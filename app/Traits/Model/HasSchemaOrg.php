@@ -214,7 +214,7 @@ trait HasSchemaOrg
     {
         return $this->getFirstMediaFullUrl(MediaCollection::Banner())
             ?? $this->getFirstMediaFullUrl(MediaCollection::Poster())
-            ?? asset('images/static/promotional/social_preview_icon_only.webp');
+            ?? asset('images/promotional/social_preview_icon_only.webp');
     }
 
     /**

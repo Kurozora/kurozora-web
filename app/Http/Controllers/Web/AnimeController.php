@@ -95,7 +95,7 @@ class AnimeController extends Controller
             'reviewBoxID' => str()->random(20),
             'bannerUrl' => $anime->getFirstMediaFullUrl(MediaCollection::Banner())
                 ?? $anime->getFirstMediaFullUrl(MediaCollection::Poster())
-                ?? asset('images/static/placeholders/anime_banner.webp'),
+                ?? asset('images/placeholders/anime_banner.webp'),
             'hasUpcomingBroadcast' => $hasUpcomingBroadcast,
             'pageTitle' => $hasUpcomingBroadcast
                 ? __(':x — Next Episode, Cast & Reviews', ['x' => $anime->title])

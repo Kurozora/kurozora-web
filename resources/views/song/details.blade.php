@@ -10,7 +10,7 @@
     <x-slot:meta>
         <meta property="og:title" content="{{ $song->original_title }} — {{ config('app.name') }}" />
         <meta property="og:description" content="{{ __('Listen to :x songs for free. Only on :y, the largest, free online anime, manga, game & music database in the world.', ['x' => $song->original_title, 'y' => config('app.name')]) }}" />
-        <meta property="og:image" content="{{ $song->getFirstMediaFullUrl(\App\Enums\MediaCollection::Artwork()) ?? asset('images/static/placeholders/song_banner.webp') }}" />
+        <meta property="og:image" content="{{ $song->getFirstMediaFullUrl(\App\Enums\MediaCollection::Artwork()) ?? asset('images/placeholders/music_album.webp') }}" />
         <meta property="og:type" content="music.song" />
         <meta property="og:url" content="{{ route('embed.songs', $song) }}">
         <meta property="twitter:title" content="{{ $song->original_title }} — {{ config('app.name') }}" />
@@ -42,7 +42,7 @@
                                      data-music-artwork
                                      alt="{{ $song->original_title }}" title="{{ $song->original_title }}"
                                      width="500" height="500"
-                                     src="{{ $song->getFirstMediaFullUrl(\App\Enums\MediaCollection::Artwork()) ?? asset('images/static/placeholders/music_album.webp') }}"
+                                     src="{{ $song->getFirstMediaFullUrl(\App\Enums\MediaCollection::Artwork()) ?? asset('images/placeholders/music_album.webp') }}"
                                      style="width: 320px; height: 320px; {{ $song->getFirstMedia(\App\Enums\MediaCollection::Artwork)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: #A660B2;' }}"
                                 >
 

@@ -171,7 +171,7 @@ export default defineConfig({
                 globDirectory: 'public',
                 globPatterns: [
                     'offline.html',
-                    'images/static/icon/no_signal.webp',
+                    'images/illustrations/no_signal.webp',
                     'build/assets/*.css',
                 ],
                 maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,

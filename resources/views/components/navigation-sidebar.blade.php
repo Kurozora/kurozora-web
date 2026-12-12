@@ -237,7 +237,7 @@
                             <div class="shrink-0">
                                 <div
                                     class="h-10 w-10 bg-cover rounded-full"
-                                    style="background-image: url({{ $user?->getFirstMediaFullUrl(\App\Enums\MediaCollection::Profile()) ?? asset('images/static/placeholders/user_profile.webp') }});"
+                                    style="background-image: url({{ $user?->getFirstMediaFullUrl(\App\Enums\MediaCollection::Profile()) ?? asset('images/placeholders/user_profile.webp') }});"
                                     alt="{{ $user?->username ?? __('Guest') }} {{ __('Profile') }}"
                                     title="{{ $user?->username ?? __('Guest') }}"
                                     role="img"

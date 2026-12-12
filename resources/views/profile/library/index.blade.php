@@ -10,7 +10,7 @@
     <x-slot:meta>
         <meta property="og:title" content="{{ __(':x’s :y', ['x' => $user->username, 'y' => $titleSuffix]) }} — {{ config('app.name') }}" />
         <meta property="og:description" content="{{ __('Join :x and build your own anime, manga and game library for free. Keep track of the series you love, and the ones you will love next.', ['x' => config('app.name')]) }}" />
-        <meta property="og:image" content="{{ asset('images/static/promotional/social_preview_icon_only.webp') }}" />
+        <meta property="og:image" content="{{ asset('images/promotional/social_preview_icon_only.webp') }}" />
         <meta property="og:type" content="website" />
     </x-slot:meta>
 

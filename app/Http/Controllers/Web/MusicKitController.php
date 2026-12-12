@@ -21,7 +21,7 @@ class MusicKitController extends Controller
             ...$appleMusic->developerToken(),
             'app' => [
                 'build' => config('app.version'),
-                'icon' => asset('images/static/icon/app_icon.webp'),
+                'icon' => asset('images/logos/app_icon.webp'),
                 'name' => config('app.name'),
                 'version' => config('app.version'),
             ],

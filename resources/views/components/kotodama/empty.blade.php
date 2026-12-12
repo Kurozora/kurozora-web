@@ -7,7 +7,7 @@
     <x-picture>
         <img
             class="w-full max-w-sm"
-            src="{{ asset('images/static/placeholders/empty_anime_library.webp') }}"
+            src="{{ asset('images/illustrations/empty_anime_library.webp') }}"
             title="{{ $title }}"
             alt="{{ $title }}"
         >

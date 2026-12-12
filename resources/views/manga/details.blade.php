@@ -10,7 +10,7 @@
     <x-slot:meta>
         <meta property="og:title" content="{{ __(':x — Manga, Characters & Reviews', ['x' => $manga->title]) }} — {{ config('app.name') }}" />
         <meta property="og:description" content="{{ $manga->synopsis ?? __('A community for anime fans with an extensive library of anime, manga, music, games, movies, specials, OVA, and ONA. Only on :x, the largest, free online anime, manga, game & music database in the world. Track, share and discover anime with friends.', ['x' => config('app.name')]) }}" />
-        <meta property="og:image" content="{{ $manga->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? $manga->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/promotional/social_preview_icon_only.webp') }}" />
+        <meta property="og:image" content="{{ $manga->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? $manga->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/promotional/social_preview_icon_only.webp') }}" />
         <meta property="og:type" content="book" />
         <meta property="book:release_date" content="{{ $manga->started_at?->toIso8601String() }}" />
         @foreach ($manga->tags() as $tag)
@@ -19,7 +19,7 @@
         <meta property="twitter:title" content="{{ __(':x — Manga, Characters & Reviews', ['x' => $manga->title]) }} — {{ config('app.name') }}" />
         <meta property="twitter:description" content="{{ $manga->synopsis }}" />
         <meta property="twitter:card" content="summary_large_image" />
-        <meta property="twitter:image" content="{{ $manga->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? $manga->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/promotional/social_preview_icon_only.webp') }}" />
+        <meta property="twitter:image" content="{{ $manga->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? $manga->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/promotional/social_preview_icon_only.webp') }}" />
         <meta property="twitter:image:alt" content="{{ $manga->synopsis }}" />
         @if ($manga->is_nsfw)
             <meta name="rating" content="adult" />
@@ -76,7 +76,7 @@
                             <rect width="100%" height="100%" style="{{ $manga->getFirstMedia(\App\Enums\MediaCollection::Poster)?->cssColorDeclarations('fill', 'background_color') ?? 'fill: var(--bg-secondary-color);' }}" mask="url(#svg-mask-book-cover)" />
 
                             <foreignObject width="112" height="160" mask="url(#svg-mask-book-cover)">
-                                <img class="h-full w-full object-cover lazyload" data-sizes="auto" data-src="{{ $manga->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/placeholders/anime_poster.webp') }}" @if ($posterSrcset) data-srcset="{{ $posterSrcset }}" @endif alt="{{ $manga->title }} Poster" title="{{ $manga->title }}" />
+                                <img class="h-full w-full object-cover lazyload" data-sizes="auto" data-src="{{ $manga->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/placeholders/anime_poster.webp') }}" @if ($posterSrcset) data-srcset="{{ $posterSrcset }}" @endif alt="{{ $manga->title }} Poster" title="{{ $manga->title }}" />
                             </foreignObject>
 
                             <g opacity="0.40">

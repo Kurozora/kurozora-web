@@ -10,14 +10,14 @@
     <x-slot:meta>
         <meta property="og:title" content="'Generating Developer Tokens — {{ config('app.name') }}" />
         <meta property="og:description" content="{{ __('Generate a developer token needed to make requests to :x API.', ['x' => config('app.name')]) }}" />
-        <meta property="og:image" content="{{ asset('images/static/promotional/social_preview_icon_only.webp') }}" />
+        <meta property="og:image" content="{{ asset('images/promotional/social_preview_icon_only.webp') }}" />
         <meta property="og:type" content="website" />
     </x-slot:meta>
 
     <main>
         <div class="pt-4 pb-6 max-w-full prose prose-theme lg:prose-lg">
             <x-picture class="mb-8 ml-4 mr-4 not-prose">
-                <img class="h-32 w-full object-cover object-center rounded-lg shadow-lg sm:h-60" src="{{ asset('images/static/banners/generate_developer_tokens.webp') }}"  alt="Generate Developer Tokens" />
+                <img class="h-32 w-full object-cover object-center rounded-lg shadow-lg sm:h-60" src="{{ asset('images/banners/generate_developer_tokens.webp') }}"  alt="Generate Developer Tokens" />
             </x-picture>
 
             {{-- Header --}}

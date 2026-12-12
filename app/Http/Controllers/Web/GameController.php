@@ -89,7 +89,7 @@ class GameController extends Controller
             'reviewBoxID' => str()->random(20),
             'bannerUrl' => $game->getFirstMediaFullUrl(MediaCollection::Banner())
                 ?? $game->getFirstMediaFullUrl(MediaCollection::Poster())
-                ?? asset('images/static/placeholders/game_banner.webp'),
+                ?? asset('images/placeholders/anime_banner.webp'),
             'metaDescription' => $this->metaDescription($game),
             'schema' => $game->toSchemaOrg(),
         ]);

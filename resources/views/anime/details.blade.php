@@ -10,7 +10,7 @@
     <x-slot:meta>
         <meta property="og:title" content="{{ $pageTitle }} — {{ config('app.name') }}" />
         <meta property="og:description" content="{{ $socialDescription }}" />
-        <meta property="og:image" content="{{ $anime->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? $anime->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/promotional/social_preview_icon_only.webp') }}" />
+        <meta property="og:image" content="{{ $anime->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? $anime->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/promotional/social_preview_icon_only.webp') }}" />
         @if (filled($anime->video_url))
             <meta property="og:video" content="{{ $anime->video_url }}" />
         @endif
@@ -23,7 +23,7 @@
         <meta property="twitter:title" content="{{ $pageTitle }} — {{ config('app.name') }}" />
         <meta property="twitter:description" content="{{ $socialDescription }}" />
         <meta property="twitter:card" content="summary_large_image" />
-        <meta property="twitter:image" content="{{ $anime->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? $anime->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/promotional/social_preview_icon_only.webp') }}" />
+        <meta property="twitter:image" content="{{ $anime->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? $anime->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/promotional/social_preview_icon_only.webp') }}" />
         <meta property="twitter:image:alt" content="{{ $anime->synopsis }}" />
         @if ($anime->is_nsfw)
             <meta name="rating" content="adult" />
@@ -78,7 +78,7 @@
                             class="w-28 h-40 mr-2 rounded-lg overflow-hidden"
                             style="min-width: 7rem; max-height: 10rem; {{ $anime->getFirstMedia(\App\Enums\MediaCollection::Poster)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
                         >
-                            <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $anime->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/static/placeholders/anime_poster.webp') }}" @if ($posterSrcset) data-srcset="{{ $posterSrcset }}" @endif alt="{{ $anime->title }} Poster" title="{{ $anime->title }}">
+                            <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $anime->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/placeholders/anime_poster.webp') }}" @if ($posterSrcset) data-srcset="{{ $posterSrcset }}" @endif alt="{{ $anime->title }} Poster" title="{{ $anime->title }}">
                         </x-picture>
 
                         <div class="relative flex flex-col gap-2 justify-between w-full">

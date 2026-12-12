@@ -25,14 +25,14 @@
     "edge_side_panel": {},
     "screenshots": [
         {
-            "src": "images/static/screenshots/desktop/1.webp",
+            "src": "images/screenshots/desktop/1.webp",
             "sizes": "1280x800",
             "type": "image/webp",
             "form_factor": "wide",
             "label": "The explore page on Kurozora showcasing curated lists of anime, manga, and games."
         },
         {
-            "src": "images/static/screenshots/mobile/1.webp",
+            "src": "images/screenshots/mobile/1.webp",
             "sizes": "480x800",
             "type": "image/webp",
             "form_factor": "narrow",
@@ -41,25 +41,25 @@
     ],
     "icons": [
         {
-            "src": "images/static/icon/app_icon.png",
+            "src": "images/logos/app_icon.png",
             "sizes": "512x512",
             "type": "image/png",
             "purpose": "any"
         },
         {
-            "src": "images/static/icon/app_icon.png",
+            "src": "images/logos/app_icon.png",
             "sizes": "512x512",
             "type": "image/png",
             "purpose": "maskable"
         },
         {
-            "src": "images/static/icon/app_icon.webp",
+            "src": "images/logos/app_icon.webp",
             "sizes": "512x512",
             "type": "image/webp",
             "purpose": "any"
         },
         {
-            "src": "images/static/icon/app_icon.webp",
+            "src": "images/logos/app_icon.webp",
             "sizes": "512x512",
             "type": "image/webp",
             "purpose": "maskable"

@@ -3,7 +3,7 @@
 <x-lockups.profile-lockup
     :name="$character->name"
     :media="$character->getFirstMedia(\App\Enums\MediaCollection::Profile)"
-    :image-url="$character->getFirstMediaFullUrl(\App\Enums\MediaCollection::Profile()) ?? asset('images/static/placeholders/person_poster.webp')"
+    :image-url="$character->getFirstMediaFullUrl(\App\Enums\MediaCollection::Profile()) ?? asset('images/placeholders/person_poster.webp')"
     :href="route('characters.details', $character)"
     :role="$castRole"
     :rank="$rank"

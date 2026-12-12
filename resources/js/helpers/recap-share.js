@@ -21,9 +21,9 @@ export default class RecapShare {
      * @type {Object<string, {url: string, splits: number[]}>}
      */
     static glows = {
-        genres: { url: '/images/static/recap/share-glow-genres.png', splits: [] },
-        comparison: { url: '/images/static/recap/share-glow-comparison.png', splits: [1096] },
-        summary: { url: '/images/static/recap/share-glow-summary.png', splits: [] },
+        genres: { url: '/images/backgrounds/recap/share-glow-genres.png', splits: [] },
+        comparison: { url: '/images/backgrounds/recap/share-glow-comparison.png', splits: [1096] },
+        summary: { url: '/images/backgrounds/recap/share-glow-summary.png', splits: [] },
     }
 
     /**

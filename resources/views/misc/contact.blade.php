@@ -10,7 +10,7 @@
     <x-slot:meta>
         <meta property="og:title" content="{{ __('Contact') }} — {{ config('app.name') }}" />
         <meta property="og:description" content="{{ __('Contact :x support by email regarding the app, website, or other services. :x support is here to help.', ['x' => config('app.name')]) }}" />
-        <meta property="og:image" content="{{ asset('images/static/promotional/social_preview_icon_only.webp') }}" />
+        <meta property="og:image" content="{{ asset('images/promotional/social_preview_icon_only.webp') }}" />
         <meta property="og:type" content="website" />
     </x-slot:meta>
 
@@ -20,7 +20,7 @@
             <section class="relative pl-4 pr-4 pt-36 pb-10 overflow-hidden xl:safe-area-inset">
                 <div class="relative max-w-2xl mx-auto text-center">
                     <div class="flex flex-col items-center">
-                        <img class="mt-10 mb-4" width="82" height="82" src="{{ asset('images/static/icon/app_icon.webp') }}" alt="{{ config('app.name') }}">
+                        <img class="mt-10 mb-4" width="82" height="82" src="{{ asset('images/logos/app_icon.webp') }}" alt="{{ config('app.name') }}">
 
                         <h1 class="text-4xl font-bold leading-tight tracking-tight">{{ __('Contact :x', ['x' => config('app.name')]) }}</h1>
                     </div>

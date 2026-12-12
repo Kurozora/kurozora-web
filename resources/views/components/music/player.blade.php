@@ -10,7 +10,7 @@
                     data-music-player-artwork
                     class="h-full w-full object-cover bg-secondary"
                     width="96" height="96" alt=""
-                    src="{{ asset('images/static/placeholders/music_album.webp') }}"
+                    src="{{ asset('images/placeholders/music_album.webp') }}"
                 >
 
                 <span class="absolute inset-0 rounded-lg border border-solid border-black/20"></span>

@@ -1,7 +1,7 @@
 <x-permission-prompt
     id="music-connect-prompt"
     :image="asset('images/brands/apple_music.webp')"
-    :badge="asset('images/static/icon/app_icon.webp')"
+    :badge="asset('images/logos/app_icon.webp')"
 >
     <x-slot:title>
         {{ __('“:app” Would Like to Access Apple Music', ['app' => config('app.name')]) }}

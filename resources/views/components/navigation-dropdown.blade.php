@@ -278,7 +278,7 @@
                                     >
                                         <div
                                             class="h-6 w-6 bg-cover rounded-full"
-                                            style="background-image: url({{ $user?->getFirstMediaFullUrl(\App\Enums\MediaCollection::Profile()) ?? asset('images/static/placeholders/user_profile.webp') }});"
+                                            style="background-image: url({{ $user?->getFirstMediaFullUrl(\App\Enums\MediaCollection::Profile()) ?? asset('images/placeholders/user_profile.webp') }});"
                                             alt="{{ $user?->username ?? __('Guest') }} {{ __('Profile') }}"
                                             title="{{ $user?->username ?? __('Guest') }}"
                                             role="img"

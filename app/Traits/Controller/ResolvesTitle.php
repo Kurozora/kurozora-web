@@ -66,10 +66,6 @@ trait ResolvesTitle
                 UserLibraryKind::Anime, UserLibraryKind::Game => 'video.tv_show',
                 UserLibraryKind::Manga => 'book',
             },
-            'ogImagePoster' => match ($kind) {
-                UserLibraryKind::Anime, UserLibraryKind::Manga => 'anime_poster.webp',
-                UserLibraryKind::Game => 'game_poster.webp',
-            },
             'appArgumentSegment' => match ($kind) {
                 UserLibraryKind::Anime => 'anime',
                 UserLibraryKind::Manga => 'manga',
