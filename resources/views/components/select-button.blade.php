@@ -8,7 +8,7 @@
 @endphp
 
 <div class="inline-block relative">
-    <select {{ $disabled ? 'disabled' : '' }} {!! $attributes->merge(['class' => 'form-select bg-none w-full shadow-xs ' . $rounded . ' focus:ring-tint ' . ($borderEnabled ? 'border border-transparent focus:border-tint disabled:border-gray-300' : 'border-0')]) !!}>
+    <select {{ $disabled ? 'disabled' : '' }} {!! $attributes->merge(['class' => 'form-select bg-none w-full shadow-xs ' . $rounded . ' transition ease-in-out duration-150 focus:outline-hidden focus:ring-tint ' . ($borderEnabled ? 'border border-transparent focus:border-tint disabled:border-gray-300' : 'border-0')]) !!}>
         {{ $slot }}
     </select>
 

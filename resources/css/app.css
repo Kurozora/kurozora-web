@@ -679,6 +679,10 @@
     opacity: 25%;
   }
 
+  select.form-select:focus-visible {
+    @apply ring-2 ring-offset-2 ring-tint;
+  }
+
   /* Tints the sidebar darker on dark themes and lighter on light themes. */
   .navigation-tint {
     background-image: linear-gradient(var(--nav-tint), var(--nav-tint));
