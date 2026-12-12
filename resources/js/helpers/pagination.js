@@ -140,7 +140,8 @@ export default class PaginationManager {
         const stale = []
 
         window.Alpine.morph(container, html, {
-            key: (element) => element.getAttribute('wire:key') ?? element.getAttribute('key') ?? element.id,
+            // Livewire components are swapped, not patched.
+            key: (element) => element.getAttribute('wire:key') ?? element.getAttribute('wire:id') ?? element.getAttribute('key') ?? element.id,
             updating: (from, to, childrenOnly, skip) => {
                 if (from.nodeType !== 1) {
                     return

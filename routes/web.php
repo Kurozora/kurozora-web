@@ -82,6 +82,7 @@ require 'Web/Feed.php';
 require 'Web/Games.php';
 require 'Web/Genres.php';
 require 'Web/IMDB.php';
+require 'Web/Journal.php';
 require 'Web/Kitsu.php';
 require 'Web/Kurozora+.php';
 require 'Web/Leaderboards.php';
