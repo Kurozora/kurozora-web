@@ -7,7 +7,7 @@
 @endphp
 
 <a {{ $attributes->merge(['class' => $classes]) }} {{ $disabled ? 'disabled' : '' }}>
-    <div class="flex gap-2 items-baseline" {{ $external ? 'target=_blank' : '' }}>
+    <div class="flex gap-2 items-center" {{ $external ? 'target=_blank' : '' }}>
         {{ $slot }}
     </div>
 </a>
