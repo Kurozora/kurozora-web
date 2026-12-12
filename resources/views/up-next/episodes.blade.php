@@ -10,7 +10,7 @@
     <x-slot:meta>
         <meta property="og:title" content="{{ __('Up-Next Episodes') }} — {{ config('app.name') }}" />
         <meta property="og:description" content="{{ __('Find what episodes to watch next on :x, the largest, free online anime, manga, game & music database in the world.', ['x' => config('app.name')]) }}" />
-        <meta property="og:image" content="{{ asset('images/static/placeholders/anime_poster.webp') }}" />
+        <meta property="og:image" content="{{ asset('images/placeholders/anime_poster.webp') }}" />
         <meta property="og:type" content="website" />
         <link rel="canonical" href="{{ route('up-next.episodes') }}">
     </x-slot:meta>
@@ -36,7 +36,7 @@
 
             <x-episode.up-next-episodes />
 
-            <x-episode.past-episodes-section />
+            <x-episode.recently-watched-episodes />
         </div>
     </main>
 </x-base-layout>

@@ -440,7 +440,7 @@ class UserActions extends Component
         }
 
         $this->dispatch('refresh-up-next-episodes');
-        $this->dispatch('refresh-past-episodes');
+        $this->dispatch('refresh-recently-watched-episodes');
         $this->dispatch('refresh-up-next-section');
     }
 

@@ -23,7 +23,7 @@ use App\View\Components\Browse\SeasonsSection;
 use App\View\Components\CastSection;
 use App\View\Components\Character\MediaSection as CharacterMediaSection;
 use App\View\Components\Chart\Section as ChartSection;
-use App\View\Components\Episode\PastEpisodesSection;
+use App\View\Components\Episode\RecentlyWatchedEpisodes;
 use App\View\Components\Episode\ShareSection;
 use App\View\Components\Episode\SuggestedEpisodes;
 use App\View\Components\Episode\UpNextEpisodes;
@@ -236,7 +236,7 @@ class SectionController extends Controller
     {
         return $this->render(match ($section) {
             'episodes' => new UpNextEpisodes,
-            'past-episodes' => new PastEpisodesSection,
+            'recently-watched' => new RecentlyWatchedEpisodes,
         });
     }
 

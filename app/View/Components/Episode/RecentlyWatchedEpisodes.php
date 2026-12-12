@@ -3,17 +3,17 @@
 namespace App\View\Components\Episode;
 
 use Illuminate\Contracts\View\View;
-use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\View\Component;
 
-class PastEpisodesSection extends Component
+class RecentlyWatchedEpisodes extends Component
 {
     /**
-     * The current page of watched episodes.
+     * The episodes the user watched most recently.
      *
-     * @var LengthAwarePaginator $episodes
+     * @var Collection $episodes
      */
-    public LengthAwarePaginator $episodes;
+    public Collection $episodes;
 
     /**
      * The URL that re-renders the section.
@@ -36,8 +36,9 @@ class PastEpisodesSection extends Component
                         ->completed();
                 },
             ])
-            ->paginate(25);
-        $this->refreshUrl = route('up-next.section', ['past-episodes', 'page' => request()->query('page')], false);
+            ->limit(12)
+            ->get();
+        $this->refreshUrl = route('up-next.section', ['recently-watched'], false);
     }
 
     /**
@@ -47,6 +48,6 @@ class PastEpisodesSection extends Component
      */
     public function render(): View
     {
-        return view('components.episode.past-episodes-section');
+        return view('components.episode.recently-watched-episodes');
     }
 }
