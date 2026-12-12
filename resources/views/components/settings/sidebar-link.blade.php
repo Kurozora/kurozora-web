@@ -10,7 +10,7 @@
     :rel="$external ? 'noopener' : null"
 >
     @if ($image || $brand || isset($icon))
-        <span class="shrink-0" style="align-self: center">
+        <span class="shrink-0">
             @if ($image || $brand)
                 <x-settings.icon :image="$image" :brand="$brand" />
             @else

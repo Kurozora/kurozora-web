@@ -39,7 +39,7 @@
                     >
                         <picture
                             class="relative shrink-0 w-10 h-10 border-2 border-black/5 rounded-full overflow-hidden"
-                            style="align-self: center; {{ $profileMedia?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-tertiary-color);' }}"
+                            style="{{ $profileMedia?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-tertiary-color);' }}"
                         >
                             <img
                                 class="w-full h-full object-cover"
@@ -51,7 +51,7 @@
                             >
                         </picture>
 
-                        <div class="flex flex-col min-w-0" style="align-self: center">
+                        <div class="flex flex-col min-w-0">
                             <p class="font-medium leading-tight line-clamp-2">{{ $user?->username ?? __('Sign in to your :x account', ['x' => config('app.name')]) }}</p>
 
                             <p class="text-xs leading-tight">
