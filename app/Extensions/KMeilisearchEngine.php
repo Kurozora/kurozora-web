@@ -3,6 +3,7 @@
 namespace App\Extensions;
 
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Collection as BaseCollection;
 use Laravel\Scout\Builder;
 use Laravel\Scout\Engines\MeilisearchEngine;
 use Meilisearch\Client as Meilisearch;
@@ -80,6 +81,26 @@ class KMeilisearchEngine extends MeilisearchEngine
 
             logger()->channel('stderr')->warning('Meilisearch unreachable; skipped index write: ' . $exception->getMessage());
         }
+    }
+
+    /**
+     * Get the keys of the models matching the search.
+     *
+     * @param Builder $builder
+     * @return BaseCollection
+     */
+    public function keys(Builder $builder): BaseCollection
+    {
+        $scoutKey = $builder->model->getScoutKeyName();
+
+        $searchParams = array_filter([
+            'filter' => $this->filters($builder),
+            'hitsPerPage' => $builder->limit,
+            'sort' => $this->buildSortFromOrderByClauses($builder),
+        ]);
+        $searchParams['attributesToRetrieve'] = [$scoutKey];
+
+        return $this->mapIdsFrom($this->performSearch($builder, $searchParams), $scoutKey);
     }
 
     /**
