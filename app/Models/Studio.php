@@ -286,7 +286,7 @@ class Studio extends KModel implements HasMedia, Sitemapable
     protected function makeAllSearchableUsing(Builder $query): Builder
     {
         return $query->withoutGlobalScopes()
-            ->with(['mediaStat', 'tvRating', 'predecessors', 'successor']);
+            ->with(['mediaStat', 'tvRating']);
     }
 
     /**
@@ -299,13 +299,8 @@ class Studio extends KModel implements HasMedia, Sitemapable
         return $this->withoutRecursion(
             function () {
                 $studio = $this->toArray();
-                unset($studio['media']);
+                unset($studio['media'], $studio['predecessors'], $studio['successor']);
                 $studio['letter'] = str_index($this->name);
-                $studio['predecessors'] = $this->predecessors
-                    ->map(function ($item) {
-                        $item->toSearchableArray();
-                    });
-                $studio['successor'] = $this->successor?->toSearchableArray();
                 $studio['media_stat'] = $this->mediaStat?->toSearchableArray();
                 $studio['tv_rating'] = $this->tvRating?->toSearchableArray();
                 $studio['founded_at'] = $this->founded_at?->timestamp;
@@ -466,7 +461,7 @@ class Studio extends KModel implements HasMedia, Sitemapable
                 });
 
                 if ($searchableStudios->isNotEmpty()) {
-                    $searchableStudios->load(['mediaStat', 'tvRating', 'predecessors', 'successor'])
+                    $searchableStudios->load(['mediaStat', 'tvRating'])
                         ->searchable();
                 }
 
