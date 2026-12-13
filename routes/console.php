@@ -47,13 +47,11 @@ Schedule::command('fix:anime_details')
     ->onOneServer();
 
 /**********************************************/
-// Fix manga details every day at 04:00
+// Fix the details of half the manga every day at 04:00
 Schedule::command('fix:manga_details')
     ->dailyAt('4:00')
     ->name('Fix manga details')
-    ->withoutOverlapping(1430)
-    ->onOneServer()
-    ->runInBackground();
+    ->onOneServer();
 
 /**********************************************/
 // Discover and refresh anime-related games weekly

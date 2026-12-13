@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\Fixers;
 
+use App\Jobs\FixMangaDetails;
 use App\Models\Manga;
 use Illuminate\Console\Command;
 
@@ -28,16 +29,18 @@ class MangaDetails extends Command
      */
     public function handle(): int
     {
+        $daysSinceEpoch = intdiv(today()->getTimestamp(), 86400);
+
         $mangas = Manga::withoutGlobalScopes()
             ->where('mal_id', '!=', null)
             ->where('status_id', '!=', 9)
-            ->whereDate('updated_at', '<', today())
+            ->whereRaw('`id` % 2 = ?', [$daysSinceEpoch % 2])
             ->pluck('mal_id');
 
-        $this->info('Fixing ' . $mangas->count() . ' manga');
+        $this->info('Queueing ' . $mangas->count() . ' manga');
 
-        $mangas->chunk(1000)->each(function ($chunk) {
-            $this->call('scrape:mal_manga', ['malID' => $chunk->implode(',')]);
+        $mangas->each(function ($malID) {
+            FixMangaDetails::dispatch((string) $malID);
         });
 
         return Command::SUCCESS;
