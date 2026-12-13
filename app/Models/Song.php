@@ -173,6 +173,11 @@ class Song extends KModel implements HasMedia, Sitemapable
         $song['media_stat'] = $this->mediaStat?->toSearchableArray();
         $song['created_at'] = $this->created_at?->timestamp;
         $song['updated_at'] = $this->updated_at?->timestamp;
+
+        if (empty($song['rank_total'])) {
+            unset($song['rank_total']);
+        }
+
         return $song;
     }
 

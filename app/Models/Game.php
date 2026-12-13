@@ -765,6 +765,12 @@ class Game extends KModel implements HasMedia, Sitemapable
         $game['published_at'] = $this->published_at?->timestamp;
         $game['created_at'] = $this->created_at?->timestamp;
         $game['updated_at'] = $this->updated_at?->timestamp;
+        $game['title_sort'] = natural_sort_key($this->title);
+
+        if (empty($game['rank_total'])) {
+            unset($game['rank_total']);
+        }
+
         return $game;
     }
 

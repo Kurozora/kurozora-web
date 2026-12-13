@@ -971,6 +971,12 @@ class Anime extends KModel implements HasMedia, Sitemapable
         $anime['ended_at'] = $this->ended_at?->timestamp;
         $anime['created_at'] = $this->created_at?->timestamp;
         $anime['updated_at'] = $this->updated_at?->timestamp;
+        $anime['title_sort'] = natural_sort_key($this->title);
+
+        if (empty($anime['rank_total'])) {
+            unset($anime['rank_total']);
+        }
+
         return $anime;
     }
 
