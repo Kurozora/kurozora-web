@@ -21,9 +21,15 @@
 @php
     $class = $isRow ? 'lockup-media' : 'lockup-media-grid';
     $lineClamp = $clamp === 1 ? 'line-clamp-1' : 'line-clamp-2';
-    $subtitle = empty($model->tagline)
-        ? ($model->genres?->pluck('name')->join(', ', ' and ') ?? $model->themes?->pluck('name')->join(', ', ' and '))
-        : $model->tagline;
+    $subtitle = $model->tagline;
+
+    if (empty($subtitle)) {
+        $subtitle = $model->genres?->pluck('name')->join(', ', ' and ');
+    }
+
+    if (empty($subtitle)) {
+        $subtitle = $model->themes?->pluck('name')->join(', ', ' and ');
+    }
 @endphp
 
 <div {{ $attributes->merge(['class' => $class]) }} @if ($inLibrary) data-in-library @endif>
