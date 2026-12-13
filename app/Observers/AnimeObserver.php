@@ -43,6 +43,14 @@ class AnimeObserver
     }
 
     /**
+     * Handle the Anime "force deleting" event.
+     */
+    public function forceDeleting(Anime $anime): void
+    {
+        $anime->episodes()->unsearchable();
+    }
+
+    /**
      * Handle the Anime "force deleted" event.
      */
     public function forceDeleted(Anime $anime): void
