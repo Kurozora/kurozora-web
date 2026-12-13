@@ -5,11 +5,12 @@ use App\Models\Episode;
 use App\Models\Game;
 use App\Models\LoginAttempt;
 use App\Models\Manga;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
 /**********************************************/
 // Re-score feed messages within the activity window every fifteen minutes
-Schedule::command('calculate:feed_message_ranking')
+Schedule::call(fn () => Artisan::call('calculate:feed_message_ranking'))
     ->everyFifteenMinutes()
     ->name('Calculate feed message ranking')
     ->withoutOverlapping(30)
@@ -84,7 +85,7 @@ Schedule::command('kotodama:sweep-abandoned')
 
 /**********************************************/
 // Notify users whose moderation timeout has just expired
-Schedule::command('timeouts:notify-expired')
+Schedule::call(fn () => Artisan::call('timeouts:notify-expired'))
     ->everyFiveMinutes()
     ->name('Notify expired timeouts')
     ->withoutOverlapping(10)
@@ -92,7 +93,7 @@ Schedule::command('timeouts:notify-expired')
 
 /**********************************************/
 // Plan new-episode notifications for upcoming episodes every hour
-Schedule::command('notifications:plan-upcoming-episodes')
+Schedule::call(fn () => Artisan::call('notifications:plan-upcoming-episodes'))
     ->hourly()
     ->name('Plan upcoming episode notifications')
     ->withoutOverlapping(120)
@@ -100,7 +101,7 @@ Schedule::command('notifications:plan-upcoming-episodes')
 
 /**********************************************/
 // Dispatch scheduled notifications whose time has come every five minutes
-Schedule::command('notifications:dispatch-scheduled')
+Schedule::call(fn () => Artisan::call('notifications:dispatch-scheduled'))
     ->everyFiveMinutes()
     ->name('Dispatch scheduled notifications')
     ->withoutOverlapping(10)
