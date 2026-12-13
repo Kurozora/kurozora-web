@@ -21,6 +21,7 @@
 @php
     $class = $isRow ? 'lockup-media' : 'lockup-media-grid';
     $lineClamp = $clamp === 1 ? 'line-clamp-1' : 'line-clamp-2';
+    $title = $model->title;
     $subtitle = $model->tagline;
 
     if (empty($subtitle)) {
@@ -42,7 +43,7 @@
             </div>
         @endif
 
-        <x-lockups.media-poster :model="$model" :kind="$kind" />
+        <x-lockups.media-poster :model="$model" :kind="$kind" :title="$title" />
 
         <a class="absolute w-full h-full" href="{{ $href }}" wire:navigate></a>
 
@@ -85,7 +86,7 @@
                     </p>
                 @endif
 
-                <p class="leading-tight {{ $lineClamp }}" title="{{ $model->title }}">{{ $model->title }}</p>
+                <p class="leading-tight {{ $lineClamp }}" title="{{ $title }}">{{ $title }}</p>
 
                 @if (!empty($detail))
                     <p class="text-xs leading-tight font-semibold opacity-75 line-clamp-1">{{ $detail }}</p>
