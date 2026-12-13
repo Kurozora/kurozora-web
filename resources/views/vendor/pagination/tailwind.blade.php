@@ -35,7 +35,7 @@
                         <span>{!! __('to') !!}</span>
                         <span class="font-medium">{{ $paginator->lastItem() }}</span>
                         <span>{!! __('of') !!}</span>
-                        <span class="font-medium">{{ $paginator->total() }}</span>
+                        <span class="font-medium">{{ $paginator->total() }}{{ $paginator instanceof \App\Support\SearchPaginator && $paginator->hasUncountedResults ? '+' : '' }}</span>
                         <span>{!! __('results') !!}</span>
                     </p>
                 </div>

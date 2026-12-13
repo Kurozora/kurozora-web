@@ -2,15 +2,21 @@
 
 namespace App\Support;
 
+use App\Enums\UserLibraryStatus;
 use App\Models\User;
 use App\Models\UserLibrary;
+use App\Scopes\IgnoreListScope;
+use App\Scopes\TvRatingScope;
 use Closure;
 use Illuminate\Contracts\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Pagination\LengthAwarePaginator as ConcreteLengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
+use Jaybizzle\CrawlerDetect\CrawlerDetect;
 use Laravel\Scout\Builder as ScoutBuilder;
+use Laravel\Scout\SearchableScope;
 
 final class SearchIndex
 {
@@ -280,8 +286,7 @@ final class SearchIndex
             return $this->paginateLibrary();
         }
 
-        return $this->searchQuery()
-            ->paginate($this->criteria->perPage);
+        return $this->paginateSearch();
     }
 
     /**
@@ -379,14 +384,145 @@ final class SearchIndex
     }
 
     /**
+     * Paginates the search results.
+     *
+     * @return LengthAwarePaginator
+     */
+    protected function paginateSearch(): LengthAwarePaginator
+    {
+        $query = $this->searchQuery();
+        $scopeFilters = $this->scopeFilters($query);
+
+        if ($scopeFilters === null) {
+            return $query->paginate($this->criteria->perPage);
+        }
+
+        return $this->paginateFromEngine($query, $scopeFilters);
+    }
+
+    /**
+     * Paginates the given search with the engine's total.
+     *
+     * @param ScoutBuilder $query
+     * @param array        $scopeFilters
+     *
+     * @return LengthAwarePaginator
+     */
+    protected function paginateFromEngine(ScoutBuilder $query, array $scopeFilters): LengthAwarePaginator
+    {
+        [$wheres, $whereNotIns] = $scopeFilters;
+
+        $query->wheres = array_merge($query->wheres, $wheres);
+
+        foreach ($whereNotIns as $attribute => $values) {
+            $query->whereNotIns[$attribute] = array_values(array_unique(array_merge($query->whereNotIns[$attribute] ?? [], $values)));
+        }
+
+        $engine = $query->model->searchableUsing();
+        $page = max(1, Paginator::resolveCurrentPage());
+        $perPage = $this->criteria->perPage;
+
+        $rawResults = $engine->paginate($query, $perPage, $page);
+        $models = $query->model->newCollection($engine->map($query, $rawResults, $query->model)->all());
+        $total = $engine->getTotalCount($rawResults);
+        $maxTotalHits = config('scout.meilisearch.index-settings.' . $query->model->getTable() . '.pagination.maxTotalHits', 1000);
+
+        $paginator = new SearchPaginator(
+            $models,
+            $total,
+            $perPage,
+            $page,
+            ['path' => Paginator::resolveCurrentPath()],
+        );
+        $paginator->hasUncountedResults = $total >= $maxTotalHits;
+
+        return $paginator->appends('query', $query->query);
+    }
+
+    /**
+     * The search engine filters standing in for the model's global scopes.
+     *
+     * @param ScoutBuilder $query
+     *
+     * @return array|null
+     */
+    protected function scopeFilters(ScoutBuilder $query): ?array
+    {
+        $probe = $this->modelClass::query();
+
+        if ($this->hydrate !== null) {
+            $probe->tap($this->hydrate);
+        }
+
+        if (!empty($probe->getQuery()->wheres)) {
+            return null;
+        }
+
+        $model = $probe->getModel();
+        $filterableAttributes = config('scout.meilisearch.index-settings.' . $model->getTable() . '.filterableAttributes', []);
+        $activeScopes = array_diff(array_keys($model->getGlobalScopes()), $probe->removedScopes());
+        $isCrawler = (new CrawlerDetect)->isCrawler();
+        $wheres = [];
+        $whereNotIns = [];
+
+        foreach ($activeScopes as $scope) {
+            if ($scope === SoftDeletingScope::class || $scope === SearchableScope::class) {
+                continue;
+            }
+
+            if ($scope === TvRatingScope::class) {
+                $preferredTvRating = request()->tvRating();
+                $column = $model->getTvRatingColumn();
+
+                if ($isCrawler || $preferredTvRating <= 0) {
+                    continue;
+                }
+
+                if (isset($query->wheres[$column]) || !in_array($column, $filterableAttributes, true)) {
+                    return null;
+                }
+
+                $wheres[$column] = ['<=', $preferredTvRating];
+                continue;
+            }
+
+            if ($scope === IgnoreListScope::class) {
+                $user = auth()->user();
+
+                if ($isCrawler || $user === null) {
+                    continue;
+                }
+
+                if (!in_array('id', $filterableAttributes, true)) {
+                    return null;
+                }
+
+                $ignoredIds = UserLibrary::where('user_id', '=', $user->id)
+                    ->where('trackable_type', '=', $model->getMorphClass())
+                    ->where('status', '=', UserLibraryStatus::Ignored)
+                    ->pluck('trackable_id')
+                    ->all();
+
+                if (!empty($ignoredIds)) {
+                    $whereNotIns['id'] = $ignoredIds;
+                }
+
+                continue;
+            }
+
+            return null;
+        }
+
+        return [$wheres, $whereNotIns];
+    }
+
+    /**
      * Paginates the search results within the user's library.
      *
      * @return LengthAwarePaginator
      */
     protected function paginateLibrary(): LengthAwarePaginator
     {
-        [$wheres, $whereIns] = $this->engineFilters();
-
         $libraryIds = UserLibrary::where('user_id', '=', $this->libraryUser->id)
             ->where('trackable_type', '=', $this->modelClass)
             ->when(!empty($this->libraryStatuses), function ($query) {
@@ -401,6 +537,35 @@ final class SearchIndex
         if (empty($libraryIds)) {
             return $this->emptyPaginator();
         }
+
+        $query = $this->searchQuery();
+        $query->whereIns['id'] = isset($query->whereIns['id'])
+            ? array_values(array_intersect($query->whereIns['id'], $libraryIds))
+            : $libraryIds;
+
+        if (empty($query->whereIns['id'])) {
+            return $this->emptyPaginator();
+        }
+
+        $scopeFilters = $this->scopeFilters($query);
+
+        if ($scopeFilters === null) {
+            return $this->paginateLibraryInMemory($libraryIds);
+        }
+
+        return $this->paginateFromEngine($query, $scopeFilters);
+    }
+
+    /**
+     * Paginates the library matches after loading all of them.
+     *
+     * @param array $libraryIds
+     *
+     * @return LengthAwarePaginator
+     */
+    protected function paginateLibraryInMemory(array $libraryIds): LengthAwarePaginator
+    {
+        [$wheres, $whereIns] = $this->engineFilters();
 
         if ($this->criteria->search === '' && empty($wheres) && empty($whereIns)) {
             $matchedIds = $libraryIds;
