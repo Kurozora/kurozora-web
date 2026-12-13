@@ -2,10 +2,13 @@
 
 namespace App\View\Components\Browse;
 
+use App\Enums\MediaCollection;
 use App\Enums\SeasonOfYear;
 use App\Models\Game;
+use App\Models\Genre;
 use App\Models\Manga;
 use App\Models\MediaType;
+use App\Models\Theme;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
 use Illuminate\View\Component;
@@ -100,6 +103,7 @@ class SeasonsSection extends Component
             Game::class => 'published_at',
             default => 'started_at'
         };
+        $translationKey = (new $this->class)->getTranslationRelationKey();
 
         return $this->class::where([
             [$seasonOfYearKey, '=', $seasonOfYear],
@@ -107,7 +111,22 @@ class SeasonsSection extends Component
             [$startedAtKey, '>=', $year . '-01-01'],
             [$startedAtKey, '<=', $year . '-12-31'],
         ])
-            ->with(['genres', 'media', 'mediaStat', 'themes', 'translation', 'tvRating'])
+            ->with([
+                'genres' => function ($query) {
+                    $query->select([Genre::TABLE_NAME . '.id', Genre::TABLE_NAME . '.name']);
+                },
+                'media' => function ($query) {
+                    $query->where('collection_name', '=', MediaCollection::Poster);
+                },
+                'mediaStat',
+                'themes' => function ($query) {
+                    $query->select([Theme::TABLE_NAME . '.id', Theme::TABLE_NAME . '.name']);
+                },
+                'translation' => function ($query) use ($translationKey) {
+                    $query->select(['id', $translationKey, 'locale', 'title', 'tagline']);
+                },
+                'tvRating',
+            ])
             ->when(auth()->user(), function ($query, $user) {
                 $query->with(['library' => function ($query) use ($user) {
                     $query->where('user_id', '=', $user->id);
