@@ -67,6 +67,7 @@ return new class extends Migration
             $table->index(['deleted_at', 'tv_rating_id']);
             $table->index(['deleted_at', 'air_season']);
             $table->index(['deleted_at', 'rank_total']);
+            $table->index(['deleted_at', 'view_count']);
             $table->index(['deleted_at', 'started_at']);
             $table->index(['deleted_at', 'ended_at']);
             $table->index('created_at');

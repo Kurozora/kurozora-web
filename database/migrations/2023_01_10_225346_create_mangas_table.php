@@ -57,6 +57,7 @@ return new class extends Migration
             // Set index key constraints
             $table->index(['deleted_at', 'tv_rating_id']);
             $table->index(['deleted_at', 'rank_total']);
+            $table->index(['deleted_at', 'view_count']);
             $table->index(['deleted_at', 'started_at']);
             $table->index(['deleted_at', 'ended_at']);
             $table->index(['deleted_at', 'publication_season', 'started_at']);

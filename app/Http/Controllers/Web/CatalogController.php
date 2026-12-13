@@ -17,6 +17,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -53,7 +54,9 @@ class CatalogController extends Controller
         );
 
         $searchIndex = (new SearchIndex($modelClass, $criteria))
-            ->hydrate(fn (Builder $query) => $this->hydrateTitles($query));
+            ->hydrate(fn (Builder $query) => $this->hydrateTitles($query))
+            ->index(fn (Builder|Relation $query) => $query->orderByDesc($modelClass::TABLE_NAME . '.view_count')
+                ->orderByDesc($modelClass::TABLE_NAME . '.id'));
 
         if ($user !== null && !empty($criteria->libraryStatuses())) {
             $searchIndex->library($user, $criteria->libraryStatuses());
