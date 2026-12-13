@@ -2,16 +2,22 @@
 
 @php
     $class = $isRow ? 'lockup-poster' : 'lockup-poster-grid';
-    $posterSrcset = $season->getFirstMedia(\App\Enums\MediaCollection::Poster)?->srcset();
+    $title = $season->title;
+    $seasonNumber = __('Season :x', ['x' => $season->number]);
+    $posterMedia = $season->getFirstMedia(\App\Enums\MediaCollection::Poster);
+    $posterFullUrl = $posterMedia === null
+        ? $season->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster())
+        : ($posterMedia->getFullUrl() ?: null);
+    $posterSrcset = $posterMedia?->srcset($posterFullUrl);
 @endphp
 
 <div {{ $attributes->merge(['class' => $class]) }}>
     <div class="flex flex-nowrap gap-2">
         <picture
             class="relative shrink-0 w-28 h-40 rounded-lg overflow-hidden"
-            style="{{ $season->getFirstMedia(\App\Enums\MediaCollection::Poster)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
+            style="{{ $posterMedia?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
         >
-            <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $season->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/placeholders/anime_poster.webp') }}" @if ($posterSrcset) data-srcset="{{ $posterSrcset }}" @endif alt="{{ $season->title }} Poster" title="{{ $season->title }}">
+            <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $posterFullUrl ?? asset('images/placeholders/anime_poster.webp') }}" @if ($posterSrcset) data-srcset="{{ $posterSrcset }}" @endif alt="{{ $title }} Poster" title="{{ $title }}">
 
             <div class="absolute top-0 left-0 h-full w-full border border-solid border-black/20 rounded-lg"></div>
         </picture>
@@ -20,8 +26,8 @@
 
         <div class="flex flex-col w-full justify-between">
             <div>
-                <p class="text-xs leading-tight opacity-75 line-clamp-2" title="{{ __('Season :x', ['x' => $season->number]) }}">{{ __('Season :x', ['x' => $season->number]) }}</p>
-                <p class="leading-tight line-clamp-2" title="{{ $season->title }}">{{ $season->title }}</p>
+                <p class="text-xs leading-tight opacity-75 line-clamp-2" title="{{ $seasonNumber }}">{{ $seasonNumber }}</p>
+                <p class="leading-tight line-clamp-2" title="{{ $title }}">{{ $title }}</p>
             </div>
 
             <div class="flex flex-wrap gap-1.5 justify-between">

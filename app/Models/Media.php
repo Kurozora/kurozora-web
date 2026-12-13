@@ -121,10 +121,14 @@ class Media extends MediaLibrary
     /**
      * Returns the `srcset` of the image and its sized copies.
      *
+     * @param string|null $fullUrl
+     *
      * @return ?string
      */
-    public function srcset(): ?string
+    public function srcset(?string $fullUrl = null): ?string
     {
+        static $conversions = [];
+
         $width = (int) $this->getCustomProperty('width');
         $height = (int) $this->getCustomProperty('height');
 
@@ -133,13 +137,15 @@ class Media extends MediaLibrary
         }
 
         $sources = [];
+        $urlGenerator = null;
 
         foreach (ImageSizeGenerator::boxesFor($this->collection_name) as $box) {
             $conversionName = ImageSizeGenerator::conversionName($box);
 
             if ($this->hasGeneratedConversion($conversionName)) {
-                $copyURL = UrlGeneratorFactory::createForMedia($this)
-                    ->setConversion(ImageSizeGenerator::conversion($conversionName))
+                $urlGenerator ??= UrlGeneratorFactory::createForMedia($this);
+                $conversions[$conversionName] ??= ImageSizeGenerator::conversion($conversionName);
+                $copyURL = $urlGenerator->setConversion($conversions[$conversionName])
                     ->getUrl();
                 $sources[] = $copyURL . ' ' . ImageSizeGenerator::copySize($width, $height, $box)[0] . 'w';
             }
@@ -149,7 +155,7 @@ class Media extends MediaLibrary
             return null;
         }
 
-        $sources[] = $this->getFullUrl() . ' ' . $width . 'w';
+        $sources[] = ($fullUrl ?? $this->getFullUrl()) . ' ' . $width . 'w';
 
         return implode(', ', $sources);
     }

@@ -2,8 +2,15 @@
 
 @php
     $class = $isRow ? 'lockup-wide' : 'lockup-wide-grid';
+    $title = $episode->title;
+    $animeTitle = $episode->anime->title;
+    $detailsUrl = route('episodes.details', $episode);
+    $seasonUrl = route('seasons.episodes', $episode->season);
     $bannerMedia = $episode->getFirstMedia(\App\Enums\MediaCollection::Banner);
-    $bannerSrcset = $bannerMedia?->srcset();
+    $bannerFullUrl = $bannerMedia === null
+        ? $episode->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner())
+        : ($bannerMedia->getFullUrl() ?: null);
+    $bannerSrcset = $bannerMedia?->srcset($bannerFullUrl);
 @endphp
 
 <div {{ $attributes->merge(['class' => $class . ' group/lockup']) }} data-episode-lockup>
@@ -12,13 +19,13 @@
             class="relative w-full aspect-video rounded-lg overflow-hidden"
             style="{{ $bannerMedia?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
         >
-            <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $episode->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? asset('images/placeholders/episode_banner.webp') }}" @if ($bannerSrcset) data-srcset="{{ $bannerSrcset }}" @endif alt="{{ $episode->title }} Banner" title="{{ $episode->title }}">
+            <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $bannerFullUrl ?? asset('images/placeholders/episode_banner.webp') }}" @if ($bannerSrcset) data-srcset="{{ $bannerSrcset }}" @endif alt="{{ $title }} Banner" title="{{ $title }}">
 
             <div class="absolute top-0 left-0 h-full w-full border border-solid border-black/20 rounded-lg"></div>
         </picture>
     </div>
 
-    <a class="absolute bottom-0 w-full h-full" href="{{ route('episodes.details', $episode) }}" wire:navigate></a>
+    <a class="absolute bottom-0 w-full h-full" href="{{ $detailsUrl }}" wire:navigate></a>
 
     <div class="absolute top-0 left-0 w-full aspect-video pointer-events-none">
         <div class="absolute bottom-2 right-2">
@@ -46,16 +53,16 @@
                     @endif
 
                     @if ($episode->number != $episode->number_total)
-                        <a class="text-xs line-clamp-2" href="{{ route('seasons.episodes', $episode->season) }}" wire:navigate>{{ __('S:x · E:y (E:z)', ['x' => $episode->season->number, 'y' => $episode->number, 'z' => $episode->number_total]) }}</a>
+                        <a class="text-xs line-clamp-2" href="{{ $seasonUrl }}" wire:navigate>{{ __('S:x · E:y (E:z)', ['x' => $episode->season->number, 'y' => $episode->number, 'z' => $episode->number_total]) }}</a>
                     @else
-                        <a class="text-xs line-clamp-2" href="{{ route('seasons.episodes', $episode->season) }}" wire:navigate>{{ __('S:x · E:y', ['x' => $episode->season->number, 'y' => $episode->number]) }}</a>
+                        <a class="text-xs line-clamp-2" href="{{ $seasonUrl }}" wire:navigate>{{ __('S:x · E:y', ['x' => $episode->season->number, 'y' => $episode->number]) }}</a>
                     @endif
 
-                    <a class="line-clamp-2" title="{{ $episode->title }}" href="{{ route('episodes.details', $episode) }}" wire:navigate>{{ $episode->title }}</a>
+                    <a class="line-clamp-2" title="{{ $title }}" href="{{ $detailsUrl }}" wire:navigate>{{ $title }}</a>
                 </div>
 
                 <div class="mt-1">
-                    <a class="text-xs text-tint font-semibold line-clamp-2" title="{{ $episode->anime->title }}" href="{{ route('anime.details', $episode->anime) }}" wire:navigate>{{ $episode->anime->title }}</a>
+                    <a class="text-xs text-tint font-semibold line-clamp-2" title="{{ $animeTitle }}" href="{{ route('anime.details', $episode->anime) }}" wire:navigate>{{ $animeTitle }}</a>
 
                     <p class="text-xs line-clamp-2" title="{{ $episode->started_at?->format('F d, Y H:i:s') }}">{{ __(':x views', ['x' => number_format($episode->view_count)]) . ' · ' . $episode->started_at?->toFormattedDateString() }}</p>
                 </div>
