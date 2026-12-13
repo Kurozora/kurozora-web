@@ -1,5 +1,7 @@
 <?php
 
+use App\Jobs\ScrapeUpcomingAnime;
+use App\Jobs\ScrapeUpcomingManga;
 use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\Game;
@@ -24,16 +26,16 @@ Schedule::command('delete:stale_cache')
     ->onOneServer();
 
 /**********************************************/
-// Scrape upcoming anime twice a day
-Schedule::command('scrape:mal_upcoming_anime')
-    ->twiceDaily()
+// Scrape upcoming anime every hour
+Schedule::job(new ScrapeUpcomingAnime)
+    ->hourly()
     ->name('Scrape upcoming anime')
     ->onOneServer();
 
 /**********************************************/
-// Scrape upcoming manga twice a day
-Schedule::command('scrape:mal_upcoming_manga')
-    ->twiceDaily(4, 16)
+// Scrape upcoming manga every hour
+Schedule::job(new ScrapeUpcomingManga)
+    ->hourly()
     ->name('Scrape upcoming manga')
     ->onOneServer();
 
