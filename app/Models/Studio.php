@@ -312,6 +312,11 @@ class Studio extends KModel implements HasMedia, Sitemapable
                 $studio['defunct_at'] = $this->defunct_at?->timestamp;
                 $studio['created_at'] = $this->created_at?->timestamp;
                 $studio['updated_at'] = $this->updated_at?->timestamp;
+
+                if (empty($studio['rank_total'])) {
+                    unset($studio['rank_total']);
+                }
+
                 return $studio;
             }
         );

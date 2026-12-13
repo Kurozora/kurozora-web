@@ -492,6 +492,26 @@ if (!function_exists('str_index')) {
     }
 }
 
+if (!function_exists('natural_sort_key')) {
+    /**
+     * Get a key that sorts the string with its numbers by value.
+     *
+     * @param string|null $string
+     *
+     * @return string|null
+     */
+    function natural_sort_key(?string $string): ?string
+    {
+        $key = str($string ?? '')->ascii()->lower()->trim()->value();
+
+        if ($key === '') {
+            return null;
+        }
+
+        return preg_replace_callback('/\d+/', fn (array $matches) => str_pad($matches[0], 20, '0', STR_PAD_LEFT), $key);
+    }
+}
+
 if (!function_exists('parse_user_agent')) {
     /**
      * Parse the given user agent and return the components as an array.

@@ -814,6 +814,12 @@ class Manga extends KModel implements HasMedia, Sitemapable
         $manga['ended_at'] = $this->ended_at?->timestamp;
         $manga['created_at'] = $this->created_at?->timestamp;
         $manga['updated_at'] = $this->updated_at?->timestamp;
+        $manga['title_sort'] = natural_sort_key($this->title);
+
+        if (empty($manga['rank_total'])) {
+            unset($manga['rank_total']);
+        }
+
         return $manga;
     }
 

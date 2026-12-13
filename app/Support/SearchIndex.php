@@ -370,7 +370,7 @@ final class SearchIndex
         $query = $this->modelClass::search($this->criteria->search);
         $query->wheres = $wheres;
         $query->whereIns = $whereIns;
-        $query->orders = $this->criteria->orders();
+        $query->orders = $this->engineOrders($query);
 
         if ($this->hydrate !== null) {
             $query->query($this->hydrate);
@@ -381,6 +381,26 @@ final class SearchIndex
         }
 
         return $query;
+    }
+
+    /**
+     * The selected orders, with titles sorted by their natural sort key.
+     *
+     * @param ScoutBuilder $query
+     *
+     * @return array
+     */
+    protected function engineOrders(ScoutBuilder $query): array
+    {
+        $sortableAttributes = config('scout.meilisearch.index-settings.' . $query->model->getTable() . '.sortableAttributes', []);
+
+        return array_map(function (array $order) use ($sortableAttributes) {
+            if ($order['column'] === 'title' && in_array('title_sort', $sortableAttributes, true)) {
+                $order['column'] = 'title_sort';
+            }
+
+            return $order;
+        }, $this->criteria->orders());
     }
 
     /**

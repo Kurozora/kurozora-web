@@ -411,6 +411,11 @@ class Episode extends KModel implements HasMedia, Sitemapable
         $episode['ended_at'] = $this->ended_at?->timestamp;
         $episode['created_at'] = $this->created_at?->timestamp;
         $episode['updated_at'] = $this->updated_at?->timestamp;
+
+        if (empty($episode['rank_total'])) {
+            unset($episode['rank_total']);
+        }
+
         return $episode;
     }
 
