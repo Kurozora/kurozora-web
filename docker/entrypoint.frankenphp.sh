@@ -105,7 +105,7 @@ case "$ROLE" in
         echo "    Starting scrape worker...      "
         echo "***********************************"
         exec php /var/www/html/artisan queue:work redis \
-            --queue=scrape,fix \
+            --queue=scrape,fix,fix-manga \
             --sleep=3 \
             --tries=3 \
             --backoff=60 \
