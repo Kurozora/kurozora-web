@@ -246,10 +246,12 @@ document.addEventListener('alpine:init', () => {
         },
     }))
 
-    Alpine.data('episodeWatchButton', ({ id, count, number, title, link, shareUrl, season, knowsWatchedRange, firstWatchedNumber, firstUnwatchedNumber, viewingsUrl, countTemplate, authenticated, signInUrl }) => ({
+    Alpine.data('episodeWatchButton', ({ id, count, number, title, link, shareUrl, season, knowsWatchedRange, firstWatchedNumber, firstUnwatchedNumber, viewingsUrl, countTemplate, showsRange, rangeTemplate, authenticated, signInUrl }) => ({
         count,
         watched: count > 0,
         seasonKey: season ?? `episode-${id}`,
+        menuTitle: title,
+        showsRange,
         busy: false,
         menuOpen: false,
         menuTrigger: null,
@@ -265,6 +267,10 @@ document.addEventListener('alpine:init', () => {
 
         get countLabel() {
             return countTemplate.replace(':count', this.count)
+        },
+
+        get rangeLabel() {
+            return rangeTemplate.replace(':number', number)
         },
 
         get rangeHasWatched() {
@@ -401,7 +407,22 @@ document.addEventListener('alpine:init', () => {
             this.highlighted = item
         },
 
+        ensurePanel() {
+            if (this.$refs.panel) {
+                return
+            }
+
+            const panel = document.getElementById('episode-watch-menu')?.content.firstElementChild?.cloneNode(true)
+
+            if (panel) {
+                this.$root.append(panel)
+                Alpine.initTree(panel)
+            }
+        },
+
         openMenu(trigger = this.$refs.trigger) {
+            this.ensurePanel()
+
             const isKeyboard = trigger.matches(':focus-visible')
 
             if (this.menuTrigger !== trigger) {
