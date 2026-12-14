@@ -34,32 +34,8 @@ class SeasonController extends Controller
     {
         $anime->load(['media', 'translation']);
 
-        $seasons = $anime->seasons()
-            ->withoutGlobalScopes()
-            ->with([
-                'media',
-                'translation',
-            ])
-            ->withCount([
-                'episodes' => function ($query) {
-                    $query->withoutGlobalScopes();
-                },
-            ])
-            ->withAvg([
-                'episodesMediaStats as rating_average' => function ($query) {
-                    $query->withoutGlobalScopes()
-                        ->where('rating_average', '!=', 0);
-                },
-            ], 'rating_average')
-            ->paginate(25);
-
-        $seasons->each(function (Season $season) use ($anime) {
-            $season->setRelation('anime', $anime);
-        });
-
         return view('season.details', [
             'anime' => $anime,
-            'seasons' => $seasons,
         ]);
     }
 

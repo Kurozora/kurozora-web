@@ -41,19 +41,7 @@
                 </form>
             </section>
 
-            @if ($mediaRatings->count())
-                <section class="xl:safe-area-inset">
-                    <x-rows.media-rating-lockup :media-ratings="$mediaRatings" :is-row="false" />
-
-                    <div class="mt-4 pl-4 pr-4">
-                        {{ $mediaRatings->links() }}
-                    </div>
-                </section>
-            @elseif ($criteria->isFiltering() || $criteria->typeValue !== null)
-                <x-empty-state image="empty_anime_library.webp" alt="No reviews" :heading="__('No Reviews')" :description="__('No reviews found with the selected criteria.')" />
-            @else
-                <x-empty-state image="empty_anime_library.webp" alt="No reviews" :heading="__('No Reviews')" :description="__(':x has not reviewed any titles yet.', ['x' => $user->username])" />
-            @endif
+            <livewire:components.rating-list :user="$user" :query="$query" :search-types="$searchTypes" />
         </div>
     </main>
 </x-base-layout>

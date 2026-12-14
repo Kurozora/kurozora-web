@@ -42,17 +42,11 @@
                 </div>
             </section>
 
-            @if ($platforms->count())
-                <section class="mt-4 xl:safe-area-inset">
-                    <x-rows.platform-lockup :platforms="$platforms" :is-row="false" />
-
-                    <div class="mt-4 pl-4 pr-4">
-                        {{ $platforms->links() }}
-                    </div>
-                </section>
-            @else
-                <x-empty-state image="empty_anime_library.webp" alt="Empty Platforms Index" :heading="__('Platforms Not Found')" :description="__('No platforms found with the selected criteria.')" />
-            @endif
+            <livewire:components.index-results
+                :model="\App\Models\Platform::class"
+                :query="$query"
+                :empty-state="['image' => 'empty_anime_library.webp', 'alt' => 'Empty Platforms Index', 'heading' => __('Platforms Not Found'), 'description' => __('No platforms found with the selected criteria.')]"
+            />
         </div>
     </main>
 </x-base-layout>

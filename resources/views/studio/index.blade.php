@@ -42,17 +42,12 @@
                 </div>
             </section>
 
-            @if ($studios->count())
-                <section class="xl:safe-area-inset">
-                    <x-rows.studio-lockup :studios="$studios" :is-row="false" />
-
-                    <div class="mt-4 pl-4 pr-4">
-                        {{ $studios->links() }}
-                    </div>
-                </section>
-            @else
-                <x-empty-state image="empty_anime_library.webp" alt="Empty Studios Index" :heading="__('Studios Not Found')" :description="__('No studios found with the selected criteria.')" />
-            @endif
+            <livewire:components.index-results
+                :model="\App\Models\Studio::class"
+                :query="$query"
+                :search-types="$searchTypes"
+                :empty-state="['image' => 'empty_anime_library.webp', 'alt' => 'Empty Studios Index', 'heading' => __('Studios Not Found'), 'description' => __('No studios found with the selected criteria.')]"
+            />
         </div>
     </main>
 </x-base-layout>

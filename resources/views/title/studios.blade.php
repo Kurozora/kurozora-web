@@ -43,15 +43,7 @@
                 :title="__(':x’s Studios', ['x' => $parent->title])"
             />
 
-            @if ($studios->count())
-                <section class="xl:safe-area-inset" data-paginated="studios">
-                    <x-rows.studio-lockup :studios="$studios" :is-row="false" />
-
-                    <div class="mt-4 pl-4 pr-4">
-                        {{ $studios->links() }}
-                    </div>
-                </section>
-            @endif
+            <livewire:components.title-list :title="$parent" list="studios" />
         </div>
     </main>
 </x-base-layout>

@@ -9,19 +9,14 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\GetSearchIndexRequest;
 use App\Models\Studio;
 use App\Support\SearchCriteria;
-use App\Support\SearchIndex;
-use App\Traits\Controller\PaginatesTitles;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class StudioController extends Controller
 {
-    use PaginatesTitles;
-
     /**
      * Show the studios index.
      *
@@ -31,23 +26,19 @@ class StudioController extends Controller
      */
     public function index(GetSearchIndexRequest $request): Application|Factory|View
     {
+        $searchTypes = ['all' => __('All')] + StudioType::asSelectArray();
+
         $criteria = SearchCriteria::fromRequest(
             $request,
             filters: Studio::webSearchFilters(),
             orders: Studio::webSearchOrders(),
-            searchTypes: ['all' => __('All')] + StudioType::asSelectArray(),
+            searchTypes: $searchTypes,
         );
-
-        $studios = (new SearchIndex(Studio::class, $criteria))
-            ->hydrate(fn (Builder $query) => $query->with(['media']))
-            ->letter('name')
-            ->type('type')
-            ->paginate()
-            ->withQueryString();
 
         return view('studio.index', [
             'criteria' => $criteria,
-            'studios' => $studios,
+            'query' => $request->safe()->except('page'),
+            'searchTypes' => $searchTypes,
         ]);
     }
 
@@ -105,7 +96,6 @@ class StudioController extends Controller
     {
         return view('studio.anime', [
             'studio' => $studio->load(['media']),
-            'titles' => $this->paginateTitles($studio->anime()),
         ]);
     }
 
@@ -120,7 +110,6 @@ class StudioController extends Controller
     {
         return view('studio.manga', [
             'studio' => $studio->load(['media']),
-            'titles' => $this->paginateTitles($studio->manga()),
         ]);
     }
 
@@ -135,7 +124,6 @@ class StudioController extends Controller
     {
         return view('studio.games', [
             'studio' => $studio->load(['media']),
-            'titles' => $this->paginateTitles($studio->games()),
         ]);
     }
 }

@@ -28,13 +28,7 @@
                 :title="__(':x’s Anime', ['x' => $character->name])"
             />
 
-            <section class="xl:safe-area-inset" data-paginated="titles">
-                <x-rows.small-lockup :animes="$titles" :is-row="false" />
-
-                <div class="mt-4 pl-4 pr-4">
-                    {{ $titles->links() }}
-                </div>
-            </section>
+            <livewire:components.related-list :parent="$character" relation="anime" />
         </div>
     </main>
 </x-base-layout>

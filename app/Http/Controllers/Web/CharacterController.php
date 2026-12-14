@@ -7,24 +7,18 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\GetSearchIndexRequest;
 use App\Models\Anime;
 use App\Models\Character;
-use App\Models\Episode;
 use App\Models\Game;
 use App\Models\Manga;
 use App\Support\SearchCriteria;
-use App\Support\SearchIndex;
-use App\Traits\Controller\PaginatesTitles;
 use Carbon\Month;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class CharacterController extends Controller
 {
-    use PaginatesTitles;
-
     /**
      * Show the characters index.
      *
@@ -34,23 +28,19 @@ class CharacterController extends Controller
      */
     public function index(GetSearchIndexRequest $request): Application|Factory|View
     {
+        $searchTypes = ['all' => __('All')] + collect(Month::cases())->mapWithKeys(fn (Month $month) => [$month->value => $month->name])->all();
+
         $criteria = SearchCriteria::fromRequest(
             $request,
             filters: Character::webSearchFilters(),
             orders: Character::webSearchOrders(),
-            searchTypes: ['all' => __('All')] + collect(Month::cases())->mapWithKeys(fn (Month $month) => [$month->value => $month->name])->all(),
+            searchTypes: $searchTypes,
         );
-
-        $characters = (new SearchIndex(Character::class, $criteria))
-            ->hydrate(fn (Builder $query) => $query->with(['media', 'translation']))
-            ->letter('name', 'translations')
-            ->type('birth_month')
-            ->paginate()
-            ->withQueryString();
 
         return view('character.index', [
             'criteria' => $criteria,
-            'characters' => $characters,
+            'query' => $request->safe()->except('page'),
+            'searchTypes' => $searchTypes,
         ]);
     }
 
@@ -132,7 +122,6 @@ class CharacterController extends Controller
     {
         return view('character.anime', [
             'character' => $character->load(['media']),
-            'titles' => $this->paginateTitles($character->anime()),
         ]);
     }
 
@@ -147,27 +136,6 @@ class CharacterController extends Controller
     {
         return view('character.episodes', [
             'character' => $character->load(['media']),
-            'episodes' => $character->episodes()
-                ->with([
-                    'anime' => function ($query) {
-                        $query->with(['media', 'translation']);
-                    },
-                    'media',
-                    'season' => function ($query) {
-                        $query->with(['translation']);
-                    },
-                    'translation',
-                ])
-                ->when(auth()->user(), function ($query, $user) {
-                    $query->withCount([
-                        'userWatchedEpisodes as viewingsCount' => function ($query) use ($user) {
-                            $query->where('user_id', $user->id)
-                                ->completed();
-                        },
-                    ]);
-                })
-                ->orderBy(Episode::TABLE_NAME . '.started_at')
-                ->paginate(25),
         ]);
     }
 
@@ -182,7 +150,6 @@ class CharacterController extends Controller
     {
         return view('character.manga', [
             'character' => $character->load(['media']),
-            'titles' => $this->paginateTitles($character->manga()),
         ]);
     }
 
@@ -197,7 +164,6 @@ class CharacterController extends Controller
     {
         return view('character.games', [
             'character' => $character->load(['media']),
-            'titles' => $this->paginateTitles($character->games()),
         ]);
     }
 
@@ -212,9 +178,6 @@ class CharacterController extends Controller
     {
         return view('character.people', [
             'character' => $character->load(['media']),
-            'people' => $character->people()
-                ->with(['media'])
-                ->paginate(25),
         ]);
     }
 }

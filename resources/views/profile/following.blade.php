@@ -34,14 +34,8 @@
                 </div>
             </section>
 
-            @if ($following->count())
-                <section class="xl:safe-area-inset" data-paginated="following">
-                    <x-rows.user-lockup :users="$following" :is-row="false" />
-
-                    <div class="mt-4 pl-4 pr-4">
-                        {{ $following->links() }}
-                    </div>
-                </section>
+            @if ($hasFollowing)
+                <livewire:components.user-list :user="$user" list="following" />
             @else
                 <x-empty-state image="empty_anime_library.webp" alt="No following" :heading="__('No Following')">
                     @if ($user->id != auth()->user()?->id)

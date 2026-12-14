@@ -68,30 +68,7 @@
                 @endif
             </x-back-link>
 
-            @if ($cast->count())
-                <section class="xl:safe-area-inset" data-paginated="cast">
-                    @switch ($kind)
-                        @case (\App\Enums\UserLibraryKind::Manga)
-                            <x-rows.character-lockup :manga-casts="$cast" :is-row="false" />
-                            @break
-                        @default
-                            <div class="flex flex-wrap gap-4 justify-start pl-4 pr-4">
-                                @foreach ($cast as $castEntry)
-                                    <x-lockups.cast-lockup :cast="$castEntry" :isRow="false" />
-                                @endforeach
-
-                                <div class="w-[98%] sm:w-96 grow"></div>
-                                <div class="w-[98%] sm:w-96 grow"></div>
-                                <div class="w-[98%] sm:w-96 grow"></div>
-                                <div class="w-[98%] sm:w-96 grow"></div>
-                            </div>
-                    @endswitch
-
-                    <div class="mt-4 pl-4 pr-4">
-                        {{ $cast->links() }}
-                    </div>
-                </section>
-            @endif
+            <livewire:components.title-list :title="$parent" list="cast" :cast-language="$castLanguage" />
         </div>
     </main>
 </x-base-layout>

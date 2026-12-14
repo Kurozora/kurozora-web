@@ -28,13 +28,7 @@
                 :title="__(':x’s Episode Appearances', ['x' => $character->name])"
             />
 
-            <section class="xl:safe-area-inset" data-paginated="episodes">
-                <x-rows.episode-lockup :episodes="$episodes" :is-row="false" />
-
-                <div class="mt-4 pl-4 pr-4">
-                    {{ $episodes->links() }}
-                </div>
-            </section>
+            <livewire:components.related-list :parent="$character" relation="episodes" />
         </div>
     </main>
 </x-base-layout>

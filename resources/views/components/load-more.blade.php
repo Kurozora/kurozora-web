@@ -1,14 +1,28 @@
 @props(['paginator', 'island', 'action' => 'loadMore'])
 
-<a
-    {{ $attributes->merge(['class' => 'sr-only bottom-0 left-0']) }}
-    aria-hidden="true"
-    data-load-more
-    x-init="$el.parentElement.querySelectorAll('[data-load-more]').forEach((sentinel) => sentinel === $el || sentinel.remove())"
-    @if ($paginator->hasMorePages())
+@php
+    $removesEarlierSentinels = "\$el.parentElement.querySelectorAll('[data-load-more]').forEach((sentinel) => sentinel === \$el || sentinel.remove())";
+@endphp
+
+@if ($paginator->hasMorePages())
+    <a
+        {{ $attributes->merge(['class' => 'sr-only bottom-0 left-0']) }}
         href="{{ $paginator->nextPageUrl() }}"
         tabindex="-1"
+        aria-hidden="true"
+        data-load-more
+        x-init="{{ $removesEarlierSentinels }}"
         wire:intersect.once.margin.50%.0px="{{ $action }}"
         wire:island.append="{{ $island }}"
-    @endif
-></a>
+    ></a>
+@elseif (!$paginator->onFirstPage())
+    @php
+        $sticker = basename(\Illuminate\Support\Arr::random(glob(public_path('stickers/whatsapp/kurochan/*.webp'))));
+    @endphp
+
+    <div class="flex flex-col items-center w-full pt-6 pb-2 text-center" data-load-more x-init="{{ $removesEarlierSentinels }}">
+        <img class="w-24 h-24" src="{{ asset('stickers/whatsapp/kurochan/' . $sticker) }}" alt="" width="96" height="96" loading="lazy" decoding="async">
+
+        <p class="mt-2 text-sm font-semibold text-secondary">{{ __('You’ve reached the end') }}</p>
+    </div>
+@endif

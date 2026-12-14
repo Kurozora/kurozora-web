@@ -42,14 +42,6 @@ class TitleStaffController extends Controller
             ->loadMissing(['media', 'translation']);
 
         return view('title.staff', $this->titleViewData($kind, $title) + [
-            'mediaStaff' => $title->mediaStaff()
-                ->with([
-                    'person' => function ($query) {
-                        $query->with(['media']);
-                    },
-                    'staffRole',
-                ])
-                ->paginate(25),
             'canonicalUrl' => match ($kind) {
                 UserLibraryKind::Anime => route('anime.staff', $title),
                 UserLibraryKind::Manga => route('manga.staff', $title),

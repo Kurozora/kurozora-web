@@ -46,27 +46,15 @@
                     </x-search-bar>
                 </section>
 
-                @if ($results->total())
-                    <section class="mt-4 xl:safe-area-inset">
-                        @switch ($kind)
-                            @case (\App\Enums\UserLibraryKind::Anime)
-                                <x-rows.small-lockup :animes="$results" :is-row="false" />
-                                @break
-                            @case (\App\Enums\UserLibraryKind::Manga)
-                                <x-rows.small-lockup :mangas="$results" :is-row="false" />
-                                @break
-                            @case (\App\Enums\UserLibraryKind::Game)
-                                <x-rows.small-lockup :games="$results" :is-row="false" />
-                                @break
-                        @endswitch
-
-                        <div class="mt-4 pl-4 pr-4">
-                            {{ $results->links() }}
-                        </div>
-                    </section>
-                @else
-                    <x-library-empty-state :kind="$kind" :status="$status" />
-                @endif
+                <livewire:components.index-results
+                    :model="$model"
+                    :query="$query"
+                    :search-types="$searchTypes"
+                    :empty-state="['libraryKind' => $kind, 'libraryStatus' => $status]"
+                    listing="library"
+                    :parameters="['status' => $statusValue]"
+                    :owner="$user"
+                />
             </div>
         </div>
     </main>

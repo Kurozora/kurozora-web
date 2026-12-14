@@ -39,31 +39,8 @@ class TitleCastController extends Controller
 
         $castLanguages = $kind === UserLibraryKind::Manga ? collect() : $title->castLanguages()->get();
         $castLanguage = $castLanguages->firstWhere('code', '=', $request->string('language')->toString()) ?? $castLanguages->first();
-        $cast = $kind === UserLibraryKind::Manga ? $title->cast() : $title->castIn($castLanguage);
-
-        $eagerLoads = match ($kind) {
-            UserLibraryKind::Manga => [
-                'character' => function ($query) {
-                    $query->with(['media', 'translation']);
-                },
-                'castRole',
-            ],
-            default => [
-                'person' => function ($query) {
-                    $query->with(['media']);
-                },
-                'character' => function ($query) {
-                    $query->with(['media', 'translation']);
-                },
-                'castRole',
-                'language',
-            ],
-        };
 
         return view('title.cast', $this->titleViewData($kind, $title) + [
-            'cast' => $cast->with($eagerLoads)
-                ->paginate(25)
-                ->withQueryString(),
             'castLanguages' => $castLanguages,
             'castLanguage' => $castLanguage,
             'canonicalUrl' => match ($kind) {

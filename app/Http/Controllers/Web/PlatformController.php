@@ -7,11 +7,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\GetSearchIndexRequest;
 use App\Models\Platform;
 use App\Support\SearchCriteria;
-use App\Support\SearchIndex;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -32,15 +30,9 @@ class PlatformController extends Controller
             orders: Platform::webSearchOrders(),
         );
 
-        $platforms = (new SearchIndex(Platform::class, $criteria))
-            ->hydrate(fn (Builder $query) => $query->with(['media', 'translation']))
-            ->letter('original_name')
-            ->paginate()
-            ->withQueryString();
-
         return view('platform.index', [
             'criteria' => $criteria,
-            'platforms' => $platforms,
+            'query' => $request->safe()->except('page'),
         ]);
     }
 

@@ -43,13 +43,7 @@
                 :title="$heading"
             />
 
-            <section class="xl:safe-area-inset" data-paginated="relations">
-                <x-rows.small-lockup :related-mangas="$relations" :is-row="false" />
-
-                <div class="mt-4 pl-4 pr-4">
-                    {{ $relations->links() }}
-                </div>
-            </section>
+            <livewire:components.title-list :title="$parent" list="related-manga" />
         </div>
     </main>
 </x-base-layout>

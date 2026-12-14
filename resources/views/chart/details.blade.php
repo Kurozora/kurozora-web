@@ -42,38 +42,7 @@
                 </div>
             </section>
 
-            <section class="mt-4 xl:safe-area-inset" data-paginated="chart">
-                @switch($chartKind)
-                    @case(App\Enums\ChartKind::Anime)
-                        <x-rows.small-lockup :animes="$chart" :page="$chart->currentPage()" :per-page="$chart->perPage()" :is-ranked="true" :is-row="false" :marks-library="auth()->check()" />
-                    @break
-                    @case(App\Enums\ChartKind::Characters)
-                        <x-rows.character-lockup :characters="$chart" :page="$chart->currentPage()" :per-page="$chart->perPage()" :is-ranked="true" :is-row="false" />
-                    @break
-                    @case(App\Enums\ChartKind::Episodes)
-                        <x-rows.episode-lockup :episodes="$chart" :page="$chart->currentPage()" :per-page="$chart->perPage()" :is-ranked="true" :is-row="false" />
-                    @break
-                    @case(App\Enums\ChartKind::Games)
-                        <x-rows.small-lockup :games="$chart" :page="$chart->currentPage()" :per-page="$chart->perPage()" :is-ranked="true" :is-row="false" :marks-library="auth()->check()" />
-                    @break
-                    @case(App\Enums\ChartKind::Manga)
-                        <x-rows.small-lockup :mangas="$chart" :page="$chart->currentPage()" :per-page="$chart->perPage()" :is-ranked="true" :is-row="false" :marks-library="auth()->check()" />
-                    @break
-                    @case(App\Enums\ChartKind::People)
-                        <x-rows.person-lockup :people="$chart" :page="$chart->currentPage()" :per-page="$chart->perPage()" :is-ranked="true" :is-row="false" />
-                    @break
-                    @case(App\Enums\ChartKind::Songs)
-                        <x-rows.music-lockup :songs="$chart" :page="$chart->currentPage()" :per-page="$chart->perPage()" :is-ranked="true" :is-row="false" />
-                    @break
-                    @case(App\Enums\ChartKind::Studios)
-                        <x-rows.studio-lockup :studios="$chart" :page="$chart->currentPage()" :per-page="$chart->perPage()" :is-ranked="true" :is-row="false" />
-                    @break
-                @endswitch
-
-                <div class="mt-4 pl-4 pr-4">
-                    {{ $chart->links() }}
-                </div>
-            </section>
+            <livewire:components.chart-list :chart-kind="$chartKind" />
         </div>
     </main>
 </x-base-layout>

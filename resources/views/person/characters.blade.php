@@ -28,13 +28,7 @@
                 :title="__(':x Voice Acted As', ['x' => $person->full_name])"
             />
 
-            <section class="xl:safe-area-inset" data-paginated="characters">
-                <x-rows.character-lockup :characters="$characters" :is-row="false" />
-
-                <div class="mt-4 pl-4 pr-4">
-                    {{ $characters->links() }}
-                </div>
-            </section>
+            <livewire:components.related-list :parent="$person" relation="characters" />
         </div>
     </main>
 </x-base-layout>

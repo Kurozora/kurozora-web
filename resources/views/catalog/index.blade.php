@@ -50,8 +50,8 @@
                 </div>
             </section>
 
-            <livewire:components.catalog-results
-                :kind="$kind"
+            <livewire:components.index-results
+                :model="$model"
                 :query="$query"
                 :search-types="$searchTypes"
                 :empty-state="['image' => $emptyImage, 'heading' => $emptyHeading, 'description' => $emptyDescription]"

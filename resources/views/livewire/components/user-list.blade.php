@@ -1,0 +1,51 @@
+<section class="xl:safe-area-inset">
+    @if ($list === 'blocked')
+        <div class="relative flex flex-wrap gap-4 justify-between pl-4 pr-4">
+            @island(name: 'blocked')
+                @foreach ($this->entries as $blockedUser)
+                    <div
+                        class="contents"
+                        x-data="{ blocked: true, busy: false }"
+                        x-on:user-blocked.window="if ($event.detail.id === {{ $blockedUser->id }}) { blocked = $event.detail.blocked; busy = false }"
+                        x-on:user-actions-failed.window="busy = false"
+                    >
+                        <x-lockups.user-lockup :user="$blockedUser" :is-row="false" x-show="blocked">
+                            <x-slot:trailingAction>
+                                <x-button
+                                    class="bg-red-500! hover:bg-red-600!"
+                                    x-on:click="busy = true; Livewire.dispatch('user-block', { id: {{ $blockedUser->id }} })"
+                                    x-bind:disabled="busy"
+                                >
+                                    {{ __('Blocked') }}
+                                </x-button>
+                            </x-slot:trailingAction>
+                        </x-lockups.user-lockup>
+                    </div>
+                @endforeach
+
+                <x-load-more :paginator="$this->entries" island="blocked" />
+            @endisland
+
+            <div class="w-64 md:w-80 grow"></div>
+            <div class="w-64 md:w-80 grow"></div>
+        </div>
+    @else
+        <x-rows.container :lockup="$list === 'achievements' ? 'achievement' : 'user'" :is-row="false" class="relative">
+            @island(name: 'entries')
+                @foreach ($this->entries as $entry)
+                    @if ($list === 'achievements')
+                        <x-lockups.achievement-lockup :achievement="$entry" />
+                    @else
+                        <x-lockups.user-lockup :user="$entry" :is-row="false" />
+                    @endif
+                @endforeach
+
+                <x-load-more :paginator="$this->entries" island="entries" />
+            @endisland
+        </x-rows.container>
+    @endif
+
+    <div class="flex justify-center">
+        <x-spinner class="pt-4 pb-4" wire:target="loadMore" />
+    </div>
+</section>

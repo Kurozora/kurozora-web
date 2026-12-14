@@ -11,9 +11,7 @@ use App\Traits\Controller\ResolvesTitle;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
 
 class TitleRelationController extends Controller
 {
@@ -36,7 +34,6 @@ class TitleRelationController extends Controller
             ->loadMissing(['media']);
 
         return view('title.related-anime', $this->titleViewData($kind, $title) + [
-            'relations' => $this->paginateRelations($title, $title->animeRelations()),
             'pageTitle' => match ($kind) {
                 UserLibraryKind::Anime, UserLibraryKind::Game => __('Relations'),
                 UserLibraryKind::Manga => __('Adaptations'),
@@ -71,7 +68,6 @@ class TitleRelationController extends Controller
             ->loadMissing(['media']);
 
         return view('title.related-manga', $this->titleViewData($kind, $title) + [
-            'relations' => $this->paginateRelations($title, $title->mangaRelations()),
             'pageTitle' => match ($kind) {
                 UserLibraryKind::Anime, UserLibraryKind::Game => __('Adaptations'),
                 UserLibraryKind::Manga => __('Relations'),
@@ -114,7 +110,6 @@ class TitleRelationController extends Controller
             ->loadMissing(['media']);
 
         return view('title.related-games', $this->titleViewData($kind, $title) + [
-            'relations' => $this->paginateRelations($title, $title->gameRelations()),
             'pageTitle' => match ($kind) {
                 UserLibraryKind::Anime, UserLibraryKind::Manga => __('Games'),
                 UserLibraryKind::Game => __('Relations'),
@@ -133,31 +128,5 @@ class TitleRelationController extends Controller
                 UserLibraryKind::Game => route('games.related-games', $title),
             },
         ]);
-    }
-
-    /**
-     * Paginate the relations of a title with their related titles.
-     *
-     * @param Anime|Manga|Game $title
-     * @param Relation         $relations
-     *
-     * @return LengthAwarePaginator
-     */
-    protected function paginateRelations(Anime|Manga|Game $title, Relation $relations): LengthAwarePaginator
-    {
-        return $relations
-            ->with([
-                'related' => function ($query) use ($title) {
-                    $title->viewableViaParent($query)
-                        ->with(['genres', 'media', 'mediaStat', 'themes', 'translation', 'tvRating'])
-                        ->when(auth()->user(), function ($query, $user) {
-                            $query->with(['library' => function ($query) use ($user) {
-                                $query->where('user_id', '=', $user->id);
-                            }]);
-                        });
-                },
-                'relation',
-            ])
-            ->paginate(25);
     }
 }

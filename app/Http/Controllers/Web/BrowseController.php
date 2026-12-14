@@ -8,19 +8,15 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\GetSearchIndexRequest;
 use App\Models\MediaType;
 use App\Support\SearchCriteria;
-use App\Support\SearchIndex;
-use App\Traits\Controller\PaginatesTitles;
 use App\Traits\Controller\ResolvesKind;
 use BenSampo\Enum\Exceptions\InvalidEnumKeyException;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 
 class BrowseController extends Controller
 {
-    use PaginatesTitles;
     use ResolvesKind;
 
     /**
@@ -34,24 +30,14 @@ class BrowseController extends Controller
     public function upcoming(GetSearchIndexRequest $request, int $kind): Application|Factory|View
     {
         $modelClass = $this->modelClass($kind);
-        $dateColumn = $this->dateColumn($kind);
-        $user = $request->user();
+        $searchTypes = $this->mediaTypes($kind);
 
         $criteria = SearchCriteria::fromRequest(
             $request,
             filters: $modelClass::webSearchFilters(),
             orders: $modelClass::webSearchOrders(),
-            searchTypes: $this->mediaTypes($kind),
+            searchTypes: $searchTypes,
         );
-
-        $searchIndex = (new SearchIndex($modelClass, $criteria))
-            ->hydrate(fn (Builder $query) => $this->hydrateTitles($query))
-            ->index(fn (Builder $query) => $query->where($modelClass::TABLE_NAME . '.' . $dateColumn, '>=', yesterday()))
-            ->where($dateColumn, ['>=', yesterday()->timestamp]);
-
-        if ($user !== null && !empty($criteria->libraryStatuses())) {
-            $searchIndex->library($user, $criteria->libraryStatuses());
-        }
 
         $copy = match ($kind) {
             UserLibraryKind::Anime => [
@@ -91,9 +77,13 @@ class BrowseController extends Controller
 
         return view('browse.upcoming', $copy + [
             'kind' => $kind,
+            'model' => $modelClass,
             'criteria' => $criteria,
-            'results' => $searchIndex->paginate()
-                ->withQueryString(),
+            'query' => $request->safe()->except('page'),
+            'searchTypes' => $searchTypes,
+            'parameters' => [
+                'dateColumn' => $this->dateColumn($kind),
+            ],
         ]);
     }
 
@@ -132,33 +122,14 @@ class BrowseController extends Controller
     public function continuing(GetSearchIndexRequest $request, int $kind): Application|Factory|View
     {
         $modelClass = $this->modelClass($kind);
-        $dateColumn = $this->dateColumn($kind);
-        $statusID = $this->continuingStatusID($kind);
-        $seasonStartDate = $this->seasonStartDate();
-        $user = $request->user();
+        $searchTypes = $this->mediaTypes($kind);
 
         $criteria = SearchCriteria::fromRequest(
             $request,
             filters: $modelClass::webSearchFilters(),
             orders: $modelClass::webSearchOrders(),
-            searchTypes: $this->mediaTypes($kind),
+            searchTypes: $searchTypes,
         );
-
-        $searchIndex = (new SearchIndex($modelClass, $criteria))
-            ->hydrate(fn (Builder $query) => $this->hydrateTitles($query))
-            ->index(function (Builder $query) use ($modelClass, $dateColumn, $statusID, $seasonStartDate) {
-                $query->where([
-                    [$modelClass::TABLE_NAME . '.status_id', '=', $statusID],
-                    [$modelClass::TABLE_NAME . '.' . $dateColumn, '<=', $seasonStartDate->toDateString()],
-                ])
-                    ->orderBy($dateColumn, 'desc');
-            })
-            ->where('status_id', $statusID)
-            ->where($dateColumn, ['<=', $seasonStartDate->timestamp]);
-
-        if ($user !== null && !empty($criteria->libraryStatuses())) {
-            $searchIndex->library($user, $criteria->libraryStatuses());
-        }
 
         $copy = match ($kind) {
             UserLibraryKind::Anime => [
@@ -187,9 +158,15 @@ class BrowseController extends Controller
 
         return view('browse.continuing', $copy + [
             'kind' => $kind,
+            'model' => $modelClass,
             'criteria' => $criteria,
-            'results' => $searchIndex->paginate()
-                ->withQueryString(),
+            'query' => $request->safe()->except('page'),
+            'searchTypes' => $searchTypes,
+            'parameters' => [
+                'dateColumn' => $this->dateColumn($kind),
+                'statusID' => $this->continuingStatusID($kind),
+                'seasonStartDate' => $this->seasonStartDate()->toDateString(),
+            ],
         ]);
     }
 

@@ -35,19 +35,14 @@ class TitleStudioController extends Controller
         $title = $this->title($request, $anime, $manga, $game)
             ->loadMissing(['media', 'translation']);
 
-        $studios = $title->studios()
-            ->with('media')
-            ->paginate(25);
-
         return view('title.studios', $this->titleViewData($kind, $title) + [
-            'studios' => $studios,
             'canonicalUrl' => match ($kind) {
                 UserLibraryKind::Anime => route('anime.studios', $title),
                 UserLibraryKind::Manga => route('manga.studios', $title),
                 UserLibraryKind::Game => route('games.studios', $title),
             },
             'pageTitle' => __(':x Studios', ['x' => $title->title]),
-            'metaDescription' => $this->metaDescription($title, $studios->getCollection()),
+            'metaDescription' => $this->metaDescription($title, $title->studios()->get()),
         ]);
     }
 

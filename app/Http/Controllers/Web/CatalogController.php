@@ -10,22 +10,18 @@ use App\Http\Requests\GetSearchIndexRequest;
 use App\Models\Video;
 use App\Support\SearchCriteria;
 use App\Support\SearchIndex;
-use App\Traits\Controller\PaginatesTitles;
 use App\Traits\Controller\ResolvesKind;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
-use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
-use Laravel\Scout\Builder as ScoutBuilder;
 
 class CatalogController extends Controller
 {
-    use PaginatesTitles;
     use ResolvesKind;
 
     /**
@@ -94,6 +90,7 @@ class CatalogController extends Controller
 
         return view('catalog.index', $copy + [
             'kind' => $kind,
+            'model' => $modelClass,
             'criteria' => $criteria,
             'query' => $request->safe()->except('page'),
             'searchTypes' => $searchTypes,
@@ -111,26 +108,15 @@ class CatalogController extends Controller
     public function adapted(GetSearchIndexRequest $request, int $kind): Application|Factory|View
     {
         $modelClass = $this->modelClass($kind);
-        $user = $request->user();
         $adaptation = $this->adaptationFilter($request);
-        $adaptedIds = $modelClass::adaptedToAnime($adaptation)
-            ->pluck($modelClass::TABLE_NAME . '.id')
-            ->all();
+        $searchTypes = $this->mediaTypes($kind);
 
         $criteria = SearchCriteria::fromRequest(
             $request,
             filters: $modelClass::webSearchFilters(),
             orders: $modelClass::webSearchOrders(),
-            searchTypes: $this->mediaTypes($kind),
+            searchTypes: $searchTypes,
         );
-
-        $searchIndex = (new SearchIndex($modelClass, $criteria))
-            ->hydrate(fn (Builder $query) => $this->hydrateTitles($query->whereKey($adaptedIds)))
-            ->search(fn (ScoutBuilder $query) => $query->whereIn('id', $adaptedIds));
-
-        if ($user !== null && !empty($criteria->libraryStatuses())) {
-            $searchIndex->library($user, $criteria->libraryStatuses());
-        }
 
         $defaultAdaptation = strtolower(AdaptedAnimeFilter::getKey(AdaptedAnimeFilter::Airing));
         $selectedAdaptation = strtolower(AdaptedAnimeFilter::getKey($adaptation->value));
@@ -166,9 +152,13 @@ class CatalogController extends Controller
 
         return view('catalog.adapted', $copy + [
             'kind' => $kind,
+            'model' => $modelClass,
             'criteria' => $criteria,
-            'results' => $searchIndex->paginate()
-                ->withQueryString(),
+            'query' => $request->safe()->except('page') + array_filter(['show' => $request->query('show')]),
+            'searchTypes' => $searchTypes,
+            'parameters' => [
+                'adaptation' => $adaptation->value,
+            ],
             'adaptation' => $selectedAdaptation,
             'defaultAdaptation' => $defaultAdaptation,
         ]);
