@@ -22,7 +22,7 @@
             })
         }
     }"
-    x-init="initPlayer()"
+    x-init="window.PlyrManager ? initPlayer() : window.addEventListener('plyrmanagerloaded', () => initPlayer(), { once: true })"
     wire:ignore
 >
     <iframe
