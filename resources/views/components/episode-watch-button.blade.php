@@ -25,6 +25,7 @@
 @endphp
 
 @once
+@unless (\Livewire\Livewire::isLivewireRequest())
     <template id="episode-watch-menu">
         <div
             x-ref="panel"
@@ -96,6 +97,7 @@
             </div>
         </div>
     </template>
+@endunless
 @endonce
 
 <div

@@ -439,7 +439,6 @@ class UserActions extends Component
             $this->dispatch('season-watched', id: $season->id, watched: $user->hasWatchedSeason($season));
         }
 
-        $this->dispatch('refresh-up-next-episodes');
         $this->dispatch('refresh-recently-watched-episodes');
         $this->dispatch('refresh-up-next-section');
     }
@@ -466,7 +465,6 @@ class UserActions extends Component
 
         if ($user->hasWatchedSeason($season)) {
             $viewingService->markUnwatched($user, $episodeIDs);
-            $watched = false;
         } else {
             $anime = $season->anime()->withoutGlobalScopes()
                 ->select([Anime::TABLE_NAME . '.id'])
@@ -475,11 +473,9 @@ class UserActions extends Component
             $this->ensureAnimeTracked($user, $anime);
 
             $viewingService->markWatched($user, $episodeIDs, ViewingSource::Manual());
-            $watched = true;
         }
 
-        $this->dispatch('season-watched', id: $season->id, watched: $watched);
-        $this->dispatch('update-season');
+        $this->dispatchEpisodesWatched($user, $episodeIDs, $season->id);
     }
 
     /**

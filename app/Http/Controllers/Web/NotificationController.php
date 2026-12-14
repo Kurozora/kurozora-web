@@ -24,8 +24,7 @@ class NotificationController extends Controller
                 ->notifications()
                 ->with(['notifier'])
                 ->latest()
-                ->paginate(25)
-                ->withQueryString(),
+                ->get(),
         ]);
     }
 }

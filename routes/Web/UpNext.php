@@ -16,6 +16,6 @@ Route::prefix('/up-next')
             ->name('.episodes');
 
         Route::get('/section/{section}', [SectionController::class, 'upNext'])
-            ->where('section', 'episodes|recently-watched')
+            ->where('section', 'recently-watched')
             ->name('.section');
     });

@@ -52,7 +52,7 @@ class ThemeStoreController extends Controller
     }
 
     /**
-     * The search criteria and the page of themes matching them.
+     * The search criteria and the themes matching them.
      *
      * @param GetSearchIndexRequest $request
      *
@@ -73,8 +73,7 @@ class ThemeStoreController extends Controller
                 }]);
             })
             ->letter('name')
-            ->paginate()
-            ->withQueryString();
+            ->get();
 
         return [
             'criteria' => $criteria,

@@ -1,4 +1,4 @@
-@props(['paginator', 'island', 'action' => 'loadMore'])
+@props(['paginator', 'island', 'action' => 'loadMore', 'marksEnd' => true])
 
 @php
     $removesEarlierSentinels = "\$el.parentElement.querySelectorAll('[data-load-more]').forEach((sentinel) => sentinel === \$el || sentinel.remove())";
@@ -15,6 +15,8 @@
         wire:intersect.once.margin.50%.0px="{{ $action }}"
         wire:island.append="{{ $island }}"
     ></a>
+@elseif (!$marksEnd)
+    <span hidden data-load-more x-init="{{ $removesEarlierSentinels }}"></span>
 @elseif (!$paginator->onFirstPage())
     @php
         $sticker = basename(\Illuminate\Support\Arr::random(glob(public_path('stickers/whatsapp/kurochan/*.webp'))));

@@ -62,10 +62,6 @@
                 <div class="w-64 md:w-80 grow"></div>
                 <div class="w-64 md:w-80 grow"></div>
             </div>
-
-            <div class="mt-4 pl-4 pr-4">
-                {{ $themes->links() }}
-            </div>
         @else
             <x-empty-state class="flex flex-col items-center justify-center mt-4 text-center" image="empty_anime_library.webp" alt="Empty Theme Store" :heading="__('Themes Not Found')" :description="__('No themes found with the selected criteria.')" />
         @endif

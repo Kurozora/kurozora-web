@@ -33,10 +33,6 @@
                                 <x-lockups.parental-guide-entry-lockup :entry="$entry" />
                             @endforeach
                         </div>
-
-                        <div>
-                            {{ $entries->links() }}
-                        </div>
                     @endif
                 </div>
             </section>

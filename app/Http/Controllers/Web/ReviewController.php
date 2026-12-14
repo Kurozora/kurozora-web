@@ -9,7 +9,6 @@ use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
 use App\Models\Manga;
-use App\Models\MediaRating;
 use App\Models\Person;
 use App\Models\Song;
 use App\Models\Studio;
@@ -234,12 +233,6 @@ class ReviewController extends Controller
             'editorial' => $reviewable->editorial()
                 ->published()
                 ->first(),
-            'reviews' => $reviewable->mediaRatings()
-                ->with(array_merge(['user.media', 'revisions'], MediaRating::lockupEagerLoads($user)))
-                ->where('description', '!=', null)
-                ->forReading()
-                ->cursorPaginate()
-                ->withQueryString(),
             'reviewBoxID' => str()->random(20),
         ]);
     }

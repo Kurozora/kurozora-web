@@ -51,17 +51,7 @@
                 </x-search-bar>
             </x-back-link>
 
-            @if ($episodes->count())
-                <section class="xl:safe-area-inset">
-                    <x-rows.episode-lockup :episodes="$episodes" :is-row="false" :shows-episode-range="true" />
-
-                    <div class="mt-4 pl-4 pr-4">
-                        {{ $episodes->links() }}
-                    </div>
-                </section>
-            @else
-                <x-empty-state image="empty_anime_library.webp" alt="Empty Episodes" :heading="__('Episodes Not Found')" :description="__('No episodes found in the selected season.')" />
-            @endif
+            <livewire:components.season-episodes :season="$season" :query="$query" :search-types="$searchTypes" :character-slug="$characterSlug" />
         </div>
     </main>
 </x-base-layout>

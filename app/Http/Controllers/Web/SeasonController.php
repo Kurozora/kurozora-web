@@ -7,19 +7,14 @@ use App\Events\ModelViewed;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GetSearchIndexRequest;
 use App\Models\Anime;
-use App\Models\Casting;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Season;
-use App\Services\EpisodeViewingService;
 use App\Support\SearchCriteria;
-use App\Support\SearchIndex;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
-use Laravel\Scout\Builder as ScoutBuilder;
 
 class SeasonController extends Controller
 {
@@ -76,58 +71,28 @@ class SeasonController extends Controller
             ];
         }
 
+        $searchTypes = [
+            'all' => __('All'),
+            EpisodeFillerKind::AnimeCanon => __('Anime Canon'),
+            EpisodeFillerKind::MangaCanon => __('Manga Canon'),
+            EpisodeFillerKind::MixedCanonFiller => __('Mixed Canon/Filler'),
+            EpisodeFillerKind::Filler => __('Filler'),
+        ];
+
         $criteria = SearchCriteria::fromRequest(
             $request,
             filters: $filters,
             orders: Episode::webSearchOrders(),
-            searchTypes: [
-                'all' => __('All'),
-                EpisodeFillerKind::AnimeCanon => __('Anime Canon'),
-                EpisodeFillerKind::MangaCanon => __('Manga Canon'),
-                EpisodeFillerKind::MixedCanonFiller => __('Mixed Canon/Filler'),
-                EpisodeFillerKind::Filler => __('Filler'),
-            ],
+            searchTypes: $searchTypes,
         );
-
-        $searchIndex = (new SearchIndex(Episode::class, $criteria))
-            ->hydrate(fn (Builder $query) => $this->hydrateEpisodes($query))
-            ->letter('title', 'translations')
-            ->type('filler_kind')
-            ->index(fn (Builder $query) => $query->where('season_id', '=', $season->id))
-            ->where('season_id', $season->id);
-
-        $character = $characters->get($criteria->filter['character']['selected'] ?? '');
-
-        if ($character !== null) {
-            $episodeIDs = $season->episodeCast()
-                ->whereIn('casting_id', Casting::select('id')->where('character_id', '=', $character->id))
-                ->distinct()
-                ->pluck('model_id')
-                ->all();
-
-            $searchIndex->index(fn (Builder $query) => $query->whereKey($episodeIDs))
-                ->search(fn (ScoutBuilder $query) => $query->whereIn('id', $episodeIDs));
-        }
-
-        $episodes = $searchIndex->paginate()
-            ->withQueryString();
-
-        if ($user = auth()->user()) {
-            $viewingService = app(EpisodeViewingService::class);
-            $firstWatchedNumber = $viewingService->firstWatchedNumber($user, $season->id);
-            $firstUnwatchedNumber = $viewingService->firstUnwatchedNumber($user, $season->id);
-
-            $episodes->each(function (Episode $episode) use ($firstWatchedNumber, $firstUnwatchedNumber) {
-                $episode->setAttribute('firstWatchedNumber', $firstWatchedNumber)
-                    ->setAttribute('firstUnwatchedNumber', $firstUnwatchedNumber);
-            });
-        }
 
         return view('season.episodes', [
             'anime' => $anime,
             'season' => $season,
             'criteria' => $criteria,
-            'episodes' => $episodes,
+            'query' => $request->safe()->except('page'),
+            'searchTypes' => $searchTypes,
+            'characterSlug' => $characters->get($criteria->filter['character']['selected'] ?? '')?->slug,
             'canUpdateEpisodes' => $anime->tvdb_id != null && $anime->season_count == 1,
         ]);
     }
@@ -151,37 +116,5 @@ class SeasonController extends Controller
         }
 
         return to_route('episodes.details', $episode);
-    }
-
-    /**
-     * Eager load the relations the lockups of the episodes of a query need.
-     *
-     * @param Builder $query
-     *
-     * @return Builder
-     */
-    protected function hydrateEpisodes(Builder $query): Builder
-    {
-        return $query->withoutGlobalScopes()
-            ->with([
-                'anime' => function ($query) {
-                    $query->withoutGlobalScopes()
-                        ->with(['media', 'translation']);
-                },
-                'media',
-                'season' => function ($query) {
-                    $query->withoutGlobalScopes()
-                        ->with(['translation']);
-                },
-                'translation',
-            ])
-            ->when(auth()->user(), function ($query, $user) {
-                return $query->withCount([
-                    'userWatchedEpisodes as viewingsCount' => function ($query) use ($user) {
-                        $query->where('user_id', $user->id)
-                            ->completed();
-                    },
-                ]);
-            });
     }
 }
