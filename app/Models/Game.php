@@ -369,6 +369,16 @@ class Game extends KModel implements HasMedia, Sitemapable
      */
     public static function webSearchFilters(): array
     {
+        return once(fn () => static::makeWebSearchFilters());
+    }
+
+    /**
+     * Makes the filterable properties.
+     *
+     * @return array[]
+     */
+    protected static function makeWebSearchFilters(): array
+    {
         $preferredTvRating = request()->tvRating();
         if ($preferredTvRating <= 0) {
             $preferredTvRating = 4;
