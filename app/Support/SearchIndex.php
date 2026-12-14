@@ -11,6 +11,7 @@ use Closure;
 use Illuminate\Contracts\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\Pagination\Paginator as PaginatorContract;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Pagination\LengthAwarePaginator as ConcreteLengthAwarePaginator;
@@ -303,6 +304,22 @@ final class SearchIndex
         }
 
         return $this->paginate();
+    }
+
+    /**
+     * Every result.
+     *
+     * @return Collection
+     */
+    public function get(): Collection
+    {
+        if ($this->usesIndex()) {
+            return $this->indexQuery()->get();
+        }
+
+        return $this->searchQuery()
+            ->take($this->modelClass::count())
+            ->get();
     }
 
     /**

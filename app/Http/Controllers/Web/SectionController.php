@@ -26,7 +26,6 @@ use App\View\Components\Chart\Section as ChartSection;
 use App\View\Components\Episode\RecentlyWatchedEpisodes;
 use App\View\Components\Episode\ShareSection;
 use App\View\Components\Episode\SuggestedEpisodes;
-use App\View\Components\Episode\UpNextEpisodes;
 use App\View\Components\Episode\ViewingsSection;
 use App\View\Components\Feed\MessageList as FeedMessageList;
 use App\View\Components\MoreByStudioSection;
@@ -235,7 +234,6 @@ class SectionController extends Controller
     public function upNext(string $section): Response
     {
         return $this->render(match ($section) {
-            'episodes' => new UpNextEpisodes,
             'recently-watched' => new RecentlyWatchedEpisodes,
         });
     }

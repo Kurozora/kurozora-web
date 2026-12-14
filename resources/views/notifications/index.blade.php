@@ -126,10 +126,6 @@
                             @endforeach
                         </ul>
                     </div>
-
-                    <div class="mt-4 pl-4 pr-4">
-                        {{ $notifications->links() }}
-                    </div>
                 @else
                     <section class="flex flex-col items-center gap-2 mt-10 mb-10 pr-2 pl-2">
                         @svg('app_badge', 'fill-current', ['width' => 64])

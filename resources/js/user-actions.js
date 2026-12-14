@@ -579,6 +579,38 @@ document.addEventListener('alpine:init', () => {
             this.watched = watched
             this.count = updatedCount ?? (watched ? Math.max(this.count, 1) : 0)
             this.busy = false
+            this.$dispatch('episode-synced', { id })
+        },
+    }))
+
+    Alpine.data('upNextList', () => ({
+        replacing: {},
+
+        async replace(event) {
+            const id = event.detail.id
+            const row = event.target.closest('[data-episode-lockup]')
+
+            if (!row || this.replacing[id]) {
+                return
+            }
+
+            this.replacing[id] = true
+
+            try {
+                const template = document.createElement('template')
+                template.innerHTML = (await this.$wire.nextEpisodeRow(id)).trim()
+
+                // The page's only copy of the watch menu may live in this row.
+                const menuTemplate = row.querySelector('#episode-watch-menu')
+
+                if (menuTemplate) {
+                    document.body.append(menuTemplate)
+                }
+
+                row.replaceWith(...template.content.childNodes)
+            } finally {
+                delete this.replacing[id]
+            }
         },
     }))
 

@@ -34,7 +34,7 @@
                 </div>
             </section>
 
-            <x-episode.up-next-episodes />
+            <livewire:components.up-next-list />
 
             <x-episode.recently-watched-episodes />
         </div>

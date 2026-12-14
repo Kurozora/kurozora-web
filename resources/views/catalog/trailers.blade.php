@@ -81,17 +81,13 @@
                 </section>
             @endif
 
-            @if ($results->count())
-                <section class="mt-4 xl:safe-area-inset">
-                    <x-rows.trailer-lockup :videos="$results" :is-row="false" :marks-library="auth()->check()" />
-
-                    <div class="mt-4 pl-4 pr-4">
-                        {{ $results->links() }}
-                    </div>
-                </section>
-            @else
-                <x-empty-state :image="$emptyImage" :heading="$emptyHeading" :description="$emptyDescription" />
-            @endif
+            <livewire:components.trailer-results
+                :kind="$kind"
+                :query="$query"
+                :search-types="$searchTypes"
+                :sort="$sortValue"
+                :empty-state="['image' => $emptyImage, 'heading' => $emptyHeading, 'description' => $emptyDescription]"
+            />
         </div>
     </main>
 </x-base-layout>

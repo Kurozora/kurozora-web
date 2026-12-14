@@ -7,27 +7,21 @@ use App\Enums\TrailerSort;
 use App\Enums\UserLibraryKind;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GetSearchIndexRequest;
-use App\Models\Video;
 use App\Support\SearchCriteria;
 use App\Support\SearchIndex;
+use App\Traits\Controller\QueriesTrailers;
 use App\Traits\Controller\ResolvesKind;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 class CatalogController extends Controller
 {
+    use QueriesTrailers;
     use ResolvesKind;
-
-    /**
-     * The number of days a video counts as a recent release.
-     */
-    protected const int TRENDING_DAYS = 30;
 
     /**
      * Show the catalog of a kind.
@@ -202,25 +196,25 @@ class CatalogController extends Controller
     {
         $modelClass = $this->modelClass($kind);
         $sort = $this->trailerSort($request);
+        $searchTypes = $this->mediaTypes($kind);
 
         $criteria = SearchCriteria::fromRequest(
             $request,
             filters: $modelClass::webSearchFilters(),
             orders: $modelClass::webSearchOrders(),
-            searchTypes: $this->mediaTypes($kind),
+            searchTypes: $searchTypes,
         );
 
         $parentIds = $criteria->isSearching()
             ? (new SearchIndex($modelClass, $criteria))->keys()
             : null;
 
-        $videos = fn () => $this->applyTrailerSort($this->videoQuery($kind, $sort, $parentIds), $sort);
         $requestedVideoId = $request->integer('video');
         $featuredVideo = $requestedVideoId > 0
             ? $this->videoQuery($kind, $sort, $parentIds)->whereKey($requestedVideoId)->first()
             : null;
         $featuredVideoId = $featuredVideo?->id;
-        $featuredVideo ??= $videos()->first();
+        $featuredVideo ??= $this->applyTrailerSort($this->videoQuery($kind, $sort, $parentIds), $sort)->first();
 
         $defaultSort = Str::kebab(TrailerSort::getKey(TrailerSort::JustAdded));
         $selectedSort = Str::kebab(TrailerSort::getKey($sort));
@@ -257,8 +251,12 @@ class CatalogController extends Controller
         return view('catalog.trailers', $copy + [
             'kind' => $kind,
             'criteria' => $criteria,
-            'results' => $videos()->paginate($criteria->perPage)
-                ->withQueryString(),
+            'query' => $request->safe()->except('page') + array_filter([
+                'sort' => $selectedSort === $defaultSort ? null : $selectedSort,
+                'video' => $featuredVideoId,
+            ]),
+            'searchTypes' => $searchTypes,
+            'sortValue' => $sort,
             'featuredVideo' => $featuredVideo,
             'featuredVideoId' => $featuredVideoId,
             'sort' => $selectedSort,
@@ -340,90 +338,5 @@ class CatalogController extends Controller
         return TrailerSort::hasKey($key)
             ? TrailerSort::getValue($key)
             : TrailerSort::JustAdded;
-    }
-
-    /**
-     * The query of the videos the kind, sort and matched titles allow.
-     *
-     * @param int        $kind
-     * @param int        $sort
-     * @param array|null $parentIds
-     *
-     * @return Builder
-     */
-    protected function videoQuery(int $kind, int $sort, ?array $parentIds): Builder
-    {
-        $modelClass = $this->modelClass($kind);
-        $releaseDateColumn = $kind === UserLibraryKind::Game ? 'published_at' : 'started_at';
-        $user = auth()->user();
-
-        return Video::whereHasMorph('videoable', [$modelClass], function (Builder $query) use ($modelClass, $sort, $parentIds, $releaseDateColumn) {
-            if ($sort === TrailerSort::MostAnticipated) {
-                $query->whereDate($modelClass::TABLE_NAME . '.' . $releaseDateColumn, '>', today());
-            }
-
-            if ($parentIds !== null) {
-                $query->whereIn($modelClass::TABLE_NAME . '.id', $parentIds);
-            }
-        })
-            ->whereIn(Video::TABLE_NAME . '.id', $this->representativeVideoIds($modelClass))
-            ->with(['videoable' => function (MorphTo $morphTo) use ($modelClass, $user) {
-                $morphTo->morphWith([
-                    $modelClass => [
-                        'genres',
-                        'media',
-                        'mediaStat',
-                        'translation',
-                        'library' => function ($query) use ($user) {
-                            $query->where('user_id', '=', $user?->id);
-                        },
-                    ],
-                ]);
-            }]);
-    }
-
-    /**
-     * The ids of the one video that stands in for each title.
-     *
-     * @param string $modelClass
-     *
-     * @return Builder
-     */
-    protected function representativeVideoIds(string $modelClass): Builder
-    {
-        $ranked = Video::selectRaw('id, ROW_NUMBER() OVER (PARTITION BY videoable_id ORDER BY published_at DESC, id DESC) AS ranking')
-            ->where('videoable_type', '=', $modelClass);
-
-        return Video::withoutGlobalScopes()
-            ->select('id')
-            ->fromSub($ranked, 'ranked')
-            ->where('ranking', '=', 1);
-    }
-
-    /**
-     * Limits and orders the given query the way the sort presents videos.
-     *
-     * @param Builder $query
-     * @param int     $sort
-     *
-     * @return Builder
-     */
-    protected function applyTrailerSort(Builder $query, int $sort): Builder
-    {
-        $tableName = Video::TABLE_NAME;
-        $publishedAt = $tableName . '.published_at';
-
-        if ($sort === TrailerSort::Trending) {
-            $query->whereBetween($publishedAt, [today()->subDays(self::TRENDING_DAYS), now()]);
-        }
-
-        match ($sort) {
-            TrailerSort::JustAdded => $query->orderByDesc($publishedAt)
-                ->orderByDesc($tableName . '.id'),
-            default => $query->orderByDesc($tableName . '.view_count')
-                ->orderByDesc($tableName . '.id'),
-        };
-
-        return $query;
     }
 }

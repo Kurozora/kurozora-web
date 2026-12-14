@@ -295,10 +295,10 @@ export default class TrailerHero {
         }
 
         const lockup = event.target.closest('[data-trailer-lockup]')
+        const playButton = event.target.closest('[data-trailer-play]')
 
-        // The press also reaches the search bar, which brings the hero's details along behind it.
-        if (lockup && event.target.closest('[data-trailer-play]')) {
-            this.#feature(lockup.dataset.code, lockup.dataset.poster)
+        if (lockup && playButton && this.#feature(lockup.dataset.code, lockup.dataset.poster)) {
+            this.#announce(playButton.value)
         }
     }
 
@@ -307,12 +307,13 @@ export default class TrailerHero {
      *
      * @param {string} code
      * @param {string} poster
+     * @returns {boolean} Whether the player switched trailers.
      */
     #feature(code, poster) {
         const player = this.#manager?.player
 
         if (!player || !code) {
-            return
+            return false
         }
 
         if (code === this.#code) {
@@ -322,14 +323,39 @@ export default class TrailerHero {
                 player.play()
             }
 
-            return
+            return false
         }
 
-        if (this.#root && poster) {
-            this.#root.dataset.poster = poster
+        if (this.#root) {
+            this.#root.dataset.code = code
+
+            if (poster) {
+                this.#root.dataset.poster = poster
+            }
         }
 
         this.#load(code, true)
+
+        return true
+    }
+
+    /**
+     * Shows the given trailer's details and keeps it in the address and the search.
+     *
+     * @param {string} videoId
+     */
+    #announce(videoId) {
+        window.Livewire?.dispatch('trailer-featured', { id: Number(videoId) })
+
+        const videoInput = document.forms['search-bar']?.elements.namedItem('video')
+
+        if (videoInput) {
+            videoInput.value = videoId
+        }
+
+        const url = new URL(window.location.href)
+        url.searchParams.set('video', videoId)
+        window.history.replaceState(window.history.state, '', url)
     }
 
     /**

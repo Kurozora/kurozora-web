@@ -49,7 +49,7 @@
                 :title="__(':x’s Ratings & Reviews', ['x' => $name])"
             />
 
-            <div data-paginated="reviews" data-paginated-refresh-on="review-submitted review-deleted review-elevated">
+            <div>
                 <section id="ratingsAndReviews" class="pb-8 xl:safe-area-inset">
                     <div class="flex flex-row flex-wrap justify-between gap-4 pl-4 pr-4">
                         <div class="flex flex-col justify-end text-center">
@@ -112,15 +112,7 @@
                     </section>
                 @endif
 
-                @if ($reviews->count())
-                    <section class="xl:safe-area-inset">
-                        <x-rows.review-lockup :reviews="$reviews" :is-row="false" :review-box-id="$reviewBoxID" />
-
-                        <div class="mt-4 pl-4 pr-4">
-                            {{ $reviews->links() }}
-                        </div>
-                    </section>
-                @endif
+                <livewire:components.review-list :reviewable="$reviewable" :review-box-id="$reviewBoxID" />
             </div>
         </div>
 

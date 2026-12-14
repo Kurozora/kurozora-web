@@ -95,8 +95,7 @@ class ParentalGuideController extends Controller
                 ->where('category', '=', $categoryEnum->value)
                 ->with(ParentalGuideEntry::lockupEagerLoads($request->user()))
                 ->orderByDesc('created_at')
-                ->cursorPaginate(20)
-                ->withQueryString(),
+                ->get(),
             'canonicalUrl' => match ($kind) {
                 UserLibraryKind::Anime => route('anime.parentalguide.category', ['anime' => $title, 'category' => $categoryEnum->urlSlug()]),
                 UserLibraryKind::Manga => route('manga.parentalguide.category', ['manga' => $title, 'category' => $categoryEnum->urlSlug()]),
