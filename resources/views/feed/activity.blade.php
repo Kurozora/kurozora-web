@@ -19,6 +19,10 @@
         @vite(['resources/css/watch.css'])
     </x-slot:styles>
 
+    <x-slot:scripts>
+        @vite(['resources/js/gif.js', 'resources/js/markdown.js', 'resources/js/watch.js'])
+    </x-slot:scripts>
+
     <main>
         <x-feed.message-modals />
 
@@ -93,28 +97,8 @@
                 </div>
             </section>
 
-            @if ($feedMessages->count())
-                <section class="mt-4 xl:safe-area-inset">
-                    @if ($tab === 'quotes')
-                        <div class="flex flex-col">
-                            @foreach ($feedMessages as $message)
-                                <x-feed.message-lockup :feed-message="$message" key="quote-{{ $message->id }}" />
-                            @endforeach
-                        </div>
-                    @else
-                        <div class="flex flex-col gap-4 pl-4 pr-4">
-                            @foreach ($feedMessages as $message)
-                                @if ($message->user)
-                                    <x-lockups.user-lockup :user="$message->user" :is-row="false" key="reshare-user-{{ $message->user->id }}" />
-                                @endif
-                            @endforeach
-                        </div>
-                    @endif
-
-                    <div class="mt-4 pl-4 pr-4">
-                        {{ $feedMessages->links() }}
-                    </div>
-                </section>
+            @if ($hasActivity)
+                <livewire:components.feed-activity :feed-message="$feedMessage" :tab="$tab" :sort="$sort" />
             @else
                 @if ($tab === 'quotes')
                     <x-empty-state icon="bubble_left_and_bubble_right_fill" :heading="__('No Quotes')" :description="__('Add your take when sharing someone else\'s post and it\'ll show up here.')">

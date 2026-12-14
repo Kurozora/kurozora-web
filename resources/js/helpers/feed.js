@@ -23,54 +23,9 @@ export default class FeedManager {
 
         this.#roots.add(this.#root)
         this.#root.querySelector('[data-feed-show-newer]')?.addEventListener('click', () => this.#showNewer())
-        this.#observeMore()
 
         if (document.hasFocus()) {
             this.#startPolling()
-        }
-    }
-
-    #observeMore() {
-        const sentinel = this.#root.querySelector('[data-feed-more]')
-
-        if (!sentinel) {
-            return
-        }
-
-        const observer = new IntersectionObserver((entries) => {
-            if (!entries.some((entry) => entry.isIntersecting)) {
-                return
-            }
-
-            observer.disconnect()
-            this.#loadMore(sentinel)
-        }, { rootMargin: '50% 0px' })
-
-        observer.observe(sentinel)
-    }
-
-    async #loadMore(sentinel) {
-        const spinner = this.#root.querySelector('[data-feed-loading]')
-
-        spinner?.toggleAttribute('hidden', false)
-
-        try {
-            const page = await this.#fetchPage({ cursor: sentinel.dataset.feedCursor })
-
-            if (!page) {
-                return
-            }
-
-            this.#root.querySelector('[data-feed-messages]').append(...page.children)
-
-            if (page.dataset.feedNext) {
-                sentinel.dataset.feedCursor = page.dataset.feedNext
-                this.#observeMore()
-            } else {
-                sentinel.remove()
-            }
-        } finally {
-            spinner?.toggleAttribute('hidden', true)
         }
     }
 

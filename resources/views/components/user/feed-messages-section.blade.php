@@ -1,4 +1,4 @@
-<div data-section data-paginated="feed-messages">
+<div data-section>
     <section class="relative pb-6 mb-8 z-10">
         <x-section-nav class="flex flex-nowrap justify-between mb-5 xl:safe-area-inset-scroll">
             <x-slot:title>
@@ -12,14 +12,6 @@
             </x-slot:action>
         </x-section-nav>
 
-        <div class="flex flex-col gap-6 pl-4 pr-4 xl:safe-area-inset-scroll">
-            @foreach ($feedMessages as $feedMessage)
-                <x-feed.message-lockup :feed-message="$feedMessage" />
-            @endforeach
-        </div>
-
-        <div class="mt-4 pl-4 pr-4 xl:safe-area-inset-scroll">
-            {{ $feedMessages->links() }}
-        </div>
+        <livewire:components.feed-messages :user="$user" />
     </section>
 </div>
