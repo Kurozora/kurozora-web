@@ -2,9 +2,7 @@
 
 namespace App\View\Components\User;
 
-use App\Models\FeedMessage;
 use App\Models\User;
-use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
 
@@ -25,13 +23,6 @@ class FeedMessagesSection extends Component
     public string $refreshUrl;
 
     /**
-     * The current page of feed messages.
-     *
-     * @var CursorPaginator $feedMessages
-     */
-    public CursorPaginator $feedMessages;
-
-    /**
      * Create a new component instance.
      *
      * @param User $user
@@ -40,7 +31,6 @@ class FeedMessagesSection extends Component
     {
         $this->user = $user;
         $this->refreshUrl = route('profile.section', [$user, 'feed-messages', 'fmc' => request()->query('fmc')], false);
-        $this->feedMessages = $this->loadFeedMessages();
     }
 
     /**
@@ -50,7 +40,7 @@ class FeedMessagesSection extends Component
      */
     public function shouldRender(): bool
     {
-        return $this->feedMessages->isNotEmpty();
+        return $this->user->feedMessages()->exists();
     }
 
     /**
@@ -61,27 +51,5 @@ class FeedMessagesSection extends Component
     public function render(): View
     {
         return view('components.user.feed-messages-section');
-    }
-
-    /**
-     * Load the current page of feed messages.
-     *
-     * @return CursorPaginator
-     */
-    protected function loadFeedMessages(): CursorPaginator
-    {
-        $authUser = auth()->user();
-
-        return $this->user->feedMessages()
-            ->with(FeedMessage::lockupEagerLoads($authUser))
-            ->withCount(['replies', 'reShares'])
-            ->when($authUser, function ($query, $user) {
-                $query->withExists(['simpleReShares as isReShared' => function ($query) use ($user) {
-                    $query->where('user_id', '=', $user->id);
-                }]);
-            })
-            ->orderBy('is_pinned', 'desc')
-            ->orderBy('created_at', 'desc')
-            ->cursorPaginate(25, ['*'], 'fmc');
     }
 }

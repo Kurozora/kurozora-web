@@ -7,7 +7,6 @@ use App\Models\FeedMessage;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Http\Request;
 
 class FeedController extends Controller
@@ -55,20 +54,8 @@ class FeedController extends Controller
             ]);
         }
 
-        $replies = $feedMessage->replies()
-            ->with(FeedMessage::lockupEagerLoads($authUser))
-            ->withCount(['replies', 'reShares'])
-            ->when($authUser, function ($query, $user) {
-                $query->withExists(['simpleReShares as isReShared' => function ($query) use ($user) {
-                    $query->where('user_id', '=', $user->id);
-                }]);
-            })
-            ->orderBy('created_at', 'desc')
-            ->cursorPaginate(25, ['*'], 'fmc');
-
         return view('feed.show', [
             'feedMessage' => $feedMessage,
-            'replies' => $replies,
             'title' => __(':author on :app: ":content" :url', [
                 'author' => $feedMessage->user->username,
                 'app' => config('app.name'),
@@ -108,40 +95,15 @@ class FeedController extends Controller
             ]);
         }
 
-        if ($tab === 'reshares') {
-            $query = $feedMessage->simpleReShares()
-                ->with([
-                    'user' => function (BelongsTo $belongsTo) use ($authUser) {
-                        $belongsTo->with(['media'])
-                            ->withCount(['followers'])
-                            ->when($authUser, function ($query, $user) {
-                                $query->withExists(['followers as isFollowed' => function ($query) use ($user) {
-                                    $query->where('user_id', '=', $user->id);
-                                }]);
-                            });
-                    },
-                ]);
-        } else {
-            $query = $feedMessage->quoteReShares()
-                ->with(FeedMessage::lockupEagerLoads($authUser))
-                ->withCount(['replies', 'reShares'])
-                ->when($authUser, function ($query, $user) {
-                    $query->withExists(['simpleReShares as isReShared' => function ($query) use ($user) {
-                        $query->where('user_id', '=', $user->id);
-                    }]);
-                });
-        }
-
-        match ($sort) {
-            'top'   => $query->orderByDesc('ranking_score')->orderByDesc('created_at'),
-            default => $query->orderByDesc('created_at'),
-        };
+        $hasActivity = $tab === 'reshares'
+            ? $feedMessage->simpleReShares()->exists()
+            : $feedMessage->quoteReShares()->exists();
 
         return view('feed.activity', [
             'feedMessage' => $feedMessage,
             'tab' => $tab,
             'sort' => $sort,
-            'feedMessages' => $query->paginate(25)->withQueryString(),
+            'hasActivity' => $hasActivity,
         ]);
     }
 }

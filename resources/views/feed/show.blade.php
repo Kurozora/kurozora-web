@@ -51,17 +51,9 @@
                 </div>
             </section>
 
-            @if ($replies->count())
-                <section class="mt-4 border-t border-primary" data-paginated="replies">
-                    <div class="flex flex-col">
-                        @foreach ($replies as $reply)
-                            <x-feed.message-lockup :feed-message="$reply" />
-                        @endforeach
-                    </div>
-
-                    <div class="mt-4 pl-4 pr-4">
-                        {{ $replies->links() }}
-                    </div>
+            @if ($feedMessage->replies_count)
+                <section class="mt-4 border-t border-primary">
+                    <livewire:components.feed-messages :parent-message="$feedMessage" />
                 </section>
             @else
                 <x-empty-state icon="bubble_left_and_bubble_right_fill" :heading="__('No Replies')" :description="__('Be the first to reply to this message!')" />

@@ -241,7 +241,7 @@ class SectionController extends Controller
     }
 
     /**
-     * Render a page of feed messages, or count the messages newer than the given id.
+     * Render the feed messages newer than the given id, or count them.
      *
      * @param Request $request
      *
@@ -260,7 +260,6 @@ class SectionController extends Controller
         }
 
         return $this->render(new FeedMessageList(
-            cursor: $request->integer('cursor') ?: null,
             after: $after,
             fragment: true
         ));

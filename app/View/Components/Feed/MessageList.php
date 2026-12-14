@@ -17,25 +17,18 @@ class MessageList extends Component
     const int PER_PAGE = 25;
 
     /**
-     * Whether only a page of messages is rendered.
+     * Whether only the newer messages are rendered.
      *
      * @var bool $fragment
      */
     public bool $fragment;
 
     /**
-     * The messages on this page.
+     * The messages newer than the given id.
      *
      * @var Collection $feedMessages
      */
     public Collection $feedMessages;
-
-    /**
-     * The id to load older messages from.
-     *
-     * @var int|null $nextCursor
-     */
-    public ?int $nextCursor;
 
     /**
      * The id of the newest message the page knows about.
@@ -47,17 +40,13 @@ class MessageList extends Component
     /**
      * Create a new component instance.
      *
-     * @param int|null $cursor
      * @param int|null $after
      * @param bool     $fragment
      */
-    public function __construct(?int $cursor = null, ?int $after = null, bool $fragment = false)
+    public function __construct(?int $after = null, bool $fragment = false)
     {
         $this->fragment = $fragment;
-        $this->feedMessages = $this->loadFeedMessages($cursor, $after);
-        $this->nextCursor = $after === null && $this->feedMessages->count() === self::PER_PAGE
-            ? $this->feedMessages->last()->id
-            : null;
+        $this->feedMessages = $fragment ? $this->loadFeedMessages($after) : collect();
         $this->latestId = $after === null
             ? FeedMessage::where('is_reply', '=', false)->max('id')
             : $this->feedMessages->first()?->id;
@@ -74,19 +63,17 @@ class MessageList extends Component
     }
 
     /**
-     * Load a page of messages older than the cursor or newer than the given id.
+     * Load the messages newer than the given id.
      *
-     * @param int|null $cursor
      * @param int|null $after
      *
      * @return Collection
      */
-    protected function loadFeedMessages(?int $cursor, ?int $after): Collection
+    protected function loadFeedMessages(?int $after): Collection
     {
         $authUser = auth()->user();
 
         return FeedMessage::where('is_reply', '=', false)
-            ->when($cursor !== null, fn ($query) => $query->where('id', '<', $cursor))
             ->when($after !== null, fn ($query) => $query->where('id', '>', $after))
             ->orderByDesc('id')
             ->with(FeedMessage::lockupEagerLoads($authUser))
