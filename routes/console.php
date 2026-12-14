@@ -124,6 +124,27 @@ Schedule::command('generate:sitemaps')
     ->runInBackground();
 
 /**********************************************/
+// Nominate the next anime season for App Store featuring on the 1st of each season's second month
+Schedule::command('generate:seasonal_app_store_event --nominate')
+    ->cron('0 9 1 2,5,8,11 *')
+    ->name('Nominate seasonal App Store event')
+    ->onOneServer();
+
+/**********************************************/
+// Submit the next anime season's App Store event on the 14th of each season's last month
+Schedule::command('generate:seasonal_app_store_event --submit')
+    ->cron('0 9 14 3,6,9,12 *')
+    ->name('Generate seasonal App Store event')
+    ->onOneServer();
+
+/**********************************************/
+// Submit App Store events for the biggest upcoming premieres every day
+Schedule::command('generate:premiere_app_store_events --submit')
+    ->dailyAt('09:30')
+    ->name('Generate premiere App Store events')
+    ->onOneServer();
+
+/**********************************************/
 // Prune Telescope table
 Schedule::command('telescope:prune --hours=48')
     ->daily()

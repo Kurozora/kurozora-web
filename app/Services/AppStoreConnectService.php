@@ -11,6 +11,13 @@ use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
 class AppStoreConnectService
 {
     /**
+     * The words App Review uses when it already holds its limit of submissions.
+     *
+     * @var string
+     */
+    const string REVIEW_LIMIT_MESSAGE = 'in-flight reviewSubmissions';
+
+    /**
      * The root of the App Store Connect API.
      *
      * @var string
@@ -96,9 +103,23 @@ class AppStoreConnectService
      */
     public function listAppEvents(): array
     {
-        $response = $this->request('GET', '/v1/apps/' . $this->config['app_id'] . '/appEvents');
+        $response = $this->request('GET', '/v1/apps/' . $this->config['app_id'] . '/appEvents?limit=200');
 
         return $response['data'] ?? [];
+    }
+
+    /**
+     * List every App Store territory identifier.
+     *
+     * @return array
+     *
+     * @throws AppStoreConnectException
+     */
+    public function listTerritoryIds(): array
+    {
+        $response = $this->request('GET', '/v1/territories?limit=200');
+
+        return array_map(fn (array $territory): string => (string) $territory['id'], $response['data'] ?? []);
     }
 
     /**
@@ -206,12 +227,96 @@ class AppStoreConnectService
      * @param string $eventId
      * @param string $platform
      *
-     * @return array
+     * @return bool Whether App Review took the submission.
      *
      * @throws AppStoreConnectException
      */
-    public function submitAppEvent(string $eventId, string $platform = 'IOS'): array
+    public function submitAppEvent(string $eventId, string $platform = 'IOS'): bool
     {
+        return $this->submitAppEvents([$eventId], $platform);
+    }
+
+    /**
+     * Submit in-app events to App Review in the platform's open review submission.
+     *
+     * @param array $eventIds
+     * @param string $platform
+     *
+     * @return bool Whether App Review took the submission.
+     *
+     * @throws AppStoreConnectException
+     */
+    public function submitAppEvents(array $eventIds, string $platform = 'IOS'): bool
+    {
+        $submissionId = $this->openReviewSubmissionId($platform);
+        $queued = $this->reviewSubmissionEventIds($submissionId);
+
+        foreach (array_diff($eventIds, $queued) as $eventId) {
+            $this->request('POST', '/v1/reviewSubmissionItems', [
+                'data' => [
+                    'type' => 'reviewSubmissionItems',
+                    'relationships' => [
+                        'reviewSubmission' => [
+                            'data' => [
+                                'type' => 'reviewSubmissions',
+                                'id' => $submissionId,
+                            ],
+                        ],
+                        'appEvent' => [
+                            'data' => [
+                                'type' => 'appEvents',
+                                'id' => (string) $eventId,
+                            ],
+                        ],
+                    ],
+                ],
+            ]);
+        }
+
+        try {
+            $this->request('PATCH', '/v1/reviewSubmissions/' . $submissionId, [
+                'data' => [
+                    'type' => 'reviewSubmissions',
+                    'id' => $submissionId,
+                    'attributes' => [
+                        'submitted' => true,
+                    ],
+                ],
+            ]);
+        } catch (AppStoreConnectException $e) {
+            if (str_contains($e->getMessage(), self::REVIEW_LIMIT_MESSAGE)) {
+                return false;
+            }
+
+            throw $e;
+        }
+
+        return true;
+    }
+
+    /**
+     * The platform's unsent review submission.
+     *
+     * @param string $platform
+     *
+     * @return string
+     *
+     * @throws AppStoreConnectException
+     */
+    protected function openReviewSubmissionId(string $platform): string
+    {
+        $open = $this->request('GET', '/v1/reviewSubmissions', [
+            'filter[app]' => (string) $this->config['app_id'],
+            'filter[platform]' => $platform,
+            'filter[state]' => 'READY_FOR_REVIEW',
+        ]);
+
+        $submissionId = $open['data'][0]['id'] ?? null;
+
+        if (!empty($submissionId)) {
+            return $submissionId;
+        }
+
         $submission = $this->request('POST', '/v1/reviewSubmissions', [
             'data' => [
                 'type' => 'reviewSubmissions',
@@ -235,37 +340,213 @@ class AppStoreConnectService
             throw new AppStoreConnectException('App Store Connect returned no review submission id.');
         }
 
-        $this->request('POST', '/v1/reviewSubmissionItems', [
+        return $submissionId;
+    }
+
+    /**
+     * The in-app events already in a review submission.
+     *
+     * @param string $submissionId
+     *
+     * @return array
+     *
+     * @throws AppStoreConnectException
+     */
+    protected function reviewSubmissionEventIds(string $submissionId): array
+    {
+        $items = $this->request('GET', '/v1/reviewSubmissions/' . $submissionId . '/items', [
+            'include' => 'appEvent',
+            'limit' => 200,
+        ]);
+
+        return array_values(array_filter(array_map(
+            fn (array $item): ?string => $item['relationships']['appEvent']['data']['id'] ?? null,
+            $items['data'] ?? []
+        )));
+    }
+
+    /**
+     * List the app's featuring nominations in a state.
+     *
+     * @param string $state
+     *
+     * @return array
+     *
+     * @throws AppStoreConnectException
+     */
+    public function listNominations(string $state): array
+    {
+        $response = $this->request('GET', '/v1/nominations', [
+            'filter[relatedApps]' => (string) $this->config['app_id'],
+            'filter[state]' => $state,
+            'include' => 'inAppEvents',
+            'limit[inAppEvents]' => 50,
+            'limit' => 200,
+        ]);
+
+        return $response['data'] ?? [];
+    }
+
+    /**
+     * Create a featuring nomination for the app.
+     *
+     * @param array $attributes
+     * @param array $eventIds
+     * @param array $territoryIds
+     *
+     * @return array
+     *
+     * @throws AppStoreConnectException
+     */
+    public function createNomination(array $attributes, array $eventIds, array $territoryIds): array
+    {
+        $response = $this->request('POST', '/v1/nominations', [
             'data' => [
-                'type' => 'reviewSubmissionItems',
+                'type' => 'nominations',
+                'attributes' => $attributes,
                 'relationships' => [
-                    'reviewSubmission' => [
+                    'relatedApps' => [
                         'data' => [
-                            'type' => 'reviewSubmissions',
-                            'id' => $submissionId,
+                            ['type' => 'apps', 'id' => (string) $this->config['app_id']],
                         ],
                     ],
-                    'appEvent' => [
-                        'data' => [
-                            'type' => 'appEvents',
-                            'id' => $eventId,
-                        ],
+                    'inAppEvents' => [
+                        'data' => array_map(fn (string $eventId): array => ['type' => 'appEvents', 'id' => $eventId], $eventIds),
+                    ],
+                    'supportedTerritories' => [
+                        'data' => array_map(fn (string $territoryId): array => ['type' => 'territories', 'id' => $territoryId], $territoryIds),
                     ],
                 ],
             ],
         ]);
 
-        $submitted = $this->request('PATCH', '/v1/reviewSubmissions/' . $submissionId, [
+        return $response['data'] ?? [];
+    }
+
+    /**
+     * Link in-app events to a nomination.
+     *
+     * @param string $nominationId
+     * @param array $eventIds
+     *
+     * @return array
+     *
+     * @throws AppStoreConnectException
+     */
+    public function linkNominationEvents(string $nominationId, array $eventIds): array
+    {
+        $eventIds = array_values(array_unique(array_map('strval', $eventIds)));
+
+        $response = $this->request('PATCH', '/v1/nominations/' . $nominationId, [
             'data' => [
-                'type' => 'reviewSubmissions',
-                'id' => $submissionId,
+                'type' => 'nominations',
+                'id' => $nominationId,
                 'attributes' => [
-                    'submitted' => true,
+                    'hasInAppEvents' => $eventIds !== [],
+                ],
+                'relationships' => [
+                    'inAppEvents' => [
+                        'data' => array_map(fn (string $eventId): array => ['type' => 'appEvents', 'id' => $eventId], $eventIds),
+                    ],
                 ],
             ],
         ]);
 
-        return $submitted['data'] ?? [];
+        return $response['data'] ?? [];
+    }
+
+    /**
+     * Add an in-app event to the draft or submitted nomination with the given name.
+     *
+     * @param string $name
+     * @param string $eventId
+     *
+     * @return bool Whether a nomination with that name exists.
+     *
+     * @throws AppStoreConnectException
+     */
+    public function addEventToNomination(string $name, string $eventId): bool
+    {
+        foreach (['DRAFT', 'SUBMITTED'] as $state) {
+            $nomination = collect($this->listNominations($state))->firstWhere('attributes.name', $name);
+
+            if ($nomination === null) {
+                continue;
+            }
+
+            $eventIds = collect($nomination['relationships']['inAppEvents']['data'] ?? [])
+                ->pluck('id')
+                ->push($eventId)
+                ->all();
+
+            $this->linkNominationEvents($nomination['id'], $eventIds);
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * List the app's App Store versions on the given platforms.
+     *
+     * @param array $platforms
+     *
+     * @return array
+     *
+     * @throws AppStoreConnectException
+     */
+    public function listAppStoreVersions(array $platforms): array
+    {
+        $response = $this->request('GET', '/v1/apps/' . $this->config['app_id'] . '/appStoreVersions', [
+            'filter[platform]' => implode(',', $platforms),
+            'limit' => 200,
+        ]);
+
+        return $response['data'] ?? [];
+    }
+
+    /**
+     * List the localizations of an App Store version.
+     *
+     * @param string $versionId
+     *
+     * @return array
+     *
+     * @throws AppStoreConnectException
+     */
+    public function listAppStoreVersionLocalizations(string $versionId): array
+    {
+        $response = $this->request('GET', '/v1/appStoreVersions/' . $versionId . '/appStoreVersionLocalizations', [
+            'limit' => 50,
+        ]);
+
+        return $response['data'] ?? [];
+    }
+
+    /**
+     * Replace the promotional text of an App Store version localization.
+     *
+     * @param string $localizationId
+     * @param string $promotionalText
+     *
+     * @return array
+     *
+     * @throws AppStoreConnectException
+     */
+    public function updatePromotionalText(string $localizationId, string $promotionalText): array
+    {
+        $response = $this->request('PATCH', '/v1/appStoreVersionLocalizations/' . $localizationId, [
+            'data' => [
+                'type' => 'appStoreVersionLocalizations',
+                'id' => $localizationId,
+                'attributes' => [
+                    'promotionalText' => $promotionalText,
+                ],
+            ],
+        ]);
+
+        return $response['data'] ?? [];
     }
 
     /**

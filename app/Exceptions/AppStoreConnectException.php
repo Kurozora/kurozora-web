@@ -48,9 +48,14 @@ class AppStoreConnectException extends RuntimeException
     public static function fromResponse(string $method, string $path, Response $response): static
     {
         $detail = $response->json('errors.0.detail') ?? $response->json('errors.0.title');
+        $associated = collect($response->json('errors.0.meta.associatedErrors') ?? [])
+            ->flatten(1)
+            ->pluck('detail')
+            ->filter()
+            ->implode(' ');
 
         return new static(
-            sprintf('App Store Connect %s %s failed with HTTP %d. %s', $method, $path, $response->status(), $detail ?? ''),
+            trim(sprintf('App Store Connect %s %s failed with HTTP %d. %s %s', $method, $path, $response->status(), $detail ?? '', $associated)),
             $response->status(),
             $detail,
         );
