@@ -11,6 +11,7 @@ use AppStoreServerLibrary\SignedDataVerifier\VerificationException;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\Vite;
 
 // Create a deeplink iOS URL
 if (!function_exists('ios_app_url')) {
@@ -721,7 +722,9 @@ if (!function_exists('icon_sprite_url')) {
     {
         static $url;
 
-        return $url ??= '/images/sprite.svg?v=' . hash_file('xxh3', public_path('images/sprite.svg'));
+        return $url ??= Vite::isRunningHot()
+            ? '/images/sprite.svg?v=' . hash_file('xxh3', public_path('images/sprite.svg'))
+            : parse_url(Vite::asset('public/images/sprite.svg'), PHP_URL_PATH);
     }
 }
 

@@ -62,8 +62,13 @@ function generateIconSprite() {
         return `<symbol id="${name}" viewBox="${viewBox[1]}">${inner}</symbol>`
     }
 
+    let isBuild = false
+
     return {
         name: 'kurozora:icon-sprite',
+        configResolved(config) {
+            isBuild = config.command === 'build'
+        },
         async buildStart() {
             const symbols = new Map()
 
@@ -90,6 +95,10 @@ function generateIconSprite() {
                 + '</svg>'
 
             await writeFile(resolve('public/images/sprite.svg'), sprite)
+
+            if (isBuild) {
+                this.emitFile({ type: 'asset', name: 'sprite.svg', originalFileName: 'public/images/sprite.svg', source: sprite })
+            }
         },
     }
 }
@@ -144,6 +153,7 @@ export default defineConfig({
                 'resources/js/journal.js',
                 'resources/js/library-embed.js',
                 'resources/js/listen.js',
+                'resources/js/livewire.js',
                 'resources/js/lyrics.js',
                 'resources/js/markdown.js',
                 'resources/js/museum.js',
