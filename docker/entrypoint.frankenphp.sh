@@ -31,6 +31,7 @@ start_anubis() {
     BIND="${BIND:-:8924}" \
     TARGET="${TARGET:-http://127.0.0.1:80}" \
     COOKIE_DOMAIN="${COOKIE_DOMAIN:-${DOMAIN_NAME}}" \
+    REDIRECT_DOMAINS="${REDIRECT_DOMAINS:-${DOMAIN_NAME}}" \
     POLICY_FNAME="${POLICY_FNAME:-/etc/anubis/policy.yaml}" \
     DIFFICULTY="${DIFFICULTY:-4}" \
     OG_PASSTHROUGH="${OG_PASSTHROUGH:-true}" \
