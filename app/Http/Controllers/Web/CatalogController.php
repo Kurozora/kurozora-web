@@ -44,23 +44,14 @@ class CatalogController extends Controller
     public function index(GetSearchIndexRequest $request, int $kind): Application|Factory|View
     {
         $modelClass = $this->modelClass($kind);
-        $user = $request->user();
+        $searchTypes = $this->mediaTypes($kind);
 
         $criteria = SearchCriteria::fromRequest(
             $request,
             filters: $modelClass::webSearchFilters(),
             orders: $modelClass::webSearchOrders(),
-            searchTypes: $this->mediaTypes($kind),
+            searchTypes: $searchTypes,
         );
-
-        $searchIndex = (new SearchIndex($modelClass, $criteria))
-            ->hydrate(fn (Builder $query) => $this->hydrateTitles($query))
-            ->index(fn (Builder|Relation $query) => $query->orderByDesc($modelClass::TABLE_NAME . '.view_count')
-                ->orderByDesc($modelClass::TABLE_NAME . '.id'));
-
-        if ($user !== null && !empty($criteria->libraryStatuses())) {
-            $searchIndex->library($user, $criteria->libraryStatuses());
-        }
 
         $copy = match ($kind) {
             UserLibraryKind::Anime => [
@@ -104,8 +95,8 @@ class CatalogController extends Controller
         return view('catalog.index', $copy + [
             'kind' => $kind,
             'criteria' => $criteria,
-            'results' => $searchIndex->paginate()
-                ->withQueryString(),
+            'query' => $request->safe()->except('page'),
+            'searchTypes' => $searchTypes,
         ]);
     }
 

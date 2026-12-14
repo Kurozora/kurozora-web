@@ -10,6 +10,7 @@ use App\Scopes\TvRatingScope;
 use Closure;
 use Illuminate\Contracts\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Contracts\Pagination\Paginator as PaginatorContract;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Pagination\LengthAwarePaginator as ConcreteLengthAwarePaginator;
@@ -287,6 +288,21 @@ final class SearchIndex
         }
 
         return $this->paginateSearch();
+    }
+
+    /**
+     * Paginates the results without counting them in the database.
+     *
+     * @return PaginatorContract
+     */
+    public function simplePaginate(): PaginatorContract
+    {
+        if ($this->usesIndex()) {
+            return $this->indexQuery()
+                ->simplePaginate($this->criteria->perPage);
+        }
+
+        return $this->paginate();
     }
 
     /**

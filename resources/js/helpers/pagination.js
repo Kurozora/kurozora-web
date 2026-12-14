@@ -141,7 +141,7 @@ export default class PaginationManager {
 
         window.Alpine.morph(container, html, {
             // Livewire components are swapped, not patched.
-            key: (element) => element.getAttribute('wire:key') ?? element.getAttribute('wire:id') ?? element.getAttribute('key') ?? element.id,
+            key: (element) => element.getAttribute('wire:id') ?? element.getAttribute('wire:key') ?? element.getAttribute('key') ?? element.id,
             updating: (from, to, childrenOnly, skip) => {
                 if (from.nodeType !== 1) {
                     return
