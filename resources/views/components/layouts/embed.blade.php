@@ -39,15 +39,18 @@
         <link href="https://fonts.bunny.net/css?family=inter:100,200,300,400,500,600,700,800,900&display=swap" rel="stylesheet" />
 
         <!-- Styles & Scripts -->
+        @livewireScriptConfig
         @if ($usesSiteTheme)
             @vite([
                 'resources/css/app.css',
+                'resources/js/livewire.js',
                 'resources/js/settings.js',
                 'resources/js/app.js',
             ])
         @else
             @vite([
                 'resources/css/app.css',
+                'resources/js/livewire.js',
                 'resources/js/app.js',
             ])
         @endif
@@ -75,7 +78,6 @@
     <body class="app-theme bg-primary text-primary">
         {{ $slot }}
 
-        @livewireScripts
         {{ $scripts ?? '' }}
     </body>
 </html>
