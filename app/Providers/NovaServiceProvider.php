@@ -7,6 +7,7 @@ use App\Nova\Activity;
 use App\Nova\Anime;
 use App\Nova\AnimeTranslation;
 use App\Nova\APIClientToken;
+use App\Nova\AppStoreEvent;
 use App\Nova\AppTheme;
 use App\Nova\CastRole;
 use App\Nova\Casting;
@@ -366,6 +367,7 @@ if (class_exists('Laravel\Nova\NovaApplicationServiceProvider')) {
                         __('Store'),
                         collect([
                             StoreProduct::class,
+                            AppStoreEvent::class,
                             ReconciliationRun::class,
                             ReconciliationRow::class,
                             ReconciliationUserImpact::class,
