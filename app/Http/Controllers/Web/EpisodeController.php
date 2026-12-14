@@ -84,12 +84,17 @@ class EpisodeController extends Controller
         $anime = $episode->anime;
         $episode->season->setRelation('anime', $anime);
 
+        $videoableAnime = $anime->withoutRelations()
+            ->setRelation('media', $anime->media)
+            ->setRelation('translation', $anime->translation);
         $videoable = $episode->withoutRelations()
-            ->setRelation('media', $episode->media);
+            ->setRelation('media', $episode->media)
+            ->setRelation('translation', $episode->translation)
+            ->setRelation('anime', $videoableAnime);
         $videos = $episode->videos
             ->mapWithKeys(fn (Video $video) => [$video->source->key => $video->setRelation('videoable', $videoable)]);
         $fallbackVideo = $anime->orderedVideos->first()
-            ?->setRelation('videoable', $anime->withoutRelations()->setRelation('media', $anime->media));
+            ?->setRelation('videoable', $videoableAnime);
 
         return view('episode.details', [
             'episode' => $episode,
