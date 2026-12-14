@@ -48,6 +48,19 @@ bots:
         - '"url" in query'
         - 'query["url"].matches("^https?://[^/?#]+/embed/library/[A-Za-z0-9]+/?([?#].*)?$")'
 
+  # A residential-proxy scraper solves the normal challenge with a real browser.
+  - name: challenge-proxy-scraper-hard
+    action: CHALLENGE
+    challenge:
+      difficulty: 6
+      algorithm: fast
+    expression:
+      all:
+        - 'userAgent.contains("X11; Linux x86_64")'
+        - 'userAgent.contains("Chrome/159.")'
+        - '"Accept-Language" in headers && headers["Accept-Language"] == "en-US,en;q=0.9"'
+        - '"Cf-Ipcountry" in headers && headers["Cf-Ipcountry"] == "US"'
+
   - name: challenge-everything-else
     path_regex: ^/
     action: CHALLENGE
