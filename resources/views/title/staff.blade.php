@@ -43,15 +43,7 @@
                 :title="__(':x’s Staff', ['x' => $parent->title])"
             />
 
-            @if ($mediaStaff->count())
-                <section class="xl:safe-area-inset" data-paginated="staff">
-                    <x-rows.person-lockup :media-staff="$mediaStaff" :is-row="false" />
-
-                    <div class="mt-4 pl-4 pr-4">
-                        {{ $mediaStaff->links() }}
-                    </div>
-                </section>
-            @endif
+            <livewire:components.title-list :title="$parent" list="staff" />
         </div>
     </main>
 </x-base-layout>

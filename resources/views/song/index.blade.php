@@ -38,17 +38,11 @@
                 </div>
             </section>
 
-            @if ($songs->count())
-                <section class="mt-4 xl:safe-area-inset">
-                    <x-rows.music-lockup :songs="$songs" :is-row="false" />
-
-                    <div class="mt-4 pl-4 pr-4">
-                        {{ $songs->links() }}
-                    </div>
-                </section>
-            @else
-                <x-empty-state image="empty_anime_library.webp" alt="Empty Songs Index" :heading="__('Songs Not Found')" :description="__('No songs found with the selected criteria.')" />
-            @endif
+            <livewire:components.index-results
+                :model="\App\Models\Song::class"
+                :query="$query"
+                :empty-state="['image' => 'empty_anime_library.webp', 'alt' => 'Empty Songs Index', 'heading' => __('Songs Not Found'), 'description' => __('No songs found with the selected criteria.')]"
+            />
         </div>
     </main>
 </x-base-layout>

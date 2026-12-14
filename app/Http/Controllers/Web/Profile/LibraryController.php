@@ -10,19 +10,15 @@ use App\Http\Requests\GetSearchIndexRequest;
 use App\Models\User;
 use App\Models\UserLibrary;
 use App\Support\SearchCriteria;
-use App\Support\SearchIndex;
-use App\Traits\Controller\PaginatesTitles;
 use App\Traits\Controller\ResolvesKind;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class LibraryController extends Controller
 {
-    use PaginatesTitles;
     use ResolvesKind;
 
     /**
@@ -82,18 +78,20 @@ class LibraryController extends Controller
             $request->merge(['order' => $defaultOrder]);
         }
 
+        $searchTypes = $this->mediaTypes($kind);
+
         $criteria = SearchCriteria::fromRequest(
             $request,
             filters: $filters,
             orders: $modelClass::webSearchOrders(),
-            searchTypes: $this->mediaTypes($kind),
+            searchTypes: $searchTypes,
         );
 
-        $results = (new SearchIndex($modelClass, $criteria))
-            ->hydrate(fn (Builder $query) => $this->hydrateTitles($query))
-            ->library($user, [$status->value], excludeHidden: auth()->id() !== $user->id)
-            ->paginate()
-            ->withQueryString();
+        $query = $request->safe()->except('page');
+
+        if ($defaultOrder) {
+            $query['order'] = $defaultOrder;
+        }
 
         $copy = match ($kind) {
             UserLibraryKind::Anime => [
@@ -116,8 +114,11 @@ class LibraryController extends Controller
         return view('profile.library.index', $copy + [
             'kind' => $kind,
             'user' => $user,
+            'model' => $modelClass,
             'criteria' => $criteria,
-            'results' => $results,
+            'query' => $query,
+            'searchTypes' => $searchTypes,
+            'statusValue' => $status->value,
             'status' => $statusSlug,
             'defaultStatus' => strtolower($this->statusDescription($kind, UserLibraryStatus::InProgress)),
             'statuses' => $this->statuses($kind),

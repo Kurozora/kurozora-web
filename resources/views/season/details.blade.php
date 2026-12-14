@@ -29,23 +29,7 @@
                 :title="__(':x Seasons', ['x' => $anime->title])"
             />
 
-            @if ($seasons->count())
-                <section class="mt-4 xl:safe-area-inset" data-paginated="seasons">
-                    <div class="flex flex-wrap gap-4 justify-between pl-4 pr-4">
-                        @foreach ($seasons as $season)
-                            <x-lockups.season-lockup :season="$season" :isRow="false" />
-                        @endforeach
-                        <div class="w-64 md:w-80 grow"></div>
-                        <div class="w-64 md:w-80 grow"></div>
-                        <div class="w-64 md:w-80 grow"></div>
-                        <div class="w-64 md:w-80 grow"></div>
-                    </div>
-
-                    <div class="mt-4 pl-4 pr-4">
-                        {{ $seasons->links() }}
-                    </div>
-                </section>
-            @endif
+            <livewire:components.title-list :title="$anime" list="seasons" />
         </div>
     </main>
 </x-base-layout>

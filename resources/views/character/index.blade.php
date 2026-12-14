@@ -42,17 +42,12 @@
                 </div>
             </section>
 
-            @if ($characters->count())
-                <section class="mt-4 xl:safe-area-inset">
-                    <x-rows.character-lockup :characters="$characters" :is-row="false" />
-
-                    <div class="mt-4 pl-4 pr-4">
-                        {{ $characters->links() }}
-                    </div>
-                </section>
-            @else
-                <x-empty-state image="empty_anime_library.webp" alt="Empty Characters Index" :heading="__('Characters Not Found')" :description="__('No characters found with the selected criteria.')" />
-            @endif
+            <livewire:components.index-results
+                :model="\App\Models\Character::class"
+                :query="$query"
+                :search-types="$searchTypes"
+                :empty-state="['image' => 'empty_anime_library.webp', 'alt' => 'Empty Characters Index', 'heading' => __('Characters Not Found'), 'description' => __('No characters found with the selected criteria.')]"
+            />
         </div>
     </main>
 </x-base-layout>

@@ -34,23 +34,8 @@
                 </div>
             </section>
 
-            @if ($achievements->count())
-                <section class="xl:safe-area-inset" data-paginated="achievements">
-                    <div class="flex flex-wrap gap-4 justify-between pl-4 pr-4">
-                        @foreach ($achievements as $achievement)
-                           <x-lockups.achievement-lockup :achievement="$achievement" />
-                        @endforeach
-
-                        <div class="w-[98%] sm:w-72 grow"></div>
-                        <div class="w-[98%] sm:w-72 grow"></div>
-                        <div class="w-[98%] sm:w-72 grow"></div>
-                        <div class="w-[98%] sm:w-72 grow"></div>
-                    </div>
-
-                    <div class="mt-4 pl-4 pr-4">
-                        {{ $achievements->links() }}
-                    </div>
-                </section>
+            @if ($hasAchievements)
+                <livewire:components.user-list :user="$user" list="achievements" />
             @else
                 <x-empty-state image="empty_anime_library.webp" alt="No achievements" :heading="__('No Achievements')">
                     @if ($user->id == auth()->user()?->id)

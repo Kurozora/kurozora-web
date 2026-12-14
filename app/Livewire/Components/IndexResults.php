@@ -1,0 +1,285 @@
+<?php
+
+namespace App\Livewire\Components;
+
+use App\Enums\AdaptedAnimeFilter;
+use App\Models\Anime;
+use App\Models\Character;
+use App\Models\Game;
+use App\Models\Manga;
+use App\Models\Person;
+use App\Models\Platform;
+use App\Models\Song;
+use App\Models\Studio;
+use App\Models\User;
+use App\Support\SearchCriteria;
+use App\Support\SearchIndex;
+use App\Traits\Controller\ConstrainsToLibrary;
+use App\Traits\Controller\PaginatesTitles;
+use Carbon\Carbon;
+use Closure;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Contracts\Pagination\Paginator;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Http\Request;
+use Laravel\Scout\Builder as ScoutBuilder;
+use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
+use Livewire\Livewire;
+use Livewire\WithoutUrlPagination;
+use Livewire\WithPagination;
+
+class IndexResults extends Component
+{
+    use ConstrainsToLibrary;
+    use PaginatesTitles;
+    use WithPagination;
+    use WithoutUrlPagination;
+
+    /**
+     * The class of the model the index lists.
+     *
+     * @var string $model
+     */
+    #[Locked]
+    public string $model;
+
+    /**
+     * The index's validated query string, without the page.
+     *
+     * @var array $query
+     */
+    #[Locked]
+    public array $query;
+
+    /**
+     * The types the type filter offers.
+     *
+     * @var array $searchTypes
+     */
+    #[Locked]
+    public array $searchTypes;
+
+    /**
+     * The empty state's copy.
+     *
+     * @var array $emptyState
+     */
+    #[Locked]
+    public array $emptyState;
+
+    /**
+     * The titles the index narrows to.
+     *
+     * @var string $listing
+     */
+    #[Locked]
+    public string $listing;
+
+    /**
+     * The values the listing narrows by.
+     *
+     * @var array $parameters
+     */
+    #[Locked]
+    public array $parameters;
+
+    /**
+     * The user whose library, favorites or reminders are listed.
+     *
+     * @var User|null $owner
+     */
+    #[Locked]
+    public ?User $owner = null;
+
+    /**
+     * Prepare the component.
+     *
+     * @param string    $model
+     * @param array     $query
+     * @param array     $emptyState
+     * @param array     $searchTypes
+     * @param string    $listing
+     * @param array     $parameters
+     * @param User|null $owner
+     *
+     * @return void
+     */
+    public function mount(string $model, array $query, array $emptyState, array $searchTypes = [], string $listing = 'all', array $parameters = [], ?User $owner = null): void
+    {
+        $this->model = $model;
+        $this->query = $query;
+        $this->emptyState = $emptyState;
+        $this->searchTypes = $searchTypes;
+        $this->listing = $listing;
+        $this->parameters = $parameters;
+        $this->owner = $owner;
+    }
+
+    /**
+     * Loads the next page of results.
+     *
+     * @return void
+     */
+    public function loadMore(): void
+    {
+        $this->nextPage();
+    }
+
+    /**
+     * The page of results loaded last.
+     *
+     * @return Paginator
+     */
+    #[Computed]
+    public function results(): Paginator
+    {
+        $filters = $this->model::webSearchFilters();
+
+        if ($this->listing === 'library') {
+            unset($filters['library_status']);
+        }
+
+        $criteria = SearchCriteria::fromRequest(
+            new Request($this->query),
+            filters: $filters,
+            orders: $this->model::webSearchOrders(),
+            searchTypes: $this->searchTypes,
+        );
+
+        $searchIndex = new SearchIndex($this->model, $criteria);
+
+        match ($this->model) {
+            Anime::class, Manga::class, Game::class => $this->narrowTitles($searchIndex, $criteria),
+            Character::class => $searchIndex
+                ->hydrate(fn (Builder $query) => $query->with(['media', 'translation']))
+                ->letter('name', 'translations')
+                ->type('birth_month'),
+            Person::class => $searchIndex
+                ->hydrate(fn (Builder $query) => $query->with(['media']))
+                ->letter('first_name')
+                ->type('birth_month', fn (Builder $query, int|string $month) => $query->whereMonth('birthdate', '=', $month)),
+            Studio::class => $searchIndex
+                ->hydrate(fn (Builder $query) => $query->with(['media']))
+                ->letter('name')
+                ->type('type'),
+            Song::class => $searchIndex
+                ->hydrate(fn (Builder $query) => $query->with(['media'])),
+            Platform::class => $searchIndex
+                ->hydrate(fn (Builder $query) => $query->with(['media', 'translation']))
+                ->letter('original_name'),
+        };
+
+        $user = auth()->user();
+
+        if ($this->owner === null && $user !== null && !empty($criteria->libraryStatuses())) {
+            $searchIndex->library($user, $criteria->libraryStatuses());
+        }
+
+        return $searchIndex->simplePaginate()
+            ->withPath(Livewire::originalUrl())
+            ->appends($this->query);
+    }
+
+    /**
+     * Narrows the titles to the listing and loads what their lockups need.
+     *
+     * @param SearchIndex    $searchIndex
+     * @param SearchCriteria $criteria
+     *
+     * @return SearchIndex
+     */
+    protected function narrowTitles(SearchIndex $searchIndex, SearchCriteria $criteria): SearchIndex
+    {
+        $table = $this->model::TABLE_NAME;
+
+        return match ($this->listing) {
+            'library' => $searchIndex
+                ->hydrate(fn (Builder $query) => $this->hydrateTitles($query))
+                ->library($this->owner, [$this->parameters['status']], excludeHidden: auth()->id() !== $this->owner->id),
+            'favorites' => $this->narrowToOwnerList($searchIndex, fn () => $this->owner->whereFavorited($this->model), 'favorable_id', $criteria),
+            'reminders' => $this->narrowToOwnerList($searchIndex, fn () => $this->owner->whereReminded($this->model), 'remindable_id', $criteria),
+            'upcoming' => $searchIndex
+                ->hydrate(fn (Builder $query) => $this->hydrateTitles($query))
+                ->index(fn (Builder $query) => $query->where($table . '.' . $this->parameters['dateColumn'], '>=', yesterday()))
+                ->where($this->parameters['dateColumn'], ['>=', yesterday()->timestamp]),
+            'continuing' => $searchIndex
+                ->hydrate(fn (Builder $query) => $this->hydrateTitles($query))
+                ->index(fn (Builder $query) => $query->where([
+                    [$table . '.status_id', '=', $this->parameters['statusID']],
+                    [$table . '.' . $this->parameters['dateColumn'], '<=', $this->parameters['seasonStartDate']],
+                ])
+                    ->orderBy($this->parameters['dateColumn'], 'desc'))
+                ->where('status_id', $this->parameters['statusID'])
+                ->where($this->parameters['dateColumn'], ['<=', Carbon::parse($this->parameters['seasonStartDate'])->timestamp]),
+            'adapted' => $this->narrowToAdapted($searchIndex),
+            default => $searchIndex
+                ->hydrate(fn (Builder $query) => $this->hydrateTitles($query))
+                ->index(fn (Builder|Relation $query) => $query->orderByDesc($table . '.view_count')
+                    ->orderByDesc($table . '.id')),
+        };
+    }
+
+    /**
+     * Narrows the titles to the ones on one of the owner's lists.
+     *
+     * @param SearchIndex    $searchIndex
+     * @param Closure        $titles
+     * @param string         $keyColumn
+     * @param SearchCriteria $criteria
+     *
+     * @return SearchIndex
+     */
+    protected function narrowToOwnerList(SearchIndex $searchIndex, Closure $titles, string $keyColumn, SearchCriteria $criteria): SearchIndex
+    {
+        $constraint = $this->libraryConstraint($this->model, $this->owner, $criteria->libraryStatuses());
+        $scoped = fn () => $titles()
+            ->withoutIgnoreList()
+            ->tap($constraint);
+
+        return $searchIndex
+            ->from($scoped())
+            ->hydrate(fn (Builder $query) => $this->hydrateTitles($query))
+            ->search(fn (ScoutBuilder $query) => $query->whereIn('id', $scoped()->limit(2000)->pluck($keyColumn)->toArray()));
+    }
+
+    /**
+     * Narrows the titles to the ones adapted to anime.
+     *
+     * @param SearchIndex $searchIndex
+     *
+     * @return SearchIndex
+     */
+    protected function narrowToAdapted(SearchIndex $searchIndex): SearchIndex
+    {
+        $adaptedIds = $this->model::adaptedToAnime(AdaptedAnimeFilter::fromValue($this->parameters['adaptation']))
+            ->pluck($this->model::TABLE_NAME . '.id')
+            ->all();
+
+        return $searchIndex
+            ->hydrate(fn (Builder $query) => $this->hydrateTitles($query->whereKey($adaptedIds)))
+            ->search(fn (ScoutBuilder $query) => $query->whereIn('id', $adaptedIds));
+    }
+
+    /**
+     * Render the component.
+     *
+     * @return Application|Factory|View
+     */
+    public function render(): Application|Factory|View
+    {
+        return view('livewire.components.index-results', [
+            'lockup' => match ($this->model) {
+                Character::class, Person::class => 'person',
+                Studio::class => 'studio',
+                Song::class => 'music',
+                Platform::class => 'platform',
+                default => 'small',
+            },
+        ]);
+    }
+}

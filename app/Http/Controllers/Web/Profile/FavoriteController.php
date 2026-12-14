@@ -6,22 +6,17 @@ use App\Enums\UserLibraryKind;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GetSearchIndexRequest;
 use App\Models\User;
-use App\Models\UserLibrary;
 use App\Support\SearchCriteria;
-use App\Support\SearchIndex;
-use App\Traits\Controller\PaginatesTitles;
+use App\Traits\Controller\ConstrainsToLibrary;
 use App\Traits\Controller\ResolvesKind;
-use Closure;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
-use Laravel\Scout\Builder as ScoutBuilder;
 
 class FavoriteController extends Controller
 {
-    use PaginatesTitles;
+    use ConstrainsToLibrary;
     use ResolvesKind;
 
     /**
@@ -37,26 +32,14 @@ class FavoriteController extends Controller
     {
         $modelClass = $this->modelClass($kind);
 
+        $searchTypes = $this->mediaTypes($kind);
+
         $criteria = SearchCriteria::fromRequest(
             $request,
             filters: $modelClass::webSearchFilters(),
             orders: $modelClass::webSearchOrders(),
-            searchTypes: $this->mediaTypes($kind),
+            searchTypes: $searchTypes,
         );
-
-        $constrain = $this->constraint($modelClass, $user, $criteria->libraryStatuses());
-        $scoped = fn () => $user->whereFavorited($modelClass)
-            ->withoutIgnoreList()
-            ->tap($constrain);
-
-        $results = (new SearchIndex($modelClass, $criteria))
-            ->from($scoped())
-            ->hydrate(fn (Builder $query) => $this->hydrateTitles($query))
-            ->search(function (ScoutBuilder $query) use ($scoped) {
-                $query->whereIn('id', $scoped()->limit(2000)->pluck('favorable_id')->toArray());
-            })
-            ->paginate()
-            ->withQueryString();
 
         $copy = match ($kind) {
             UserLibraryKind::Anime => [
@@ -91,8 +74,10 @@ class FavoriteController extends Controller
         return view('profile.library.favorites', $copy + [
             'kind' => $kind,
             'user' => $user,
+            'model' => $modelClass,
             'criteria' => $criteria,
-            'results' => $results,
+            'query' => $request->safe()->except('page'),
+            'searchTypes' => $searchTypes,
         ]);
     }
 
@@ -109,7 +94,7 @@ class FavoriteController extends Controller
         $modelClass = $this->modelClass($kind);
 
         $item = $user->whereFavorited($modelClass)
-            ->tap($this->constraint($modelClass, $user))
+            ->tap($this->libraryConstraint($modelClass, $user))
             ->inRandomOrder()
             ->first();
 
@@ -121,40 +106,6 @@ class FavoriteController extends Controller
             UserLibraryKind::Anime => to_route('anime.details', $item),
             UserLibraryKind::Manga => to_route('manga.details', $item),
             UserLibraryKind::Game => to_route('games.details', $item),
-        };
-    }
-
-    /**
-     * The constraint scoping the favorites to library statuses and visible entries.
-     *
-     * @param string $modelClass
-     * @param User   $user
-     * @param array  $libraryStatuses
-     *
-     * @return Closure
-     */
-    protected function constraint(string $modelClass, User $user, array $libraryStatuses = []): Closure
-    {
-        return function (Builder $query) use ($modelClass, $user, $libraryStatuses) {
-            $query->when(!empty($libraryStatuses), function ($query) use ($modelClass, $user, $libraryStatuses) {
-                $query->join(UserLibrary::TABLE_NAME, function ($join) use ($modelClass, $user, $libraryStatuses) {
-                    $join->on(UserLibrary::TABLE_NAME . '.trackable_id', '=', $modelClass::TABLE_NAME . '.id')
-                        ->where(UserLibrary::TABLE_NAME . '.user_id', '=', $user->id)
-                        ->where(UserLibrary::TABLE_NAME . '.trackable_type', '=', $modelClass)
-                        ->whereIn(UserLibrary::TABLE_NAME . '.status', $libraryStatuses)
-                        ->whereNull(UserLibrary::TABLE_NAME . '.deleted_at');
-                });
-            })
-                ->when(auth()->id() !== $user->id, function ($query) use ($modelClass, $user) {
-                    $query->whereExists(function ($subQuery) use ($modelClass, $user) {
-                        $subQuery->from(UserLibrary::TABLE_NAME)
-                            ->whereColumn(UserLibrary::TABLE_NAME . '.trackable_id', $modelClass::TABLE_NAME . '.id')
-                            ->where(UserLibrary::TABLE_NAME . '.trackable_type', '=', $modelClass)
-                            ->where(UserLibrary::TABLE_NAME . '.user_id', '=', $user->id)
-                            ->where(UserLibrary::TABLE_NAME . '.is_hidden', '=', false)
-                            ->whereNull(UserLibrary::TABLE_NAME . '.deleted_at');
-                    });
-                });
         };
     }
 }

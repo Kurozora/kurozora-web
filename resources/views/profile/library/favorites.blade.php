@@ -37,27 +37,14 @@
                 </div>
             </section>
 
-            @if ($results->count())
-                <section class="mt-4 xl:safe-area-inset">
-                    @switch ($kind)
-                        @case (\App\Enums\UserLibraryKind::Anime)
-                            <x-rows.small-lockup :animes="$results" :is-row="false" />
-                            @break
-                        @case (\App\Enums\UserLibraryKind::Manga)
-                            <x-rows.small-lockup :mangas="$results" :is-row="false" />
-                            @break
-                        @case (\App\Enums\UserLibraryKind::Game)
-                            <x-rows.small-lockup :games="$results" :is-row="false" />
-                            @break
-                    @endswitch
-
-                    <div class="mt-4 pl-4 pr-4">
-                        {{ $results->links() }}
-                    </div>
-                </section>
-            @else
-                <x-empty-state :image="$emptyImage" :heading="$emptyHeading" :description="$emptyDescription" />
-            @endif
+            <livewire:components.index-results
+                :model="$model"
+                :query="$query"
+                :search-types="$searchTypes"
+                :empty-state="['image' => $emptyImage, 'heading' => $emptyHeading, 'description' => $emptyDescription]"
+                listing="favorites"
+                :owner="$user"
+            />
         </div>
     </main>
 </x-base-layout>

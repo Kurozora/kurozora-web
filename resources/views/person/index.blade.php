@@ -42,17 +42,12 @@
                 </div>
             </section>
 
-            @if ($people->count())
-                <section class="mt-4 xl:safe-area-inset">
-                    <x-rows.person-lockup :people="$people" :is-row="false" />
-
-                    <div class="mt-4 pl-4 pr-4">
-                        {{ $people->links() }}
-                    </div>
-                </section>
-            @else
-                <x-empty-state image="empty_anime_library.webp" alt="Empty People Index" :heading="__('People Not Found')" :description="__('No people found with the selected criteria.')" />
-            @endif
+            <livewire:components.index-results
+                :model="\App\Models\Person::class"
+                :query="$query"
+                :search-types="$searchTypes"
+                :empty-state="['image' => 'empty_anime_library.webp', 'alt' => 'Empty People Index', 'heading' => __('People Not Found'), 'description' => __('No people found with the selected criteria.')]"
+            />
         </div>
     </main>
 </x-base-layout>
