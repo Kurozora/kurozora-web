@@ -53,7 +53,7 @@ Route::get('/link-preview', [LinkPreviewController::class, 'show'])
     ->name('link-preview');
 
 Route::get('/musickit/token', [MusicKitController::class, 'token'])
-    ->middleware(['throttle:60,1', 'cache.headers:private;max_age=300;etag'])
+    ->middleware(['throttle:60,1', 'cache.headers:private;max_age=10800;etag'])
     ->name('musickit.token');
 
 Route::get('/mapkit/token', [MapKitController::class, 'token'])

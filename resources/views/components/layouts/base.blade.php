@@ -200,7 +200,6 @@
         <div data-lyrics-root></div>
 
         @vite(['resources/js/listen.js', 'resources/js/lyrics.js'])
-        <script src="https://js-cdn.music.apple.com/musickit/v3/musickit.js" async></script>
         {{ $scripts ?? '' }}
     </body>
 </html>

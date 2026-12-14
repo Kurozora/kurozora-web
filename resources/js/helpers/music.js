@@ -73,14 +73,35 @@ export default class MusicManager {
      */
     #placeholderColor = '#A660B2'
 
+    /**
+     * The elements that need MusicKit, outside the persistent player.
+     *
+     * @type {string}
+     */
+    #surfaceSelector = '[data-music-song], [data-music-detail], [data-music-connected], [data-music-disconnected]'
+
+    /**
+     * The MusicKit script.
+     *
+     * @type {string}
+     */
+    #scriptURL = 'https://js-cdn.music.apple.com/musickit/v3/musickit.js'
+
+    /**
+     * Watches for music surfaces added after the page loads.
+     *
+     * @type {MutationObserver|null}
+     */
+    #surfaceObserver = null
+
     // MARK: - Initializers
     constructor() {
         this.#bindInterface()
 
-        if (window.MusicKit) {
-            this.#start()
+        if (this.#hasSurface(document)) {
+            this.#load()
         } else {
-            window.addEventListener('musickitloaded', () => this.#start(), { once: true })
+            this.#observeSurfaces()
         }
     }
 
@@ -259,6 +280,55 @@ export default class MusicManager {
     }
 
     // MARK: - Lifecycle
+    /**
+     * Loads MusicKit.
+     */
+    #load() {
+        this.#surfaceObserver?.disconnect()
+        this.#surfaceObserver = null
+
+        if (window.MusicKit) {
+            this.#start()
+            return
+        }
+
+        window.addEventListener('musickitloaded', () => this.#start(), { once: true })
+
+        if (!document.querySelector(`script[src="${this.#scriptURL}"]`)) {
+            const script = document.createElement('script')
+            script.src = this.#scriptURL
+            script.async = true
+            document.head.append(script)
+        }
+    }
+
+    /**
+     * Loads MusicKit once a music surface appears.
+     */
+    #observeSurfaces() {
+        this.#surfaceObserver = new MutationObserver((mutations) => {
+            const hasNewSurface = mutations.some((mutation) => [...mutation.addedNodes].some((node) => node instanceof Element && this.#hasSurface(node)))
+
+            if (hasNewSurface) {
+                this.#load()
+            }
+        })
+        this.#surfaceObserver.observe(document.documentElement, { childList: true, subtree: true })
+    }
+
+    /**
+     * Whether the given root holds a music surface outside the persistent player.
+     *
+     * @param {Document|Element} root
+     * @returns {boolean}
+     */
+    #hasSurface(root) {
+        const elements = root instanceof Element && root.matches(this.#surfaceSelector) ? [root] : []
+        elements.push(...root.querySelectorAll(this.#surfaceSelector))
+
+        return elements.some((element) => !element.closest('[data-music-player]'))
+    }
+
     /**
      * Fetches the developer token, configures MusicKit and wires the surfaces.
      *
