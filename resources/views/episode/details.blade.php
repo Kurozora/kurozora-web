@@ -142,7 +142,7 @@
                     x-bind:class="{'max-w-7xl': !theaterMode, '': theaterMode}"
                 >
                     {{-- Bio lockup --}}
-                    <section class="xl:safe-area-inset">
+                    <section class="xl:safe-area-inset" data-episode-lockup>
                         <div class="flex flex-row flex-wrap justify-between gap-1 pl-4 pr-4 sm:flex-nowrap lg:pr-0">
                             <div class="flex justify-between gap-1 w-full">
                                 <div class="flex flex-nowrap">
@@ -225,28 +225,19 @@
                                     </x-nova-link>
 
                                     {{-- More Options --}}
-                                    <x-dropdown align="right" width="48">
-                                        <x-slot:trigger>
-                                            <x-circle-button
-                                                title="{{ __('More Settings') }}"
-                                            >
-                                                @svg('ellipsis', 'fill-current', ['width' => '28'])
-                                            </x-circle-button>
-                                        </x-slot:trigger>
-
-                                        <x-slot:content>
-                                            <button
-                                                class="block w-full pl-4 pr-4 pt-2 pb-2 bg-secondary text-primary text-xs text-center font-semibold hover:bg-tertiary focus:bg-secondary"
-                                                x-on:click="$dispatch('open-modal', { id: 'episode-share' })"
-                                            >
-                                                {{ __('Share') }}
-                                            </button>
+                                    <x-circle-button
+                                        title="{{ __('More') }}"
+                                        aria-label="{{ __('More') }}"
+                                        aria-haspopup="menu"
+                                        aria-expanded="false"
+                                        x-on:click="$dispatch('episode-menu-requested', { trigger: $el })"
+                                    >
+                                        @svg('ellipsis', 'fill-current', ['width' => '28'])
+                                    </x-circle-button>
 
 {{--                                        <button class="block w-full pl-4 pr-4 pt-2 pb-2 bg-secondary text-red-500 text-xs text-center font-semibold hover:bg-tertiary focus:bg-secondary">--}}
 {{--                                            {{ __('Report') }}--}}
 {{--                                        </button>--}}
-                                        </x-slot:content>
-                                    </x-dropdown>
                                 </div>
                             </div>
                         </div>
@@ -461,14 +452,5 @@
         <x-reviews.report-modal />
 
         <livewire:components.review-box :review-box-id="$reviewBoxID" :model-id="$episode->id" :model-type="$episode->getMorphClass()" :user-rating="$userRating->first()" />
-
-        <x-share-modal
-            id="episode-share"
-            :link="route('episodes.details', $episode)"
-            :embed-link="route('embed.episodes', $episode)"
-            :title="$episode->title"
-            :image-url="$episode->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? $anime->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner())"
-            :type="'episode'"
-        />
     </main>
 </x-base-layout>
