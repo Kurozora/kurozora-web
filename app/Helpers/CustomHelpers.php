@@ -2,6 +2,7 @@
 
 use App\Enums\SeasonOfYear;
 use App\Exceptions\AppStore\AppleRootCertificateUnavailableException;
+use App\Services\AppStoreConnectService;
 use App\Services\AppStoreService;
 use AppStoreServerLibrary\AppStoreServerAPIClient;
 use AppStoreServerLibrary\Models\Environment;
@@ -579,6 +580,18 @@ if (!function_exists('appStore')) {
     function appStore(?string $env = null): AppStoreServerAPIClient
     {
         return app(AppStoreService::class)->client($env);
+    }
+}
+
+if (!function_exists('appStoreConnect')) {
+    /**
+     * Get an App Store Connect API client instance.
+     *
+     * @return AppStoreConnectService
+     */
+    function appStoreConnect(): AppStoreConnectService
+    {
+        return app(AppStoreConnectService::class);
     }
 }
 

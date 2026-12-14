@@ -6,6 +6,7 @@ use App\Enums\DayOfWeek;
 use App\Enums\MediaCollection;
 use App\Enums\SeasonOfYear;
 use App\Nova\Actions\BulkUpdateAnime;
+use App\Nova\Actions\CreateAppStoreEvent;
 use App\Nova\Actions\FixMediaSeason;
 use App\Nova\Actions\ScrapeAnime;
 use App\Nova\Actions\ScrapeAnimeBanner;
@@ -538,6 +539,10 @@ class Anime extends Resource
                 ->canSee(function ($request) {
                     return $request->user()->can('updateAnime') && $request->user()->can('updateEpisode');
                 }),
+            CreateAppStoreEvent::make()
+                ->canSee(function ($request) {
+                    return $request->user()->hasRole('superAdmin');
+                })->showInline(),
         ];
     }
 

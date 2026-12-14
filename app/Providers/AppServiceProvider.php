@@ -24,6 +24,7 @@ use App\Observers\UserStateObserver;
 use App\Policies\NotificationPolicy;
 use App\Providers\SocialiteProviders\AppleProvider;
 use App\Services\AppleMusicService;
+use App\Services\AppStoreConnectService;
 use App\Services\AppStoreService;
 use App\Services\LinkPreviewService;
 use App\Services\ReputationService;
@@ -375,6 +376,10 @@ class AppServiceProvider extends ServiceProvider
         // Register App Store service.
         $this->app->bind(AppStoreService::class, function () {
             return new AppStoreService;
+        });
+
+        $this->app->singleton(AppStoreConnectService::class, function () {
+            return new AppStoreConnectService;
         });
 
         // Register roach with the app container.
