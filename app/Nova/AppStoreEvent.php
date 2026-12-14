@@ -111,8 +111,16 @@ class AppStoreEvent extends Resource
 
             Badge::make('State')->map([
                 'DRAFT' => 'warning',
+                'QUEUED' => 'warning',
                 'READY_FOR_REVIEW' => 'info',
+                'WAITING_FOR_REVIEW' => 'info',
+                'IN_REVIEW' => 'info',
+                'REJECTED' => 'danger',
+                'ACCEPTED' => 'success',
+                'APPROVED' => 'success',
                 'PUBLISHED' => 'success',
+                'PAST' => 'info',
+                'ARCHIVED' => 'info',
             ])->sortable(),
 
             Heading::make('Event'),

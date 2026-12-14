@@ -5,8 +5,8 @@ namespace App\Nova\Actions;
 use App\Exceptions\AppStoreConnectException;
 use App\Models\Anime;
 use App\Models\AppStoreEvent;
+use App\Services\AppStoreAnimeEventService;
 use App\Services\AppStoreConnectService;
-use App\Services\AppStoreEventArtService;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -44,7 +44,7 @@ class CreateAppStoreEvent extends Action implements ShouldQueue
      *
      * @var string
      */
-    public $confirmText = 'Creates a draft in-app event in App Store Connect, renders the event card and details page from this anime’s key art, and uploads both for every selected locale. Nothing reaches App Review unless "Submit for review" is on.';
+    public $confirmText = 'Creates an in-app event in App Store Connect, renders the event card and details page from this anime’s key art, and uploads both for every selected locale. Nothing reaches App Review unless "Submit for review" is on.';
 
     /**
      * Button labels.
@@ -57,26 +57,6 @@ class CreateAppStoreEvent extends Action implements ShouldQueue
      * @var string
      */
     public $cancelButtonText = 'Cancel';
-
-    /**
-     * The locale every unlocalized storefront falls back to.
-     */
-    private const string PRIMARY_LOCALE = 'en-US';
-
-    /**
-     * Apple's character limit for an event name.
-     */
-    private const int NAME_LIMIT = 30;
-
-    /**
-     * Apple's character limit for a short description.
-     */
-    private const int SHORT_LIMIT = 50;
-
-    /**
-     * Apple's character limit for a long description.
-     */
-    private const int LONG_LIMIT = 120;
 
     /**
      * Apple's character limit for a reference name.
@@ -107,70 +87,15 @@ class CreateAppStoreEvent extends Action implements ShouldQueue
     ];
 
     /**
-     * The 18 live App Store locales.
+     * The App Store locales the event copy is written in.
      */
     private const array LOCALES = [
-        'ar-SA' => 'Arabic (Saudi Arabia)',
-        'de-DE' => 'German (Germany)',
         'en-US' => 'English (U.S.)',
-        'es-ES' => 'Spanish (Spain)',
-        'es-MX' => 'Spanish (Mexico)',
-        'fr-FR' => 'French (France)',
-        'id' => 'Indonesian',
-        'it' => 'Italian',
         'ja' => 'Japanese',
-        'ko' => 'Korean',
-        'nl-NL' => 'Dutch (Netherlands)',
         'pt-BR' => 'Portuguese (Brazil)',
-        'pt-PT' => 'Portuguese (Portugal)',
-        'ru' => 'Russian',
-        'th' => 'Thai',
-        'tr' => 'Turkish',
-        'vi' => 'Vietnamese',
-        'zh-Hans' => 'Chinese (Simplified)',
-    ];
-
-    /**
-     * The catalog translation locale behind each App Store locale.
-     */
-    private const array CATALOG_LOCALES = [
-        'ar-SA' => 'ar',
-        'de-DE' => 'de',
-        'en-US' => 'en',
-        'es-ES' => 'es',
-        'es-MX' => 'es',
-        'fr-FR' => 'fr',
-        'id' => 'id',
-        'it' => 'it',
-        'ja' => 'ja',
-        'ko' => 'ko',
-        'nl-NL' => 'nl',
-        'pt-BR' => 'pt',
-        'pt-PT' => 'pt',
-        'ru' => 'ru',
-        'th' => 'th',
-        'tr' => 'tr',
-        'vi' => 'vi',
-        'zh-Hans' => 'zh',
-    ];
-
-    /**
-     * The locales a run covers by default.
-     */
-    private const array DEFAULT_LOCALES = ['en-US', 'pt-BR', 'es-MX', 'es-ES', 'ar-SA', 'ja'];
-
-    /**
-     * The title-driven copy templates from the event plan.
-     */
-    private const array COPY_TEMPLATES = [
-        'PREMIERE' => [
-            'short' => 'New episodes, tracked from episode one.',
-            'long' => 'Add {Title} to your library before it starts and get a reminder when each episode airs.',
-        ],
-        'NEW_SEASON' => [
-            'short' => 'New episodes, tracked every week.',
-            'long' => 'Follow {Title} in your library and get a reminder when each new episode airs.',
-        ],
+        'es-MX' => 'Spanish (Mexico)',
+        'es-ES' => 'Spanish (Spain)',
+        'ar-SA' => 'Arabic (Saudi Arabia)',
     ];
 
     /**
@@ -197,7 +122,7 @@ class CreateAppStoreEvent extends Action implements ShouldQueue
         foreach ($models as $anime) {
             /** @var Anime $anime */
             try {
-                $this->createFor($anime, $fields, $schedule);
+                $this->createFor($anime, $fields, $schedule, $models->count() === 1);
                 $this->markAsFinished($anime);
                 $created++;
             } catch (Throwable $e) {
@@ -229,8 +154,12 @@ class CreateAppStoreEvent extends Action implements ShouldQueue
      */
     public function fields(NovaRequest $request): array
     {
-        $anime = empty($request->resourceId) ? null : $request->findModel();
+        $model = empty($request->resourceId) ? null : $request->findModel();
+        $anime = $model instanceof Anime ? $model : null;
+        $events = app(AppStoreAnimeEventService::class);
+        $copy = $anime === null ? null : $events->copies($anime, [AppStoreAnimeEventService::PRIMARY_LOCALE])[AppStoreAnimeEventService::PRIMARY_LOCALE];
         $startsAt = $anime?->started_at?->copy()->startOfDay();
+        $limits = AppStoreAnimeEventService::COPY_LIMITS;
 
         return [
             Select::make('Badge', 'badge')
@@ -241,19 +170,19 @@ class CreateAppStoreEvent extends Action implements ShouldQueue
                 ->help('The event type Apple draws on the card.'),
 
             Text::make('Name', 'name')
-                ->default($anime === null ? null : $this->truncateAtWord($this->localizedTitle($anime, self::PRIMARY_LOCALE), self::NAME_LIMIT))
-                ->rules('required', 'max:' . self::NAME_LIMIT)
-                ->help('Title case. ' . self::NAME_LIMIT . ' characters at most, and never a call to action.'),
+                ->default($copy['name'] ?? null)
+                ->rules('required', 'max:' . $limits['name'])
+                ->help('The English name. Title case, ' . $limits['name'] . ' characters at most, and never a call to action. With several anime selected, each uses its own name.'),
 
             Text::make('Short description', 'short_description')
-                ->default(self::COPY_TEMPLATES['PREMIERE']['short'])
-                ->rules('required', 'max:' . self::SHORT_LIMIT)
-                ->help('Sentence case. ' . self::SHORT_LIMIT . ' characters at most. Shown on the event card.'),
+                ->default($copy['short'] ?? AppStoreAnimeEventService::COPY[AppStoreAnimeEventService::PRIMARY_LOCALE]['short'])
+                ->rules('required', 'max:' . $limits['short'])
+                ->help('The English card text. Sentence case, ' . $limits['short'] . ' characters at most.'),
 
             Textarea::make('Long description', 'long_description')
-                ->default($anime === null ? null : $this->fillTemplate(self::COPY_TEMPLATES['PREMIERE']['long'], $this->localizedTitle($anime, self::PRIMARY_LOCALE)))
-                ->rules('required', 'max:' . self::LONG_LIMIT)
-                ->help('Sentence case. ' . self::LONG_LIMIT . ' characters at most. Shown on the event details page.'),
+                ->default($copy['long'] ?? null)
+                ->rules('required', 'max:' . $limits['long'])
+                ->help('The English details page text. Sentence case, ' . $limits['long'] . ' characters at most.'),
 
             DateTime::make('Starts at', 'starts_at')
                 ->default($startsAt)
@@ -265,14 +194,14 @@ class CreateAppStoreEvent extends Action implements ShouldQueue
                 ->rules('required'),
 
             DateTime::make('Publishes at', 'publishes_at')
-                ->default($startsAt?->copy()->subDays(7))
+                ->default($startsAt?->copy()->subDays(self::MAX_PUBLISH_LEAD_DAYS))
                 ->rules('required')
                 ->help('Apple allows publishing up to ' . self::MAX_PUBLISH_LEAD_DAYS . ' days before the start.'),
 
             Text::make('Deep link', 'deep_link')
-                ->default($anime === null ? null : 'kurozora://anime/' . $anime->id)
+                ->default($anime === null ? null : $events->deepLink($anime))
                 ->nullable()
-                ->help('Leave empty to derive kurozora://anime/{id} for every selected anime.'),
+                ->help('Leave empty to open each selected anime in the app.'),
 
             Boolean::make('Purchase required', 'purchase_required')
                 ->default(false),
@@ -288,13 +217,13 @@ class CreateAppStoreEvent extends Action implements ShouldQueue
 
             MultiSelect::make('Locales', 'locales')
                 ->options(self::LOCALES)
-                ->default(self::DEFAULT_LOCALES)
+                ->default(array_keys(self::LOCALES))
                 ->rules('required')
-                ->help('Every locale gets its own copy, event card, and details page.'),
+                ->help('Every locale gets its own copy. The artwork has no text, so every locale shares it.'),
 
             Boolean::make('Submit for review', 'submit_for_review')
                 ->default(false)
-                ->help('Leave off to keep the event a draft in App Store Connect.'),
+                ->help('Leave off to keep the event a draft in App Store Connect. While App Review holds its limit of submissions, the event waits and the daily premiere run submits it.'),
 
             Hidden::make('Created by', 'created_by')
                 ->default(fn (): ?int => $request->user()?->id),
@@ -307,31 +236,44 @@ class CreateAppStoreEvent extends Action implements ShouldQueue
      * @param Anime $anime
      * @param ActionFields $fields
      * @param array $schedule
+     * @param bool $usesEnteredCopy
      *
      * @return void
      *
      * @throws AppStoreConnectException
      */
-    protected function createFor(Anime $anime, ActionFields $fields, array $schedule): void
+    protected function createFor(Anime $anime, ActionFields $fields, array $schedule, bool $usesEnteredCopy): void
     {
         $connect = app(AppStoreConnectService::class);
-        $art = app(AppStoreEventArtService::class);
+        $events = app(AppStoreAnimeEventService::class);
 
         $badge = $fields->get('badge');
         $locales = $this->locales($fields);
-        $deepLink = $fields->get('deep_link') ?: 'kurozora://anime/' . $anime->id;
+        $deepLink = $fields->get('deep_link') ?: $events->deepLink($anime);
         $referenceName = Str::limit(sprintf('anime-%d-%s-%s', $anime->id, strtolower($badge), now()->format('Y-m-d')), self::REFERENCE_NAME_LIMIT, '');
+        $copies = $events->copies($anime, $locales);
+
+        if ($usesEnteredCopy) {
+            $copies[AppStoreAnimeEventService::PRIMARY_LOCALE] = [
+                'name' => $events->fit((string) $fields->get('name'), AppStoreAnimeEventService::COPY_LIMITS['name']),
+                'short' => $events->fit((string) $fields->get('short_description'), AppStoreAnimeEventService::COPY_LIMITS['short']),
+                'long' => $events->fit((string) $fields->get('long_description'), AppStoreAnimeEventService::COPY_LIMITS['long']),
+            ];
+        }
+
+        [$cardPath, $detailsPath] = $events->renderArt($anime);
 
         $event = $connect->createAppEvent([
             'referenceName' => $referenceName,
             'badge' => $badge,
             'deepLink' => $deepLink,
             'purchaseRequirement' => $fields->get('purchase_required') ? 'IN_APP_PURCHASE' : 'NO_COST_ASSOCIATED',
-            'primaryLocale' => self::PRIMARY_LOCALE,
+            'primaryLocale' => AppStoreAnimeEventService::PRIMARY_LOCALE,
             'priority' => $fields->get('priority'),
             'purpose' => 'APPROPRIATE_FOR_ALL_USERS',
             'territorySchedules' => [
                 [
+                    'territories' => $connect->listTerritoryIds(),
                     'publishStart' => $schedule['publishes_at']->toIso8601ZuluString(),
                     'eventStart' => $schedule['starts_at']->toIso8601ZuluString(),
                     'eventEnd' => $schedule['ends_at']->toIso8601ZuluString(),
@@ -345,15 +287,20 @@ class CreateAppStoreEvent extends Action implements ShouldQueue
             throw new RuntimeException('App Store Connect returned no event id.');
         }
 
-        foreach ($locales as $locale) {
-            $this->localize($connect, $art, $anime, $eventId, $locale, $badge, $fields);
+        foreach ($copies as $locale => $copy) {
+            $localization = $connect->createAppEventLocalization($eventId, $locale, $copy['name'], $copy['short'], $copy['long']);
+            $localizationId = $localization['id'] ?? null;
+
+            if (empty($localizationId)) {
+                throw new RuntimeException(sprintf('App Store Connect returned no localization id for %s.', $locale));
+            }
+
+            $connect->uploadAppEventScreenshot($localizationId, 'EVENT_CARD', $cardPath);
+            $connect->uploadAppEventScreenshot($localizationId, 'EVENT_DETAILS_PAGE', $detailsPath);
         }
 
         $submitted = (bool) $fields->get('submit_for_review');
-
-        if ($submitted) {
-            $connect->submitAppEvent($eventId);
-        }
+        $queued = $submitted && !$connect->submitAppEvent($eventId);
 
         AppStoreEvent::create([
             'asc_event_id' => $eventId,
@@ -365,102 +312,15 @@ class CreateAppStoreEvent extends Action implements ShouldQueue
             'starts_at' => $schedule['starts_at'],
             'ends_at' => $schedule['ends_at'],
             'publishes_at' => $schedule['publishes_at'],
-            'locales' => $locales,
-            'state' => $submitted ? 'READY_FOR_REVIEW' : 'DRAFT',
-            'submitted_at' => $submitted ? now() : null,
+            'locales' => array_keys($copies),
+            'state' => match (true) {
+                $queued => 'QUEUED',
+                $submitted => 'WAITING_FOR_REVIEW',
+                default => 'DRAFT',
+            },
+            'submitted_at' => $submitted && !$queued ? now() : null,
             'created_by' => $fields->get('created_by'),
         ]);
-    }
-
-    /**
-     * Create one locale's copy and upload both of its assets.
-     *
-     * @param AppStoreConnectService $connect
-     * @param AppStoreEventArtService $art
-     * @param Anime $anime
-     * @param string $eventId
-     * @param string $locale
-     * @param string $badge
-     * @param ActionFields $fields
-     *
-     * @return void
-     *
-     * @throws AppStoreConnectException
-     */
-    protected function localize(AppStoreConnectService $connect, AppStoreEventArtService $art, Anime $anime, string $eventId, string $locale, string $badge, ActionFields $fields): void
-    {
-        $title = $this->localizedTitle($anime, $locale);
-        $copy = $this->copyFor($locale, $badge, $title, $fields);
-
-        $localization = $connect->createAppEventLocalization($eventId, $locale, $copy['name'], $copy['short'], $copy['long']);
-        $localizationId = $localization['id'] ?? null;
-
-        if (empty($localizationId)) {
-            throw new RuntimeException(sprintf('App Store Connect returned no localization id for %s.', $locale));
-        }
-
-        $connect->uploadAppEventScreenshot($localizationId, 'EVENT_CARD', $art->renderCard($anime, $locale, $title, $badge));
-        $connect->uploadAppEventScreenshot($localizationId, 'EVENT_DETAILS_PAGE', $art->renderDetails($anime, $locale, $title, $badge));
-    }
-
-    /**
-     * Build one locale's name and descriptions.
-     *
-     * @param string $locale
-     * @param string $badge
-     * @param string $title
-     * @param ActionFields $fields
-     *
-     * @return array
-     */
-    protected function copyFor(string $locale, string $badge, string $title, ActionFields $fields): array
-    {
-        $template = self::COPY_TEMPLATES[$badge] ?? null;
-
-        if ($locale === self::PRIMARY_LOCALE || $template === null) {
-            return [
-                'name' => $this->truncateAtWord($fields->get('name'), self::NAME_LIMIT),
-                'short' => $this->truncateAtWord($fields->get('short_description'), self::SHORT_LIMIT),
-                'long' => $this->truncateAtWord($fields->get('long_description'), self::LONG_LIMIT),
-            ];
-        }
-
-        return [
-            'name' => $this->truncateAtWord($title, self::NAME_LIMIT),
-            'short' => $this->truncateAtWord($template['short'], self::SHORT_LIMIT),
-            'long' => $this->truncateAtWord($this->fillTemplate($template['long'], $title), self::LONG_LIMIT),
-        ];
-    }
-
-    /**
-     * Resolve an anime's title in the catalog locale behind an App Store locale.
-     *
-     * @param Anime $anime
-     * @param string $locale
-     *
-     * @return string
-     */
-    protected function localizedTitle(Anime $anime, string $locale): string
-    {
-        $catalogLocale = self::CATALOG_LOCALES[$locale] ?? 'en';
-
-        $title = $anime->translate($catalogLocale)?->title
-            ?: $anime->translate('en')?->title;
-
-        return $title ?: (string) $anime->original_title;
-    }
-
-    /**
-     * Substitute a title into a copy template.
-     *
-     * @param string $template
-     * @param string $title
-     *
-     * @return string
-     */
-    protected function fillTemplate(string $template, string $title): string
-    {
-        return str_replace('{Title}', $title, $template);
     }
 
     /**
@@ -488,11 +348,10 @@ class CreateAppStoreEvent extends Action implements ShouldQueue
      */
     protected function locales(ActionFields $fields): array
     {
-        $locales = (array) $fields->get('locales');
-        $locales = array_values(array_intersect(array_keys(self::LOCALES), $locales));
+        $locales = array_values(array_intersect(array_keys(self::LOCALES), (array) $fields->get('locales')));
 
-        if (!in_array(self::PRIMARY_LOCALE, $locales, true)) {
-            array_unshift($locales, self::PRIMARY_LOCALE);
+        if (!in_array(AppStoreAnimeEventService::PRIMARY_LOCALE, $locales, true)) {
+            array_unshift($locales, AppStoreAnimeEventService::PRIMARY_LOCALE);
         }
 
         return $locales;
@@ -509,14 +368,15 @@ class CreateAppStoreEvent extends Action implements ShouldQueue
     protected function violations(ActionFields $fields, array $schedule): array
     {
         $violations = [];
+        $limits = AppStoreAnimeEventService::COPY_LIMITS;
 
-        $limits = [
-            'Name' => [$fields->get('name'), self::NAME_LIMIT],
-            'Short description' => [$fields->get('short_description'), self::SHORT_LIMIT],
-            'Long description' => [$fields->get('long_description'), self::LONG_LIMIT],
+        $values = [
+            'Name' => [$fields->get('name'), $limits['name']],
+            'Short description' => [$fields->get('short_description'), $limits['short']],
+            'Long description' => [$fields->get('long_description'), $limits['long']],
         ];
 
-        foreach ($limits as $label => [$value, $limit]) {
+        foreach ($values as $label => [$value, $limit]) {
             if (mb_strlen((string) $value) > $limit) {
                 $violations[] = sprintf('%s is %d characters, Apple allows %d.', $label, mb_strlen((string) $value), $limit);
             }
@@ -535,32 +395,6 @@ class CreateAppStoreEvent extends Action implements ShouldQueue
         }
 
         return $violations;
-    }
-
-    /**
-     * Trim text to a limit without splitting a word.
-     *
-     * @param string|null $text
-     * @param int $limit
-     *
-     * @return string
-     */
-    protected function truncateAtWord(?string $text, int $limit): string
-    {
-        $text = trim(preg_replace('/\s+/u', ' ', (string) $text));
-
-        if (mb_strlen($text) <= $limit) {
-            return $text;
-        }
-
-        $cut = mb_substr($text, 0, $limit);
-        $boundary = mb_strrpos($cut, ' ');
-
-        if ($boundary !== false && $boundary > 0) {
-            $cut = mb_substr($cut, 0, $boundary);
-        }
-
-        return rtrim($cut, " ,.:;");
     }
 
     /**
