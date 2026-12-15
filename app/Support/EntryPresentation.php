@@ -3,8 +3,11 @@
 namespace App\Support;
 
 use App\Enums\MediaCollection;
-use App\Models\Anime;
+use App\Models\Character;
 use App\Models\Episode;
+use App\Models\Game;
+use App\Models\Manga;
+use App\Models\Person;
 use App\Models\Media;
 use App\Models\Season;
 use Closure;
@@ -63,15 +66,16 @@ final class EntryPresentation
     }
 
     /**
-     * The anime whose title contains the search.
+     * The titles of a kind whose title contains the search.
      *
+     * @param string $modelClass
      * @param string $search
      * @param array  $excludedIDs
      * @param int    $limit
      *
-     * @return array Each anime's title, detail line and poster by ID.
+     * @return array Each title's name, detail line and poster by ID.
      */
-    public static function animeMatches(string $search, array $excludedIDs, int $limit): array
+    public static function titleMatches(string $modelClass, string $search, array $excludedIDs, int $limit): array
     {
         $search = trim($search);
 
@@ -81,16 +85,16 @@ final class EntryPresentation
 
         $like = '%' . addcslashes($search, '%_\\') . '%';
 
-        return Anime::query()
+        return $modelClass::query()
             ->with(['translation', ...self::withImages(MediaCollection::Poster)])
             ->where(fn ($query) => $query->whereTranslationLike('title', $like)->orWhere('original_title', 'like', $like))
             ->whereKeyNot($excludedIDs)
             ->limit($limit)
             ->get()
-            ->mapWithKeys(fn (Anime $anime) => [$anime->id => [
-                'label' => $anime->title,
-                'detail' => self::titleDetail($anime),
-                'image' => self::firstImage($anime, MediaCollection::Poster, 'anime_poster'),
+            ->mapWithKeys(fn (Model $title) => [$title->getKey() => [
+                'label' => $title->title,
+                'detail' => self::titleDetail($title),
+                'image' => self::firstImage($title, MediaCollection::Poster, 'anime_poster'),
             ]])
             ->all();
     }
@@ -105,6 +109,16 @@ final class EntryPresentation
     public static function pickerRow(Model $entry): array
     {
         return match (true) {
+            $entry instanceof Person => [
+                'label' => (string) $entry->full_name,
+                'detail' => trim($entry->family_name . $entry->given_name) ?: __('Person'),
+                'image' => self::firstImage($entry, MediaCollection::Profile, 'person_poster'),
+            ],
+            $entry instanceof Character => [
+                'label' => (string) $entry->name,
+                'detail' => __('Character'),
+                'image' => self::firstImage($entry, MediaCollection::Profile, 'person_poster'),
+            ],
             $entry instanceof Season => [
                 'label' => (string) $entry->title,
                 'detail' => __('Season :x', ['x' => $entry->number]),
@@ -154,6 +168,100 @@ final class EntryPresentation
             ->get()
             ->mapWithKeys(fn (Model $sibling) => [$sibling->getKey() => self::pickerRow($sibling)])
             ->all();
+    }
+
+    /**
+     * The entries of the same kind matching the search.
+     *
+     * @param Model  $entry
+     * @param string $search
+     * @param int    $limit
+     *
+     * @return array Each entry's name, detail line and picture by ID.
+     */
+    public static function entryMatches(Model $entry, string $search, int $limit): array
+    {
+        if ($entry instanceof Season || $entry instanceof Episode) {
+            return self::siblingMatches($entry, $search, $limit);
+        }
+
+        if (!$entry instanceof Person && !$entry instanceof Character) {
+            return self::titleMatches($entry::class, $search, [$entry->getKey()], $limit);
+        }
+
+        $search = trim($search);
+
+        if (mb_strlen($search) < 2) {
+            return [];
+        }
+
+        $like = '%' . addcslashes($search, '%_\\') . '%';
+        $query = $entry instanceof Person
+            ? Person::query()->where(fn ($query) => $query->whereRaw("CONCAT_WS(', ', last_name, first_name) LIKE ?", [$like])
+                ->orWhereRaw("CONCAT_WS(' ', first_name, last_name) LIKE ?", [$like])
+                ->orWhereRaw("CONCAT_WS('', family_name, given_name) LIKE ?", [$like]))
+            : Character::query()->whereTranslationLike('name', $like);
+
+        return $query->with(self::eagerLoads($entry))
+            ->whereKeyNot($entry->getKey())
+            ->limit($limit)
+            ->get()
+            ->mapWithKeys(fn (Model $match) => [$match->getKey() => self::pickerRow($match)])
+            ->all();
+    }
+
+    /**
+     * The relations an entry's picker row reads.
+     *
+     * @param Model $entry
+     *
+     * @return array
+     */
+    public static function eagerLoads(Model $entry): array
+    {
+        return match (true) {
+            $entry instanceof Person => self::withImages(MediaCollection::Profile),
+            $entry instanceof Character => ['translation', ...self::withImages(MediaCollection::Profile)],
+            $entry instanceof Episode => ['translation', ...self::withImages(MediaCollection::Banner)],
+            default => ['translation', ...self::withImages(MediaCollection::Poster)],
+        };
+    }
+
+    /**
+     * The name an entry is shown by.
+     *
+     * @param Model|null $entry
+     *
+     * @return string|null
+     */
+    public static function displayName(?Model $entry): ?string
+    {
+        return match (true) {
+            $entry === null => null,
+            $entry instanceof Person => $entry->full_name,
+            $entry instanceof Character => $entry->name,
+            default => $entry->getAttribute('title'),
+        };
+    }
+
+    /**
+     * The kind of an entry as the edit dialogs word it.
+     *
+     * @param Model $entry
+     *
+     * @return string
+     */
+    public static function kind(Model $entry): string
+    {
+        return match (true) {
+            $entry instanceof Manga => 'manga',
+            $entry instanceof Game => 'game',
+            $entry instanceof Person => 'person',
+            $entry instanceof Character => 'character',
+            $entry instanceof Season => 'season',
+            $entry instanceof Episode => 'episode',
+            default => 'anime',
+        };
     }
 
     /**

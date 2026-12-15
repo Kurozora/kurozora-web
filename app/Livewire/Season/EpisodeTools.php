@@ -3,9 +3,9 @@
 namespace App\Livewire\Season;
 
 use App\Enums\EpisodeFillerKind;
+use App\Enums\TvRating;
 use App\Models\Episode;
 use App\Models\Season;
-use App\Models\TvRating;
 use App\Services\EpisodeToolsService;
 use App\Support\ContributionFormatter;
 use Carbon\Carbon;
@@ -160,10 +160,8 @@ class EpisodeTools extends Component
     #[Computed]
     public function tvRatings(): array
     {
-        return TvRating::withoutGlobalScopes()
-            ->orderBy('id')
-            ->get(['id', 'name', 'description'])
-            ->mapWithKeys(fn (TvRating $tvRating) => [$tvRating->id => $tvRating->name . ' · ' . $tvRating->description])
+        return collect(TvRating::getInstances())
+            ->mapWithKeys(fn (TvRating $tvRating) => [$tvRating->value => $tvRating->fullName(' · ')])
             ->all();
     }
 

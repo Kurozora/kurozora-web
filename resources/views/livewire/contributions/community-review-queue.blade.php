@@ -8,7 +8,7 @@
                     <article class="pt-4 pb-4 border-b border-primary" wire:key="change-{{ $change->id }}">
                         <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                             @if ($formatter->titleUrl($change->contribution) !== null)
-                                <x-simple-link class="text-sm font-semibold" href="{{ $formatter->titleUrl($change->contribution) }}" wire:navigate>{{ $change->contribution->model->title }}</x-simple-link>
+                                <x-simple-link class="text-sm font-semibold" href="{{ $formatter->titleUrl($change->contribution) }}" wire:navigate>{{ $formatter->entryName($change->contribution) }}</x-simple-link>
                             @else
                                 <p class="text-sm font-semibold">{{ __('Unknown Title') }}</p>
                             @endif

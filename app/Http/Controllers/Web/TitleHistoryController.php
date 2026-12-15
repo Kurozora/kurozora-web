@@ -7,10 +7,12 @@ use App\Enums\ContributionKind;
 use App\Enums\ContributionStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Anime;
+use App\Models\Character;
 use App\Models\Contribution;
 use App\Models\Episode;
 use App\Models\Game;
 use App\Models\Manga;
+use App\Models\Person;
 use App\Models\Season;
 use App\Models\TitleDuplicate;
 use App\Support\ContributionFormatter;
@@ -69,6 +71,32 @@ class TitleHistoryController extends Controller
         $episode->loadMissing('translation');
 
         return $this->history($episode, route('episodes.details', $episode), $episode->title);
+    }
+
+    /**
+     * Show the history of a person.
+     *
+     * @param Person $person
+     *
+     * @return Application|Factory|View
+     */
+    public function person(Person $person): Application|Factory|View
+    {
+        return $this->history($person, route('people.details', $person), $person->full_name);
+    }
+
+    /**
+     * Show the history of a character.
+     *
+     * @param Character $character
+     *
+     * @return Application|Factory|View
+     */
+    public function character(Character $character): Application|Factory|View
+    {
+        $character->loadMissing('translation');
+
+        return $this->history($character, route('characters.details', $character), $character->name);
     }
 
     /**

@@ -12,8 +12,8 @@ use App\Events\BareBonesMangaAdded;
 use App\Events\BareBonesPersonAdded;
 use App\Models\Anime;
 use App\Models\Character;
+use App\Models\ImportRun;
 use App\Models\Manga;
-use App\Models\MediaStaff;
 use App\Models\Person;
 use App\Models\PersonRelationship;
 use App\Models\StaffRole;
@@ -78,7 +78,14 @@ class PersonProcessor extends CustomItemProcessor
             return $item;
         }
 
+        $isDryRun = ImportRun::current()?->is_dry_run ?? false;
+
         if (empty($person)) {
+            if ($isDryRun) {
+                logger()->channel('stderr')->info('🧪 [DRY-RUN] [MAL_ID:PERSON:' . $malID . '] Would create ' . implode(' ', array_reverse($name)));
+                return $item->drop('Dry run');
+            }
+
             logger()->channel('stderr')->debug('🖨 [MAL_ID:PERSON:' . $malID . '] Creating person');
             $astrologicalSign = $this->getAstrologicalSign($birthdate);
             $newWebsites = $this->getWebsites($websites, null);
@@ -115,22 +122,33 @@ class PersonProcessor extends CustomItemProcessor
             $newWebsites = $this->getWebsites($websites, $person);
             $newBirthdate = empty($birthdate) ? $person->birthdate : $birthdate;
             $newDeceasedDate = empty($deceasedDate) ? $person->deceased_date : $deceasedDate;
-            $astrologicalSign = $this->getAstrologicalSign($newBirthdate);
 
-            $person->update([
+            // A value MAL doesn't have keeps the current one.
+            $result = app(ContributionService::class)->import($person, array_filter([
                 'mal_id' => $malID,
                 'first_name' => $newFirstName,
                 'last_name' => $newLastName,
                 'given_name' => $newGivenName,
                 'family_name' => $newFamilyName,
-                'alternative_names' => $newAlternativeNames,
-                'about' => $about,
+                'alternative_names' => $newAlternativeNames ?: null,
+                'about' => blank($about) ? null : $about,
                 'birthdate' => $newBirthdate?->toDateString(),
                 'deceased_date' => $newDeceasedDate?->toDateString(),
-                'astrological_sign' => $astrologicalSign?->value,
-                'website_urls' => $newWebsites['website'],
-                'social_urls' => $newWebsites['social'],
-            ]);
+                'website_urls' => $newWebsites['website'] ?: null,
+                'social_urls' => $newWebsites['social'] ?: null,
+            ], fn ($value) => $value !== null), Importer::MyAnimeList);
+
+            if ($isDryRun) {
+                foreach (ContributionService::dryRunLines($result) as $line) {
+                    logger()->channel('stderr')->info('🧪 [DRY-RUN] [MAL_ID:PERSON:' . $malID . '] ' . $line);
+                }
+
+                $counts = $result['counts'];
+                logger()->channel('stderr')->info('🧪 [DRY-RUN] [MAL_ID:PERSON:' . $malID . '] ' . $counts['applied'] . ' would change, ' . $counts['suggested'] . ' would be suggested, ' . $counts['locked'] . ' locked, ' . $counts['refused'] . ' refused, ' . $counts['unchanged'] . ' unchanged. Stopped before saving anything, including the picture, credits and relationships.');
+
+                return $item->drop('Dry run');
+            }
+
             logger()->channel('stderr')->debug('✅️ [MAL_ID:PERSON:' . $malID . '] Done updating attributes');
         }
 
@@ -542,14 +560,10 @@ class PersonProcessor extends CustomItemProcessor
 
                     $roles = $staffRoles->whereIn('name', $staff['roles']);
 
-                    $roles->each(function (StaffRole $role) use ($person, $manga) {
-                        MediaStaff::firstOrCreate([
-                            'model_type' => $manga->getMorphClass(),
-                            'model_id' => $manga->id,
-                            'person_id' => $person->id,
-                            'staff_role_id' => $role->id,
-                        ]);
-                    });
+                    app(ContributionService::class)->importListAdditions($manga, 'staff', $roles->map(fn (StaffRole $role) => [
+                        'person_id' => $person->id,
+                        'staff_role_id' => $role->id,
+                    ])->values()->all(), Importer::MyAnimeList);
                 });
             });
 

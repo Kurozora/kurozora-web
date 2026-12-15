@@ -1,0 +1,114 @@
+<?php
+
+namespace App\Http\Controllers\API\v1;
+
+use App\Http\Requests\LockFieldRequest;
+use App\Http\Requests\RevertChangeRequest;
+use App\Http\Requests\StageTitleImageRequest;
+use App\Http\Requests\UpdateTitleFieldsRequest;
+use App\Models\Character;
+use App\Models\ContributionChange;
+use App\Models\FieldLock;
+use App\Services\ContributionService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Validation\ValidationException;
+
+class CharacterEditingController extends EntryEditingController
+{
+    /**
+     * Returns the current value of every field people can edit.
+     *
+     * @param Character $character
+     *
+     * @return JsonResponse
+     */
+    public function edit(Character $character): JsonResponse
+    {
+        return $this->editEntry($character);
+    }
+
+    /**
+     * Stages an uploaded image so a change can add it to the character.
+     *
+     * @param StageTitleImageRequest $request
+     * @param Character              $character
+     *
+     * @return JsonResponse
+     * @throws ValidationException
+     */
+    public function stageImage(StageTitleImageRequest $request, Character $character): JsonResponse
+    {
+        return $this->stageEntryImage($request, $character);
+    }
+
+    /**
+     * Applies the signed-in user's changes, or keeps them for review.
+     *
+     * @param UpdateTitleFieldsRequest $request
+     * @param Character                $character
+     * @param ContributionService      $contributionService
+     *
+     * @return JsonResponse
+     * @throws ValidationException
+     */
+    public function update(UpdateTitleFieldsRequest $request, Character $character, ContributionService $contributionService): JsonResponse
+    {
+        return $this->updateEntry($request, $character, $contributionService);
+    }
+
+    /**
+     * Sets a change's field back to the value it replaced.
+     *
+     * @param RevertChangeRequest $request
+     * @param Character           $character
+     * @param ContributionChange  $contributionChange
+     * @param ContributionService $contributionService
+     *
+     * @return JsonResponse
+     */
+    public function revert(RevertChangeRequest $request, Character $character, ContributionChange $contributionChange, ContributionService $contributionService): JsonResponse
+    {
+        return $this->revertEntryChange($request, $character, $contributionChange, $contributionService);
+    }
+
+    /**
+     * Returns the locks on the character.
+     *
+     * @param Character $character
+     *
+     * @return JsonResponse
+     */
+    public function locks(Character $character): JsonResponse
+    {
+        return $this->entryLocks($character);
+    }
+
+    /**
+     * Locks a field of the character, or the whole character.
+     *
+     * @param LockFieldRequest    $request
+     * @param Character           $character
+     * @param ContributionService $contributionService
+     *
+     * @return JsonResponse
+     * @throws ValidationException
+     */
+    public function lock(LockFieldRequest $request, Character $character, ContributionService $contributionService): JsonResponse
+    {
+        return $this->lockEntry($request, $character, $contributionService);
+    }
+
+    /**
+     * Releases a lock on the character.
+     *
+     * @param Character           $character
+     * @param FieldLock           $fieldLock
+     * @param ContributionService $contributionService
+     *
+     * @return JsonResponse
+     */
+    public function releaseLock(Character $character, FieldLock $fieldLock, ContributionService $contributionService): JsonResponse
+    {
+        return $this->releaseEntryLock($character, $fieldLock, $contributionService);
+    }
+}

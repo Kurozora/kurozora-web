@@ -3,6 +3,7 @@
 namespace App\Nova;
 
 use App\Enums\EpisodeFillerKind;
+use App\Enums\TvRating;
 use App\Nova\Actions\BatchEdit;
 use Ebess\AdvancedNovaMediaLibrary\Fields\Images;
 use Illuminate\Http\Request;
@@ -136,7 +137,9 @@ class Episode extends Resource
                 ->searchable()
                 ->sortable(),
 
-            BelongsTo::make('TV rating', 'tvRating')
+            Select::make('TV rating', 'tv_rating_id')
+                ->options(TvRating::names())
+                ->displayUsingLabels()
                 ->sortable()
                 ->help('The TV rating of the episode. For example NR, G, PG-12, etc.')
                 ->required(),
@@ -234,7 +237,7 @@ class Episode extends Resource
             MorphMany::make('Staff', 'mediaStaff', MediaStaff::class),
 
             MorphOne::make('Stats', 'mediaStat', MediaStat::class),
-        ], \App\Models\Episode::class, ['tvRating']);
+        ], \App\Models\Episode::class, ['tv_rating_id']);
     }
 
     /**

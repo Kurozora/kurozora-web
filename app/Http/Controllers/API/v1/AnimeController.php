@@ -177,7 +177,7 @@ class AnimeController extends Controller
         // Call the ModelViewed event
         ModelViewed::dispatch($anime, $request->ip());
 
-        $anime->load(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'tvRating', 'countryOfOrigin'])
+        $anime->load(['genres', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'countryOfOrigin'])
             ->withDistinctCount('supportedLanguages', 'languages.id')
             ->when(auth()->user(), function ($query, $user) use ($anime) {
                 $anime->load(['mediaRatings' => function ($query) use ($user) {
@@ -222,7 +222,7 @@ class AnimeController extends Controller
                             $query->with([
                                 'related' => function ($query) use ($anime) {
                                     $anime->viewableViaParent($query)
-                                        ->with(['genres', 'languages', 'mediaLanguages.language', 'latestAiredEpisode', 'media', 'mediaStat', 'mediaType', 'nextEpisode', 'source', 'status', 'studios', 'themes', 'translation', 'tvRating', 'countryOfOrigin'])
+                                        ->with(['genres', 'mediaLanguages.language', 'latestAiredEpisode', 'media', 'mediaStat', 'mediaType', 'nextEpisode', 'source', 'status', 'studios', 'themes', 'translation', 'countryOfOrigin'])
             ->withDistinctCount('supportedLanguages', 'languages.id');
                                 },
                                 'relation',
@@ -235,7 +235,7 @@ class AnimeController extends Controller
                             $query->with([
                                 'related' => function ($query) use ($anime) {
                                     $anime->viewableViaParent($query)
-                                        ->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'tvRating', 'countryOfOrigin'])
+                                        ->with(['genres', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'countryOfOrigin'])
             ->withDistinctCount('supportedLanguages', 'languages.id');
                                 },
                                 'relation',
@@ -248,7 +248,7 @@ class AnimeController extends Controller
                             $query->with([
                                 'related' => function ($query) use ($anime) {
                                     $anime->viewableViaParent($query)
-                                        ->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'tvRating', 'countryOfOrigin'])
+                                        ->with(['genres', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'countryOfOrigin'])
             ->withDistinctCount('supportedLanguages', 'languages.id');
                                 },
                                 'relation',
@@ -307,7 +307,7 @@ class AnimeController extends Controller
         $data = $request->validated();
 
         $anime = Anime::whereIn('id', $data['ids'] ?? []);
-        $anime->with(['genres', 'languages', 'mediaLanguages.language', 'latestAiredEpisode', 'media', 'mediaStat', 'mediaType', 'nextEpisode', 'source', 'status', 'studios', 'themes', 'translation', 'tvRating', 'countryOfOrigin'])
+        $anime->with(['genres', 'mediaLanguages.language', 'latestAiredEpisode', 'media', 'mediaStat', 'mediaType', 'nextEpisode', 'source', 'status', 'studios', 'themes', 'translation', 'countryOfOrigin'])
             ->withDistinctCount('supportedLanguages', 'languages.id')
             ->when(auth()->user(), function ($query, $user) use ($anime) {
                 $anime->with(['mediaRatings' => function ($query) use ($user) {
@@ -352,7 +352,7 @@ class AnimeController extends Controller
                             $query->with([
                                 'related' => function ($query) use ($anime) {
                                     $anime->viewableViaParent($query)
-                                        ->with(['genres', 'languages', 'mediaLanguages.language', 'latestAiredEpisode', 'media', 'mediaStat', 'mediaType', 'nextEpisode', 'source', 'status', 'studios', 'themes', 'translation', 'tvRating', 'countryOfOrigin'])
+                                        ->with(['genres', 'mediaLanguages.language', 'latestAiredEpisode', 'media', 'mediaStat', 'mediaType', 'nextEpisode', 'source', 'status', 'studios', 'themes', 'translation', 'countryOfOrigin'])
             ->withDistinctCount('supportedLanguages', 'languages.id');
                                 },
                                 'relation',
@@ -365,7 +365,7 @@ class AnimeController extends Controller
                             $query->with([
                                 'related' => function ($query) use ($anime) {
                                     $anime->viewableViaParent($query)
-                                        ->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'tvRating', 'countryOfOrigin'])
+                                        ->with(['genres', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'countryOfOrigin'])
             ->withDistinctCount('supportedLanguages', 'languages.id');
                                 },
                                 'relation',
@@ -378,7 +378,7 @@ class AnimeController extends Controller
                             $query->with([
                                 'related' => function ($query) use ($anime) {
                                     $anime->viewableViaParent($query)
-                                        ->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'tvRating', 'countryOfOrigin'])
+                                        ->with(['genres', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'countryOfOrigin'])
             ->withDistinctCount('supportedLanguages', 'languages.id');
                                 },
                                 'relation',
@@ -552,7 +552,7 @@ class AnimeController extends Controller
             ->with([
                 'related' => function ($query) use ($anime) {
                     $anime->viewableViaParent($query)
-                        ->with(['genres', 'languages', 'mediaLanguages.language', 'latestAiredEpisode', 'media', 'mediaStat', 'mediaType', 'nextEpisode', 'source', 'status', 'studios', 'themes', 'translation', 'tvRating', 'countryOfOrigin'])
+                        ->with(['genres', 'mediaLanguages.language', 'latestAiredEpisode', 'media', 'mediaStat', 'mediaType', 'nextEpisode', 'source', 'status', 'studios', 'themes', 'translation', 'countryOfOrigin'])
             ->withDistinctCount('supportedLanguages', 'languages.id')
                         ->when(auth()->user(), function ($query, $user) {
                             $query->with(['mediaRatings' => function ($query) use ($user) {
@@ -603,7 +603,7 @@ class AnimeController extends Controller
             ->with([
                 'related' => function ($query) use ($anime) {
                     $anime->viewableViaParent($query)
-                        ->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'tvRating', 'countryOfOrigin'])
+                        ->with(['genres', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'countryOfOrigin'])
             ->withDistinctCount('supportedLanguages', 'languages.id')
                         ->when(auth()->user(), function ($query, $user) {
                             $query->with(['mediaRatings' => function ($query) use ($user) {
@@ -651,7 +651,7 @@ class AnimeController extends Controller
             ->with([
                 'related' => function ($query) use ($anime) {
                     $anime->viewableViaParent($query)
-                        ->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'tvRating', 'countryOfOrigin'])
+                        ->with(['genres', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'countryOfOrigin'])
             ->withDistinctCount('supportedLanguages', 'languages.id')
                         ->when(auth()->user(), function ($query, $user) {
                             $query->with(['mediaRatings' => function ($query) use ($user) {
@@ -744,7 +744,7 @@ class AnimeController extends Controller
         $includes = is_string($includeInput) ? explode(',', $includeInput) : (is_array($includeInput) ? $includeInput : []);
 
         if (in_array('shows', $includes)) {
-            $anime->load(['genres', 'languages', 'mediaLanguages.language', 'latestAiredEpisode', 'media', 'mediaStat', 'mediaType', 'nextEpisode', 'source', 'status', 'studios', 'themes', 'translation', 'tvRating', 'countryOfOrigin'])
+            $anime->load(['genres', 'mediaLanguages.language', 'latestAiredEpisode', 'media', 'mediaStat', 'mediaType', 'nextEpisode', 'source', 'status', 'studios', 'themes', 'translation', 'countryOfOrigin'])
             ->withDistinctCount('supportedLanguages', 'languages.id')
                 ->when(auth()->user(), function ($query, $user) use ($anime) {
                     $anime->load(['mediaRatings' => function ($query) use ($user) {
@@ -932,7 +932,6 @@ class AnimeController extends Controller
                 'mediaStat',
                 'successor',
                 'predecessors',
-                'tvRating',
             ])
             ->cursorPaginate($data['limit'] ?? 25);
 

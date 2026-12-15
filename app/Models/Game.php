@@ -3,13 +3,19 @@
 namespace App\Models;
 
 use App\Casts\AsArrayObject;
+use App\Enums\ContributionRisk;
 use App\Enums\DayOfWeek;
+use App\Enums\LanguageSupportType;
 use App\Enums\MediaCollection;
 use App\Enums\SeasonOfYear;
+use App\Enums\TvRating;
 use App\Enums\UserLibraryStatus;
 use App\Support\BreadcrumbNode;
+use App\Support\ContributionField;
+use App\Support\MediaContributionFields;
 use App\Traits\InteractsWithMediaExtension;
 use App\Traits\Model\Actionable;
+use App\Traits\Model\Contributable;
 use App\Traits\Model\Favorable;
 use App\Traits\Model\HasMediaCasts;
 use App\Traits\Model\HasMediaFranchises;
@@ -37,12 +43,14 @@ use App\Traits\Model\HasViews;
 use App\Traits\Model\Ignored;
 use App\Traits\Model\MediaRelated;
 use App\Traits\Model\Noteable;
+use App\Traits\Model\RedirectsPreviousSlugs;
 use App\Traits\Model\Trackable;
 use App\Traits\Model\TvRated;
 use App\Traits\SearchFilterable;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Carbon\CarbonInterval;
+use Closure;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -50,9 +58,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Validation\Rule;
 use Laravel\Scout\Searchable;
-use Spatie\Activitylog\LogOptions;
-use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\Sitemap\Contracts\Sitemapable;
@@ -62,6 +69,7 @@ use Spatie\Sluggable\SlugOptions;
 class Game extends KModel implements HasMedia, Sitemapable
 {
     use Actionable,
+        Contributable,
         Favorable,
         HasFactory,
         HasMediaCasts,
@@ -90,14 +98,16 @@ class Game extends KModel implements HasMedia, Sitemapable
         Ignored,
         InteractsWithMedia,
         InteractsWithMediaExtension,
-        LogsActivity,
         MediaRelated,
         Noteable,
+        RedirectsPreviousSlugs,
         Searchable,
         SearchFilterable,
         SoftDeletes,
         Trackable,
-        TvRated;
+        TvRated {
+            HasSlug::otherRecordExistsWithSlug as currentRecordExistsWithSlug;
+        }
 
     // Maximum relationships fetch limit
     const int MAXIMUM_RELATIONSHIPS_LIMIT = 10;
@@ -147,6 +157,170 @@ class Game extends KModel implements HasMedia, Sitemapable
     }
 
     /**
+     * The fields people can contribute to.
+     *
+     * @return ContributionField[]
+     */
+    public static function contributionFields(): array
+    {
+        $integerID = ['nullable', 'integer', 'min:1', 'max:2147483647'];
+        $integerIDHelp = __('Numbers only.');
+        $seconds = ['required', 'integer', 'min:0', 'max:16777215'];
+        $secondsDisplay = fn (mixed $seconds) => is_numeric($seconds)
+            ? trans_choice(':count second|:count seconds', (int) $seconds)
+            : (string) $seconds;
+
+        return [
+            ContributionField::translation('synopsis', __('Synopsis'), ContributionRisk::Low)
+                ->rules(['nullable', 'string', 'max:20000']),
+            ContributionField::translation('tagline', __('Tagline'), ContributionRisk::Low)
+                ->rules(['nullable', 'string', 'max:255']),
+            ContributionField::column('synonym_titles', __('Also Known As'), ContributionRisk::Low)
+                ->help(__('Other names the game is known by around the world.'))
+                ->rules(['nullable', 'array', 'max:100'], ['string', 'max:280']),
+            ContributionField::column('copyright', __('Copyright'), ContributionRisk::Low)
+                ->help(__('For example, © :year Kurozora.', ['year' => now()->year]))
+                ->rules(['nullable', 'string', 'max:255']),
+            ContributionField::translation('title', __('Title'), ContributionRisk::Medium)
+                ->rules(['required', 'string', 'max:280']),
+            ContributionField::column('original_title', __('Original Title'), ContributionRisk::Medium)
+                ->help(__('The original title, romanized.'))
+                ->rules(['required', 'string', 'max:280']),
+            ContributionField::column('media_type_id', __('Media Type'), ContributionRisk::Medium)
+                ->namesFrom(MediaType::class)
+                ->help(__('The general type of the game, like DLC or Mod.'))
+                ->rules(['required', 'integer', Rule::exists(MediaType::TABLE_NAME, 'id')->where('type', 'game')]),
+            ContributionField::column('source_id', __('Source'), ContributionRisk::Medium)
+                ->namesFrom(Source::class)
+                ->placeholders([1])
+                ->help(__('What it’s adapted from, like Light Novel, Game or Original. Choose Unknown when there’s none, which is common for older games.'))
+                ->rules(['required', 'integer', Rule::exists(Source::TABLE_NAME, 'id')]),
+            ContributionField::column('status_id', __('Publishing Status'), ContributionRisk::Medium)
+                ->namesFrom(Status::class)
+                ->placeholders([12])
+                ->rules(['required', 'integer', Rule::exists(Status::TABLE_NAME, 'id')->where('type', 'game')]),
+            ContributionField::column('country_id', __('Country of Origin'), ContributionRisk::Medium)
+                ->namesFrom(Country::class, 'code')
+                ->help(__('Where it comes from, like Japan, Korea, China or the US.'))
+                ->rules(['nullable', 'string', Rule::exists(Country::TABLE_NAME, 'code')]),
+            ContributionField::column('duration', __('Time to Beat'), ContributionRisk::Medium)
+                ->placeholders([0])
+                ->displayUsing($secondsDisplay)
+                ->help(__('How long it takes to finish the main story, in seconds.'))
+                ->rules($seconds),
+            ContributionField::column('time_to_beat_hastily', __('Time to Beat Hastily'), ContributionRisk::Medium)
+                ->placeholders([0])
+                ->displayUsing($secondsDisplay)
+                ->help(__('How long it takes to finish while rushing, in seconds.'))
+                ->rules($seconds),
+            ContributionField::column('time_to_beat_completely', __('Time to Beat Completely'), ContributionRisk::Medium)
+                ->placeholders([0])
+                ->displayUsing($secondsDisplay)
+                ->help(__('How long it takes to finish everything, in seconds.'))
+                ->rules($seconds),
+            ContributionField::column('publication_day', __('Release Day'), ContributionRisk::Medium)
+                ->namesFrom(DayOfWeek::class)
+                ->help(__('The day of the week it released in Japan.'))
+                ->rules(['nullable', 'integer', Rule::in(DayOfWeek::getValues())]),
+            ContributionField::column('publication_season', __('Release Season'), ContributionRisk::Medium)
+                ->namesFrom(SeasonOfYear::class)
+                ->help(implode("\n", [
+                    __('The season of the year it released in.'),
+                    __('Jan-Mar: Winter'),
+                    __('Apr-Jun: Spring'),
+                    __('Jul-Sep: Summer'),
+                    __('Oct-Dec: Fall'),
+                ]))
+                ->rules(['nullable', 'integer', Rule::in(SeasonOfYear::getValues())]),
+            ContributionField::column('published_at', __('Release Date'), ContributionRisk::Medium)
+                ->help(__('The date it first released.'))
+                ->rules(['nullable', 'date_format:Y-m-d']),
+            ...ContributionField::audienceFields(),
+            ContributionField::column('edition_count', __('Edition Count'), ContributionRisk::High)
+                ->placeholders([0])
+                ->help(__('The total number of editions.'))
+                ->rules(['required', 'integer', 'min:0', 'max:2147483647']),
+            ContributionField::column('parent_id', __('Edition Of'), ContributionRisk::High)
+                ->displayUsing(fn (mixed $gameID) => is_numeric($gameID)
+                    ? (Game::withoutGlobalScopes()->with('translation')->find($gameID)?->title ?? (string) $gameID)
+                    : (string) $gameID)
+                ->help(__('The game this is an edition of. Usually set when it’s a mod or DLC of another game.'))
+                ->rules(fn (Game $game) => [
+                    'nullable',
+                    'integer',
+                    Rule::exists(self::TABLE_NAME, 'id')->whereNull('deleted_at'),
+                    function (string $attribute, mixed $value, Closure $fail) use ($game) {
+                        $ancestorID = (int) $value;
+
+                        for ($depth = 0; $ancestorID !== 0 && $depth < 20; $depth++) {
+                            if ($ancestorID === $game->id) {
+                                $fail(__('A game can’t be an edition of itself or of its own editions.'));
+                                return;
+                            }
+
+                            $ancestorID = (int) Game::withoutGlobalScopes()->whereKey($ancestorID)->value('parent_id');
+                        }
+                    },
+                ]),
+            ContributionField::column('slug', __('Slug'), ContributionRisk::High)
+                ->help(__('Lowercase letters, numbers and dashes.'))
+                ->rules(fn (Game $game) => [
+                    'required',
+                    'string',
+                    'max:280',
+                    'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
+                    Rule::unique(self::TABLE_NAME, 'slug')->ignore($game->id),
+                    function (string $attribute, mixed $value, Closure $fail) use ($game) {
+                        if (PreviousSlug::isTakenByAnother($game, (string) $value)) {
+                            $fail(__('Another game used this slug before.'));
+                        }
+                    },
+                ]),
+            ContributionField::column('website_urls', __('External Links'), ContributionRisk::High)
+                ->help(__('Official websites and accounts, and pages about the game on other websites.'))
+                ->rules(['nullable', 'array', 'max:50'], ['url:http,https', 'max:2048']),
+            ContributionField::column('video_url', __('Video URL'), ContributionRisk::High)
+                ->help(__('A link to the trailer.'))
+                ->rules(['nullable', 'url:http,https', 'max:255']),
+            ContributionField::column('igdb_id', __(':x ID', ['x' => 'IGDB']), ContributionRisk::High)
+                ->help($integerIDHelp)
+                ->rules(fn (Game $game) => [...$integerID, Rule::unique(self::TABLE_NAME, 'igdb_id')->ignore($game->id)]),
+            ContributionField::column('igdb_slug', __(':x Slug', ['x' => 'IGDB']), ContributionRisk::High)
+                ->rules(fn (Game $game) => ['nullable', 'string', 'max:255', Rule::unique(self::TABLE_NAME, 'igdb_slug')->ignore($game->id)]),
+            ContributionField::column('vndb_id', __(':x ID', ['x' => 'VNDB']), ContributionRisk::High)
+                ->help(__('The letter v followed by numbers.'))
+                ->rules(fn (Game $game) => ['nullable', 'string', 'regex:/^v\d+$/', 'max:255', Rule::unique(self::TABLE_NAME, 'vndb_id')->ignore($game->id)]),
+            MediaContributionFields::genres(),
+            MediaContributionFields::themes(),
+            MediaContributionFields::tags(),
+            MediaContributionFields::studios('developers', __('Developers'), 'is_developer', __('The companies that make it.')),
+            MediaContributionFields::studios('publishers', __('Publishers'), 'is_publisher', __('The companies that publish it.')),
+            MediaContributionFields::languages('audio_languages', __('Audio Languages'), LanguageSupportType::Audio, __('The languages you can hear it in.')),
+            MediaContributionFields::languages('subtitle_languages', __('Subtitle Languages'), LanguageSupportType::Subtitles, __('The languages of its subtitles.')),
+            MediaContributionFields::languages('interface_languages', __('Interface Languages'), LanguageSupportType::Interface, __('The languages of its menus and text.')),
+            MediaContributionFields::franchises(),
+            MediaContributionFields::tools(),
+            MediaContributionFields::platforms(),
+            MediaContributionFields::gameModes(),
+            MediaContributionFields::playerPerspectives(),
+            MediaContributionFields::relatedTitles(),
+            MediaContributionFields::staff(),
+            MediaContributionFields::cast(),
+            MediaContributionFields::songs(),
+            MediaContributionFields::videos(),
+            ContributionField::imageList(MediaCollection::Poster, __('Posters'), ContributionRisk::High),
+            ContributionField::imageList(MediaCollection::Banner, __('Banners'), ContributionRisk::High),
+            ContributionField::imageList(MediaCollection::Logo, __('Logos'), ContributionRisk::High),
+            ContributionField::imageOrder(MediaCollection::Poster, __('Poster Order'), ContributionRisk::High)
+                ->rules(['nullable', 'array', 'max:50'], ['string', 'uuid']),
+            ContributionField::imageOrder(MediaCollection::Banner, __('Banner Order'), ContributionRisk::High)
+                ->rules(['nullable', 'array', 'max:50'], ['string', 'uuid']),
+            ContributionField::imageOrder(MediaCollection::Logo, __('Logo Order'), ContributionRisk::High)
+                ->rules(['nullable', 'array', 'max:50'], ['string', 'uuid']),
+        ];
+    }
+
+    /**
      * Bootstrap the model and its traits.
      *
      * @return void
@@ -171,6 +345,12 @@ class Game extends KModel implements HasMedia, Sitemapable
             }
 
             $game->tv_rating_id ??= $game->getOriginal('tv_rating_id') ?? 1;
+        });
+
+        static::updated(function (Game $game) {
+            if ($game->wasChanged('slug') && $game->getOriginal('slug') !== null) {
+                PreviousSlug::recordChange($game, $game->getOriginal('slug'), $game->slug);
+            }
         });
     }
 
@@ -287,18 +467,20 @@ class Game extends KModel implements HasMedia, Sitemapable
     {
         return SlugOptions::create()
             ->generateSlugsFrom('original_title')
-            ->saveSlugsTo('slug');
+            ->saveSlugsTo('slug')
+            ->doNotGenerateSlugsOnUpdate();
     }
 
     /**
-     * Get the activity options for activity log.
+     * Whether another game uses the slug now or used it before.
      *
-     * @return LogOptions
+     * @param string $slug
+     *
+     * @return bool
      */
-    public function getActivitylogOptions(): LogOptions
+    protected function otherRecordExistsWithSlug(string $slug): bool
     {
-        return LogOptions::defaults()
-            ->logAll();
+        return $this->currentRecordExistsWithSlug($slug) || PreviousSlug::isTakenByAnother($this, $slug);
     }
 
     /**
@@ -307,10 +489,8 @@ class Game extends KModel implements HasMedia, Sitemapable
     public function registerMediaCollections(): void
     {
         $this->addMediaCollection(MediaCollection::Poster);
-        $this->addMediaCollection(MediaCollection::Banner)
-            ->singleFile();
-        $this->addMediaCollection(MediaCollection::Logo)
-            ->singleFile();
+        $this->addMediaCollection(MediaCollection::Banner);
+        $this->addMediaCollection(MediaCollection::Logo);
     }
 
     /**
@@ -409,7 +589,7 @@ class Game extends KModel implements HasMedia, Sitemapable
             'tv_rating_id' => [
                 'title' => __('TV Rating'),
                 'type' => 'multiselect',
-                'options' => TvRating::where('id', '<=', $preferredTvRating)->pluck('name', 'id'),
+                'options' => TvRating::names($preferredTvRating),
                 'selected' => null,
             ],
             'media_type_id' => [
@@ -735,7 +915,7 @@ class Game extends KModel implements HasMedia, Sitemapable
     protected function makeAllSearchableUsing(Builder $query): Builder
     {
         return $query->withoutGlobalScopes()
-            ->with(['genres', 'languages', 'mediaStat', 'mediaType', 'source', 'status', 'themes', 'translations', 'tvRating', 'countryOfOrigin']);
+            ->with(['genres', 'languages', 'mediaStat', 'mediaType', 'source', 'status', 'themes', 'translations', 'countryOfOrigin']);
     }
 
     /**

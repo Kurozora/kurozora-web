@@ -30,6 +30,27 @@ Schedule::command('delete:stale_cache')
     ->onOneServer();
 
 /**********************************************/
+// Delete images staged for changes that no longer wait for review every day
+Schedule::command('delete:stale_staged_images')
+    ->dailyAt('03:40')
+    ->name('Delete stale staged images')
+    ->onOneServer();
+
+/**********************************************/
+// Delete and merge titles whose scheduled delete or merge is due every five minutes
+Schedule::command('delete:scheduled_titles')
+    ->everyFiveMinutes()
+    ->name('Delete scheduled titles')
+    ->onOneServer();
+
+/**********************************************/
+// Delete stale temporary uploads every four hours
+Schedule::command('delete:stale_media_temporary_uploads')
+    ->everyFourHours()
+    ->name('Delete stale temporary uploads')
+    ->onOneServer();
+
+/**********************************************/
 // Scrape upcoming anime every hour
 Schedule::job(new ScrapeUpcomingAnime)
     ->hourly()
@@ -157,12 +178,12 @@ Schedule::command('telescope:prune --hours=48')
 
 /**********************************************/
 // Calculate total rankings every day
-Schedule::command('calculate:rankings', [
-    'all'
-])
-    ->daily()
-    ->name('Calculate total rankings')
-    ->onOneServer();
+// Schedule::command('calculate:rankings', [
+//    'all'
+// ])
+//    ->daily()
+//    ->name('Calculate total rankings')
+//    ->onOneServer();
 
 /**********************************************/
 // Calculate anime views every day
@@ -271,10 +292,10 @@ Schedule::command('calculate:favorites', [
 
 /**********************************************/
 // Calculate global ranking every week
-Schedule::command('calculate:rankings -g')
-    ->weeklyOn(0, '6:00')
-    ->name('Calculate global rankings')
-    ->onOneServer();
+// Schedule::command('calculate:rankings -g')
+//    ->weeklyOn(0, '6:00')
+//    ->name('Calculate global rankings')
+//    ->onOneServer();
 
 /**********************************************/
 // Delete stale link previews every week

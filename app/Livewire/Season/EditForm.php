@@ -126,21 +126,6 @@ class EditForm extends EntryEditForm
     }
 
     /**
-     * The example value of each field.
-     *
-     * @return array
-     */
-    #[Computed]
-    public function placeholders(): array
-    {
-        return [
-            'number' => '1',
-            'tvdb_season' => '1',
-            'tvdb_episode_offset' => '0',
-        ] + $this->translationPlaceholders();
-    }
-
-    /**
      * The choices of each field picked from a list.
      *
      * @return array

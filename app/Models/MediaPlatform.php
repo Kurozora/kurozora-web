@@ -16,6 +16,13 @@ class MediaPlatform extends MorphPivot
     protected $table = self::TABLE_NAME;
 
     /**
+     * The regions a game releases in.
+     *
+     * @var string[]
+     */
+    const array REGIONS = ['Worldwide', 'Asia', 'Australia', 'Brazil', 'China', 'Europe', 'Japan', 'Korea', 'New Zealand', 'North America'];
+
+    /**
      * Indicates if the IDs are auto-incrementing.
      *
      * @var bool

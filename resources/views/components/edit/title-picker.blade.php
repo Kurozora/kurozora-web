@@ -1,4 +1,4 @@
-@props(['id', 'matches' => [], 'picked', 'limit' => 1, 'isDisabled' => false, 'placeholder', 'emptyText', 'toggleAction', 'removeAction'])
+@props(['id', 'matches' => [], 'picked', 'limit' => 1, 'isDisabled' => false, 'placeholder', 'emptyText', 'toggleAction', 'removeAction', 'model' => 'search'])
 
 @php
     $pickedIDs = $picked->modelKeys();
@@ -17,7 +17,7 @@
             type="search"
             autocomplete="off"
             placeholder="{{ $placeholder }}"
-            wire:model.live.debounce.250ms="search"
+            wire:model.live.debounce.250ms="{{ $model }}"
             x-on:focus="isOpen = true"
             x-on:input="isOpen = true"
             :disabled="$isDisabled"

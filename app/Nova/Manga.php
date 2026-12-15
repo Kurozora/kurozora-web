@@ -5,6 +5,7 @@ namespace App\Nova;
 use App\Enums\DayOfWeek;
 use App\Enums\MediaCollection;
 use App\Enums\SeasonOfYear;
+use App\Enums\TvRating;
 use App\Nova\Actions\ScrapeManga;
 use App\Nova\Actions\ScrapeNewManga;
 use App\Nova\Actions\ScrapeTopManga;
@@ -77,7 +78,6 @@ class Manga extends Resource
     public static $with = [
         'media',
         'mediaType',
-        'tvRating',
         'countryOfOrigin',
         'status',
         'source',
@@ -94,7 +94,7 @@ class Manga extends Resource
      */
     public function fields(NovaRequest $request): array
     {
-        return [
+        return Anime::withContributableFieldsReadOnly([
             Heading::make('Identification'),
 
             ID::make()->sortable(),
@@ -107,9 +107,13 @@ class Manga extends Resource
                 ->hideFromIndex()
                 ->help('Used to identify the Manga on <a target="_blank" href="https://anilist.co/manga/' . ($this->resource->anilist_id ?? 'slug-identifier') . '">AniList</a>'),
 
-            Text::make('AnimePlanet ID')
+            Number::make('AnimePlanet ID')
                 ->hideFromIndex()
-                ->help('Used to identify the Manga on <a target="_blank" href="https://anime-planet.com/manga/' . ($this->resource->animeplanet_id ?? 'slug-identifier') . '">Anim-Planet</a>'),
+                ->help('The numeric ID of the Manga on Anime-Planet.'),
+
+            Text::make('AnimePlanet Slug')
+                ->hideFromIndex()
+                ->help('Used to identify the Manga on <a target="_blank" href="https://anime-planet.com/manga/' . ($this->resource->animeplanet_slug ?? 'slug-identifier') . '">Anime-Planet</a>'),
 
             Number::make('AniSearch ID')
                 ->hideFromIndex()
@@ -258,7 +262,9 @@ class Manga extends Resource
                 ->help('The general type of the manga. For example Manga, Manhwa, One-shot, etc.')
                 ->required(),
 
-            BelongsTo::make('TV rating', 'tvRating')
+            Select::make('TV rating', 'tv_rating_id')
+                ->options(TvRating::names())
+                ->displayUsingLabels()
                 ->sortable()
                 ->help('The TV rating of the manga. For example NR, G, PG-12, etc.')
                 ->required(),
@@ -360,7 +366,7 @@ class Manga extends Resource
             MorphMany::make('Studios', 'mediaStudios', MediaStudio::class),
 
             MorphOne::make('Stats', 'mediaStat', MediaStat::class),
-        ];
+        ], \App\Models\Manga::class);
     }
 
     /**

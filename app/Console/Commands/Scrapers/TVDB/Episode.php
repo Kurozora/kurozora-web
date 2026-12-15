@@ -22,7 +22,6 @@ class Episode extends Command
      * @var string
      */
     protected $signature = 'scrape:tvdb_episode {tvdbID? : TVDB series ids} {--season= : TVDB season to limit to} {--kurozora-season= : Kurozora season ids to limit to} {--backfill : Scrape every mapped series with missing episodes, titles or synopses} {--limit= : Cap the number of series a backfill scrapes} {--rebuild-chain : Overwrite existing episode chain links} {--only-missing-text : Only fill titles and synopses existing episodes lack} {--dry-run : Preview without writing}';
-
     /**
      * The console command description.
      *

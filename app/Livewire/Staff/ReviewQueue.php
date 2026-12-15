@@ -225,7 +225,7 @@ class ReviewQueue extends Component
         $modelClass = Relation::getMorphedModel($change->model_type) ?? $change->model_type;
 
         return $modelClass::withoutGlobalScopes()
-            ->with(['translations'])
+            ->with(method_exists($modelClass, 'translations') ? ['translations'] : [])
             ->findOrFail($change->model_id);
     }
 

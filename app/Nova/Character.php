@@ -72,7 +72,7 @@ class Character extends Resource
      */
     public function fields(Request $request): array
     {
-        return [
+        return Anime::withContributableFieldsReadOnly([
             Heading::make('Identification'),
 
             ID::make()->sortable(),
@@ -244,7 +244,7 @@ class Character extends Resource
             HasMany::make('Translations', 'translations', CharacterTranslation::class),
 
             HasMany::make('Castings', 'castings', Casting::class),
-        ];
+        ], \App\Models\Character::class, []);
     }
 
     /**

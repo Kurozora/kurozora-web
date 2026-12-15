@@ -3,6 +3,8 @@
 namespace App\Console\Commands\Fixers;
 
 use App\Console\Commands\Importers\ImportVisualNovels;
+use App\Enums\LockScope;
+use App\Models\FieldLock;
 use App\Models\Person;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
@@ -82,6 +84,18 @@ class PersonNameQualifiers extends Command
                 }
             }
 
+            $lockedFields = FieldLock::where('model_type', '=', $person->getMorphClass())
+                ->where('model_id', '=', $person->id)
+                ->whereNull('released_at')
+                ->whereRaw('(blocks & ?) <> 0', [LockScope::Importers])
+                ->pluck('field')
+                ->all();
+
+            if (in_array(null, $lockedFields, true) || !empty(array_intersect(array_keys($changes), $lockedFields))) {
+                $this->warn(sprintf('  %-8d kept, its name is locked', $person->id));
+                continue;
+            }
+
             $fixed++;
 
             foreach ($changes as $column => $value) {
@@ -92,7 +106,6 @@ class PersonNameQualifiers extends Command
                 continue;
             }
 
-            $person->slug = null;
             $person->fill($changes)->save();
         }
 

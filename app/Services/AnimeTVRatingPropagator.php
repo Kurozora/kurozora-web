@@ -39,7 +39,7 @@ class AnimeTVRatingPropagator
 
             // Re-index
             Episode::withoutGlobalScope(TvRatingScope::class)
-                ->with(['mediaStat', 'translations', 'tvRating'])
+                ->with(['mediaStat', 'translations'])
                 ->whereIn('season_id', function ($query) use ($anime) {
                     $query->select('id')
                         ->from('seasons')

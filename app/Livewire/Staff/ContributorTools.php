@@ -199,7 +199,7 @@ class ContributorTools extends Component
         $formatter = ContributionFormatter::forChanges($skippedChanges);
         $this->skippedChanges = $skippedChanges
             ->map(fn (ContributionChange $change) => [
-                'title' => $change->contribution->model?->title ?? __('Unknown Title'),
+                'title' => $formatter->entryName($change->contribution),
                 'field' => $formatter->fieldName($change->contribution, $change),
             ])
             ->values()

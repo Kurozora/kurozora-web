@@ -49,7 +49,7 @@ class CharacterTranslation extends Resource
      */
     public function fields(Request $request): array
     {
-        return [
+        return Anime::withContributableFieldsReadOnly([
             Heading::make('Identification')
                 ->onlyOnDetail(),
 
@@ -70,7 +70,7 @@ class CharacterTranslation extends Resource
 
             Textarea::make('About')
                 ->nullable(),
-        ];
+        ], \App\Models\Character::class, []);
     }
 
     /**

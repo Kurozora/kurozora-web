@@ -14,7 +14,10 @@ class Character extends Command
      *
      * @var string
      */
-    protected $signature = 'scrape:mal_character {malID? : The id of the character. Accepts an array of comma separated IDs}';
+    protected $signature = 'scrape:mal_character
+                            {malID? : The id of the character. Accepts an array of comma separated IDs}
+                            {--dry-run : Show what would change without writing anything}
+                            {--ignore-locks : Apply MyAnimeList values over fields people locked}';
 
     /**
      * The console command description.

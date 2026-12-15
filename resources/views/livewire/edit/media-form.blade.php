@@ -73,7 +73,7 @@
                     <h2 class="mb-3 pl-1 text-lg font-bold">{{ __('Other Titles') }}</h2>
 
                     <div class="bg-secondary rounded-xl">
-                        <x-edit.row field="original_title" for="edit-original_title" :label="$this->fields['original_title']->name" :is-changed="in_array('original_title', $this->changedKeys, true)" :needs-review="in_array('original_title', $this->waitingKeys, true)" :is-stacked="true">
+                        <x-edit.row field="original_title" for="edit-original_title" :label="$this->fields['original_title']->name" :help="$this->fields['original_title']->helpText()" :is-changed="in_array('original_title', $this->changedKeys, true)" :needs-review="in_array('original_title', $this->waitingKeys, true)" :is-stacked="true">
                             <x-edit.input id="edit-original_title" align="left" placeholder="{{ $this->placeholders['original_title'] }}" wire:model.blur="values.original_title" />
                         </x-edit.row>
 
@@ -99,33 +99,33 @@
                     <h2 class="mb-3 pl-1 text-lg font-bold">{{ __('Details') }}</h2>
 
                     <div class="bg-secondary rounded-xl">
-                        @foreach (['media_type_id', 'source_id', 'status_id', 'country_id', 'tv_rating_id'] as $key)
-                            <x-edit.row :field="$key" :for="'edit-' . $key" :label="$this->fields[$key]->name" :help="$this->fields[$key]->helpText()" :is-changed="in_array($key, $this->changedKeys, true)" :needs-review="in_array($key, $this->waitingKeys, true)">
-                                <x-edit.select id="edit-{{ $key }}" :value="$this->options[$key][$values[$key]] ?? __('None')" wire:model.live="values.{{ $key }}">
-                                    @if (!$this->fields[$key]->isRequired($anime))
-                                        <option value="">{{ __('None') }}</option>
-                                    @endif
-
-                                    @foreach ($this->options[$key] as $optionValue => $optionName)
-                                        <option value="{{ $optionValue }}">{{ $optionName }}</option>
-                                    @endforeach
-                                </x-edit.select>
-                            </x-edit.row>
-                        @endforeach
-
-                        @foreach (['episode_count', 'duration'] as $key)
-                            <x-edit.row :field="$key" :for="'edit-' . $key" :label="$this->fields[$key]->name" :help="$this->fields[$key]->helpText()" :is-changed="in_array($key, $this->changedKeys, true)" :needs-review="in_array($key, $this->waitingKeys, true)">
-                                <x-edit.input id="edit-{{ $key }}" width="w-32" type="number" min="0" step="1" inputmode="numeric" placeholder="{{ $this->placeholders[$key] }}" wire:model.change="values.{{ $key }}" />
-                            </x-edit.row>
-                        @endforeach
-
-                        <x-edit.row field="is_nsfw" for="edit-is_nsfw" :label="$this->fields['is_nsfw']->name" :help="$this->fields['is_nsfw']->helpText()" :is-changed="in_array('is_nsfw', $this->changedKeys, true)" :needs-review="in_array('is_nsfw', $this->waitingKeys, true)">
-                            <input id="edit-is_nsfw" type="checkbox" class="form-checkbox shrink-0 w-4 h-4 text-tint rounded-sm shadow-xs cursor-pointer focus:border-tint focus:ring-tint" wire:model.live="values.is_nsfw">
-                        </x-edit.row>
+                        @include('livewire.edit.partials.detail-rows')
                     </div>
                 </div>
 
-                @foreach (\App\Livewire\Anime\EditForm::RELATION_CARDS as $cardKey => $cardFields)
+                @if (in_array('parent_id', $this::SECTIONS['general'], true))
+                    <div>
+                        <h2 class="mb-3 pl-1 text-lg font-bold">{{ $this->fields['parent_id']->name }}</h2>
+
+                        <div class="bg-secondary rounded-xl">
+                            <x-edit.row field="parent_id" for="edit-parent_id" :label="$this->fields['parent_id']->name" :help="$this->fields['parent_id']->helpText()" :is-changed="in_array('parent_id', $this->changedKeys, true)" :needs-review="in_array('parent_id', $this->waitingKeys, true)" :is-stacked="true">
+                                <x-edit.title-picker
+                                    id="edit-parent_id"
+                                    model="searches.parent_id"
+                                    :matches="$this->parentMatches"
+                                    :picked="$this->pickedParent"
+                                    :limit="1"
+                                    :placeholder="__('Search for the game')"
+                                    :empty-text="__('Not an edition of another game.')"
+                                    toggle-action="pickParent"
+                                    remove-action="clearParent"
+                                />
+                            </x-edit.row>
+                        </div>
+                    </div>
+                @endif
+
+                @foreach ($this::RELATION_CARDS as $cardKey => $cardFields)
                     <div wire:key="relation-card-{{ $cardKey }}">
                         <h2 class="mb-3 pl-1 text-lg font-bold">{{ $this->relationCardNames[$cardKey] }}</h2>
 
@@ -156,25 +156,21 @@
                 <h2 class="mb-3 pl-1 text-lg font-bold">{{ $this->sectionNames['schedule'] }}</h2>
 
                 <div class="bg-secondary rounded-xl">
-                    @foreach (['started_at', 'ended_at'] as $key)
+                    @foreach ($this::SECTIONS['schedule'] as $key)
                         <x-edit.row :field="$key" :for="'edit-' . $key" :label="$this->fields[$key]->name" :help="$this->fields[$key]->helpText()" :is-changed="in_array($key, $this->changedKeys, true)" :needs-review="in_array($key, $this->waitingKeys, true)">
-                            <x-edit.input id="edit-{{ $key }}" width="w-auto" type="date" wire:model.change="values.{{ $key }}" />
-                        </x-edit.row>
-                    @endforeach
+                            @if (array_key_exists($key, $this->options))
+                                <x-edit.select id="edit-{{ $key }}" :value="$this->options[$key][$values[$key]] ?? __('None')" wire:model.live="values.{{ $key }}">
+                                    <option value="">{{ __('None') }}</option>
 
-                    <x-edit.row field="air_time" for="edit-air_time" :label="$this->fields['air_time']->name" :help="$this->fields['air_time']->helpText()" :is-changed="in_array('air_time', $this->changedKeys, true)" :needs-review="in_array('air_time', $this->waitingKeys, true)">
-                        <x-edit.input id="edit-air_time" width="w-auto" type="time" wire:model.change="values.air_time" />
-                    </x-edit.row>
-
-                    @foreach (['air_day', 'air_season'] as $key)
-                        <x-edit.row :field="$key" :for="'edit-' . $key" :label="$this->fields[$key]->name" :help="$this->fields[$key]->helpText()" :is-changed="in_array($key, $this->changedKeys, true)" :needs-review="in_array($key, $this->waitingKeys, true)">
-                            <x-edit.select id="edit-{{ $key }}" :value="$this->options[$key][$values[$key]] ?? __('None')" wire:model.live="values.{{ $key }}">
-                                <option value="">{{ __('None') }}</option>
-
-                                @foreach ($this->options[$key] as $optionValue => $optionName)
-                                    <option value="{{ $optionValue }}">{{ $optionName }}</option>
-                                @endforeach
-                            </x-edit.select>
+                                    @foreach ($this->options[$key] as $optionValue => $optionName)
+                                        <option value="{{ $optionValue }}">{{ $optionName }}</option>
+                                    @endforeach
+                                </x-edit.select>
+                            @elseif (in_array($key, $this->timeKeys, true))
+                                <x-edit.input id="edit-{{ $key }}" width="w-auto" type="time" wire:model.change="values.{{ $key }}" />
+                            @else
+                                <x-edit.input id="edit-{{ $key }}" width="w-auto" type="date" wire:model.change="values.{{ $key }}" />
+                            @endif
                         </x-edit.row>
                     @endforeach
                 </div>
@@ -187,20 +183,26 @@
                 <div class="bg-secondary rounded-xl">
                     <x-edit.row field="slug" for="edit-slug" :label="$this->fields['slug']->name" :help="$this->fields['slug']->helpText()" :is-changed="in_array('slug', $this->changedKeys, true)" :needs-review="in_array('slug', $this->waitingKeys, true)" :is-stacked="true">
                         <div class="flex items-center min-w-0">
-                            <span class="shrink-0 text-secondary">{{ str(route('anime.index'))->after('://') }}/</span>
+                            <span class="shrink-0 text-secondary">{{ $this->slugPrefix }}</span>
                             <x-edit.input id="edit-slug" align="left" placeholder="{{ $this->placeholders['slug'] }}" wire:model.blur="values.slug" />
                         </div>
                     </x-edit.row>
 
-                    <x-edit.row field="video_url" for="edit-video_url" :label="$this->fields['video_url']->name" :help="$this->fields['video_url']->helpText()" :is-changed="in_array('video_url', $this->changedKeys, true)" :needs-review="in_array('video_url', $this->waitingKeys, true)" :is-stacked="true">
-                        <x-edit.input id="edit-video_url" align="left" type="url" placeholder="{{ $this->placeholders['video_url'] }}" wire:model.blur="values.video_url" />
-                    </x-edit.row>
+                    @if (in_array('video_url', $this::SECTIONS['links'], true))
+                        <x-edit.row field="video_url" for="edit-video_url" :label="$this->fields['video_url']->name" :help="$this->fields['video_url']->helpText()" :is-changed="in_array('video_url', $this->changedKeys, true)" :needs-review="in_array('video_url', $this->waitingKeys, true)" :is-stacked="true">
+                            <x-edit.input id="edit-video_url" align="left" type="url" placeholder="{{ $this->placeholders['video_url'] }}" wire:model.blur="values.video_url" />
+                        </x-edit.row>
+                    @endif
                 </div>
 
+                @php
+                    $linksKey = $this::LINKS_FIELD;
+                @endphp
+
                 <div class="mt-6 bg-secondary rounded-xl">
-                    <x-edit.row field="external_urls" for="edit-external_urls" :label="$this->fields['external_urls']->name" :help="$this->fields['external_urls']->helpText()" :is-changed="in_array('external_urls', $this->changedKeys, true)" :needs-review="in_array('external_urls', $this->waitingKeys, true)" :is-stacked="true">
+                    <x-edit.row :field="$linksKey" :for="'edit-' . $linksKey" :label="$this->fields[$linksKey]->name" :help="$this->fields[$linksKey]->helpText()" :is-changed="in_array($linksKey, $this->changedKeys, true)" :needs-review="in_array($linksKey, $this->waitingKeys, true)" :is-stacked="true">
                         <div class="flex flex-col">
-                            @foreach ($values['external_urls'] as $index => $link)
+                            @foreach ($values[$linksKey] as $index => $link)
                                 <div class="flex items-center gap-3 pt-2 pb-2 [&+&]:border-t [&+&]:border-primary" wire:key="link-{{ $index }}-{{ md5($link) }}">
                                     <div class="flex-1 min-w-0">
                                         <p class="truncate">{{ $this->linkNames[$index] }}</p>
@@ -214,13 +216,13 @@
                             @endforeach
 
                             <div class="flex items-center gap-3 min-h-11 border-t border-primary">
-                                <x-edit.input id="edit-external_urls" align="left" type="url" placeholder="https://example.com" wire:model="newLink" wire:keydown.enter.prevent="addLink" />
+                                <x-edit.input id="edit-{{ $linksKey }}" align="left" type="url" placeholder="https://example.com" wire:model="newLink" wire:keydown.enter.prevent="addLink" />
                                 <button type="button" class="shrink-0 text-sm text-tint cursor-pointer hover:underline" wire:click="addLink">{{ __('Add') }}</button>
                             </div>
 
                             <x-input-error for="newLink" />
 
-                            @foreach ($errors->get('values.external_urls.*') as $messages)
+                            @foreach ($errors->get('values.' . $linksKey . '.*') as $messages)
                                 <p class="text-sm text-red-600">{{ $messages[0] }}</p>
                             @endforeach
                         </div>
@@ -234,16 +236,16 @@
 
                 <div class="bg-secondary rounded-xl">
                     <button type="button" class="flex items-center justify-between gap-4 w-full min-h-11 pl-4 pr-4 text-sm text-left text-secondary cursor-pointer lg:hidden" wire:click="$toggle('isServicesExpanded')">
-                        <span>{{ __('IDs on MyAnimeList, AniDB, AniList and other services') }}</span>
+                        <span>{{ $entry instanceof \App\Models\Game ? __('IDs on IGDB and VNDB') : __('IDs on MyAnimeList, AniDB, AniList and other services') }}</span>
                         <span class="text-tint">{{ $isServicesExpanded ? __('Hide') : __('Show') }}</span>
                     </button>
 
                     <div @class(['lg:block', 'hidden' => !$isServicesExpanded && !$this->sectionStates['services']['hasError'], 'border-t border-primary lg:border-t-0' => $isServicesExpanded])>
-                        @foreach (\App\Livewire\Anime\EditForm::SECTIONS['services'] as $key)
+                        @foreach ($this::SECTIONS['services'] as $key)
                             <x-edit.row :field="$key" :for="'edit-' . $key" :label="$this->fields[$key]->name" :help="$this->fields[$key]->helpText()" :is-changed="in_array($key, $this->changedKeys, true)" :needs-review="in_array($key, $this->waitingKeys, true)" :is-stacked="true">
                                 <div class="flex items-center min-w-0">
-                                    @isset(\App\Livewire\Anime\EditForm::SERVICE_LINKS[$key])
-                                        <span class="shrink-0 text-secondary">{{ \App\Livewire\Anime\EditForm::SERVICE_LINKS[$key] }}</span>
+                                    @isset($this::SERVICE_LINKS[$key])
+                                        <span class="shrink-0 text-secondary">{{ $this::SERVICE_LINKS[$key] }}</span>
                                     @endisset
 
                                     @if (in_array($key, $this->numericKeys, true))
@@ -258,11 +260,38 @@
                 </div>
             </section>
 
-            <section class="mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="seasons" wire:key="section-seasons" @if ($section === 'seasons') data-selected @endif>
-                @island(name: 'seasons', always: true)
-                @include('livewire.edit.partials.children')
-                @endisland
-            </section>
+            @if (array_key_exists('seasons', $this::SECTIONS))
+                <section class="mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="seasons" wire:key="section-seasons" @if ($section === 'seasons') data-selected @endif>
+                    @island(name: 'seasons', always: true)
+                    @include('livewire.edit.partials.children')
+                    @endisland
+                </section>
+            @endif
+
+            @if (array_key_exists('gameplay', $this::SECTIONS))
+                <section class="flex flex-col gap-8 mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="gameplay" wire:key="section-gameplay" @if ($section === 'gameplay') data-selected @endif>
+                    @island(name: 'platforms', lazy: true, always: true)
+                    @placeholder
+                    <x-edit.loading-card :title="$this->fields['platforms']->name" />
+                    @endplaceholder
+                    <x-edit.row-list-section key="platforms" />
+                    @endisland
+
+                    @island(name: 'game_modes', lazy: true, always: true)
+                    @placeholder
+                    <x-edit.loading-card :title="$this->fields['game_modes']->name" />
+                    @endplaceholder
+                    <x-edit.row-list-section key="game_modes" />
+                    @endisland
+
+                    @island(name: 'player_perspectives', lazy: true, always: true)
+                    @placeholder
+                    <x-edit.loading-card :title="$this->fields['player_perspectives']->name" />
+                    @endplaceholder
+                    <x-edit.row-list-section key="player_perspectives" />
+                    @endisland
+                </section>
+            @endif
 
             <section class="flex flex-col gap-8 mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="related" wire:key="section-related" @if ($section === 'related') data-selected @endif>
                 @island(name: 'relations', lazy: true, always: true)
@@ -289,23 +318,27 @@
                 @endisland
             </section>
 
-            <section class="flex flex-col gap-8 mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="songs" wire:key="section-songs" @if ($section === 'songs') data-selected @endif>
-                @island(name: 'songs', lazy: true, always: true)
-                @placeholder
-                <x-edit.loading-card :title="$this->fields['songs']->name" />
-                @endplaceholder
-                <x-edit.row-list-section key="songs" />
-                @endisland
-            </section>
+            @if (array_key_exists('songs', $this::SECTIONS))
+                <section class="flex flex-col gap-8 mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="songs" wire:key="section-songs" @if ($section === 'songs') data-selected @endif>
+                    @island(name: 'songs', lazy: true, always: true)
+                    @placeholder
+                    <x-edit.loading-card :title="$this->fields['songs']->name" />
+                    @endplaceholder
+                    <x-edit.row-list-section key="songs" />
+                    @endisland
+                </section>
+            @endif
 
-            <section class="flex flex-col gap-8 mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="videos" wire:key="section-videos" @if ($section === 'videos') data-selected @endif>
-                @island(name: 'videos', lazy: true, always: true)
-                @placeholder
-                <x-edit.loading-card :title="$this->fields['videos']->name" />
-                @endplaceholder
-                <x-edit.row-list-section key="videos" />
-                @endisland
-            </section>
+            @if (array_key_exists('videos', $this::SECTIONS))
+                <section class="flex flex-col gap-8 mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="videos" wire:key="section-videos" @if ($section === 'videos') data-selected @endif>
+                    @island(name: 'videos', lazy: true, always: true)
+                    @placeholder
+                    <x-edit.loading-card :title="$this->fields['videos']->name" />
+                    @endplaceholder
+                    <x-edit.row-list-section key="videos" />
+                    @endisland
+                </section>
+            @endif
 
             <section class="flex flex-col gap-8 mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="images" wire:key="section-images" @if ($section === 'images') data-selected @endif>
                 @island(name: 'images', lazy: true, always: true)

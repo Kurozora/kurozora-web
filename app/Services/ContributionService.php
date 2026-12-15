@@ -233,14 +233,15 @@ class ContributionService
     /**
      * Add the entries an importer reports to a relation list and fill their blank details.
      *
-     * @param Model $entity
+     * @param Model  $entity
      * @param string $key
      * @param int[]  $entries
      * @param int    $importer
+     * @param bool   $updatesDetails Whether a reported detail replaces a different one.
      *
      * @return int The number of entries added.
      */
-    public function importListAdditions(Model $entity, string $key, array $entries, int $importer): int
+    public function importListAdditions(Model $entity, string $key, array $entries, int $importer, bool $updatesDetails = false): int
     {
         $field = $entity::contributionField($key)
             ?? throw new InvalidArgumentException('No contribution field is registered for ' . $key . '.');
@@ -278,7 +279,10 @@ class ContributionService
             $filledEntry = $currentEntry;
 
             foreach ($field->detailColumns() as $column) {
-                $filledEntry[$column] ??= $entry[$column] ?? null;
+                // A detail the importer doesn't report keeps the current one.
+                $filledEntry[$column] = $updatesDetails && ($entry[$column] ?? null) !== null
+                    ? $entry[$column]
+                    : $filledEntry[$column] ?? $entry[$column] ?? null;
             }
 
             if ($filledEntry !== $currentEntry) {
@@ -388,7 +392,7 @@ class ContributionService
             $entity = $entity->newQueryWithoutScopes()
                 ->lockForUpdate()
                 ->findOrFail($entity->getKey())
-                ->load('translations');
+                ->loadContributionTranslations();
             $setValues = [];
             $setEntries = [];
             $skippedKeys = [];
@@ -863,7 +867,7 @@ class ContributionService
             $entity = $entity->newQueryWithoutScopes()
                 ->lockForUpdate()
                 ->findOrFail($entity->getKey())
-                ->load('translations');
+                ->loadContributionTranslations();
             $listEntries = $this->listEntries($entity, $changedValues);
             $changedValues = array_filter($changedValues, fn (string $key) => $entity::contributionField($key)->location !== ContributionFieldLocation::Relation, ARRAY_FILTER_USE_KEY);
             $currentValues = [];
@@ -1772,7 +1776,7 @@ class ContributionService
                 ->newQueryWithoutScopes()
                 ->lockForUpdate()
                 ->findOrFail($change->model_id)
-                ->load('translations');
+                ->loadContributionTranslations();
             $change = ContributionChange::lockForUpdate()->findOrFail($change->id);
 
             if ($change->status->isNot(ChangeStatus::Applied) || $change->reverted_by_change_id !== null) {
@@ -1951,7 +1955,7 @@ class ContributionService
                 ->newQueryWithoutScopes()
                 ->lockForUpdate()
                 ->findOrFail($firstChange->model_id)
-                ->load('translations');
+                ->loadContributionTranslations();
             $changes = $this->lockReviewableChanges($changes, $reviewer);
             $currentValues = [];
             $changedSince = [];
@@ -2137,8 +2141,8 @@ class ContributionService
                 ? $firstChange->contribution->parent()->withoutGlobalScopes()->first()
                 : $this->entityReference($firstChange)
                     ->newQueryWithoutScopes()
-                    ->with('translations')
-                    ->find($firstChange->model_id);
+                    ->find($firstChange->model_id)
+                    ?->loadContributionTranslations();
             User::find($changes->first()->contribution->user_id)?->notify(new ContributionReviewed(ContributionReviewOutcome::Rejected, (string) $entity?->title, $changes->count(), $note));
 
             if ($isStaffReview) {
@@ -2456,8 +2460,8 @@ class ContributionService
                         $change = $changesOfContribution->first();
                         $entity = $this->entityReference($change)
                             ->newQueryWithoutScopes()
-                            ->with('translations')
-                            ->find($change->model_id);
+                            ->find($change->model_id)
+                            ?->loadContributionTranslations();
 
                         User::find($change->contribution->user_id)?->notify(new ContributionReviewed(ContributionReviewOutcome::Expired, (string) $entity?->title, $changesOfContribution->count()));
                     }
@@ -2797,7 +2801,7 @@ class ContributionService
                 ->findOrFail($suggestion->model_id);
             $suggestion = $this->lockSuggestion($suggestion);
             $suggestedContribution = $suggestion->contribution;
-            $entity->load('translations');
+            $entity->loadContributionTranslations();
             $field = $entity::contributionField($suggestion->field);
             $currentValue = $field->normalize($entity->contributionValue($suggestion->field));
 
@@ -2966,12 +2970,13 @@ class ContributionService
     private function splitAttributes(Model $entity, array $attributes): array
     {
         $locales = app(Locales::class);
-        $currentLocale = $entity->getDefaultLocale() ?? $locales->current();
+        $isTranslatable = method_exists($entity, 'isTranslationAttribute');
+        $currentLocale = ($isTranslatable ? $entity->getDefaultLocale() : null) ?? $locales->current();
         $reportedValues = [];
         $otherAttributes = [];
 
         foreach ($attributes as $key => $value) {
-            if (is_array($value) && $locales->has($key)) {
+            if ($isTranslatable && is_array($value) && $locales->has($key)) {
                 foreach ($value as $attribute => $translatedValue) {
                     $reportedValues['translations.' . $key . '.' . $attribute] = $translatedValue;
                 }
@@ -2979,7 +2984,7 @@ class ContributionService
                 continue;
             }
 
-            if ($entity->isTranslationAttribute($key)) {
+            if ($isTranslatable && $entity->isTranslationAttribute($key)) {
                 $reportedValues['translations.' . $currentLocale . '.' . $key] = $value;
                 continue;
             }

@@ -7,7 +7,11 @@ use App\Enums\ContributionStatus;
 use App\Enums\MediaCollection;
 use App\Models\Anime;
 use App\Models\Contribution;
+use App\Models\Character;
 use App\Models\Episode;
+use App\Models\Game;
+use App\Models\Manga;
+use App\Models\Person;
 use App\Models\Season;
 use App\Models\TitleDuplicate;
 use App\Models\TitleMerge;
@@ -21,6 +25,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
@@ -143,14 +148,14 @@ class DeletedTitles extends Component
     }
 
     /**
-     * The seasons and episodes waiting to be deleted or deleted on their own, newest first.
+     * The entries besides anime waiting to be deleted or deleted on their own, newest first.
      *
      * @return array Each entry's name, what happens to it, and the address of its edit page.
      */
     #[Computed]
     public function deletedEntries(): array
     {
-        $entryTypes = [(new Season)->getMorphClass(), (new Episode)->getMorphClass()];
+        $entryTypes = [(new Manga)->getMorphClass(), (new Game)->getMorphClass(), (new Person)->getMorphClass(), (new Character)->getMorphClass(), (new Season)->getMorphClass(), (new Episode)->getMorphClass()];
         $waitingDeletes = Contribution::whereIn('model_type', $entryTypes)
             ->whereIn('kind', [ContributionKind::Delete, ContributionKind::Merge])
             ->where('status', '=', ContributionStatus::Pending)
@@ -171,12 +176,28 @@ class DeletedTitles extends Component
             ->orderByDesc('deleted_at')
             ->limit(25)
             ->get();
-        $name = fn (Season|Episode $entry) => $entry instanceof Season
-            ? __(':x · :y', ['x' => $entry->anime?->title, 'y' => $entry->title])
-            : __(':x · Episode :y', ['x' => $entry->season?->anime?->title, 'y' => $entry->number_total]);
-        $editURL = fn (Season|Episode $entry) => $entry instanceof Season ? route('seasons.edit', $entry) : route('episodes.edit', $entry);
+        $titles = collect([Manga::class, Game::class, Person::class, Character::class])
+            ->flatMap(fn (string $titleClass) => $titleClass::withoutGlobalScopes()
+                ->whereNotNull((new $titleClass)->getTable() . '.deleted_at')
+                ->when($titleClass !== Person::class, fn ($query) => $query->with('translation'))
+                ->orderByDesc('deleted_at')
+                ->limit(25)
+                ->get());
+        $name = fn (Model $entry) => match (true) {
+            $entry instanceof Season => __(':x · :y', ['x' => $entry->anime?->title, 'y' => $entry->title]),
+            $entry instanceof Episode => __(':x · Episode :y', ['x' => $entry->season?->anime?->title, 'y' => $entry->number_total]),
+            default => (string) EntryPresentation::displayName($entry),
+        };
+        $editURL = fn (Model $entry) => match (true) {
+            $entry instanceof Manga => route('manga.edit', $entry),
+            $entry instanceof Game => route('games.edit', $entry),
+            $entry instanceof Person => route('people.edit', $entry),
+            $entry instanceof Character => route('characters.edit', $entry),
+            $entry instanceof Season => route('seasons.edit', $entry),
+            default => route('episodes.edit', $entry),
+        };
         $mergesByEntry = TitleMerge::whereIn('model_type', $entryTypes)
-            ->where(fn ($query) => $query->whereIn('duplicate_id', $seasons->modelKeys())->orWhereIn('duplicate_id', $episodes->modelKeys()))
+            ->where(fn ($query) => $query->whereIn('duplicate_id', $titles->map(fn (Model $title) => $title->getKey())->all())->orWhereIn('duplicate_id', $seasons->modelKeys())->orWhereIn('duplicate_id', $episodes->modelKeys()))
             ->whereNotNull('applied_at')
             ->whereNull('undone_at')
             ->get()
@@ -195,10 +216,10 @@ class DeletedTitles extends Component
                 'note' => $contribution->note,
                 'editURL' => $editURL($contribution->model),
             ])->values()->all(),
-            'deleted' => $seasons->concat($episodes)
+            'deleted' => $titles->concat($seasons)->concat($episodes)
                 ->sortByDesc('deleted_at')
                 ->take(25)
-                ->map(fn (Season|Episode $entry) => [
+                ->map(fn (Model $entry) => [
                     'key' => class_basename($entry) . '-' . $entry->id,
                     'name' => $name($entry),
                     'state' => ($merge = $mergesByEntry->get($entry->getMorphClass() . ':' . $entry->id)) !== null

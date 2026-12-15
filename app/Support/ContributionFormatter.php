@@ -8,6 +8,7 @@ use App\Enums\ContributionFieldLocation;
 use App\Enums\ContributionSourceKind;
 use App\Enums\ContributionKind;
 use App\Models\Anime;
+use App\Models\Character;
 use App\Models\Contribution;
 use App\Models\ContributionChange;
 use App\Models\Episode;
@@ -15,6 +16,7 @@ use App\Models\Game;
 use App\Models\Language;
 use App\Models\Manga;
 use App\Models\Media;
+use App\Models\Person;
 use App\Models\Season;
 use BenSampo\Enum\Enum;
 use Illuminate\Database\Eloquent\Model;
@@ -162,7 +164,7 @@ final class ContributionFormatter
         foreach ($changes->groupBy('model_type') as $modelType => $changesOfType) {
             $modelClass = Relation::getMorphedModel($modelType) ?? $modelType;
             $entitiesByType[$modelType] = $modelClass::withoutGlobalScopes()
-                ->with(['translations'])
+                ->with(method_exists($modelClass, 'translations') ? ['translations'] : [])
                 ->whereKey($changesOfType->pluck('model_id')->unique()->values())
                 ->get()
                 ->keyBy(fn (Model $entity) => $entity->getKey());
@@ -350,6 +352,8 @@ final class ContributionFormatter
             $title instanceof Anime => route('anime.details', $title),
             $title instanceof Manga => route('manga.details', $title),
             $title instanceof Game => route('games.details', $title),
+            $title instanceof Person => route('people.details', $title),
+            $title instanceof Character => route('characters.details', $title),
             $title instanceof Season => route('seasons.episodes', $title),
             $title instanceof Episode => route('episodes.details', $title),
             default => null,
@@ -381,7 +385,7 @@ final class ContributionFormatter
             $entry === null => __('Unknown Title'),
             $entry instanceof Season => __(':x · :y', ['x' => $entry->anime?->title, 'y' => $entry->title]),
             $entry instanceof Episode => __(':x · Episode :y', ['x' => $entry->season?->anime?->title, 'y' => $entry->number_total]),
-            default => (string) $entry->title,
+            default => (string) EntryPresentation::displayName($entry),
         };
     }
 

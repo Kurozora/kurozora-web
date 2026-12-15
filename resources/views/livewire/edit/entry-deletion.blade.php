@@ -1,9 +1,14 @@
+@php
+    $name = fn (?\Illuminate\Database\Eloquent\Model $model) => \App\Support\EntryPresentation::displayName($model);
+    $isDuplicate = $reason === \App\Enums\TitleDeletionReason::Duplicate;
+@endphp
+
 <div class="xl:safe-area-inset">
     @if ($isDeleted)
         <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mb-6 ml-4 mr-4 pt-3 pb-3 pl-4 pr-4 bg-secondary text-sm rounded-xl">
             <p class="flex-1 min-w-0">
                 {{ $this->appliedMerge !== null
-                    ? __('This was merged into :x :y and is hidden everywhere.', ['x' => $this->appliedMerge->keeper()?->title ?? __('another entry'), 'y' => $entry->deleted_at->diffForHumans()])
+                    ? __('This was merged into :x :y and is hidden everywhere.', ['x' => $name($this->appliedMerge->keeper()) ?? __('another entry'), 'y' => $entry->deleted_at->diffForHumans()])
                     : __('This was deleted :x and is hidden everywhere.', ['x' => $entry->deleted_at->diffForHumans()]) }}
             </p>
 
@@ -31,21 +36,29 @@
 
     <x-dialog-modal model="isDeleting" maxWidth="md">
         <x-slot:title>
-            {{ __('Delete :x', ['x' => $entry->title]) }}
+            {{ __('Delete :x', ['x' => $name($entry)]) }}
         </x-slot:title>
 
         <x-slot:content>
             <div class="flex flex-col gap-4 pt-4 pb-4 pl-4 pr-4">
                 <p class="text-sm">
-                    @if ($entry instanceof \App\Models\Season)
-                        {{ $isOwner
+                    {{ match ($kind) {
+                        'manga', 'game' => $isOwner
+                            ? __('The title is hidden everywhere at once. Libraries, ratings and favorites are kept, and come back if the title is restored.')
+                            : __('The title is hidden everywhere in 48 hours, or once the owner approves when it’s in more than 25 libraries. Libraries, ratings and favorites are kept, and come back if the title is restored.'),
+                        'person' => $isOwner
+                            ? __('The person and their credits are hidden everywhere at once. Ratings and notes are kept, and come back if they’re restored.')
+                            : __('The person and their credits are hidden everywhere in 48 hours. Ratings and notes are kept, and come back if they’re restored.'),
+                        'character' => $isOwner
+                            ? __('The character and their appearances are hidden everywhere at once. Ratings and notes are kept, and come back if they’re restored.')
+                            : __('The character and their appearances are hidden everywhere in 48 hours. Ratings and notes are kept, and come back if they’re restored.'),
+                        'season' => $isOwner
                             ? __('The season and its episodes are hidden everywhere at once. Watched episodes and ratings are kept, and come back if it’s restored.')
-                            : __('The season and its episodes are hidden everywhere in 48 hours. Watched episodes and ratings are kept, and come back if it’s restored.') }}
-                    @else
-                        {{ $isOwner
+                            : __('The season and its episodes are hidden everywhere in 48 hours. Watched episodes and ratings are kept, and come back if it’s restored.'),
+                        default => $isOwner
                             ? __('The episode is hidden everywhere at once. Watches and ratings are kept, and come back if it’s restored.')
-                            : __('The episode is hidden everywhere in 48 hours. Watches and ratings are kept, and come back if it’s restored.') }}
-                    @endif
+                            : __('The episode is hidden everywhere in 48 hours. Watches and ratings are kept, and come back if it’s restored.'),
+                    } }}
                 </p>
 
                 <div>
@@ -71,13 +84,17 @@
                         :picked="$this->keepers"
                         :limit="\App\Services\ContributionService::DELETE_DUPLICATE_LIMIT"
                         :is-disabled="$reason !== \App\Enums\TitleDeletionReason::Duplicate"
-                        :placeholder="$entry instanceof \App\Models\Season ? __('Season 2') : __('12')"
-                        :empty-text="$reason !== \App\Enums\TitleDeletionReason::Duplicate ? __('Only a duplicate names other entries.') : ($entry instanceof \App\Models\Season ? __('Add the seasons this season duplicates.') : __('Add the episodes this episode duplicates.'))"
+                        :placeholder="match ($kind) { 'manga' => __('Case Closed'), 'game' => __('Persona 5'), 'person' => __('Aoyama, Gosho'), 'character' => __('Conan Edogawa'), 'season' => __('Season 2'), default => __('12') }"
+                        :empty-text="!$isDuplicate ? __('Only a duplicate names other entries.') : match ($kind) { 'manga' => __('Add the titles this manga duplicates.'), 'game' => __('Add the titles this game duplicates.'), 'person' => __('Add the people this person duplicates.'), 'character' => __('Add the characters this character duplicates.'), 'season' => __('Add the seasons this season duplicates.'), default => __('Add the episodes this episode duplicates.') }"
                         toggle-action="toggleKeeper"
                         remove-action="removeKeeper"
                     />
 
-                    <p class="mt-2 text-xs text-secondary">{{ __('Watched episodes and ratings stay with a deleted duplicate. To move them to the one that stays, merge instead.') }}</p>
+                    <p class="mt-2 text-xs text-secondary">{{ match ($kind) {
+                        'manga', 'game' => __('Libraries and ratings stay with a deleted duplicate. To move them to the title that stays, merge instead.'),
+                        'person', 'character' => __('Credits and ratings stay with a deleted duplicate. To move them to the one that stays, merge instead.'),
+                        default => __('Watched episodes and ratings stay with a deleted duplicate. To move them to the one that stays, merge instead.'),
+                    } }}</p>
 
                     <x-input-error for="keepers" class="mt-1" />
                 </div>
@@ -85,7 +102,13 @@
                 <div>
                     <label class="block text-sm font-semibold mb-2" for="entry-delete-note">{{ __('Note') }}</label>
 
-                    <x-textarea id="entry-delete-note" rows="3" maxlength="1000" placeholder="{{ $reason === \App\Enums\TitleDeletionReason::Duplicate ? __('TVDB lists this episode twice.') : __('This episode never aired.') }}" wire:model="note" />
+                    <x-textarea id="entry-delete-note" rows="3" maxlength="1000" placeholder="{{ match ($kind) {
+                        'manga' => $isDuplicate ? __('Same manga as the entry that has a MAL ID.') : __('Not a manga.'),
+                        'game' => $isDuplicate ? __('Same game as the entry that has an IGDB ID.') : __('Not a game.'),
+                        'person' => $isDuplicate ? __('Same person as the entry that has a MAL ID.') : __('Not a real person.'),
+                        'character' => $isDuplicate ? __('Same character as the entry that has a MAL ID.') : __('Not a character from any title.'),
+                        default => $isDuplicate ? __('TVDB lists this episode twice.') : __('This episode never aired.'),
+                    } }}" wire:model="note" />
 
                     <x-input-error for="note" class="mt-1" />
                 </div>
@@ -126,12 +149,17 @@
 
     <x-dialog-modal model="isRestoring" maxWidth="md">
         <x-slot:title>
-            {{ $this->appliedMerge !== null ? __('Undo Merge') : __('Restore :x', ['x' => $entry->title]) }}
+            {{ $this->appliedMerge !== null ? __('Undo Merge') : __('Restore :x', ['x' => $name($entry)]) }}
         </x-slot:title>
 
         <x-slot:content>
             <div class="flex flex-col gap-4 pt-4 pb-4 pl-4 pr-4">
-                <p class="text-sm">{{ $this->appliedMerge !== null ? __('It shows everywhere again, and the episodes, watched episodes, ratings, notes and comments the merge moved go back to it.') : __('It shows everywhere again with what it had when it was deleted.') }}</p>
+                <p class="text-sm">{{ match (true) {
+                    $this->appliedMerge === null => __('It shows everywhere again with what it had when it was deleted.'),
+                    in_array($kind, ['manga', 'game'], true) => __('It shows everywhere again, and the libraries, ratings, favorites and notes the merge moved go back to it.'),
+                    in_array($kind, ['person', 'character'], true) => __('It shows everywhere again, and the credits, ratings and notes the merge moved go back to it.'),
+                    default => __('It shows everywhere again, and the episodes, watched episodes, ratings, notes and comments the merge moved go back to it.'),
+                } }}</p>
 
                 <div>
                     <label class="block text-sm font-semibold mb-2" for="entry-restore-note">{{ __('Note') }}</label>

@@ -5,9 +5,12 @@ namespace App\Models;
 use App\Casts\AsArrayObject;
 use App\Enums\AstrologicalSign;
 use App\Enums\CharacterStatus;
+use App\Enums\ContributionRisk;
 use App\Enums\MediaCollection;
 use App\Scopes\BornTodayScope;
+use App\Support\ContributionField;
 use App\Traits\InteractsWithMediaExtension;
+use App\Traits\Model\Contributable;
 use App\Traits\Model\HasMediaRatings;
 use App\Traits\Model\HasMediaStat;
 use App\Traits\Model\HasTranslatableSlug;
@@ -15,7 +18,10 @@ use App\Traits\Model\HasTranslations;
 use App\Traits\Model\HasTvRatedRelations;
 use App\Traits\Model\HasViews;
 use App\Traits\Model\Noteable;
+use App\Traits\Model\RedirectsPreviousSlugs;
 use App\Traits\SearchFilterable;
+use Carbon\Carbon;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -23,6 +29,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Validation\Rule;
 use Laravel\Scout\Searchable;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -32,7 +39,8 @@ use Spatie\Sluggable\SlugOptions;
 
 class Character extends KModel implements HasMedia, Sitemapable
 {
-    use HasFactory,
+    use Contributable,
+        HasFactory,
         HasMediaStat,
         HasTranslatableSlug,
         HasTranslations,
@@ -41,9 +49,12 @@ class Character extends KModel implements HasMedia, Sitemapable
         InteractsWithMedia,
         InteractsWithMediaExtension,
         Noteable,
+        RedirectsPreviousSlugs,
         Searchable,
         SearchFilterable,
-        SoftDeletes;
+        SoftDeletes {
+            HasTranslatableSlug::otherRecordExistsWithSlug as currentRecordExistsWithSlug;
+        }
     use HasMediaRatings {
         mediaRatings as protected parentMediaRatings;
     }
@@ -89,6 +100,127 @@ class Character extends KModel implements HasMedia, Sitemapable
             ->generateSlugsFrom('name')
             ->saveSlugsTo('slug')
             ->doNotGenerateSlugsOnUpdate();
+    }
+
+    /**
+     * Whether another character uses the slug now or used it before.
+     *
+     * @param string $slug
+     *
+     * @return bool
+     */
+    protected function otherRecordExistsWithSlug(string $slug): bool
+    {
+        return $this->currentRecordExistsWithSlug($slug) || PreviousSlug::isTakenByAnother($this, $slug);
+    }
+
+    /**
+     * The fields people can contribute to.
+     *
+     * @return ContributionField[]
+     */
+    public static function contributionFields(): array
+    {
+        $measurement = ['nullable', 'numeric', 'min:0', 'max:99999'];
+
+        return [
+            ContributionField::translation('short_description', __('Short Description'), ContributionRisk::Low)
+                ->help(__('One line about who they are.'))
+                ->rules(['nullable', 'string', 'max:255']),
+            ContributionField::column('nicknames', __('Nicknames'), ContributionRisk::Low)
+                ->help(__('Other names the character is known by. For example, Pirate King or Straw Hat.'))
+                ->rules(['nullable', 'array', 'max:100'], ['string', 'max:255']),
+            ContributionField::column('debut', __('Debut'), ContributionRisk::Low)
+                ->help(__('Where they first appear. For example, Episode 1.'))
+                ->rules(['nullable', 'string', 'max:255']),
+            ContributionField::column('blood_type', __('Blood Type'), ContributionRisk::Low)
+                ->help(__('The official blood type. For example, O, AB, or a fictional one like F.'))
+                ->rules(['nullable', 'string', 'max:255']),
+            ContributionField::column('favorite_food', __('Favorite Food'), ContributionRisk::Low)
+                ->help(__('The official favorite food. For example, Almond Jelly.'))
+                ->rules(['nullable', 'string', 'max:255']),
+            ContributionField::column('height', __('Height'), ContributionRisk::Low)
+                ->help(__('In centimeters. For example, 10.25 or 277.'))
+                ->rules($measurement),
+            ContributionField::column('weight', __('Weight'), ContributionRisk::Low)
+                ->help(__('In kilograms.'))
+                ->rules($measurement),
+            ContributionField::column('bust', __('Bust'), ContributionRisk::Low)
+                ->help(__('In centimeters, when it applies. For example, 50 or 60.4.'))
+                ->rules($measurement),
+            ContributionField::column('waist', __('Waist'), ContributionRisk::Low)
+                ->help(__('In centimeters, when it applies. For example, 50 or 60.4.'))
+                ->rules($measurement),
+            ContributionField::column('hip', __('Hip'), ContributionRisk::Low)
+                ->help(__('In centimeters, when it applies. For example, 50 or 60.4.'))
+                ->rules($measurement),
+            ContributionField::column('age', __('Age'), ContributionRisk::Low)
+                ->help(implode("\n", [
+                    __('In years. For example, 17.5 or 25.'),
+                    __('Write very large ages out in full, like 3500000000000 for three and a half trillion.'),
+                ]))
+                ->rules(['nullable', 'numeric', 'min:0', 'max:1000000000000000000000000000']),
+            ContributionField::column('birth_month', __('Birth Month'), ContributionRisk::Low)
+                ->displayUsing(fn (mixed $month) => is_numeric($month) && $month >= 1 && $month <= 12 ? Carbon::create(2000, (int) $month)->translatedFormat('F') : (string) $month)
+                ->rules(['nullable', 'integer', 'min:1', 'max:12']),
+            ContributionField::column('birth_day', __('Birth Day'), ContributionRisk::Low)
+                ->rules(['nullable', 'integer', 'min:1', 'max:31']),
+            // The story's spoilers often live in the name, biography and status.
+            ContributionField::translation('name', __('Name'), ContributionRisk::Medium)
+                ->rules(['required', 'string', 'max:255']),
+            ContributionField::translation('about', __('Biography'), ContributionRisk::Medium)
+                ->rules(['nullable', 'string', 'max:20000']),
+            ContributionField::column('status', __('Status'), ContributionRisk::Medium)
+                ->namesFrom(CharacterStatus::class)
+                ->rules(['required', 'integer', Rule::in(CharacterStatus::getValues())]),
+            ContributionField::column('slug', __('Slug'), ContributionRisk::High)
+                ->help(__('Lowercase letters, numbers and dashes.'))
+                ->rules(fn (Character $character) => [
+                    'required',
+                    'string',
+                    'max:255',
+                    'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
+                    Rule::unique(self::TABLE_NAME, 'slug')->ignore($character->id),
+                    function (string $attribute, mixed $value, Closure $fail) use ($character) {
+                        if (PreviousSlug::isTakenByAnother($character, (string) $value)) {
+                            $fail(__('Another character used this slug before.'));
+                        }
+                    },
+                ]),
+            ContributionField::column('mal_id', __(':x ID', ['x' => 'MyAnimeList']), ContributionRisk::High)
+                ->help(__('Numbers only.'))
+                ->rules(fn (Character $character) => ['nullable', 'integer', 'min:1', 'max:2147483647', Rule::unique(self::TABLE_NAME, 'mal_id')->ignore($character->id)]),
+            ContributionField::column('vndb_id', __(':x ID', ['x' => 'VNDB']), ContributionRisk::High)
+                ->help(__('The letter c followed by numbers.'))
+                ->rules(fn (Character $character) => ['nullable', 'string', 'max:255', 'regex:/^c\d+$/', Rule::unique(self::TABLE_NAME, 'vndb_id')->ignore($character->id)]),
+            ContributionField::imageList(MediaCollection::Profile, __('Profile Pictures'), ContributionRisk::High),
+            ContributionField::imageOrder(MediaCollection::Profile, __('Profile Picture Order'), ContributionRisk::High)
+                ->rules(['nullable', 'array', 'max:50'], ['string', 'uuid']),
+        ];
+    }
+
+    /**
+     * Bootstrap the model and its traits.
+     *
+     * @return void
+     */
+    protected static function boot(): void
+    {
+        parent::boot();
+
+        static::saving(function (Character $character) {
+            if ($character->isDirty(['birth_day', 'birth_month'])) {
+                $character->astrological_sign = $character->birth_day === null || $character->birth_month === null
+                    ? null
+                    : AstrologicalSign::getFromDate(Carbon::create(2000, (int) $character->birth_month, (int) $character->birth_day))?->value;
+            }
+        });
+
+        static::updated(function (Character $character) {
+            if ($character->wasChanged('slug') && $character->getOriginal('slug') !== null) {
+                PreviousSlug::recordChange($character, $character->getOriginal('slug'), $character->slug);
+            }
+        });
     }
 
     /**

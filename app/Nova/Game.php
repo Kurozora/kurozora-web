@@ -5,6 +5,7 @@ namespace App\Nova;
 use App\Enums\DayOfWeek;
 use App\Enums\MediaCollection;
 use App\Enums\SeasonOfYear;
+use App\Enums\TvRating;
 use App\Nova\Actions\ScrapeGame;
 use App\Nova\Actions\ScrapeNewGame;
 use App\Nova\Filters\IsNsfw;
@@ -73,7 +74,6 @@ class Game extends Resource
     public static $with = [
         'media',
         'mediaType',
-        'tvRating',
         'countryOfOrigin',
         'status',
         'source',
@@ -90,7 +90,7 @@ class Game extends Resource
      */
     public function fields(NovaRequest $request): array
     {
-        return [
+        return Anime::withContributableFieldsReadOnly([
             Heading::make('Identification'),
 
             ID::make()->sortable(),
@@ -245,7 +245,9 @@ class Game extends Resource
                 ->required()
                 ->help('The general type of the game. For example DLC, Mod, etc.'),
 
-            BelongsTo::make('TV rating', 'tvRating')
+            Select::make('TV rating', 'tv_rating_id')
+                ->options(TvRating::names())
+                ->displayUsingLabels()
                 ->sortable()
                 ->required()
                 ->help('The TV rating of the game. For example NR, G, PG-12, etc.'),
@@ -327,7 +329,7 @@ class Game extends Resource
             MorphMany::make('Studios', 'mediaStudios', MediaStudio::class),
 
             MorphOne::make('Stats', 'mediaStat', MediaStat::class),
-        ];
+        ], \App\Models\Game::class, ['source', 'mediaType', 'tv_rating_id', 'countryOfOrigin', 'status', 'parent']);
     }
 
     /**

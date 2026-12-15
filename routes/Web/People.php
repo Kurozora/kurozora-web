@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Controllers\Web\EntryEditController;
 use App\Http\Controllers\Web\PersonController;
 use App\Http\Controllers\Web\ReviewController;
 use App\Http\Controllers\Web\SectionController;
-use App\Models\Person;
+use App\Http\Controllers\Web\TitleHistoryController;
+use App\Http\Controllers\Web\TitleLockController;
 
 Route::prefix('/people')
     ->name('people')
@@ -30,11 +32,19 @@ Route::prefix('/people')
                 Route::get('/characters', [PersonController::class, 'characters'])
                     ->name('.characters');
 
-                Route::get('/edit', function (Person $person) {
-                    return redirect(Nova::path() . '/resources/'. \App\Nova\Person::uriKey() . '/' . $person->id);
-                })
-                    ->middleware('auth')
+                Route::get('/edit', [EntryEditController::class, 'person'])
+                    ->middleware(['auth', 'can:contribute'])
+                    ->withTrashed()
                     ->name('.edit');
+
+                Route::get('/history', [TitleHistoryController::class, 'person'])
+                    ->middleware(['auth', 'can:edit-catalog'])
+                    ->withTrashed()
+                    ->name('.history');
+
+                Route::get('/locks', [TitleLockController::class, 'person'])
+                    ->middleware(['auth', 'can:edit-catalog'])
+                    ->name('.locks');
 
                 Route::get('/episodes', [PersonController::class, 'episodes'])
                     ->name('.episodes');

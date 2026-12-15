@@ -48,13 +48,6 @@ class AppStoreEvent extends Resource
     ];
 
     /**
-     * The logical group associated with the resource.
-     *
-     * @var string
-     */
-    public static $group = 'App Store';
-
-    /**
      * Default ordering by most-recent event.
      *
      * @var array

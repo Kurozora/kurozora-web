@@ -2,19 +2,17 @@
 
 namespace App\Processors\MAL;
 
+use App\Enums\Importer;
 use App\Enums\MediaCollection;
 use App\Enums\StudioType;
+use App\Enums\TvRating;
 use App\Events\BareBonesAnimeAdded;
 use App\Events\BareBonesMangaAdded;
 use App\Events\BareBonesPersonAdded;
 use App\Models\Anime;
 use App\Models\Genre;
+use App\Models\ImportRun;
 use App\Models\Manga;
-use App\Models\MediaGenre;
-use App\Models\MediaRelation;
-use App\Models\MediaStaff;
-use App\Models\MediaStudio;
-use App\Models\MediaTheme;
 use App\Models\MediaType;
 use App\Models\Person;
 use App\Models\Relation;
@@ -23,7 +21,7 @@ use App\Models\StaffRole;
 use App\Models\Status;
 use App\Models\Studio;
 use App\Models\Theme;
-use App\Models\TvRating;
+use App\Services\ContributionService;
 use App\Spiders\MAL\Models\MangaItem;
 use Carbon\Carbon;
 use Exception;
@@ -213,7 +211,14 @@ class MangaProcessor extends CustomItemProcessor
 //            'authors' => $authors,
 //        ], $attributes));
 
+        $isDryRun = ImportRun::current()?->is_dry_run ?? false;
+
         if (empty($manga)) {
+            if ($isDryRun) {
+                logger()->channel('stderr')->info('🧪 [DRY-RUN] [MAL_ID:MANGA:' . $malID . '] Would create ' . $originalTitle);
+                return $item->drop('Dry run');
+            }
+
             logger()->channel('stderr')->debug('🖨 [MAL_ID:MANGA:' . $malID . '] Creating manga');
             $manga = Manga::withoutGlobalScopes()
                 ->create(array_merge([
@@ -235,7 +240,7 @@ class MangaProcessor extends CustomItemProcessor
                     'publication_day' => $publicationDay,
                     'publication_time' => $publicationTime ?? '07:00',
                     'publication_season' => $publicationSeason,
-                    'tv_rating_id' => $tvRating?->id,
+                    'tv_rating_id' => $tvRating?->value,
                     'is_nsfw' => $isNSFW,
                     'external_urls' => $externalLinks,
                 ], $attributes));
@@ -251,7 +256,7 @@ class MangaProcessor extends CustomItemProcessor
             $newExternalLinks = array_values(array_unique(array_merge($manga->external_urls?->toArray() ?? [], $externalLinks)));
 
             // A value MAL doesn't have keeps the current one.
-            $manga->update(array_merge(array_filter([
+            $result = app(ContributionService::class)->import($manga, array_merge(array_filter([
                 'mal_id' => $malID,
                 'original_title' => $originalTitle,
                 'synonym_titles' => $synonymTitles,
@@ -270,10 +275,22 @@ class MangaProcessor extends CustomItemProcessor
                 'publication_day' => $publicationDay,
                 'publication_time' => $publicationTime,
                 'publication_season' => $publicationSeason,
-                'tv_rating_id' => $tvRating?->id,
+                'tv_rating_id' => $tvRating?->value,
                 'is_nsfw' => $isNSFW ?: null,
                 'external_urls' => $newExternalLinks,
-            ], fn ($value) => $value !== null), $attributes));
+            ], fn ($value) => $value !== null), $attributes), Importer::MyAnimeList);
+
+            if ($isDryRun) {
+                foreach (ContributionService::dryRunLines($result) as $line) {
+                    logger()->channel('stderr')->info('🧪 [DRY-RUN] [MAL_ID:MANGA:' . $malID . '] ' . $line);
+                }
+
+                $counts = $result['counts'];
+                logger()->channel('stderr')->info('🧪 [DRY-RUN] [MAL_ID:MANGA:' . $malID . '] ' . $counts['applied'] . ' would change, ' . $counts['suggested'] . ' would be suggested, ' . $counts['locked'] . ' locked, ' . $counts['refused'] . ' refused, ' . $counts['unchanged'] . ' unchanged. Stopped before saving anything, including the poster, publishers, genres, authors and relations.');
+
+                return $item->drop('Dry run');
+            }
+
             logger()->channel('stderr')->debug('✅️ [MAL_ID:MANGA:' . $malID . '] Done updating attributes');
         }
 
@@ -284,13 +301,12 @@ class MangaProcessor extends CustomItemProcessor
 
         // Add different studio relations
         logger()->channel('stderr')->debug('🏢 [MAL_ID:MANGA:' . $malID . '] Adding studios');
-        $this->addStudios($studios, $manga, 'is_publisher');
+        $this->addPublishers($studios, $manga);
         logger()->channel('stderr')->debug('✅️ [MAL_ID:MANGA:' . $malID . '] Done adding studios');
 
         // Add genre and theme relations
         logger()->channel('stderr')->debug('🎭 [MAL_ID:MANGA:' . $malID . '] Adding genres and themes');
-        $this->addGenres($genres, $manga);
-        $this->addGenres($demographics, $manga);
+        $this->addGenres($genres + ($demographics ?? []), $manga);
         $this->addThemes($themes, $manga);
         logger()->channel('stderr')->debug('✅️ [MAL_ID:MANGA:' . $malID . '] Done adding genres');
 
@@ -511,15 +527,14 @@ class MangaProcessor extends CustomItemProcessor
         $haystack = collect($genres)->merge($themes);
 
         if ($haystack->contains('Hentai') || $haystack->contains('Erotica')) {
-            $tvRatingName = 'R18+';
-        } else if ($haystack->contains('Ecchi')) {
-            $tvRatingName = 'R15+';
-        } else {
-            return null;
+            return TvRating::R18();
         }
 
-        return TvRating::where('name', '=', $tvRatingName)
-            ->firstOrFail();
+        if ($haystack->contains('Ecchi')) {
+            return TvRating::R15();
+        }
+
+        return null;
     }
 
     /**
@@ -577,6 +592,8 @@ class MangaProcessor extends CustomItemProcessor
             return;
         }
 
+        $genreKeys = [];
+
         foreach ($genres as $genreID => $genreName) {
             $genre = Genre::withoutGlobalScopes()
                 ->where(function ($query) use ($genreID, $genreName) {
@@ -593,15 +610,11 @@ class MangaProcessor extends CustomItemProcessor
                 ]);
             }
 
-            $mediaGenre = $manga?->mediaGenres()->firstWhere('genre_id', '=', $genre->id);
+            $genreKeys[] = $genre->id;
+        }
 
-            if (empty($mediaGenre)) {
-                MediaGenre::create([
-                    'model_type' => get_class($manga),
-                    'model_id' => $manga?->id,
-                    'genre_id' => $genre->id,
-                ]);
-            }
+        if ($manga !== null) {
+            app(ContributionService::class)->importListAdditions($manga, 'genres', $genreKeys, Importer::MyAnimeList);
         }
     }
 
@@ -617,6 +630,8 @@ class MangaProcessor extends CustomItemProcessor
         if (empty($themes)) {
             return;
         }
+
+        $themeKeys = [];
 
         foreach ($themes as $themeID => $themeName) {
             $theme = Theme::withoutGlobalScopes()
@@ -634,31 +649,28 @@ class MangaProcessor extends CustomItemProcessor
                 ]);
             }
 
-            $mediaTheme = $manga?->mediaThemes()->firstWhere('theme_id', '=', $theme->id);
+            $themeKeys[] = $theme->id;
+        }
 
-            if (empty($mediaTheme)) {
-                MediaTheme::create([
-                    'model_type' => get_class($manga),
-                    'model_id' => $manga?->id,
-                    'theme_id' => $theme->id,
-                ]);
-            }
+        if ($manga !== null) {
+            app(ContributionService::class)->importListAdditions($manga, 'themes', $themeKeys, Importer::MyAnimeList);
         }
     }
 
     /**
-     * Add the given studios to the manga if necessary.
+     * Add the given publishers to the manga if necessary.
      *
      * @param array|null $malStudios
      * @param Model|Manga|null $manga
-     * @param string $attribute
      * @return void
      */
-    private function addStudios(?array $malStudios, Model|Manga|null $manga, string $attribute): void
+    private function addPublishers(?array $malStudios, Model|Manga|null $manga): void
     {
         if (empty($malStudios)) {
             return;
         }
+
+        $studioKeys = [];
 
         foreach ($malStudios as $malStudioID => $malStudioName) {
             $studio = Studio::withoutGlobalScopes()
@@ -668,22 +680,18 @@ class MangaProcessor extends CustomItemProcessor
                 ], [
                     'name' => $malStudioName,
                 ]);
-            $mediaStudio = $manga?->mediaStudios()
-                ->withoutGlobalScopes()
-                ->firstWhere('studio_id', '=', $studio->id);
 
-            if (empty($mediaStudio)) {
-                MediaStudio::create([
-                    'model_type' => $manga?->getMorphClass(),
-                    'model_id' => $manga?->id,
-                    'studio_id' => $studio->id,
-                    $attribute => true,
-                ]);
-            } else {
-                $mediaStudio->update([
-                    $attribute => true,
-                ]);
+            if ($studio->trashed()) {
+                $studio = $studio->successor_id === null ? null : Studio::withoutGlobalScopes()->find($studio->successor_id);
             }
+
+            if ($studio !== null) {
+                $studioKeys[] = $studio->id;
+            }
+        }
+
+        if ($manga !== null) {
+            app(ContributionService::class)->importListAdditions($manga, 'publishers', $studioKeys, Importer::MyAnimeList);
         }
     }
 
@@ -699,6 +707,8 @@ class MangaProcessor extends CustomItemProcessor
         if (empty($malAuthors)) {
             return;
         }
+
+        $staffEntries = [];
 
         foreach ($malAuthors as $malAuthorID => $malAuthor) {
             $nameComponents = collect(explode(',', $malAuthor['name']));
@@ -726,19 +736,15 @@ class MangaProcessor extends CustomItemProcessor
                 ->firstOrCreate([
                     'name' => $malAuthor['role']
                 ]);
-            $mediaAuthor = $manga?->mediaStaff()->firstWhere([
-                ['person_id', '=', $person->id],
-                ['staff_role_id', '=', $staffRole->id]
-            ]);
 
-            if (empty($mediaAuthor)) {
-                MediaStaff::create([
-                    'model_type' => $manga?->getMorphClass(),
-                    'model_id' => $manga?->id,
-                    'person_id' => $person->id,
-                    'staff_role_id' => $staffRole->id,
-                ]);
-            }
+            $staffEntries[] = [
+                'person_id' => $person->id,
+                'staff_role_id' => $staffRole->id,
+            ];
+        }
+
+        if ($manga !== null) {
+            app(ContributionService::class)->importListAdditions($manga, 'staff', $staffEntries, Importer::MyAnimeList);
         }
     }
 
@@ -751,19 +757,18 @@ class MangaProcessor extends CustomItemProcessor
      */
     private function addRelations(?array $relations, Model|Manga|null $manga): void
     {
-        $manga = clone $manga;
-
-        if (empty($relations)) {
+        if (empty($relations) || $manga === null) {
             return;
         }
+
+        $mediaRelations = [];
 
         foreach ($relations as $relationTypeKey => $relationsArray) {
             $relationType = Relation::firstOrCreate([
                 'name' => $relationTypeKey
             ]);
-            $mediaRelations = [];
 
-            foreach ($relationsArray as $key => $relation) {
+            foreach ($relationsArray as $relation) {
                 $malID = $relation['mal_id'];
                 $originalTitle = $relation['original_title'];
                 $relatedModel = null;
@@ -807,20 +812,18 @@ class MangaProcessor extends CustomItemProcessor
                         }
                         break;
                     default:
-                        break;
+                        continue 2;
                 }
 
                 $mediaRelations[] = [
-                    'model_id' => $manga->id,
-                    'model_type' => $manga->getMorphClass(),
                     'relation_id' => $relationType->id,
-                    'related_id' => $relatedModel->id,
                     'related_type' => $relatedModel->getMorphClass(),
+                    'related_id' => $relatedModel->id,
                 ];
             }
-
-            MediaRelation::upsert($mediaRelations, ['model_type', 'model_id', 'relation_id', 'related_type', 'related_id']);
         }
+
+        app(ContributionService::class)->importListAdditions($manga, 'relations', $mediaRelations, Importer::MyAnimeList);
     }
 
     /**
@@ -911,7 +914,7 @@ class MangaProcessor extends CustomItemProcessor
      */
     private function getSynopsis(?string $synopsis): ?string
     {
-        $synopsis = empty(trim($synopsis)) ? null : $synopsis;
+        $synopsis = empty(trim($synopsis ?? '')) ? null : $synopsis;
 
         if (!empty($synopsis)) {
             if (str($synopsis)->contains('No synopsis information')) {
@@ -1008,7 +1011,7 @@ class MangaProcessor extends CustomItemProcessor
      */
     private function getIsNSFW(?TvRating $tvRating, ?array $genres, ?array $themes): bool
     {
-        if ($tvRating?->weight == 5) {
+        if ($tvRating?->is(TvRating::R18)) {
             return true;
         }
 

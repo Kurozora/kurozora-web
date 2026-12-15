@@ -17,7 +17,8 @@ class MangaCharacters extends Command
      * @var string
      */
     protected $signature = 'scrape:mal_manga_characters
-                            {malID? : The id of the manga. Accepts an array of comma separated IDs}';
+                            {malID? : The id of the manga. Accepts an array of comma separated IDs}
+                            {--ignore-locks : Apply MyAnimeList names and casts over ones people locked}';
 
     /**
      * The console command description.

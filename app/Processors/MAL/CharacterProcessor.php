@@ -2,14 +2,17 @@
 
 namespace App\Processors\MAL;
 
+use App\Enums\Importer;
 use App\Enums\MediaCollection;
 use App\Events\BareBonesAnimeAdded;
 use App\Events\BareBonesMangaAdded;
 use App\Events\BareBonesPersonAdded;
 use App\Models\Anime;
 use App\Models\Character;
+use App\Models\ImportRun;
 use App\Models\Manga;
 use App\Models\Person;
+use App\Services\ContributionService;
 use App\Spiders\MAL\Models\CharacterItem;
 use DB;
 use Exception;
@@ -64,7 +67,14 @@ class CharacterProcessor extends CustomItemProcessor
             return $item;
         }
 
+        $isDryRun = ImportRun::current()?->is_dry_run ?? false;
+
         if (empty($character)) {
+            if ($isDryRun) {
+                logger()->channel('stderr')->info('🧪 [DRY-RUN] [MAL_ID:CHARACTER:' . $malID . '] Would create ' . $name);
+                return $item->drop('Dry run');
+            }
+
             logger()->channel('stderr')->debug('🖨 [MAL_ID:CHARACTER:' . $malID . '] Creating character');
 
             $character = Character::withoutGlobalScopes()
@@ -85,12 +95,24 @@ class CharacterProcessor extends CustomItemProcessor
                 ->values()
                 ->all();
 
-            // Cast lists own the name.
-            $character->update(array_merge([
+            // Cast lists own the name, and a value MAL doesn't have keeps the current one.
+            $result = app(ContributionService::class)->import($character, array_merge(array_filter([
                 'mal_id' => $malID,
-                'nicknames' => $newAlternativeNames,
-                'about' => $about ?? $character->about,
-            ], $attributes));
+                'nicknames' => $newAlternativeNames ?: null,
+                'about' => $about,
+            ], fn ($value) => $value !== null), $attributes), Importer::MyAnimeList);
+
+            if ($isDryRun) {
+                foreach (ContributionService::dryRunLines($result) as $line) {
+                    logger()->channel('stderr')->info('🧪 [DRY-RUN] [MAL_ID:CHARACTER:' . $malID . '] ' . $line);
+                }
+
+                $counts = $result['counts'];
+                logger()->channel('stderr')->info('🧪 [DRY-RUN] [MAL_ID:CHARACTER:' . $malID . '] ' . $counts['applied'] . ' would change, ' . $counts['suggested'] . ' would be suggested, ' . $counts['locked'] . ' locked, ' . $counts['refused'] . ' refused, ' . $counts['unchanged'] . ' unchanged. Stopped before saving anything, including the picture.');
+
+                return $item->drop('Dry run');
+            }
+
             logger()->channel('stderr')->debug('✅️ [MAL_ID:CHARACTER:' . $malID . '] Done updating attributes');
         }
 

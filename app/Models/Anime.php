@@ -7,10 +7,8 @@ use App\Enums\ContributionRisk;
 use App\Enums\DayOfWeek;
 use App\Enums\LanguageSupportType;
 use App\Enums\MediaCollection;
-use App\Embeds\YouTubeEmbed;
 use App\Enums\SeasonOfYear;
-use App\Enums\SongType;
-use App\Enums\VideoType;
+use App\Enums\TvRating;
 use App\Enums\UserLibraryStatus;
 use App\Scopes\TvRatingScope;
 use App\Traits\InteractsWithMediaExtension;
@@ -37,7 +35,7 @@ use App\Traits\Model\HasVideos;
 use App\Traits\Model\HasTranslations;
 use App\Support\BreadcrumbNode;
 use App\Support\ContributionField;
-use App\Support\EntryPresentation;
+use App\Support\MediaContributionFields;
 use App\Support\SoftDeleteCascade;
 use App\Traits\Model\HasViews;
 use App\Traits\Model\Ignored;
@@ -840,11 +838,11 @@ class Anime extends KModel implements HasMedia, Sitemapable
         return $query->where(function (Builder $query) use ($startOfDay, $endOfDay) {
             $query->where(function (Builder $query) use ($startOfDay) {
                 $query->where(self::TABLE_NAME . '.air_day', '=', $startOfDay->dayOfWeek)
-                    ->whereRaw('COALESCE(' . self::TABLE_NAME . '.air_time, ?) >= ?', ['00:00:00', $startOfDay->format('H:i:s')]);
+                    ->whereRaw('COALESCE(' . self::TABLE_NAME . '.air_time, ?) >= ?', ['09:00:00', $startOfDay->format('H:i:s')]);
             })
                 ->orWhere(function (Builder $query) use ($endOfDay) {
                     $query->where(self::TABLE_NAME . '.air_day', '=', $endOfDay->dayOfWeek)
-                        ->whereRaw('COALESCE(' . self::TABLE_NAME . '.air_time, ?) < ?', ['00:00:00', $endOfDay->format('H:i:s')]);
+                        ->whereRaw('COALESCE(' . self::TABLE_NAME . '.air_time, ?) < ?', ['09:00:00', $endOfDay->format('H:i:s')]);
                 });
         });
     }
@@ -954,7 +952,7 @@ class Anime extends KModel implements HasMedia, Sitemapable
     protected function makeAllSearchableUsing(Builder $query): Builder
     {
         return $query->withoutGlobalScopes()
-            ->with(['genres', 'languages', 'mediaStat', 'mediaType', 'source', 'status', 'themes', 'translations', 'tvRating', 'countryOfOrigin']);
+            ->with(['genres', 'languages', 'mediaStat', 'mediaType', 'source', 'status', 'themes', 'translations', 'countryOfOrigin']);
     }
 
     /**
@@ -1086,9 +1084,7 @@ class Anime extends KModel implements HasMedia, Sitemapable
         $uniqueIntegerID = fn (string $column) => fn (Anime $anime) => [...$integerID, Rule::unique(self::TABLE_NAME, $column)->ignore($anime->id)];
         $textID = ['nullable', 'string', 'max:255'];
         $integerIDHelp = __('Numbers only.');
-        [$withImages, $firstImage, $titleDetail] = EntryPresentation::callables();
-        $studioID = ['integer', Rule::exists(Studio::TABLE_NAME, 'id')->whereNull('deleted_at')];
-        $languageID = ['integer', Rule::exists(Language::TABLE_NAME, 'id')];
+
         return [
             ContributionField::translation('synopsis', __('Synopsis'), ContributionRisk::Low)
                 ->rules(['nullable', 'string', 'max:20000']),
@@ -1098,24 +1094,29 @@ class Anime extends KModel implements HasMedia, Sitemapable
                 ->help(__('Other names the anime is known by around the world.'))
                 ->rules(['nullable', 'array', 'max:100'], ['string', 'max:280']),
             ContributionField::column('copyright', __('Copyright'), ContributionRisk::Low)
+                ->help(__('For example, © :year Kurozora.', ['year' => now()->year]))
                 ->rules(['nullable', 'string', 'max:255']),
             ContributionField::translation('title', __('Title'), ContributionRisk::Medium)
                 ->rules(['required', 'string', 'max:280']),
             ContributionField::column('original_title', __('Original Title'), ContributionRisk::Medium)
+                ->help(__('The original title, romanized.'))
                 ->rules(['required', 'string', 'max:280']),
             ContributionField::column('media_type_id', __('Media Type'), ContributionRisk::Medium)
                 ->namesFrom(MediaType::class)
                 ->placeholders([1])
+                ->help(__('The general type of the anime, like TV, Movie or Music.'))
                 ->rules(['required', 'integer', Rule::exists(MediaType::TABLE_NAME, 'id')->where('type', 'anime')]),
             ContributionField::column('source_id', __('Source'), ContributionRisk::Medium)
                 ->namesFrom(Source::class)
                 ->placeholders([1])
+                ->help(__('What it’s adapted from, like Manga, Game or Original. Choose Unknown when there’s none, which is common for older anime.'))
                 ->rules(['required', 'integer', Rule::exists(Source::TABLE_NAME, 'id')]),
             ContributionField::column('status_id', __('Airing Status'), ContributionRisk::Medium)
                 ->namesFrom(Status::class)
                 ->rules(['required', 'integer', Rule::exists(Status::TABLE_NAME, 'id')->where('type', 'anime')]),
             ContributionField::column('country_id', __('Country of Origin'), ContributionRisk::Medium)
                 ->namesFrom(Country::class, 'code')
+                ->help(__('Where it comes from, like Japan, Korea, China or the US.'))
                 ->rules(['nullable', 'string', Rule::exists(Country::TABLE_NAME, 'code')]),
             ContributionField::column('duration', __('Duration'), ContributionRisk::Medium)
                 ->placeholders([0])
@@ -1136,7 +1137,10 @@ class Anime extends KModel implements HasMedia, Sitemapable
                     ? sprintf('%02d:%s:00', $matches[1], $matches[2])
                     : $value)
                 ->placeholders(['09:00:00'])
-                ->help(__('The time it airs in Japan, in Japan Standard Time (JST).'))
+                ->help(implode("\n", [
+                    __('The time it airs in Japan, in Japan Standard Time (JST).'),
+                    __('For example, 1:30 PM (13:30).'),
+                ]))
                 ->rules(['nullable', 'date_format:H:i:s']),
             ContributionField::column('air_season', __('Air Season'), ContributionRisk::Medium)
                 ->namesFrom(SeasonOfYear::class)
@@ -1157,6 +1161,7 @@ class Anime extends KModel implements HasMedia, Sitemapable
             ...ContributionField::audienceFields(),
             ContributionField::column('episode_count', __('Episode Count'), ContributionRisk::High)
                 ->placeholders([0])
+                ->help(__('The total number of episodes.'))
                 ->rules(['required', 'integer', 'min:0', 'max:2147483647']),
             ContributionField::column('slug', __('Slug'), ContributionRisk::High)
                 ->help(__('Lowercase letters, numbers and dashes.'))
@@ -1216,213 +1221,19 @@ class Anime extends KModel implements HasMedia, Sitemapable
             ContributionField::column('tvdb_id', __(':x ID', ['x' => 'TheTVDB']), ContributionRisk::High)
                 ->help($integerIDHelp)
                 ->rules($integerID),
-            // An NSFW genre or theme hides the anime from some accounts.
-            ContributionField::relation('genres', __('Genres'), ContributionRisk::Medium, Genre::class, MediaGenre::class, 'genre_id', 'model')
-                ->riskUsing(fn (mixed $oldValue, mixed $newValue) => Genre::withoutGlobalScopes()->whereKey((array) ($newValue ?? $oldValue))->where('is_nsfw', '=', true)->exists()
-                    ? ContributionRisk::High
-                    : ContributionRisk::Medium)
-                ->rules(['nullable', 'array', 'max:30'], ['integer', Rule::exists(Genre::TABLE_NAME, 'id')->whereNull('deleted_at')]),
-            ContributionField::relation('themes', __('Themes'), ContributionRisk::Medium, Theme::class, MediaTheme::class, 'theme_id', 'model')
-                ->riskUsing(fn (mixed $oldValue, mixed $newValue) => Theme::withoutGlobalScopes()->whereKey((array) ($newValue ?? $oldValue))->where('is_nsfw', '=', true)->exists()
-                    ? ContributionRisk::High
-                    : ContributionRisk::Medium)
-                ->rules(['nullable', 'array', 'max:30'], ['integer', Rule::exists(Theme::TABLE_NAME, 'id')->whereNull('deleted_at')]),
-            // A new tag's name shows on the site as typed.
-            ContributionField::relation('tags', __('Tags'), ContributionRisk::Medium, Tag::class, MediaTag::class, 'tag_id', 'taggable')
-                ->riskUsing(fn (mixed $oldValue, mixed $newValue) => array_any((array) $newValue, fn (mixed $entry) => is_string($entry))
-                    ? ContributionRisk::High
-                    : ContributionRisk::Medium)
-                ->help(__('Pick a tag, or type a new one to create it.'))
-                ->rules(['nullable', 'array', 'max:100'], [
-                    function (string $attribute, mixed $value, Closure $fail) {
-                        if (is_int($value)) {
-                            if (!Tag::whereKey($value)->exists()) {
-                                $fail(__('This tag doesn’t exist anymore.'));
-                            }
-                        } else if (!is_string($value) || mb_strlen($value) > 50) {
-                            $fail(__('A tag can be up to 50 characters long.'));
-                        }
-                    },
-                ]),
-            ContributionField::relation('studios', __('Studios'), ContributionRisk::Medium, Studio::class, MediaStudio::class, 'studio_id', 'model')
-                ->pivotFlag('is_studio', MediaStudio::ROLE_FLAGS)
-                ->help(__('The studios that animated it.'))
-                ->rules(['nullable', 'array', 'max:30'], $studioID),
-            ContributionField::relation('producers', __('Producers'), ContributionRisk::Medium, Studio::class, MediaStudio::class, 'studio_id', 'model')
-                ->pivotFlag('is_producer', MediaStudio::ROLE_FLAGS)
-                ->help(__('The companies that produced it, usually its sponsors.'))
-                ->rules(['nullable', 'array', 'max:30'], $studioID),
-            ContributionField::relation('licensors', __('Licensors'), ContributionRisk::Medium, Studio::class, MediaStudio::class, 'studio_id', 'model')
-                ->pivotFlag('is_licensor', MediaStudio::ROLE_FLAGS)
-                ->help(__('The companies that license it.'))
-                ->rules(['nullable', 'array', 'max:30'], $studioID),
-            ContributionField::relation('audio_languages', __('Audio Languages'), ContributionRisk::Medium, Language::class, MediaLanguage::class, 'language_id', 'model')
-                ->pivotWhere(['type' => LanguageSupportType::Audio])
-                ->help(__('The languages you can watch it in.'))
-                ->rules(['nullable', 'array', 'max:30'], $languageID),
-            ContributionField::relation('subtitle_languages', __('Subtitle Languages'), ContributionRisk::Medium, Language::class, MediaLanguage::class, 'language_id', 'model')
-                ->pivotWhere(['type' => LanguageSupportType::Subtitles])
-                ->help(__('The languages its subtitles come in.'))
-                ->rules(['nullable', 'array', 'max:30'], $languageID),
-            ContributionField::rows('relations', __('Related Titles'), ContributionRisk::Medium, MediaRelation::class, 'model', ['relation_id', 'related_type', 'related_id'])
-                ->describeRowsUsing(function (array $entries) use ($withImages, $firstImage, $titleDetail) {
-                    $relationNames = Relation::whereKey(array_column($entries, 'relation_id'))->pluck('name', 'id');
-                    $titles = [];
-
-                    foreach (collect($entries)->groupBy('related_type') as $type => $group) {
-                        if (in_array($type, self::RELATED_TYPES, true)) {
-                            $titles[$type] = $type::withoutGlobalScopes()
-                                ->with(['translation', ...$withImages(MediaCollection::Poster)])
-                                ->whereKey($group->pluck('related_id'))
-                                ->get()
-                                ->keyBy(fn (Model $title) => $title->getKey());
-                        }
-                    }
-
-                    return array_map(function (array $entry) use ($titles, $relationNames, $firstImage, $titleDetail) {
-                        $title = ($titles[$entry['related_type']] ?? collect())->get($entry['related_id']);
-
-                        return [
-                            'text' => __(':x: :y', [
-                                'x' => $relationNames[$entry['relation_id']] ?? __('Related'),
-                                'y' => $title?->title ?? __('Unknown title'),
-                            ]),
-                            'detail' => $title === null ? null : $titleDetail($title),
-                            'images' => [$firstImage($title, MediaCollection::Poster, 'anime_poster')],
-                        ];
-                    }, $entries);
-                })
-                ->rules(['nullable', 'array', 'max:100'], [
-                    'relation_id' => ['required', 'integer', Rule::exists(Relation::TABLE_NAME, 'id')],
-                    'related_type' => ['required', Rule::in(self::RELATED_TYPES)],
-                    'related_id' => ['required', 'integer', 'min:1'],
-                ]),
-            ContributionField::rows('staff', __('Staff'), ContributionRisk::Medium, MediaStaff::class, 'model', ['person_id', 'staff_role_id'])
-                ->describeRowsUsing(function (array $entries) use ($withImages, $firstImage) {
-                    $roleNames = StaffRole::whereKey(array_column($entries, 'staff_role_id'))->pluck('name', 'id');
-                    $people = Person::withoutGlobalScopes()
-                        ->with($withImages(MediaCollection::Profile))
-                        ->whereKey(array_column($entries, 'person_id'))
-                        ->get(['id', 'first_name', 'last_name', 'family_name', 'given_name'])
-                        ->keyBy('id');
-
-                    return array_map(function (array $entry) use ($people, $roleNames, $firstImage) {
-                        $person = $people->get($entry['person_id']);
-
-                        return [
-                            'text' => __(':x: :y', [
-                                'x' => $roleNames[$entry['staff_role_id']] ?? __('Staff'),
-                                'y' => $person?->full_name ?: __('Unknown person'),
-                            ]),
-                            'detail' => trim($person?->family_name . $person?->given_name) ?: null,
-                            'images' => [$firstImage($person, MediaCollection::Profile, 'person_poster')],
-                        ];
-                    }, $entries);
-                })
-                ->rules(['nullable', 'array', 'max:500'], [
-                    'person_id' => ['required', 'integer', Rule::exists(Person::TABLE_NAME, 'id')->whereNull('deleted_at')],
-                    'staff_role_id' => ['required', 'integer', Rule::exists(StaffRole::TABLE_NAME, 'id')],
-                ]),
-            ContributionField::rows('cast', __('Cast'), ContributionRisk::Medium, MediaCast::class, 'model', ['character_id', 'person_id', 'language_id', 'cast_role_id'])
-                ->through(Casting::class, 'casting_id', ['character_id', 'person_id', 'language_id'])
-                ->describeRowsUsing(function (array $entries) use ($withImages, $firstImage) {
-                    $characters = Character::withoutGlobalScopes()
-                        ->with(['translation', ...$withImages(MediaCollection::Profile)])
-                        ->whereKey(array_column($entries, 'character_id'))
-                        ->get()
-                        ->keyBy('id');
-                    $people = Person::withoutGlobalScopes()
-                        ->with($withImages(MediaCollection::Profile))
-                        ->whereKey(array_filter(array_column($entries, 'person_id')))
-                        ->get(['id', 'first_name', 'last_name'])
-                        ->keyBy('id');
-                    $languageNames = Language::whereKey(array_filter(array_column($entries, 'language_id')))->pluck('name', 'id');
-                    $roleNames = CastRole::whereKey(array_column($entries, 'cast_role_id'))->pluck('name', 'id');
-
-                    return array_map(function (array $entry) use ($characters, $people, $languageNames, $roleNames, $firstImage) {
-                        $character = $characters->get($entry['character_id']);
-                        $person = $people->get($entry['person_id']);
-
-                        return [
-                            'text' => __(':character: :person (:language), :role', [
-                                'character' => $character?->name ?: __('Unknown character'),
-                                'person' => $person?->full_name ?: __('No voice actor'),
-                                'language' => $languageNames[$entry['language_id']] ?? __('Unknown language'),
-                                'role' => $roleNames[$entry['cast_role_id']] ?? __('Cast'),
-                            ]),
-                            'detail' => null,
-                            'images' => [
-                                $firstImage($character, MediaCollection::Profile, 'person_poster'),
-                                $firstImage($person, MediaCollection::Profile, 'person_poster'),
-                            ],
-                        ];
-                    }, $entries);
-                })
-                ->rules(['nullable', 'array', 'max:200'], [
-                    'character_id' => ['required', 'integer', Rule::exists(Character::TABLE_NAME, 'id')->whereNull('deleted_at')],
-                    'person_id' => ['nullable', 'integer', Rule::exists(Person::TABLE_NAME, 'id')->whereNull('deleted_at')],
-                    'language_id' => ['nullable', 'integer', Rule::exists(Language::TABLE_NAME, 'id')],
-                    'cast_role_id' => ['required', 'integer', Rule::exists(CastRole::TABLE_NAME, 'id')],
-                ]),
-            ContributionField::rows('songs', __('Songs'), ContributionRisk::Medium, MediaSong::class, 'model', ['song_id', 'type'], ['position', 'episodes'])
-                ->describeRowsUsing(function (array $entries) use ($withImages, $firstImage) {
-                    $songs = Song::withoutGlobalScopes()
-                        ->with(['translation', ...$withImages(MediaCollection::Artwork)])
-                        ->whereKey(array_column($entries, 'song_id'))
-                        ->get()
-                        ->keyBy('id');
-
-                    return array_map(function (array $entry) use ($songs, $firstImage) {
-                        $song = $songs->get($entry['song_id']);
-                        $description = __(':type :position: :title', [
-                            'type' => SongType::hasValue($entry['type']) ? SongType::getDescription($entry['type']) : __('Song'),
-                            'position' => $entry['position'] ?? '',
-                            'title' => $song?->title ?: __('Unknown song'),
-                        ]);
-
-                        return [
-                            'text' => $entry['episodes'] === null ? $description : __(':x (Episodes :y)', ['x' => $description, 'y' => $entry['episodes']]),
-                            'detail' => $song?->artist ?: null,
-                            'images' => [$firstImage($song, MediaCollection::Artwork, 'music_album')],
-                            'isSquare' => true,
-                            'musicID' => $song?->am_id,
-                        ];
-                    }, $entries);
-                })
-                ->rules(['nullable', 'array', 'max:100'], [
-                    'song_id' => ['required', 'integer', Rule::exists(Song::TABLE_NAME, 'id')->whereNull('deleted_at')],
-                    'type' => ['required', 'integer', Rule::in(SongType::getValues())],
-                    'position' => ['nullable', 'integer', 'min:1', 'max:1000'],
-                    'episodes' => ['nullable', 'string', 'max:255'],
-                ]),
-            ContributionField::rows('videos', __('Videos'), ContributionRisk::High, Video::class, 'videoable', ['source', 'code'], ['type', 'language_id', 'is_sub', 'is_dub', 'order'])
-                ->normalizeUsing(function (array $row) {
-                    if (array_key_exists('url', $row)) {
-                        $row['source'] = YouTubeEmbed::class;
-                        $row['code'] = YouTubeEmbed::videoID((string) $row['url']) ?? $row['url'];
-                    }
-
-                    return $row;
-                })
-                ->describeRowsUsing(function (array $entries) {
-                    $languageNames = Language::whereKey(array_filter(array_column($entries, 'language_id')))->pluck('name', 'id');
-
-                    return array_map(fn (array $entry) => __(':type: :link (:language)', [
-                        'type' => VideoType::hasValue($entry['type']) ? VideoType::getDescription($entry['type']) : __('Video'),
-                        'link' => $entry['source'] === YouTubeEmbed::class ? 'youtube.com/watch?v=' . $entry['code'] : $entry['code'],
-                        'language' => $languageNames[$entry['language_id']] ?? __('Unknown language'),
-                    ]), $entries);
-                })
-                ->help(__('Paste a YouTube link.'))
-                ->rules(['nullable', 'array', 'max:20'], [
-                    'source' => ['required', Rule::in([YouTubeEmbed::class])],
-                    'code' => ['required', 'string', 'regex:/^[A-Za-z0-9_-]{11}$/'],
-                    'type' => ['required', 'integer', Rule::in(VideoType::getValues())],
-                    'language_id' => ['nullable', 'integer', Rule::exists(Language::TABLE_NAME, 'id')],
-                    'is_sub' => ['nullable', 'boolean'],
-                    'is_dub' => ['nullable', 'boolean'],
-                    'order' => ['nullable', 'integer', 'min:0', 'max:1000'],
-                ]),
+            MediaContributionFields::genres(),
+            MediaContributionFields::themes(),
+            MediaContributionFields::tags(),
+            MediaContributionFields::studios('studios', __('Studios'), 'is_studio', __('The studios that animated it.')),
+            MediaContributionFields::studios('producers', __('Producers'), 'is_producer', __('The companies that produced it, usually its sponsors.')),
+            MediaContributionFields::studios('licensors', __('Licensors'), 'is_licensor', __('The companies that license it.')),
+            MediaContributionFields::languages('audio_languages', __('Audio Languages'), LanguageSupportType::Audio, __('The languages you can watch it in.')),
+            MediaContributionFields::languages('subtitle_languages', __('Subtitle Languages'), LanguageSupportType::Subtitles, __('The languages its subtitles come in.')),
+            MediaContributionFields::relatedTitles(),
+            MediaContributionFields::staff(),
+            MediaContributionFields::cast(),
+            MediaContributionFields::songs(),
+            MediaContributionFields::videos(),
             ContributionField::imageList(MediaCollection::Poster, __('Posters'), ContributionRisk::High),
             ContributionField::imageList(MediaCollection::Banner, __('Banners'), ContributionRisk::High),
             ContributionField::imageList(MediaCollection::Logo, __('Logos'), ContributionRisk::High),
@@ -1487,7 +1298,7 @@ class Anime extends KModel implements HasMedia, Sitemapable
             'tv_rating_id' => [
                 'title' => __('TV Rating'),
                 'type' => 'multiselect',
-                'options' => TvRating::where('id', '<=', $preferredTvRating)->pluck('name', 'id'),
+                'options' => TvRating::names($preferredTvRating),
                 'selected' => null,
             ],
             'media_type_id' => [

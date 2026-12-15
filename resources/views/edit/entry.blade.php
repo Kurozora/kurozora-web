@@ -79,7 +79,11 @@
             @endcannot
         @else
             <div class="xl:safe-area-inset">
-                @if ($entry instanceof \App\Models\Season)
+                @if ($entry instanceof \App\Models\Person)
+                    <livewire:person.edit-form :person="$entry" />
+                @elseif ($entry instanceof \App\Models\Character)
+                    <livewire:character.edit-form :character="$entry" />
+                @elseif ($entry instanceof \App\Models\Season)
                     @if ($entry->exists)
                         <livewire:season.edit-form :season="$entry" />
                     @else

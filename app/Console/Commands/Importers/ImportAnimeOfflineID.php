@@ -2,13 +2,17 @@
 
 namespace App\Console\Commands\Importers;
 
+use App\Enums\Importer;
 use App\Models\Anime;
 use App\Models\Genre;
+use App\Models\ImportRun;
 use App\Models\MediaType;
 use App\Models\Relation;
 use App\Models\Source;
 use App\Models\Tag;
 use App\Models\Theme;
+use App\Services\ContributionService;
+use App\Traits\Console\ReportsImports;
 use Http;
 use Illuminate\Console\Command;
 use JsonMachine\Exception\InvalidArgumentException;
@@ -19,12 +23,16 @@ use Pulse;
 
 class ImportAnimeOfflineID extends Command
 {
+    use ReportsImports;
+
     /**
      * The name and signature of the console command.
      *
      * @var string
      */
-    protected $signature = 'import:anime_offline_ids';
+    protected $signature = 'import:anime_offline_ids
+                            {--dry-run : Show what would change without writing anything}
+                            {--ignore-locks : Apply anime offline database values over fields people locked}';
 
     /**
      * The console command description.
@@ -32,6 +40,13 @@ class ImportAnimeOfflineID extends Command
      * @var string
      */
     protected $description = 'Imports anime ids from anime offline database.';
+
+    /**
+     * The number of offline database entries matched per query.
+     *
+     * @var int
+     */
+    protected const int BATCH_SIZE = 500;
 
     /**
      * Create a new command instance.
@@ -66,6 +81,8 @@ class ImportAnimeOfflineID extends Command
         $progressBar = $this->output->createProgressBar($fileSize);
         $progressBar->start();
 
+        $batch = [];
+
         foreach ($animes as $data) {
 //            if ($animes->getPosition() < 60193478) {
 //                continue;
@@ -91,40 +108,15 @@ class ImportAnimeOfflineID extends Command
 //            }
 
             if (array_key_exists('mal_id', $sources)) {
-                $anime = Anime::withoutGlobalScopes()
-                    ->where('mal_id', '=', $sources['mal_id'])
-//                        ->whereDate('updated_at', '<', today())
-                    ->first();
+                $batch[] = [
+                    'sources' => $sources,
+                    'tags' => $data->tags,
+                ];
+            }
 
-                if (!empty($anime)
-//                        && $anime->tags()->count() == 0
-                ) {
-                    if (!empty($anime->kitsu_id)) {
-                        unset($sources['kitsu_id']);
-                    }
-                    $anime->update($sources);
-//                        $anime->touch();
-
-                    // Add tags
-                    $this->addTags($data->tags, $anime);
-                } else {
-                    $this->output->info('Missing MAL ID: ' . $sources['mal_id'] ?? 'N/A');
-                    $this->output->info('Missing anime: ' . print_r($sources, true));
-
-                    $this->call('scrape:mal_anime', ['malID' => $sources['mal_id']]);
-
-                    $anime = Anime::withoutGlobalScopes()
-                        ->where('mal_id', '=', $sources['mal_id'])
-                        ->first();
-
-                    // If it's still empty then it's a dead entry
-                    if (!empty($anime)) {
-                        $anime->update($sources);
-
-                        // Add tags
-                        $this->addTags($data->tags, $anime);
-                    }
-                }
+            if (count($batch) >= self::BATCH_SIZE) {
+                $this->importBatch($batch);
+                $batch = [];
             }
 
             $progress = $animes->getPosition();
@@ -132,12 +124,88 @@ class ImportAnimeOfflineID extends Command
             $progressBar->setProgress($progress);
         }
 
+        $this->importBatch($batch);
+
         $progressBar->finish();
 
         Pulse::startRecording();
         Telescope::startRecording();
 
+        $this->newLine();
+        $this->reportImportTotals();
+        $this->call('scrape:animeplanet_ids', ['type' => 'anime']);
+
         return Command::SUCCESS;
+    }
+
+    /**
+     * Update the anime matching each entry's MAL ID and add its tags.
+     *
+     * @param array $batch
+     * @return void
+     */
+    protected function importBatch(array $batch): void
+    {
+        if (empty($batch)) {
+            return;
+        }
+
+        $animes = Anime::withoutGlobalScopes()
+            ->whereIn('mal_id', array_column(array_column($batch, 'sources'), 'mal_id'))
+//            ->whereDate('updated_at', '<', today())
+            ->get()
+            ->keyBy('mal_id');
+        $isDryRun = ImportRun::current()?->is_dry_run ?? false;
+        $reports = [];
+        $labels = [];
+        $tagsToAdd = [];
+
+        foreach ($batch as ['sources' => $sources, 'tags' => $tags]) {
+            $anime = $animes->get($sources['mal_id']);
+
+            if (!empty($anime)
+//                && $anime->tags()->count() == 0
+            ) {
+                if (!empty($anime->kitsu_id)) {
+                    unset($sources['kitsu_id']);
+                }
+            } else {
+                $this->output->info('Missing MAL ID: ' . $sources['mal_id']);
+                $this->output->info('Missing anime: ' . print_r($sources, true));
+
+                $this->call('scrape:mal_anime', ['malID' => $sources['mal_id']]);
+
+                $anime = Anime::withoutGlobalScopes()
+                    ->where('mal_id', '=', $sources['mal_id'])
+                    ->first();
+
+                // If it's still empty then it's a dead entry
+                if (empty($anime)) {
+                    continue;
+                }
+
+                $animes->put($sources['mal_id'], $anime);
+            }
+
+            // Check Notify.moe for other IDs
+            if ($this->shouldRequestNotifyIDs($sources, $anime)) {
+                $sources = array_merge($sources, $this->getIDsFromNotify($sources['notify_id']));
+            }
+
+            $reports[] = [$anime, $sources];
+            $labels[] = '[MAL_ID:ANIME:' . $anime->mal_id . ']';
+            $tagsToAdd[] = [$tags, $anime];
+        }
+
+        $this->reportImports($labels, app(ContributionService::class)->importMany($reports, Importer::AnimeOfflineDatabase));
+
+        if ($isDryRun) {
+            return;
+        }
+
+        foreach ($tagsToAdd as [$tags, $anime]) {
+            $this->addTags($tags, $anime);
+        }
     }
 
     /**
@@ -155,7 +223,7 @@ class ImportAnimeOfflineID extends Command
         $regexSearch = [
             'anidb_id' => '#https:\/\/anidb\.net\/anime\/(\w+)$#i',
             'anilist_id' => '#https:\/\/anilist\.co\/anime\/(\w+)$#i',
-            'animeplanet_id' => '#https:\/\/anime-planet\.com\/anime\/(.+)$#i',
+            'animeplanet_slug' => '#https:\/\/anime-planet\.com\/anime\/(.+)$#i',
             'anisearch_id' => '#https:\/\/anisearch\.com\/anime\/(\w+)$#i',
             'kitsu_id' => '#https:\/\/kitsu\.io\/anime\/(\w+)$#i',
             'livechart_id' => '#https:\/\/livechart\.me\/anime\/(\w+)$#i',
@@ -175,14 +243,32 @@ class ImportAnimeOfflineID extends Command
                         $matchedSources[$key] = $match[1];
                     }
                 }
-
-                if (array_key_exists('notify_id', $matchedSources)) {
-                    $matchedSources = array_merge($matchedSources, $this->getIDsFromNotify($matchedSources['notify_id']));
-                }
             }
         }
 
         return $matchedSources;
+    }
+
+    /**
+     * Whether the notify API could fill an ID the anime is still missing.
+     *
+     * @param array $sources
+     * @param Anime $anime
+     * @return bool
+     */
+    protected function shouldRequestNotifyIDs(array $sources, Anime $anime): bool
+    {
+        if (!array_key_exists('notify_id', $sources)) {
+            return false;
+        }
+
+        foreach (['imdb_id', 'syoboi_id', 'trakt_id', 'tvdb_id'] as $column) {
+            if (empty($sources[$column] ?? $anime->{$column})) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

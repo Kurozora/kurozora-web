@@ -3,28 +3,20 @@
 namespace App\Processors\IGDB;
 
 use App\Enums\GameMode;
+use App\Enums\Importer;
 use App\Enums\LanguageSupportType;
 use App\Enums\MediaCollection;
 use App\Enums\PlayerPerspective;
 use App\Enums\StudioType;
+use App\Enums\TvRating;
 use App\Enums\VideoSource;
 use App\Enums\VideoType;
 use App\Events\BareBonesGameAdded;
 use App\Models\Franchise;
 use App\Models\Game;
 use App\Models\Genre;
+use App\Models\ImportRun;
 use App\Models\Language;
-use App\Models\MediaFranchise;
-use App\Models\MediaGameMode;
-use App\Models\MediaGenre;
-use App\Models\MediaLanguage;
-use App\Models\MediaPlatform;
-use App\Models\MediaPlayerPerspective;
-use App\Models\MediaRelation;
-use App\Models\MediaStudio;
-use App\Models\MediaTag;
-use App\Models\MediaTheme;
-use App\Models\MediaTool;
 use App\Models\MediaType;
 use App\Models\Platform;
 use App\Models\Relation;
@@ -34,7 +26,7 @@ use App\Models\Studio;
 use App\Models\Tag;
 use App\Models\Theme;
 use App\Models\Tool;
-use App\Models\TvRating;
+use App\Services\ContributionService;
 use App\Spiders\IGDB\Models\GameItem;
 use Carbon\Carbon;
 use Exception;
@@ -140,6 +132,10 @@ class GameProcessor extends CustomItemProcessor
 
         $game = $this->upsertGame($slug, $data);
 
+        if ($game === null) {
+            return $item->drop('Dry run');
+        }
+
         $this->syncGenresThemesTags($game, $data);
         $this->syncGameModes($game, $data['gameModes'] ?? []);
         $this->syncPlayerPerspectives($game, $data['playerPerspectives'] ?? []);
@@ -161,22 +157,25 @@ class GameProcessor extends CustomItemProcessor
     }
 
     /**
-     * Create or update the game's core attributes.
+     * Create the game, or update its core attributes within the rules for importers.
      *
      * @param string $slug
      * @param array  $data
      *
-     * @return Game
+     * @return Game|null The game, or nothing on a dry run.
      */
-    protected function upsertGame(string $slug, array $data): Game
+    protected function upsertGame(string $slug, array $data): ?Game
     {
         $publishedAt = $this->parseDate($data['firstReleaseDate'] ?? null);
         $timeToBeat = $data['timeToBeat'] ?? [];
         $nsfwWeight = $this->nsfwWeight($data['genres'] ?? [], $data['themes'] ?? []);
         $tvRating = $this->resolveTvRating($data['gameRatings'] ?? [], $nsfwWeight);
+        $isNSFW = $nsfwWeight !== null || $tvRating?->is(TvRating::R18);
+        $seconds = fn (string $key) => isset($timeToBeat[$key]) ? (int) $timeToBeat[$key] : null;
 
         $attributes = [
             'igdb_id' => isset($data['id']) ? (int) $data['id'] : null,
+            'igdb_slug' => $slug,
             'original_title' => $data['name'],
             'title' => $data['name'],
             'synopsis' => $data['summary'] ?? ($data['storyline'] ?? null),
@@ -185,36 +184,54 @@ class GameProcessor extends CustomItemProcessor
             'media_type_id' => $this->resolveMediaType($data['category'] ?? 0)->id,
             'source_id' => $this->resolveSourceID(),
             'status_id' => $this->resolveStatus($publishedAt)?->id,
-            'tv_rating_id' => $tvRating?->id,
-            'duration' => (int) ($timeToBeat['normally'] ?? 0),
-            'time_to_beat_hastily' => (int) ($timeToBeat['hastily'] ?? 0),
-            'time_to_beat_completely' => (int) ($timeToBeat['completely'] ?? 0),
-            'is_nsfw' => $nsfwWeight !== null || $tvRating?->weight === 5,
-            'published_at' => $publishedAt,
+            'tv_rating_id' => $tvRating?->value,
+            'duration' => $seconds('normally'),
+            'time_to_beat_hastily' => $seconds('hastily'),
+            'time_to_beat_completely' => $seconds('completely'),
+            'published_at' => $publishedAt?->toDateString(),
             'publication_day' => $publishedAt?->dayOfWeek,
             'publication_season' => $publishedAt ? season_of_year($publishedAt)->value : null,
+            // Infer the country of origin from the developer.
+            'country_id' => $this->resolveCountry($data['developers'] ?? []),
         ];
-
-        $attributes = array_merge($attributes, $this->localizedTitles($data));
-
-        // Infer the country of origin from the developer.
-        $country = $this->resolveCountry($data['developers'] ?? []);
-
-        if ($country !== null) {
-            $attributes['country_id'] = $country;
-        }
 
         $game = Game::withoutGlobalScopes()
             ->firstWhere('igdb_id', '=', $attributes['igdb_id']);
+        $isDryRun = ImportRun::current()?->is_dry_run ?? false;
 
         if (empty($game)) {
-            return Game::create(array_merge(['igdb_slug' => $slug], $attributes));
+            if ($isDryRun) {
+                logger()->channel('stderr')->info('🧪 [DRY-RUN] [IGDB:' . $slug . '] Would create ' . $data['name']);
+                return null;
+            }
+
+            return Game::create(array_merge(array_filter($attributes, fn ($value) => $value !== null), [
+                'duration' => $attributes['duration'] ?? 0,
+                'time_to_beat_hastily' => $attributes['time_to_beat_hastily'] ?? 0,
+                'time_to_beat_completely' => $attributes['time_to_beat_completely'] ?? 0,
+                'is_nsfw' => $isNSFW,
+            ], $this->localizedTitles($data, true)));
         }
 
-        $attributes = array_filter($attributes, fn($value) => $value !== null);
-        $game->fill(array_merge(['igdb_slug' => $slug], $attributes))->save();
+        // Lists keep what IGDB no longer has, and NSFW is only ever turned on.
+        $result = app(ContributionService::class)->import($game, array_merge(array_filter(array_merge($attributes, [
+            'synonym_titles' => array_values(array_unique([...($game->synonym_titles?->toArray() ?? []), ...$attributes['synonym_titles']])) ?: null,
+            'website_urls' => array_values(array_unique([...($game->website_urls?->toArray() ?? []), ...$attributes['website_urls']])) ?: null,
+            'is_nsfw' => $isNSFW ?: null,
+        ]), fn ($value) => $value !== null), $this->localizedTitles($data, false)), Importer::IGDB);
 
-        return $game;
+        if ($isDryRun) {
+            foreach (ContributionService::dryRunLines($result) as $line) {
+                logger()->channel('stderr')->info('🧪 [DRY-RUN] [IGDB:' . $slug . '] ' . $line);
+            }
+
+            $counts = $result['counts'];
+            logger()->channel('stderr')->info('🧪 [DRY-RUN] [IGDB:' . $slug . '] ' . $counts['applied'] . ' would change, ' . $counts['suggested'] . ' would be suggested, ' . $counts['locked'] . ' locked, ' . $counts['refused'] . ' refused, ' . $counts['unchanged'] . ' unchanged. Stopped before saving anything, including the lists, relations and poster.');
+
+            return null;
+        }
+
+        return $game->refresh();
     }
 
     /**
@@ -281,10 +298,11 @@ class GameProcessor extends CustomItemProcessor
      * Build the per-locale title translations from the localizations.
      *
      * @param array $data
+     * @param bool  $isNewGame Whether a missing Japanese title falls back to the English one.
      *
      * @return array
      */
-    protected function localizedTitles(array $data): array
+    protected function localizedTitles(array $data, bool $isNewGame): array
     {
         $english = $data['name'];
         $byLocale = [];
@@ -300,10 +318,10 @@ class GameProcessor extends CustomItemProcessor
             $byLocale[$locale] = $name;
         }
 
-        // Japanese is always present, falling back to the English title.
-        $translations = [
-            'ja' => ['title' => $byLocale['ja'] ?? $english],
-        ];
+        // Only a new game falls back to the English title in Japanese.
+        $translations = isset($byLocale['ja']) || $isNewGame
+            ? ['ja' => ['title' => $byLocale['ja'] ?? $english]]
+            : [];
         unset($byLocale['ja']);
 
         foreach ($byLocale as $locale => $title) {
@@ -445,17 +463,13 @@ class GameProcessor extends CustomItemProcessor
             $weight = max($weight ?? 0, $nsfwFloor);
         }
 
-        $name = match ($weight) {
-            2 => 'G',
-            3 => 'PG-12',
-            4 => 'R15+',
-            5 => 'R18+',
-            default => 'NR',
+        return match ($weight) {
+            2 => TvRating::AllAges(),
+            3 => TvRating::PG12(),
+            4 => TvRating::R15(),
+            5 => TvRating::R18(),
+            default => TvRating::NotRated(),
         };
-
-        return TvRating::withoutGlobalScopes()
-            ->where('name', '=', $name)
-            ->first();
     }
 
     /**
@@ -620,39 +634,21 @@ class GameProcessor extends CustomItemProcessor
 
         $names = array_values(array_unique($names));
 
+        $contributionService = app(ContributionService::class);
         $genres = Genre::withoutGlobalScopes()
             ->whereIn('name', $names)
             ->get(['id', 'name']);
-        foreach ($genres as $genre) {
-            MediaGenre::withoutGlobalScopes()->firstOrCreate([
-                'model_id' => $game->id,
-                'model_type' => $game->getMorphClass(),
-                'genre_id' => $genre->id,
-            ]);
-        }
+        $contributionService->importListAdditions($game, 'genres', $genres->modelKeys(), Importer::IGDB);
         $names = $this->without($names, $genres->pluck('name'));
 
         $themes = Theme::withoutGlobalScopes()
             ->whereIn('name', $names)
             ->get(['id', 'name']);
-        foreach ($themes as $theme) {
-            MediaTheme::withoutGlobalScopes()->firstOrCreate([
-                'model_id' => $game->id,
-                'model_type' => $game->getMorphClass(),
-                'theme_id' => $theme->id,
-            ]);
-        }
+        $contributionService->importListAdditions($game, 'themes', $themes->modelKeys(), Importer::IGDB);
         $names = $this->without($names, $themes->pluck('name'));
 
-        foreach ($names as $name) {
-            $tag = Tag::withoutGlobalScopes()->firstOrCreate(['name' => $name]);
-
-            MediaTag::withoutGlobalScopes()->firstOrCreate([
-                'taggable_id' => $game->id,
-                'taggable_type' => $game->getMorphClass(),
-                'tag_id' => $tag->id,
-            ]);
-        }
+        $tagKeys = array_map(fn (string $name) => Tag::withoutGlobalScopes()->firstOrCreate(['name' => $name])->id, $names);
+        $contributionService->importListAdditions($game, 'tags', $tagKeys, Importer::IGDB);
     }
 
     /**
@@ -701,19 +697,17 @@ class GameProcessor extends CustomItemProcessor
      */
     protected function syncGameModes(Game $game, array $modes): void
     {
+        $entries = [];
+
         foreach ($modes as $mode) {
             $value = $this->resolveGameMode($mode['name'] ?? null);
 
-            if ($value === null) {
-                continue;
+            if ($value !== null) {
+                $entries[] = ['game_mode' => $value];
             }
-
-            MediaGameMode::withoutGlobalScopes()->firstOrCreate([
-                'model_id' => $game->id,
-                'model_type' => $game->getMorphClass(),
-                'game_mode' => $value,
-            ]);
         }
+
+        app(ContributionService::class)->importListAdditions($game, 'game_modes', $entries, Importer::IGDB);
     }
 
     /**
@@ -746,19 +740,17 @@ class GameProcessor extends CustomItemProcessor
      */
     protected function syncPlayerPerspectives(Game $game, array $perspectives): void
     {
+        $entries = [];
+
         foreach ($perspectives as $perspective) {
             $value = $this->resolvePlayerPerspective($perspective['name'] ?? null);
 
-            if ($value === null) {
-                continue;
+            if ($value !== null) {
+                $entries[] = ['player_perspective' => $value];
             }
-
-            MediaPlayerPerspective::withoutGlobalScopes()->firstOrCreate([
-                'model_id' => $game->id,
-                'model_type' => $game->getMorphClass(),
-                'player_perspective' => $value,
-            ]);
         }
+
+        app(ContributionService::class)->importListAdditions($game, 'player_perspectives', $entries, Importer::IGDB);
     }
 
     /**
@@ -792,15 +784,15 @@ class GameProcessor extends CustomItemProcessor
      */
     protected function syncTools(Game $game, array $engines): void
     {
-        foreach ($engines as $engine) {
-            $tool = Tool::withoutGlobalScopes()->firstOrCreate(['name' => $engine['name']]);
+        $toolKeys = [];
 
-            MediaTool::withoutGlobalScopes()->firstOrCreate([
-                'model_id' => $game->id,
-                'model_type' => $game->getMorphClass(),
-                'tool_id' => $tool->id,
-            ]);
+        foreach ($engines as $engine) {
+            if (!empty($engine['name'])) {
+                $toolKeys[] = Tool::withoutGlobalScopes()->firstOrCreate(['name' => $engine['name']])->id;
+            }
         }
+
+        app(ContributionService::class)->importListAdditions($game, 'tools', $toolKeys, Importer::IGDB);
     }
 
     /**
@@ -813,19 +805,23 @@ class GameProcessor extends CustomItemProcessor
      */
     protected function syncFranchises(Game $game, array $franchises): void
     {
+        $franchiseKeys = [];
+
         foreach ($franchises as $franchise) {
+            if (empty($franchise['name'])) {
+                continue;
+            }
+
             $model = Franchise::withoutGlobalScopes()->firstOrCreate(['name' => $franchise['name']]);
 
             if (empty($model->igdb_id) && !empty($franchise['id'])) {
                 $model->update(['igdb_id' => $franchise['id']]);
             }
 
-            MediaFranchise::withoutGlobalScopes()->firstOrCreate([
-                'model_id' => $game->id,
-                'model_type' => $game->getMorphClass(),
-                'franchise_id' => $model->id,
-            ]);
+            $franchiseKeys[] = $model->id;
         }
+
+        app(ContributionService::class)->importListAdditions($game, 'franchises', $franchiseKeys, Importer::IGDB);
     }
 
     /**
@@ -843,30 +839,23 @@ class GameProcessor extends CustomItemProcessor
             $data['supportingDevelopers'] ?? [],
             $data['portingDevelopers'] ?? [],
         );
+        $contributionService = app(ContributionService::class);
 
-        foreach ($developers as $developer) {
-            $this->attachStudio($game, $developer, ['is_developer' => true]);
-        }
-
-        foreach ($data['publishers'] ?? [] as $publisher) {
-            $this->attachStudio($game, $publisher, ['is_publisher' => true]);
-        }
+        $contributionService->importListAdditions($game, 'developers', array_values(array_filter(array_map(fn (array $company) => $this->resolveStudio($company)?->id, $developers))), Importer::IGDB);
+        $contributionService->importListAdditions($game, 'publishers', array_values(array_filter(array_map(fn (array $company) => $this->resolveStudio($company)?->id, $data['publishers'] ?? []))), Importer::IGDB);
     }
 
     /**
-     * Attach a single studio with the given role flag, enriching a newly created
-     * studio with the inline company details.
+     * The company IGDB names.
      *
-     * @param Game  $game
      * @param array $company
-     * @param array $flags
      *
-     * @return void
+     * @return Studio|null
      */
-    protected function attachStudio(Game $game, array $company, array $flags): void
+    protected function resolveStudio(array $company): ?Studio
     {
         if (empty($company['name'])) {
-            return;
+            return null;
         }
 
         $studio = Studio::withoutGlobalScopes()->firstOrCreate(['name' => $company['name']], [
@@ -875,11 +864,11 @@ class GameProcessor extends CustomItemProcessor
             'founded_at' => $this->parseCompanyDate($company['startDate'] ?? null),
         ]);
 
-        MediaStudio::withoutGlobalScopes()->updateOrCreate([
-            'studio_id' => $studio->id,
-            'model_id' => $game->id,
-            'model_type' => $game->getMorphClass(),
-        ], $flags);
+        if ($studio->trashed()) {
+            return $studio->successor_id === null ? null : Studio::withoutGlobalScopes()->find($studio->successor_id);
+        }
+
+        return $studio;
     }
 
     /**
@@ -892,20 +881,21 @@ class GameProcessor extends CustomItemProcessor
      */
     protected function syncLanguages(Game $game, array $languageSupports): void
     {
+        $languageKeys = [];
+
         foreach ($languageSupports as $support) {
             $language = $this->resolveLanguage($support['language'] ?? []);
             $type = $this->resolveLanguageSupportType($support['languageSupportType']['name'] ?? null);
 
-            if (empty($language) || $type === null) {
-                continue;
+            if (!empty($language) && $type !== null) {
+                $languageKeys[$type][] = $language->id;
             }
+        }
 
-            MediaLanguage::withoutGlobalScopes()->firstOrCreate([
-                'model_id' => $game->id,
-                'model_type' => $game->getMorphClass(),
-                'language_id' => $language->id,
-                'type' => $type,
-            ]);
+        $contributionService = app(ContributionService::class);
+
+        foreach ([LanguageSupportType::Audio => 'audio_languages', LanguageSupportType::Subtitles => 'subtitle_languages', LanguageSupportType::Interface => 'interface_languages'] as $type => $key) {
+            $contributionService->importListAdditions($game, $key, $languageKeys[$type] ?? [], Importer::IGDB);
         }
     }
 
@@ -958,6 +948,8 @@ class GameProcessor extends CustomItemProcessor
      */
     protected function syncPlatforms(Game $game, array $releases): void
     {
+        $entries = [];
+
         foreach ($releases as $release) {
             $platformData = $release['platform'] ?? null;
 
@@ -965,19 +957,16 @@ class GameProcessor extends CustomItemProcessor
                 continue;
             }
 
-            $platform = $this->resolvePlatform($platformData);
-            $region = $this->resolveRegion($release['region'] ?? null);
-
-            MediaPlatform::withoutGlobalScopes()->updateOrCreate([
-                'model_id' => $game->id,
-                'model_type' => $game->getMorphClass(),
-                'platform_id' => $platform->id,
-                'region' => $region,
-            ], [
-                'released_at' => $this->parseDate($release['releaseDate'] ?? null),
+            $entries[] = [
+                'platform_id' => $this->resolvePlatform($platformData)->id,
+                'region' => $this->resolveRegion($release['region'] ?? null),
                 'release_status' => $release['releaseDateStatus']['name'] ?? null,
-            ]);
+                'released_at' => $this->parseDate($release['releaseDate'] ?? null)?->toDateString(),
+            ];
         }
+
+        // Release dates and statuses move as a game nears release.
+        app(ContributionService::class)->importListAdditions($game, 'platforms', $entries, Importer::IGDB, true);
     }
 
     /**
@@ -1062,34 +1051,30 @@ class GameProcessor extends CustomItemProcessor
     protected function syncVideos(Game $game, array $videos): void
     {
         $languageID = Language::withoutGlobalScopes()->where('code', '=', 'en')->value('id');
+        $entries = [];
 
         foreach (array_values($videos) as $order => $video) {
             if (empty($video['videoId'])) {
                 continue;
             }
 
-            $type = $this->getVideoType($video['name'] ?? '');
-
-            $gameVideo = $game->videos()->firstOrCreate([
+            $entries[] = [
                 'source' => VideoSource::YouTube,
                 'code' => $video['videoId'],
-            ], [
+                'type' => $this->getVideoType($video['name'] ?? ''),
                 'language_id' => $languageID,
-                'type' => $type,
                 'is_sub' => false,
                 'is_dub' => false,
                 'order' => $order,
-            ]);
-
-            if ($gameVideo->type->value !== $type) {
-                $gameVideo->update(['type' => $type]);
-            }
+            ];
         }
 
+        $contributionService = app(ContributionService::class);
+        $contributionService->importListAdditions($game, 'videos', $entries, Importer::IGDB);
         $primary = $videos[0]['videoId'] ?? null;
 
         if (!empty($primary) && empty($game->video_url)) {
-            $game->update(['video_url' => 'https://www.youtube.com/watch?v=' . $primary]);
+            $contributionService->import($game, ['video_url' => 'https://www.youtube.com/watch?v=' . $primary], Importer::IGDB);
         }
     }
 
@@ -1125,7 +1110,7 @@ class GameProcessor extends CustomItemProcessor
             $parent = $this->resolveRelatedGame($data['versionParent']);
 
             if ($parent !== null && $parent->id !== $game->id && empty($game->parent_id)) {
-                $game->update(['parent_id' => $parent->id]);
+                app(ContributionService::class)->import($game, ['parent_id' => $parent->id], Importer::IGDB);
             }
         }
 
@@ -1167,22 +1152,21 @@ class GameProcessor extends CustomItemProcessor
         }
 
         $relation = Relation::firstOrCreate(['name' => 'Alternative Version']);
+        $entries = [];
 
         foreach ($alternates as $entry) {
             $alternate = $this->resolveRelatedGame($entry, 'Full Game');
 
-            if ($alternate === null || $alternate->id === $game->id) {
-                continue;
+            if ($alternate !== null && $alternate->id !== $game->id) {
+                $entries[] = [
+                    'relation_id' => $relation->id,
+                    'related_type' => $alternate->getMorphClass(),
+                    'related_id' => $alternate->id,
+                ];
             }
-
-            MediaRelation::withoutGlobalScopes()->firstOrCreate([
-                'model_id' => $game->id,
-                'model_type' => $game->getMorphClass(),
-                'relation_id' => $relation->id,
-                'related_id' => $alternate->id,
-                'related_type' => $alternate->getMorphClass(),
-            ]);
         }
+
+        app(ContributionService::class)->importListAdditions($game, 'relations', $entries, Importer::IGDB);
     }
 
     /**
@@ -1200,7 +1184,7 @@ class GameProcessor extends CustomItemProcessor
             $child = $this->resolveRelatedGame($entry, $mediaTypeName);
 
             if ($child !== null && $child->id !== $game->id && empty($child->parent_id)) {
-                $child->update(['parent_id' => $game->id]);
+                app(ContributionService::class)->import($child, ['parent_id' => $game->id], Importer::IGDB);
             }
         }
     }

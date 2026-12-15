@@ -7,10 +7,13 @@ use App\Enums\ContributionFieldLocation;
 use App\Enums\ContributionRisk;
 use App\Enums\ContributionStatus;
 use App\Enums\DayOfWeek;
+use App\Enums\GameMode;
 use App\Enums\MediaCollection;
+use App\Enums\PlayerPerspective;
 use App\Enums\SeasonOfYear;
 use App\Enums\SongType;
 use App\Enums\StudioType;
+use App\Enums\TvRating;
 use App\Enums\VideoType;
 use App\Exceptions\ContributionConflictException;
 use App\Models\Anime;
@@ -21,7 +24,9 @@ use App\Models\Country;
 use App\Models\Language;
 use App\Models\MediaCast;
 use App\Models\MediaType;
+use App\Models\MediaPlatform;
 use App\Models\Person;
+use App\Models\Platform;
 use App\Models\Relation;
 use App\Models\Song;
 use App\Models\Source;
@@ -29,7 +34,6 @@ use App\Models\StaffRole;
 use App\Models\Status;
 use App\Models\Studio;
 use App\Models\Tag;
-use App\Models\TvRating;
 use App\Services\ContributionService;
 use App\Support\ContributionField;
 use App\Support\ContributionFormatter;
@@ -132,11 +136,46 @@ abstract class EntryEditForm extends Component
     const int SEARCH_LIMIT = 8;
 
     /**
-     * The fields filled in from the first aired date.
+     * The season and day fields filled in from the first aired date.
      *
      * @var string[]
      */
     const array DATE_DERIVED_FIELDS = [];
+
+    /**
+     * The date the season and day fields are filled in from.
+     *
+     * @var string
+     */
+    const string DATE_FIELD = 'started_at';
+
+    /**
+     * The name fields edited together in the General section.
+     *
+     * @var string[]
+     */
+    const array NAME_FIELDS = [];
+
+    /**
+     * The fields edited as a long text.
+     *
+     * @var string[]
+     */
+    const array LONG_TEXT_FIELDS = [];
+
+    /**
+     * The list of links edited in the Links section.
+     *
+     * @var string
+     */
+    const string LINKS_FIELD = 'external_urls';
+
+    /**
+     * The kind of studios the studio lists hold.
+     *
+     * @var int
+     */
+    const int STUDIO_TYPE = StudioType::Anime;
 
     /**
      * The address each ID on another service follows in a link.
@@ -210,6 +249,13 @@ abstract class EntryEditForm extends Component
      * @var string $newLink
      */
     public string $newLink = '';
+
+    /**
+     * The item being typed into each list of names or links.
+     *
+     * @var array $newListItems
+     */
+    public array $newListItems = [];
 
     /**
      * The text being searched for in each list of related records.
@@ -411,7 +457,8 @@ abstract class EntryEditForm extends Component
      */
     protected function mountEntry(Model $entry): void
     {
-        $this->entry = $entry->load('translations');
+        $isTranslated = !empty($this->translatedAttributes($entry));
+        $this->entry = $isTranslated ? $entry->load('translations') : $entry;
         $this->searches = array_fill_keys(static::RELATION_FIELDS, '');
         $seenValues = [];
 
@@ -421,10 +468,12 @@ abstract class EntryEditForm extends Component
             }
         }
 
-        $locales = $entry->translations->pluck('locale')
-            ->push('en')
-            ->unique()
-            ->sortBy(fn (string $locale) => $locale === 'en' ? '' : ($this->languages[$locale] ?? $locale));
+        $locales = $isTranslated
+            ? $entry->translations->pluck('locale')
+                ->push('en')
+                ->unique()
+                ->sortBy(fn (string $locale) => $locale === 'en' ? '' : ($this->languages[$locale] ?? $locale))
+            : [];
 
         foreach ($locales as $locale) {
             $seenValues['translations'][$locale] = $this->translationValues($locale);
@@ -608,7 +657,7 @@ abstract class EntryEditForm extends Component
      */
     public function updatedValues(mixed $value, string $key): void
     {
-        if ($key === 'started_at' && !empty(static::DATE_DERIVED_FIELDS)) {
+        if ($key === static::DATE_FIELD && !empty(static::DATE_DERIVED_FIELDS)) {
             $this->fillFromFirstAiredDate();
         }
 
@@ -666,7 +715,7 @@ abstract class EntryEditForm extends Component
             return;
         }
 
-        $keys = $key === 'started_at' ? [$key, ...static::DATE_DERIVED_FIELDS] : [$key];
+        $keys = $key === static::DATE_FIELD ? [$key, ...static::DATE_DERIVED_FIELDS] : [$key];
 
         foreach ($keys as $undoneKey) {
             data_set($this->values, $undoneKey, $this->formValue($undoneKey, data_get($this->seenValues, $undoneKey)));
@@ -743,8 +792,8 @@ abstract class EntryEditForm extends Component
             'newLink' => ['required', 'url:http,https', 'max:2048'],
         ], [], ['newLink' => __('link')])->validate();
 
-        if (!in_array($link, $this->values['external_urls'], true)) {
-            $this->values['external_urls'][] = $link;
+        if (!in_array($link, $this->values[static::LINKS_FIELD], true)) {
+            $this->values[static::LINKS_FIELD][] = $link;
         }
 
         $this->newLink = '';
@@ -759,8 +808,73 @@ abstract class EntryEditForm extends Component
      */
     public function removeLink(int $index): void
     {
-        unset($this->values['external_urls'][$index]);
-        $this->values['external_urls'] = array_values($this->values['external_urls']);
+        unset($this->values[static::LINKS_FIELD][$index]);
+        $this->values[static::LINKS_FIELD] = array_values($this->values[static::LINKS_FIELD]);
+    }
+
+    /**
+     * Add the item being typed to a list of names or links.
+     *
+     * @param string $key
+     *
+     * @return void
+     * @throws ValidationException
+     */
+    public function addListItem(string $key): void
+    {
+        if (!in_array($key, static::LIST_FIELDS, true)) {
+            return;
+        }
+
+        $item = trim((string) ($this->newListItems[$key] ?? ''));
+
+        Validator::make(['newListItems' => [$key => $item]], [
+            'newListItems.' . $key => str_ends_with($key, '_urls') ? ['required', 'url:http,https', 'max:2048'] : ['required', 'string', 'max:280'],
+        ], [], ['newListItems.' . $key => str_ends_with($key, '_urls') ? __('link') : __('name')])->validate();
+
+        if (!in_array($item, $this->values[$key], true)) {
+            $this->values[$key][] = $item;
+        }
+
+        $this->newListItems[$key] = '';
+    }
+
+    /**
+     * Remove an item from a list of names or links.
+     *
+     * @param string $key
+     * @param int    $index
+     *
+     * @return void
+     */
+    public function removeListItem(string $key, int $index): void
+    {
+        if (!in_array($key, static::LIST_FIELDS, true)) {
+            return;
+        }
+
+        unset($this->values[$key][$index]);
+        $this->values[$key] = array_values($this->values[$key]);
+    }
+
+    /**
+     * The name of a link's website.
+     *
+     * @param string $link
+     *
+     * @return string
+     */
+    public function linkName(string $link): string
+    {
+        $host = preg_replace('/^www\./', '', (string) parse_url($link, PHP_URL_HOST));
+
+        foreach (static::LINK_NAMES as $domain => $name) {
+            if ($host === $domain || str_ends_with($host, '.' . $domain)) {
+                return $name;
+            }
+        }
+
+        return __('Website');
     }
 
     /**
@@ -1109,7 +1223,7 @@ abstract class EntryEditForm extends Component
             [$draft['related_type'], $draft['related_id']] = array_pad(explode(':', (string) ($draft['related'] ?? ''), 2), 2, null);
 
             if ($draft['related_type'] === $this->entry->getMorphClass() && (int) $draft['related_id'] === $this->entry->id) {
-                $this->addError('values.' . $key, __('An anime can’t be related to itself.'));
+                $this->addError('values.' . $key, $this->entry instanceof Anime ? __('An anime can’t be related to itself.') : __('A manga can’t be related to itself.'));
                 return null;
             }
         }
@@ -1975,26 +2089,38 @@ abstract class EntryEditForm extends Component
         return [
             'relations' => [
                 'relation_id' => ['kind' => 'select', 'label' => __('Relation'), 'options' => Relation::orderBy('name')->pluck('name', 'id')->all(), 'isRequired' => true],
-                'related' => ['kind' => 'search', 'label' => __('Title'), 'placeholder' => __('Case Closed'), 'isRequired' => true],
+                'related' => ['kind' => 'search', 'label' => __('Title'), 'isRequired' => true],
             ],
             'cast' => [
-                'character_id' => ['kind' => 'search', 'label' => __('Character'), 'placeholder' => __('Conan Edogawa'), 'isRequired' => true],
-                'person_id' => ['kind' => 'search', 'label' => __('Voice Actor'), 'placeholder' => __('Takayama, Minami')],
+                'character_id' => ['kind' => 'search', 'label' => __('Character'), 'isRequired' => true],
+                'person_id' => ['kind' => 'search', 'label' => __('Voice Actor')],
                 'language_id' => ['kind' => 'select', 'label' => __('Language'), 'options' => $languages],
                 'cast_role_id' => ['kind' => 'select', 'label' => __('Role'), 'options' => CastRole::orderBy('name')->pluck('name', 'id')->all(), 'isRequired' => true],
             ],
             'staff' => [
-                'person_id' => ['kind' => 'search', 'label' => __('Person'), 'placeholder' => __('Aoyama, Gosho'), 'isRequired' => true],
+                'person_id' => ['kind' => 'search', 'label' => __('Person'), 'isRequired' => true],
                 'staff_role_id' => ['kind' => 'select', 'label' => __('Role'), 'options' => StaffRole::orderBy('name')->pluck('name', 'id')->all(), 'isRequired' => true],
             ],
             'songs' => [
-                'song_id' => ['kind' => 'search', 'label' => __('Song'), 'placeholder' => __('Mune ga Dokidoki'), 'isRequired' => true, 'isSquare' => true],
+                'song_id' => ['kind' => 'search', 'label' => __('Song'), 'isRequired' => true, 'isSquare' => true],
                 'type' => ['kind' => 'select', 'label' => __('Type'), 'options' => SongType::asSelectArray(), 'isRequired' => true],
-                'position' => ['kind' => 'number', 'label' => __('Number'), 'placeholder' => '1'],
-                'episodes' => ['kind' => 'text', 'label' => __('Episodes'), 'placeholder' => '1-30'],
+                'position' => ['kind' => 'number', 'label' => __('Number')],
+                'episodes' => ['kind' => 'text', 'label' => __('Episodes')],
+            ],
+            'platforms' => [
+                'platform_id' => ['kind' => 'select', 'label' => __('Platform'), 'options' => Platform::withoutGlobalScopes()->whereNull('deleted_at')->with('translation')->get()->mapWithKeys(fn (Platform $platform) => [$platform->id => $platform->name ?: $platform->original_name])->sort()->all(), 'isRequired' => true],
+                'region' => ['kind' => 'select', 'label' => __('Region'), 'options' => array_combine(MediaPlatform::REGIONS, array_map(fn (string $region) => __($region), MediaPlatform::REGIONS))],
+                'release_status' => ['kind' => 'text', 'label' => __('Release Status')],
+                'released_at' => ['kind' => 'date', 'label' => __('Release Date')],
+            ],
+            'game_modes' => [
+                'game_mode' => ['kind' => 'select', 'label' => __('Game Mode'), 'options' => GameMode::asSelectArray(), 'isRequired' => true],
+            ],
+            'player_perspectives' => [
+                'player_perspective' => ['kind' => 'select', 'label' => __('Player Perspective'), 'options' => PlayerPerspective::asSelectArray(), 'isRequired' => true],
             ],
             'videos' => [
-                'url' => ['kind' => 'text', 'label' => __('YouTube Link'), 'placeholder' => 'https://www.youtube.com/watch?v=', 'isRequired' => true],
+                'url' => ['kind' => 'text', 'label' => __('YouTube Link'), 'isRequired' => true],
                 'type' => ['kind' => 'select', 'label' => __('Type'), 'options' => VideoType::asSelectArray(), 'isRequired' => true],
                 'language_id' => ['kind' => 'select', 'label' => __('Language'), 'options' => $languages],
                 'is_sub' => ['kind' => 'checkbox', 'label' => __('Subtitled')],
@@ -2157,7 +2283,7 @@ abstract class EntryEditForm extends Component
             ->groupBy(Casting::TABLE_NAME . '.character_id')
             ->selectRaw(Casting::TABLE_NAME . '.character_id, MIN(' . MediaCast::TABLE_NAME . '.model_id) AS model_id')
             ->pluck('model_id', 'character_id');
-        $titles = Anime::withoutGlobalScopes()
+        $titles = $this->entry->newQueryWithoutScopes()
             ->with('translation')
             ->whereKey($firstTitleIDs->values())
             ->get()
@@ -2219,6 +2345,9 @@ abstract class EntryEditForm extends Component
             'genres' => __('Genres & Tags'),
             'studios' => __('Studios'),
             'languages' => __('Languages'),
+            'publishing' => __('Publishers & Languages'),
+            'companies' => __('Companies'),
+            'franchises' => __('Franchises & Engines'),
         ];
     }
 
@@ -2230,6 +2359,10 @@ abstract class EntryEditForm extends Component
     #[Computed]
     public function addedLocales(): array
     {
+        if (empty($this->translatedAttributes())) {
+            return [];
+        }
+
         $savedLocales = $this->entry->loadMissing('translations')->translations->pluck('locale')->all();
 
         return array_values(array_filter(
@@ -2239,12 +2372,27 @@ abstract class EntryEditForm extends Component
     }
 
     /**
-     * An example of the value each field expects.
+     * The placeholder of each field.
      *
      * @return array
      */
     #[Computed]
-    abstract public function placeholders(): array;
+    public function placeholders(): array
+    {
+        $placeholders = array_map(fn (ContributionField $field) => $field->name, $this->fields);
+
+        return $this->listPlaceholders() + $this->translationPlaceholders() + $placeholders;
+    }
+
+    /**
+     * The placeholder of the input that adds to each list.
+     *
+     * @return array
+     */
+    protected function listPlaceholders(): array
+    {
+        return [];
+    }
 
     /**
      * The placeholders of the translated fields in every language shown.
@@ -2260,6 +2408,9 @@ abstract class EntryEditForm extends Component
             $placeholders['translations.' . $locale . '.title'] = __('Title in :x', ['x' => $language]);
             $placeholders['translations.' . $locale . '.tagline'] = __('Tagline in :x', ['x' => $language]);
             $placeholders['translations.' . $locale . '.synopsis'] = __('Synopsis in :x', ['x' => $language]);
+            $placeholders['translations.' . $locale . '.name'] = __('Name in :x', ['x' => $language]);
+            $placeholders['translations.' . $locale . '.short_description'] = __('Short description in :x', ['x' => $language]);
+            $placeholders['translations.' . $locale . '.about'] = __('Biography in :x', ['x' => $language]);
         }
 
         return $placeholders;
@@ -2294,10 +2445,8 @@ abstract class EntryEditForm extends Component
      */
     protected function tvRatingOptions(): array
     {
-        return TvRating::withoutGlobalScopes()
-            ->orderBy('id')
-            ->get(['id', 'name', 'description'])
-            ->mapWithKeys(fn (TvRating $tvRating) => [$tvRating->id => $tvRating->name . ' · ' . $tvRating->description])
+        return collect(TvRating::getInstances())
+            ->mapWithKeys(fn (TvRating $tvRating) => [$tvRating->value => $tvRating->fullName(' · ')])
             ->all();
     }
 
@@ -2379,7 +2528,7 @@ abstract class EntryEditForm extends Component
 
             $relatedModel = $this->entry::contributionField($key)->relatedModel();
             $listMatches[$key] = $relatedModel::query()
-                ->when($relatedModel === Studio::class, fn ($query) => $query->where('type', '=', StudioType::Anime))
+                ->when($relatedModel === Studio::class, fn ($query) => $query->where('type', '=', static::STUDIO_TYPE))
                 ->where('name', 'like', '%' . addcslashes($search, '%_\\') . '%')
                 ->whereKeyNot(array_values(array_filter($this->values[$key], fn (mixed $entry) => is_int($entry))))
                 ->orderByRaw('name = ? DESC, name LIKE ? DESC', [$search, addcslashes($search, '%_\\') . '%'])
@@ -2423,7 +2572,7 @@ abstract class EntryEditForm extends Component
             }
 
             return __('Website');
-        }, $this->values['external_urls']);
+        }, $this->values[static::LINKS_FIELD] ?? []);
     }
 
     /**
@@ -2524,16 +2673,17 @@ abstract class EntryEditForm extends Component
     }
 
     /**
-     * Fill in the air season, and the air day when no episodes decide it, from the first aired date.
+     * Fill in the season, and the day when no episodes decide it, from the first aired date.
      *
      * @return void
      */
     private function fillFromFirstAiredDate(): void
     {
-        $startedAt = (string) $this->values['started_at'];
+        [$seasonKey, $dayKey] = static::DATE_DERIVED_FIELDS;
+        $startedAt = (string) $this->values[static::DATE_FIELD];
 
         if ($startedAt === '') {
-            $this->values['air_season'] = '';
+            $this->values[$seasonKey] = '';
             return;
         }
 
@@ -2543,10 +2693,10 @@ abstract class EntryEditForm extends Component
             return;
         }
 
-        $this->values['air_season'] = season_of_year($date)->value;
+        $this->values[$seasonKey] = season_of_year($date)->value;
 
-        if ($this->entry->generateAirDay() === null) {
-            $this->values['air_day'] = $date->dayOfWeek;
+        if (!$this->entry instanceof Anime || $this->entry->generateAirDay() === null) {
+            $this->values[$dayKey] = $date->dayOfWeek;
         }
     }
 
@@ -2571,16 +2721,18 @@ abstract class EntryEditForm extends Component
     /**
      * The translated attributes people can edit, title first.
      *
+     * @param Model|null $entry
+     *
      * @return string[]
      */
-    public function translatedAttributes(): array
+    public function translatedAttributes(?Model $entry = null): array
     {
-        $attributes = collect($this->entry::contributionFields())
+        $attributes = collect(($entry ?? $this->entry)::contributionFields())
             ->where('location', '=', ContributionFieldLocation::Translation)
             ->pluck('attribute')
             ->all();
 
-        return array_values(array_intersect(['title', 'tagline', 'synopsis'], $attributes));
+        return array_values(array_intersect(['title', 'name', 'tagline', 'short_description', 'synopsis', 'about'], $attributes));
     }
 
     /**
@@ -2609,6 +2761,59 @@ abstract class EntryEditForm extends Component
             ->filter(fn (string $key) => in_array('date_format:Y-m-d H:i:s', $this->entry::contributionField($key)?->validationRules($this->entry, $key)[$key] ?? [], true))
             ->values()
             ->all();
+    }
+
+    /**
+     * The keys of the fields that take numbers with decimals.
+     *
+     * @return string[]
+     */
+    #[Computed]
+    public function decimalKeys(): array
+    {
+        return collect(array_merge(...array_values(static::SECTIONS)))
+            ->filter(fn (string $key) => in_array('numeric', $this->entry::contributionField($key)?->validationRules($this->entry, $key)[$key] ?? [], true))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The keys of the fields that hold a date.
+     *
+     * @return string[]
+     */
+    #[Computed]
+    public function dateKeys(): array
+    {
+        return collect(array_merge(...array_values(static::SECTIONS)))
+            ->filter(fn (string $key) => in_array('date_format:Y-m-d', $this->entry::contributionField($key)?->validationRules($this->entry, $key)[$key] ?? [], true))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The keys of the fields that hold a time of day.
+     *
+     * @return string[]
+     */
+    #[Computed]
+    public function timeKeys(): array
+    {
+        return collect(array_merge(...array_values(static::SECTIONS)))
+            ->filter(fn (string $key) => in_array('date_format:H:i:s', $this->entry::contributionField($key)?->validationRules($this->entry, $key)[$key] ?? [], true))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The keys of the single value fields in the General section.
+     *
+     * @return string[]
+     */
+    #[Computed]
+    public function detailKeys(): array
+    {
+        return array_values(array_diff(static::SECTIONS['general'] ?? [], ['original_title', 'parent_id'], static::RELATION_FIELDS, static::LIST_FIELDS, static::NAME_FIELDS, static::LONG_TEXT_FIELDS));
     }
 
     /**
@@ -2641,7 +2846,7 @@ abstract class EntryEditForm extends Component
     {
         return match (true) {
             in_array($key, static::LIST_FIELDS, true), in_array($key, static::RELATION_FIELDS, true) => array_values((array) $value),
-            $key === 'air_time' && is_string($value) => substr($value, 0, 5),
+            in_array($key, $this->timeKeys, true) && is_string($value) => substr($value, 0, 5),
             in_array($key, $this->booleanKeys, true) => (bool) $value,
             $value === null => '',
             // Air times show in Japan Standard Time.

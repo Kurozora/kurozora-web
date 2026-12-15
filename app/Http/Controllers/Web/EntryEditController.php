@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Anime;
+use App\Models\Character;
 use App\Models\Episode;
+use App\Models\Person;
 use App\Models\Season;
 use App\Services\ContributionService;
 use App\Services\TitleMergeService;
@@ -78,6 +80,50 @@ class EntryEditController extends Controller
             'historyURL' => null,
             'locksURL' => null,
             'isRemovalPending' => false,
+        ]);
+    }
+
+    /**
+     * Show the edit page of a person.
+     *
+     * @param Person              $person
+     * @param ContributionService $contributionService
+     *
+     * @return Application|Factory|View
+     */
+    public function person(Person $person, ContributionService $contributionService): Application|Factory|View
+    {
+        return view('edit.entry', [
+            'entry' => $person,
+            'pageTitle' => __('Edit :x', ['x' => $person->full_name]),
+            'backURL' => route('people.details', $person),
+            'backLabel' => $person->full_name,
+            'historyURL' => route('people.history', $person),
+            'locksURL' => route('people.locks', $person),
+            'isRemovalPending' => auth()->user()->can('administer') && ($contributionService->pendingDelete($person) !== null || app(TitleMergeService::class)->pendingMerge($person) !== null),
+        ]);
+    }
+
+    /**
+     * Show the edit page of a character.
+     *
+     * @param Character           $character
+     * @param ContributionService $contributionService
+     *
+     * @return Application|Factory|View
+     */
+    public function character(Character $character, ContributionService $contributionService): Application|Factory|View
+    {
+        $character->loadMissing('translation');
+
+        return view('edit.entry', [
+            'entry' => $character,
+            'pageTitle' => __('Edit :x', ['x' => $character->name]),
+            'backURL' => route('characters.details', $character),
+            'backLabel' => $character->name,
+            'historyURL' => route('characters.history', $character),
+            'locksURL' => route('characters.locks', $character),
+            'isRemovalPending' => auth()->user()->can('administer') && ($contributionService->pendingDelete($character) !== null || app(TitleMergeService::class)->pendingMerge($character) !== null),
         ]);
     }
 

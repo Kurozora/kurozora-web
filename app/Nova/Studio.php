@@ -4,11 +4,11 @@ namespace App\Nova;
 
 use App\Enums\MediaCollection;
 use App\Enums\StudioType;
+use App\Enums\TvRating;
 use App\Nova\Actions\FixStudioBanner;
 use Ebess\AdvancedNovaMediaLibrary\Fields\Images;
 use Illuminate\Http\Request;
 use Laravel\Nova\Fields\Avatar;
-use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\BelongsToMany;
 use Laravel\Nova\Fields\Boolean;
 use Laravel\Nova\Fields\Code;
@@ -251,7 +251,9 @@ class Studio extends Resource
                 })
                 ->help('The date on which the studio went bankrupt. For example: 2015-12-03'),
 
-            BelongsTo::make('TV rating', 'tvRating')
+            Select::make('TV rating', 'tv_rating_id')
+                ->options(TvRating::names())
+                ->displayUsingLabels()
                 ->sortable()
                 ->help('The TV rating of the studio, based on its anime, manga, and games.')
                 ->readonly(),

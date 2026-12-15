@@ -1,0 +1,114 @@
+<?php
+
+namespace App\Http\Controllers\API\v1;
+
+use App\Http\Requests\LockFieldRequest;
+use App\Http\Requests\RevertChangeRequest;
+use App\Http\Requests\StageTitleImageRequest;
+use App\Http\Requests\UpdateTitleFieldsRequest;
+use App\Models\ContributionChange;
+use App\Models\FieldLock;
+use App\Models\Manga;
+use App\Services\ContributionService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Validation\ValidationException;
+
+class MangaEditingController extends EntryEditingController
+{
+    /**
+     * Returns the current value of every field people can edit.
+     *
+     * @param Manga $manga
+     *
+     * @return JsonResponse
+     */
+    public function edit(Manga $manga): JsonResponse
+    {
+        return $this->editEntry($manga);
+    }
+
+    /**
+     * Stages an uploaded image so a change can add it to the manga.
+     *
+     * @param StageTitleImageRequest $request
+     * @param Manga                  $manga
+     *
+     * @return JsonResponse
+     * @throws ValidationException
+     */
+    public function stageImage(StageTitleImageRequest $request, Manga $manga): JsonResponse
+    {
+        return $this->stageEntryImage($request, $manga);
+    }
+
+    /**
+     * Applies the signed-in user's changes, or keeps them for review.
+     *
+     * @param UpdateTitleFieldsRequest $request
+     * @param Manga                    $manga
+     * @param ContributionService      $contributionService
+     *
+     * @return JsonResponse
+     * @throws ValidationException
+     */
+    public function update(UpdateTitleFieldsRequest $request, Manga $manga, ContributionService $contributionService): JsonResponse
+    {
+        return $this->updateEntry($request, $manga, $contributionService);
+    }
+
+    /**
+     * Sets a change's field back to the value it replaced.
+     *
+     * @param RevertChangeRequest $request
+     * @param Manga               $manga
+     * @param ContributionChange  $contributionChange
+     * @param ContributionService $contributionService
+     *
+     * @return JsonResponse
+     */
+    public function revert(RevertChangeRequest $request, Manga $manga, ContributionChange $contributionChange, ContributionService $contributionService): JsonResponse
+    {
+        return $this->revertEntryChange($request, $manga, $contributionChange, $contributionService);
+    }
+
+    /**
+     * Returns the locks on the manga.
+     *
+     * @param Manga $manga
+     *
+     * @return JsonResponse
+     */
+    public function locks(Manga $manga): JsonResponse
+    {
+        return $this->entryLocks($manga);
+    }
+
+    /**
+     * Locks a field of the manga, or the whole manga.
+     *
+     * @param LockFieldRequest    $request
+     * @param Manga               $manga
+     * @param ContributionService $contributionService
+     *
+     * @return JsonResponse
+     * @throws ValidationException
+     */
+    public function lock(LockFieldRequest $request, Manga $manga, ContributionService $contributionService): JsonResponse
+    {
+        return $this->lockEntry($request, $manga, $contributionService);
+    }
+
+    /**
+     * Releases a lock on the manga.
+     *
+     * @param Manga               $manga
+     * @param FieldLock           $fieldLock
+     * @param ContributionService $contributionService
+     *
+     * @return JsonResponse
+     */
+    public function releaseLock(Manga $manga, FieldLock $fieldLock, ContributionService $contributionService): JsonResponse
+    {
+        return $this->releaseEntryLock($manga, $fieldLock, $contributionService);
+    }
+}

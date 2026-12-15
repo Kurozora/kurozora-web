@@ -2,10 +2,12 @@
 
 namespace App\Console\Commands\Fixers;
 
+use App\Enums\Importer;
 use App\Models\Anime;
 use App\Models\Game;
+use App\Models\ImportRun;
 use App\Models\Manga;
-use DB;
+use App\Services\ContributionService;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -19,7 +21,9 @@ class MediaSeason extends Command
      *
      * @var string
      */
-    protected $signature = 'fix:media_season {year? : The year whose anime, manga, and games should have their season and day fixed}';
+    protected $signature = 'fix:media_season
+                            {year? : The year whose anime, manga, and games should have their season and day fixed}
+                            {--dry-run : Show what would change without writing anything}';
 
     /**
      * The console command description.
@@ -45,6 +49,8 @@ class MediaSeason extends Command
         Pulse::stopRecording();
         Telescope::stopRecording();
 
+        $isDryRun = (bool) $this->option('dry-run');
+        $canPlan = !$isDryRun || (ImportRun::current()?->is_dry_run ?? false);
         $chunkSize = 2000;
         $scheduleColumns = [
             Anime::class => ['air_season', 'air_day', 'started_at'],
@@ -55,6 +61,7 @@ class MediaSeason extends Command
         foreach ($scheduleColumns as $modelClass => [$seasonColumn, $dayColumn, $dateColumn]) {
             $checkedCount = 0;
             $fixedCount = 0;
+            $lockedCount = 0;
 
             $modelClass::withoutGlobalScopes()
                 ->select(['id', $seasonColumn, $dayColumn, $dateColumn])
@@ -64,56 +71,61 @@ class MediaSeason extends Command
                 ->when($year, function ($query) use ($dateColumn, $year) {
                     $query->whereYear($dateColumn, '=', $year);
                 })
-                ->chunkById($chunkSize, function (Collection $models) use ($modelClass, $seasonColumn, $dayColumn, $dateColumn, &$checkedCount, &$fixedCount) {
+                ->chunkById($chunkSize, function (Collection $models) use ($modelClass, $seasonColumn, $dayColumn, $dateColumn, $isDryRun, $canPlan, &$checkedCount, &$fixedCount, &$lockedCount) {
                     $checkedCount += $models->count();
+                    $schedules = [];
 
-                    DB::transaction(function () use ($models, $modelClass, $seasonColumn, $dayColumn, $dateColumn, &$fixedCount) {
-                        $ids = [];
-                        $seasonCases = '';
-                        $dayCases = '';
+                    /** @var Model|Anime|Manga|Game $model */
+                    foreach ($models as $model) {
+                        $season = $model instanceof Anime
+                            ? $model->generateAiringSeason()
+                            : $model->generatePublishingSeason();
+                        $day = $model->{$dateColumn}?->dayOfWeek;
+                        $currentSeason = $model->getRawOriginal($seasonColumn);
+                        $currentSeason = is_null($currentSeason) ? null : (int) $currentSeason;
+                        $currentDay = $model->getRawOriginal($dayColumn);
+                        $currentDay = is_null($currentDay) ? null : (int) $currentDay;
 
-                        /** @var Model|Anime|Manga|Game $model */
-                        foreach ($models as $model) {
-                            $season = $model instanceof Anime
-                                ? $model->generateAiringSeason()
-                                : $model->generatePublishingSeason();
-                            $day = $model->{$dateColumn}?->dayOfWeek;
-                            $currentSeason = $model->getRawOriginal($seasonColumn);
-                            $currentSeason = is_null($currentSeason) ? null : (int) $currentSeason;
-                            $currentDay = $model->getRawOriginal($dayColumn);
-                            $currentDay = is_null($currentDay) ? null : (int) $currentDay;
-
-                            if ($model instanceof Anime) {
-                                $day = $model->generateAirDay() ?? $currentDay ?? $day;
-                            }
-
-                            if ($currentSeason === $season && $currentDay === $day) {
-                                continue;
-                            }
-
-                            $ids[] = (int) $model->id;
-                            $seasonCases .= ' WHEN ' . (int) $model->id . ' THEN ' . ($season ?? 'NULL');
-                            $dayCases .= ' WHEN ' . (int) $model->id . ' THEN ' . ($day ?? 'NULL');
+                        if ($model instanceof Anime) {
+                            $day = $model->generateAirDay() ?? $currentDay ?? $day;
                         }
 
-                        if (empty($ids)) {
-                            return;
+                        // A schedule the date can't tell keeps the current one.
+                        $schedule = array_filter([
+                            $seasonColumn => $season === $currentSeason ? null : $season,
+                            $dayColumn => $day === $currentDay ? null : $day,
+                        ], fn (?int $value) => $value !== null);
+
+                        if (!empty($schedule)) {
+                            $schedules[(int) $model->id] = $schedule;
                         }
+                    }
 
-                        $modelClass::withoutGlobalScopes()
-                            ->whereIn('id', $ids)
-                            ->update([
-                                $seasonColumn => DB::raw('CASE id' . $seasonCases . ' END'),
-                                $dayColumn => DB::raw('CASE id' . $dayCases . ' END'),
-                            ]);
+                    if (empty($schedules)) {
+                        return;
+                    }
 
-                        $fixedCount += count($ids);
+                    // Search indexes the saved entry with every column.
+                    $reports = $modelClass::withoutGlobalScopes()
+                        ->with('translations')
+                        ->whereKey(array_keys($schedules))
+                        ->get()
+                        ->map(fn (Anime|Manga|Game $entry) => [$entry, $schedules[$entry->id]])
+                        ->all();
 
-                        $this->info('Fixed ' . count($ids) . ' ' . class_basename($modelClass) . ' schedules up to ID ' . $models->last()->id);
-                    });
+                    if (!$canPlan) {
+                        $fixedCount += count($reports);
+                    } else {
+                        foreach (app(ContributionService::class)->importMany($reports, Importer::Fixer) as $result) {
+                            $fixedCount += $result['counts']['applied'] > 0 ? 1 : 0;
+                            $lockedCount += $result['counts']['locked'];
+                        }
+                    }
+
+                    $this->info(($isDryRun ? 'Checked ' : 'Fixed ') . class_basename($modelClass) . ' schedules up to ID ' . $models->last()->id);
                 });
 
-            $this->info(class_basename($modelClass) . ($year ? ' in ' . $year : '') . ': checked ' . $checkedCount . ', fixed ' . $fixedCount);
+            $this->info(class_basename($modelClass) . ($year ? ' in ' . $year : '') . ': checked ' . $checkedCount . ', ' . ($isDryRun ? 'would fix ' : 'fixed ') . $fixedCount . ($lockedCount > 0 ? ', kept ' . $lockedCount . ' locked values' : ''));
         }
 
         Pulse::startRecording();

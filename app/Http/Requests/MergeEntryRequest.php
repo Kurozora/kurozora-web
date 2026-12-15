@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests;
 
-use App\Models\Episode;
 use App\Models\Season;
 use App\Rules\ValidateCurrentPassword;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -29,12 +29,12 @@ class MergeEntryRequest extends FormRequest
     }
 
     /**
-     * The season or episode being merged away.
+     * The entry being merged away.
      *
-     * @return Season|Episode|null
+     * @return Model|null
      */
-    public function entry(): Season|Episode|null
+    public function entry(): ?Model
     {
-        return $this->route('season') ?? $this->route('episode');
+        return $this->route('manga') ?? $this->route('game') ?? $this->route('person') ?? $this->route('character') ?? $this->route('season') ?? $this->route('episode');
     }
 }

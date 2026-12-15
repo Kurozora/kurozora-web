@@ -5,6 +5,7 @@ namespace App\Nova;
 use App\Enums\DayOfWeek;
 use App\Enums\MediaCollection;
 use App\Enums\SeasonOfYear;
+use App\Enums\TvRating;
 use App\Nova\Actions\BulkUpdateAnime;
 use App\Nova\Actions\CreateAppStoreEvent;
 use App\Nova\Actions\FixMediaSeason;
@@ -85,7 +86,6 @@ class Anime extends Resource
     public static $with = [
         'media',
         'mediaType',
-        'tvRating',
         'countryOfOrigin',
         'status',
         'source',
@@ -115,9 +115,13 @@ class Anime extends Resource
                 ->hideFromIndex()
                 ->help('Used to identify the Anime on <a target="_blank" href="https://anilist.co/anime/' . ($this->resource->anilist_id ?? 'slug-identifier') . '">AniList</a>'),
 
-            Text::make('AnimePlanet ID')
+            Number::make('AnimePlanet ID')
                 ->hideFromIndex()
-                ->help('Used to identify the Anime on <a target="_blank" href="https://anime-planet.com/anime/' . ($this->resource->animeplanet_id ?? 'slug-identifier') . '">Anim-Planet</a>'),
+                ->help('The numeric ID of the Anime on Anime-Planet.'),
+
+            Text::make('AnimePlanet Slug')
+                ->hideFromIndex()
+                ->help('Used to identify the Anime on <a target="_blank" href="https://anime-planet.com/anime/' . ($this->resource->animeplanet_slug ?? 'slug-identifier') . '">Anime-Planet</a>'),
 
             Number::make('AniSearch ID')
                 ->hideFromIndex()
@@ -296,7 +300,9 @@ class Anime extends Resource
                 ->required()
                 ->help('The general type of the anime. For example TV, Movie, Music, etc.'),
 
-            BelongsTo::make('TV rating', 'tvRating')
+            Select::make('TV rating', 'tv_rating_id')
+                ->options(TvRating::names())
+                ->displayUsingLabels()
                 ->sortable()
                 ->required()
                 ->help('The TV rating of the anime. For example NR, G, PG-12, etc.'),
@@ -419,7 +425,7 @@ class Anime extends Resource
      *
      * @return array
      */
-    public static function withContributableFieldsReadOnly(array $fields, string $modelClass = \App\Models\Anime::class, array $relationAttributes = ['source', 'mediaType', 'tvRating', 'countryOfOrigin', 'status']): array
+    public static function withContributableFieldsReadOnly(array $fields, string $modelClass = \App\Models\Anime::class, array $relationAttributes = ['source', 'mediaType', 'tv_rating_id', 'countryOfOrigin', 'status']): array
     {
         $attributes = collect($modelClass::contributionFields())
             ->pluck('attribute')

@@ -4,16 +4,21 @@ namespace App\Models;
 
 use App\Casts\AsArrayObject;
 use App\Enums\AstrologicalSign;
+use App\Enums\ContributionRisk;
 use App\Enums\MediaCollection;
 use App\Scopes\BornTodayScope;
+use App\Support\ContributionField;
 use App\Traits\InteractsWithMediaExtension;
+use App\Traits\Model\Contributable;
 use App\Traits\Model\HasMediaRatings;
 use App\Traits\Model\HasMediaStat;
 use App\Traits\Model\HasSlug;
 use App\Traits\Model\HasTvRatedRelations;
 use App\Traits\Model\HasViews;
 use App\Traits\Model\Noteable;
+use App\Traits\Model\RedirectsPreviousSlugs;
 use App\Traits\SearchFilterable;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -21,6 +26,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Validation\Rule;
 use Laravel\Scout\Searchable;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -30,7 +36,8 @@ use Spatie\Sluggable\SlugOptions;
 
 class Person extends KModel implements HasMedia, Sitemapable
 {
-    use HasFactory,
+    use Contributable,
+        HasFactory,
         HasMediaStat,
         HasSlug,
         HasTvRatedRelations,
@@ -38,9 +45,12 @@ class Person extends KModel implements HasMedia, Sitemapable
         InteractsWithMedia,
         InteractsWithMediaExtension,
         Noteable,
+        RedirectsPreviousSlugs,
         Searchable,
         SearchFilterable,
-        SoftDeletes;
+        SoftDeletes {
+            HasSlug::otherRecordExistsWithSlug as currentRecordExistsWithSlug;
+        }
     use HasMediaRatings {
         mediaRatings as protected parentMediaRatings;
     }
@@ -70,6 +80,134 @@ class Person extends KModel implements HasMedia, Sitemapable
     }
 
     /**
+     * The fields people can contribute to.
+     *
+     * @return ContributionField[]
+     */
+    public static function contributionFields(): array
+    {
+        $integerID = ['nullable', 'integer', 'min:1', 'max:2147483647'];
+        $integerIDHelp = __('Numbers only.');
+        $textID = ['nullable', 'string', 'max:255'];
+
+        return [
+            ContributionField::column('about', __('Biography'), ContributionRisk::Low)
+                ->help(__('A long description of the person.'))
+                ->rules(['nullable', 'string', 'max:20000']),
+            ContributionField::column('short_description', __('Short Description'), ContributionRisk::Low)
+                ->help(__('One line about who they are.'))
+                ->rules(['nullable', 'string', 'max:255']),
+            ContributionField::column('alternative_names', __('Other Names'), ContributionRisk::Low)
+                ->help(implode("\n", [
+                    __('Other names they’re known by, like stage names.'),
+                    __('For example, Nakamura Hiroaki or 中村 博昭.'),
+                ]))
+                ->rules(['nullable', 'array', 'max:100'], ['string', 'max:255']),
+            ContributionField::column('birth_place', __('Birthplace'), ContributionRisk::Low)
+                ->rules(['nullable', 'string', 'max:255']),
+            ContributionField::column('first_name', __('First Name'), ContributionRisk::Medium)
+                ->help(__('Romanized, like the name on their credits.'))
+                ->rules(['required', 'string', 'max:255']),
+            ContributionField::column('last_name', __('Last Name'), ContributionRisk::Medium)
+                ->help(__('Romanized, like the name on their credits.'))
+                ->rules(['nullable', 'string', 'max:255']),
+            ContributionField::column('family_name', __('Family Name'), ContributionRisk::Medium)
+                ->help(__('In their own language, like 青山.'))
+                ->rules(['nullable', 'string', 'max:255']),
+            ContributionField::column('given_name', __('Given Name'), ContributionRisk::Medium)
+                ->help(__('In their own language, like 剛昌.'))
+                ->rules(['nullable', 'string', 'max:255']),
+            ContributionField::column('birthdate', __('Birthday'), ContributionRisk::Medium)
+                ->rules(['nullable', 'date_format:Y-m-d', 'before_or_equal:today']),
+            ContributionField::column('deceased_date', __('Date of Death'), ContributionRisk::High)
+                ->rules(['nullable', 'date_format:Y-m-d', 'before_or_equal:today']),
+            ContributionField::column('slug', __('Slug'), ContributionRisk::High)
+                ->help(__('Lowercase letters, numbers and dashes.'))
+                ->rules(fn (Person $person) => [
+                    'required',
+                    'string',
+                    'max:255',
+                    'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
+                    Rule::unique(self::TABLE_NAME, 'slug')->ignore($person->id),
+                    function (string $attribute, mixed $value, Closure $fail) use ($person) {
+                        if (PreviousSlug::isTakenByAnother($person, (string) $value)) {
+                            $fail(__('Another person used this slug before.'));
+                        }
+                    },
+                ]),
+            ContributionField::column('website_urls', __('Websites'), ContributionRisk::High)
+                ->help(__('Their own websites.'))
+                ->rules(['nullable', 'array', 'max:50'], ['url:http,https', 'max:2048']),
+            ContributionField::column('social_urls', __('Social Accounts'), ContributionRisk::High)
+                ->help(__('Their accounts on X, Instagram and other social networks.'))
+                ->rules(['nullable', 'array', 'max:50'], ['url:http,https', 'max:2048']),
+            ContributionField::column('external_urls', __('External Links'), ContributionRisk::High)
+                ->help(__('Pages about them on other websites.'))
+                ->rules(['nullable', 'array', 'max:50'], ['url:http,https', 'max:2048']),
+            ContributionField::column('mal_id', __(':x ID', ['x' => 'MyAnimeList']), ContributionRisk::High)
+                ->help($integerIDHelp)
+                ->rules(fn (Person $person) => [...$integerID, Rule::unique(self::TABLE_NAME, 'mal_id')->ignore($person->id)]),
+            ContributionField::column('anidb_id', __(':x ID', ['x' => 'AniDB']), ContributionRisk::High)
+                ->help($integerIDHelp)
+                ->rules($integerID),
+            ContributionField::column('anison_id', __(':x ID', ['x' => 'Anison']), ContributionRisk::High)
+                ->help($integerIDHelp)
+                ->rules($integerID),
+            ContributionField::column('bgmtv_id', __(':x ID', ['x' => 'Bangumi']), ContributionRisk::High)
+                ->help($integerIDHelp)
+                ->rules($integerID),
+            ContributionField::column('discogs_id', __(':x ID', ['x' => 'Discogs']), ContributionRisk::High)
+                ->help($integerIDHelp)
+                ->rules($integerID),
+            ContributionField::column('egs_id', __(':x ID', ['x' => 'ErogameScape']), ContributionRisk::High)
+                ->help($integerIDHelp)
+                ->rules($integerID),
+            ContributionField::column('imdb_id', __(':x ID', ['x' => 'IMDb']), ContributionRisk::High)
+                ->help(__('The letters nm followed by numbers.'))
+                ->rules([...$textID, 'regex:/^nm\d+$/']),
+            ContributionField::column('mbrainz_id', __(':x ID', ['x' => 'MusicBrainz']), ContributionRisk::High)
+                ->rules([...$textID, 'uuid']),
+            ContributionField::column('mobygames_id', __(':x ID', ['x' => 'MobyGames']), ContributionRisk::High)
+                ->help($integerIDHelp)
+                ->rules($integerID),
+            ContributionField::column('vgmdb_id', __(':x ID', ['x' => 'VGMdb']), ContributionRisk::High)
+                ->help($integerIDHelp)
+                ->rules($integerID),
+            ContributionField::column('vndb_id', __(':x ID', ['x' => 'VNDB']), ContributionRisk::High)
+                ->help(__('The letter s followed by numbers.'))
+                ->rules(fn (Person $person) => [...$textID, 'regex:/^s\d+$/', Rule::unique(self::TABLE_NAME, 'vndb_id')->ignore($person->id)]),
+            ContributionField::column('wikidata_id', __(':x ID', ['x' => 'Wikidata']), ContributionRisk::High)
+                ->help($integerIDHelp)
+                ->rules($integerID),
+            ContributionField::imageList(MediaCollection::Profile, __('Profile Pictures'), ContributionRisk::High),
+            ContributionField::imageOrder(MediaCollection::Profile, __('Profile Picture Order'), ContributionRisk::High)
+                ->rules(['nullable', 'array', 'max:50'], ['string', 'uuid']),
+        ];
+    }
+
+    /**
+     * Bootstrap the model and its traits.
+     *
+     * @return void
+     */
+    protected static function boot(): void
+    {
+        parent::boot();
+
+        static::saving(function (Person $person) {
+            if ($person->isDirty('birthdate')) {
+                $person->astrological_sign = $person->birthdate === null ? null : AstrologicalSign::getFromDate($person->birthdate)?->value;
+            }
+        });
+
+        static::updated(function (Person $person) {
+            if ($person->wasChanged('slug') && $person->getOriginal('slug') !== null) {
+                PreviousSlug::recordChange($person, $person->getOriginal('slug'), $person->slug);
+            }
+        });
+    }
+
+    /**
      * Registers the media collections for the model.
      */
     public function registerMediaCollections(): void
@@ -86,7 +224,20 @@ class Person extends KModel implements HasMedia, Sitemapable
     {
         return SlugOptions::create()
             ->generateSlugsFrom('slug_name')
-            ->saveSlugsTo('slug');
+            ->saveSlugsTo('slug')
+            ->doNotGenerateSlugsOnUpdate();
+    }
+
+    /**
+     * Whether another person uses the slug now or used it before.
+     *
+     * @param string $slug
+     *
+     * @return bool
+     */
+    protected function otherRecordExistsWithSlug(string $slug): bool
+    {
+        return $this->currentRecordExistsWithSlug($slug) || PreviousSlug::isTakenByAnother($this, $slug);
     }
 
     /**

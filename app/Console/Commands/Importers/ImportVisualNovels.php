@@ -3,10 +3,12 @@
 namespace App\Console\Commands\Importers;
 
 use App\Enums\AstrologicalSign;
+use App\Enums\Importer;
 use App\Enums\LanguageSupportType;
 use App\Enums\MediaCollection;
 use App\Enums\PersonRelationshipType;
 use App\Enums\StudioType;
+use App\Enums\TvRating;
 use App\Models\Anime;
 use App\Models\CastRole;
 use App\Models\Casting;
@@ -34,7 +36,7 @@ use App\Models\Status;
 use App\Models\Studio;
 use App\Models\Tag;
 use App\Models\Theme;
-use App\Models\TvRating;
+use App\Services\ContributionService;
 use Carbon\Carbon;
 use Exception;
 use Generator;
@@ -357,13 +359,6 @@ class ImportVisualNovels extends Command
      * @var array<int, int>
      */
     protected array $animeByMal = [];
-
-    /**
-     * The id of the unrated TV rating.
-     *
-     * @var int|null
-     */
-    protected ?int $unratedTvRatingID = null;
 
     /**
      * VNDB character attributes keyed by VNDB character id.
@@ -1596,16 +1591,13 @@ class ImportVisualNovels extends Command
                 return;
             }
 
-            $game->vndb_id = $vndbID;
-            $game->website_urls = array_values(array_unique(array_merge(collect($game->website_urls ?? [])->all(), $attributes['website_urls'])));
-            $game->published_at ??= $publishedAt;
-
             // An unrated game still takes VNDB's rating.
-            if ($this->isUnratedTvRating($game->tv_rating_id) && !$this->isUnratedTvRating($tvRatingID)) {
-                $game->tv_rating_id = $tvRatingID;
-            }
-
-            $this->measure('game write', fn () => $game->save());
+            $this->measure('game write', fn () => app(ContributionService::class)->import($game, array_filter([
+                'vndb_id' => $vndbID,
+                'website_urls' => array_values(array_unique(array_merge(collect($game->website_urls ?? [])->all(), $attributes['website_urls']))),
+                'published_at' => $game->published_at === null ? $publishedAt?->toDateString() : null,
+                'tv_rating_id' => $this->isUnratedTvRating($game->tv_rating_id) && !$this->isUnratedTvRating($tvRatingID) ? $tvRatingID : null,
+            ], fn ($value) => $value !== null), Importer::VNDB));
             $this->index['vndb'][$vndbID] = $game->id;
         } else {
             $game = $this->measure('game write', function () use ($attributes, $studios, $platforms, $publishedAt, $image, $olang, $extras) {
@@ -2151,9 +2143,11 @@ class ImportVisualNovels extends Command
         }
 
         if (count($matches) === 1) {
-            Character::on(self::CONNECTION)->withoutGlobalScopes()
-                ->whereKey($matches[0])
-                ->update(['vndb_id' => $characterID]);
+            $matchedCharacter = Character::on(self::CONNECTION)->withoutGlobalScopes()->find($matches[0]);
+
+            if ($matchedCharacter !== null) {
+                app(ContributionService::class)->import($matchedCharacter, ['vndb_id' => $characterID], Importer::VNDB);
+            }
 
             return $this->charactersByVndb[$characterID] = $matches[0];
         }
@@ -2287,20 +2281,13 @@ class ImportVisualNovels extends Command
             return;
         }
 
-        $person->vndb_id = $staffID;
+        $attributes = ['vndb_id' => $staffID];
 
         foreach ($data['urls']['ids'] ?? [] as $column => $value) {
-            $person->{$column} ??= $value;
+            if ($person->{$column} === null) {
+                $attributes[$column] = $value;
+            }
         }
-
-        $person->birthdate ??= $birthdate;
-        $person->birth_place ??= $data['birthPlace'];
-        $person->about ??= $data['about'];
-        $person->astrological_sign ??= $birthdate === null ? null : AstrologicalSign::getFromDate($birthdate)?->value;
-
-        $person->website_urls = $this->mergeUrls($person->website_urls, array_merge($data['urls']['website'] ?? [], $data['studios']));
-        $person->social_urls = $this->mergeUrls($person->social_urls, $data['urls']['social'] ?? []);
-        $person->external_urls = $this->mergeUrls($person->external_urls, array_merge(['https://vndb.org/' . $staffID], $data['urls']['external'] ?? []));
 
         $aliases = collect($person->alternative_names ?? [])->filter()->all();
         $incoming = $names['alternatives'];
@@ -2309,9 +2296,17 @@ class ImportVisualNovels extends Command
             $incoming[] = $data['realName'];
         }
 
-        $person->alternative_names = array_values(array_unique(array_merge($aliases, $incoming)));
-
-        $person->save();
+        // Only blanks are filled and lists only grow.
+        app(ContributionService::class)->import($person, array_filter([
+            ...$attributes,
+            'birthdate' => $person->birthdate === null ? $birthdate?->toDateString() : null,
+            'birth_place' => $person->birth_place === null ? $data['birthPlace'] : null,
+            'about' => $person->about === null ? $data['about'] : null,
+            'website_urls' => $this->mergeUrls($person->website_urls, array_merge($data['urls']['website'] ?? [], $data['studios'])) ?: null,
+            'social_urls' => $this->mergeUrls($person->social_urls, $data['urls']['social'] ?? []) ?: null,
+            'external_urls' => $this->mergeUrls($person->external_urls, array_merge(['https://vndb.org/' . $staffID], $data['urls']['external'] ?? [])) ?: null,
+            'alternative_names' => array_values(array_unique(array_merge($aliases, $incoming))) ?: null,
+        ], fn ($value) => $value !== null), Importer::VNDB);
     }
 
     /**
@@ -2842,11 +2837,7 @@ class ImportVisualNovels extends Command
      */
     protected function isUnratedTvRating(?int $tvRatingID): bool
     {
-        $this->unratedTvRatingID ??= TvRating::on(self::CONNECTION)->withoutGlobalScopes()
-            ->where('name', '=', 'NR')
-            ->value('id');
-
-        return $tvRatingID === null || $tvRatingID === $this->unratedTvRatingID;
+        return $tvRatingID === null || $tvRatingID === TvRating::NotRated;
     }
 
     /**
@@ -2857,15 +2848,13 @@ class ImportVisualNovels extends Command
      */
     protected function resolveTvRating(?int $minage): ?int
     {
-        $name = match (true) {
-            $minage === null => 'NR',
-            $minage >= 18 => 'R18+',
-            $minage >= 15 => 'R15+',
-            $minage >= 12 => 'PG-12',
-            default => 'G',
+        return match (true) {
+            $minage === null => TvRating::NotRated,
+            $minage >= 18 => TvRating::R18,
+            $minage >= 15 => TvRating::R15,
+            $minage >= 12 => TvRating::PG12,
+            default => TvRating::AllAges,
         };
-
-        return TvRating::on(self::CONNECTION)->withoutGlobalScopes()->where('name', '=', $name)->value('id');
     }
 
     /**

@@ -127,17 +127,7 @@
                        href="{{ route('feed.details', $quoteParent) }}"
                        wire:navigate.hover>
                         <div class="flex items-center gap-2 mb-1">
-                            <picture
-                                class="relative shrink-0 w-6 h-6 rounded-full overflow-hidden"
-                                style="{{ $quoteParent->user->getFirstMedia(\App\Enums\MediaCollection::Profile)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
-                            >
-                                <img
-                                    class="w-full h-full object-cover"
-                                    src="{{ $quoteParent->user->getFirstMediaFullUrl(\App\Enums\MediaCollection::Profile()) }}"
-                                    alt="{{ $quoteParent->user->username }} Profile Image"
-                                    width="24" height="24"
-                                >
-                            </picture>
+                            <x-user.avatar class="w-6" :user="$quoteParent->user" />
 
                             <span class="font-semibold text-sm">{{ $quoteParent->user->username }}</span>
                             <span class="text-xs text-secondary">{{ '@' . $quoteParent->user->slug }}</span>

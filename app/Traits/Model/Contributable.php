@@ -44,6 +44,16 @@ trait Contributable
     }
 
     /**
+     * Load the entity's translations when it has any.
+     *
+     * @return static
+     */
+    public function loadContributionTranslations(): static
+    {
+        return method_exists($this, 'translations') ? $this->loadMissing('translations') : $this;
+    }
+
+    /**
      * The current value of the field with the given key.
      *
      * @param string $key
