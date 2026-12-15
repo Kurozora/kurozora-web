@@ -21,6 +21,7 @@ use App\Models\AppTheme;
 use App\Models\ContributionChange;
 use App\Models\Episode;
 use App\Models\FeedMessage;
+use App\Models\FieldLock;
 use App\Models\Game;
 use App\Models\LibraryEmbed;
 use App\Models\Manga;
@@ -59,6 +60,7 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class UserActions extends Component
 {
@@ -1173,6 +1175,68 @@ class UserActions extends Component
     }
 
     /**
+     * Revert a change for the signed-in staff member.
+     *
+     * @param int    $id
+     * @param string $note
+     *
+     * @return void
+     */
+    #[On('change-revert')]
+    public function revertChange(int $id, string $note): void
+    {
+        $user = $this->user();
+
+        if ($user === null || !$user->can('edit-catalog')) {
+            return;
+        }
+
+        $validator = Validator::make(['note' => trim($note)], [
+            'note' => ['required', 'string', 'max:1000'],
+        ]);
+
+        if ($validator->fails()) {
+            $this->dispatch('change-revert-failed', id: $id, message: $validator->errors()->first());
+            return;
+        }
+
+        try {
+            app(ContributionService::class)->revertChange(ContributionChange::findOrFail($id), $user, trim($note));
+        } catch (HttpException $exception) {
+            $this->dispatch('change-revert-failed', id: $id, message: $exception->getMessage());
+            return;
+        }
+
+        $this->dispatch('change-reverted', id: $id);
+        $this->dispatch('history-updated');
+    }
+
+    /**
+     * Release a lock for the signed-in staff member.
+     *
+     * @param int $id
+     *
+     * @return void
+     */
+    #[On('lock-release')]
+    public function releaseLock(int $id): void
+    {
+        $user = $this->user();
+
+        if ($user === null || !$user->can('edit-catalog')) {
+            return;
+        }
+
+        try {
+            app(ContributionService::class)->releaseLock(FieldLock::findOrFail($id), $user);
+        } catch (HttpException $exception) {
+            $this->presentAlert(title: __('Locks'), message: $exception->getMessage());
+        }
+
+        $this->dispatch('locks-updated');
+    }
+
+    /**
      * Apply an importer's suggestion as the signed-in staff member's change.
      *
      * @param int $id
@@ -1226,7 +1290,7 @@ class UserActions extends Component
             } else {
                 app(ContributionService::class)->dismissSuggestion($suggestion, $user);
             }
-        } catch (ConflictHttpException $exception) {
+        } catch (HttpException $exception) {
             $this->presentAlert(title: __('Suggestions'), message: $exception->getMessage());
         }
 

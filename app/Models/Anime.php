@@ -44,6 +44,7 @@ use App\Traits\SearchFilterable;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Carbon\CarbonInterval;
+use Closure;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -55,6 +56,7 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Validation\Rule;
 use Laravel\Scout\Searchable;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -337,7 +339,61 @@ class Anime extends KModel implements HasMedia, Sitemapable
     {
         return SlugOptions::create()
             ->generateSlugsFrom('original_title')
-            ->saveSlugsTo('slug');
+            ->saveSlugsTo('slug')
+            ->doNotGenerateSlugsOnUpdate();
+    }
+
+    /**
+     * Whether another anime uses the slug now or used it before.
+     *
+     * @param string $slug
+     *
+     * @return bool
+     */
+    protected function otherRecordExistsWithSlug(string $slug): bool
+    {
+        return parent::otherRecordExistsWithSlug($slug) || PreviousSlug::isTakenByAnother($this, $slug);
+    }
+
+    /**
+     * Retrieve the model for a bound value, or redirect an old slug to the current one.
+     *
+     * @param mixed       $value
+     * @param string|null $field
+     *
+     * @return Model|null
+     */
+    public function resolveRouteBinding($value, $field = null): ?Model
+    {
+        $anime = parent::resolveRouteBinding($value, $field);
+
+        if ($anime !== null || ($field ?? $this->getRouteKeyName()) !== 'slug') {
+            return $anime;
+        }
+
+        $previousSlug = PreviousSlug::where('model_type', '=', $this->getMorphClass())
+            ->where('slug', '=', $value)
+            ->first();
+        $anime = $previousSlug === null ? null : $this->resolveRouteBindingQuery($this->newQuery(), $previousSlug->model_id, $this->getKeyName())->first();
+
+        if ($anime === null) {
+            return null;
+        }
+
+        $segments = request()->segments();
+        $index = array_search($value, $segments, true);
+
+        if ($index !== false) {
+            $segments[$index] = $anime->slug;
+        }
+
+        $target = '/' . implode('/', $segments);
+
+        if ($queryString = request()->getQueryString()) {
+            $target .= '?' . $queryString;
+        }
+
+        abort(redirect($target, 301));
     }
 
     /**
@@ -1047,66 +1103,151 @@ class Anime extends KModel implements HasMedia, Sitemapable
      */
     public static function contributionFields(): array
     {
+        $integerID = ['nullable', 'integer', 'min:1', 'max:2147483647'];
+        $uniqueIntegerID = fn (string $column) => fn (Anime $anime) => [...$integerID, Rule::unique(self::TABLE_NAME, $column)->ignore($anime->id)];
+        $textID = ['nullable', 'string', 'max:255'];
+        $integerIDHelp = __('Numbers only.');
+
         return [
-            ContributionField::translation('synopsis', __('Synopsis'), ContributionRisk::Low),
-            ContributionField::translation('tagline', __('Tagline'), ContributionRisk::Low),
-            ContributionField::column('synonym_titles', __('Synonyms'), ContributionRisk::Low),
-            ContributionField::column('copyright', __('Copyright'), ContributionRisk::Low),
-            ContributionField::translation('title', __('Title'), ContributionRisk::Medium),
-            ContributionField::column('original_title', __('Original Title'), ContributionRisk::Medium),
+            ContributionField::translation('synopsis', __('Synopsis'), ContributionRisk::Low)
+                ->rules(['nullable', 'string', 'max:20000']),
+            ContributionField::translation('tagline', __('Tagline'), ContributionRisk::Low)
+                ->rules(['nullable', 'string', 'max:255']),
+            ContributionField::column('synonym_titles', __('Also Known As'), ContributionRisk::Low)
+                ->help(__('Other names the anime is known by around the world.'))
+                ->rules(['nullable', 'array', 'max:100'], ['string', 'max:280']),
+            ContributionField::column('copyright', __('Copyright'), ContributionRisk::Low)
+                ->rules(['nullable', 'string', 'max:255']),
+            ContributionField::translation('title', __('Title'), ContributionRisk::Medium)
+                ->rules(['required', 'string', 'max:280']),
+            ContributionField::column('original_title', __('Original Title'), ContributionRisk::Medium)
+                ->rules(['required', 'string', 'max:280']),
             ContributionField::column('media_type_id', __('Media Type'), ContributionRisk::Medium)
                 ->namesFrom(MediaType::class)
-                ->placeholders([1]),
+                ->placeholders([1])
+                ->rules(['required', 'integer', Rule::exists(MediaType::TABLE_NAME, 'id')->where('type', 'anime')]),
             ContributionField::column('source_id', __('Source'), ContributionRisk::Medium)
                 ->namesFrom(Source::class)
-                ->placeholders([1]),
+                ->placeholders([1])
+                ->rules(['required', 'integer', Rule::exists(Source::TABLE_NAME, 'id')]),
             ContributionField::column('status_id', __('Airing Status'), ContributionRisk::Medium)
-                ->namesFrom(Status::class),
+                ->namesFrom(Status::class)
+                ->rules(['required', 'integer', Rule::exists(Status::TABLE_NAME, 'id')->where('type', 'anime')]),
             ContributionField::column('country_id', __('Country of Origin'), ContributionRisk::Medium)
-                ->namesFrom(Country::class, 'code'),
-            ContributionField::column('duration', __('Duration (seconds)'), ContributionRisk::Medium)
-                ->placeholders([0]),
+                ->namesFrom(Country::class, 'code')
+                ->rules(['nullable', 'string', Rule::exists(Country::TABLE_NAME, 'code')]),
+            ContributionField::column('duration', __('Duration'), ContributionRisk::Medium)
+                ->placeholders([0])
+                ->displayUsing(fn (mixed $seconds) => is_numeric($seconds)
+                    ? trans_choice(':count second|:count seconds', (int) $seconds)
+                    : (string) $seconds)
+                ->help(implode("\n", [
+                    __('For series: the average runtime of one episode, in seconds.'),
+                    __('For movies: the total runtime, in seconds.'),
+                ]))
+                ->rules(['required', 'integer', 'min:0', 'max:8388607']),
             ContributionField::column('air_day', __('Air Day'), ContributionRisk::Medium)
-                ->namesFrom(DayOfWeek::class),
+                ->namesFrom(DayOfWeek::class)
+                ->help(__('The day of the week it airs in Japan.'))
+                ->rules(['nullable', 'integer', Rule::in(DayOfWeek::getValues())]),
             ContributionField::column('air_time', __('Air Time'), ContributionRisk::Medium)
                 ->normalizeUsing(fn (mixed $value) => preg_match('/^(\d{1,2}):(\d{2})$/', $value, $matches)
                     ? sprintf('%02d:%s:00', $matches[1], $matches[2])
                     : $value)
-                ->placeholders(['09:00:00']),
+                ->placeholders(['09:00:00'])
+                ->help(__('The time it airs in Japan, in Japan Standard Time (JST).'))
+                ->rules(['nullable', 'date_format:H:i:s']),
             ContributionField::column('air_season', __('Air Season'), ContributionRisk::Medium)
-                ->namesFrom(SeasonOfYear::class),
-            ContributionField::column('started_at', __('First Aired'), ContributionRisk::Medium),
-            ContributionField::column('ended_at', __('Last Aired'), ContributionRisk::Medium),
+                ->namesFrom(SeasonOfYear::class)
+                ->help(implode("\n", [
+                    __('The season of the year it airs in.'),
+                    __('Jan-Mar: Winter'),
+                    __('Apr-Jun: Spring'),
+                    __('Jul-Sep: Summer'),
+                    __('Oct-Dec: Fall'),
+                ]))
+                ->rules(['nullable', 'integer', Rule::in(SeasonOfYear::getValues())]),
+            ContributionField::column('started_at', __('First Aired'), ContributionRisk::Medium)
+                ->help(__('The date it first aired in Japan.'))
+                ->rules(['nullable', 'date_format:Y-m-d']),
+            ContributionField::column('ended_at', __('Last Aired'), ContributionRisk::Medium)
+                ->help(__('The date it last aired in Japan.'))
+                ->rules(['nullable', 'date_format:Y-m-d']),
             // A lower rating shows the anime to more accounts.
             ContributionField::column('tv_rating_id', __('TV Rating'), ContributionRisk::High)
                 ->namesFrom(TvRating::class)
                 ->placeholders([1])
                 ->riskUsing(fn (mixed $oldValue, mixed $newValue) => $newValue === null || ($oldValue !== null && $newValue > $oldValue)
                     ? ContributionRisk::Medium
-                    : ContributionRisk::High),
+                    : ContributionRisk::High)
+                ->rules(['required', 'integer', Rule::exists(TvRating::TABLE_NAME, 'id')]),
             ContributionField::column('is_nsfw', __('NSFW'), ContributionRisk::High)
                 ->riskUsing(fn (mixed $oldValue, mixed $newValue) => $newValue
                     ? ContributionRisk::Medium
-                    : ContributionRisk::High),
+                    : ContributionRisk::High)
+                ->help(__('Not suitable for viewers under the age of 18.'))
+                ->rules(['required', 'boolean']),
             ContributionField::column('episode_count', __('Episode Count'), ContributionRisk::High)
-                ->placeholders([0]),
-            ContributionField::column('slug', __('Slug'), ContributionRisk::High),
-            ContributionField::column('external_urls', __('External Links'), ContributionRisk::High),
-            ContributionField::column('video_url', __('Video URL'), ContributionRisk::High),
-            ContributionField::column('mal_id', __(':x ID', ['x' => 'MyAnimeList']), ContributionRisk::High),
-            ContributionField::column('anidb_id', __(':x ID', ['x' => 'AniDB']), ContributionRisk::High),
-            ContributionField::column('anilist_id', __(':x ID', ['x' => 'AniList']), ContributionRisk::High),
-            ContributionField::column('animeplanet_id', __(':x ID', ['x' => 'Anime-Planet']), ContributionRisk::High),
-            ContributionField::column('animeplanet_slug', __(':x Slug', ['x' => 'Anime-Planet']), ContributionRisk::High),
-            ContributionField::column('anisearch_id', __(':x ID', ['x' => 'aniSearch']), ContributionRisk::High),
-            ContributionField::column('filler_id', __(':x ID', ['x' => 'Anime Filler List']), ContributionRisk::High),
-            ContributionField::column('imdb_id', __(':x ID', ['x' => 'IMDb']), ContributionRisk::High),
-            ContributionField::column('kitsu_id', __(':x ID', ['x' => 'Kitsu']), ContributionRisk::High),
-            ContributionField::column('livechart_id', __(':x ID', ['x' => 'LiveChart']), ContributionRisk::High),
-            ContributionField::column('notify_id', __(':x ID', ['x' => 'Notify']), ContributionRisk::High),
-            ContributionField::column('syoboi_id', __(':x ID', ['x' => 'Syoboi Calendar']), ContributionRisk::High),
-            ContributionField::column('trakt_id', __(':x ID', ['x' => 'Trakt']), ContributionRisk::High),
-            ContributionField::column('tvdb_id', __(':x ID', ['x' => 'TheTVDB']), ContributionRisk::High),
+                ->placeholders([0])
+                ->rules(['required', 'integer', 'min:0', 'max:2147483647']),
+            ContributionField::column('slug', __('Slug'), ContributionRisk::High)
+                ->help(__('Lowercase letters, numbers and dashes.'))
+                ->rules(fn (Anime $anime) => [
+                    'required',
+                    'string',
+                    'max:280',
+                    'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
+                    Rule::unique(self::TABLE_NAME, 'slug')->ignore($anime->id),
+                    function (string $attribute, mixed $value, Closure $fail) use ($anime) {
+                        if (PreviousSlug::isTakenByAnother($anime, (string) $value)) {
+                            $fail(__('Another anime used this slug before.'));
+                        }
+                    },
+                ]),
+            ContributionField::column('external_urls', __('External Links'), ContributionRisk::High)
+                ->help(__('Official websites and accounts, and pages about the anime on other websites.'))
+                ->rules(['nullable', 'array', 'max:50'], ['url:http,https', 'max:2048']),
+            ContributionField::column('video_url', __('Video URL'), ContributionRisk::High)
+                ->help(__('A link to the trailer.'))
+                ->rules(['nullable', 'url:http,https', 'max:255']),
+            ContributionField::column('mal_id', __(':x ID', ['x' => 'MyAnimeList']), ContributionRisk::High)
+                ->help($integerIDHelp)
+                ->rules($uniqueIntegerID('mal_id')),
+            ContributionField::column('anidb_id', __(':x ID', ['x' => 'AniDB']), ContributionRisk::High)
+                ->help($integerIDHelp)
+                ->rules($uniqueIntegerID('anidb_id')),
+            ContributionField::column('anilist_id', __(':x ID', ['x' => 'AniList']), ContributionRisk::High)
+                ->help($integerIDHelp)
+                ->rules($uniqueIntegerID('anilist_id')),
+            ContributionField::column('animeplanet_id', __(':x ID', ['x' => 'Anime-Planet']), ContributionRisk::High)
+                ->help($integerIDHelp)
+                ->rules($uniqueIntegerID('animeplanet_id')),
+            ContributionField::column('animeplanet_slug', __(':x Slug', ['x' => 'Anime-Planet']), ContributionRisk::High)
+                ->rules($textID),
+            ContributionField::column('anisearch_id', __(':x ID', ['x' => 'aniSearch']), ContributionRisk::High)
+                ->help($integerIDHelp)
+                ->rules($integerID),
+            ContributionField::column('filler_id', __(':x ID', ['x' => 'Anime Filler List']), ContributionRisk::High)
+                ->rules($textID),
+            ContributionField::column('imdb_id', __(':x ID', ['x' => 'IMDb']), ContributionRisk::High)
+                ->rules($textID),
+            ContributionField::column('kitsu_id', __(':x ID', ['x' => 'Kitsu']), ContributionRisk::High)
+                ->help($integerIDHelp)
+                ->rules($uniqueIntegerID('kitsu_id')),
+            ContributionField::column('livechart_id', __(':x ID', ['x' => 'LiveChart']), ContributionRisk::High)
+                ->help($integerIDHelp)
+                ->rules($integerID),
+            ContributionField::column('notify_id', __(':x ID', ['x' => 'Notify']), ContributionRisk::High)
+                ->rules(fn (Anime $anime) => [...$textID, Rule::unique(self::TABLE_NAME, 'notify_id')->ignore($anime->id)]),
+            ContributionField::column('syoboi_id', __(':x ID', ['x' => 'Syoboi Calendar']), ContributionRisk::High)
+                ->help($integerIDHelp)
+                ->rules($integerID),
+            ContributionField::column('trakt_id', __(':x ID', ['x' => 'Trakt']), ContributionRisk::High)
+                ->help($integerIDHelp)
+                ->rules($integerID),
+            ContributionField::column('tvdb_id', __(':x ID', ['x' => 'TheTVDB']), ContributionRisk::High)
+                ->help($integerIDHelp)
+                ->rules($integerID),
         ];
     }
 

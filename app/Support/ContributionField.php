@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Enums\ContributionFieldLocation;
 use Closure;
+use Illuminate\Database\Eloquent\Model;
 
 final class ContributionField
 {
@@ -76,6 +77,34 @@ final class ContributionField
      * @var string $namedByKey
      */
     private string $namedByKey = 'id';
+
+    /**
+     * The validation rules of a new value, or a closure returning them for an entity.
+     *
+     * @var array|Closure $rules
+     */
+    private array|Closure $rules = [];
+
+    /**
+     * The validation rules of each item in a list value.
+     *
+     * @var array $itemRules
+     */
+    private array $itemRules = [];
+
+    /**
+     * Turns a value into the text people read.
+     *
+     * @var ?Closure $displayer
+     */
+    private ?Closure $displayer = null;
+
+    /**
+     * What the field holds and the form its value takes.
+     *
+     * @var ?string $helpText
+     */
+    private ?string $helpText = null;
 
     /**
      * Build a field.
@@ -241,6 +270,103 @@ final class ContributionField
     public function namedByKey(): string
     {
         return $this->namedByKey;
+    }
+
+    /**
+     * Show each value as the text the closure returns.
+     *
+     * @param Closure $displayer
+     *
+     * @return self
+     */
+    public function displayUsing(Closure $displayer): self
+    {
+        $this->displayer = $displayer;
+
+        return $this;
+    }
+
+    /**
+     * The value as people read it, when the field shows values its own way.
+     *
+     * @param mixed $value
+     *
+     * @return string|null
+     */
+    public function display(mixed $value): ?string
+    {
+        return $this->displayer === null ? null : ($this->displayer)($value);
+    }
+
+    /**
+     * Explain the field to the people editing it.
+     *
+     * @param string $helpText
+     *
+     * @return self
+     */
+    public function help(string $helpText): self
+    {
+        $this->helpText = $helpText;
+
+        return $this;
+    }
+
+    /**
+     * What the field holds and the form its value takes.
+     *
+     * @return string|null
+     */
+    public function helpText(): ?string
+    {
+        return $this->helpText;
+    }
+
+    /**
+     * Validate each new value with the rules.
+     *
+     * @param array|Closure $rules
+     * @param array         $itemRules
+     *
+     * @return self
+     */
+    public function rules(array|Closure $rules, array $itemRules = []): self
+    {
+        $this->rules = $rules;
+        $this->itemRules = $itemRules;
+
+        return $this;
+    }
+
+    /**
+     * The validation rules of a new value under the key.
+     *
+     * @param Model  $entity
+     * @param string $key
+     *
+     * @return array
+     */
+    public function validationRules(Model $entity, string $key): array
+    {
+        $rules = [$key => $this->rules instanceof Closure ? ($this->rules)($entity) : $this->rules];
+
+        if (!empty($this->itemRules)) {
+            $rules[$key . '.*'] = $this->itemRules;
+        }
+
+        return $rules;
+    }
+
+    /**
+     * Whether the field must always have a value.
+     *
+     * @param Model $entity
+     *
+     * @return bool
+     */
+    public function isRequired(Model $entity): bool
+    {
+        return in_array('required', $this->validationRules($entity, $this->key)[$this->key], true);
     }
 
     /**

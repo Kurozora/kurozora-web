@@ -2,6 +2,7 @@
 
 use App\Enums\UserLibraryKind;
 use App\Http\Controllers\API\v1\AnimeController;
+use App\Http\Controllers\API\v1\AnimeEditingController;
 use App\Http\Controllers\API\v1\MuseumController;
 use App\Http\Controllers\API\v1\ParentalGuideController;
 use App\Http\Controllers\API\v1\TrailerController;
@@ -57,6 +58,30 @@ Route::prefix('/anime')
                 Route::get('/history', [AnimeController::class, 'history'])
                     ->middleware(['auth.kurozora', 'can:edit-catalog'])
                     ->name('.history');
+
+                Route::middleware(['auth.kurozora', 'can:edit-catalog'])
+                    ->group(function () {
+                        Route::get('/edit', [AnimeEditingController::class, 'edit'])
+                            ->name('.edit');
+
+                        Route::get('/locks', [AnimeEditingController::class, 'locks'])
+                            ->name('.locks');
+
+                        Route::middleware('user.not-timed-out')
+                            ->group(function () {
+                                Route::post('/edit', [AnimeEditingController::class, 'update'])
+                                    ->name('.update');
+
+                                Route::post('/history/{contributionChange}/revert', [AnimeEditingController::class, 'revert'])
+                                    ->name('.history.revert');
+
+                                Route::post('/locks', [AnimeEditingController::class, 'lock'])
+                                    ->name('.locks.store');
+
+                                Route::post('/locks/{fieldLock}/release', [AnimeEditingController::class, 'releaseLock'])
+                                    ->name('.locks.release');
+                            });
+                    });
 
                 Route::get('/cast', [AnimeController::class, 'cast'])
                     ->name('.cast');

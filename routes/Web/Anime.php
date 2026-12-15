@@ -10,12 +10,13 @@ use App\Http\Controllers\Web\ReviewController;
 use App\Http\Controllers\Web\SeasonController;
 use App\Http\Controllers\Web\SectionController;
 use App\Http\Controllers\Web\TitleCastController;
+use App\Http\Controllers\Web\TitleEditController;
 use App\Http\Controllers\Web\TitleHistoryController;
+use App\Http\Controllers\Web\TitleLockController;
 use App\Http\Controllers\Web\TitleRelationController;
 use App\Http\Controllers\Web\TitleSongController;
 use App\Http\Controllers\Web\TitleStaffController;
 use App\Http\Controllers\Web\TitleStudioController;
-use App\Models\Anime;
 
 Route::prefix('/anime')
     ->name('anime')
@@ -101,16 +102,18 @@ Route::prefix('/anime')
                     ->defaults('kind', UserLibraryKind::Anime)
                     ->name('.cast');
 
-                Route::get('/edit', function (Anime $anime) {
-                    return redirect(Nova::path() . '/resources/'. \App\Nova\Anime::uriKey() . '/' . $anime->id);
-                })
-                    ->middleware('auth')
+                Route::get('/edit', [TitleEditController::class, 'edit'])
+                    ->middleware(['auth', 'can:edit-catalog'])
                     ->name('.edit');
 
                 Route::get('/history', [TitleHistoryController::class, 'index'])
                     ->defaults('kind', UserLibraryKind::Anime)
                     ->middleware(['auth', 'can:edit-catalog'])
                     ->name('.history');
+
+                Route::get('/locks', [TitleLockController::class, 'index'])
+                    ->middleware(['auth', 'can:edit-catalog'])
+                    ->name('.locks');
 
                 Route::get('/parentalguide', [ParentalGuideController::class, 'index'])
                     ->defaults('kind', UserLibraryKind::Anime)

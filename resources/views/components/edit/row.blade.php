@@ -1,0 +1,37 @@
+@props(['field' => null, 'label', 'help' => null, 'for' => null, 'isChanged' => false, 'isStacked' => false])
+
+<div {{ $attributes->merge(['class' => 'ml-4 mr-4 [&+&]:border-t [&+&]:border-primary']) }}>
+    <div @class([
+        'flex flex-col gap-1.5 pt-3 pb-3' => $isStacked,
+        'flex flex-col justify-center gap-1 min-h-11 pt-1.5 pb-1.5' => !$isStacked,
+    ])>
+        <div class="flex items-center gap-3">
+            <div class="flex flex-1 items-center gap-2 min-w-0">
+                <label
+                    @class(['truncate', 'text-xs text-secondary' => $isStacked])
+                    @if ($for) for="{{ $for }}" @endif
+                >{{ $label }}</label>
+
+                @if ($isChanged && $field !== null)
+                    <button type="button" class="shrink-0 text-xs text-tint cursor-pointer hover:underline" wire:click="undo('{{ $field }}')">{{ __('Undo') }}</button>
+                @endif
+            </div>
+
+            @unless ($isStacked)
+                {{ $slot }}
+            @endunless
+        </div>
+
+        @if ($isStacked)
+            {{ $slot }}
+        @endif
+
+        @if ($help)
+            <p class="text-xs text-secondary whitespace-pre-line">{{ $help }}</p>
+        @endif
+
+        @if ($field !== null)
+            <x-input-error for="values.{{ $field }}" />
+        @endif
+    </div>
+</div>

@@ -3,6 +3,7 @@
 namespace App\Observers;
 
 use App\Models\Anime;
+use App\Models\PreviousSlug;
 use App\Services\AnimeTVRatingPropagator;
 use Throwable;
 
@@ -23,6 +24,10 @@ class AnimeObserver
      */
     public function updated(Anime $anime): void
     {
+        if ($anime->wasChanged('slug') && $anime->getOriginal('slug') !== null) {
+            PreviousSlug::recordChange($anime, $anime->getOriginal('slug'), $anime->slug);
+        }
+
         AnimeTVRatingPropagator::handle($anime);
     }
 

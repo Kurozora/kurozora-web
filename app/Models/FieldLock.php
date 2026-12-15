@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Enums\LockScope;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
@@ -64,5 +66,22 @@ class FieldLock extends KModel
     public function releasedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'released_by');
+    }
+
+    /**
+     * Restricts the query to the entity's locks, active ones first.
+     *
+     * @param Builder $query
+     * @param Model   $entity
+     *
+     * @return Builder
+     */
+    public function scopeOnEntity(Builder $query, Model $entity): Builder
+    {
+        return $query->where('model_type', '=', $entity->getMorphClass())
+            ->where('model_id', '=', $entity->getKey())
+            ->with(['lockedBy', 'releasedBy', 'contributionChange.contribution.user'])
+            ->orderByRaw('released_at IS NULL DESC')
+            ->orderByDesc('id');
     }
 }

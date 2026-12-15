@@ -29,6 +29,7 @@ use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\Boolean;
 use Laravel\Nova\Fields\Code;
 use Laravel\Nova\Fields\Date;
+use Laravel\Nova\Fields\Field;
 use Laravel\Nova\Fields\HasMany;
 use Laravel\Nova\Fields\Heading;
 use Laravel\Nova\Fields\ID;
@@ -101,7 +102,7 @@ class Anime extends Resource
      */
     public function fields(NovaRequest $request): array
     {
-        return [
+        return self::withContributableFieldsReadOnly([
             Heading::make('Identification'),
 
             ID::make()->sortable(),
@@ -406,7 +407,30 @@ class Anime extends Resource
             MorphMany::make('Studios', 'mediaStudios', MediaStudio::class),
 
             MorphOne::make('Stats', 'mediaStat', MediaStat::class),
-        ];
+        ]);
+    }
+
+    /**
+     * Make the fields the edit page covers read-only when updating.
+     *
+     * @param array $fields
+     *
+     * @return array
+     */
+    public static function withContributableFieldsReadOnly(array $fields): array
+    {
+        $attributes = collect(\App\Models\Anime::contributionFields())
+            ->pluck('attribute')
+            ->merge(['source', 'mediaType', 'tvRating', 'countryOfOrigin', 'status'])
+            ->all();
+
+        foreach ($fields as $field) {
+            if ($field instanceof Field && in_array($field->attribute, $attributes, true)) {
+                $field->readonly(fn (NovaRequest $request) => $request->isUpdateOrUpdateAttachedRequest());
+            }
+        }
+
+        return $fields;
     }
 
     /**

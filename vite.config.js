@@ -164,6 +164,7 @@ export default defineConfig({
                 'resources/js/sessions-map.js',
                 'resources/js/settings.js',
                 'resources/js/submenu.js',
+                'resources/js/title-editor.js',
                 'resources/js/user-actions.js',
                 'resources/js/trailer-hero.js',
                 'resources/js/watch.js',

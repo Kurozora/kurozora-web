@@ -362,6 +362,12 @@
                                         <x-dropdown-link href="{{ route('staff.suggestions.index') }}" wire:navigate>
                                             {{ __('Suggestions') }}
                                         </x-dropdown-link>
+
+                                        @can('manage-roles')
+                                            <x-dropdown-link href="{{ route('staff.roles') }}" wire:navigate>
+                                                {{ __('Roles') }}
+                                            </x-dropdown-link>
+                                        @endcan
                                     @endcan
 
                                     @auth
@@ -607,6 +613,14 @@
                                                    :active="request()->routeIs('staff.suggestions.index')">
                                 {{ __('Suggestions') }}
                             </x-sidebar-nav-link>
+
+                            @can('manage-roles')
+                                <x-sidebar-nav-link href="{{ route('staff.roles') }}"
+                                                       wire:navigate
+                                                       :active="request()->routeIs('staff.roles')">
+                                    {{ __('Roles') }}
+                                </x-sidebar-nav-link>
+                            @endcan
                         </div>
                     @endcan
 
