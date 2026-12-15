@@ -16,11 +16,18 @@ export default class Amplify {
     #storage
 
     /**
-     * The audio context responsible for audio amplification.
+     * The audio graph that amplifies the media.
      *
-     * @param {{getAmpLevel: (function(): number), context: *, source: MediaElementAudioSourceNode, media, amplify: (function(multiplier: number)), gain: GainNode}} audioContext - audio context
+     * @type {?{context: AudioContext, gain: GainNode}}
      */
-    #audioContext
+    #audioGraph = null
+
+    /**
+     * The selected amplification level.
+     *
+     * @type {number}
+     */
+    #level = 1.0
 
     /**
      * The minimum amplification value.
@@ -60,8 +67,12 @@ export default class Amplify {
             this.#player.config.amplify.options = config.amplify.options.filter((option) => option >= this.#minimumAmplification && option <= this.#maximumAmplification)
         }
 
-        this.#configureAudioContext()
         this.#setupAmplify()
+        this.#player.on('play', () => this.#applyLevel())
+
+        if (this.#player.playing) {
+            this.#applyLevel()
+        }
     }
 
     /**
@@ -69,23 +80,25 @@ export default class Amplify {
      */
     #setupAmplify() {
         const { config } = this.#player
-        let settingID = document.querySelector('.plyr__menu__container').getAttribute('id').replace('plyr-settings-', '')
+        const container = this.#player.elements.container
+        let settingID = container.querySelector('.plyr__menu__container').getAttribute('id').replace('plyr-settings-', '')
         let amplifyMenu = 'plyr-settings-' + settingID + '-amplify'
         let amplifyButtons = ''
         let amplifyDefault = ''
-        let amplifySelected = this.#storage.get('amplification') || config.amplify.selected
+        let storedAmplification = this.#storage.get('amplification')
+        let amplifySelected = config.amplify.options.includes(storedAmplification) ? storedAmplification : config.amplify.selected
         let amplifyChecked = 'false'
         let homeMenu = 'plyr-settings-' + settingID + '-home'
-        let homeSetting = document.querySelector('#' + homeMenu)
+        let homeSetting = container.querySelector('#' + homeMenu)
 
         // Create button for each amplify track.
         config.amplify.options.forEach(function (value, index) {
             let buttonTitle = value === 1 ? config.i18n.normal : value + '×'
 
-            if (value === amplifySelected || (value.default && !config.amplify.options.find((value) => value === amplifySelected))) {
+            if (value === amplifySelected) {
                 amplifyDefault = buttonTitle
                 amplifyChecked = 'true'
-                this.#audioContext.amplify(value)
+                this.#level = value
             } else {
                 amplifyChecked = 'false'
             }
@@ -106,22 +119,23 @@ export default class Amplify {
         homeSetting.insertAdjacentHTML('afterend', '<div id="' + amplifyMenu + '" hidden><button type="button" class="plyr__control plyr__control--back"><span aria-hidden="true">' + config.i18n.amplify + '</span><span class="plyr__sr-only">' + config.i18n.menuBack + '</span></button><div role="menu">' + amplifyButtons + '</div></div>')
 
         // Make amplify menu button clickable
-        document.querySelector('button[data-plyr="amplify-settings"]').addEventListener('click', function () {
+        menuButton.addEventListener('click', function () {
             controls.showMenuPanel('#' + amplifyMenu, true)
         })
 
         // Make amplify menu back button clickable
-        document.querySelector('#' + amplifyMenu + ' .plyr__control--back').addEventListener('click', function () {
+        container.querySelector('#' + amplifyMenu + ' .plyr__control--back').addEventListener('click', function () {
             controls.showMenuPanel('#' + homeMenu, true)
         })
 
         // Make amplify menu options clickable
-        document.querySelectorAll('button[data-plyr="amplify"]')
+        container.querySelectorAll('button[data-plyr="amplify"]')
             .forEach(function (amplifyButton) {
                 amplifyButton.addEventListener('click', function () {
                     let amplifyValue = config.amplify.options[amplifyButton.value]
                     // Apply settings
-                    this.#audioContext.amplify(amplifyValue)
+                    this.#level = amplifyValue
+                    this.#applyLevel()
 
                     // Save amplify settings
                     config.amplify.selected = amplifyValue
@@ -130,13 +144,13 @@ export default class Amplify {
                     })
 
                     // Update amplify option selection
-                    document.querySelectorAll('button[data-plyr="amplify"]').forEach(function (button) {
+                    container.querySelectorAll('button[data-plyr="amplify"]').forEach(function (button) {
                         button.setAttribute('aria-checked', 'false')
                     })
                     amplifyButton.setAttribute('aria-checked', 'true')
 
                     // Update main menu amplify label
-                    let amplifySettings = document.querySelector('button[data-plyr="amplify-settings"]').querySelector('.plyr__menu__value')
+                    let amplifySettings = menuButton.querySelector('.plyr__menu__value')
                     amplifySettings.textContent = config.amplify.selected === 1 ? config.i18n.normal : amplifyButton.textContent.trim()
 
                     // Send back to main menu
@@ -146,25 +160,25 @@ export default class Amplify {
     }
 
     /**
-     * Configure the audio context responsible for amplifying the audio.
+     * Applies the selected amplification level to the media.
      */
-    #configureAudioContext() {
-        let context = new (window.AudioContext || window.webkitAudioContext)
-        let audioContext = {
-            context: context,
-            source: context.createMediaElementSource(this.#player.media),
-            gain: context.createGain(),
-            media: this.#player.media,
-            amplify: function(multiplier) {
-                audioContext.gain.gain.value = multiplier
-            },
-            getAmpLevel: function() {
-                return audioContext.gain.gain.value
+    #applyLevel() {
+        if (this.#audioGraph === null) {
+            if (this.#level === 1) {
+                return
             }
-        }
-        audioContext.source.connect(audioContext.gain)
-        audioContext.gain.connect(context.destination)
 
-        this.#audioContext = audioContext
+            const context = new (window.AudioContext || window.webkitAudioContext)()
+            const gain = context.createGain()
+            context.createMediaElementSource(this.#player.media).connect(gain)
+            gain.connect(context.destination)
+            this.#audioGraph = { context, gain }
+        }
+
+        this.#audioGraph.gain.gain.value = this.#level
+
+        if (this.#audioGraph.context.state === 'suspended') {
+            this.#audioGraph.context.resume()
+        }
     }
 }
