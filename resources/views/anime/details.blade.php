@@ -101,6 +101,12 @@
                                     <x-nova-link :href="route('anime.edit', $anime)">
                                         @svg('pencil', 'fill-current', ['width' => '44'])
                                     </x-nova-link>
+
+                                    @can('edit-catalog')
+                                        <x-circle-link href="{{ route('anime.history', $anime) }}" rel="nofollow" :title="__('History')" wire:navigate>
+                                            @svg('list_bullet_rectangle', 'fill-current', ['width' => '44'])
+                                        </x-circle-link>
+                                    @endcan
                                 </div>
 
                                 <div

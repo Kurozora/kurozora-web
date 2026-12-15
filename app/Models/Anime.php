@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Casts\AsArrayObject;
+use App\Enums\ContributionRisk;
 use App\Enums\DayOfWeek;
 use App\Enums\MediaCollection;
 use App\Enums\SeasonOfYear;
@@ -10,6 +11,7 @@ use App\Enums\UserLibraryStatus;
 use App\Scopes\TvRatingScope;
 use App\Traits\InteractsWithMediaExtension;
 use App\Traits\Model\Actionable;
+use App\Traits\Model\Contributable;
 use App\Traits\Model\Favorable;
 use App\Traits\Model\HasMediaCasts;
 use App\Traits\Model\HasMediaFranchises;
@@ -30,6 +32,7 @@ use App\Traits\Model\HasTvRatedRelations;
 use App\Traits\Model\HasVideos;
 use App\Traits\Model\HasTranslations;
 use App\Support\BreadcrumbNode;
+use App\Support\ContributionField;
 use App\Traits\Model\HasViews;
 use App\Traits\Model\Ignored;
 use App\Traits\Model\MediaRelated;
@@ -53,8 +56,6 @@ use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Laravel\Scout\Searchable;
-use Spatie\Activitylog\LogOptions;
-use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\Sitemap\Contracts\Sitemapable;
@@ -64,6 +65,7 @@ use Spatie\Sluggable\SlugOptions;
 class Anime extends KModel implements HasMedia, Sitemapable
 {
     use Actionable,
+        Contributable,
         Favorable,
         Remindable,
         HasFactory,
@@ -89,7 +91,6 @@ class Anime extends KModel implements HasMedia, Sitemapable
         Ignored,
         InteractsWithMedia,
         InteractsWithMediaExtension,
-        LogsActivity,
         MediaRelated,
         Noteable,
         Searchable,
@@ -337,17 +338,6 @@ class Anime extends KModel implements HasMedia, Sitemapable
         return SlugOptions::create()
             ->generateSlugsFrom('original_title')
             ->saveSlugsTo('slug');
-    }
-
-    /**
-     * Get the activity options for activity log.
-     *
-     * @return LogOptions
-     */
-    public function getActivitylogOptions(): LogOptions
-    {
-        return LogOptions::defaults()
-            ->logAll();
     }
 
     /**
@@ -1048,6 +1038,70 @@ class Anime extends KModel implements HasMedia, Sitemapable
         ];
 
         return $order;
+    }
+
+    /**
+     * The fields people can contribute to.
+     *
+     * @return ContributionField[]
+     */
+    public static function contributionFields(): array
+    {
+        return [
+            ContributionField::translation('synopsis', __('Synopsis'), ContributionRisk::Low),
+            ContributionField::translation('tagline', __('Tagline'), ContributionRisk::Low),
+            ContributionField::column('synonym_titles', __('Synonyms'), ContributionRisk::Low),
+            ContributionField::column('copyright', __('Copyright'), ContributionRisk::Low),
+            ContributionField::translation('title', __('Title'), ContributionRisk::Medium),
+            ContributionField::column('original_title', __('Original Title'), ContributionRisk::Medium),
+            ContributionField::column('media_type_id', __('Media Type'), ContributionRisk::Medium)
+                ->namesFrom(MediaType::class),
+            ContributionField::column('source_id', __('Source'), ContributionRisk::Medium)
+                ->namesFrom(Source::class),
+            ContributionField::column('status_id', __('Airing Status'), ContributionRisk::Medium)
+                ->namesFrom(Status::class),
+            ContributionField::column('country_id', __('Country of Origin'), ContributionRisk::Medium)
+                ->namesFrom(Country::class, 'code'),
+            ContributionField::column('duration', __('Duration (seconds)'), ContributionRisk::Medium),
+            ContributionField::column('air_day', __('Air Day'), ContributionRisk::Medium)
+                ->namesFrom(DayOfWeek::class),
+            ContributionField::column('air_time', __('Air Time'), ContributionRisk::Medium)
+                ->normalizeUsing(fn (mixed $value) => preg_match('/^(\d{1,2}):(\d{2})$/', $value, $matches)
+                    ? sprintf('%02d:%s:00', $matches[1], $matches[2])
+                    : $value),
+            ContributionField::column('air_season', __('Air Season'), ContributionRisk::Medium)
+                ->namesFrom(SeasonOfYear::class),
+            ContributionField::column('started_at', __('First Aired'), ContributionRisk::Medium),
+            ContributionField::column('ended_at', __('Last Aired'), ContributionRisk::Medium),
+            // A lower rating shows the anime to more accounts.
+            ContributionField::column('tv_rating_id', __('TV Rating'), ContributionRisk::High)
+                ->namesFrom(TvRating::class)
+                ->riskUsing(fn (mixed $oldValue, mixed $newValue) => $newValue === null || ($oldValue !== null && $newValue > $oldValue)
+                    ? ContributionRisk::Medium
+                    : ContributionRisk::High),
+            ContributionField::column('is_nsfw', __('NSFW'), ContributionRisk::High)
+                ->riskUsing(fn (mixed $oldValue, mixed $newValue) => $newValue
+                    ? ContributionRisk::Medium
+                    : ContributionRisk::High),
+            ContributionField::column('episode_count', __('Episode Count'), ContributionRisk::High),
+            ContributionField::column('slug', __('Slug'), ContributionRisk::High),
+            ContributionField::column('external_urls', __('External Links'), ContributionRisk::High),
+            ContributionField::column('video_url', __('Video URL'), ContributionRisk::High),
+            ContributionField::column('mal_id', __(':x ID', ['x' => 'MyAnimeList']), ContributionRisk::High),
+            ContributionField::column('anidb_id', __(':x ID', ['x' => 'AniDB']), ContributionRisk::High),
+            ContributionField::column('anilist_id', __(':x ID', ['x' => 'AniList']), ContributionRisk::High),
+            ContributionField::column('animeplanet_id', __(':x ID', ['x' => 'Anime-Planet']), ContributionRisk::High),
+            ContributionField::column('animeplanet_slug', __(':x Slug', ['x' => 'Anime-Planet']), ContributionRisk::High),
+            ContributionField::column('anisearch_id', __(':x ID', ['x' => 'aniSearch']), ContributionRisk::High),
+            ContributionField::column('filler_id', __(':x ID', ['x' => 'Anime Filler List']), ContributionRisk::High),
+            ContributionField::column('imdb_id', __(':x ID', ['x' => 'IMDb']), ContributionRisk::High),
+            ContributionField::column('kitsu_id', __(':x ID', ['x' => 'Kitsu']), ContributionRisk::High),
+            ContributionField::column('livechart_id', __(':x ID', ['x' => 'LiveChart']), ContributionRisk::High),
+            ContributionField::column('notify_id', __(':x ID', ['x' => 'Notify']), ContributionRisk::High),
+            ContributionField::column('syoboi_id', __(':x ID', ['x' => 'Syoboi Calendar']), ContributionRisk::High),
+            ContributionField::column('trakt_id', __(':x ID', ['x' => 'Trakt']), ContributionRisk::High),
+            ContributionField::column('tvdb_id', __(':x ID', ['x' => 'TheTVDB']), ContributionRisk::High),
+        ];
     }
 
     /**

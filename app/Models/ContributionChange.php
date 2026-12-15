@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\ChangeOperation;
+use App\Enums\ChangeStatus;
+use App\Enums\ContributionRisk;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class ContributionChange extends KModel
+{
+    // Table name
+    const string TABLE_NAME = 'contribution_changes';
+    protected $table = self::TABLE_NAME;
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array
+     */
+    protected function casts(): array
+    {
+        return [
+            'operation' => ChangeOperation::class,
+            'old_value' => 'json',
+            'new_value' => 'json',
+            'risk' => ContributionRisk::class,
+            'status' => ChangeStatus::class,
+            'reviewed_at' => 'datetime',
+            'applied_at' => 'datetime',
+            'redacted_at' => 'datetime',
+        ];
+    }
+
+    /**
+     * The contribution the change belongs to.
+     *
+     * @return BelongsTo
+     */
+    public function contribution(): BelongsTo
+    {
+        return $this->belongsTo(Contribution::class);
+    }
+
+    /**
+     * The staff member who reviewed the change.
+     *
+     * @return BelongsTo
+     */
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
+    }
+}

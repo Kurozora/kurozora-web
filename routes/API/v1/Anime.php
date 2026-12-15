@@ -54,6 +54,10 @@ Route::prefix('/anime')
                 Route::get('/editorial', [AnimeController::class, 'editorial'])
                     ->name('.editorial');
 
+                Route::get('/history', [AnimeController::class, 'history'])
+                    ->middleware(['auth.kurozora', 'can:edit-catalog'])
+                    ->name('.history');
+
                 Route::get('/cast', [AnimeController::class, 'cast'])
                     ->name('.cast');
 
