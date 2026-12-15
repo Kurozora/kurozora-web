@@ -134,7 +134,7 @@ class LockForm extends Component
         $keys = [];
 
         foreach (Anime::contributionFields() as $field) {
-            if ($field->location === ContributionFieldLocation::Column) {
+            if ($field->location !== ContributionFieldLocation::Translation) {
                 $keys[] = $field->key;
                 continue;
             }

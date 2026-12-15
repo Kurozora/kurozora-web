@@ -3,6 +3,7 @@
 namespace App\Traits\Model;
 
 use App\Enums\ContributionFieldLocation;
+use App\Models\Media;
 use App\Support\ContributionField;
 use BackedEnum;
 use BenSampo\Enum\Enum;
@@ -58,6 +59,29 @@ trait Contributable
             $locale = explode('.', $key)[1];
 
             return $this->translate($locale, false)?->getAttribute($field->attribute);
+        }
+
+        if ($field->mediaCollection() !== null) {
+            $images = $this->media()
+                ->where('collection_name', '=', $field->mediaCollection())
+                ->orderBy('order_column')
+                ->orderBy('id')
+                ->get(['uuid', 'custom_properties']);
+
+            return $field->normalize($field->isImageList()
+                ? $images->map(fn (Media $media) => ['uuid' => $media->uuid] + $media->custom_properties)->all()
+                : $images->pluck('uuid')->all());
+        }
+
+        if ($field->isRowList()) {
+            return $field->normalize($field->rowQuery($this)->get()->map(fn (object $row) => (array) $row)->all());
+        }
+
+        if ($field->location === ContributionFieldLocation::Relation) {
+            return $field->normalize($field->pivotRows($this)
+                ->when($field->sharedPivotFlag() !== null, fn ($query) => $query->where($field->sharedPivotFlag(), '=', true))
+                ->pluck($field->pivotKey())
+                ->all());
         }
 
         return $this->contributionValueOf($field->attribute, $this->getAttribute($field->attribute));

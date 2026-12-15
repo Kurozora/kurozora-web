@@ -26,7 +26,10 @@ use App\Models\StaffAction;
 use App\Models\User;
 use App\Notifications\ContributionReviewed;
 use App\Observers\ContributionObserver;
+use App\Models\Media;
+use App\Support\ContributionField;
 use App\Support\ContributionSourceClassifier;
+use App\Support\Media\ImageTransformingFileAdder;
 use App\Support\OwnerAlert;
 use App\Support\StaffRateLimit;
 use Astrotomic\Translatable\Locales;
@@ -74,6 +77,20 @@ class ContributionService
      * @var int
      */
     const int ROLLBACK_OWNER_LIMIT = 50;
+
+    /**
+     * The hours a staff member's delete waits before it applies.
+     *
+     * @var int
+     */
+    const int DELETE_DELAY_HOURS = 48;
+
+    /**
+     * The number of libraries above which only the owner can delete a title.
+     *
+     * @var int
+     */
+    const int DELETE_OWNER_LIBRARY_LIMIT = 25;
 
     /**
      * The share of bad changes, over the last 100 decided, at which a user stops being Trusted.
@@ -205,6 +222,81 @@ class ContributionService
     }
 
     /**
+     * Add the entries an importer reports to a relation list and fill their blank details.
+     *
+     * @param Model $entity
+     * @param string $key
+     * @param int[]  $entries
+     * @param int    $importer
+     *
+     * @return int The number of entries added.
+     */
+    public function importListAdditions(Model $entity, string $key, array $entries, int $importer): int
+    {
+        $field = $entity::contributionField($key)
+            ?? throw new InvalidArgumentException('No contribution field is registered for ' . $key . '.');
+        $run = ImportRun::current();
+
+        if ($run?->is_dry_run ?? false) {
+            return 0;
+        }
+
+        $entries = array_values(array_filter($field->normalize($entries), fn (mixed $entry) => $field->isRowList() ? is_array($entry) : is_int($entry)));
+        $locks = $this->importerLocks([$entity])[$entity->getMorphClass() . ':' . $entity->getKey()] ?? collect();
+        $lock = $locks->get($key) ?? $locks->get('');
+
+        if ($lock !== null && !($run?->is_forced ?? false)) {
+            if ($this->noteUpstreamValue($lock, $importer, $key, $entries) || $lock->isDirty('upstream_values')) {
+                $lock->save();
+            }
+
+            $run?->addToStats(['locked' => 1]);
+
+            return 0;
+        }
+
+        $currentEntries = $field->keyByIdentity((array) $entity->contributionValue($key));
+        $listEntries = [];
+
+        foreach ($entries as $entry) {
+            $currentEntry = $currentEntries[$field->entryIdentity($entry)] ?? null;
+
+            if ($currentEntry === null) {
+                $listEntries[] = ['key' => $key, 'operation' => ChangeOperation::Add, 'entry' => $entry, 'previous' => null, 'risk' => $field->riskFor(null, $entry)];
+                continue;
+            }
+
+            $filledEntry = $currentEntry;
+
+            foreach ($field->detailColumns() as $column) {
+                $filledEntry[$column] ??= $entry[$column] ?? null;
+            }
+
+            if ($filledEntry !== $currentEntry) {
+                $listEntries[] = ['key' => $key, 'operation' => ChangeOperation::Set, 'entry' => $filledEntry, 'previous' => $currentEntry, 'risk' => $field->riskFor($currentEntry, $filledEntry)];
+            }
+        }
+
+        if (empty($listEntries)) {
+            return 0;
+        }
+
+        DB::transaction(function () use ($entity, $field, $listEntries, $run) {
+            foreach ($listEntries as $index => $listEntry) {
+                $listEntries[$index]['entry'] = $this->applyListEntry($entity, $field, $listEntry['operation'], $listEntry['entry']);
+            }
+
+            $contribution = $this->createContribution($entity, ContributionKind::Update, ContributionStatus::Applied, null, $run);
+            $this->insertChanges($contribution, $this->listChangeRows($listEntries), ChangeStatus::Applied);
+            $this->refreshSearch($entity);
+        });
+
+        $run?->addToStats(['applied' => count($listEntries)]);
+
+        return count($listEntries);
+    }
+
+    /**
      * The lines a dry run prints for what an import would do to one entity.
      *
      * @param array $result
@@ -289,6 +381,7 @@ class ContributionService
                 ->findOrFail($entity->getKey())
                 ->load('translations');
             $setValues = [];
+            $setEntries = [];
             $skippedKeys = [];
 
             foreach ($values as $key => [$expectedValue, $newValue]) {
@@ -300,15 +393,30 @@ class ContributionService
                     continue;
                 }
 
+                if ($field->location === ContributionFieldLocation::Relation) {
+                    foreach ($this->listEntries($entity, [$key => [$currentValue, $field->normalize((array) $newValue)]]) as $listEntry) {
+                        $listEntry['entry'] = $this->applyListEntry($entity, $field, $listEntry['operation'], $listEntry['entry']);
+                        $setEntries[] = $listEntry;
+                    }
+
+                    continue;
+                }
+
                 $this->setFieldValue($entity, $key, $newValue);
                 $setValues[$key] = $currentValue;
             }
 
-            if (empty($setValues)) {
+            if (empty($setValues) && empty($setEntries)) {
                 return $skippedKeys;
             }
 
-            ContributionObserver::withoutRecording(fn () => $entity->save());
+            if (!empty($setValues)) {
+                ContributionObserver::withoutRecording(fn () => $entity->save());
+            }
+
+            if (!empty($setEntries)) {
+                $this->refreshSearch($entity);
+            }
 
             $changedValues = [];
 
@@ -317,7 +425,7 @@ class ContributionService
             }
 
             $contribution = $this->createContribution($entity, $kind, ContributionStatus::Applied, null, $run, ['reverts_contribution_id' => $revertsContributionID]);
-            $this->insertChanges($contribution, $this->changeRows($entity, $changedValues), ChangeStatus::Applied);
+            $this->insertChanges($contribution, [...$this->changeRows($entity, $changedValues), ...$this->listChangeRows($setEntries)], ChangeStatus::Applied);
 
             return $skippedKeys;
         });
@@ -365,6 +473,263 @@ class ContributionService
 
             $this->createContribution($entity, ContributionKind::Restore, ContributionStatus::Applied, null, $run, ['reverts_contribution_id' => $revertsContributionID]);
         });
+    }
+
+    /**
+     * The delete waiting to apply to the entity.
+     *
+     * @param Model $entity
+     *
+     * @return Contribution|null
+     */
+    public function pendingDelete(Model $entity): ?Contribution
+    {
+        return Contribution::where('model_type', '=', $entity->getMorphClass())
+            ->where('model_id', '=', $entity->getKey())
+            ->where('kind', '=', ContributionKind::Delete)
+            ->where('status', '=', ContributionStatus::Pending)
+            ->latest('id')
+            ->first();
+    }
+
+    /**
+     * Delete the entity once the delay passes, or at once when the owner asks.
+     *
+     * @param Model  $entity
+     * @param User   $staffMember
+     * @param string $note
+     *
+     * @return Contribution
+     * @throws AuthorizationException
+     */
+    public function scheduleDelete(Model $entity, User $staffMember, string $note): Contribution
+    {
+        $this->ensureMayDeleteOrRestore($staffMember);
+
+        if ($entity->trashed()) {
+            throw new ConflictHttpException(__('This title is already deleted.'));
+        }
+
+        if ($this->pendingDelete($entity) !== null) {
+            throw new ConflictHttpException(__('This title is already waiting to be deleted.'));
+        }
+
+        StaffRateLimit::hit($staffMember, StaffLimit::DeletesAndRestores);
+
+        if ($staffMember->isSuperAdmin()) {
+            return DB::transaction(function () use ($entity, $staffMember, $note) {
+                $contribution = $this->createContribution($entity, ContributionKind::Delete, ContributionStatus::Pending, $staffMember, null, ['note' => $note]);
+                $this->applyDelete($contribution, $staffMember);
+
+                return $contribution->refresh();
+            });
+        }
+
+        $libraryCount = method_exists($entity, 'library') ? $entity->library()->count() : 0;
+        $needsOwner = $libraryCount > self::DELETE_OWNER_LIBRARY_LIMIT;
+
+        return DB::transaction(function () use ($entity, $staffMember, $note, $libraryCount, $needsOwner) {
+            $contribution = $this->createContribution($entity, ContributionKind::Delete, ContributionStatus::Pending, $staffMember, null, [
+                'note' => $note,
+                'takes_effect_at' => $needsOwner ? null : now()->addHours(self::DELETE_DELAY_HOURS),
+            ]);
+
+            StaffAction::record(StaffActionKind::ScheduleDelete, $entity, $staffMember, [
+                'contribution_id' => $contribution->id,
+                'libraries' => $libraryCount,
+            ]);
+            OwnerAlert::send($needsOwner ? 'A delete waits for your approval.' : 'A delete is scheduled.', [
+                'title' => $entity->getAttribute('original_title') ?? (string) $entity->getKey(),
+                'by' => $staffMember->username,
+                'libraries' => $libraryCount,
+                'takes effect' => $contribution->takes_effect_at?->toIso8601String() ?? 'once you approve it',
+                'note' => $note,
+            ]);
+
+            return $contribution;
+        });
+    }
+
+    /**
+     * Apply a delete that waits for the owner.
+     *
+     * @param Contribution $contribution
+     * @param User         $owner
+     *
+     * @return void
+     * @throws AuthorizationException
+     */
+    public function approveDelete(Contribution $contribution, User $owner): void
+    {
+        if (!$owner->isSuperAdmin()) {
+            throw new AuthorizationException(__('Only the owner can approve a delete.'));
+        }
+
+        $this->applyDelete($contribution, $owner);
+    }
+
+    /**
+     * Withdraw a waiting delete, or reject it as the owner.
+     *
+     * @param Contribution $contribution
+     * @param User         $staffMember
+     *
+     * @return void
+     * @throws AuthorizationException
+     */
+    public function cancelDelete(Contribution $contribution, User $staffMember): void
+    {
+        $isRequester = $contribution->user_id === $staffMember->id;
+
+        if (!$staffMember->isSuperAdmin() && !($isRequester && $staffMember->can('administer'))) {
+            throw new AuthorizationException(__('Only the owner or the staff member who asked can cancel a delete.'));
+        }
+
+        DB::transaction(function () use ($contribution, $staffMember, $isRequester) {
+            $contribution = Contribution::lockForUpdate()->findOrFail($contribution->id);
+
+            if ($contribution->kind->isNot(ContributionKind::Delete) || $contribution->status->isNot(ContributionStatus::Pending)) {
+                throw new ConflictHttpException(__('This delete no longer waits.'));
+            }
+
+            $contribution->update(['status' => $isRequester ? ContributionStatus::Withdrawn : ContributionStatus::Rejected]);
+            $entity = $this->contributionEntity($contribution);
+
+            if ($entity !== null) {
+                StaffAction::record(StaffActionKind::CancelDelete, $entity, $staffMember, ['contribution_id' => $contribution->id]);
+            }
+
+            if (!$staffMember->isSuperAdmin()) {
+                OwnerAlert::send('A scheduled delete was withdrawn.', [
+                    'title' => $entity?->getAttribute('original_title') ?? (string) $contribution->model_id,
+                    'by' => $staffMember->username,
+                ]);
+            }
+        });
+    }
+
+    /**
+     * Apply every waiting delete whose delay has passed.
+     *
+     * @return int The number of deletes applied.
+     */
+    public function applyDueDeletes(): int
+    {
+        $dueDeletes = Contribution::where('kind', '=', ContributionKind::Delete)
+            ->where('status', '=', ContributionStatus::Pending)
+            ->where('takes_effect_at', '<=', now())
+            ->get();
+
+        foreach ($dueDeletes as $contribution) {
+            $this->applyDelete($contribution, null);
+        }
+
+        return $dueDeletes->count();
+    }
+
+    /**
+     * Restore a deleted entity.
+     *
+     * @param Model  $entity
+     * @param User   $staffMember
+     * @param string $note
+     *
+     * @return Contribution
+     * @throws AuthorizationException
+     */
+    public function restoreEntity(Model $entity, User $staffMember, string $note): Contribution
+    {
+        $this->ensureMayDeleteOrRestore($staffMember);
+
+        if (!$entity->trashed()) {
+            throw new ConflictHttpException(__('This title isn’t deleted.'));
+        }
+
+        StaffRateLimit::hit($staffMember, StaffLimit::DeletesAndRestores);
+
+        return DB::transaction(function () use ($entity, $staffMember, $note) {
+            $entity = $entity->newQueryWithoutScopes()
+                ->lockForUpdate()
+                ->findOrFail($entity->getKey());
+
+            ContributionObserver::withoutRecording(fn () => $entity->restore());
+
+            $contribution = $this->createContribution($entity, ContributionKind::Restore, ContributionStatus::Applied, $staffMember, null, ['note' => $note]);
+            StaffAction::record(StaffActionKind::RestoreTitle, $entity, $staffMember, ['contribution_id' => $contribution->id]);
+
+            if (!$staffMember->isSuperAdmin()) {
+                OwnerAlert::send('A title was restored.', [
+                    'title' => $entity->getAttribute('original_title') ?? (string) $entity->getKey(),
+                    'by' => $staffMember->username,
+                    'note' => $note,
+                ]);
+            }
+
+            return $contribution;
+        });
+    }
+
+    /**
+     * Soft delete the entity of a waiting delete.
+     *
+     * @param Contribution $contribution
+     * @param User|null    $approvedBy
+     *
+     * @return void
+     */
+    private function applyDelete(Contribution $contribution, ?User $approvedBy): void
+    {
+        DB::transaction(function () use ($contribution, $approvedBy) {
+            $contribution = Contribution::lockForUpdate()->findOrFail($contribution->id);
+
+            if ($contribution->kind->isNot(ContributionKind::Delete) || $contribution->status->isNot(ContributionStatus::Pending)) {
+                throw new ConflictHttpException(__('This delete no longer waits.'));
+            }
+
+            $entity = $this->contributionEntity($contribution, true);
+
+            if ($entity !== null && !$entity->trashed()) {
+                ContributionObserver::withoutRecording(fn () => $entity->delete());
+            }
+
+            $contribution->update(['status' => ContributionStatus::Applied, 'takes_effect_at' => now()]);
+
+            if ($entity !== null) {
+                StaffAction::record(StaffActionKind::DeleteTitle, $entity, $approvedBy ?? $contribution->user_id, ['contribution_id' => $contribution->id]);
+            }
+        });
+    }
+
+    /**
+     * The entity a contribution is about.
+     *
+     * @param Contribution $contribution
+     * @param bool         $isLocking
+     *
+     * @return Model|null
+     */
+    private function contributionEntity(Contribution $contribution, bool $isLocking = false): ?Model
+    {
+        $entityClass = Relation::getMorphedModel($contribution->model_type) ?? $contribution->model_type;
+
+        return $entityClass::withoutGlobalScopes()
+            ->when($isLocking, fn ($query) => $query->lockForUpdate())
+            ->find($contribution->model_id);
+    }
+
+    /**
+     * Make sure the staff member may delete and restore titles.
+     *
+     * @param User $staffMember
+     *
+     * @return void
+     * @throws AuthorizationException
+     */
+    private function ensureMayDeleteOrRestore(User $staffMember): void
+    {
+        if (!$staffMember->can('administer')) {
+            throw new AuthorizationException(__('You can’t do this.'));
+        }
     }
 
     /**
@@ -421,13 +786,15 @@ class ContributionService
 
         RateLimiter::hit($rateLimitKey);
 
-        $this->validateValues($entity, array_map(fn (array $value) => $value[1], $changedValues));
+        $this->validateChangedValues($entity, $changedValues);
 
         return DB::transaction(function () use ($entity, $changedValues, $author, $note, $sourceURL) {
             $entity = $entity->newQueryWithoutScopes()
                 ->lockForUpdate()
                 ->findOrFail($entity->getKey())
                 ->load('translations');
+            $listEntries = $this->listEntries($entity, $changedValues);
+            $changedValues = array_filter($changedValues, fn (string $key) => $entity::contributionField($key)->location !== ContributionFieldLocation::Relation, ARRAY_FILTER_USE_KEY);
             $currentValues = [];
 
             foreach ($changedValues as $key => [$seenValue]) {
@@ -442,9 +809,15 @@ class ContributionService
                 throw new ContributionConflictException($currentValues, __('Someone changed this since you opened it. Check the new values and save again.'));
             }
 
+            if (empty($changedValues) && empty($listEntries)) {
+                return null;
+            }
+
             $contributorLocks = $this->contributorLocks($entity);
             $liveValues = [];
             $pendingValues = [];
+            $liveEntries = [];
+            $pendingEntries = [];
 
             foreach ($changedValues as $key => [$seenValue, $newValue]) {
                 $risk = $entity::contributionField($key)->riskFor($seenValue, $newValue);
@@ -456,21 +829,33 @@ class ContributionService
                 }
             }
 
+            foreach ($listEntries as $listEntry) {
+                if ($this->goesLive($listEntry['key'], $listEntry['risk'], $author, $contributorLocks)) {
+                    $liveEntries[] = $listEntry;
+                } else {
+                    $pendingEntries[] = $listEntry;
+                }
+            }
+
             $replacedChanges = ContributionChange::awaitingReview()
                 ->where('model_type', '=', $entity->getMorphClass())
                 ->where('model_id', '=', $entity->getKey())
-                ->whereIn('field', array_keys($changedValues))
+                ->whereIn('field', [...array_keys($changedValues), ...array_column($listEntries, 'key')])
                 ->whereRelation('contribution', 'user_id', '=', $author->id)
                 ->lockForUpdate()
-                ->get(['id', 'contribution_id']);
+                ->get(['id', 'contribution_id', 'field', 'old_value', 'new_value'])
+                ->filter(fn (ContributionChange $change) => array_key_exists($change->field, $changedValues) || collect($listEntries)->contains(fn (array $listEntry) => $listEntry['key'] === $change->field && $listEntry['entry'] === ($change->new_value ?? $change->old_value)));
 
-            if (!empty($pendingValues)) {
-                $this->ensurePendingCapAllows($author, count($pendingValues) - $replacedChanges->count());
+            if (!empty($pendingValues) || !empty($pendingEntries)) {
+                $this->ensurePendingCapAllows($author, count($pendingValues) + count($pendingEntries) - $replacedChanges->count());
             }
 
-            if (blank($sourceURL) && collect($pendingValues)->contains(fn (array $value, string $key) => $this->needsSource($entity::contributionField($key)->riskFor($value[0], $value[1])))) {
+            $valuesNeedSource = collect($pendingValues)->contains(fn (array $value, string $key) => $this->needsSource($entity::contributionField($key)->riskFor($value[0], $value[1])));
+            $entriesNeedSource = collect($pendingEntries)->contains(fn (array $listEntry) => $this->needsSource($listEntry['risk']));
+
+            if (blank($sourceURL) && ($valuesNeedSource || $entriesNeedSource)) {
                 throw ValidationException::withMessages([
-                    'sourceURL' => __('Add a source for changes to titles, dates, and details. Descriptions and taglines can go without one.'),
+                    'sourceURL' => __('Add a source. Only changes to synopses, taglines, and other names can go without one.'),
                 ]);
             }
 
@@ -487,30 +872,387 @@ class ContributionService
                 ContributionObserver::withoutRecording(fn () => $entity->save());
             }
 
+            foreach ($liveEntries as $index => $listEntry) {
+                $liveEntries[$index]['entry'] = $this->applyListEntry($entity, $entity::contributionField($listEntry['key']), $listEntry['operation'], $listEntry['entry']);
+            }
+
             $recordedValues = [];
 
             foreach ($liveValues as $key => [$seenValue]) {
                 $recordedValues[$key] = [$seenValue, $entity->contributionValue($key)];
             }
 
-            $contribution = $this->createContribution($entity, ContributionKind::Update, empty($liveValues) ? ContributionStatus::Pending : ContributionStatus::Applied, $author, null, [
+            $contribution = $this->createContribution($entity, ContributionKind::Update, empty($liveValues) && empty($liveEntries) ? ContributionStatus::Pending : ContributionStatus::Applied, $author, null, [
                 'note' => $note,
                 'source_url' => $sourceURL,
             ]);
-            $this->insertChanges($contribution, $this->changeRows($entity, $recordedValues), ChangeStatus::Applied);
-            $this->insertChanges($contribution, $this->changeRows($entity, $pendingValues), ChangeStatus::Pending);
+            $this->insertChanges($contribution, [...$this->changeRows($entity, $recordedValues), ...$this->listChangeRows($liveEntries)], ChangeStatus::Applied);
+            $this->insertChanges($contribution, [...$this->changeRows($entity, $pendingValues), ...$this->listChangeRows($pendingEntries)], ChangeStatus::Pending);
 
-            if (!empty($liveValues)) {
+            if (!empty($liveValues) || !empty($liveEntries)) {
                 $this->lockChangedFields($contribution, ContributionChange::where('contribution_id', '=', $contribution->id)
                     ->where('status', '=', ChangeStatus::Applied)
                     ->pluck('id')
                     ->all());
             }
 
+            if (!empty($liveEntries)) {
+                $this->refreshSearch($entity);
+            }
+
             $this->settleContributions([$contribution->id, ...$replacedChanges->pluck('contribution_id')->unique()->values()->all()]);
 
             return $contribution;
         });
+    }
+
+    /**
+     * The entries the changed relation lists add and remove against what the entity holds now.
+     *
+     * @param Model $entity
+     * @param array $changedValues
+     *
+     * @return array Each with the field key, the operation, the entry and its risk.
+     */
+    private function listEntries(Model $entity, array $changedValues): array
+    {
+        $listEntries = [];
+
+        foreach ($changedValues as $key => [$seenValue, $newValue]) {
+            $field = $entity::contributionField($key);
+
+            if ($field->location !== ContributionFieldLocation::Relation) {
+                continue;
+            }
+
+            if ($field->isRowList()) {
+                array_push($listEntries, ...$this->rowEntries($entity, $field, (array) $seenValue, (array) $newValue));
+                continue;
+            }
+
+            $seenEntries = $this->resolveNamedEntries($field, (array) $seenValue);
+            $newEntries = $this->resolveNamedEntries($field, (array) $newValue);
+            $currentEntries = (array) $entity->contributionValue($key);
+
+            foreach ($newEntries as $entry) {
+                if (!in_array($entry, $seenEntries, true) && !in_array($entry, $currentEntries, true)) {
+                    $listEntries[] = ['key' => $key, 'operation' => ChangeOperation::Add, 'entry' => $entry, 'risk' => $field->riskFor(null, $entry)];
+                }
+            }
+
+            foreach ($seenEntries as $entry) {
+                if (!in_array($entry, $newEntries, true) && in_array($entry, $currentEntries, true)) {
+                    $listEntries[] = ['key' => $key, 'operation' => ChangeOperation::Remove, 'entry' => $entry, 'risk' => $field->riskFor($entry, null)];
+                }
+            }
+        }
+
+        return $listEntries;
+    }
+
+    /**
+     * The rows a changed row list adds, removes and changes against what the entity holds now.
+     *
+     * @param Model             $entity
+     * @param ContributionField $field
+     * @param array             $seenEntries
+     * @param array             $newEntries
+     *
+     * @return array
+     */
+    private function rowEntries(Model $entity, ContributionField $field, array $seenEntries, array $newEntries): array
+    {
+        $seenRows = $field->keyByIdentity($seenEntries);
+        $newRows = $field->keyByIdentity($newEntries);
+        $currentRows = $field->keyByIdentity((array) $entity->contributionValue($field->key));
+        $rowEntries = [];
+
+        foreach ($newRows as $identity => $row) {
+            $currentRow = $currentRows[$identity] ?? null;
+
+            if (!array_key_exists($identity, $seenRows) && $currentRow === null) {
+                $rowEntries[] = ['key' => $field->key, 'operation' => ChangeOperation::Add, 'entry' => $row, 'previous' => null, 'risk' => $field->riskFor(null, $row)];
+            } else if (array_key_exists($identity, $seenRows) && $seenRows[$identity] !== $row && $currentRow !== null && $currentRow !== $row) {
+                $rowEntries[] = ['key' => $field->key, 'operation' => ChangeOperation::Set, 'entry' => $row, 'previous' => $currentRow, 'risk' => $field->riskFor($currentRow, $row)];
+            }
+        }
+
+        $isAdding = array_any($rowEntries, fn (array $rowEntry) => $rowEntry['operation'] === ChangeOperation::Add);
+        $removedRows = $field->isSingleImage() && $isAdding ? $currentRows + $seenRows : $seenRows;
+
+        foreach ($removedRows as $identity => $row) {
+            if (!array_key_exists($identity, $newRows) && array_key_exists($identity, $currentRows)) {
+                $rowEntries[] = ['key' => $field->key, 'operation' => ChangeOperation::Remove, 'entry' => $currentRows[$identity], 'previous' => null, 'risk' => $field->riskFor($currentRows[$identity], null)];
+            }
+        }
+
+        return $rowEntries;
+    }
+
+    /**
+     * The entries with each new name that matches an existing entry swapped for its key.
+     *
+     * @param ContributionField $field
+     * @param array             $entries
+     *
+     * @return array
+     */
+    private function resolveNamedEntries(ContributionField $field, array $entries): array
+    {
+        return array_values(array_unique(array_map(fn (int|string $entry) => $this->listEntryKey($field, $entry) ?? $entry, $field->normalize($entries)), SORT_REGULAR));
+    }
+
+    /**
+     * The key of a relation list entry.
+     *
+     * @param ContributionField $field
+     * @param int|string        $entry The key, or the name of an entry that may not exist yet.
+     *
+     * @return int|null
+     */
+    private function listEntryKey(ContributionField $field, int|string $entry): ?int
+    {
+        if (is_int($entry)) {
+            return $entry;
+        }
+
+        $relatedModel = $field->relatedModel();
+        $key = $relatedModel::withoutGlobalScopes()
+            ->whereNull('deleted_at')
+            ->where('name', '=', $entry)
+            ->value((new $relatedModel)->getKeyName());
+
+        return $key === null ? null : (int) $key;
+    }
+
+    /**
+     * Add, remove or change one row of a row list.
+     *
+     * @param Model             $entity
+     * @param ContributionField $field
+     * @param int               $operation
+     * @param array             $entry
+     *
+     * @return array The row as applied.
+     */
+    private function applyRowEntry(Model $entity, ContributionField $field, int $operation, array $entry): array
+    {
+        $entry = $field->normalizeEntry($entry) ?? $entry;
+        $identity = array_intersect_key($entry, array_flip($field->identityColumns()));
+        $details = array_intersect_key($entry, array_flip($field->detailColumns()));
+
+        if ($field->throughModel() !== null) {
+            $throughModel = $field->throughModel();
+            $throughAttributes = array_intersect_key($identity, array_flip($field->throughColumns()));
+            $through = $operation === ChangeOperation::Add
+                ? $throughModel::firstOrCreate($throughAttributes)
+                : $throughModel::where($throughAttributes)->first();
+
+            if ($through === null) {
+                return $entry;
+            }
+
+            $identity = array_diff_key($identity, $throughAttributes) + [$field->throughKey() => $through->getKey()];
+        }
+
+        $rowModel = $field->pivotModel();
+        $row = $field->pivotRows($entity)
+            ->withTrashed()
+            ->where($identity)
+            ->first();
+
+        if ($operation === ChangeOperation::Add && $row === null) {
+            $row = $rowModel::create([
+                $field->pivotMorph() . '_type' => $entity->getMorphClass(),
+                $field->pivotMorph() . '_id' => $entity->getKey(),
+                ...$field->pivotAttributes(),
+                ...$identity,
+                ...array_filter($details, fn (mixed $value) => $value !== null),
+            ]);
+            $row->fill(array_filter($details, fn (mixed $value) => $value !== null));
+
+            if ($row->isDirty()) {
+                $row->save();
+            }
+        } else if ($operation === ChangeOperation::Add && $row->trashed()) {
+            $row->fill($details);
+            $row->restore();
+        } else if ($operation === ChangeOperation::Remove && $row !== null && !$row->trashed()) {
+            $row->delete();
+        } else if ($operation !== ChangeOperation::Remove && $row !== null && !$row->trashed()) {
+            $row->update($details);
+        }
+
+        return $entry;
+    }
+
+    /**
+     * Move one of the entity's images into or out of an image list.
+     *
+     * @param Model             $entity
+     * @param ContributionField $field
+     * @param int               $operation
+     * @param array             $entry
+     *
+     * @return array The image as applied.
+     */
+    private function applyImageEntry(Model $entity, ContributionField $field, int $operation, array $entry): array
+    {
+        $entry = $field->normalizeEntry($entry) ?? $entry;
+        $collection = $field->mediaCollection();
+        $media = $entity->media()
+            ->where('uuid', '=', $entry['uuid'] ?? null)
+            ->first();
+
+        if ($media === null) {
+            return $entry;
+        }
+
+        if ($operation === ChangeOperation::Add && $media->collection_name !== $collection) {
+            $media->collection_name = $collection;
+            $media->order_column = (int) $entity->media()->where('collection_name', '=', $collection)->max('order_column') + 1;
+        } else if ($operation === ChangeOperation::Remove && $media->collection_name === $collection) {
+            $media->collection_name = ImageTransformingFileAdder::REMOVED_PREFIX . $collection;
+        }
+
+        if ($operation !== ChangeOperation::Remove) {
+            foreach (array_intersect_key($entry, array_flip($field->detailColumns())) as $property => $value) {
+                if ($value !== null) {
+                    $media->setCustomProperty($property, $value);
+                }
+            }
+        }
+
+        if ($media->isDirty()) {
+            $media->save();
+        }
+
+        return ['uuid' => $media->uuid] + $media->custom_properties;
+    }
+
+    /**
+     * Add or remove one entry of a relation list.
+     *
+     * @param Model             $entity
+     * @param ContributionField $field
+     * @param int               $operation
+     * @param int|string|array  $entry The key, the name of an entry to create, or a row.
+     *
+     * @return int|array The key of the entry, or the row as applied.
+     */
+    private function applyListEntry(Model $entity, ContributionField $field, int $operation, int|string|array $entry): int|string|array
+    {
+        if ($field->isImageList()) {
+            return $this->applyImageEntry($entity, $field, $operation, (array) $entry);
+        }
+
+        if ($field->isRowList()) {
+            return $this->applyRowEntry($entity, $field, $operation, (array) $entry);
+        }
+
+        $entryKey = $this->listEntryKey($field, $entry);
+
+        if ($entryKey === null) {
+            $relatedModel = $field->relatedModel();
+            $removedEntry = $relatedModel::onlyTrashed()
+                ->where('name', '=', $entry)
+                ->first();
+            $removedEntry?->restore();
+            $entryKey = (int) ($removedEntry ?? $relatedModel::create(['name' => $entry]))->getKey();
+        }
+
+        $pivotModel = $field->pivotModel();
+        $flag = $field->sharedPivotFlag();
+        $pivot = $field->pivotRows($entity)
+            ->withTrashed()
+            ->where($field->pivotKey(), '=', $entryKey)
+            ->first();
+
+        if ($operation === ChangeOperation::Add) {
+            if ($pivot === null) {
+                $pivotModel::create([
+                    $field->pivotMorph() . '_type' => $entity->getMorphClass(),
+                    $field->pivotMorph() . '_id' => $entity->getKey(),
+                    $field->pivotKey() => $entryKey,
+                    ...$field->pivotAttributes(),
+                    ...($flag === null ? [] : [$flag => true]),
+                ]);
+            } else if ($pivot->trashed()) {
+                if ($flag !== null) {
+                    $pivot->fill(array_fill_keys($field->sharedPivotFlags(), false))->setAttribute($flag, true);
+                }
+
+                $pivot->restore();
+            } else if ($flag !== null && !$pivot->getAttribute($flag)) {
+                $pivot->update([$flag => true]);
+            }
+        } else if ($pivot !== null && !$pivot->trashed()) {
+            if ($flag !== null) {
+                $pivot->update([$flag => false]);
+            }
+
+            if ($flag === null || !array_any($field->sharedPivotFlags(), fn (string $sharedFlag) => (bool) $pivot->getAttribute($sharedFlag))) {
+                $pivot->delete();
+            }
+        }
+
+        return $entryKey;
+    }
+
+    /**
+     * A list change's entry as the entity holds it now.
+     *
+     * @param Model              $entity
+     * @param ContributionField  $field
+     * @param ContributionChange $change
+     *
+     * @return int|string|array|null
+     */
+    private function currentListEntry(Model $entity, ContributionField $field, ContributionChange $change): int|string|array|null
+    {
+        $entry = $change->new_value ?? $change->old_value;
+
+        if (!$field->isRowList() && !$field->isImageList()) {
+            $entry = $this->listEntryKey($field, $field->normalizeEntry($entry) ?? '');
+        }
+
+        return $entry === null ? null : $field->keyByIdentity((array) $entity->contributionValue($field->key))[$field->entryIdentity($entry)] ?? null;
+    }
+
+    /**
+     * The change rows for relation list entries.
+     *
+     * @param array $listEntries
+     *
+     * @return array
+     */
+    private function listChangeRows(array $listEntries): array
+    {
+        return array_map(fn (array $listEntry) => [
+            'field' => $listEntry['key'],
+            'operation' => $listEntry['operation'],
+            'old_value' => match ($listEntry['operation']) {
+                ChangeOperation::Remove => $this->encodeValue($listEntry['entry']),
+                ChangeOperation::Set => $this->encodeValue($listEntry['previous'] ?? null),
+                default => null,
+            },
+            'new_value' => $listEntry['operation'] === ChangeOperation::Remove ? null : $this->encodeValue($listEntry['entry']),
+            'risk' => $listEntry['risk'],
+        ], $listEntries);
+    }
+
+    /**
+     * Update the entity in search once its relation lists changed.
+     *
+     * @param Model $entity
+     *
+     * @return void
+     */
+    private function refreshSearch(Model $entity): void
+    {
+        if (method_exists($entity, 'searchable')) {
+            $entity->searchable();
+        }
     }
 
     /**
@@ -564,6 +1306,33 @@ class ContributionService
             ->whereNull('released_at')
             ->whereRaw('(blocks & ?) <> 0', [LockScope::Contributors])
             ->get(['id', 'field']);
+    }
+
+    /**
+     * Validate changed values of the entity's fields.
+     *
+     * @param Model $entity
+     * @param array $changedValues Each with the value seen and the new value.
+     *
+     * @return void
+     * @throws ValidationException
+     */
+    public function validateChangedValues(Model $entity, array $changedValues): void
+    {
+        $newValues = [];
+
+        foreach ($changedValues as $key => [$seenValue, $newValue]) {
+            $field = $entity::contributionField($key);
+
+            if ($field?->location === ContributionFieldLocation::Relation) {
+                $seenEntries = $field->normalize((array) $seenValue);
+                $newValues[$key] = array_values(array_filter($field->normalize((array) $newValue), fn (mixed $entry) => !in_array($entry, $seenEntries, true)));
+            } else {
+                $newValues[$key] = $newValue;
+            }
+        }
+
+        $this->validateValues($entity, $newValues);
     }
 
     /**
@@ -656,8 +1425,7 @@ class ContributionService
 
             $field = $entity::contributionField($change->field)
                 ?? throw new ConflictHttpException(__('This field can’t be edited anymore.'));
-            $currentValue = $field->normalize($entity->contributionValue($change->field));
-            $isChangedSince = ContributionChange::where('model_type', '=', $change->model_type)
+            $laterChanges = ContributionChange::where('model_type', '=', $change->model_type)
                 ->where('model_id', '=', $change->model_id)
                 ->where('field', '=', $change->field)
                 ->where('status', '=', ChangeStatus::Applied)
@@ -668,28 +1436,61 @@ class ContributionService
                                 ->where('id', '>', $change->id);
                         });
                 })
-                ->exists();
+                ->get(['id', 'old_value', 'new_value']);
 
-            if ($isChangedSince || !$this->isSameValue($currentValue, $field->normalize($change->new_value))) {
-                throw new ConflictHttpException(__('This field changed since, so the change can’t be reverted. Edit the field instead.'));
+            if ($field->location === ContributionFieldLocation::Relation) {
+                $identity = $field->entryIdentity($change->new_value ?? $change->old_value);
+                $currentEntry = $field->keyByIdentity((array) $entity->contributionValue($change->field))[$identity] ?? null;
+                $expectedEntry = $change->operation->is(ChangeOperation::Remove) ? null : $field->normalizeEntry($change->new_value);
+                $isChangedSince = $laterChanges->contains(fn (ContributionChange $laterChange) => $field->entryIdentity($laterChange->new_value ?? $laterChange->old_value) === $identity);
+
+                if ($isChangedSince || $currentEntry !== $expectedEntry) {
+                    throw new ConflictHttpException(__('This entry changed since, so the change can’t be reverted. Edit the list instead.'));
+                }
+
+                [$revertOperation, $revertEntry] = match ($change->operation->value) {
+                    ChangeOperation::Add => [ChangeOperation::Remove, $currentEntry],
+                    ChangeOperation::Set => [ChangeOperation::Set, $field->normalizeEntry($change->old_value)],
+                    default => [ChangeOperation::Add, $field->normalizeEntry($change->old_value)],
+                };
+                $this->applyListEntry($entity, $field, $revertOperation, $revertEntry);
+                $this->refreshSearch($entity);
+                $revertRows = $this->listChangeRows([[
+                    'key' => $change->field,
+                    'operation' => $revertOperation,
+                    'entry' => $revertEntry,
+                    'previous' => $revertOperation === ChangeOperation::Set ? $currentEntry : null,
+                    'risk' => match ($revertOperation) {
+                        ChangeOperation::Remove => $field->riskFor($revertEntry, null),
+                        ChangeOperation::Set => $field->riskFor($currentEntry, $revertEntry),
+                        default => $field->riskFor(null, $revertEntry),
+                    },
+                ]]);
+            } else {
+                $currentValue = $field->normalize($entity->contributionValue($change->field));
+
+                if ($laterChanges->isNotEmpty() || !$this->isSameValue($currentValue, $field->normalize($change->new_value))) {
+                    throw new ConflictHttpException(__('This field changed since, so the change can’t be reverted. Edit the field instead.'));
+                }
+
+                $previousValue = $this->blankToNull($change->old_value);
+
+                if ($previousValue === null && $field->isRequired($entity)) {
+                    throw new ConflictHttpException(__('This field can’t be empty, so the change can’t be reverted. Edit the field instead.'));
+                }
+
+                $this->setFieldValue($entity, $change->field, $previousValue);
+                ContributionObserver::withoutRecording(fn () => $entity->save());
+                $revertRows = $this->changeRows($entity, [
+                    $change->field => [$currentValue, $entity->contributionValue($change->field)],
+                ]);
             }
-
-            $previousValue = $this->blankToNull($change->old_value);
-
-            if ($previousValue === null && $field->isRequired($entity)) {
-                throw new ConflictHttpException(__('This field can’t be empty, so the change can’t be reverted. Edit the field instead.'));
-            }
-
-            $this->setFieldValue($entity, $change->field, $previousValue);
-            ContributionObserver::withoutRecording(fn () => $entity->save());
 
             $contribution = $this->createContribution($entity, ContributionKind::Revert, ContributionStatus::Applied, $reviewer, null, [
                 'note' => $note,
                 'reverts_contribution_id' => $change->contribution_id,
             ]);
-            $this->insertChanges($contribution, $this->changeRows($entity, [
-                $change->field => [$currentValue, $entity->contributionValue($change->field)],
-            ]), ChangeStatus::Applied);
+            $this->insertChanges($contribution, $revertRows, ChangeStatus::Applied);
 
             ContributionChange::whereKey($change->id)->update([
                 'reverted_by_change_id' => ContributionChange::where('contribution_id', '=', $contribution->id)->value('id'),
@@ -790,6 +1591,12 @@ class ContributionService
             foreach ($changes as $change) {
                 $field = $entity::contributionField($change->field)
                     ?? throw new ConflictHttpException(__('This field can’t be edited anymore.'));
+
+                if ($field->location === ContributionFieldLocation::Relation) {
+                    $currentValues[$change->id] = $this->currentListEntry($entity, $field, $change);
+                    continue;
+                }
+
                 $currentValues[$change->id] = $field->normalize($entity->contributionValue($change->field));
 
                 if (!$this->isSameValue($currentValues[$change->id], $field->normalize($change->old_value))) {
@@ -801,15 +1608,35 @@ class ContributionService
                 throw new ContributionConflictException($changedSince, __('This field changed since the change was suggested. Check the current value, then approve again to replace it.'));
             }
 
-            $appliedChanges = $changes->reject(fn (ContributionChange $change) => $this->isSameValue($currentValues[$change->id], $change->new_value));
-            $this->validateValues($entity, $appliedChanges->mapWithKeys(fn (ContributionChange $change) => [$change->field => $change->new_value])->all());
+            $isListChange = fn (ContributionChange $change) => $entity::contributionField($change->field)->location === ContributionFieldLocation::Relation;
+            $appliedChanges = $changes->reject(fn (ContributionChange $change) => match (true) {
+                !$isListChange($change) => $this->isSameValue($currentValues[$change->id], $change->new_value),
+                $change->operation->is(ChangeOperation::Add) => $currentValues[$change->id] !== null,
+                $change->operation->is(ChangeOperation::Set) => $currentValues[$change->id] === null || $currentValues[$change->id] === $entity::contributionField($change->field)->normalizeEntry($change->new_value),
+                default => $currentValues[$change->id] === null,
+            });
+            $this->validateValues($entity, $appliedChanges->reject($isListChange)->mapWithKeys(fn (ContributionChange $change) => [$change->field => $change->new_value])->all());
 
-            foreach ($appliedChanges as $change) {
+            foreach ($appliedChanges->filter($isListChange)->reject(fn (ContributionChange $change) => $change->operation->is(ChangeOperation::Remove)) as $change) {
+                $this->validateValues($entity, [$change->field => [$change->new_value]]);
+            }
+
+            foreach ($appliedChanges->reject($isListChange) as $change) {
                 $this->setFieldValue($entity, $change->field, $change->new_value);
             }
 
-            if ($appliedChanges->isNotEmpty()) {
+            if ($appliedChanges->reject($isListChange)->isNotEmpty()) {
                 ContributionObserver::withoutRecording(fn () => $entity->save());
+            }
+
+            $appliedEntries = [];
+
+            foreach ($appliedChanges->filter($isListChange) as $change) {
+                $appliedEntries[$change->id] = $this->applyListEntry($entity, $entity::contributionField($change->field), $change->operation->value, $change->new_value ?? $change->old_value);
+            }
+
+            if (!empty($appliedEntries)) {
+                $this->refreshSearch($entity);
             }
 
             $reviewedAt = now();
@@ -817,18 +1644,33 @@ class ContributionService
             foreach ($changes as $change) {
                 $isApplied = $appliedChanges->contains('id', $change->id);
 
-                ContributionChange::whereKey($change->id)->update($isApplied ? [
-                    'old_value' => $this->encodeValue($currentValues[$change->id]),
-                    'risk' => $entity::contributionField($change->field)->riskFor($currentValues[$change->id], $change->new_value),
-                    'status' => ChangeStatus::Applied,
-                    'reviewed_by' => $reviewer->id,
-                    'reviewed_at' => $reviewedAt,
-                    'applied_at' => $reviewedAt,
-                ] : [
-                    'status' => ChangeStatus::Superseded,
-                    'reviewed_by' => $reviewer->id,
-                    'reviewed_at' => $reviewedAt,
-                ]);
+                ContributionChange::whereKey($change->id)->update(match (true) {
+                    !$isApplied => [
+                        'status' => ChangeStatus::Superseded,
+                        'reviewed_by' => $reviewer->id,
+                        'reviewed_at' => $reviewedAt,
+                    ],
+                    $isListChange($change) => [
+                        'old_value' => match ($change->operation->value) {
+                            ChangeOperation::Remove => $this->encodeValue($appliedEntries[$change->id]),
+                            ChangeOperation::Set => $this->encodeValue($currentValues[$change->id]),
+                            default => null,
+                        },
+                        'new_value' => $change->operation->is(ChangeOperation::Remove) ? null : $this->encodeValue($appliedEntries[$change->id]),
+                        'status' => ChangeStatus::Applied,
+                        'reviewed_by' => $reviewer->id,
+                        'reviewed_at' => $reviewedAt,
+                        'applied_at' => $reviewedAt,
+                    ],
+                    default => [
+                        'old_value' => $this->encodeValue($currentValues[$change->id]),
+                        'risk' => $entity::contributionField($change->field)->riskFor($currentValues[$change->id], $change->new_value),
+                        'status' => ChangeStatus::Applied,
+                        'reviewed_by' => $reviewer->id,
+                        'reviewed_at' => $reviewedAt,
+                        'applied_at' => $reviewedAt,
+                    ],
+                });
             }
 
             $authorID = $changes->first()->contribution->user_id;
@@ -1798,6 +2640,17 @@ class ContributionService
 
         if ($field->location === ContributionFieldLocation::Translation) {
             $entity->translateOrNew(explode('.', $key)[1])->setAttribute($field->attribute, $value);
+            return;
+        }
+
+        if ($field->location === ContributionFieldLocation::MediaOrder) {
+            $mediaIDs = $entity->media()
+                ->where('collection_name', '=', $field->mediaCollection())
+                ->orderBy('order_column')
+                ->orderBy('id')
+                ->pluck('id', 'uuid');
+            $requestedIDs = array_values(array_filter(array_map(fn (string $uuid) => $mediaIDs[$uuid] ?? null, $field->normalize($value))));
+            Media::setNewOrder([...$requestedIDs, ...array_values(array_diff($mediaIDs->all(), $requestedIDs))]);
             return;
         }
 

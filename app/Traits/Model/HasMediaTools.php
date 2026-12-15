@@ -4,10 +4,10 @@ namespace App\Traits\Model;
 
 use App\Models\MediaTool;
 use App\Models\Tool;
+use App\Support\SoftDeleteCascade;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
 trait HasMediaTools
 {
@@ -18,22 +18,7 @@ trait HasMediaTools
      */
     public static function bootHasMediaTools(): void
     {
-        static::deleting(function (Model $model) {
-            if (in_array(SoftDeletes::class, class_uses_recursive($model))) {
-                if ($model->forceDeleting) {
-                    $model->mediaTools()->forceDelete();
-                    return;
-                }
-            }
-
-            $model->mediaTools()->delete();
-        });
-
-        if (in_array(SoftDeletes::class, class_uses_recursive(static::class))) {
-            static::restoring(function (Model $model) {
-                $model->mediaTools()->restore();
-            });
-        }
+        SoftDeleteCascade::register(static::class, fn (Model $model) => $model->mediaTools());
     }
 
     /**

@@ -3,8 +3,11 @@
 namespace App\Observers;
 
 use App\Models\Anime;
+use App\Models\Episode;
 use App\Models\PreviousSlug;
+use App\Models\Season;
 use App\Services\AnimeTVRatingPropagator;
+use Illuminate\Database\Eloquent\Builder;
 use Throwable;
 
 class AnimeObserver
@@ -36,7 +39,9 @@ class AnimeObserver
      */
     public function deleted(Anime $anime): void
     {
-        //
+        if (!$anime->isForceDeleting()) {
+            self::episodesOf($anime)->unsearchable();
+        }
     }
 
     /**
@@ -44,7 +49,20 @@ class AnimeObserver
      */
     public function restored(Anime $anime): void
     {
-        //
+        self::episodesOf($anime)->whereNull(Episode::TABLE_NAME . '.deleted_at')->searchable();
+    }
+
+    /**
+     * The anime's episodes, whether or not they're deleted.
+     *
+     * @param Anime $anime
+     *
+     * @return Builder
+     */
+    private static function episodesOf(Anime $anime): Builder
+    {
+        return Episode::withoutGlobalScopes()
+            ->whereIn('season_id', Season::withoutGlobalScopes()->where('anime_id', '=', $anime->id)->select('id'));
     }
 
     /**

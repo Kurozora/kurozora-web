@@ -67,6 +67,8 @@
                         <li>{{ __('Low risk fields go live right away for Contributors and Trusted contributors: :x.', ['x' => $lowRiskFields]) }}</li>
                         <li>{{ __('Medium risk fields go live right away for Trusted contributors: :x. Making the TV rating stricter and marking an anime NSFW count as medium risk too.', ['x' => $mediumRiskFields]) }}</li>
                         <li>{{ __('High risk fields always wait for staff: :x. Making the TV rating less strict and unmarking NSFW count as high risk too.', ['x' => $highRiskFields]) }}</li>
+                        <li>{{ __('Each genre, theme, tag, studio, language, related title, cast or staff credit, song, video, and image you add, change, or remove is its own change, so one can be approved or reverted without the rest. Adding or removing an NSFW genre or theme, and creating a tag that doesn’t exist yet, always wait for staff.') }}</li>
+                        <li>{{ __('Videos and images always wait for staff, because they show to everyone. Videos come from YouTube, and a removed image is kept so the change can be reverted.') }}</li>
                     </ul>
 
                     <p>{{ __('Staff can protect a field or a whole anime. Every change to something protected waits for review, whatever your tier.') }}</p>

@@ -4,10 +4,26 @@ namespace App\Support;
 
 use App\Enums\ContributionFieldLocation;
 use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 final class ContributionField
 {
+    /**
+     * The row columns besides keys and flags that hold whole numbers.
+     *
+     * @var string[]
+     */
+    const array INTEGER_COLUMNS = ['type', 'position', 'order', 'width', 'height'];
+
+    /**
+     * The custom properties of an image people can edit.
+     *
+     * @var string[]
+     */
+    const array IMAGE_PROPERTIES = ['background_color', 'text_color_1', 'text_color_2', 'text_color_3', 'text_color_4', 'width', 'height'];
+
     /**
      * The key changes to the field are recorded under.
      *
@@ -107,6 +123,111 @@ final class ContributionField
     private ?string $helpText = null;
 
     /**
+     * The model of a relation list's entries.
+     *
+     * @var ?string $relatedModel
+     */
+    private ?string $relatedModel = null;
+
+    /**
+     * The pivot model linking a relation list's entries to the entity.
+     *
+     * @var ?string $pivotModel
+     */
+    private ?string $pivotModel = null;
+
+    /**
+     * The pivot column holding an entry's key.
+     *
+     * @var ?string $pivotKey
+     */
+    private ?string $pivotKey = null;
+
+    /**
+     * The name of the pivot's morph columns pointing at the entity.
+     *
+     * @var ?string $pivotMorph
+     */
+    private ?string $pivotMorph = null;
+
+    /**
+     * The pivot values every link of a relation list carries.
+     *
+     * @var array $pivotAttributes
+     */
+    private array $pivotAttributes = [];
+
+    /**
+     * The pivot flag set on the links of a relation list that shares its links with other lists.
+     *
+     * @var ?string $pivotFlag
+     */
+    private ?string $pivotFlag = null;
+
+    /**
+     * Every pivot flag of the shared links.
+     *
+     * @var string[] $pivotFlags
+     */
+    private array $pivotFlags = [];
+
+    /**
+     * The columns that tell one row of a row list from another.
+     *
+     * @var string[] $identityColumns
+     */
+    private array $identityColumns = [];
+
+    /**
+     * The columns of a row list's rows that can change without making it another row.
+     *
+     * @var string[] $detailColumns
+     */
+    private array $detailColumns = [];
+
+    /**
+     * The model a row list's rows point to for some of their identity columns.
+     *
+     * @var ?string $throughModel
+     */
+    private ?string $throughModel = null;
+
+    /**
+     * The row column holding the key of the model the rows point to.
+     *
+     * @var ?string $throughKey
+     */
+    private ?string $throughKey = null;
+
+    /**
+     * The identity columns stored on the model the rows point to.
+     *
+     * @var string[] $throughColumns
+     */
+    private array $throughColumns = [];
+
+    /**
+     * Describes a list of a row list's entries.
+     *
+     * @var ?Closure $rowDescriber
+     */
+    private ?Closure $rowDescriber = null;
+
+    /**
+     * The media collection holding an image list's images.
+     *
+     * @var ?string $mediaCollection
+     */
+    private ?string $mediaCollection = null;
+
+    /**
+     * Whether an image list holds one image at most.
+     *
+     * @var bool $isSingleImage
+     */
+    private bool $isSingleImage = false;
+
+    /**
      * Build a field.
      *
      * @param string $key
@@ -153,6 +274,458 @@ final class ContributionField
     }
 
     /**
+     * A list of related entries linked to the model through a pivot.
+     *
+     * @param string $relation
+     * @param string $name
+     * @param int    $risk
+     * @param string $relatedModel
+     * @param string $pivotModel
+     * @param string $pivotKey
+     * @param string $pivotMorph
+     *
+     * @return self
+     */
+    public static function relation(string $relation, string $name, int $risk, string $relatedModel, string $pivotModel, string $pivotKey, string $pivotMorph): self
+    {
+        $field = new self($relation, $relation, $name, ContributionFieldLocation::Relation, $risk);
+        $field->relatedModel = $relatedModel;
+        $field->pivotModel = $pivotModel;
+        $field->pivotKey = $pivotKey;
+        $field->pivotMorph = $pivotMorph;
+
+        return $field->namesFrom($relatedModel);
+    }
+
+    /**
+     * A list of rows linked to the model, each told apart by its identity columns.
+     *
+     * @param string   $key
+     * @param string   $name
+     * @param int      $risk
+     * @param string   $rowModel
+     * @param string   $morph
+     * @param string[] $identityColumns
+     * @param string[] $detailColumns
+     *
+     * @return self
+     */
+    public static function rows(string $key, string $name, int $risk, string $rowModel, string $morph, array $identityColumns, array $detailColumns = []): self
+    {
+        $field = new self($key, $key, $name, ContributionFieldLocation::Relation, $risk);
+        $field->pivotModel = $rowModel;
+        $field->pivotMorph = $morph;
+        $field->identityColumns = $identityColumns;
+        $field->detailColumns = $detailColumns;
+
+        return $field;
+    }
+
+    /**
+     * A list of the images in a media collection of the model.
+     *
+     * @param string $collection
+     * @param string $name
+     * @param int    $risk
+     * @param bool   $isSingle
+     *
+     * @return self
+     */
+    public static function images(string $collection, string $name, int $risk, bool $isSingle = false): self
+    {
+        $field = new self('media.' . $collection, $collection, $name, ContributionFieldLocation::Relation, $risk);
+        $field->mediaCollection = $collection;
+        $field->isSingleImage = $isSingle;
+        $field->identityColumns = ['uuid'];
+        $field->detailColumns = self::IMAGE_PROPERTIES;
+
+        return $field;
+    }
+
+    /**
+     * The order of the images in a media collection of the model.
+     *
+     * @param string $collection
+     * @param string $name
+     * @param int    $risk
+     *
+     * @return self
+     */
+    public static function imageOrder(string $collection, string $name, int $risk): self
+    {
+        $field = new self('media.' . $collection . '_order', $collection, $name, ContributionFieldLocation::MediaOrder, $risk);
+        $field->mediaCollection = $collection;
+
+        return $field;
+    }
+
+    /**
+     * Whether the field is a list of images.
+     *
+     * @return bool
+     */
+    public function isImageList(): bool
+    {
+        return $this->location === ContributionFieldLocation::Relation && $this->mediaCollection !== null;
+    }
+
+    /**
+     * Whether an image list holds one image at most.
+     *
+     * @return bool
+     */
+    public function isSingleImage(): bool
+    {
+        return $this->isSingleImage;
+    }
+
+    /**
+     * The media collection holding the field's images.
+     *
+     * @return string|null
+     */
+    public function mediaCollection(): ?string
+    {
+        return $this->mediaCollection;
+    }
+
+    /**
+     * Store some identity columns of a row list on a model the rows point to.
+     *
+     * @param string   $model
+     * @param string   $key     The row column holding the model's key.
+     * @param string[] $columns The identity columns stored on the model.
+     *
+     * @return self
+     */
+    public function through(string $model, string $key, array $columns): self
+    {
+        $this->throughModel = $model;
+        $this->throughKey = $key;
+        $this->throughColumns = $columns;
+
+        return $this;
+    }
+
+    /**
+     * Describe a row list's entries for people.
+     *
+     * @param Closure $describer Takes a list of entries and returns a text, or text, detail and images, for each.
+     *
+     * @return self
+     */
+    public function describeRowsUsing(Closure $describer): self
+    {
+        $this->rowDescriber = $describer;
+
+        return $this;
+    }
+
+    /**
+     * Whether the field is a row list.
+     *
+     * @return bool
+     */
+    public function isRowList(): bool
+    {
+        return !empty($this->identityColumns);
+    }
+
+    /**
+     * The columns that tell one row of a row list from another.
+     *
+     * @return string[]
+     */
+    public function identityColumns(): array
+    {
+        return $this->identityColumns;
+    }
+
+    /**
+     * The columns of a row list's rows that can change without making it another row.
+     *
+     * @return string[]
+     */
+    public function detailColumns(): array
+    {
+        return $this->detailColumns;
+    }
+
+    /**
+     * The model a row list's rows point to for some of their identity columns.
+     *
+     * @return string|null
+     */
+    public function throughModel(): ?string
+    {
+        return $this->throughModel;
+    }
+
+    /**
+     * The row column holding the key of the model the rows point to.
+     *
+     * @return string|null
+     */
+    public function throughKey(): ?string
+    {
+        return $this->throughKey;
+    }
+
+    /**
+     * The identity columns stored on the model the rows point to.
+     *
+     * @return string[]
+     */
+    public function throughColumns(): array
+    {
+        return $this->throughColumns;
+    }
+
+    /**
+     * The value telling a relation list entry from the others.
+     *
+     * @param mixed $entry
+     *
+     * @return string|null
+     */
+    public function entryIdentity(mixed $entry): ?string
+    {
+        $entry = $this->normalizeEntry($entry);
+
+        return match (true) {
+            $entry === null => null,
+            is_array($entry) => json_encode(array_intersect_key($entry, array_flip($this->identityColumns))),
+            default => (string) $entry,
+        };
+    }
+
+    /**
+     * Relation list entries keyed by their identity.
+     *
+     * @param array $entries
+     *
+     * @return array
+     */
+    public function keyByIdentity(array $entries): array
+    {
+        $keyed = [];
+
+        foreach ($this->normalize($entries) as $entry) {
+            $keyed[$this->entryIdentity($entry)] = $entry;
+        }
+
+        return $keyed;
+    }
+
+    /**
+     * The entity's rows of a row list with their entry columns, oldest first.
+     *
+     * @param Model $entity
+     *
+     * @return QueryBuilder
+     */
+    public function rowQuery(Model $entity): QueryBuilder
+    {
+        $rowModel = $this->pivotModel;
+        $rowTable = (new $rowModel)->getTable();
+        $query = $this->pivotRows($entity);
+        $columns = array_map(fn (string $column) => $rowTable . '.' . $column, array_diff([...$this->identityColumns, ...$this->detailColumns], $this->throughColumns));
+
+        if ($this->throughModel !== null) {
+            $throughModel = $this->throughModel;
+            $throughTable = (new $throughModel)->getTable();
+            $query->join($throughTable, $throughTable . '.id', '=', $rowTable . '.' . $this->throughKey);
+
+            foreach ($this->throughColumns as $column) {
+                $columns[] = $throughTable . '.' . $column;
+            }
+        }
+
+        return $query->toBase()
+            ->select($columns)
+            ->orderBy($rowTable . '.id');
+    }
+
+    /**
+     * The entity's row of a row list with the identity of the entry.
+     *
+     * @param Model $entity
+     * @param array $entry
+     *
+     * @return array|null
+     */
+    public function findRow(Model $entity, array $entry): ?array
+    {
+        $rowModel = $this->pivotModel;
+        $rowTable = (new $rowModel)->getTable();
+        $throughModel = $this->throughModel;
+        $throughTable = $throughModel === null ? null : (new $throughModel)->getTable();
+        $query = $this->rowQuery($entity);
+
+        foreach (array_intersect_key($this->normalizeEntry($entry) ?? [], array_flip($this->identityColumns)) as $column => $value) {
+            $qualifiedColumn = (in_array($column, $this->throughColumns, true) ? $throughTable : $rowTable) . '.' . $column;
+            $value === null ? $query->whereNull($qualifiedColumn) : $query->where($qualifiedColumn, '=', $value);
+        }
+
+        $row = $query->first();
+
+        return $row === null ? null : $this->normalizeEntry((array) $row);
+    }
+
+    /**
+     * Row list entries as people read them.
+     *
+     * @param array $entries
+     *
+     * @return string[]
+     */
+    public function describeRows(array $entries): array
+    {
+        return array_column($this->presentRows($entries), 'text');
+    }
+
+    /**
+     * Row list entries as people see them, each with its text, a detail line and pictures.
+     *
+     * @param array $entries
+     *
+     * @return array
+     */
+    public function presentRows(array $entries): array
+    {
+        if ($this->rowDescriber === null || empty($entries)) {
+            return array_map(fn (mixed $entry) => [
+                'text' => is_array($entry) ? implode(', ', array_filter($entry, fn (mixed $value) => $value !== null)) : (string) $entry,
+                'detail' => null,
+                'images' => [],
+            ], $entries);
+        }
+
+        $defaults = ['detail' => null, 'images' => [], 'isSquare' => false, 'musicID' => null];
+
+        return array_map(fn (string|array $presentation) => is_string($presentation)
+            ? ['text' => $presentation] + $defaults
+            : $presentation + $defaults, array_values(($this->rowDescriber)(array_values($entries))));
+    }
+
+    /**
+     * The model of a relation list's entries.
+     *
+     * @return string|null
+     */
+    public function relatedModel(): ?string
+    {
+        return $this->relatedModel;
+    }
+
+    /**
+     * The pivot model linking a relation list's entries to the entity.
+     *
+     * @return string|null
+     */
+    public function pivotModel(): ?string
+    {
+        return $this->pivotModel;
+    }
+
+    /**
+     * The pivot column holding an entry's key.
+     *
+     * @return string|null
+     */
+    public function pivotKey(): ?string
+    {
+        return $this->pivotKey;
+    }
+
+    /**
+     * The name of the pivot's morph columns pointing at the entity.
+     *
+     * @return string|null
+     */
+    public function pivotMorph(): ?string
+    {
+        return $this->pivotMorph;
+    }
+
+    /**
+     * Limit a relation list to the links carrying the pivot values.
+     *
+     * @param array $attributes
+     *
+     * @return self
+     */
+    public function pivotWhere(array $attributes): self
+    {
+        $this->pivotAttributes = $attributes;
+
+        return $this;
+    }
+
+    /**
+     * Limit a relation list to the shared links with the pivot flag set.
+     *
+     * @param string   $flag
+     * @param string[] $flags Every flag of the shared links.
+     *
+     * @return self
+     */
+    public function pivotFlag(string $flag, array $flags): self
+    {
+        $this->pivotFlag = $flag;
+        $this->pivotFlags = $flags;
+
+        return $this;
+    }
+
+    /**
+     * The pivot values every link of a relation list carries.
+     *
+     * @return array
+     */
+    public function pivotAttributes(): array
+    {
+        return $this->pivotAttributes;
+    }
+
+    /**
+     * The pivot flag set on the links of a relation list that shares its links.
+     *
+     * @return string|null
+     */
+    public function sharedPivotFlag(): ?string
+    {
+        return $this->pivotFlag;
+    }
+
+    /**
+     * Every pivot flag of the shared links.
+     *
+     * @return string[]
+     */
+    public function sharedPivotFlags(): array
+    {
+        return $this->pivotFlags;
+    }
+
+    /**
+     * The pivot rows of the entity that can hold a relation list's links.
+     *
+     * @param Model $entity
+     *
+     * @return Builder
+     */
+    public function pivotRows(Model $entity): Builder
+    {
+        $pivotModel = $this->pivotModel;
+
+        return $pivotModel::query()
+            ->where($this->pivotMorph . '_type', '=', $entity->getMorphClass())
+            ->where($this->pivotMorph . '_id', '=', $entity->getKey())
+            ->where($this->pivotAttributes);
+    }
+
+    /**
      * Decide the risk of each change from its old and new values.
      *
      * @param Closure $resolver
@@ -189,6 +762,14 @@ final class ContributionField
      */
     public function normalize(mixed $value): mixed
     {
+        if ($this->location === ContributionFieldLocation::Relation) {
+            return is_array($value) && array_is_list($value) ? $this->normalizeEntries($value) : $this->normalizeEntry($value);
+        }
+
+        if ($this->location === ContributionFieldLocation::MediaOrder) {
+            return array_values(array_unique(array_filter(array_map(fn (mixed $uuid) => is_string($uuid) ? trim($uuid) : null, (array) $value))));
+        }
+
         if (is_string($value)) {
             $value = trim(str_replace(["\r\n", "\r"], "\n", $value));
         }
@@ -198,6 +779,96 @@ final class ContributionField
         }
 
         return ($this->normalizer)($value);
+    }
+
+    /**
+     * A relation list entry as history records it.
+     *
+     * @param mixed $entry The key of an existing entry, the name of a new one, or a row.
+     *
+     * @return int|string|array|null
+     */
+    public function normalizeEntry(mixed $entry): int|string|array|null
+    {
+        if ($this->isRowList()) {
+            return is_array($entry) ? $this->normalizeRow($entry) : null;
+        }
+
+        if (is_int($entry) || (is_string($entry) && ctype_digit($entry))) {
+            return (int) $entry;
+        }
+
+        $name = is_string($entry) ? trim((string) preg_replace('/\s+/u', ' ', $entry)) : '';
+
+        return $name === '' ? null : $name;
+    }
+
+    /**
+     * A row list entry with its columns in order.
+     *
+     * @param array $row
+     *
+     * @return array|null
+     */
+    private function normalizeRow(array $row): ?array
+    {
+        if ($this->normalizer !== null) {
+            $row = ($this->normalizer)($row);
+        }
+
+        $entry = [];
+
+        foreach ([...$this->identityColumns, ...$this->detailColumns] as $column) {
+            $value = $row[$column] ?? null;
+            $isInteger = str_ends_with($column, '_id') || str_starts_with($column, 'is_') || in_array($column, self::INTEGER_COLUMNS, true);
+
+            $entry[$column] = match (true) {
+                $value === null, $value === '' => null,
+                is_bool($value) => (int) $value,
+                $isInteger && is_numeric($value) => (int) $value,
+                is_string($value) => trim((string) preg_replace('/\s+/u', ' ', $value)) ?: null,
+                default => $value,
+            };
+        }
+
+        return array_all(array_intersect_key($entry, array_flip($this->identityColumns)), fn (mixed $value) => $value === null) ? null : $entry;
+    }
+
+    /**
+     * A relation list as history records it, keys first and in order.
+     *
+     * @param array $entries
+     *
+     * @return array
+     */
+    private function normalizeEntries(array $entries): array
+    {
+        if ($this->isRowList()) {
+            $rows = [];
+
+            foreach ($entries as $entry) {
+                $row = $this->normalizeEntry($entry);
+
+                if ($row !== null) {
+                    $rows[$this->entryIdentity($row)] = $row;
+                }
+            }
+
+            ksort($rows);
+
+            return array_values($rows);
+        }
+
+        $entries = array_values(array_unique(array_filter(array_map(fn (mixed $entry) => $this->normalizeEntry($entry), $entries), fn (mixed $entry) => $entry !== null), SORT_REGULAR));
+
+        usort($entries, fn (int|string $first, int|string $second) => match (true) {
+            is_int($first) && is_int($second) => $first <=> $second,
+            is_int($first) => -1,
+            is_int($second) => 1,
+            default => strcasecmp($first, $second),
+        });
+
+        return $entries;
     }
 
     /**
@@ -295,6 +966,10 @@ final class ContributionField
      */
     public function display(mixed $value): ?string
     {
+        if ($this->isRowList() && is_array($value) && !array_is_list($value)) {
+            return $this->describeRows([$this->normalizeEntry($value) ?? $value])[0] ?? null;
+        }
+
         return $this->displayer === null ? null : ($this->displayer)($value);
     }
 
@@ -350,8 +1025,12 @@ final class ContributionField
     {
         $rules = [$key => $this->rules instanceof Closure ? ($this->rules)($entity) : $this->rules];
 
-        if (!empty($this->itemRules)) {
+        if (!empty($this->itemRules) && array_is_list($this->itemRules)) {
             $rules[$key . '.*'] = $this->itemRules;
+        } else if (!empty($this->itemRules)) {
+            foreach ($this->itemRules as $column => $columnRules) {
+                $rules[$key . '.*.' . $column] = $columnRules;
+            }
         }
 
         return $rules;

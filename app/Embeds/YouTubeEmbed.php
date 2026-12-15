@@ -23,6 +23,28 @@ final class YouTubeEmbed extends Embed
     }
 
     /**
+     * The ID of the YouTube video a link or ID points to.
+     *
+     * @param string $link
+     *
+     * @return string|null
+     */
+    public static function videoID(string $link): ?string
+    {
+        $link = trim($link);
+
+        if (preg_match('/^[A-Za-z0-9_-]{11}$/', $link)) {
+            return $link;
+        }
+
+        if (preg_match('#^(?:https?://)?(?:www\.|m\.)?(?:youtube(?:-nocookie)?\.com/(?:watch\?(?:[^\#]*&)?v=|embed/|shorts/|live/|v/)|youtu\.be/)([A-Za-z0-9_-]{11})#', $link, $matches)) {
+            return $matches[1];
+        }
+
+        return null;
+    }
+
+    /**
      * Get the embed link.
      *
      * @return string

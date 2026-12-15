@@ -4,10 +4,10 @@ namespace App\Traits\Model;
 
 use App\Models\MediaStudio;
 use App\Models\Studio;
+use App\Support\SoftDeleteCascade;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
 trait HasMediaStudios
 {
@@ -25,27 +25,27 @@ trait HasMediaStudios
         });
 
         static::deleting(function (Model $model) {
-            $studioIDs = $model->mediaStudios()->pluck('studio_id');
-
-            if (in_array(SoftDeletes::class, class_uses_recursive($model)) && $model->forceDeleting) {
-                $model->mediaStudios()->forceDelete();
-            } else {
-                $model->mediaStudios()->delete();
-            }
-
-            Studio::refreshTVRatings($studioIDs, $model->getConnectionName());
+            self::$studioIDsBeingDeleted[spl_object_id($model)] = $model->mediaStudios()->pluck('studio_id');
         });
 
-        if (in_array(SoftDeletes::class, class_uses_recursive(static::class))) {
-            static::restoring(function (Model $model) {
-                $model->mediaStudios()->restore();
-            });
+        SoftDeleteCascade::register(static::class, fn (Model $model) => $model->mediaStudios());
 
-            static::restored(function (Model $model) {
-                Studio::refreshTVRatings($model->mediaStudios()->pluck('studio_id'), $model->getConnectionName());
-            });
-        }
+        static::deleted(function (Model $model) {
+            Studio::refreshTVRatings(self::$studioIDsBeingDeleted[spl_object_id($model)] ?? collect(), $model->getConnectionName());
+            unset(self::$studioIDsBeingDeleted[spl_object_id($model)]);
+        });
+
+        static::restored(function (Model $model) {
+            Studio::refreshTVRatings($model->mediaStudios()->pluck('studio_id'), $model->getConnectionName());
+        });
     }
+
+    /**
+     * The studios linked to each model being deleted.
+     *
+     * @var array
+     */
+    private static array $studioIDsBeingDeleted = [];
 
     /**
      * Get the model's studios.
@@ -66,6 +66,7 @@ trait HasMediaStudios
     {
         return $this->viewableViaParent(
             $this->morphToMany(Studio::class, 'model', MediaStudio::class)
+                ->wherePivotNull('deleted_at')
                 ->withPivot('is_licensor', 'is_producer', 'is_studio', 'is_publisher')
                 ->withTimestamps(),
         );

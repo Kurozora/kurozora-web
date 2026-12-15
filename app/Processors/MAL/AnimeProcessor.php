@@ -14,11 +14,6 @@ use App\Models\Anime;
 use App\Models\Genre;
 use App\Models\ImportRun;
 use App\Models\Manga;
-use App\Models\MediaGenre;
-use App\Models\MediaRelation;
-use App\Models\MediaSong;
-use App\Models\MediaStudio;
-use App\Models\MediaTheme;
 use App\Models\MediaType;
 use App\Models\Relation;
 use App\Models\Song;
@@ -552,6 +547,8 @@ class AnimeProcessor extends CustomItemProcessor
             return;
         }
 
+        $genreKeys = [];
+
         foreach ($genres as $genreID => $genreName) {
             $genre = Genre::withoutGlobalScopes()
                 ->where(function ($query) use ($genreID, $genreName) {
@@ -568,15 +565,11 @@ class AnimeProcessor extends CustomItemProcessor
                 ]);
             }
 
-            $mediaGenre = $anime?->mediaGenres()->firstWhere('genre_id', '=', $genre->id);
+            $genreKeys[] = $genre->id;
+        }
 
-            if (empty($mediaGenre)) {
-                MediaGenre::create([
-                    'model_type' => get_class($anime),
-                    'model_id' => $anime?->id,
-                    'genre_id' => $genre->id,
-                ]);
-            }
+        if ($anime !== null) {
+            app(ContributionService::class)->importListAdditions($anime, 'genres', $genreKeys, Importer::MyAnimeList);
         }
     }
 
@@ -594,6 +587,8 @@ class AnimeProcessor extends CustomItemProcessor
             return;
         }
 
+        $themeKeys = [];
+
         foreach ($themes as $themeID => $themeName) {
             $theme = Theme::withoutGlobalScopes()
                 ->where(function ($query) use ($themeID, $themeName) {
@@ -610,15 +605,11 @@ class AnimeProcessor extends CustomItemProcessor
                 ]);
             }
 
-            $mediaTheme = $anime?->mediaThemes()->firstWhere('theme_id', '=', $theme->id);
+            $themeKeys[] = $theme->id;
+        }
 
-            if (empty($mediaTheme)) {
-                MediaTheme::create([
-                    'model_type' => get_class($anime),
-                    'model_id' => $anime?->id,
-                    'theme_id' => $theme->id,
-                ]);
-            }
+        if ($anime !== null) {
+            app(ContributionService::class)->importListAdditions($anime, 'themes', $themeKeys, Importer::MyAnimeList);
         }
     }
 
@@ -637,6 +628,8 @@ class AnimeProcessor extends CustomItemProcessor
             return;
         }
 
+        $studioKeys = [];
+
         foreach ($malStudios as $malStudioID => $malStudioName) {
             $studio = Studio::withoutGlobalScopes()
                 ->firstOrCreate([
@@ -645,26 +638,28 @@ class AnimeProcessor extends CustomItemProcessor
                 ], [
                     'name' => $malStudioName,
                 ]);
-            $mediaStudio = $anime?->mediaStudios()
-                ->withoutGlobalScopes()
-                ->firstWhere('studio_id', '=', $studio->id);
 
             if ($studio->wasRecentlyCreated) {
                 event(new BareBonesProducerAdded($studio));
             }
 
-            if (empty($mediaStudio)) {
-                MediaStudio::create([
-                    'model_type' => $anime?->getMorphClass(),
-                    'model_id' => $anime?->id,
-                    'studio_id' => $studio->id,
-                    $attribute => true,
-                ]);
-            } else {
-                $mediaStudio->update([
-                    $attribute => true,
-                ]);
+            if ($studio->trashed()) {
+                $studio = $studio->successor_id === null ? null : Studio::withoutGlobalScopes()->find($studio->successor_id);
             }
+
+            if ($studio !== null) {
+                $studioKeys[] = $studio->id;
+            }
+        }
+
+        if ($anime !== null) {
+            $key = match ($attribute) {
+                'is_producer' => 'producers',
+                'is_licensor' => 'licensors',
+                default => 'studios',
+            };
+
+            app(ContributionService::class)->importListAdditions($anime, $key, $studioKeys, Importer::MyAnimeList);
         }
     }
 
@@ -912,15 +907,13 @@ class AnimeProcessor extends CustomItemProcessor
                 }
 
                 $mediaRelations[] = [
-                    'model_id' => $anime->id,
-                    'model_type' => $anime->getMorphClass(),
                     'relation_id' => $relationType->id,
-                    'related_id' => $relatedModel->id,
                     'related_type' => $relatedModel->getMorphClass(),
+                    'related_id' => $relatedModel->id,
                 ];
             }
 
-            MediaRelation::upsert($mediaRelations, ['model_type', 'model_id', 'relation_id', 'related_type', 'related_id']);
+            app(ContributionService::class)->importListAdditions($anime, 'relations', $mediaRelations, Importer::MyAnimeList);
         }
     }
 
@@ -938,6 +931,8 @@ class AnimeProcessor extends CustomItemProcessor
         if (empty($malSongs)) {
             return;
         }
+
+        $mediaSongs = [];
 
         foreach ($malSongs as $key => $malSong) {
             if (empty($malSong['title'])) {
@@ -1042,45 +1037,24 @@ class AnimeProcessor extends CustomItemProcessor
                 $song->fill(array_merge($nonTranslatableAttributes, $localeMap))->save();
             }
 
-            // Create or update MediaSong relation
-            try {
-                $mediaSong = MediaSong::firstOrNew([
-                    'model_type' => $anime?->getMorphClass(),
-                    'model_id' => $anime?->id,
-                    'song_id' => $song->id,
-                    'type' => $songType->value,
-                ]);
-                $mediaSong->update(['position' => $key + 1]);
-
-                $this->updateIfEmpty($mediaSong, [
-                    'episodes' => $malSong['episodes'],
-                ]);
-            } catch(Exception) {}
-        }
-    }
-
-    /**
-     * Update the song only if the fields are empty.
-     *
-     * @param Model $song
-     * @param array $data
-     *
-     * @return void
-     */
-    private function updateIfEmpty(Model $song, array $data): void
-    {
-        $dirty = false;
-
-        foreach ($data as $field => $value) {
-            if (!empty($value) && empty($song->{$field})) {
-                $song->{$field} = $value;
-                $dirty = true;
-            }
+            $mediaSongs[] = [
+                'song_id' => $song->id,
+                'type' => $songType->value,
+                'position' => $key + 1,
+                'episodes' => $malSong['episodes'] ?: null,
+            ];
         }
 
-        if ($dirty) {
-            $song->save();
+        if ($anime === null || empty($mediaSongs)) {
+            return;
         }
+
+        $currentSongs = collect($anime->contributionValue('songs'));
+        $linkedSongs = $currentSongs->map(fn (array $entry) => $entry['song_id'] . ':' . $entry['type'])->flip();
+        $takenSlots = $currentSongs->map(fn (array $entry) => $entry['type'] . ':' . $entry['position'])->flip();
+        $mediaSongs = array_filter($mediaSongs, fn (array $entry) => $linkedSongs->has($entry['song_id'] . ':' . $entry['type']) || !$takenSlots->has($entry['type'] . ':' . $entry['position']));
+
+        app(ContributionService::class)->importListAdditions($anime, 'songs', array_values($mediaSongs), Importer::MyAnimeList);
     }
 
     /**

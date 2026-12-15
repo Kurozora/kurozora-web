@@ -4,11 +4,11 @@ namespace App\Traits\Model;
 
 use App\Models\Genre;
 use App\Models\MediaGenre;
+use App\Support\SoftDeleteCascade;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
 trait HasMediaGenres
 {
@@ -19,22 +19,7 @@ trait HasMediaGenres
      */
     public static function bootHasMediaGenres(): void
     {
-        static::deleting(function (Model $model) {
-            if (in_array(SoftDeletes::class, class_uses_recursive($model))) {
-                if ($model->forceDeleting) {
-                    $model->mediaGenres()->forceDelete();
-                    return;
-                }
-            }
-
-            $model->mediaGenres()->delete();
-        });
-
-        if (in_array(SoftDeletes::class, class_uses_recursive(static::class))) {
-            static::restoring(function (Model $model) {
-                $model->mediaGenres()->restore();
-            });
-        }
+        SoftDeleteCascade::register(static::class, fn (Model $model) => $model->mediaGenres());
     }
 
     /**
@@ -56,6 +41,7 @@ trait HasMediaGenres
     {
         return $this->viewableViaParent(
             $this->morphToMany(Genre::class, 'model', MediaGenre::class)
+                ->wherePivotNull('deleted_at')
                 ->withTimestamps(),
         );
     }

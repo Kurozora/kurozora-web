@@ -3,9 +3,9 @@
 namespace App\Traits\Model;
 
 use App\Models\MediaStat;
+use App\Support\SoftDeleteCascade;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
 trait HasMediaStat
 {
@@ -31,22 +31,7 @@ trait HasMediaStat
      */
     public static function bootHasMediaStat(): void
     {
-        static::deleting(function (Model $model) {
-            if (in_array(SoftDeletes::class, class_uses_recursive($model))) {
-                if ($model->forceDeleting) {
-                    $model->mediaStat()->forceDelete();
-                    return;
-                }
-            }
-
-            $model->mediaStat()->delete();
-        });
-
-        if (in_array(SoftDeletes::class, class_uses_recursive(static::class))) {
-            static::restoring(function (Model $model) {
-                $model->mediaStat()->restore();
-            });
-        }
+        SoftDeleteCascade::register(static::class, fn (Model $model) => $model->mediaStat());
 
         static::created(function (Model $model) {
             $model->mediaStat()->create();

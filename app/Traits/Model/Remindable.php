@@ -4,11 +4,11 @@ namespace App\Traits\Model;
 
 use App\Models\User;
 use App\Models\UserReminder;
+use App\Support\SoftDeleteCascade;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
 trait Remindable
 {
@@ -19,22 +19,7 @@ trait Remindable
      */
     public static function bootRemindable(): void
     {
-        static::deleting(function (Model $model) {
-            if (in_array(SoftDeletes::class, class_uses_recursive($model))) {
-                if ($model->forceDeleting) {
-                    $model->reminders()->forceDelete();
-                    return;
-                }
-            }
-
-            $model->reminders()->delete();
-        });
-
-        if (in_array(SoftDeletes::class, class_uses_recursive(static::class))) {
-            static::restoring(function (Model $model) {
-                $model->reminders()->restore();
-            });
-        }
+        SoftDeleteCascade::register(static::class, fn (Model $model) => $model->reminders());
     }
 
     /**

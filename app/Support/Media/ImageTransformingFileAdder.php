@@ -2,6 +2,7 @@
 
 namespace App\Support\Media;
 
+use Illuminate\Support\Str;
 use Log;
 use Spatie\MediaLibrary\MediaCollections\Exceptions\FileDoesNotExist;
 use Spatie\MediaLibrary\MediaCollections\Exceptions\FileIsTooBig;
@@ -13,7 +14,21 @@ use Throwable;
 class ImageTransformingFileAdder extends FileAdder
 {
     /**
-     * Adds the pending file to the given collection, transforming eligible images first.
+     * The prefix of a collection holding images that wait to join the collection it names.
+     *
+     * @var string
+     */
+    const string STAGED_PREFIX = 'pending-';
+
+    /**
+     * The prefix of a collection holding images taken out of the collection it names.
+     *
+     * @var string
+     */
+    const string REMOVED_PREFIX = 'removed-';
+
+    /**
+     * Adds the pending file to the given collection as an optimized image.
      *
      * @param string $collectionName
      * @param string $diskName
@@ -26,17 +41,18 @@ class ImageTransformingFileAdder extends FileAdder
     {
         $sizeGenerator = new ImageSizeGenerator;
         $copyPaths = [];
+        $imageCollectionName = Str::after($collectionName, self::STAGED_PREFIX);
 
         if ($this->canTransform()) {
-            (new ImageUploadTransformer)->transform($this->pathToFile, $collectionName);
+            (new ImageUploadTransformer)->transform($this->pathToFile, $imageCollectionName);
             $this->fileName = ImageUploadTransformer::fileNameForContents($this->fileName, $this->pathToFile);
 
             if (ImageUploadTransformer::isEligibleImage($this->pathToFile)) {
                 $this->applyGeneratedImageAttributes();
             }
 
-            if ($this->subject !== null && ImageSizeGenerator::supports($this->subject->getMorphClass(), $collectionName)) {
-                $copyPaths = $sizeGenerator->createCopies($this->pathToFile, $collectionName);
+            if ($this->subject !== null && ImageSizeGenerator::supports($this->subject->getMorphClass(), $imageCollectionName)) {
+                $copyPaths = $sizeGenerator->createCopies($this->pathToFile, $imageCollectionName);
             }
         }
 

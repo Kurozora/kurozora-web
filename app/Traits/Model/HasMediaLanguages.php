@@ -5,10 +5,10 @@ namespace App\Traits\Model;
 use App\Enums\LanguageSupportType;
 use App\Models\Language;
 use App\Models\MediaLanguage;
+use App\Support\SoftDeleteCascade;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Collection;
 
 trait HasMediaLanguages
@@ -20,22 +20,7 @@ trait HasMediaLanguages
      */
     public static function bootHasMediaLanguages(): void
     {
-        static::deleting(function (Model $model) {
-            if (in_array(SoftDeletes::class, class_uses_recursive($model))) {
-                if ($model->forceDeleting) {
-                    $model->mediaLanguages()->forceDelete();
-                    return;
-                }
-            }
-
-            $model->mediaLanguages()->delete();
-        });
-
-        if (in_array(SoftDeletes::class, class_uses_recursive(static::class))) {
-            static::restoring(function (Model $model) {
-                $model->mediaLanguages()->restore();
-            });
-        }
+        SoftDeleteCascade::register(static::class, fn (Model $model) => $model->mediaLanguages());
     }
 
     /**
@@ -56,6 +41,7 @@ trait HasMediaLanguages
     public function supportedLanguages(): MorphToMany
     {
         return $this->morphToMany(Language::class, 'model', MediaLanguage::class)
+            ->wherePivotNull('deleted_at')
             ->distinct()
             ->orderBy('languages.name');
     }
@@ -160,6 +146,7 @@ trait HasMediaLanguages
     protected function languagesSupporting(LanguageSupportType $type): MorphToMany
     {
         return $this->morphToMany(Language::class, 'model', MediaLanguage::class)
+            ->wherePivotNull('deleted_at')
             ->wherePivot('type', '=', $type->value)
             ->withPivot('type')
             ->withTimestamps()

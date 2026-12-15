@@ -3,7 +3,9 @@
 namespace App\Console\Commands\Importers;
 
 use App\Enums\LanguageSupportType;
+use App\Enums\LockScope;
 use App\Models\Anime;
+use App\Models\FieldLock;
 use App\Models\Language;
 use App\Models\MediaLanguage;
 use Illuminate\Console\Command;
@@ -81,30 +83,47 @@ class ImportAnimeLanguages extends Command
 
         $morphClass = (new Anime)->getMorphClass();
         $written = 0;
-        $counts = ['origin' => 0, 'dub' => 0, 'subtitle' => 0, 'unmapped' => 0];
+        $counts = ['origin' => 0, 'dub' => 0, 'subtitle' => 0, 'unmapped' => 0, 'locked' => 0];
+        $locks = FieldLock::where('model_type', '=', $morphClass)
+            ->whereNull('released_at')
+            ->whereRaw('(blocks & ?) <> 0', [LockScope::Importers])
+            ->where(function ($query) {
+                $query->whereNull('field')
+                    ->orWhereIn('field', ['audio_languages', 'subtitle_languages']);
+            })
+            ->get(['model_id', 'field']);
+        $lockedAudio = $locks->where('field', '!==', 'subtitle_languages')->pluck('model_id')->flip();
+        $lockedSubtitles = $locks->where('field', '!==', 'audio_languages')->pluck('model_id')->flip();
 
         Anime::withoutGlobalScopes()
             ->whereNull('deleted_at')
             ->with('languages')
             ->select(['id', 'mal_id', 'country_id'])
             ->orderBy('id')
-            ->chunkById(self::CHUNK_SIZE, function ($anime) use (&$written, &$counts, $dubbed, $morphClass, $languageIDs, $englishID, $isDryRun) {
+            ->chunkById(self::CHUNK_SIZE, function ($anime) use (&$written, &$counts, $dubbed, $morphClass, $languageIDs, $englishID, $isDryRun, $lockedAudio, $lockedSubtitles) {
                 $rows = [];
 
                 foreach ($anime as $entry) {
                     $originCode = origin_language($entry->country_id);
                     $originID = $originCode === null ? null : $languageIDs->get($originCode);
+                    $isAudioLocked = $lockedAudio->has($entry->id);
+                    $isSubtitlesLocked = $lockedSubtitles->has($entry->id);
+                    $counts['locked'] += (int) ($isAudioLocked || $isSubtitlesLocked);
 
                     if ($originID === null) {
                         $counts['unmapped']++;
-                    } else {
+                    } else if (!$isAudioLocked) {
                         $rows[] = ['model_id' => $entry->id, 'model_type' => $morphClass, 'language_id' => $originID, 'type' => LanguageSupportType::Audio];
                         $counts['origin']++;
                     }
 
-                    if ($entry->mal_id !== null && isset($dubbed[$entry->mal_id])) {
+                    if (!$isAudioLocked && $entry->mal_id !== null && isset($dubbed[$entry->mal_id])) {
                         $rows[] = ['model_id' => $entry->id, 'model_type' => $morphClass, 'language_id' => $englishID, 'type' => LanguageSupportType::Audio];
                         $counts['dub']++;
+                    }
+
+                    if ($isSubtitlesLocked) {
+                        continue;
                     }
 
                     // A localized title means the entry is followable in that language.
@@ -138,6 +157,10 @@ class ImportAnimeLanguages extends Command
 
         if ($counts['unmapped'] > 0) {
             $this->warn('  ' . $counts['unmapped'] . ' anime have a country with no mapped language and got no audio.');
+        }
+
+        if ($counts['locked'] > 0) {
+            $this->line('  ' . $counts['locked'] . ' anime with locked languages left as they are.');
         }
 
         $this->newLine();

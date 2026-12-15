@@ -3,25 +3,38 @@
 namespace App\Http\Controllers\API\v1;
 
 use App\Enums\ContributionFieldLocation;
+use App\Enums\MediaCollection;
 use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\LockFieldRequest;
 use App\Http\Requests\RevertChangeRequest;
+use App\Http\Requests\StageTitleImageRequest;
 use App\Http\Requests\UpdateTitleFieldsRequest;
 use App\Http\Resources\ContributionResource;
 use App\Http\Resources\FieldLockResource;
 use App\Models\Anime;
 use App\Models\ContributionChange;
 use App\Models\FieldLock;
+use App\Models\Media;
 use App\Services\ContributionService;
 use App\Support\ContributionFormatter;
+use App\Support\Media\ImageTransformingFileAdder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\RateLimiter;
+use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Illuminate\Validation\ValidationException;
 
 class AnimeEditingController extends Controller
 {
+    /**
+     * The most images a person can upload for edits in an hour.
+     *
+     * @var int
+     */
+    const int IMAGE_UPLOADS_PER_HOUR = 30;
+
     /**
      * Returns the current value of every field staff can edit.
      *
@@ -35,12 +48,12 @@ class AnimeEditingController extends Controller
         $values = [];
 
         foreach (Anime::contributionFields() as $field) {
-            $keys = $field->location === ContributionFieldLocation::Column
-                ? [$field->key]
-                : $anime->translations->pluck('locale')->map(fn (string $locale) => 'translations.' . $locale . '.' . $field->attribute)->all();
+            $keys = $field->location === ContributionFieldLocation::Translation
+                ? $anime->translations->pluck('locale')->map(fn (string $locale) => 'translations.' . $locale . '.' . $field->attribute)->all()
+                : [$field->key];
 
             foreach ($keys as $key) {
-                $values[$key] = $anime->contributionValue($key);
+                $values[$key] = $field->isRowList() && !$field->isImageList() ? null : $anime->contributionValue($key);
             }
         }
 
@@ -48,6 +61,11 @@ class AnimeEditingController extends Controller
         $contributionService = app(ContributionService::class);
         $contributorLocks = $contributionService->contributorLocks($anime);
         $user = auth()->user();
+
+        $images = $anime->media()
+            ->whereIn('collection_name', [MediaCollection::Poster, MediaCollection::Banner, MediaCollection::Logo])
+            ->get()
+            ->keyBy('uuid');
 
         return JSONResult::success([
             'data' => collect($values)
@@ -57,9 +75,66 @@ class AnimeEditingController extends Controller
                     'help' => Anime::contributionField($key)?->helpText(),
                     'value' => $value,
                     'waitsForReview' => !$contributionService->goesLive($key, Anime::contributionField($key)->risk, $user, $contributorLocks),
-                ])
+                ] + (Anime::contributionField($key)?->isImageList() ? [
+                    'images' => array_values(array_filter(array_map(fn (array $entry) => $this->imageDetails($images->get($entry['uuid'])), (array) $value))),
+                ] : []))
                 ->values(),
         ]);
+    }
+
+    /**
+     * Stages an uploaded image so a change can add it to the anime.
+     *
+     * @param StageTitleImageRequest $request
+     * @param Anime                  $anime
+     *
+     * @return JsonResponse
+     */
+    public function stageImage(StageTitleImageRequest $request, Anime $anime): JsonResponse
+    {
+        $rateLimitKey = 'title-image-uploads:' . auth()->id();
+
+        if (RateLimiter::tooManyAttempts($rateLimitKey, self::IMAGE_UPLOADS_PER_HOUR)) {
+            throw new TooManyRequestsHttpException(RateLimiter::availableIn($rateLimitKey), __('You’re uploading images too quickly. Try again later.'));
+        }
+
+        RateLimiter::hit($rateLimitKey, 3600);
+
+        $media = $anime->addMedia($request->file('image'))
+            ->toMediaCollection(ImageTransformingFileAdder::STAGED_PREFIX . $request->validated('collection'));
+
+        return JSONResult::success([
+            'data' => [$this->imageDetails($media)],
+        ]);
+    }
+
+    /**
+     * The address, size and properties of an image.
+     *
+     * @param Media|null $media
+     *
+     * @return array|null
+     */
+    private function imageDetails(?Media $media): ?array
+    {
+        if ($media === null) {
+            return null;
+        }
+
+        return [
+            'uuid' => $media->uuid,
+            'url' => $media->getFullUrl(),
+            'thumbnailURL' => $media->smallestCopyUrl(),
+            'size' => $media->size,
+            'mimeType' => $media->mime_type,
+            'width' => $media->getCustomProperty('width'),
+            'height' => $media->getCustomProperty('height'),
+            'backgroundColor' => $media->getCustomProperty('background_color'),
+            'textColor1' => $media->getCustomProperty('text_color_1'),
+            'textColor2' => $media->getCustomProperty('text_color_2'),
+            'textColor3' => $media->getCustomProperty('text_color_3'),
+            'textColor4' => $media->getCustomProperty('text_color_4'),
+        ];
     }
 
     /**

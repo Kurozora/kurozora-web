@@ -4,10 +4,10 @@ namespace App\Traits\Model;
 
 use App\Models\ParentalGuideEntry;
 use App\Models\ParentalGuideStat;
+use App\Support\SoftDeleteCascade;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
 trait HasParentalGuideStat
 {
@@ -18,22 +18,7 @@ trait HasParentalGuideStat
      */
     public static function bootHasParentalGuideStat(): void
     {
-        static::deleting(function (Model $model) {
-            if (in_array(SoftDeletes::class, class_uses_recursive($model))) {
-                if ($model->forceDeleting) {
-                    $model->parentalGuideStat()->forceDelete();
-                    return;
-                }
-            }
-
-            $model->parentalGuideStat()->delete();
-        });
-
-        if (in_array(SoftDeletes::class, class_uses_recursive(static::class))) {
-            static::restoring(function (Model $model) {
-                $model->parentalGuideStat()->restore();
-            });
-        }
+        SoftDeleteCascade::register(static::class, fn (Model $model) => $model->parentalGuideStat());
 
         static::created(function (Model $model) {
             $model->parentalGuideStat()->create();

@@ -6,12 +6,12 @@ use App\Models\Casting;
 use App\Models\Character;
 use App\Models\Language;
 use App\Models\MediaCast;
+use App\Support\SoftDeleteCascade;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 
 trait HasMediaCasts
@@ -23,22 +23,7 @@ trait HasMediaCasts
      */
     public static function bootHasMediaCasts(): void
     {
-        static::deleting(function (Model $model) {
-            if (in_array(SoftDeletes::class, class_uses_recursive($model))) {
-                if ($model->forceDeleting) {
-                    $model->mediaCasts()->forceDelete();
-                    return;
-                }
-            }
-
-            $model->mediaCasts()->delete();
-        });
-
-        if (in_array(SoftDeletes::class, class_uses_recursive(static::class))) {
-            static::restoring(function (Model $model) {
-                $model->mediaCasts()->restore();
-            });
-        }
+        SoftDeleteCascade::register(static::class, fn (Model $model) => $model->mediaCasts());
     }
 
     /**

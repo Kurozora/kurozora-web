@@ -29,6 +29,9 @@
                                 :text-diff="$formatter->textDiff($change->contribution, $change, $formatter->currentValue($change), $change->new_value)"
                                 :old-value="$formatter->value($change->contribution, $change, $formatter->currentValue($change))"
                                 :new-value="$formatter->value($change->contribution, $change, $change->new_value)"
+                                :is-removal="$change->isRemoval()"
+                                :old-images="$formatter->imageUrls($change->contribution, $change, $formatter->currentValue($change))"
+                                :new-images="$formatter->imageUrls($change->contribution, $change, $change->new_value)"
                             />
                         </dl>
 

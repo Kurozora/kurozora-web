@@ -40,6 +40,9 @@
                                         :text-diff="$formatter->textDiff($contribution, $change, $change->old_value, $change->new_value)"
                                         :old-value="$formatter->value($contribution, $change, $change->old_value)"
                                         :new-value="$formatter->value($contribution, $change, $change->new_value)"
+                                        :is-removal="$change->isRemoval()"
+                                        :old-images="$formatter->imageUrls($contribution, $change, $change->old_value)"
+                                        :new-images="$formatter->imageUrls($contribution, $change, $change->new_value)"
                                     />
 
                                     @if (filled($change->review_note))

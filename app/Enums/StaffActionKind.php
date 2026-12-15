@@ -26,6 +26,10 @@ use BenSampo\Enum\Enum;
  * @method static StaffActionKind ResetContributorTier()
  * @method static StaffActionKind RollbackUser()
  * @method static StaffActionKind FreezeUser()
+ * @method static StaffActionKind ScheduleDelete()
+ * @method static StaffActionKind CancelDelete()
+ * @method static StaffActionKind DeleteTitle()
+ * @method static StaffActionKind RestoreTitle()
  */
 final class StaffActionKind extends Enum
 {
@@ -50,4 +54,8 @@ final class StaffActionKind extends Enum
     const int ResetContributorTier     = 18;
     const int RollbackUser             = 19;
     const int FreezeUser               = 20;
+    const int ScheduleDelete           = 21;
+    const int CancelDelete             = 22;
+    const int DeleteTitle              = 23;
+    const int RestoreTitle             = 24;
 }

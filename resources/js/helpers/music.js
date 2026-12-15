@@ -384,7 +384,10 @@ export default class MusicManager {
         document.addEventListener('input', (event) => this.#onInput(event))
         document.addEventListener('livewire:navigated', () => this.#shared && this.#resync())
         document.addEventListener('kurozora:settings-pane-loaded', () => this.#shared && this.#resync())
-        document.addEventListener('livewire:init', () => Livewire.hook('morphed', () => this.#shared && this.#resync()))
+        document.addEventListener('livewire:init', () => {
+            Livewire.hook('morphed', () => this.#shared && this.#resync())
+            Livewire.hook('island.morphed', () => this.#shared && this.#resync())
+        })
     }
 
     /**

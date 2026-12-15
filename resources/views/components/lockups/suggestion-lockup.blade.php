@@ -34,6 +34,9 @@
                     :text-diff="$formatter->textDiff($contribution, $change, $currentValue, $change->new_value)"
                     :old-value="$formatter->value($contribution, $change, $currentValue)"
                     :new-value="$formatter->value($contribution, $change, $change->new_value)"
+                    :is-removal="$change->isRemoval()"
+                    :old-images="$formatter->imageUrls($contribution, $change, $currentValue)"
+                    :new-images="$formatter->imageUrls($contribution, $change, $change->new_value)"
                 />
 
                 <div class="flex items-center gap-4 mt-2">
