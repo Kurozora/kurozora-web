@@ -12,7 +12,7 @@
         <meta property="og:description" content="{{ __('An extensive list of anime, manga, game & music platforms only on :x, the largest, free online anime, manga, game & music database in the world.', ['x' => config('app.name')]) }}" />
         <meta property="og:image" content="{{ asset('images/promotional/social_preview_icon_only.webp') }}" />
         <meta property="og:type" content="website" />
-        <link rel="canonical" href="{{ route('platforms.index') }}">
+        <link rel="canonical" href="{{ canonical_url(route('platforms.index')) }}">
     </x-slot:meta>
 
     <x-slot:appArgument>

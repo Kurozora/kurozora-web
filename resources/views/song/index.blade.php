@@ -12,7 +12,7 @@
         <meta property="og:description" content="{{ __('Browse all songs and music on :x. Join the :x community and create your anime, manga and game list. Discover songs, episodes and read reviews and news!', ['x' => config('app.name')]) }}" />
         <meta property="og:image" content="{{ asset('images/promotional/social_preview_icon_only.webp') }}" />
         <meta property="og:type" content="website" />
-        <link rel="canonical" href="{{ route('songs.index') }}">
+        <link rel="canonical" href="{{ canonical_url(route('songs.index')) }}">
     </x-slot:meta>
 
     <main>

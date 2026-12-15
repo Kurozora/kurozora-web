@@ -12,7 +12,7 @@
         <meta property="og:description" content="{{ __('Find what episodes to watch next on :x, the largest, free online anime, manga, game & music database in the world.', ['x' => config('app.name')]) }}" />
         <meta property="og:image" content="{{ asset('images/placeholders/anime_poster.webp') }}" />
         <meta property="og:type" content="website" />
-        <link rel="canonical" href="{{ route('up-next.episodes') }}">
+        <link rel="canonical" href="{{ canonical_url(route('up-next.episodes')) }}">
     </x-slot:meta>
 
     <x-slot:appArgument>

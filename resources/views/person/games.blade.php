@@ -13,7 +13,7 @@
         <meta property="og:image" content="{{ $person->getFirstMediaFullUrl(\App\Enums\MediaCollection::Profile()) ?? asset('images/placeholders/person_poster.webp') }}" />
         <meta property="og:type" content="profile" />
         <meta property="og:profile:username" content="{{ $person->full_name }}" />
-        <link rel="canonical" href="{{ route('people.games', $person) }}">
+        <link rel="canonical" href="{{ canonical_url(route('people.games', $person)) }}">
     </x-slot:meta>
 
     <x-slot:appArgument>

@@ -12,7 +12,7 @@
         <meta property="og:description" content="{{ __('Quotes and re-shares of this post.') }}" />
         <meta property="og:type" content="website" />
         <meta name="robots" content="noindex" />
-        <link rel="canonical" href="{{ route('feed.activity', $feedMessage) }}">
+        <link rel="canonical" href="{{ canonical_url(route('feed.activity', $feedMessage)) }}">
     </x-slot:meta>
 
     <x-slot:styles>
