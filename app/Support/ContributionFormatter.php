@@ -10,10 +10,12 @@ use App\Enums\ContributionKind;
 use App\Models\Anime;
 use App\Models\Contribution;
 use App\Models\ContributionChange;
+use App\Models\Episode;
 use App\Models\Game;
 use App\Models\Language;
 use App\Models\Manga;
 use App\Models\Media;
+use App\Models\Season;
 use BenSampo\Enum\Enum;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -348,7 +350,38 @@ final class ContributionFormatter
             $title instanceof Anime => route('anime.details', $title),
             $title instanceof Manga => route('manga.details', $title),
             $title instanceof Game => route('games.details', $title),
+            $title instanceof Season => route('seasons.episodes', $title),
+            $title instanceof Episode => route('episodes.details', $title),
             default => null,
+        };
+    }
+
+    /**
+     * The name of the entry the contribution is about, as people read it.
+     *
+     * @param Contribution $contribution
+     *
+     * @return string
+     */
+    public function entryName(Contribution $contribution): string
+    {
+        $entry = $contribution->model;
+
+        if ($entry === null && $contribution->model_id === null && $contribution->parent_type !== null) {
+            $parentTitle = (string) $contribution->parent()->withoutGlobalScopes()->first()?->title;
+
+            return match (Relation::getMorphedModel($contribution->model_type) ?? $contribution->model_type) {
+                Season::class => __('New season of :x', ['x' => $parentTitle]),
+                Episode::class => __('New episode of :x', ['x' => $parentTitle]),
+                default => __('New entry'),
+            };
+        }
+
+        return match (true) {
+            $entry === null => __('Unknown Title'),
+            $entry instanceof Season => __(':x · :y', ['x' => $entry->anime?->title, 'y' => $entry->title]),
+            $entry instanceof Episode => __(':x · Episode :y', ['x' => $entry->season?->anime?->title, 'y' => $entry->number_total]),
+            default => (string) $entry->title,
         };
     }
 

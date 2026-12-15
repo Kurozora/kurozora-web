@@ -73,7 +73,7 @@ class Episode extends Resource
      */
     public function fields(Request $request): array
     {
-        return [
+        return Anime::withContributableFieldsReadOnly([
             Heading::make('Identification')
                 ->onlyOnDetail(),
 
@@ -234,7 +234,7 @@ class Episode extends Resource
             MorphMany::make('Staff', 'mediaStaff', MediaStaff::class),
 
             MorphOne::make('Stats', 'mediaStat', MediaStat::class),
-        ];
+        ], \App\Models\Episode::class, ['tvRating']);
     }
 
     /**

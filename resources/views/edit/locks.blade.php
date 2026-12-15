@@ -1,10 +1,10 @@
 <x-base-layout>
     <x-slot:title>
-        {{ __(':x Locks', ['x' => $anime->title]) }}
+        {{ __(':x Locks', ['x' => $backLabel]) }}
     </x-slot:title>
 
     <x-slot:description>
-        {{ __(':x Locks', ['x' => $anime->title]) }}
+        {{ __(':x Locks', ['x' => $backLabel]) }}
     </x-slot:description>
 
     <x-slot:meta>
@@ -18,8 +18,8 @@
     <main>
         <div class="pb-6">
             <x-back-link
-                :url="route('anime.details', $anime)"
-                :label="$anime->title"
+                :url="$backURL"
+                :label="$backLabel"
                 :title="__('Locks')"
             />
 
@@ -82,7 +82,7 @@
                 <section class="pl-4 pr-4">
                     <h2 class="text-lg font-semibold">{{ __('Add Lock') }}</h2>
 
-                    <livewire:anime.lock-form :anime="$anime" />
+                    <livewire:edit.lock-form :entry="$entry" />
                 </section>
             </div>
         </div>

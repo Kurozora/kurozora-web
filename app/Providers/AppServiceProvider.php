@@ -401,6 +401,10 @@ class AppServiceProvider extends ServiceProvider
         Timeout::observe(TimeoutObserver::class);
         Anime::observe(ContributionObserver::class);
         AnimeTranslation::observe(ContributionTranslationObserver::class);
+        Season::observe(ContributionObserver::class);
+        SeasonTranslation::observe(ContributionTranslationObserver::class);
+        Episode::observe(ContributionObserver::class);
+        EpisodeTranslation::observe(ContributionTranslationObserver::class);
 
         // Register events
         Event::listen(SocialiteWasCalled::class, function (SocialiteWasCalled $event): void {

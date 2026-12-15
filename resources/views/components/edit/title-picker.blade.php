@@ -62,12 +62,16 @@
             <p class="flex items-center justify-center h-full text-sm text-secondary text-center">{{ $emptyText }}</p>
         @else
             @foreach ($picked as $title)
+                @php
+                    $pickedRow = \App\Support\EntryPresentation::pickerRow($title);
+                @endphp
+
                 <div class="flex items-center h-11 shrink-0 gap-3" wire:key="{{ $id }}-picked-{{ $title->getKey() }}">
-                    <x-edit.thumbnail :url="\App\Support\EntryPresentation::firstImage($title, \App\Enums\MediaCollection::Poster, 'anime_poster')" class="w-8 h-11" />
+                    <x-edit.thumbnail :url="$pickedRow['image']" class="w-8 h-11" />
 
                     <div class="flex flex-col flex-1 min-w-0">
-                        <p class="text-sm truncate">{{ $title->title }}</p>
-                        <p class="text-xs text-secondary truncate">{{ \App\Support\EntryPresentation::titleDetail($title) }}</p>
+                        <p class="text-sm truncate">{{ $pickedRow['label'] }}</p>
+                        <p class="text-xs text-secondary truncate">{{ $pickedRow['detail'] }}</p>
                     </div>
 
                     <button type="button" class="text-sm text-tint cursor-pointer hover:underline" wire:click="{{ $removeAction }}({{ $title->getKey() }})">{{ __('Remove') }}</button>

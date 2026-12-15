@@ -6,6 +6,10 @@ use App\Enums\ContributionFieldLocation;
 use App\Enums\ContributionKind;
 use App\Models\Anime;
 use App\Models\AnimeTranslation;
+use App\Models\Episode;
+use App\Models\EpisodeTranslation;
+use App\Models\Season;
+use App\Models\SeasonTranslation;
 use App\Services\ContributionService;
 use Illuminate\Database\Eloquent\Model;
 use WeakMap;
@@ -19,6 +23,8 @@ class ContributionTranslationObserver
      */
     const array ENTITIES = [
         AnimeTranslation::class => Anime::class,
+        SeasonTranslation::class => Season::class,
+        EpisodeTranslation::class => Episode::class,
     ];
 
     /**

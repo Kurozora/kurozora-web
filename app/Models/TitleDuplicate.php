@@ -39,7 +39,11 @@ class TitleDuplicate extends KModel
     public static function withKeepers(): array
     {
         return [
-            'titleDuplicates.keeper' => fn (MorphTo $query) => $query->withoutGlobalScopes()->morphWith([Anime::class => ['translation']]),
+            'titleDuplicates.keeper' => fn (MorphTo $query) => $query->withoutGlobalScopes()->morphWith([
+                Anime::class => ['translation'],
+                Season::class => ['translation'],
+                Episode::class => ['translation'],
+            ]),
         ];
     }
 }

@@ -2,8 +2,12 @@
 
 namespace App\Models;
 
+use App\Enums\ContributionRisk;
 use App\Enums\MediaCollection;
+use App\Support\ContributionField;
+use App\Support\SoftDeleteCascade;
 use App\Traits\InteractsWithMediaExtension;
+use App\Traits\Model\Contributable;
 use App\Traits\Model\HasPublicID;
 use App\Traits\Model\HasTranslations;
 use App\Traits\Model\HasViews;
@@ -16,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Validation\Rule;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\Sitemap\Contracts\Sitemapable;
@@ -23,7 +28,8 @@ use Spatie\Sitemap\Tags\Url;
 
 class Season extends KModel implements HasMedia, Sitemapable
 {
-    use HasFactory,
+    use Contributable,
+        HasFactory,
         HasPublicID,
         HasTranslations,
         HasViews,
@@ -78,6 +84,10 @@ class Season extends KModel implements HasMedia, Sitemapable
     protected static function boot(): void
     {
         parent::boot();
+
+        SoftDeleteCascade::register(static::class, fn (Season $season) => Episode::withoutGlobalScopes()->where('season_id', '=', $season->id));
+        static::softDeleted(fn (Season $season) => Episode::withoutGlobalScopes()->where('season_id', '=', $season->id)->unsearchable());
+        static::restored(fn (Season $season) => Episode::withoutGlobalScopes()->where('season_id', '=', $season->id)->whereNull('deleted_at')->searchable());
 
         static::creating(function (Season $season) {
             if (!is_null($season->tv_rating_id) && !is_null($season->is_nsfw)) {
@@ -212,6 +222,80 @@ class Season extends KModel implements HasMedia, Sitemapable
     public function resolveRouteBindingQuery($query, $value, $field = null): Builder
     {
         return $this->withoutGlobalScopesExceptSoftDeletes(parent::resolveRouteBindingQuery($query, $value, $field));
+    }
+
+    /**
+     * The column naming the anime a new season belongs to.
+     *
+     * @return string
+     */
+    public static function contributionParentKey(): string
+    {
+        return 'anime_id';
+    }
+
+    /**
+     * The relation to the anime a new season belongs to.
+     *
+     * @return string
+     */
+    public static function contributionParentRelation(): string
+    {
+        return 'anime';
+    }
+
+    /**
+     * The values a new season of the anime starts with.
+     *
+     * @param Model $anime
+     *
+     * @return array
+     */
+    public static function contributionCreateDefaults(Model $anime): array
+    {
+        return [
+            'tv_rating_id' => $anime->getAttribute('tv_rating_id'),
+            'is_nsfw' => (bool) $anime->getAttribute('is_nsfw'),
+        ];
+    }
+
+    /**
+     * The fields people can contribute to.
+     *
+     * @return ContributionField[]
+     */
+    public static function contributionFields(): array
+    {
+        return [
+            ContributionField::translation('synopsis', __('Synopsis'), ContributionRisk::Low)
+                ->rules(['nullable', 'string', 'max:20000']),
+            ContributionField::translation('title', __('Title'), ContributionRisk::Medium)
+                ->help(__('Usually the name of the story arc. When it has none, Season and its number.'))
+                ->rules(['required', 'string', 'max:255']),
+            ContributionField::column('started_at', __('First Aired'), ContributionRisk::Medium)
+                ->help(__('When its first episode aired in Japan.'))
+                ->rules(['nullable', 'date_format:Y-m-d H:i:s']),
+            ContributionField::column('ended_at', __('Last Aired'), ContributionRisk::Medium)
+                ->help(__('When its last episode aired in Japan.'))
+                ->rules(['nullable', 'date_format:Y-m-d H:i:s']),
+            ...ContributionField::audienceFields(),
+            ContributionField::column('number', __('Season Number'), ContributionRisk::High)
+                ->help(__('Its place among the anime’s seasons.'))
+                ->rules(fn (Season $season) => [
+                    'required',
+                    'integer',
+                    'min:1',
+                    'max:2147483647',
+                    Rule::unique(self::TABLE_NAME, 'number')->where('anime_id', $season->anime_id)->ignore($season->id),
+                ]),
+            ContributionField::column('tvdb_season', __('TVDB Season'), ContributionRisk::High)
+                ->help(__('The TVDB season this season takes its episodes from. TVDB season 0 holds the specials.'))
+                ->rules(['nullable', 'integer', 'min:0', 'max:127']),
+            ContributionField::column('tvdb_episode_offset', __('TVDB Episode Offset'), ContributionRisk::High)
+                ->help(__('Subtracted from a TVDB episode number to get the episode number in this season.'))
+                ->rules(['nullable', 'integer', 'min:-32768', 'max:32767']),
+            ContributionField::imageList(MediaCollection::Poster, __('Poster'), ContributionRisk::High, true),
+        ];
     }
 
     /**

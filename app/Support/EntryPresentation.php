@@ -4,7 +4,9 @@ namespace App\Support;
 
 use App\Enums\MediaCollection;
 use App\Models\Anime;
+use App\Models\Episode;
 use App\Models\Media;
+use App\Models\Season;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 
@@ -90,6 +92,67 @@ final class EntryPresentation
                 'detail' => self::titleDetail($anime),
                 'image' => self::firstImage($anime, MediaCollection::Poster, 'anime_poster'),
             ]])
+            ->all();
+    }
+
+    /**
+     * An anime, season or episode as a row in a list of picks.
+     *
+     * @param Model $entry
+     *
+     * @return array The entry's name, detail line and picture.
+     */
+    public static function pickerRow(Model $entry): array
+    {
+        return match (true) {
+            $entry instanceof Season => [
+                'label' => (string) $entry->title,
+                'detail' => __('Season :x', ['x' => $entry->number]),
+                'image' => self::firstImage($entry, MediaCollection::Poster, 'anime_poster'),
+            ],
+            $entry instanceof Episode => [
+                'label' => (string) $entry->title,
+                'detail' => __('Episode :x · :y', ['x' => $entry->number_total, 'y' => $entry->started_at?->inUserTimezone()->isoFormat('ll') ?? __('Not aired yet')]),
+                'image' => self::firstImage($entry, MediaCollection::Banner, 'episode_banner'),
+            ],
+            default => [
+                'label' => (string) $entry->getAttribute('title'),
+                'detail' => self::titleDetail($entry),
+                'image' => self::firstImage($entry, MediaCollection::Poster, 'anime_poster'),
+            ],
+        };
+    }
+
+    /**
+     * The seasons or episodes of the entry's anime whose title or number matches the search.
+     *
+     * @param Model  $entry
+     * @param string $search
+     * @param int    $limit
+     *
+     * @return array Each sibling's name, detail line and picture by ID.
+     */
+    public static function siblingMatches(Model $entry, string $search, int $limit): array
+    {
+        $search = trim($search);
+        $animeID = $entry instanceof Season ? $entry->anime_id : $entry->season()->withoutGlobalScopes()->value('anime_id');
+        $like = '%' . addcslashes($search, '%_\\') . '%';
+        $query = $entry instanceof Season
+            ? Season::withoutGlobalScopes()->where('anime_id', '=', $animeID)->orderBy('number')
+            : Episode::withoutGlobalScopes()->whereIn('season_id', Season::withoutGlobalScopes()->where('anime_id', '=', $animeID)->select('id'))->orderBy('number_total');
+
+        if ($search === '' && $entry instanceof Episode) {
+            return [];
+        }
+
+        return $query->with(['translation', ...self::withImages($entry instanceof Season ? MediaCollection::Poster : MediaCollection::Banner)])
+            ->whereNull('deleted_at')
+            ->whereKeyNot($entry->getKey())
+            ->when($search !== '', fn ($query) => $query->where(fn ($query) => $query->whereTranslationLike('title', $like)
+                ->when(ctype_digit($search), fn ($query) => $query->orWhere($entry instanceof Season ? 'number' : 'number_total', '=', (int) $search))))
+            ->limit($limit)
+            ->get()
+            ->mapWithKeys(fn (Model $sibling) => [$sibling->getKey() => self::pickerRow($sibling)])
             ->all();
     }
 

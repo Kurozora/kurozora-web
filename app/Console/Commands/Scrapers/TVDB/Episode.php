@@ -21,7 +21,7 @@ class Episode extends Command
      *
      * @var string
      */
-    protected $signature = 'scrape:tvdb_episode {tvdbID? : TVDB series ids} {--season= : TVDB season to limit to} {--kurozora-season= : Kurozora season ids to limit to} {--backfill : Scrape every mapped series with missing episodes, titles or synopses} {--limit= : Cap the number of series a backfill scrapes} {--rebuild-chain : Overwrite existing episode chain links} {--dry-run : Preview without writing}';
+    protected $signature = 'scrape:tvdb_episode {tvdbID? : TVDB series ids} {--season= : TVDB season to limit to} {--kurozora-season= : Kurozora season ids to limit to} {--backfill : Scrape every mapped series with missing episodes, titles or synopses} {--limit= : Cap the number of series a backfill scrapes} {--rebuild-chain : Overwrite existing episode chain links} {--only-missing-text : Only fill titles and synopses existing episodes lack} {--dry-run : Preview without writing}';
 
     /**
      * The console command description.
@@ -167,7 +167,7 @@ class Episode extends Command
             $context['dryRun'] = true;
         }
 
-        $processorOptions = ['dryRun' => $dryRun];
+        $processorOptions = ['dryRun' => $dryRun, 'onlyMissingText' => (bool) $this->option('only-missing-text')];
         if (!empty($allowedSeasonIDs)) {
             $processorOptions['allowedSeasonIDs'] = $allowedSeasonIDs;
         }
@@ -180,6 +180,13 @@ class Episode extends Command
             ),
             $context
         );
+
+        if ($this->option('only-missing-text')) {
+            Pulse::startRecording();
+            Telescope::startRecording();
+
+            return Command::SUCCESS;
+        }
 
         foreach ($tvdbIDs as $tvdbID) {
             $animeIDs = Anime::withoutGlobalScopes()

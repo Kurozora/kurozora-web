@@ -14,8 +14,8 @@
     <main>
         <div class="pb-6">
             <x-back-link
-                :url="$parent->schemaUrl()"
-                :label="$parent->title"
+                :url="$backURL"
+                :label="$backLabel"
                 :title="__('History')"
             />
 

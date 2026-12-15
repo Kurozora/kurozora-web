@@ -60,6 +60,16 @@ class Contribution extends KModel
     }
 
     /**
+     * The entry a suggested new entry belongs to.
+     *
+     * @return MorphTo
+     */
+    public function parent(): MorphTo
+    {
+        return $this->morphTo();
+    }
+
+    /**
      * The field changes the contribution makes.
      *
      * @return HasMany

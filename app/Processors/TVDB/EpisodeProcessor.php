@@ -2,11 +2,13 @@
 
 namespace App\Processors\TVDB;
 
+use App\Enums\Importer;
 use App\Enums\MediaCollection;
 use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\Language;
 use App\Models\Season;
+use App\Services\ContributionService;
 use Carbon\Carbon;
 use Carbon\Exceptions\InvalidFormatException;
 use Exception;
@@ -35,6 +37,7 @@ class EpisodeProcessor implements ItemProcessorInterface
         return [
             'dryRun' => false,
             'allowedSeasonIDs' => [],
+            'onlyMissingText' => false,
         ];
     }
 
@@ -64,7 +67,7 @@ class EpisodeProcessor implements ItemProcessorInterface
             ->first();
 
         // Narrow auto-create fallback for the common single-anime Season 1 case.
-        if (empty($season) && $tvdbSeasonNumber === 1) {
+        if (empty($season) && $tvdbSeasonNumber === 1 && !$this->option('onlyMissingText')) {
             $candidates = Anime::withoutGlobalScopes()
 //                ->where('id', '=', $tvdbID)
                 ->where('tvdb_id', '=', $tvdbID)
@@ -185,6 +188,15 @@ class EpisodeProcessor implements ItemProcessorInterface
                         'number' => $episodeNumber
                     ]);
 
+                // Filling missing text leaves everything else alone.
+                if ($this->option('onlyMissingText')) {
+                    if ($episode->exists) {
+                        app(ContributionService::class)->import($episode, $this->missingText($episode, $translations, $episodeNumberTotal), Importer::TheTVDB);
+                    }
+
+                    return $item;
+                }
+
                 // A value TVDB doesn't have keeps the current one.
                 if ($episode->exists) {
                     $translations = $this->withoutPlaceholders($episode, $translations, $episodeNumberTotal);
@@ -192,10 +204,16 @@ class EpisodeProcessor implements ItemProcessorInterface
                     if (empty($duration)) {
                         unset($episodeAttributes['duration']);
                     }
-                }
 
-                $episode->fill(array_merge($episodeAttributes, $translations))
-                    ->save();
+                    // Locked fields keep people's values.
+                    app(ContributionService::class)->import($episode, array_merge($episodeAttributes, array_filter([
+                        'started_at' => $episodeStartedAtDateTime,
+                        'ended_at' => $episodeEndedAtDateTime,
+                    ]), $translations), Importer::TheTVDB);
+                } else {
+                    $episode->fill(array_merge($episodeAttributes, $translations))
+                        ->save();
+                }
 
                 $this->addBannerImage($episodeBannerImageURL, $episode, $tvdbID);
 
@@ -206,6 +224,41 @@ class EpisodeProcessor implements ItemProcessorInterface
         }
 
         return $item;
+    }
+
+    /**
+     * The reported titles and synopses that fill ones the episode lacks or holds only placeholders for.
+     *
+     * @param Episode $episode
+     * @param array   $translations
+     * @param int     $number
+     *
+     * @return array
+     */
+    protected function missingText(Episode $episode, array $translations, int $number): array
+    {
+        $placeholderTitles = ['Episode ' . $number, '第' . $number . '話'];
+        $missingText = [];
+
+        foreach ($translations as $locale => $translation) {
+            $current = $episode->translate($locale, false);
+
+            foreach (['title', 'synopsis'] as $attribute) {
+                $reported = $translation[$attribute] ?? null;
+                $currentValue = $current?->getAttribute($attribute);
+                $isMissing = blank($currentValue) || ($attribute === 'title' && in_array($currentValue, $placeholderTitles, true));
+
+                if ($isMissing && filled($reported) && !($attribute === 'title' && in_array($reported, $placeholderTitles, true))) {
+                    $missingText[$locale][$attribute] = $reported;
+                }
+            }
+
+            if (isset($missingText[$locale]) && $current === null && !isset($missingText[$locale]['title'])) {
+                unset($missingText[$locale]);
+            }
+        }
+
+        return $missingText;
     }
 
     /**

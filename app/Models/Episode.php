@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Enums\ContributionRisk;
 use App\Enums\EpisodeFillerKind;
 use App\Enums\MediaCollection;
 use App\Support\BreadcrumbNode;
+use App\Support\ContributionField;
 use App\Traits\InteractsWithMediaExtension;
 use App\Traits\Model\Actionable;
+use App\Traits\Model\Contributable;
 use App\Traits\Model\HasComments;
 use App\Traits\Model\HasMediaCasts;
 use App\Traits\Model\HasMediaRatings;
@@ -31,9 +34,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Validation\Rule;
 use Laravel\Scout\Searchable;
-use Spatie\Activitylog\LogOptions;
-use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\Sitemap\Contracts\Sitemapable;
@@ -42,6 +44,7 @@ use Spatie\Sitemap\Tags\Url;
 class Episode extends KModel implements HasMedia, Sitemapable
 {
     use Actionable,
+        Contributable,
         HasComments,
         HasFactory,
         HasMediaCasts,
@@ -55,7 +58,6 @@ class Episode extends KModel implements HasMedia, Sitemapable
         HasViews,
         InteractsWithMedia,
         InteractsWithMediaExtension,
-        LogsActivity,
         Noteable,
         Searchable,
         SearchFilterable,
@@ -189,14 +191,115 @@ class Episode extends KModel implements HasMedia, Sitemapable
     }
 
     /**
-     * Get the activity options for activity log.
+     * The column naming the season a new episode belongs to.
      *
-     * @return LogOptions
+     * @return string
      */
-    public function getActivitylogOptions(): LogOptions
+    public static function contributionParentKey(): string
     {
-        return LogOptions::defaults()
-            ->logAll();
+        return 'season_id';
+    }
+
+    /**
+     * The relation to the season a new episode belongs to.
+     *
+     * @return string
+     */
+    public static function contributionParentRelation(): string
+    {
+        return 'season';
+    }
+
+    /**
+     * The values a new episode of the season starts with.
+     *
+     * @param Model $season
+     *
+     * @return array
+     */
+    public static function contributionCreateDefaults(Model $season): array
+    {
+        return [
+            'duration' => (int) $season->anime()->withoutGlobalScopes()->value('duration'),
+            'filler_kind' => EpisodeFillerKind::MangaCanon,
+            'is_special' => false,
+            'is_premiere' => false,
+            'is_finale' => false,
+            'is_verified' => false,
+            'tv_rating_id' => $season->getAttribute('tv_rating_id'),
+            'is_nsfw' => (bool) $season->getAttribute('is_nsfw'),
+        ];
+    }
+
+    /**
+     * The fields people can contribute to.
+     *
+     * @return ContributionField[]
+     */
+    public static function contributionFields(): array
+    {
+        return [
+            ContributionField::column('filler_kind', __('Filler'), ContributionRisk::Low)
+                ->namesFrom(EpisodeFillerKind::class)
+                ->help(__('Filler and mixed episodes can be skipped with little or no loss of story.'))
+                ->rules(['required', 'integer', Rule::in(EpisodeFillerKind::getValues())]),
+            ContributionField::column('is_premiere', __('Premiere'), ContributionRisk::Low)
+                ->help(__('The first episode of the anime or season.'))
+                ->rules(['required', 'boolean']),
+            ContributionField::column('is_finale', __('Finale'), ContributionRisk::Low)
+                ->help(__('The last episode of the anime or season.'))
+                ->rules(['required', 'boolean']),
+            ContributionField::translation('title', __('Title'), ContributionRisk::Medium)
+                ->help(__('The episode’s real title. When it has none, Episode and its number.'))
+                ->rules(['required', 'string', 'max:255']),
+            ContributionField::translation('synopsis', __('Synopsis'), ContributionRisk::Medium)
+                ->help(__('What the episode is about, without spoiling it.'))
+                ->rules(['nullable', 'string', 'max:20000']),
+            ContributionField::column('is_special', __('Special'), ContributionRisk::Medium)
+                ->help(__('Usually an episode that runs longer than the others.'))
+                ->rules(['required', 'boolean']),
+            ContributionField::column('duration', __('Duration'), ContributionRisk::Medium)
+                ->placeholders([0])
+                ->displayUsing(fn (mixed $seconds) => is_numeric($seconds)
+                    ? trans_choice(':count second|:count seconds', (int) $seconds)
+                    : (string) $seconds)
+                ->help(__('The runtime of the episode, in seconds.'))
+                ->rules(['required', 'integer', 'min:0', 'max:16777215']),
+            ContributionField::column('started_at', __('Aired'), ContributionRisk::Medium)
+                ->help(__('When it aired in Japan.'))
+                ->rules(['nullable', 'date_format:Y-m-d H:i:s']),
+            ContributionField::column('ended_at', __('Finished Airing'), ContributionRisk::Medium)
+                ->help(__('When it finished airing in Japan.'))
+                ->rules(['nullable', 'date_format:Y-m-d H:i:s']),
+            ...ContributionField::audienceFields(),
+            ContributionField::column('number', __('Number'), ContributionRisk::High)
+                ->help(__('Its number in the season.'))
+                ->rules(fn (Episode $episode) => [
+                    'required',
+                    'integer',
+                    'min:0',
+                    'max:4294967295',
+                    Rule::unique(self::TABLE_NAME, 'number')->where('season_id', $episode->season_id)->ignore($episode->id),
+                ]),
+            ContributionField::column('number_total', __('Number Overall'), ContributionRisk::High)
+                ->help(__('Its number counting every earlier episode of the anime.'))
+                ->rules(['required', 'integer', 'min:0', 'max:4294967295']),
+            ContributionField::column('season_id', __('Season'), ContributionRisk::High)
+                ->displayUsing(fn (mixed $seasonID) => is_numeric($seasonID)
+                    ? (Season::withoutGlobalScopes()->with('translation')->find($seasonID)?->title ?? (string) $seasonID)
+                    : (string) $seasonID)
+                ->rules(fn (Episode $episode) => [
+                    'required',
+                    'integer',
+                    Rule::exists(Season::TABLE_NAME, 'id')
+                        ->where('anime_id', $episode->season()->withoutGlobalScopes()->value('anime_id'))
+                        ->whereNull('deleted_at'),
+                ]),
+            ContributionField::column('is_verified', __('Verified'), ContributionRisk::High)
+                ->help(__('Its details were checked and are correct.'))
+                ->rules(['required', 'boolean']),
+            ContributionField::imageList(MediaCollection::Banner, __('Banner'), ContributionRisk::High, true),
+        ];
     }
 
     /**

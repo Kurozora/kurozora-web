@@ -6,6 +6,7 @@ use App\Enums\EpisodeFillerKind;
 use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\Season;
+use App\Observers\ContributionObserver;
 use Carbon\Carbon;
 
 class EpisodeMaterializationService
@@ -34,6 +35,19 @@ class EpisodeMaterializationService
      * @return int The number of episodes created.
      */
     public function materialize(Anime $anime): int
+    {
+        // Generated episodes aren't anyone's contribution.
+        return ContributionObserver::withoutRecording(fn () => $this->createSeasonAndEpisodes($anime));
+    }
+
+    /**
+     * Creates the season and episodes the anime's episode count describes.
+     *
+     * @param Anime $anime
+     *
+     * @return int The number of episodes created.
+     */
+    private function createSeasonAndEpisodes(Anime $anime): int
     {
         $airTime = $anime->air_time ?? '09:00:00';
         $startedAt = Carbon::createFromFormat('Y-m-d H:i:s', $anime->started_at->toDateString() . ' ' . $airTime, 'Asia/Tokyo')->setTimezone('UTC');

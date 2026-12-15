@@ -100,7 +100,7 @@ trait Contributable
         $value = match (true) {
             $value instanceof CarbonInterface => $this->hasCast($attribute, ['date', 'immutable_date'])
                 ? $value->toDateString()
-                : $value->toDateTimeString(),
+                : $value->copy()->setTimezone(config('app.timezone'))->toDateTimeString(),
             $value instanceof Enum, $value instanceof BackedEnum => $value->value,
             $value instanceof Arrayable => $value->toArray(),
             default => $value,

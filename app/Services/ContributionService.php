@@ -36,6 +36,7 @@ use App\Support\StaffRateLimit;
 use Astrotomic\Translatable\Locales;
 use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -554,7 +555,7 @@ class ContributionService
                 'duplicate_of' => array_map(fn (Model $keeper) => $keeper->getKey(), $keepers),
             ], fn ($detail) => $detail !== []));
             OwnerAlert::send($needsOwner ? 'A delete waits for your approval.' : 'A delete is scheduled.', array_filter([
-                'title' => $entity->getAttribute('original_title') ?? (string) $entity->getKey(),
+                'title' => $entity->getAttribute('original_title') ?? $entity->getAttribute('title') ?? (string) $entity->getKey(),
                 'by' => $staffMember->username,
                 'libraries' => $libraryCount,
                 'duplicate of' => implode(', ', array_map(fn (Model $keeper) => $keeper->getAttribute('original_title') ?? (string) $keeper->getKey(), $keepers)),
@@ -617,7 +618,7 @@ class ContributionService
 
             if (!$staffMember->isSuperAdmin()) {
                 OwnerAlert::send('A scheduled delete was withdrawn.', [
-                    'title' => $entity?->getAttribute('original_title') ?? (string) $contribution->model_id,
+                    'title' => $entity?->getAttribute('original_title') ?? $entity?->getAttribute('title') ?? (string) $contribution->model_id,
                     'by' => $staffMember->username,
                 ]);
             }
@@ -692,7 +693,7 @@ class ContributionService
 
             if (!$staffMember->isSuperAdmin()) {
                 OwnerAlert::send('A title was restored.', [
-                    'title' => $entity->getAttribute('original_title') ?? (string) $entity->getKey(),
+                    'title' => $entity->getAttribute('original_title') ?? $entity->getAttribute('title') ?? (string) $entity->getKey(),
                     'by' => $staffMember->username,
                     'note' => $note,
                 ]);
@@ -973,6 +974,291 @@ class ContributionService
             $this->settleContributions([$contribution->id, ...$replacedChanges->pluck('contribution_id')->unique()->values()->all()]);
 
             return $contribution;
+        });
+    }
+
+    /**
+     * Add a new entry, or keep it for review as a suggestion.
+     *
+     * @param Model       $entity    The unsaved entry with the key of the entry it belongs to.
+     * @param array       $values    The empty and new value of each field.
+     * @param User        $author
+     * @param string|null $note
+     * @param string|null $sourceURL
+     *
+     * @return Contribution
+     * @throws AuthorizationException
+     * @throws ValidationException
+     * @throws UserTimedOutException
+     */
+    public function submitCreate(Model $entity, array $values, User $author, ?string $note = null, ?string $sourceURL = null): Contribution
+    {
+        $timeout = $author->activeTimeout()->first();
+
+        if ($timeout?->isActive()) {
+            throw new UserTimedOutException($timeout, __('You can’t suggest changes while you’re in a timeout.'));
+        }
+
+        if (!$author->can('edit-catalog') && !$author->canContribute()) {
+            throw new AuthorizationException(__('Confirm your email address to suggest changes.'));
+        }
+
+        $parent = $this->createParent($entity);
+        $newValues = $this->createValues($entity, $parent, $values);
+        $rateLimitKey = 'contribution-submissions:' . $author->id;
+
+        if (RateLimiter::tooManyAttempts($rateLimitKey, self::SUBMISSIONS_PER_MINUTE)) {
+            throw new TooManyRequestsHttpException(RateLimiter::availableIn($rateLimitKey), __('You’re suggesting changes too quickly. Try again in a minute.'));
+        }
+
+        RateLimiter::hit($rateLimitKey);
+
+        $this->validateValues($entity, $newValues);
+
+        $risk = max(ContributionRisk::Medium, ...array_map(fn (string $key) => $entity::contributionField($key)->riskFor(null, $newValues[$key]), array_keys($newValues)));
+        $isLive = $this->goesLive('', $risk, $author, collect());
+
+        if (!$isLive) {
+            $this->ensurePendingCapAllows($author, count($newValues));
+        }
+
+        if (!$isLive && blank($sourceURL) && $this->needsSource($risk)) {
+            throw ValidationException::withMessages([
+                'sourceURL' => __('Add a source. Only changes to synopses, taglines, and other names can go without one.'),
+            ]);
+        }
+
+        $changedValues = array_map(fn (mixed $newValue) => [null, $newValue], $newValues);
+
+        return DB::transaction(function () use ($entity, $parent, $changedValues, $author, $note, $sourceURL, $isLive) {
+            if (!$isLive) {
+                $contribution = $this->createContribution($entity, ContributionKind::Create, ContributionStatus::Pending, $author, null, [
+                    'parent_type' => $parent->getMorphClass(),
+                    'parent_id' => $parent->getKey(),
+                    'note' => $note,
+                    'source_url' => $sourceURL,
+                ]);
+                $this->insertChanges($contribution, $this->changeRows($entity, $changedValues), ChangeStatus::Pending);
+
+                return $contribution;
+            }
+
+            return $this->createLive($entity, $parent, $changedValues, $author, $note, $sourceURL);
+        });
+    }
+
+    /**
+     * Add a new entry for an editor's tool.
+     *
+     * @param Model  $entity The unsaved entry with the key of what it belongs to.
+     * @param array  $values The empty and new value of each field.
+     * @param User   $editor
+     * @param string $note
+     *
+     * @return Contribution
+     * @throws AuthorizationException
+     * @throws ValidationException
+     */
+    public function createAsEditor(Model $entity, array $values, User $editor, string $note): Contribution
+    {
+        if (!$editor->can('edit-catalog')) {
+            throw new AuthorizationException(__('You can’t do this.'));
+        }
+
+        $parent = $this->createParent($entity);
+        $newValues = $this->createValues($entity, $parent, $values);
+        $this->validateValues($entity, $newValues);
+
+        return DB::transaction(fn () => $this->createLive($entity, $parent, array_map(fn (mixed $newValue) => [null, $newValue], $newValues), $editor, $note, null));
+    }
+
+    /**
+     * Apply an editor's tool change to the entry and record it.
+     *
+     * @param Model  $entity
+     * @param array  $values The old and new value of each changed field.
+     * @param User   $editor
+     * @param string $note
+     *
+     * @return Contribution|null
+     * @throws AuthorizationException
+     */
+    public function applyAsEditor(Model $entity, array $values, User $editor, string $note): ?Contribution
+    {
+        if (!$editor->can('edit-catalog')) {
+            throw new AuthorizationException(__('You can’t do this.'));
+        }
+
+        foreach ($values as $key => [, $newValue]) {
+            $this->setFieldValue($entity, $key, $newValue);
+        }
+
+        ContributionObserver::withoutRecording(fn () => $entity->save());
+        $contribution = $this->recordApplied($entity, $values, $editor);
+        $contribution?->update(['note' => $note]);
+
+        return $contribution;
+    }
+
+    /**
+     * What a new entry belongs to.
+     *
+     * @param Model $entity
+     *
+     * @return Model
+     * @throws ConflictHttpException
+     */
+    private function createParent(Model $entity): Model
+    {
+        $parentRelation = $entity::contributionParentRelation();
+
+        return ($entity->relationLoaded($parentRelation) ? $entity->getRelation($parentRelation) : $entity->{$parentRelation}()->withoutGlobalScopes()->find($entity->getAttribute($entity::contributionParentKey())))
+            ?? throw new ConflictHttpException(__('What this belongs to was deleted.'));
+    }
+
+    /**
+     * The normalized values of a new entry with the defaults it takes from what it belongs to.
+     *
+     * @param Model $entity
+     * @param Model $parent
+     * @param array $values The empty and new value of each field.
+     *
+     * @return array
+     * @throws ValidationException
+     */
+    private function createValues(Model $entity, Model $parent, array $values): array
+    {
+        $newValues = [];
+
+        foreach ($values as $key => [, $newValue]) {
+            $field = $entity::contributionField($key)
+                ?? throw new InvalidArgumentException('No contribution field is registered for ' . $key . '.');
+            $newValue = $this->blankToNull($field->normalize($newValue));
+
+            if ($newValue !== null) {
+                $newValues[$key] = $newValue;
+            }
+        }
+
+        foreach ($entity::contributionCreateDefaults($parent) as $key => $defaultValue) {
+            if (!array_key_exists($key, $newValues) && $defaultValue !== null) {
+                $newValues[$key] = $entity::contributionField($key)->normalize($defaultValue);
+            }
+        }
+
+        $missingKeys = collect($entity::contributionFields())
+            ->filter(fn (ContributionField $field) => $field->location !== ContributionFieldLocation::Relation && $field->key !== $entity::contributionParentKey() && $field->isRequired($entity))
+            ->map(fn (ContributionField $field) => $field->location === ContributionFieldLocation::Translation ? 'translations.en.' . $field->attribute : $field->key)
+            ->filter(fn (string $key) => !array_key_exists($key, $newValues));
+
+        if ($missingKeys->isNotEmpty()) {
+            throw ValidationException::withMessages($missingKeys->mapWithKeys(fn (string $key) => [$key => __('validation.required', ['attribute' => $entity::contributionField($key)->name])])->all());
+        }
+
+        return $newValues;
+    }
+
+    /**
+     * Save a new entry and record it as applied.
+     *
+     * @param Model       $entity
+     * @param Model       $parent
+     * @param array       $changedValues The empty and new value of each field.
+     * @param User        $author
+     * @param string|null $note
+     * @param string|null $sourceURL
+     *
+     * @return Contribution
+     */
+    private function createLive(Model $entity, Model $parent, array $changedValues, User $author, ?string $note, ?string $sourceURL): Contribution
+    {
+        $this->createEntity($entity, $changedValues);
+        $contribution = $this->createContribution($entity, ContributionKind::Create, ContributionStatus::Applied, $author, null, [
+            'parent_type' => $parent->getMorphClass(),
+            'parent_id' => $parent->getKey(),
+            'note' => $note,
+            'source_url' => $sourceURL,
+        ]);
+        $this->insertChanges($contribution, $this->changeRows($entity, $changedValues), ChangeStatus::Applied);
+
+        return $contribution->setRelation('model', $entity);
+    }
+
+    /**
+     * Save a new entry with the values.
+     *
+     * @param Model $entity
+     * @param array $values The empty and new value of each field.
+     *
+     * @return void
+     */
+    private function createEntity(Model $entity, array $values): void
+    {
+        foreach ($values as $key => [, $newValue]) {
+            $this->setFieldValue($entity, $key, $newValue);
+        }
+
+        ContributionObserver::withoutRecording(fn () => $entity->save());
+    }
+
+    /**
+     * Create the entry a suggestion describes once a reviewer approves it.
+     *
+     * @param Contribution $contribution
+     * @param User         $reviewer
+     * @param bool         $isStaffReview
+     *
+     * @return void
+     */
+    private function applyApprovedCreate(Contribution $contribution, User $reviewer, bool $isStaffReview): void
+    {
+        DB::transaction(function () use ($contribution, $reviewer, $isStaffReview) {
+            $contribution = Contribution::lockForUpdate()->findOrFail($contribution->id);
+            $changes = ContributionChange::where('contribution_id', '=', $contribution->id)
+                ->where('status', '=', ChangeStatus::Pending)
+                ->lockForUpdate()
+                ->get();
+
+            if ($contribution->model_id !== null || $changes->isEmpty()) {
+                throw new ConflictHttpException(__('This suggestion was already reviewed.'));
+            }
+
+            $modelClass = Relation::getMorphedModel($contribution->model_type) ?? $contribution->model_type;
+            $entity = new $modelClass;
+            $entity->setAttribute($entity::contributionParentKey(), $contribution->parent_id);
+
+            if ($entity->{$entity::contributionParentRelation()}()->withoutGlobalScopes()->find($contribution->parent_id) === null) {
+                throw new ConflictHttpException(__('What this belongs to was deleted.'));
+            }
+
+            $values = $changes->mapWithKeys(fn (ContributionChange $change) => [$change->field => $change->new_value])->all();
+            $this->validateValues($entity, $values);
+            $this->createEntity($entity, array_map(fn (mixed $newValue) => [null, $newValue], $values));
+
+            $reviewedAt = now();
+            $contribution->update(['model_id' => $entity->getKey()]);
+            ContributionChange::whereKey($changes->pluck('id'))->update([
+                'model_id' => $entity->getKey(),
+                'status' => ChangeStatus::Applied,
+                'reviewed_by' => $reviewer->id,
+                'reviewed_at' => $reviewedAt,
+                'applied_at' => $reviewedAt,
+            ]);
+            $this->settleContributions([$contribution->id]);
+
+            User::whereKey($contribution->user_id)
+                ->where('is_contributor', '=', false)
+                ->update(['is_contributor' => true]);
+            User::find($contribution->user_id)?->notify(new ContributionReviewed(ContributionReviewOutcome::Approved, (string) $entity->title, $changes->count()));
+            $this->recomputeContributorTier($contribution->user_id);
+            $this->recordSourceOutcome($contribution, 'accepted_count', $changes->count());
+            app(CommunityReviewService::class)->settleVotes($changes->pluck('id')->all(), ReviewVote::Approve);
+
+            if ($isStaffReview) {
+                StaffAction::record(StaffActionKind::ApproveChange, $entity, $reviewer, [
+                    'contribution_change_ids' => $changes->pluck('id')->all(),
+                ]);
+            }
         });
     }
 
@@ -1550,7 +1836,13 @@ class ContributionService
                 }
 
                 $this->setFieldValue($entity, $change->field, $previousValue);
-                ContributionObserver::withoutRecording(fn () => $entity->save());
+
+                try {
+                    ContributionObserver::withoutRecording(fn () => $entity->save());
+                } catch (UniqueConstraintViolationException) {
+                    throw new ConflictHttpException(__('Another entry has this value now, so the change can’t be reverted. Edit the field instead.'));
+                }
+
                 $revertRows = $this->changeRows($entity, [
                     $change->field => [$currentValue, $entity->contributionValue($change->field)],
                 ]);
@@ -1647,6 +1939,12 @@ class ContributionService
     private function applyApprovedChanges(Collection $changes, User $reviewer, bool $isConflictConfirmed, bool $isStaffReview): void
     {
         $firstChange = $changes->first() ?? throw new InvalidArgumentException('There are no changes to approve.');
+
+        // A suggested new entry is approved as a whole.
+        if ($firstChange->model_id === null) {
+            $this->applyApprovedCreate($firstChange->contribution, $reviewer, $isStaffReview);
+            return;
+        }
 
         DB::transaction(function () use ($changes, $firstChange, $reviewer, $isConflictConfirmed, $isStaffReview) {
             $entity = $this->entityReference($firstChange)
@@ -1813,8 +2111,14 @@ class ContributionService
     private function applyRejectedChanges(Collection $changes, User $reviewer, string $note, bool $isStaffReview): void
     {
         $firstChange = $changes->first() ?? throw new InvalidArgumentException('There are no changes to reject.');
+        $isCreate = $firstChange->model_id === null;
 
-        DB::transaction(function () use ($changes, $firstChange, $reviewer, $note, $isStaffReview) {
+        // A suggested new entry is rejected as a whole.
+        if ($isCreate) {
+            $changes = $this->pendingChanges($firstChange->contribution);
+        }
+
+        DB::transaction(function () use ($changes, $firstChange, $reviewer, $note, $isStaffReview, $isCreate) {
             $changes = $this->lockReviewableChanges($changes, $reviewer);
 
             ContributionChange::whereKey($changes->pluck('id'))->update([
@@ -1829,14 +2133,16 @@ class ContributionService
             $this->recordSourceOutcome($changes->first()->contribution, 'rejected_count', $changes->count());
             app(CommunityReviewService::class)->settleVotes($changes->pluck('id')->all(), ReviewVote::Reject);
 
-            $entity = $this->entityReference($firstChange)
-                ->newQueryWithoutScopes()
-                ->with('translations')
-                ->find($firstChange->model_id);
+            $entity = $isCreate
+                ? $firstChange->contribution->parent()->withoutGlobalScopes()->first()
+                : $this->entityReference($firstChange)
+                    ->newQueryWithoutScopes()
+                    ->with('translations')
+                    ->find($firstChange->model_id);
             User::find($changes->first()->contribution->user_id)?->notify(new ContributionReviewed(ContributionReviewOutcome::Rejected, (string) $entity?->title, $changes->count(), $note));
 
             if ($isStaffReview) {
-                StaffAction::record(StaffActionKind::RejectChange, $this->entityReference($firstChange), $reviewer, [
+                StaffAction::record(StaffActionKind::RejectChange, $isCreate && $entity !== null ? $entity : $this->entityReference($firstChange), $reviewer, [
                     'contribution_change_ids' => $changes->pluck('id')->all(),
                 ]);
             }

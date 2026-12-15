@@ -37,9 +37,17 @@
                         </x-circle-button>
                     @endif
 
-                    <x-nova-link :href="route('seasons.edit', $season)">
-                        @svg('pencil', 'fill-current', ['width' => '44'])
-                    </x-nova-link>
+                    @can('contribute')
+                        <x-circle-link href="{{ route('seasons.edit', $season) }}" rel="nofollow" :title="__('Edit')" wire:navigate>
+                            @svg('pencil', 'fill-current', ['width' => '44'])
+                        </x-circle-link>
+                    @endcan
+
+                    @can('edit-catalog')
+                        <x-circle-link href="{{ route('seasons.history', $season) }}" rel="nofollow" :title="__('History')" wire:navigate>
+                            @svg('list_bullet_rectangle', 'fill-current', ['width' => '44'])
+                        </x-circle-link>
+                    @endcan
                 </x-slot:actions>
 
                 <x-search-bar :criteria="$criteria" :action="route('seasons.episodes', $season)">

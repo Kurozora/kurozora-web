@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Livewire\Anime;
+namespace App\Livewire\Edit;
 
 use App\Enums\ContributionFieldLocation;
 use App\Enums\LockScope;
-use App\Models\Anime;
 use App\Services\ContributionService;
+use Illuminate\Database\Eloquent\Model;
 use App\Support\ContributionFormatter;
 use App\Traits\Web\Auth\ConfirmsIdentity;
 use Illuminate\Contracts\Foundation\Application;
@@ -24,19 +24,19 @@ class LockForm extends Component
     use ConfirmsIdentity;
 
     /**
-     * The value of the field choice that locks the whole anime.
+     * The value of the field choice that locks the whole entry.
      *
      * @var string
      */
     const string WHOLE_TITLE = '*';
 
     /**
-     * The anime being locked.
+     * The entry being locked.
      *
-     * @var Anime $anime
+     * @var Model $entry
      */
     #[Locked]
-    public Anime $anime;
+    public Model $entry;
 
     /**
      * The field to lock.
@@ -67,7 +67,7 @@ class LockForm extends Component
     public string $reason = '';
 
     /**
-     * Whether locking the whole anime is being confirmed.
+     * Whether locking the whole entry is being confirmed.
      *
      * @var bool $confirmingWholeTitleLock
      */
@@ -81,7 +81,7 @@ class LockForm extends Component
     public string $password = '';
 
     /**
-     * Lock the field, or ask to confirm it's them before locking the whole anime.
+     * Lock the field, or ask to confirm it's them before locking the whole entry.
      *
      * @param ContributionService $contributionService
      *
@@ -103,7 +103,7 @@ class LockForm extends Component
     }
 
     /**
-     * Lock the whole anime once the user confirmed it's them.
+     * Lock the whole entry once the user confirmed it's them.
      *
      * @param ContributionService $contributionService
      *
@@ -130,21 +130,21 @@ class LockForm extends Component
     #[Computed]
     public function fieldOptions(): array
     {
-        $this->anime->loadMissing('translations');
+        $this->entry->loadMissing('translations');
         $keys = [];
 
-        foreach (Anime::contributionFields() as $field) {
+        foreach ($this->entry::contributionFields() as $field) {
             if ($field->location !== ContributionFieldLocation::Translation) {
                 $keys[] = $field->key;
                 continue;
             }
 
-            foreach ($this->anime->translations->pluck('locale') as $locale) {
+            foreach ($this->entry->translations->pluck('locale') as $locale) {
                 $keys[] = 'translations.' . $locale . '.' . $field->attribute;
             }
         }
 
-        $formatter = ContributionFormatter::forFields($this->anime, array_fill_keys($keys, []));
+        $formatter = ContributionFormatter::forFields($this->entry, array_fill_keys($keys, []));
 
         return [self::WHOLE_TITLE => __('Whole Title')] + collect($keys)
             ->mapWithKeys(fn (string $key) => [$key => $formatter->fieldLabel($key)])
@@ -185,7 +185,7 @@ class LockForm extends Component
     private function saveLock(ContributionService $contributionService): void
     {
         try {
-            $contributionService->lock($this->anime, $this->field === self::WHOLE_TITLE ? null : $this->field, $this->blocks(), trim($this->reason), auth()->user());
+            $contributionService->lock($this->entry, $this->field === self::WHOLE_TITLE ? null : $this->field, $this->blocks(), trim($this->reason), auth()->user());
         } catch (HttpException $exception) {
             $this->addError('form', $exception->getMessage());
             return;
@@ -212,6 +212,6 @@ class LockForm extends Component
      */
     public function render(): Application|Factory|View
     {
-        return view('livewire.anime.lock-form');
+        return view('livewire.edit.lock-form');
     }
 }
