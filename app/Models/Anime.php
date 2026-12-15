@@ -1055,20 +1055,24 @@ class Anime extends KModel implements HasMedia, Sitemapable
             ContributionField::translation('title', __('Title'), ContributionRisk::Medium),
             ContributionField::column('original_title', __('Original Title'), ContributionRisk::Medium),
             ContributionField::column('media_type_id', __('Media Type'), ContributionRisk::Medium)
-                ->namesFrom(MediaType::class),
+                ->namesFrom(MediaType::class)
+                ->placeholders([1]),
             ContributionField::column('source_id', __('Source'), ContributionRisk::Medium)
-                ->namesFrom(Source::class),
+                ->namesFrom(Source::class)
+                ->placeholders([1]),
             ContributionField::column('status_id', __('Airing Status'), ContributionRisk::Medium)
                 ->namesFrom(Status::class),
             ContributionField::column('country_id', __('Country of Origin'), ContributionRisk::Medium)
                 ->namesFrom(Country::class, 'code'),
-            ContributionField::column('duration', __('Duration (seconds)'), ContributionRisk::Medium),
+            ContributionField::column('duration', __('Duration (seconds)'), ContributionRisk::Medium)
+                ->placeholders([0]),
             ContributionField::column('air_day', __('Air Day'), ContributionRisk::Medium)
                 ->namesFrom(DayOfWeek::class),
             ContributionField::column('air_time', __('Air Time'), ContributionRisk::Medium)
                 ->normalizeUsing(fn (mixed $value) => preg_match('/^(\d{1,2}):(\d{2})$/', $value, $matches)
                     ? sprintf('%02d:%s:00', $matches[1], $matches[2])
-                    : $value),
+                    : $value)
+                ->placeholders(['09:00:00']),
             ContributionField::column('air_season', __('Air Season'), ContributionRisk::Medium)
                 ->namesFrom(SeasonOfYear::class),
             ContributionField::column('started_at', __('First Aired'), ContributionRisk::Medium),
@@ -1076,6 +1080,7 @@ class Anime extends KModel implements HasMedia, Sitemapable
             // A lower rating shows the anime to more accounts.
             ContributionField::column('tv_rating_id', __('TV Rating'), ContributionRisk::High)
                 ->namesFrom(TvRating::class)
+                ->placeholders([1])
                 ->riskUsing(fn (mixed $oldValue, mixed $newValue) => $newValue === null || ($oldValue !== null && $newValue > $oldValue)
                     ? ContributionRisk::Medium
                     : ContributionRisk::High),
@@ -1083,7 +1088,8 @@ class Anime extends KModel implements HasMedia, Sitemapable
                 ->riskUsing(fn (mixed $oldValue, mixed $newValue) => $newValue
                     ? ContributionRisk::Medium
                     : ContributionRisk::High),
-            ContributionField::column('episode_count', __('Episode Count'), ContributionRisk::High),
+            ContributionField::column('episode_count', __('Episode Count'), ContributionRisk::High)
+                ->placeholders([0]),
             ContributionField::column('slug', __('Slug'), ContributionRisk::High),
             ContributionField::column('external_urls', __('External Links'), ContributionRisk::High),
             ContributionField::column('video_url', __('Video URL'), ContributionRisk::High),

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\API\v1;
 
 use App\Enums\BrowseSeasonKind;
+use App\Enums\ChangeStatus;
+use App\Enums\ContributionStatus;
 use App\Enums\SearchScope;
 use App\Enums\SearchType;
 use App\Events\ModelViewed;
@@ -828,7 +830,14 @@ class AnimeController extends Controller
 
         $contributions = Contribution::where('model_type', '=', $anime->getMorphClass())
             ->where('model_id', '=', $anime->id)
-            ->with(['user.media', 'fieldChanges'])
+            ->whereIn('status', [ContributionStatus::Applied, ContributionStatus::PartlyApplied])
+            ->with([
+                'user.media',
+                'importRun',
+                'fieldChanges' => function ($query) {
+                    $query->where('status', '=', ChangeStatus::Applied);
+                },
+            ])
             ->orderByDesc('id')
             ->cursorPaginate($data['limit'] ?? 25);
 

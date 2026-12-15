@@ -1,5 +1,6 @@
 <?php
 
+use App\Jobs\PruneImportHistory;
 use App\Jobs\ScrapeUpcomingAnime;
 use App\Jobs\ScrapeUpcomingManga;
 use App\Jobs\SuspendInactiveStaffRoles;
@@ -285,6 +286,13 @@ Schedule::command('delete:stale_link_previews')
 Schedule::job(new SuspendInactiveStaffRoles)
     ->weeklyOn(1, '3:10')
     ->name('Suspend inactive staff roles')
+    ->onOneServer();
+
+/**********************************************/
+// Delete importer history older than a month every day
+Schedule::job(new PruneImportHistory)
+    ->dailyAt('3:20')
+    ->name('Prune import history')
     ->onOneServer();
 
 /**********************************************/

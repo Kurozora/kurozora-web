@@ -18,6 +18,7 @@ use App\Jobs\ProcessLocalLibraryImport;
 use App\Models\Anime;
 use App\Models\AppIcon;
 use App\Models\AppTheme;
+use App\Models\ContributionChange;
 use App\Models\Episode;
 use App\Models\FeedMessage;
 use App\Models\Game;
@@ -30,6 +31,7 @@ use App\Models\Season;
 use App\Models\User;
 use App\Models\UserLibrary;
 use App\Notifications\NewFollower;
+use App\Services\ContributionService;
 use App\Services\EpisodeViewingService;
 use App\Services\ScrobbleService;
 use App\Support\UserLibraryTouch;
@@ -56,6 +58,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\On;
 use Livewire\Component;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 class UserActions extends Component
 {
@@ -1167,6 +1170,67 @@ class UserActions extends Component
         ]);
 
         $this->dispatch('parental-guide-reported', id: $entry->id);
+    }
+
+    /**
+     * Apply an importer's suggestion as the signed-in staff member's change.
+     *
+     * @param int $id
+     *
+     * @return void
+     */
+    #[On('suggestion-accept')]
+    public function acceptSuggestion(int $id): void
+    {
+        $this->reviewSuggestion($id, true);
+    }
+
+    /**
+     * Close an importer's suggestion for the signed-in staff member.
+     *
+     * @param int $id
+     *
+     * @return void
+     */
+    #[On('suggestion-dismiss')]
+    public function dismissSuggestion(int $id): void
+    {
+        $this->reviewSuggestion($id, false);
+    }
+
+    /**
+     * Accept or dismiss an importer's suggestion.
+     *
+     * @param int  $id
+     * @param bool $isAccepted
+     *
+     * @return void
+     */
+    private function reviewSuggestion(int $id, bool $isAccepted): void
+    {
+        $user = $this->user();
+
+        if ($user === null || !$user->can('edit-catalog')) {
+            return;
+        }
+
+        $suggestion = ContributionChange::find($id);
+
+        try {
+            if ($suggestion === null) {
+                throw new ConflictHttpException(__('This suggestion was already accepted or dismissed.'));
+            }
+
+            if ($isAccepted) {
+                app(ContributionService::class)->acceptSuggestion($suggestion, $user);
+            } else {
+                app(ContributionService::class)->dismissSuggestion($suggestion, $user);
+            }
+        } catch (ConflictHttpException $exception) {
+            $this->presentAlert(title: __('Suggestions'), message: $exception->getMessage());
+        }
+
+        $this->dispatch('suggestions-updated');
     }
 
     /**

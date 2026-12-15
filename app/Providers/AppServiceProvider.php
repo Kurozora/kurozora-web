@@ -107,6 +107,7 @@ use App\Providers\SocialiteProviders\AppleProvider;
 use App\Services\AppleMusicService;
 use App\Services\AppStoreConnectService;
 use App\Services\AppStoreService;
+use App\Services\ImportRunTracker;
 use App\Services\LinkPreviewService;
 use App\Services\ReputationService;
 use App\Support\Media\ImageTransformingFileAdder;
@@ -467,6 +468,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->scoped(ImportRunTracker::class);
+
         // Register Apple Music service.
         $this->app->singleton(AppleMusicService::class, function () {
             return new AppleMusicService;

@@ -52,6 +52,7 @@ class ContributionResource extends JsonResource
         return array_merge($resource, [
             'attributes' => [
                 'kind' => $contribution->kind->value,
+                'importer' => $contribution->importRun?->importer->description,
                 'changes' => $contribution->fieldChanges
                     ->map(fn (ContributionChange $change) => [
                         'field' => $change->field,

@@ -16,6 +16,8 @@ use BenSampo\Enum\Enum;
  * @method static StaffActionKind RemoveCommunityPick()
  * @method static StaffActionKind IssueTimeout()
  * @method static StaffActionKind RevokeTimeout()
+ * @method static StaffActionKind AcceptSuggestion()
+ * @method static StaffActionKind DismissSuggestion()
  */
 final class StaffActionKind extends Enum
 {
@@ -30,4 +32,6 @@ final class StaffActionKind extends Enum
     const int RemoveCommunityPick      = 8;
     const int IssueTimeout             = 9;
     const int RevokeTimeout            = 10;
+    const int AcceptSuggestion         = 11;
+    const int DismissSuggestion        = 12;
 }

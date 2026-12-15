@@ -2,8 +2,11 @@
 
 namespace App\Console\Commands\Importers;
 
+use App\Enums\Importer;
 use App\Models\Anime;
 use App\Models\Season;
+use App\Services\ContributionService;
+use App\Traits\Console\ReportsImports;
 use Illuminate\Console\Command;
 use Laravel\Telescope\Telescope;
 use Pulse;
@@ -11,6 +14,8 @@ use XMLReader;
 
 class ImportAnimeSeasonID extends Command
 {
+    use ReportsImports;
+
     /**
      * The name and signature of the console command.
      *
@@ -19,7 +24,8 @@ class ImportAnimeSeasonID extends Command
     protected $signature = 'import:anime_season_ids
                             {path? : Path to the anime-list XML; defaults to storage/app/anime-list-full.xml}
                             {--force : Also overwrite mappings that differ from the auto-default (1/0)}
-                            {--dry-run : Report the seasons that would be updated, without writing}';
+                            {--dry-run : Report the seasons that would be updated, without writing}
+                            {--ignore-locks : Apply anime-list TVDB IDs over fields people locked}';
 
     /**
      * The console command description.
@@ -87,6 +93,7 @@ class ImportAnimeSeasonID extends Command
 
         $query->chunkById(self::CHUNK_SIZE, function ($animes) use ($mappings, $force, $dryRun, &$counts, $progressBar) {
             $seasonUpdates = [];
+            $tvdbIDs = [];
 
             foreach ($animes as $anime) {
                 $progressBar->advance();
@@ -99,11 +106,7 @@ class ImportAnimeSeasonID extends Command
                 $counts['matched']++;
 
                 if ($anime->tvdb_id === null && $mapping['tvdb_id'] !== null) {
-                    $counts['tvdb ids set']++;
-
-                    if (!$dryRun) {
-                        $anime->update(['tvdb_id' => $mapping['tvdb_id']]);
-                    }
+                    $tvdbIDs[$anime->id] = $mapping['tvdb_id'];
                 }
 
                 // The list maps one AniDB entry to one TVDB season. An anime
@@ -135,6 +138,8 @@ class ImportAnimeSeasonID extends Command
                 }
             }
 
+            $counts['tvdb ids set'] += $this->importTVDBIDs($tvdbIDs);
+
             if ($dryRun) {
                 return;
             }
@@ -159,14 +164,39 @@ class ImportAnimeSeasonID extends Command
             $this->info(ucfirst($label) . ': ' . number_format($count));
         }
 
-        if ($dryRun) {
-            $this->comment('Dry run; nothing was written.');
-        }
+        $this->reportImportTotals();
 
         Pulse::startRecording();
         Telescope::startRecording();
 
         return Command::SUCCESS;
+    }
+
+    /**
+     * Fill in the TVDB ID of each anime through the import rules.
+     *
+     * @param array $tvdbIDs
+     *
+     * @return int
+     */
+    protected function importTVDBIDs(array $tvdbIDs): int
+    {
+        if (empty($tvdbIDs)) {
+            return 0;
+        }
+
+        $reports = [];
+        $labels = [];
+
+        foreach (Anime::on(self::CONNECTION)->withoutGlobalScopes()->whereKey(array_keys($tvdbIDs))->get() as $anime) {
+            $reports[] = [$anime, ['tvdb_id' => $tvdbIDs[$anime->id]]];
+            $labels[] = '[ANIDB_ID:' . $anime->anidb_id . ']';
+        }
+
+        $results = app(ContributionService::class)->importMany($reports, Importer::AnimeLists);
+        $this->reportImports($labels, $results);
+
+        return array_sum(array_map(fn (array $result) => $result['counts']['applied'], $results));
     }
 
     /**

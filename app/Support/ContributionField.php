@@ -57,6 +57,13 @@ final class ContributionField
     private ?Closure $normalizer = null;
 
     /**
+     * The values that stand for no value.
+     *
+     * @var array $placeholders
+     */
+    private array $placeholders = [];
+
+    /**
      * The model or enum the value is shown by the name of.
      *
      * @var ?string $namedBy
@@ -153,11 +160,51 @@ final class ContributionField
      */
     public function normalize(mixed $value): mixed
     {
+        if (is_string($value)) {
+            $value = trim(str_replace(["\r\n", "\r"], "\n", $value));
+        }
+
         if ($this->normalizer === null || $value === null) {
             return $value;
         }
 
         return ($this->normalizer)($value);
+    }
+
+    /**
+     * Treat the values as no value.
+     *
+     * @param array $placeholders
+     *
+     * @return self
+     */
+    public function placeholders(array $placeholders): self
+    {
+        $this->placeholders = $placeholders;
+
+        return $this;
+    }
+
+    /**
+     * Whether the value carries no information.
+     *
+     * @param mixed $value
+     *
+     * @return bool
+     */
+    public function isEmpty(mixed $value): bool
+    {
+        if ($value === null || $value === '' || $value === []) {
+            return true;
+        }
+
+        foreach ($this->placeholders as $placeholder) {
+            if (is_scalar($value) && (string) $value === (string) $placeholder) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
