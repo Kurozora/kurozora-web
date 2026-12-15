@@ -3,6 +3,7 @@
 namespace App\Livewire\Anime;
 
 use App\Enums\ContributionFieldLocation;
+use App\Enums\ContributionStatus;
 use App\Enums\DayOfWeek;
 use App\Enums\SeasonOfYear;
 use App\Exceptions\ContributionConflictException;
@@ -17,6 +18,7 @@ use App\Services\ContributionService;
 use App\Support\ContributionFormatter;
 use Astrotomic\Translatable\Locales;
 use Carbon\Carbon;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -26,6 +28,7 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class EditForm extends Component
 {
@@ -402,7 +405,7 @@ class EditForm extends Component
      */
     public function review(ContributionService $contributionService): void
     {
-        abort_unless(auth()->user()?->can('edit-catalog'), 403);
+        abort_unless(auth()->user()?->can('contribute'), 403);
 
         $this->resetErrorBag();
         $changedValues = $this->changedValues();
@@ -431,18 +434,24 @@ class EditForm extends Component
     public function save(ContributionService $contributionService): void
     {
         $user = auth()->user();
-        abort_unless($user?->can('edit-catalog'), 403);
+        abort_unless($user?->can('contribute'), 403);
 
         $this->resetErrorBag();
 
         Validator::make(['note' => $this->note, 'sourceURL' => $this->sourceURL], [
             'note' => ['nullable', 'string', 'max:1000'],
-            'sourceURL' => ['nullable', 'url:http,https', 'max:2048'],
-        ], [], ['sourceURL' => __('source')])->validate();
+            'sourceURL' => [$this->isSourceRequired ? 'required' : 'nullable', 'url:http,https', 'max:2048'],
+        ], [
+            'sourceURL.required' => __('Add a source for changes to titles, dates, and details. Descriptions and taglines can go without one.'),
+        ], ['sourceURL' => __('source')])->validate();
 
         try {
             $contribution = $contributionService->submit($this->anime, $this->changedValues(), $user, trim($this->note) ?: null, trim($this->sourceURL) ?: null);
         } catch (ValidationException $exception) {
+            if (array_key_exists('sourceURL', $exception->errors())) {
+                throw $exception;
+            }
+
             $this->isReviewing = false;
             $this->showErrors($exception);
         } catch (ContributionConflictException $exception) {
@@ -458,6 +467,9 @@ class EditForm extends Component
             $this->section = $this->sectionOf(array_key_first($exception->currentValues));
 
             return;
+        } catch (AuthorizationException|HttpException $exception) {
+            $this->addError('submission', $exception->getMessage());
+            return;
         }
 
         if ($contribution === null) {
@@ -465,9 +477,30 @@ class EditForm extends Component
             return;
         }
 
-        session()->flash('success', __('Your changes were saved.'));
+        session()->flash('success', match ($contribution->status->value) {
+            ContributionStatus::Applied => __('Your changes were saved.'),
+            ContributionStatus::Pending => __('Your changes were sent for review.'),
+            default => __('Some of your changes are live, and the rest were sent for review.'),
+        });
 
         $this->redirectRoute('anime.details', $this->anime->refresh(), navigate: true);
+    }
+
+    /**
+     * What happens to the reviewed changes once submitted.
+     *
+     * @return string
+     */
+    #[Computed]
+    public function submissionNote(): string
+    {
+        $liveCount = count(array_filter(array_column($this->reviewChanges, 'goesLive')));
+
+        return match (true) {
+            $liveCount === count($this->reviewChanges) => __('Your changes go live as soon as you submit.'),
+            $liveCount === 0 => __('Your changes go live once staff review them.'),
+            default => __('Changes marked Needs Review go live once staff review them, and the rest as soon as you submit.'),
+        };
     }
 
     /**
@@ -518,6 +551,10 @@ class EditForm extends Component
             $changedValues,
         ));
 
+        $user = auth()->user();
+        $contributionService = app(ContributionService::class);
+        $contributorLocks = $contributionService->contributorLocks($this->anime);
+
         return collect($changedValues)
             ->map(fn (array $value, string $key) => [
                 'key' => $key,
@@ -525,9 +562,46 @@ class EditForm extends Component
                 'textDiff' => $formatter->fieldTextDiff($key, $value[0], $value[1]),
                 'oldValue' => $formatter->fieldValue($key, $value[0]),
                 'newValue' => $formatter->fieldValue($key, $value[1]),
+                'goesLive' => $user !== null && $contributionService->goesLive($key, Anime::contributionField($key)->riskFor($value[0], $value[1]), $user, $contributorLocks),
+                'risk' => Anime::contributionField($key)->riskFor($value[0], $value[1]),
             ])
             ->values()
             ->all();
+    }
+
+    /**
+     * Whether the changes waiting for review need a source.
+     *
+     * @return bool
+     */
+    #[Computed]
+    public function isSourceRequired(): bool
+    {
+        $contributionService = app(ContributionService::class);
+
+        return collect($this->reviewChanges)->contains(fn (array $change) => !$change['goesLive'] && $contributionService->needsSource($change['risk']));
+    }
+
+    /**
+     * The keys of the fields whose changes wait for review, when some of the person's changes go live.
+     *
+     * @return string[]
+     */
+    #[Computed]
+    public function waitingKeys(): array
+    {
+        $user = auth()->user();
+
+        if ($user === null || $user->can('edit-catalog')) {
+            return [];
+        }
+
+        $contributionService = app(ContributionService::class);
+        $contributorLocks = $contributionService->contributorLocks($this->anime);
+        $keys = $this->keys();
+        $waitingKeys = array_values(array_filter($keys, fn (string $key) => !$contributionService->goesLive($key, Anime::contributionField($key)->risk, $user, $contributorLocks)));
+
+        return count($waitingKeys) === count($keys) ? [] : $waitingKeys;
     }
 
     /**

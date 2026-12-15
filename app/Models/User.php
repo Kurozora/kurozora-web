@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ContributorTier;
 use App\Enums\MediaCollection;
 use App\Enums\StaffActionKind;
 use App\Enums\UserLibraryStatus;
@@ -162,6 +163,8 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
             'is_staff' => 'bool',
             'role_flags' => UserRole::class,
             'roles_suspended_at' => 'datetime',
+            'contributor_tier' => ContributorTier::class,
+            'is_contributor' => 'bool',
             'is_pro' => 'bool',
             'is_subscribed' => 'bool',
             'is_verified' => 'bool',
@@ -1332,6 +1335,39 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
         return $this->hasOne(Timeout::class)
             ->active()
             ->latestOfMany();
+    }
+
+    /**
+     * Whether the account may suggest changes to the catalog.
+     *
+     * @return bool
+     */
+    public function canContribute(): bool
+    {
+        return $this->hasVerifiedEmail() && $this->parent_id === null;
+    }
+
+    /**
+     * The tier that applies to the account's changes.
+     *
+     * @return ContributorTier
+     */
+    public function effectiveContributorTier(): ContributorTier
+    {
+        $tier = $this->contributor_tier?->value ?? ContributorTier::Newcomer;
+        $accountDays = $this->created_at?->diffInDays(now()) ?? 0;
+
+        if (!$this->hasVerifiedEmail()) {
+            return ContributorTier::Newcomer();
+        }
+
+        foreach ([ContributorTier::Trusted, ContributorTier::Contributor] as $candidateTier) {
+            if ($tier >= $candidateTier && $accountDays >= ContributorTier::fromValue($candidateTier)->minimumAccountDays()) {
+                return ContributorTier::fromValue($candidateTier);
+            }
+        }
+
+        return ContributorTier::Newcomer();
     }
 
     /**

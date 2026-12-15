@@ -67,4 +67,20 @@ class ContributionChange extends KModel
                 $query->whereNotNull('import_run_id');
             });
     }
+
+    /**
+     * Restricts the query to people's changes waiting for review.
+     *
+     * @param Builder $query
+     *
+     * @return Builder
+     */
+    public function scopeAwaitingReview(Builder $query): Builder
+    {
+        return $query->where('status', '=', ChangeStatus::Pending)
+            ->whereHas('contribution', function (Builder $query) {
+                $query->whereNotNull('user_id')
+                    ->whereNull('import_run_id');
+            });
+    }
 }

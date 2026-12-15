@@ -29,6 +29,10 @@ Route::prefix('/profile')
             ->middleware(['auth'])
             ->name('.index');
 
+        Route::view('/contributions', 'profile.contributions')
+            ->middleware(['auth'])
+            ->name('.contributions');
+
         Route::prefix('/settings')
             ->group(function () {
                 Route::get('/', [SettingsController::class, 'index'])

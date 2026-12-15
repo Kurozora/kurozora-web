@@ -58,6 +58,7 @@ class UserResourceBasic extends JsonResource
                 'ratingsCount' => $this->resource->media_ratings_count,
                 'reputationCount' => $this->resource->reputation_count,
                 'achievementsCount' => $this->resource->achievements_count,
+                'isContributor' => $this->resource->is_contributor,
                 'isDeveloper' => $this->resource->is_developer,
                 'isEarlySupporter' => $this->resource->is_early_supporter,
                 'isStaff' => $this->resource->is_staff,

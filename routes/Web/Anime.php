@@ -103,7 +103,7 @@ Route::prefix('/anime')
                     ->name('.cast');
 
                 Route::get('/edit', [TitleEditController::class, 'edit'])
-                    ->middleware(['auth', 'can:edit-catalog'])
+                    ->middleware(['auth', 'can:contribute'])
                     ->name('.edit');
 
                 Route::get('/history', [TitleHistoryController::class, 'index'])

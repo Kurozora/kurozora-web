@@ -1,6 +1,8 @@
 <?php
 
+use App\Jobs\ExpirePendingChanges;
 use App\Jobs\PruneImportHistory;
+use App\Jobs\RecomputeContributorTiers;
 use App\Jobs\ScrapeUpcomingAnime;
 use App\Jobs\ScrapeUpcomingManga;
 use App\Jobs\SuspendInactiveStaffRoles;
@@ -293,6 +295,16 @@ Schedule::job(new SuspendInactiveStaffRoles)
 Schedule::job(new PruneImportHistory)
     ->dailyAt('3:20')
     ->name('Prune import history')
+    ->onOneServer();
+
+Schedule::job(new ExpirePendingChanges)
+    ->dailyAt('3:25')
+    ->name('Expire pending changes')
+    ->onOneServer();
+
+Schedule::job(new RecomputeContributorTiers)
+    ->weeklyOn(1, '3:30')
+    ->name('Recompute contributor tiers')
     ->onOneServer();
 
 /**********************************************/

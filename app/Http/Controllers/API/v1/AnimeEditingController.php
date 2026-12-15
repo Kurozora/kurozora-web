@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\LockFieldRequest;
 use App\Http\Requests\RevertChangeRequest;
 use App\Http\Requests\UpdateTitleFieldsRequest;
+use App\Http\Resources\ContributionResource;
 use App\Http\Resources\FieldLockResource;
 use App\Models\Anime;
 use App\Models\ContributionChange;
@@ -44,6 +45,9 @@ class AnimeEditingController extends Controller
         }
 
         $formatter = ContributionFormatter::forFields($anime, array_fill_keys(array_keys($values), []));
+        $contributionService = app(ContributionService::class);
+        $contributorLocks = $contributionService->contributorLocks($anime);
+        $user = auth()->user();
 
         return JSONResult::success([
             'data' => collect($values)
@@ -52,13 +56,14 @@ class AnimeEditingController extends Controller
                     'name' => $formatter->fieldLabel($key),
                     'help' => Anime::contributionField($key)?->helpText(),
                     'value' => $value,
+                    'waitsForReview' => !$contributionService->goesLive($key, Anime::contributionField($key)->risk, $user, $contributorLocks),
                 ])
                 ->values(),
         ]);
     }
 
     /**
-     * Applies the signed-in staff member's changes.
+     * Applies the signed-in user's changes, or keeps them for review.
      *
      * @param UpdateTitleFieldsRequest $request
      * @param Anime                    $anime
@@ -84,9 +89,17 @@ class AnimeEditingController extends Controller
             $values[$key] = [$data['seenValues'][$key], $newValue];
         }
 
-        $contributionService->submit($anime, $values, auth()->user(), $data['note'] ?? null, $data['sourceURL'] ?? null);
+        $contribution = $contributionService->submit($anime, $values, auth()->user(), $data['note'] ?? null, $data['sourceURL'] ?? null);
 
-        return JSONResult::success();
+        if ($contribution === null) {
+            return JSONResult::success(['data' => []]);
+        }
+
+        $contribution->load(['user.media', 'importRun', 'fieldChanges']);
+
+        return JSONResult::success([
+            'data' => [new ContributionResource($contribution, new ContributionFormatter(collect([$contribution])))],
+        ]);
     }
 
     /**

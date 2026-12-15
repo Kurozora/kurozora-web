@@ -59,19 +59,23 @@ Route::prefix('/anime')
                     ->middleware(['auth.kurozora', 'can:edit-catalog'])
                     ->name('.history');
 
-                Route::middleware(['auth.kurozora', 'can:edit-catalog'])
+                Route::middleware(['auth.kurozora', 'can:contribute'])
                     ->group(function () {
                         Route::get('/edit', [AnimeEditingController::class, 'edit'])
                             ->name('.edit');
 
+                        Route::post('/edit', [AnimeEditingController::class, 'update'])
+                            ->middleware('user.not-timed-out')
+                            ->name('.update');
+                    });
+
+                Route::middleware(['auth.kurozora', 'can:edit-catalog'])
+                    ->group(function () {
                         Route::get('/locks', [AnimeEditingController::class, 'locks'])
                             ->name('.locks');
 
                         Route::middleware('user.not-timed-out')
                             ->group(function () {
-                                Route::post('/edit', [AnimeEditingController::class, 'update'])
-                                    ->name('.update');
-
                                 Route::post('/history/{contributionChange}/revert', [AnimeEditingController::class, 'revert'])
                                     ->name('.history.revert');
 

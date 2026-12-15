@@ -5,6 +5,9 @@ use App\Http\Controllers\Web\KnowledgeBaseController;
 Route::prefix('/kb')
     ->name('kb')
     ->group(function() {
+        Route::get('/contributing', [KnowledgeBaseController::class, 'contributing'])
+            ->name('.contributing');
+
         Route::get('/generating-developer-tokens', [KnowledgeBaseController::class, 'generatingDeveloperTokens'])
             ->name('.generating-developer-tokens');
 

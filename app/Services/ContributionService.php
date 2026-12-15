@@ -6,28 +6,39 @@ use App\Enums\ChangeOperation;
 use App\Enums\ChangeStatus;
 use App\Enums\ContributionFieldLocation;
 use App\Enums\ContributionKind;
+use App\Enums\ContributionReviewOutcome;
+use App\Enums\ContributionRisk;
 use App\Enums\ContributionStatus;
+use App\Enums\ContributorTier;
 use App\Enums\Importer;
 use App\Enums\LockScope;
+use App\Enums\ReviewVote;
 use App\Enums\StaffActionKind;
 use App\Enums\StaffLimit;
 use App\Exceptions\ContributionConflictException;
+use App\Exceptions\UserTimedOutException;
 use App\Models\Contribution;
 use App\Models\ContributionChange;
+use App\Models\ContributionSource;
 use App\Models\FieldLock;
 use App\Models\ImportRun;
 use App\Models\StaffAction;
 use App\Models\User;
+use App\Notifications\ContributionReviewed;
 use App\Observers\ContributionObserver;
+use App\Support\ContributionSourceClassifier;
 use App\Support\OwnerAlert;
 use App\Support\StaffRateLimit;
 use Astrotomic\Translatable\Locales;
+use Carbon\Carbon;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
@@ -36,6 +47,62 @@ use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
 class ContributionService
 {
+    /**
+     * The number of times anyone can submit changes in a minute.
+     *
+     * @var int
+     */
+    const int SUBMISSIONS_PER_MINUTE = 10;
+
+    /**
+     * The number of days after which a change that went live without review counts as good.
+     *
+     * @var int
+     */
+    const int STOOD_AFTER_DAYS = 14;
+
+    /**
+     * The number of days a change waits for review before it expires.
+     *
+     * @var int
+     */
+    const int PENDING_EXPIRES_AFTER_DAYS = 30;
+
+    /**
+     * The number of changes above which only the owner can roll a user back.
+     *
+     * @var int
+     */
+    const int ROLLBACK_OWNER_LIMIT = 50;
+
+    /**
+     * The share of bad changes, over the last 100 decided, at which a user stops being Trusted.
+     *
+     * @var float
+     */
+    const float TRUSTED_BAD_RATE = 1 / 20;
+
+    /**
+     * The share of bad changes, over the last 50 decided, at which a user drops back to Newcomer.
+     *
+     * @var float
+     */
+    const float CONTRIBUTOR_BAD_RATE = 1 / 5;
+
+    /**
+     * The number of rejected or reverted changes a source needs before reviewers are warned about it.
+     *
+     * @var int
+     */
+    const int UNRELIABLE_SOURCE_MINIMUM = 3;
+
+    /**
+     * The share of a source's changes rejected or reverted from which reviewers are warned.
+     *
+     * @var float
+     */
+    const float UNRELIABLE_SOURCE_SHARE = 0.5;
+
     /**
      * Record a change to the entity that was made without going through the service.
      *
@@ -301,7 +368,7 @@ class ContributionService
     }
 
     /**
-     * Apply a staff member's changes to the entity.
+     * Apply someone's changes to the entity, or keep them for review.
      *
      * @param Model       $entity
      * @param array       $values The seen and new value of each field.
@@ -312,9 +379,23 @@ class ContributionService
      * @return Contribution|null
      * @throws ValidationException
      * @throws ContributionConflictException
+     * @throws AuthorizationException
+     * @throws UserTimedOutException
+     * @throws TooManyRequestsHttpException
      */
     public function submit(Model $entity, array $values, User $author, ?string $note = null, ?string $sourceURL = null): ?Contribution
     {
+        $isLive = $author->can('edit-catalog');
+        $timeout = $author->activeTimeout()->first();
+
+        if ($timeout?->isActive()) {
+            throw new UserTimedOutException($timeout, __('You can’t suggest changes while you’re in a timeout.'));
+        }
+
+        if (!$isLive && !$author->canContribute()) {
+            throw new AuthorizationException(__('Confirm your email address to suggest changes.'));
+        }
+
         $changedValues = [];
 
         foreach ($values as $key => [$seenValue, $newValue]) {
@@ -331,6 +412,14 @@ class ContributionService
         if (empty($changedValues)) {
             return null;
         }
+
+        $rateLimitKey = 'contribution-submissions:' . $author->id;
+
+        if (RateLimiter::tooManyAttempts($rateLimitKey, self::SUBMISSIONS_PER_MINUTE)) {
+            throw new TooManyRequestsHttpException(RateLimiter::availableIn($rateLimitKey), __('You’re suggesting changes too quickly. Try again in a minute.'));
+        }
+
+        RateLimiter::hit($rateLimitKey);
 
         $this->validateValues($entity, array_map(fn (array $value) => $value[1], $changedValues));
 
@@ -353,27 +442,128 @@ class ContributionService
                 throw new ContributionConflictException($currentValues, __('Someone changed this since you opened it. Check the new values and save again.'));
             }
 
-            foreach ($changedValues as $key => [, $newValue]) {
+            $contributorLocks = $this->contributorLocks($entity);
+            $liveValues = [];
+            $pendingValues = [];
+
+            foreach ($changedValues as $key => [$seenValue, $newValue]) {
+                $risk = $entity::contributionField($key)->riskFor($seenValue, $newValue);
+
+                if ($this->goesLive($key, $risk, $author, $contributorLocks)) {
+                    $liveValues[$key] = [$seenValue, $newValue];
+                } else {
+                    $pendingValues[$key] = [$seenValue, $newValue];
+                }
+            }
+
+            $replacedChanges = ContributionChange::awaitingReview()
+                ->where('model_type', '=', $entity->getMorphClass())
+                ->where('model_id', '=', $entity->getKey())
+                ->whereIn('field', array_keys($changedValues))
+                ->whereRelation('contribution', 'user_id', '=', $author->id)
+                ->lockForUpdate()
+                ->get(['id', 'contribution_id']);
+
+            if (!empty($pendingValues)) {
+                $this->ensurePendingCapAllows($author, count($pendingValues) - $replacedChanges->count());
+            }
+
+            if (blank($sourceURL) && collect($pendingValues)->contains(fn (array $value, string $key) => $this->needsSource($entity::contributionField($key)->riskFor($value[0], $value[1])))) {
+                throw ValidationException::withMessages([
+                    'sourceURL' => __('Add a source for changes to titles, dates, and details. Descriptions and taglines can go without one.'),
+                ]);
+            }
+
+            if ($replacedChanges->isNotEmpty()) {
+                ContributionChange::whereKey($replacedChanges->pluck('id'))
+                    ->update(['status' => ChangeStatus::Superseded]);
+            }
+
+            foreach ($liveValues as $key => [, $newValue]) {
                 $this->setFieldValue($entity, $key, $newValue);
             }
 
-            ContributionObserver::withoutRecording(fn () => $entity->save());
+            if (!empty($liveValues)) {
+                ContributionObserver::withoutRecording(fn () => $entity->save());
+            }
 
             $recordedValues = [];
 
-            foreach ($changedValues as $key => [$seenValue]) {
+            foreach ($liveValues as $key => [$seenValue]) {
                 $recordedValues[$key] = [$seenValue, $entity->contributionValue($key)];
             }
 
-            $contribution = $this->createContribution($entity, ContributionKind::Update, ContributionStatus::Applied, $author, null, [
+            $contribution = $this->createContribution($entity, ContributionKind::Update, empty($liveValues) ? ContributionStatus::Pending : ContributionStatus::Applied, $author, null, [
                 'note' => $note,
                 'source_url' => $sourceURL,
             ]);
             $this->insertChanges($contribution, $this->changeRows($entity, $recordedValues), ChangeStatus::Applied);
-            $this->lockChangedFields($contribution);
+            $this->insertChanges($contribution, $this->changeRows($entity, $pendingValues), ChangeStatus::Pending);
+
+            if (!empty($liveValues)) {
+                $this->lockChangedFields($contribution, ContributionChange::where('contribution_id', '=', $contribution->id)
+                    ->where('status', '=', ChangeStatus::Applied)
+                    ->pluck('id')
+                    ->all());
+            }
+
+            $this->settleContributions([$contribution->id, ...$replacedChanges->pluck('contribution_id')->unique()->values()->all()]);
 
             return $contribution;
         });
+    }
+
+    /**
+     * Whether a change of the risk to the field goes live without review for the author.
+     *
+     * @param string     $key
+     * @param int        $risk
+     * @param User       $author
+     * @param Collection $contributorLocks
+     *
+     * @return bool
+     */
+    public function goesLive(string $key, int $risk, User $author, Collection $contributorLocks): bool
+    {
+        if ($author->can('edit-catalog')) {
+            return true;
+        }
+
+        if ($contributorLocks->contains(fn (FieldLock $lock) => $lock->field === null || $lock->field === $key)) {
+            return false;
+        }
+
+        $maxLiveRisk = $author->effectiveContributorTier()->maxLiveRisk();
+
+        return $maxLiveRisk !== null && $risk <= $maxLiveRisk;
+    }
+
+    /**
+     * Whether a change of the risk needs a source when it waits for review.
+     *
+     * @param int $risk
+     *
+     * @return bool
+     */
+    public function needsSource(int $risk): bool
+    {
+        return $risk >= ContributionRisk::Medium;
+    }
+
+    /**
+     * The entity's active locks that make contributors' changes wait for review.
+     *
+     * @param Model $entity
+     *
+     * @return EloquentCollection
+     */
+    public function contributorLocks(Model $entity): EloquentCollection
+    {
+        return FieldLock::where('model_type', '=', $entity->getMorphClass())
+            ->where('model_id', '=', $entity->getKey())
+            ->whereNull('released_at')
+            ->whereRaw('(blocks & ?) <> 0', [LockScope::Contributors])
+            ->get(['id', 'field']);
     }
 
     /**
@@ -436,7 +626,23 @@ class ContributionService
     {
         StaffRateLimit::hit($reviewer, StaffLimit::Reverts);
 
-        return DB::transaction(function () use ($change, $reviewer, $note) {
+        return $this->revertAppliedChange($change, $reviewer, $note, true);
+    }
+
+    /**
+     * Set an applied change's field back to the value it replaced.
+     *
+     * @param ContributionChange $change
+     * @param User               $reviewer
+     * @param string             $note
+     * @param bool               $notifiesAuthor
+     *
+     * @return Contribution
+     * @throws ConflictHttpException
+     */
+    private function revertAppliedChange(ContributionChange $change, User $reviewer, string $note, bool $notifiesAuthor): Contribution
+    {
+        return DB::transaction(function () use ($change, $reviewer, $note, $notifiesAuthor) {
             $entity = $this->entityReference($change)
                 ->newQueryWithoutScopes()
                 ->lockForUpdate()
@@ -455,7 +661,13 @@ class ContributionService
                 ->where('model_id', '=', $change->model_id)
                 ->where('field', '=', $change->field)
                 ->where('status', '=', ChangeStatus::Applied)
-                ->where('id', '>', $change->id)
+                ->where(function ($query) use ($change) {
+                    $query->where('applied_at', '>', $change->applied_at)
+                        ->orWhere(function ($query) use ($change) {
+                            $query->where('applied_at', '=', $change->applied_at)
+                                ->where('id', '>', $change->id);
+                        });
+                })
                 ->exists();
 
             if ($isChangedSince || !$this->isSameValue($currentValue, $field->normalize($change->new_value))) {
@@ -484,6 +696,20 @@ class ContributionService
             ]);
             $this->lockChangedFields($contribution);
 
+            $revertedAuthorID = Contribution::whereKey($change->contribution_id)->value('user_id');
+
+            if ($revertedAuthorID !== null) {
+                $this->recomputeContributorTier($revertedAuthorID);
+
+                if ($revertedAuthorID !== $reviewer->id) {
+                    $this->recordSourceOutcome(Contribution::findOrFail($change->contribution_id), 'reverted_count', 1);
+                }
+
+                if ($notifiesAuthor && $revertedAuthorID !== $reviewer->id) {
+                    User::find($revertedAuthorID)?->notify(new ContributionReviewed(ContributionReviewOutcome::Reverted, $entity->title, 1));
+                }
+            }
+
             StaffAction::record(StaffActionKind::RevertChange, $entity, $reviewer, [
                 'field' => $change->field,
                 'contribution_change_id' => $change->id,
@@ -491,6 +717,745 @@ class ContributionService
 
             return $contribution;
         });
+    }
+
+    /**
+     * Apply pending changes from one contribution after review.
+     *
+     * @param Collection $changes
+     * @param User       $reviewer
+     * @param bool       $isConflictConfirmed Whether to replace values that changed since the changes were suggested.
+     *
+     * @return void
+     * @throws AuthorizationException
+     * @throws ConflictHttpException
+     * @throws ContributionConflictException
+     * @throws TooManyRequestsHttpException
+     * @throws ValidationException
+     */
+    public function approveChanges(Collection $changes, User $reviewer, bool $isConflictConfirmed = false): void
+    {
+        foreach ($changes as $change) {
+            StaffRateLimit::hit($reviewer, StaffLimit::Approvals);
+        }
+
+        $this->applyApprovedChanges($changes, $reviewer, $isConflictConfirmed, true);
+    }
+
+    /**
+     * Apply pending changes that community review approved.
+     *
+     * @param Collection $changes
+     * @param User       $decidingReviewer The reviewer whose vote settled the changes.
+     *
+     * @return void
+     * @throws AuthorizationException
+     * @throws ConflictHttpException
+     * @throws ContributionConflictException
+     * @throws ValidationException
+     */
+    public function approveChangesByCommunity(Collection $changes, User $decidingReviewer): void
+    {
+        $this->applyApprovedChanges($changes, $decidingReviewer, false, false);
+    }
+
+    /**
+     * Apply pending changes from one contribution.
+     *
+     * @param Collection $changes
+     * @param User       $reviewer
+     * @param bool       $isConflictConfirmed
+     * @param bool       $isStaffReview
+     *
+     * @return void
+     * @throws AuthorizationException
+     * @throws ConflictHttpException
+     * @throws ContributionConflictException
+     * @throws ValidationException
+     */
+    private function applyApprovedChanges(Collection $changes, User $reviewer, bool $isConflictConfirmed, bool $isStaffReview): void
+    {
+        $firstChange = $changes->first() ?? throw new InvalidArgumentException('There are no changes to approve.');
+
+        DB::transaction(function () use ($changes, $firstChange, $reviewer, $isConflictConfirmed, $isStaffReview) {
+            $entity = $this->entityReference($firstChange)
+                ->newQueryWithoutScopes()
+                ->lockForUpdate()
+                ->findOrFail($firstChange->model_id)
+                ->load('translations');
+            $changes = $this->lockReviewableChanges($changes, $reviewer);
+            $currentValues = [];
+            $changedSince = [];
+
+            foreach ($changes as $change) {
+                $field = $entity::contributionField($change->field)
+                    ?? throw new ConflictHttpException(__('This field can’t be edited anymore.'));
+                $currentValues[$change->id] = $field->normalize($entity->contributionValue($change->field));
+
+                if (!$this->isSameValue($currentValues[$change->id], $field->normalize($change->old_value))) {
+                    $changedSince[$change->field] = $currentValues[$change->id];
+                }
+            }
+
+            if (!empty($changedSince) && !$isConflictConfirmed) {
+                throw new ContributionConflictException($changedSince, __('This field changed since the change was suggested. Check the current value, then approve again to replace it.'));
+            }
+
+            $appliedChanges = $changes->reject(fn (ContributionChange $change) => $this->isSameValue($currentValues[$change->id], $change->new_value));
+            $this->validateValues($entity, $appliedChanges->mapWithKeys(fn (ContributionChange $change) => [$change->field => $change->new_value])->all());
+
+            foreach ($appliedChanges as $change) {
+                $this->setFieldValue($entity, $change->field, $change->new_value);
+            }
+
+            if ($appliedChanges->isNotEmpty()) {
+                ContributionObserver::withoutRecording(fn () => $entity->save());
+            }
+
+            $reviewedAt = now();
+
+            foreach ($changes as $change) {
+                $isApplied = $appliedChanges->contains('id', $change->id);
+
+                ContributionChange::whereKey($change->id)->update($isApplied ? [
+                    'old_value' => $this->encodeValue($currentValues[$change->id]),
+                    'risk' => $entity::contributionField($change->field)->riskFor($currentValues[$change->id], $change->new_value),
+                    'status' => ChangeStatus::Applied,
+                    'reviewed_by' => $reviewer->id,
+                    'reviewed_at' => $reviewedAt,
+                    'applied_at' => $reviewedAt,
+                ] : [
+                    'status' => ChangeStatus::Superseded,
+                    'reviewed_by' => $reviewer->id,
+                    'reviewed_at' => $reviewedAt,
+                ]);
+            }
+
+            $authorID = $changes->first()->contribution->user_id;
+            $this->lockChangedFields($changes->first()->contribution, $appliedChanges->pluck('id')->all());
+            $this->settleContributions([$firstChange->contribution_id]);
+
+            if ($appliedChanges->isNotEmpty()) {
+                User::whereKey($authorID)
+                    ->where('is_contributor', '=', false)
+                    ->update(['is_contributor' => true]);
+                User::find($authorID)?->notify(new ContributionReviewed(ContributionReviewOutcome::Approved, $entity->title, $appliedChanges->count()));
+            }
+
+            $this->recomputeContributorTier($authorID);
+            $this->recordSourceOutcome($changes->first()->contribution, 'accepted_count', $appliedChanges->count());
+            app(CommunityReviewService::class)->settleVotes($appliedChanges->pluck('id')->all(), ReviewVote::Approve);
+
+            if ($isStaffReview) {
+                StaffAction::record(StaffActionKind::ApproveChange, $entity, $reviewer, [
+                    'contribution_change_ids' => $changes->pluck('id')->all(),
+                ]);
+            }
+        });
+    }
+
+    /**
+     * Close pending changes from one contribution without applying them.
+     *
+     * @param Collection $changes
+     * @param User       $reviewer
+     * @param string     $note
+     *
+     * @return void
+     * @throws AuthorizationException
+     * @throws ConflictHttpException
+     */
+    public function rejectChanges(Collection $changes, User $reviewer, string $note): void
+    {
+        $this->applyRejectedChanges($changes, $reviewer, $note, true);
+    }
+
+    /**
+     * Close pending changes that community review rejected.
+     *
+     * @param Collection $changes
+     * @param User       $decidingReviewer The reviewer whose vote settled the changes.
+     * @param string     $note
+     *
+     * @return void
+     * @throws AuthorizationException
+     * @throws ConflictHttpException
+     */
+    public function rejectChangesByCommunity(Collection $changes, User $decidingReviewer, string $note): void
+    {
+        $this->applyRejectedChanges($changes, $decidingReviewer, $note, false);
+    }
+
+    /**
+     * Close pending changes from one contribution without applying them.
+     *
+     * @param Collection $changes
+     * @param User       $reviewer
+     * @param string     $note
+     * @param bool       $isStaffReview
+     *
+     * @return void
+     * @throws AuthorizationException
+     * @throws ConflictHttpException
+     */
+    private function applyRejectedChanges(Collection $changes, User $reviewer, string $note, bool $isStaffReview): void
+    {
+        $firstChange = $changes->first() ?? throw new InvalidArgumentException('There are no changes to reject.');
+
+        DB::transaction(function () use ($changes, $firstChange, $reviewer, $note, $isStaffReview) {
+            $changes = $this->lockReviewableChanges($changes, $reviewer);
+
+            ContributionChange::whereKey($changes->pluck('id'))->update([
+                'status' => ChangeStatus::Rejected,
+                'reviewed_by' => $reviewer->id,
+                'reviewed_at' => now(),
+                'review_note' => $note,
+            ]);
+
+            $this->settleContributions([$firstChange->contribution_id]);
+            $this->recomputeContributorTier($changes->first()->contribution->user_id);
+            $this->recordSourceOutcome($changes->first()->contribution, 'rejected_count', $changes->count());
+            app(CommunityReviewService::class)->settleVotes($changes->pluck('id')->all(), ReviewVote::Reject);
+
+            $entity = $this->entityReference($firstChange)
+                ->newQueryWithoutScopes()
+                ->with('translations')
+                ->find($firstChange->model_id);
+            User::find($changes->first()->contribution->user_id)?->notify(new ContributionReviewed(ContributionReviewOutcome::Rejected, (string) $entity?->title, $changes->count(), $note));
+
+            if ($isStaffReview) {
+                StaffAction::record(StaffActionKind::RejectChange, $this->entityReference($firstChange), $reviewer, [
+                    'contribution_change_ids' => $changes->pluck('id')->all(),
+                ]);
+            }
+        });
+    }
+
+    /**
+     * Take back a change waiting for review.
+     *
+     * @param ContributionChange $change
+     * @param User               $author
+     *
+     * @return void
+     * @throws AuthorizationException
+     * @throws ConflictHttpException
+     */
+    public function withdrawChange(ContributionChange $change, User $author): void
+    {
+        DB::transaction(function () use ($change, $author) {
+            $change = ContributionChange::with('contribution')
+                ->lockForUpdate()
+                ->findOrFail($change->id);
+
+            if ($change->contribution->user_id !== $author->id) {
+                throw new AuthorizationException(__('You can only withdraw your own changes.'));
+            }
+
+            if ($change->status->isNot(ChangeStatus::Pending)) {
+                throw new ConflictHttpException(__('This change was already reviewed or withdrawn.'));
+            }
+
+            ContributionChange::whereKey($change->id)->update(['status' => ChangeStatus::Withdrawn]);
+            $this->settleContributions([$change->contribution_id]);
+        });
+    }
+
+    /**
+     * The contribution's changes waiting for review.
+     *
+     * @param Contribution $contribution
+     * @param array|null   $changeIDs The changes to pick, or every pending change when null.
+     *
+     * @return EloquentCollection
+     * @throws ConflictHttpException
+     */
+    public function pendingChanges(Contribution $contribution, ?array $changeIDs = null): EloquentCollection
+    {
+        $changes = ContributionChange::where('contribution_id', '=', $contribution->id)
+            ->where('status', '=', ChangeStatus::Pending)
+            ->when($changeIDs !== null, fn ($query) => $query->whereKey($changeIDs))
+            ->get();
+
+        if ($changes->isEmpty() || ($changeIDs !== null && $changes->count() !== count(array_unique($changeIDs)))) {
+            throw new ConflictHttpException(__('This change was already reviewed or withdrawn.'));
+        }
+
+        return $changes;
+    }
+
+    /**
+     * Refuse new pending changes that would take the author past their tier's cap.
+     *
+     * @param User $author
+     * @param int  $addedCount
+     *
+     * @return void
+     * @throws TooManyRequestsHttpException
+     */
+    private function ensurePendingCapAllows(User $author, int $addedCount): void
+    {
+        $pendingCap = $author->can('edit-catalog') ? null : $author->effectiveContributorTier()->pendingCap();
+
+        if ($pendingCap === null || $addedCount <= 0) {
+            return;
+        }
+
+        $pendingCount = ContributionChange::awaitingReview()
+            ->whereRelation('contribution', 'user_id', '=', $author->id)
+            ->count();
+
+        if ($pendingCount + $addedCount > $pendingCap) {
+            throw new TooManyRequestsHttpException(null, trans_choice('You have :count change waiting for review. Suggest more once some are reviewed.|You have :count changes waiting for review. Suggest more once some are reviewed.', $pendingCount));
+        }
+    }
+
+    /**
+     * Work out the author's tier from their editing record.
+     *
+     * @param int $userID
+     *
+     * @return void
+     */
+    public function recomputeContributorTier(int $userID): void
+    {
+        $user = User::find($userID);
+
+        if ($user === null) {
+            return;
+        }
+
+        $record = $this->contributorRecord($user);
+        $tier = match (true) {
+            $record['accepted'] >= ContributorTier::Trusted()->minimumAcceptedChanges() && $record['badRate100'] < self::TRUSTED_BAD_RATE => ContributorTier::Trusted,
+            $record['accepted'] >= ContributorTier::Contributor()->minimumAcceptedChanges() && $record['badRate50'] < self::CONTRIBUTOR_BAD_RATE => ContributorTier::Contributor,
+            default => ContributorTier::Newcomer,
+        };
+
+        if (($user->contributor_tier?->value ?? ContributorTier::Newcomer) !== $tier) {
+            $user->forceFill(['contributor_tier' => $tier])->saveQuietly();
+        }
+    }
+
+    /**
+     * Count decided changes against the domain of the contribution's source.
+     *
+     * @param Contribution $contribution
+     * @param string       $column The `contribution_sources` count to raise.
+     * @param int          $count
+     *
+     * @return void
+     */
+    private function recordSourceOutcome(Contribution $contribution, string $column, int $count): void
+    {
+        $domain = ContributionSourceClassifier::domain($contribution->source_url);
+
+        if ($domain === null || $count <= 0 || $contribution->user_id === null || !in_array($column, ['accepted_count', 'rejected_count', 'reverted_count'], true)) {
+            return;
+        }
+
+        ContributionSource::upsert([[
+            'domain' => $domain,
+            $column => $count,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]], ['domain'], [
+            $column => DB::raw($column . ' + ' . $count),
+            'updated_at' => now(),
+        ]);
+    }
+
+    /**
+     * The domains among the given ones whose changes were often rejected or reverted.
+     *
+     * @param string[] $domains
+     *
+     * @return array Keyed by domain.
+     */
+    public function unreliableSources(array $domains): array
+    {
+        if (empty($domains)) {
+            return [];
+        }
+
+        return ContributionSource::whereIn('domain', array_values(array_unique($domains)))
+            ->get()
+            ->filter(function (ContributionSource $source) {
+                $badCount = $source->rejected_count + $source->reverted_count;
+
+                return $badCount >= self::UNRELIABLE_SOURCE_MINIMUM
+                    && $badCount / max(1, $badCount + $source->accepted_count) >= self::UNRELIABLE_SOURCE_SHARE;
+            })
+            ->mapWithKeys(fn (ContributionSource $source) => [$source->domain => [
+                'bad' => $source->rejected_count + $source->reverted_count,
+                'decided' => $source->rejected_count + $source->reverted_count + $source->accepted_count,
+            ]])
+            ->all();
+    }
+
+    /**
+     * Where the user stands in the tiers and what the next one needs.
+     *
+     * @param User $user
+     *
+     * @return array
+     */
+    public function contributorProgress(User $user): array
+    {
+        $record = $this->contributorRecord($user);
+        $tier = $user->effectiveContributorTier();
+        $nextTier = match ($tier->value) {
+            ContributorTier::Newcomer => ContributorTier::Contributor(),
+            ContributorTier::Contributor => ContributorTier::Trusted(),
+            default => null,
+        };
+        $accountDays = (int) floor($user->created_at?->diffInDays(now()) ?? 0);
+
+        return [
+            'tier' => $tier,
+            'accepted' => $record['accepted'],
+            'nextTier' => $nextTier,
+            'acceptedNeeded' => $nextTier === null ? 0 : max(0, $nextTier->minimumAcceptedChanges() - $record['accepted']),
+            'daysNeeded' => $nextTier === null ? 0 : max(0, $nextTier->minimumAccountDays() - $accountDays),
+            'isBadRateTooHigh' => match ($nextTier?->value) {
+                ContributorTier::Trusted => $record['badRate100'] >= self::TRUSTED_BAD_RATE,
+                ContributorTier::Contributor => $record['badRate50'] >= self::CONTRIBUTOR_BAD_RATE,
+                default => false,
+            },
+            'progress' => $nextTier === null ? 1 : min(1, $record['accepted'] / max(1, $nextTier->minimumAcceptedChanges())),
+        ];
+    }
+
+    /**
+     * The number of accepted and of rejected or reverted changes by each author.
+     *
+     * @param int[] $userIDs
+     *
+     * @return array Keyed by user ID.
+     */
+    public function authorRecords(array $userIDs): array
+    {
+        if (empty($userIDs)) {
+            return [];
+        }
+
+        return DB::table(ContributionChange::TABLE_NAME . ' as changes')
+            ->join(Contribution::TABLE_NAME . ' as contributions', 'contributions.id', '=', 'changes.contribution_id')
+            ->whereIn('contributions.user_id', $userIDs)
+            ->whereNull('contributions.import_run_id')
+            ->groupBy('contributions.user_id')
+            ->selectRaw('contributions.user_id, SUM(changes.status = ? AND changes.reviewed_by IS NOT NULL AND changes.reverted_by_change_id IS NULL) AS accepted, SUM(changes.status = ? OR changes.reverted_by_change_id IS NOT NULL) AS bad', [ChangeStatus::Applied, ChangeStatus::Rejected])
+            ->get()
+            ->mapWithKeys(fn (object $record) => [(int) $record->user_id => [
+                'accepted' => (int) $record->accepted,
+                'bad' => (int) $record->bad,
+            ]])
+            ->all();
+    }
+
+    /**
+     * The user's editing record since their last reset to Newcomer.
+     *
+     * @param User $user
+     *
+     * @return array The accepted count, and the bad rate over the last 100 and last 50 decided changes.
+     */
+    public function contributorRecord(User $user): array
+    {
+        $resetAt = StaffAction::where('action', '=', StaffActionKind::ResetContributorTier)
+            ->where('subject_type', '=', $user->getMorphClass())
+            ->where('subject_id', '=', $user->id)
+            ->max('created_at');
+        $changesTable = ContributionChange::TABLE_NAME;
+        $contributionsTable = Contribution::TABLE_NAME;
+        $stoodBefore = now()->subDays(self::STOOD_AFTER_DAYS);
+        $userChanges = fn () => DB::table($changesTable . ' as changes')
+            ->join($contributionsTable . ' as contributions', 'contributions.id', '=', 'changes.contribution_id')
+            ->where('contributions.user_id', '=', $user->id)
+            ->whereNull('contributions.import_run_id')
+            ->where('contributions.kind', '!=', ContributionKind::Revert)
+            ->when($resetAt !== null, fn ($query) => $query->where('changes.created_at', '>', $resetAt));
+        $decidedChanges = $userChanges()
+            ->leftJoin($changesTable . ' as reverts', 'reverts.id', '=', 'changes.reverted_by_change_id')
+            ->leftJoin($contributionsTable . ' as revert_contributions', 'revert_contributions.id', '=', 'reverts.contribution_id')
+            ->where(function ($query) use ($stoodBefore) {
+                $query->where('changes.status', '=', ChangeStatus::Rejected)
+                    ->orWhere(function ($query) use ($stoodBefore) {
+                        $query->where('changes.status', '=', ChangeStatus::Applied)
+                            ->where(function ($query) use ($stoodBefore) {
+                                $query->whereNotNull('changes.reviewed_by')
+                                    ->orWhereNotNull('changes.reverted_by_change_id')
+                                    ->orWhere('changes.applied_at', '<=', $stoodBefore);
+                            });
+                    });
+            })
+            ->orderByRaw('COALESCE(changes.reviewed_at, changes.applied_at) DESC')
+            ->limit(100)
+            ->get(['changes.status', 'changes.reviewed_by', 'changes.reverted_by_change_id', 'revert_contributions.user_id as reverter_id']);
+
+        $outcomes = $decidedChanges->map(fn (object $change) => match (true) {
+            $change->reverted_by_change_id !== null && (int) $change->reverter_id !== $user->id => 'bad',
+            (int) $change->status === ChangeStatus::Rejected => 'bad',
+            $change->reviewed_by !== null => 'accepted',
+            default => 'stood',
+        });
+        $badRate = fn (int $count) => $outcomes->take($count)->isEmpty()
+            ? 0
+            : $outcomes->take($count)->filter(fn (string $outcome) => $outcome === 'bad')->count() / $outcomes->take($count)->count();
+
+        return [
+            'accepted' => $userChanges()
+                ->where('changes.status', '=', ChangeStatus::Applied)
+                ->whereNotNull('changes.reviewed_by')
+                ->whereNull('changes.reverted_by_change_id')
+                ->count(),
+            'badRate100' => $badRate(100),
+            'badRate50' => $badRate(50),
+        ];
+    }
+
+    /**
+     * Close the changes that waited too long for review, and tell their authors.
+     *
+     * @return int The number of expired changes.
+     */
+    public function expirePendingChanges(): int
+    {
+        $expiredCount = 0;
+
+        ContributionChange::awaitingReview()
+            ->where('created_at', '<', now()->subDays(self::PENDING_EXPIRES_AFTER_DAYS))
+            ->with('contribution')
+            ->chunkById(500, function (EloquentCollection $changes) use (&$expiredCount) {
+                DB::transaction(function () use ($changes, &$expiredCount) {
+                    $expiredCount += ContributionChange::whereKey($changes->pluck('id'))
+                        ->where('status', '=', ChangeStatus::Pending)
+                        ->update(['status' => ChangeStatus::Expired]);
+
+                    $this->settleContributions($changes->pluck('contribution_id')->unique()->values()->all());
+
+                    foreach ($changes->groupBy('contribution_id') as $changesOfContribution) {
+                        $change = $changesOfContribution->first();
+                        $entity = $this->entityReference($change)
+                            ->newQueryWithoutScopes()
+                            ->with('translations')
+                            ->find($change->model_id);
+
+                        User::find($change->contribution->user_id)?->notify(new ContributionReviewed(ContributionReviewOutcome::Expired, (string) $entity?->title, $changesOfContribution->count()));
+                    }
+                });
+            });
+
+        return $expiredCount;
+    }
+
+    /**
+     * The applied changes a rollback of the user since the time would revert, newest first.
+     *
+     * @param User   $user
+     * @param Carbon $since
+     *
+     * @return EloquentCollection
+     */
+    public function rollbackChanges(User $user, Carbon $since): EloquentCollection
+    {
+        return ContributionChange::where('status', '=', ChangeStatus::Applied)
+            ->whereNull('reverted_by_change_id')
+            ->where('applied_at', '>=', $since)
+            ->whereHas('contribution', function ($query) use ($user) {
+                $query->where('user_id', '=', $user->id)
+                    ->whereNull('import_run_id');
+            })
+            ->with('contribution')
+            ->orderByDesc('applied_at')
+            ->orderByDesc('id')
+            ->get();
+    }
+
+    /**
+     * Revert a user's applied changes since the time and withdraw their pending ones.
+     *
+     * @param User   $user
+     * @param Carbon $since
+     * @param User   $staffMember
+     * @param string $note
+     *
+     * @return EloquentCollection The changes left in place because a later change touched their field.
+     * @throws AuthorizationException
+     */
+    public function rollbackUser(User $user, Carbon $since, User $staffMember, string $note): EloquentCollection
+    {
+        $changes = $this->rollbackChanges($user, $since);
+        $this->ensureMayRollBack($user, $changes->count(), $staffMember, 'edit-catalog');
+
+        return $this->rollBack($user, $changes, $since, $staffMember, $note, StaffActionKind::RollbackUser);
+    }
+
+    /**
+     * Roll a user back and put them in a timeout in one step.
+     *
+     * @param User   $user
+     * @param Carbon $since
+     * @param User   $staffMember
+     * @param string $note
+     * @param int    $duration
+     * @param int    $reasonKey
+     *
+     * @return EloquentCollection The changes left in place because a later change touched their field.
+     * @throws AuthorizationException
+     */
+    public function freezeUser(User $user, Carbon $since, User $staffMember, string $note, int $duration, int $reasonKey): EloquentCollection
+    {
+        $changes = $this->rollbackChanges($user, $since);
+        $this->ensureMayRollBack($user, $changes->count(), $staffMember, 'administer');
+
+        app(TimeoutService::class)->issue($user, $staffMember, $duration, $reasonKey, $note);
+
+        return $this->rollBack($user, $changes, $since, $staffMember, $note, StaffActionKind::FreezeUser);
+    }
+
+    /**
+     * Refuse a rollback or freeze the staff member may not run.
+     *
+     * @param User   $user
+     * @param int    $changeCount
+     * @param User   $staffMember
+     * @param string $ability
+     *
+     * @return void
+     * @throws AuthorizationException
+     */
+    private function ensureMayRollBack(User $user, int $changeCount, User $staffMember, string $ability): void
+    {
+        if (!$staffMember->can($ability)) {
+            throw new AuthorizationException(__('You can’t do this.'));
+        }
+
+        if ($staffMember->isSuperAdmin()) {
+            return;
+        }
+
+        if ($user->holdsUserRoles()) {
+            throw new AuthorizationException(__('Only the owner can roll back a staff member.'));
+        }
+
+        if ($changeCount > self::ROLLBACK_OWNER_LIMIT) {
+            throw new AuthorizationException(trans_choice('{1} Only the owner can roll back more than :count change.|[2,*] Only the owner can roll back more than :count changes.', self::ROLLBACK_OWNER_LIMIT));
+        }
+    }
+
+    /**
+     * Revert the changes newest first, withdraw the user's pending changes, and record it.
+     *
+     * @param User               $user
+     * @param EloquentCollection $changes
+     * @param Carbon             $since
+     * @param User               $staffMember
+     * @param string             $note
+     * @param int                $action
+     *
+     * @return EloquentCollection The changes left in place because a later change touched their field.
+     */
+    private function rollBack(User $user, EloquentCollection $changes, Carbon $since, User $staffMember, string $note, int $action): EloquentCollection
+    {
+        $skippedChanges = new EloquentCollection();
+
+        foreach ($changes as $change) {
+            try {
+                $this->revertAppliedChange($change, $staffMember, $note, false);
+            } catch (ConflictHttpException) {
+                $skippedChanges->push($change);
+            }
+        }
+
+        $withdrawnCount = DB::transaction(function () use ($user) {
+            $pendingChanges = ContributionChange::awaitingReview()
+                ->whereRelation('contribution', 'user_id', '=', $user->id)
+                ->lockForUpdate()
+                ->get(['id', 'contribution_id']);
+
+            ContributionChange::whereKey($pendingChanges->pluck('id'))
+                ->update(['status' => ChangeStatus::Withdrawn]);
+            $this->settleContributions($pendingChanges->pluck('contribution_id')->unique()->values()->all());
+
+            return $pendingChanges->count();
+        });
+
+        $this->recomputeContributorTier($user->id);
+
+        $details = [
+            'since' => $since->toIso8601String(),
+            'reverted' => $changes->count() - $skippedChanges->count(),
+            'skipped' => $skippedChanges->count(),
+            'withdrawn' => $withdrawnCount,
+        ];
+        StaffAction::record($action, $user, $staffMember, $details);
+        OwnerAlert::sendNow($action === StaffActionKind::FreezeUser ? 'Contributor frozen.' : 'Contributions rolled back.', $details + [
+            'user' => $user->username,
+            'by' => $staffMember->username,
+        ]);
+
+        return $skippedChanges;
+    }
+
+    /**
+     * Send a user back to the Newcomer tier.
+     *
+     * @param User $user
+     * @param User $moderator
+     *
+     * @return void
+     * @throws AuthorizationException
+     */
+    public function resetContributorTier(User $user, User $moderator): void
+    {
+        if ($user->holdsUserRoles()) {
+            throw new AuthorizationException(__('Staff members don’t have a contributor tier.'));
+        }
+
+        DB::transaction(function () use ($user, $moderator) {
+            $user->forceFill(['contributor_tier' => ContributorTier::Newcomer])->saveQuietly();
+
+            StaffAction::record(StaffActionKind::ResetContributorTier, $user, $moderator);
+        });
+    }
+
+    /**
+     * Lock pending changes from one contribution that the reviewer may decide on.
+     *
+     * @param Collection $changes
+     * @param User       $reviewer
+     *
+     * @return EloquentCollection
+     * @throws AuthorizationException
+     * @throws ConflictHttpException
+     */
+    private function lockReviewableChanges(Collection $changes, User $reviewer): EloquentCollection
+    {
+        $changes = ContributionChange::with('contribution')
+            ->whereKey($changes->pluck('id'))
+            ->lockForUpdate()
+            ->get();
+
+        if ($changes->pluck('contribution_id')->unique()->count() !== 1) {
+            throw new InvalidArgumentException('Changes are reviewed one contribution at a time.');
+        }
+
+        foreach ($changes as $change) {
+            if ($change->contribution->user_id === null || $change->contribution->import_run_id !== null) {
+                throw new ConflictHttpException(__('This change isn’t waiting for review.'));
+            }
+
+            if ($change->contribution->user_id === $reviewer->id) {
+                throw new AuthorizationException(__('You can’t review your own changes.'));
+            }
+
+            if ($change->status->isNot(ChangeStatus::Pending)) {
+                throw new ConflictHttpException(__('This change was already reviewed or withdrawn.'));
+            }
+        }
+
+        return $changes;
     }
 
     /**
@@ -957,15 +1922,56 @@ class ContributionService
     }
 
     /**
-     * Lock each field a person changed against importers.
+     * Update the status of people's contributions from their changes.
      *
-     * @param Contribution $contribution
+     * @param array $contributionIDs
      *
      * @return void
      */
-    private function lockChangedFields(Contribution $contribution): void
+    private function settleContributions(array $contributionIDs): void
     {
+        if (empty($contributionIDs)) {
+            return;
+        }
+
+        $statusesByContribution = ContributionChange::whereIn('contribution_id', $contributionIDs)
+            ->toBase()
+            ->get(['contribution_id', 'status'])
+            ->groupBy('contribution_id');
+
+        foreach ($contributionIDs as $contributionID) {
+            $statuses = $statusesByContribution->get($contributionID)?->map(fn (object $change) => (int) $change->status)->unique()->values()->all() ?? [];
+            $isApplied = in_array(ChangeStatus::Applied, $statuses, true);
+
+            Contribution::whereKey($contributionID)->update([
+                'status' => match (true) {
+                    $isApplied && count($statuses) === 1 => ContributionStatus::Applied,
+                    $isApplied => ContributionStatus::PartlyApplied,
+                    in_array(ChangeStatus::Pending, $statuses, true) => ContributionStatus::Pending,
+                    in_array(ChangeStatus::Rejected, $statuses, true) => ContributionStatus::Rejected,
+                    in_array(ChangeStatus::Expired, $statuses, true) => ContributionStatus::Expired,
+                    default => ContributionStatus::Withdrawn,
+                },
+            ]);
+        }
+    }
+
+    /**
+     * Lock each field a person changed against importers.
+     *
+     * @param Contribution $contribution
+     * @param array|null   $changeIDs The applied changes, when only some of the contribution's changes apply.
+     *
+     * @return void
+     */
+    private function lockChangedFields(Contribution $contribution, ?array $changeIDs = null): void
+    {
+        if ($changeIDs === []) {
+            return;
+        }
+
         $changes = ContributionChange::where('contribution_id', '=', $contribution->id)
+            ->when($changeIDs !== null, fn ($query) => $query->whereKey($changeIDs))
             ->get(['id', 'field']);
         $lockedFields = FieldLock::where('model_type', '=', $contribution->model_type)
             ->where('model_id', '=', $contribution->model_id)

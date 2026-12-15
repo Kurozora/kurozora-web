@@ -21,6 +21,11 @@ use BenSampo\Enum\Enum;
  * @method static StaffActionKind RevertChange()
  * @method static StaffActionKind LockField()
  * @method static StaffActionKind ReleaseLock()
+ * @method static StaffActionKind ApproveChange()
+ * @method static StaffActionKind RejectChange()
+ * @method static StaffActionKind ResetContributorTier()
+ * @method static StaffActionKind RollbackUser()
+ * @method static StaffActionKind FreezeUser()
  */
 final class StaffActionKind extends Enum
 {
@@ -40,4 +45,9 @@ final class StaffActionKind extends Enum
     const int RevertChange             = 13;
     const int LockField                = 14;
     const int ReleaseLock              = 15;
+    const int ApproveChange            = 16;
+    const int RejectChange             = 17;
+    const int ResetContributorTier     = 18;
+    const int RollbackUser             = 19;
+    const int FreezeUser               = 20;
 }
