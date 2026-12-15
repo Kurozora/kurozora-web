@@ -27,6 +27,7 @@
                             class="flex flex-col items-center text-center"
                             href="{{ route('profile.details', $podiumUser) }}"
                             wire:navigate
+                            @if ($podiumUser->id === auth()->id()) data-own-rank @endif
                         >
                             <picture
                                 class="relative shrink-0 {{ $tile['imageClass'] }} aspect-square rounded-full overflow-hidden"
@@ -60,16 +61,27 @@
             <div class="relative flex flex-wrap gap-4 justify-between pl-4 pr-4">
                 @island(name: 'users')
                     @php
-                        $isFirstPage = $this->users->onFirstPage();
-                        $rowUsers = $isFirstPage ? $this->users->getCollection()->slice(3) : $this->users->getCollection();
-                        $rowStartRank = (($this->users->currentPage() - 1) * $this->users->perPage()) + ($isFirstPage ? 4 : 1);
+                        $isBelowPodium = $this->users->onFirstPage() && !$this->isLoadingPrevious;
+                        $rowUsers = $isBelowPodium ? $this->users->getCollection()->slice(3) : $this->users->getCollection();
+                        $rowStartRank = (($this->users->currentPage() - 1) * $this->users->perPage()) + ($isBelowPodium ? 4 : 1);
                     @endphp
 
+                    @if ($this->startsList)
+                        <x-load-previous :paginator="$this->users" island="users" />
+                    @endif
+
                     @foreach ($rowUsers as $rowUser)
+                        @php
+                            $isOwnRow = $rowUser->id === auth()->id();
+                        @endphp
+
                         <x-lockups.user-lockup
                             :user="$rowUser"
                             :is-row="false"
                             :show-follow-button="false"
+                            :class="$isOwnRow ? 'rounded-lg bg-secondary' : null"
+                            :style="$isOwnRow ? 'box-shadow: 0 0 0 0.5rem var(--bg-secondary-color);' : null"
+                            :data-own-rank="$isOwnRow"
                         >
                             <x-slot:leadingAccessory>
                                 <p class="font-semibold text-secondary">{{ '#' . number_format($rowStartRank + $loop->index) }}</p>
@@ -81,7 +93,9 @@
                         </x-lockups.user-lockup>
                     @endforeach
 
-                    <x-load-more :paginator="$this->users" island="users" />
+                    @if ($this->endsList)
+                        <x-load-more :paginator="$this->users" island="users" />
+                    @endif
                 @endisland
 
                 <div class="w-64 md:w-80 grow"></div>
@@ -92,5 +106,43 @@
                 <x-spinner class="pt-4 pb-4" wire:target="loadMore" />
             </div>
         </section>
+    @endif
+
+    @if ($this->ownUser !== null)
+        @php
+            $ownRank = $this->ownRank;
+        @endphp
+
+        <div
+            class="sticky bottom-0 z-20 mt-4 pt-2 pb-2 bg-blur backdrop-blur-sm border-t border-primary transition-opacity duration-300 xl:safe-area-inset"
+            @if ($ownRank !== null) data-own-rank-bar @endif
+        >
+            <div class="flex pl-4 pr-4">
+                <x-lockups.user-lockup
+                    :user="$this->ownUser"
+                    :is-row="false"
+                    :show-follow-button="false"
+                    :url="$ownRank !== null ? route('leaderboards.reputation', ['page' => (int) ceil($ownRank / $this::PER_PAGE)]) : route('home')"
+                >
+                    @if ($ownRank !== null)
+                        <x-slot:leadingAccessory>
+                            <p class="font-semibold text-secondary">{{ '#' . number_format($ownRank) }}</p>
+                        </x-slot:leadingAccessory>
+                    @endif
+
+                    <x-slot:subtitle>
+                        {{ $ownRank !== null ? number_shorten($this->ownUser->reputation_count, 0, true) : __('Track, rate and share to earn reputation.') }}
+                    </x-slot:subtitle>
+
+                    @if ($ownRank === null)
+                        <x-slot:trailingAction>
+                            <x-tinted-pill-button class="pointer-events-none" color="orange" tabindex="-1" aria-hidden="true">
+                                {{ __('Get Started') }}
+                            </x-tinted-pill-button>
+                        </x-slot:trailingAction>
+                    @endif
+                </x-lockups.user-lockup>
+            </div>
+        </div>
     @endif
 </div>

@@ -3,6 +3,7 @@
 namespace App\Livewire\Components;
 
 use App\Models\User;
+use App\Traits\Livewire\WithScrollPagination;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Contracts\View\Factory;
@@ -10,13 +11,10 @@ use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 use Livewire\Livewire;
-use Livewire\WithoutUrlPagination;
-use Livewire\WithPagination;
 
 class ReputationLeaderboard extends Component
 {
-    use WithPagination;
-    use WithoutUrlPagination;
+    use WithScrollPagination;
 
     /**
      * The number of users loaded at a time.
@@ -24,16 +22,6 @@ class ReputationLeaderboard extends Component
      * @var int
      */
     const int PER_PAGE = 100;
-
-    /**
-     * Loads the next page of users.
-     *
-     * @return void
-     */
-    public function loadMore(): void
-    {
-        $this->nextPage();
-    }
 
     /**
      * The page of users loaded last.
@@ -50,10 +38,39 @@ class ReputationLeaderboard extends Component
                     $query->where('user_id', '=', $user->id);
                 }]);
             })
-            ->orderByDesc('reputation_count')
-            ->orderBy('id')
+            ->rankedByReputation()
             ->simplePaginate(self::PER_PAGE)
             ->withPath(Livewire::originalUrl());
+    }
+
+    /**
+     * The signed-in user, ready for their pinned row.
+     *
+     * @return User|null
+     */
+    #[Computed]
+    public function ownUser(): ?User
+    {
+        $user = auth()->user();
+
+        if ($user === null) {
+            return null;
+        }
+
+        return User::with(['media'])
+            ->withCount(['followers'])
+            ->find($user->id);
+    }
+
+    /**
+     * The signed-in user's place on the leaderboard.
+     *
+     * @return int|null
+     */
+    #[Computed]
+    public function ownRank(): ?int
+    {
+        return $this->ownUser?->reputationRank();
     }
 
     /**

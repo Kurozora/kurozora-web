@@ -1371,4 +1371,37 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
             ->whereNotBlockedBy($user)
             ->whereNotBlocking($user);
     }
+
+    /**
+     * Eloquent builder scope that ranks users with reputation from most to least.
+     *
+     * @param Builder $query
+     *
+     * @return Builder
+     */
+    public function scopeRankedByReputation(Builder $query): Builder
+    {
+        return $query->where('reputation_count', '>', 0)
+            ->orderByDesc('reputation_count')
+            ->orderBy('id');
+    }
+
+    /**
+     * The user's place among users with reputation.
+     *
+     * @return int|null
+     */
+    public function reputationRank(): ?int
+    {
+        if ($this->reputation_count <= 0) {
+            return null;
+        }
+
+        return static::where('reputation_count', '>', $this->reputation_count)
+            ->orWhere(function ($query) {
+                $query->where('reputation_count', '=', $this->reputation_count)
+                    ->where('id', '<', $this->id);
+            })
+            ->count() + 1;
+    }
 }
