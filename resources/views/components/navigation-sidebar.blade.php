@@ -292,6 +292,12 @@
                                 {{ __('Suggestions') }}
                             </x-dropdown-link>
 
+                            @can('administer')
+                                <x-dropdown-link href="{{ route('staff.deleted') }}" wire:navigate>
+                                    {{ __('Deleted Titles') }}
+                                </x-dropdown-link>
+                            @endcan
+
                             @can('manage-roles')
                                 <x-dropdown-link href="{{ route('staff.roles') }}" wire:navigate>
                                     {{ __('Roles') }}

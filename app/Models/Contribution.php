@@ -6,6 +6,7 @@ use App\Enums\ContributionKind;
 use App\Enums\ContributionStatus;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 class Contribution extends KModel
@@ -66,5 +67,25 @@ class Contribution extends KModel
     public function fieldChanges(): HasMany
     {
         return $this->hasMany(ContributionChange::class);
+    }
+
+    /**
+     * The merge a merge contribution asked for.
+     *
+     * @return HasOne
+     */
+    public function titleMerge(): HasOne
+    {
+        return $this->hasOne(TitleMerge::class);
+    }
+
+    /**
+     * The titles a delete named the entity a duplicate of.
+     *
+     * @return HasMany
+     */
+    public function titleDuplicates(): HasMany
+    {
+        return $this->hasMany(TitleDuplicate::class)->orderBy('id');
     }
 }

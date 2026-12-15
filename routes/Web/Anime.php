@@ -110,6 +110,7 @@ Route::prefix('/anime')
                 Route::get('/history', [TitleHistoryController::class, 'index'])
                     ->defaults('kind', UserLibraryKind::Anime)
                     ->middleware(['auth', 'can:edit-catalog'])
+                    ->withTrashed()
                     ->name('.history');
 
                 Route::get('/locks', [TitleLockController::class, 'index'])

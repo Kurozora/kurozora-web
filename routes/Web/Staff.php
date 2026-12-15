@@ -18,6 +18,10 @@ Route::prefix('/staff')
             ->middleware('can:edit-catalog')
             ->name('.suggestions.index');
 
+        Route::view('/deleted', 'staff.deleted')
+            ->middleware('can:administer')
+            ->name('.deleted');
+
         Route::view('/roles', 'staff.roles')
             ->middleware('can:manage-roles')
             ->name('.roles');

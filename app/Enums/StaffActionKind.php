@@ -30,6 +30,10 @@ use BenSampo\Enum\Enum;
  * @method static StaffActionKind CancelDelete()
  * @method static StaffActionKind DeleteTitle()
  * @method static StaffActionKind RestoreTitle()
+ * @method static StaffActionKind ScheduleMerge()
+ * @method static StaffActionKind CancelMerge()
+ * @method static StaffActionKind MergeTitle()
+ * @method static StaffActionKind UndoMerge()
  */
 final class StaffActionKind extends Enum
 {
@@ -58,4 +62,8 @@ final class StaffActionKind extends Enum
     const int CancelDelete             = 22;
     const int DeleteTitle              = 23;
     const int RestoreTitle             = 24;
+    const int ScheduleMerge            = 25;
+    const int CancelMerge              = 26;
+    const int MergeTitle               = 27;
+    const int UndoMerge                = 28;
 }

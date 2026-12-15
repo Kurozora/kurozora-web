@@ -1,23 +1,29 @@
-<div class="flex flex-wrap items-center gap-4">
-    @if ($this->pendingDelete === null)
-        <button type="button" class="text-red-500 cursor-pointer hover:underline" wire:click="startDelete">{{ __('Delete') }}</button>
-    @else
-        <span class="text-secondary">
-            {{ $this->pendingDelete->takes_effect_at === null
-                ? __('Deleting once the owner approves')
-                : __('Deleting :x', ['x' => $this->pendingDelete->takes_effect_at->setTimezone(config('app.timezone'))->isoFormat('lll')]) }}
-        </span>
+<div class="xl:safe-area-inset">
+    @if ($this->pendingDelete !== null)
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mb-6 ml-4 mr-4 pt-3 pb-3 pl-4 pr-4 bg-secondary text-sm rounded-xl">
+            <div class="flex flex-col flex-1 min-w-0 gap-1">
+                <p>
+                    {{ $this->pendingDelete->takes_effect_at === null
+                        ? __(':x asked to delete this anime. It waits for the owner because it’s in more than 25 libraries.', ['x' => $this->pendingDelete->user?->username ?? __('A staff member')])
+                        : __(':x asked to delete this anime. It’s deleted :y.', ['x' => $this->pendingDelete->user?->username ?? __('A staff member'), 'y' => $this->pendingDelete->takes_effect_at->isoFormat('lll')]) }}
+                </p>
 
-        @if ($isOwner && $this->pendingDelete->takes_effect_at === null)
-            <button type="button" class="text-red-500 cursor-pointer hover:underline" wire:click="approveDelete">{{ __('Approve') }}</button>
-        @endif
+                @if ($this->pendingDelete->titleDuplicates->isNotEmpty())
+                    <x-title-duplicates :duplicates="$this->pendingDelete->titleDuplicates" />
+                @endif
+            </div>
 
-        @if ($isOwner || $this->pendingDelete->user_id === auth()->id())
-            <button type="button" class="text-tint cursor-pointer hover:underline" wire:click="cancelDelete">{{ $isOwner && $this->pendingDelete->user_id !== auth()->id() ? __('Reject') : __('Withdraw') }}</button>
-        @endif
+            @if ($isOwner && $this->pendingDelete->takes_effect_at === null)
+                <button type="button" class="text-red-500 cursor-pointer hover:underline" wire:click="approveDelete">{{ __('Delete Now') }}</button>
+            @endif
+
+            @if ($isOwner || $this->pendingDelete->user_id === auth()->id())
+                <button type="button" class="text-tint cursor-pointer hover:underline" wire:click="cancelDelete">{{ $isOwner && $this->pendingDelete->user_id !== auth()->id() ? __('Reject') : __('Withdraw') }}</button>
+            @endif
+
+            <x-input-error for="cancel" class="w-full" />
+        </div>
     @endif
-
-    <x-input-error for="cancel" />
 
     <x-dialog-modal model="isDeleting" maxWidth="md">
         <x-slot:title>
@@ -35,9 +41,43 @@
                 </p>
 
                 <div>
+                    <p class="block text-sm font-semibold mb-2">{{ __('Reason') }}</p>
+
+                    <x-segmented-control
+                        :label="__('Reason')"
+                        :options="[\App\Enums\TitleDeletionReason::Duplicate => __('Duplicate'), \App\Enums\TitleDeletionReason::Other => __('Other')]"
+                        :selected="$reason"
+                        variant="secondary"
+                        wire-model="reason"
+                    />
+
+                    <x-input-error for="reason" class="mt-1" />
+                </div>
+
+                <div>
+                    <label @class(['block text-sm font-semibold mb-2', 'text-secondary' => $reason !== \App\Enums\TitleDeletionReason::Duplicate]) for="delete-duplicate-search">{{ __('Duplicate Of') }}</label>
+
+                    <x-edit.title-picker
+                        id="delete-duplicate-search"
+                        :matches="$this->matches"
+                        :picked="$this->keepers"
+                        :limit="\App\Services\ContributionService::DELETE_DUPLICATE_LIMIT"
+                        :is-disabled="$reason !== \App\Enums\TitleDeletionReason::Duplicate"
+                        :placeholder="__('Case Closed')"
+                        :empty-text="$reason === \App\Enums\TitleDeletionReason::Duplicate ? __('Add the titles this anime duplicates.') : __('Only a duplicate names other titles.')"
+                        toggle-action="toggleKeeper"
+                        remove-action="removeKeeper"
+                    />
+
+                    <p class="mt-2 text-xs text-secondary">{{ __('Libraries and ratings stay with a deleted duplicate. To move them to the title that stays, merge instead.') }}</p>
+
+                    <x-input-error for="keepers" class="mt-1" />
+                </div>
+
+                <div>
                     <label class="block text-sm font-semibold mb-2" for="delete-note">{{ __('Note') }}</label>
 
-                    <x-textarea id="delete-note" rows="3" maxlength="1000" placeholder="{{ __('Duplicate of another entry.') }}" wire:model="note" />
+                    <x-textarea id="delete-note" rows="3" maxlength="1000" placeholder="{{ $reason === \App\Enums\TitleDeletionReason::Duplicate ? __('The seasons already have their own entries.') : __('Not an anime.') }}" wire:model="note" />
 
                     <x-input-error for="note" class="mt-1" />
                 </div>

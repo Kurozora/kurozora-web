@@ -4,6 +4,7 @@ namespace App\Http\Controllers\API\v1;
 
 use App\Enums\BrowseSeasonKind;
 use App\Enums\ChangeStatus;
+use App\Enums\ContributionKind;
 use App\Enums\ContributionStatus;
 use App\Enums\SearchScope;
 use App\Enums\SearchType;
@@ -840,6 +841,9 @@ class AnimeController extends Controller
             ])
             ->orderByDesc('id')
             ->cursorPaginate($data['limit'] ?? 25);
+        $contributions->getCollection()
+            ->filter(fn (Contribution $contribution) => $contribution->kind->is(ContributionKind::Delete))
+            ->load('titleDuplicates');
 
         $nextPageURL = str_replace($request->root(), '', $contributions->nextPageUrl() ?? '');
         $formatter = new ContributionFormatter($contributions->getCollection());
