@@ -13,7 +13,7 @@
         <meta property="og:image" content="{{ $studio->getFirstMediaFullUrl(\App\Enums\MediaCollection::Profile()) ?? asset('images/placeholders/person_poster.webp') }}" />
         <meta property="og:type" content="profile" />
         <meta property="og:profile:username" content="{{ $studio->name }}" />
-        <link rel="canonical" href="{{ route('studios.manga', $studio) }}">
+        <link rel="canonical" href="{{ canonical_url(route('studios.manga', $studio)) }}">
     </x-slot:meta>
 
     <x-slot:appArgument>

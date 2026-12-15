@@ -14,7 +14,7 @@
         <meta property="og:type" content="video.tv_show" />
         <meta property="video:duration" content="{{ $season->duration }}" />
         <meta property="video:release_date" content="{{ $season->started_at?->toIso8601String() }}" />
-        <link rel="canonical" href="{{ route('seasons.episodes', $season) }}">
+        <link rel="canonical" href="{{ canonical_url(route('seasons.episodes', $season)) }}">
     </x-slot:meta>
 
     <x-slot:appArgument>

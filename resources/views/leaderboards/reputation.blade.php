@@ -11,7 +11,7 @@
         <meta property="og:title" content="{{ __('Leaderboard') }} — {{ config('app.name') }}" />
         <meta property="og:description" content="{{ __('Browse the highest-reputation users on :y. Join the :y community and create your anime, manga and game list. Discover songs, episodes and read reviews and news!', ['y' => config('app.name')]) }}" />
         <meta property="og:type" content="website" />
-        <link rel="canonical" href="{{ route('leaderboards.reputation') }}">
+        <link rel="canonical" href="{{ canonical_url(route('leaderboards.reputation')) }}">
     </x-slot:meta>
 
     <x-slot:scripts>

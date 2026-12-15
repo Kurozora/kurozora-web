@@ -28,7 +28,7 @@
                 <meta property="video:release_date" content="{{ $parent->published_at?->toIso8601String() }}" />
                 @break
         @endswitch
-        <link rel="canonical" href="{{ $canonicalUrl }}">
+        <link rel="canonical" href="{{ canonical_url($canonicalUrl) }}">
     </x-slot:meta>
 
     <x-slot:appArgument>

@@ -12,7 +12,7 @@
         <meta property="og:description" content="{{ __('Discover an extensive list of people, voice actors, cast, and staff on :x, the largest, free online anime, manga, game & music database in the world.', ['x' => config('app.name')]) }}" />
         <meta property="og:image" content="{{ asset('images/promotional/social_preview_icon_only.webp') }}" />
         <meta property="og:type" content="website" />
-        <link rel="canonical" href="{{ route('people.index') }}">
+        <link rel="canonical" href="{{ canonical_url(route('people.index')) }}">
     </x-slot:meta>
 
     <x-slot:appArgument>

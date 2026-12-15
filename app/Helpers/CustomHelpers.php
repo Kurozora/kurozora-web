@@ -819,3 +819,24 @@ if (!function_exists('minutes_past_midnight')) {
         return ($hours * 60) + $minutes;
     }
 }
+
+if (!function_exists('canonical_url')) {
+    /**
+     * Returns the canonical address of a page at the list page the request opened.
+     *
+     * @param string $url
+     *
+     * @return string
+     */
+    function canonical_url(string $url): string
+    {
+        $query = request()->query();
+        $page = filter_var($query['page'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 2]]);
+
+        if ($page === false || array_keys($query) !== ['page']) {
+            return $url;
+        }
+
+        return $url . '?page=' . $page;
+    }
+}

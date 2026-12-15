@@ -12,7 +12,7 @@
         <meta property="og:description" content="{{ __('Browse the top free anime on :x, like One Piece, Attack on Titan, Demon Slayer, My Hero Academia, Bleach and more!', ['x' => config('app.name')]) }}" />
         <meta property="og:image" content="{{ asset('images/promotional/social_preview_icon_only.webp') }}" />
         <meta property="og:type" content="website" />
-        <link rel="canonical" href="{{ route('charts.details', ['chart' => $chartKind]) }}">
+        <link rel="canonical" href="{{ canonical_url(route('charts.details', ['chart' => $chartKind])) }}">
     </x-slot:meta>
 
     <x-slot:scripts>
