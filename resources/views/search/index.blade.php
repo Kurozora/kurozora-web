@@ -53,55 +53,13 @@
                 </div>
             </section>
 
-            @if (empty($results) || empty($results->total()))
-                <section class="mt-4 xl:safe-area-inset">
-                    <ul class="flex flex-col gap-4 items-center justify-center mr-4" style="min-height: 50vh;">
-                        @foreach ($suggestions as $suggestion)
-                            <li>
-                                <button class="pl-4 pr-4 pt-2 pb-2 text-tint" type="button" form="search-bar" value="{{ $suggestion }}" data-search-choice="q">
-                                    {{ $suggestion }}
-                                </button>
-                            </li>
-                        @endforeach
-                    </ul>
-                </section>
-            @else
-                <section class="mt-4 xl:safe-area-inset">
-                    @switch($searchType)
-                        @case(\App\Enums\SearchType::Shows)
-                            <x-rows.small-lockup :animes="$results" :is-row="false"/>
-                            @break
-                        @case(\App\Enums\SearchType::Literatures)
-                            <x-rows.small-lockup :mangas="$results" :is-row="false"/>
-                            @break
-                        @case(\App\Enums\SearchType::Games)
-                            <x-rows.small-lockup :games="$results" :is-row="false"/>
-                            @break
-                        @case(\App\Enums\SearchType::Episodes)
-                            <x-rows.episode-lockup :episodes="$results" :is-row="false"/>
-                            @break
-                        @case(\App\Enums\SearchType::Characters)
-                            <x-rows.character-lockup :characters="$results" :is-row="false"/>
-                            @break
-                        @case(\App\Enums\SearchType::People)
-                            <x-rows.person-lockup :people="$results" :is-row="false"/>
-                            @break
-                        @case(\App\Enums\SearchType::Songs)
-                            <x-rows.music-lockup :songs="$results" :is-row="false"/>
-                            @break
-                        @case(\App\Enums\SearchType::Studios)
-                            <x-rows.studio-lockup :studios="$results" :is-row="false"/>
-                            @break
-                        @case(\App\Enums\SearchType::Users)
-                            <x-rows.user-lockup :users="$results" :is-row="false"/>
-                            @break
-                    @endswitch
-
-                    <div class="mt-4 pl-4 pr-4">
-                        {{ $results->links() }}
-                    </div>
-                </section>
-            @endif
+            <livewire:components.search-results
+                :model="$model"
+                :query="$query"
+                :search-types="$searchTypes"
+                :scope="$scope"
+                :suggestions="$suggestions"
+            />
         </div>
     </main>
 </x-base-layout>
