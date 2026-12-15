@@ -18,6 +18,9 @@ use BenSampo\Enum\Enum;
  * @method static StaffActionKind RevokeTimeout()
  * @method static StaffActionKind AcceptSuggestion()
  * @method static StaffActionKind DismissSuggestion()
+ * @method static StaffActionKind RevertChange()
+ * @method static StaffActionKind LockField()
+ * @method static StaffActionKind ReleaseLock()
  */
 final class StaffActionKind extends Enum
 {
@@ -34,4 +37,7 @@ final class StaffActionKind extends Enum
     const int RevokeTimeout            = 10;
     const int AcceptSuggestion         = 11;
     const int DismissSuggestion        = 12;
+    const int RevertChange             = 13;
+    const int LockField                = 14;
+    const int ReleaseLock              = 15;
 }

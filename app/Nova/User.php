@@ -340,6 +340,8 @@ class User extends Resource
                     };
                 })
                 ->onlyOnForms()
+                ->readonly()
+                ->help('Roles are managed on the Roles page in the website’s Staff menu.')
                 ->canSee(function (Request $request) {
                     return $request->user()?->isSuperAdmin() ?? false;
                 }),

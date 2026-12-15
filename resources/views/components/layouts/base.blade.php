@@ -132,7 +132,7 @@
             </defs>
         </svg>
 
-        <div class="flex flex-col w-full">
+        <div class="flex flex-col grow w-full">
             @if ($showsNavigation)
                 <x-navigation-sidebar :user="auth()->user()" />
 
@@ -141,16 +141,18 @@
                 <x-settings.overlay />
             @endif
 
-            <div>
-                @if (!(auth()->user()?->hasVerifiedEmail() ?? true))
-                    <a class="flex items-center gap-2 bg-yellow-500 text-white text-sm pl-4 pr-4 pt-3 pb-3" role="alert" href="{{ route('profile.settings.account.personal-information') }}" wire:navigate>
-                        @svg('exclamationmark_circle', 'fill-current', ['width' => 20])
+            <div class="flex flex-col grow">
+                <div class="grow">
+                    @if (!(auth()->user()?->hasVerifiedEmail() ?? true))
+                        <a class="flex items-center gap-2 bg-yellow-500 text-white text-sm pl-4 pr-4 pt-3 pb-3" role="alert" href="{{ route('profile.settings.account.personal-information') }}" wire:navigate>
+                            @svg('exclamationmark_circle', 'fill-current', ['width' => 20])
 
-                        <p class="flex">{{ __('You have not confirmed your email address yet. Please check your email inbox or spam folder.') }}</p>
-                    </a>
-                @endif
+                            <p class="flex">{{ __('You have not confirmed your email address yet. Please check your email inbox or spam folder.') }}</p>
+                        </a>
+                    @endif
 
-                {{ $slot }}
+                    {{ $slot }}
+                </div>
 
                 @if ($showsNavigation)
                     <x-footer />

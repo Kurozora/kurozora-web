@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Enums\StaffActionKind;
 use App\Enums\UserRole;
+use App\Models\Contribution;
 use App\Models\StaffAction;
 use App\Models\User;
 use Carbon\Carbon;
@@ -85,6 +86,8 @@ class SuspendInactiveStaffRoles implements ShouldQueue, ShouldBeUniqueUntilProce
                 ->whereIn('action', [StaffActionKind::GrantRole, StaffActionKind::ReinstateRoles])
                 ->max('created_at'),
             ActionEvent::where('user_id', '=', $user->id)
+                ->max('created_at'),
+            Contribution::where('user_id', '=', $user->id)
                 ->max('created_at'),
         ])
             ->filter()

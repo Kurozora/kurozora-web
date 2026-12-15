@@ -53,12 +53,16 @@ class ContributionResource extends JsonResource
             'attributes' => [
                 'kind' => $contribution->kind->value,
                 'importer' => $contribution->importRun?->importer->description,
+                'note' => $contribution->note,
+                'sourceURL' => $contribution->source_url,
                 'changes' => $contribution->fieldChanges
                     ->map(fn (ContributionChange $change) => [
+                        'id' => (string) $change->id,
                         'field' => $change->field,
                         'name' => $this->formatter->fieldName($contribution, $change),
                         'oldValue' => $this->formatter->value($contribution, $change, $change->old_value),
                         'newValue' => $this->formatter->value($contribution, $change, $change->new_value),
+                        'isReverted' => $change->reverted_by_change_id !== null,
                     ])
                     ->values()
                     ->all(),

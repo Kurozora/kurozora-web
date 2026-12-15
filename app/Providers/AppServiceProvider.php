@@ -423,6 +423,11 @@ class AppServiceProvider extends ServiceProvider
             return $user->hasUserRole(UserRole::Admin);
         });
 
+        // Only the owner passes, through the bypass below.
+        Gate::define('manage-roles', function (User $user) {
+            return false;
+        });
+
         Gate::before(function (User $user, $ability) {
             return $user->isSuperAdmin() ? true : null;
         });

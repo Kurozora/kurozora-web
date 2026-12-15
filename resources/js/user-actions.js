@@ -1253,6 +1253,49 @@ document.addEventListener('alpine:init', () => {
         },
     }))
 
+    Alpine.data('revertModal', ({ modal, event }) => ({
+        id: null,
+        note: '',
+        error: null,
+        busy: false,
+
+        open({ id }) {
+            this.id = id
+            this.note = ''
+            this.error = null
+            this.busy = false
+            this.$dispatch('open-modal', { id: modal })
+        },
+
+        close() {
+            this.$dispatch('close-modal', { id: modal })
+        },
+
+        submit() {
+            this.busy = true
+            this.error = null
+            window.Livewire.dispatch(event, { id: this.id, note: this.note })
+        },
+
+        settle({ id }) {
+            if (id !== this.id) {
+                return
+            }
+
+            this.busy = false
+            this.close()
+        },
+
+        fail({ id, message }) {
+            if (id !== this.id) {
+                return
+            }
+
+            this.busy = false
+            this.error = message
+        },
+    }))
+
     Alpine.data('suggestionLockup', ({ id }) => ({
         busy: false,
 

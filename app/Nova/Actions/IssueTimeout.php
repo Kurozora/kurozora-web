@@ -18,6 +18,7 @@ use Laravel\Nova\Fields\ActionFields;
 use Laravel\Nova\Fields\Select;
 use Laravel\Nova\Fields\Textarea;
 use Laravel\Nova\Http\Requests\NovaRequest;
+use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
 class IssueTimeout extends Action
 {
@@ -65,41 +66,45 @@ class IssueTimeout extends Action
                 continue;
             }
 
-            $timeout = DB::transaction(function () use ($user, $issuer, $reasonKey, $note, $isPermanent, $newExpiresAt) {
-                $previousTimeout = $user->timeouts()
-                    ->active()
-                    ->lockForUpdate()
-                    ->latest('id')
-                    ->first();
+            try {
+                $timeout = DB::transaction(function () use ($user, $issuer, $reasonKey, $note, $isPermanent, $newExpiresAt) {
+                    $previousTimeout = $user->timeouts()
+                        ->active()
+                        ->lockForUpdate()
+                        ->latest('id')
+                        ->first();
 
-                $effectiveIsPermanent = $isPermanent;
-                $effectiveExpiresAt = $newExpiresAt;
+                    $effectiveIsPermanent = $isPermanent;
+                    $effectiveExpiresAt = $newExpiresAt;
 
-                if ($previousTimeout !== null) {
-                    if ($previousTimeout->is_permanent) {
-                        $effectiveIsPermanent = true;
-                        $effectiveExpiresAt = null;
-                    } else if (!$effectiveIsPermanent && $previousTimeout->expires_at !== null && $effectiveExpiresAt !== null && $previousTimeout->expires_at->greaterThan($effectiveExpiresAt)) {
-                        $effectiveExpiresAt = $previousTimeout->expires_at->toImmutable();
+                    if ($previousTimeout !== null) {
+                        if ($previousTimeout->is_permanent) {
+                            $effectiveIsPermanent = true;
+                            $effectiveExpiresAt = null;
+                        } else if (!$effectiveIsPermanent && $previousTimeout->expires_at !== null && $effectiveExpiresAt !== null && $previousTimeout->expires_at->greaterThan($effectiveExpiresAt)) {
+                            $effectiveExpiresAt = $previousTimeout->expires_at->toImmutable();
+                        }
+
+                        $previousTimeout->update([
+                            'revoked_at' => Carbon::now(),
+                            'revoked_by_id' => $issuer?->id,
+                        ]);
                     }
 
-                    $previousTimeout->update([
-                        'revoked_at' => Carbon::now(),
-                        'revoked_by_id' => $issuer?->id,
+                    /** @var Timeout $created */
+                    $created = $user->timeouts()->create([
+                        'issued_by_id' => $issuer?->id,
+                        'reason_key' => $reasonKey,
+                        'note' => $note,
+                        'is_permanent' => $effectiveIsPermanent,
+                        'expires_at' => $effectiveIsPermanent ? null : $effectiveExpiresAt,
                     ]);
-                }
 
-                /** @var Timeout $created */
-                $created = $user->timeouts()->create([
-                    'issued_by_id' => $issuer?->id,
-                    'reason_key' => $reasonKey,
-                    'note' => $note,
-                    'is_permanent' => $effectiveIsPermanent,
-                    'expires_at' => $effectiveIsPermanent ? null : $effectiveExpiresAt,
-                ]);
-
-                return $created;
-            });
+                    return $created;
+                });
+            } catch (TooManyRequestsHttpException $exception) {
+                return ActionResponse::danger($exception->getMessage() . ' Issued ' . $issuedCount . ' timeout(s) before that.');
+            }
 
             $user->notify(new UserTimedOut($timeout));
             $issuedCount++;

@@ -521,6 +521,29 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     }
 
     /**
+     * Set the roles the owner can grant and record what changed.
+     *
+     * @param int  $roleFlags
+     * @param User $changedBy
+     *
+     * @return void
+     */
+    public function changeRoles(int $roleFlags, User $changedBy): void
+    {
+        $grantableRoleFlags = UserRole::Moderator | UserRole::Editor | UserRole::Admin;
+
+        DB::transaction(function () use ($roleFlags, $changedBy, $grantableRoleFlags) {
+            $previousRoleFlags = $this->role_flags?->value ?? UserRole::None;
+
+            $this->forceFill([
+                'role_flags' => ($previousRoleFlags & ~$grantableRoleFlags) | ($roleFlags & $grantableRoleFlags),
+            ])->save();
+
+            StaffAction::recordRoleChanges($this, $previousRoleFlags, $changedBy);
+        });
+    }
+
+    /**
      * Suspend the user's roles until the owner reinstates them.
      *
      * @param array $details

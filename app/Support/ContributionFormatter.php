@@ -40,6 +40,13 @@ final class ContributionFormatter
     private array $currentValues;
 
     /**
+     * The contribution standing for the entity a formatter for fields was built for.
+     *
+     * @var Contribution|null $entityContribution
+     */
+    private ?Contribution $entityContribution = null;
+
+    /**
      * Build a formatter for the contributions with their field changes loaded.
      *
      * @param Collection $contributions
@@ -132,6 +139,135 @@ final class ContributionFormatter
             ->values();
 
         return new self($contributions, $currentValues);
+    }
+
+    /**
+     * One value of the entity's field as people read it.
+     *
+     * @param Model  $entity
+     * @param string $key
+     * @param mixed  $value
+     *
+     * @return string|null
+     */
+    public static function describe(Model $entity, string $key, mixed $value): ?string
+    {
+        return self::forFields($entity, [$key => [$value]])->fieldValue($key, $value);
+    }
+
+    /**
+     * Build a formatter for fields of one entity and the values it shows for them.
+     *
+     * @param Model $entity
+     * @param array $valuesByKey
+     *
+     * @return self
+     */
+    public static function forFields(Model $entity, array $valuesByKey): self
+    {
+        $contribution = new Contribution;
+        $contribution->setRawAttributes(['model_type' => $entity->getMorphClass(), 'model_id' => $entity->getKey()]);
+        $changes = [];
+
+        foreach ($valuesByKey as $key => $values) {
+            foreach (empty($values) ? [null] : $values as $value) {
+                $change = new ContributionChange;
+                $change->setRawAttributes(['field' => $key, 'new_value' => json_encode($value)]);
+                $changes[] = $change;
+            }
+        }
+
+        $contribution->setRelation('fieldChanges', collect($changes));
+
+        $formatter = new self(collect([$contribution]));
+        $formatter->entityContribution = $contribution;
+
+        return $formatter;
+    }
+
+    /**
+     * Build a formatter for the locks on an entity and the values importers reported for them.
+     *
+     * @param Model      $entity
+     * @param Collection $locks
+     *
+     * @return self
+     */
+    public static function forLocks(Model $entity, Collection $locks): self
+    {
+        $valuesByKey = [];
+
+        foreach ($locks as $lock) {
+            if ($lock->field !== null) {
+                $valuesByKey[$lock->field] ??= [];
+            }
+
+            foreach ($lock->upstream_values ?? [] as $values) {
+                foreach ($values as $key => $value) {
+                    $valuesByKey[$key][] = $value;
+                }
+            }
+        }
+
+        return self::forFields($entity, $valuesByKey);
+    }
+
+    /**
+     * The name of a field of the entity the formatter was built for.
+     *
+     * @param string|null $key
+     *
+     * @return string
+     */
+    public function fieldLabel(?string $key): string
+    {
+        if ($key === null) {
+            return __('Whole Title');
+        }
+
+        return $this->fieldName($this->entityContribution, $this->transientChange($key));
+    }
+
+    /**
+     * A value of a field of the entity the formatter was built for.
+     *
+     * @param string $key
+     * @param mixed  $value
+     *
+     * @return string|null
+     */
+    public function fieldValue(string $key, mixed $value): ?string
+    {
+        return $this->value($this->entityContribution, $this->transientChange($key), $value);
+    }
+
+    /**
+     * The words changed between two values of a text field of the entity the formatter was built for.
+     *
+     * @param string $key
+     * @param mixed  $oldValue
+     * @param mixed  $newValue
+     *
+     * @return HtmlString|null
+     */
+    public function fieldTextDiff(string $key, mixed $oldValue, mixed $newValue): ?HtmlString
+    {
+        return $this->textDiff($this->entityContribution, $this->transientChange($key), $oldValue, $newValue);
+    }
+
+    /**
+     * A change to the field that isn't stored.
+     *
+     * @param string $key
+     *
+     * @return ContributionChange
+     */
+    private function transientChange(string $key): ContributionChange
+    {
+        $change = new ContributionChange;
+        $change->setRawAttributes(['field' => $key]);
+
+        return $change;
     }
 
     /**
@@ -244,9 +380,12 @@ final class ContributionFormatter
             return null;
         }
 
-        $namedBy = $this->field($contribution, $change)?->namedBy();
+        $field = $this->field($contribution, $change);
+        $namedBy = $field?->namedBy();
+        $displayedValue = $field?->display($value);
 
         return match (true) {
+            $displayedValue !== null => $displayedValue,
             $namedBy !== null && is_subclass_of($namedBy, Enum::class) => $namedBy::hasValue($value, false) ? $namedBy::getDescription((int) $value) : (string) $value,
             $namedBy !== null => $this->names[$namedBy][$value] ?? (string) $value,
             is_bool($value) => $value ? __('Yes') : __('No'),

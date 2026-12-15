@@ -3,11 +3,32 @@
 namespace App\Observers;
 
 use App\Enums\StaffActionKind;
+use App\Enums\StaffLimit;
 use App\Models\StaffAction;
 use App\Models\Timeout;
+use App\Models\User;
+use App\Support\StaffRateLimit;
+use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
 class TimeoutObserver
 {
+    /**
+     * Counts the timeout against its issuer's daily limit.
+     *
+     * @param Timeout $timeout
+     *
+     * @return void
+     * @throws TooManyRequestsHttpException
+     */
+    public function creating(Timeout $timeout): void
+    {
+        $issuer = $timeout->issued_by_id === null ? null : User::find($timeout->issued_by_id);
+
+        if ($issuer !== null) {
+            StaffRateLimit::hit($issuer, StaffLimit::Timeouts);
+        }
+    }
+
     /**
      * Records the timeout being issued.
      *

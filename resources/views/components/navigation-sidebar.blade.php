@@ -275,6 +275,12 @@
                             <x-dropdown-link href="{{ route('staff.suggestions.index') }}" wire:navigate>
                                 {{ __('Suggestions') }}
                             </x-dropdown-link>
+
+                            @can('manage-roles')
+                                <x-dropdown-link href="{{ route('staff.roles') }}" wire:navigate>
+                                    {{ __('Roles') }}
+                                </x-dropdown-link>
+                            @endcan
                         @endcan
 
                         @auth

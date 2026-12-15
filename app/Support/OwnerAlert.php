@@ -19,14 +19,27 @@ class OwnerAlert
     public static function send(string $message, array $context = []): void
     {
         DB::afterCommit(function () use ($message, $context) {
-            try {
-                Log::warning($message, $context);
-            } catch (Throwable $throwable) {
-                Log::channel('single')->error('An owner alert couldn’t be sent.', [
-                    'alert' => $message,
-                    'error' => $throwable->getMessage(),
-                ]);
-            }
+            self::sendNow($message, $context);
         });
+    }
+
+    /**
+     * Send an alert to the owner at once, whether or not the current transaction commits.
+     *
+     * @param string $message
+     * @param array  $context
+     *
+     * @return void
+     */
+    public static function sendNow(string $message, array $context = []): void
+    {
+        try {
+            Log::warning($message, $context);
+        } catch (Throwable $throwable) {
+            Log::channel('single')->error('An owner alert couldn’t be sent.', [
+                'alert' => $message,
+                'error' => $throwable->getMessage(),
+            ]);
+        }
     }
 }

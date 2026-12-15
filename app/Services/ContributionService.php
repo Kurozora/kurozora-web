@@ -10,6 +10,8 @@ use App\Enums\ContributionStatus;
 use App\Enums\Importer;
 use App\Enums\LockScope;
 use App\Enums\StaffActionKind;
+use App\Enums\StaffLimit;
+use App\Exceptions\ContributionConflictException;
 use App\Models\Contribution;
 use App\Models\ContributionChange;
 use App\Models\FieldLock;
@@ -17,14 +19,20 @@ use App\Models\ImportRun;
 use App\Models\StaffAction;
 use App\Models\User;
 use App\Observers\ContributionObserver;
+use App\Support\OwnerAlert;
+use App\Support\StaffRateLimit;
 use Astrotomic\Translatable\Locales;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
 class ContributionService
 {
@@ -241,7 +249,7 @@ class ContributionService
                 $changedValues[$key] = [$previousValue, $entity->contributionValue($key)];
             }
 
-            $contribution = $this->createContribution($entity, $kind, ContributionStatus::Applied, null, $run, $revertsContributionID);
+            $contribution = $this->createContribution($entity, $kind, ContributionStatus::Applied, null, $run, ['reverts_contribution_id' => $revertsContributionID]);
             $this->insertChanges($contribution, $this->changeRows($entity, $changedValues), ChangeStatus::Applied);
 
             return $skippedKeys;
@@ -266,7 +274,7 @@ class ContributionService
 
             ContributionObserver::withoutRecording(fn () => $entity->delete());
 
-            $this->createContribution($entity, ContributionKind::Delete, ContributionStatus::Applied, null, $run, $revertsContributionID);
+            $this->createContribution($entity, ContributionKind::Delete, ContributionStatus::Applied, null, $run, ['reverts_contribution_id' => $revertsContributionID]);
         });
     }
 
@@ -288,7 +296,300 @@ class ContributionService
 
             ContributionObserver::withoutRecording(fn () => $entity->restore());
 
-            $this->createContribution($entity, ContributionKind::Restore, ContributionStatus::Applied, null, $run, $revertsContributionID);
+            $this->createContribution($entity, ContributionKind::Restore, ContributionStatus::Applied, null, $run, ['reverts_contribution_id' => $revertsContributionID]);
+        });
+    }
+
+    /**
+     * Apply a staff member's changes to the entity.
+     *
+     * @param Model       $entity
+     * @param array       $values The seen and new value of each field.
+     * @param User        $author
+     * @param string|null $note
+     * @param string|null $sourceURL
+     *
+     * @return Contribution|null
+     * @throws ValidationException
+     * @throws ContributionConflictException
+     */
+    public function submit(Model $entity, array $values, User $author, ?string $note = null, ?string $sourceURL = null): ?Contribution
+    {
+        $changedValues = [];
+
+        foreach ($values as $key => [$seenValue, $newValue]) {
+            $field = $entity::contributionField($key)
+                ?? throw new InvalidArgumentException('No contribution field is registered for ' . $key . '.');
+            $seenValue = $this->blankToNull($field->normalize($seenValue));
+            $newValue = $this->blankToNull($field->normalize($newValue));
+
+            if (!$this->isSameValue($seenValue, $newValue)) {
+                $changedValues[$key] = [$seenValue, $newValue];
+            }
+        }
+
+        if (empty($changedValues)) {
+            return null;
+        }
+
+        $this->validateValues($entity, array_map(fn (array $value) => $value[1], $changedValues));
+
+        return DB::transaction(function () use ($entity, $changedValues, $author, $note, $sourceURL) {
+            $entity = $entity->newQueryWithoutScopes()
+                ->lockForUpdate()
+                ->findOrFail($entity->getKey())
+                ->load('translations');
+            $currentValues = [];
+
+            foreach ($changedValues as $key => [$seenValue]) {
+                $currentValue = $entity::contributionField($key)->normalize($entity->contributionValue($key));
+
+                if (!$this->isSameValue($currentValue, $seenValue)) {
+                    $currentValues[$key] = $currentValue;
+                }
+            }
+
+            if (!empty($currentValues)) {
+                throw new ContributionConflictException($currentValues, __('Someone changed this since you opened it. Check the new values and save again.'));
+            }
+
+            foreach ($changedValues as $key => [, $newValue]) {
+                $this->setFieldValue($entity, $key, $newValue);
+            }
+
+            ContributionObserver::withoutRecording(fn () => $entity->save());
+
+            $recordedValues = [];
+
+            foreach ($changedValues as $key => [$seenValue]) {
+                $recordedValues[$key] = [$seenValue, $entity->contributionValue($key)];
+            }
+
+            $contribution = $this->createContribution($entity, ContributionKind::Update, ContributionStatus::Applied, $author, null, [
+                'note' => $note,
+                'source_url' => $sourceURL,
+            ]);
+            $this->insertChanges($contribution, $this->changeRows($entity, $recordedValues), ChangeStatus::Applied);
+            $this->lockChangedFields($contribution);
+
+            return $contribution;
+        });
+    }
+
+    /**
+     * Validate new values of the entity's fields.
+     *
+     * @param Model $entity
+     * @param array $newValues
+     *
+     * @return void
+     * @throws ValidationException
+     */
+    public function validateValues(Model $entity, array $newValues): void
+    {
+        $rules = [];
+        $attributeNames = [];
+        $missingTitleKeys = [];
+        $locales = app(Locales::class);
+
+        foreach ($newValues as $key => $value) {
+            $field = $entity::contributionField($key)
+                ?? throw new InvalidArgumentException('No contribution field is registered for ' . $key . '.');
+            $rules += $field->validationRules($entity, $key);
+            $attributeNames[$key] = $field->name;
+
+            if ($field->location !== ContributionFieldLocation::Translation) {
+                continue;
+            }
+
+            $locale = explode('.', $key)[1];
+            $titleKey = 'translations.' . $locale . '.title';
+
+            if (!$locales->has($locale)) {
+                $missingTitleKeys[$key] = __('This language isn’t supported.');
+            } else if ($entity->translate($locale, false) === null && blank($newValues[$titleKey] ?? null)) {
+                $missingTitleKeys[$titleKey] = __('Add a title in this language first.');
+            }
+        }
+
+        Validator::make(Arr::undot($newValues), $rules, [], $attributeNames)
+            ->after(function ($validator) use ($missingTitleKeys) {
+                foreach ($missingTitleKeys as $key => $message) {
+                    $validator->errors()->add($key, $message);
+                }
+            })
+            ->validate();
+    }
+
+    /**
+     * Set a change's field back to the value it replaced.
+     *
+     * @param ContributionChange $change
+     * @param User               $reviewer
+     * @param string             $note
+     *
+     * @return Contribution
+     * @throws ConflictHttpException
+     * @throws TooManyRequestsHttpException
+     */
+    public function revertChange(ContributionChange $change, User $reviewer, string $note): Contribution
+    {
+        StaffRateLimit::hit($reviewer, StaffLimit::Reverts);
+
+        return DB::transaction(function () use ($change, $reviewer, $note) {
+            $entity = $this->entityReference($change)
+                ->newQueryWithoutScopes()
+                ->lockForUpdate()
+                ->findOrFail($change->model_id)
+                ->load('translations');
+            $change = ContributionChange::lockForUpdate()->findOrFail($change->id);
+
+            if ($change->status->isNot(ChangeStatus::Applied) || $change->reverted_by_change_id !== null) {
+                throw new ConflictHttpException(__('This change was already reverted.'));
+            }
+
+            $field = $entity::contributionField($change->field)
+                ?? throw new ConflictHttpException(__('This field can’t be edited anymore.'));
+            $currentValue = $field->normalize($entity->contributionValue($change->field));
+            $isChangedSince = ContributionChange::where('model_type', '=', $change->model_type)
+                ->where('model_id', '=', $change->model_id)
+                ->where('field', '=', $change->field)
+                ->where('status', '=', ChangeStatus::Applied)
+                ->where('id', '>', $change->id)
+                ->exists();
+
+            if ($isChangedSince || !$this->isSameValue($currentValue, $field->normalize($change->new_value))) {
+                throw new ConflictHttpException(__('This field changed since, so the change can’t be reverted. Edit the field instead.'));
+            }
+
+            $previousValue = $this->blankToNull($change->old_value);
+
+            if ($previousValue === null && $field->isRequired($entity)) {
+                throw new ConflictHttpException(__('This field can’t be empty, so the change can’t be reverted. Edit the field instead.'));
+            }
+
+            $this->setFieldValue($entity, $change->field, $previousValue);
+            ContributionObserver::withoutRecording(fn () => $entity->save());
+
+            $contribution = $this->createContribution($entity, ContributionKind::Revert, ContributionStatus::Applied, $reviewer, null, [
+                'note' => $note,
+                'reverts_contribution_id' => $change->contribution_id,
+            ]);
+            $this->insertChanges($contribution, $this->changeRows($entity, [
+                $change->field => [$currentValue, $entity->contributionValue($change->field)],
+            ]), ChangeStatus::Applied);
+
+            ContributionChange::whereKey($change->id)->update([
+                'reverted_by_change_id' => ContributionChange::where('contribution_id', '=', $contribution->id)->value('id'),
+            ]);
+            $this->lockChangedFields($contribution);
+
+            StaffAction::record(StaffActionKind::RevertChange, $entity, $reviewer, [
+                'field' => $change->field,
+                'contribution_change_id' => $change->id,
+            ]);
+
+            return $contribution;
+        });
+    }
+
+    /**
+     * Lock a field of the entity, or the whole entity, against importers, contributors or both.
+     *
+     * @param Model       $entity
+     * @param string|null $field
+     * @param int         $blocks
+     * @param string      $reason
+     * @param User        $staffMember
+     *
+     * @return FieldLock
+     * @throws ConflictHttpException
+     * @throws TooManyRequestsHttpException
+     */
+    public function lock(Model $entity, ?string $field, int $blocks, string $reason, User $staffMember): FieldLock
+    {
+        if ($field !== null && $entity::contributionField($field) === null) {
+            throw new InvalidArgumentException('No contribution field is registered for ' . $field . '.');
+        }
+
+        if ($field === null) {
+            StaffRateLimit::hit($staffMember, StaffLimit::WholeEntityLocks);
+        }
+
+        $lock = DB::transaction(function () use ($entity, $field, $blocks, $reason, $staffMember) {
+            $isLocked = FieldLock::where('model_type', '=', $entity->getMorphClass())
+                ->where('model_id', '=', $entity->getKey())
+                ->where('field', '=', $field)
+                ->whereNull('released_at')
+                ->whereRaw('(blocks & ?) = ?', [$blocks, $blocks])
+                ->lockForUpdate()
+                ->exists();
+
+            if ($isLocked) {
+                throw new ConflictHttpException(__('This is already locked.'));
+            }
+
+            $lock = FieldLock::create([
+                'model_type' => $entity->getMorphClass(),
+                'model_id' => $entity->getKey(),
+                'field' => $field,
+                'blocks' => $blocks,
+                'locked_by' => $staffMember->id,
+                'reason' => $reason,
+            ]);
+
+            StaffAction::record(StaffActionKind::LockField, $entity, $staffMember, [
+                'field' => $field,
+                'blocks' => $blocks,
+                'field_lock_id' => $lock->id,
+            ]);
+
+            return $lock;
+        });
+
+        if ($field === null) {
+            OwnerAlert::send('A whole title was locked.', [
+                'title' => class_basename($entity) . ' ' . $entity->getKey(),
+                'blocks' => $blocks,
+                'reason' => $reason,
+                'locked_by' => $staffMember->username . ' (ID: ' . $staffMember->id . ')',
+            ]);
+        }
+
+        return $lock;
+    }
+
+    /**
+     * Release a lock.
+     *
+     * @param FieldLock $lock
+     * @param User      $staffMember
+     *
+     * @return void
+     * @throws ConflictHttpException
+     */
+    public function releaseLock(FieldLock $lock, User $staffMember): void
+    {
+        DB::transaction(function () use ($lock, $staffMember) {
+            $lock = FieldLock::lockForUpdate()->findOrFail($lock->id);
+
+            if ($lock->released_at !== null) {
+                throw new ConflictHttpException(__('This lock was already released.'));
+            }
+
+            $lock->update([
+                'released_by' => $staffMember->id,
+                'released_at' => now(),
+            ]);
+
+            $modelClass = Relation::getMorphedModel($lock->model_type) ?? $lock->model_type;
+            $entity = new $modelClass;
+            $entity->setAttribute($entity->getKeyName(), $lock->model_id);
+
+            StaffAction::record(StaffActionKind::ReleaseLock, $entity, $staffMember, [
+                'field' => $lock->field,
+                'field_lock_id' => $lock->id,
+            ]);
         });
     }
 
@@ -300,9 +601,12 @@ class ContributionService
      *
      * @return void
      * @throws ConflictHttpException
+     * @throws TooManyRequestsHttpException
      */
     public function acceptSuggestion(ContributionChange $suggestion, User $reviewer): void
     {
+        StaffRateLimit::hit($reviewer, StaffLimit::Approvals);
+
         DB::transaction(function () use ($suggestion, $reviewer) {
             $entity = $this->entityReference($suggestion)
                 ->newQueryWithoutScopes()
@@ -698,11 +1002,11 @@ class ContributionService
      * @param int            $status
      * @param User|null      $author
      * @param ImportRun|null $run
-     * @param int|null       $revertsContributionID
+     * @param array          $attributes
      *
      * @return Contribution
      */
-    private function createContribution(Model $entity, int $kind, int $status, ?User $author, ?ImportRun $run, ?int $revertsContributionID = null): Contribution
+    private function createContribution(Model $entity, int $kind, int $status, ?User $author, ?ImportRun $run, array $attributes = []): Contribution
     {
         return Contribution::create([
             'user_id' => $author?->id,
@@ -711,8 +1015,7 @@ class ContributionService
             'model_id' => $entity->getKey(),
             'kind' => $kind,
             'status' => $status,
-            'reverts_contribution_id' => $revertsContributionID,
-        ]);
+        ] + $attributes);
     }
 
     /**
