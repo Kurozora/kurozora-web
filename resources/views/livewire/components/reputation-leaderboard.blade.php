@@ -21,7 +21,6 @@
                         @php
                             $podiumUser = $tile['user'];
                             $rank = $tile['rank'];
-                            $podiumImage = $podiumUser->getFirstMedia(\App\Enums\MediaCollection::Profile);
                         @endphp
 
                         <a
@@ -30,22 +29,7 @@
                             wire:navigate
                             @if ($podiumUser->id === auth()->id()) data-own-rank @endif
                         >
-                            <picture
-                                class="relative shrink-0 {{ $tile['imageClass'] }} aspect-square rounded-full overflow-hidden"
-                                style="{{ $podiumImage?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
-                            >
-                                <img
-                                    class="w-full h-full object-cover lazyload"
-                                    data-sizes="auto"
-                                    data-src="{{ $podiumImage?->getFullUrl() ?: $podiumUser->getFallbackMediaUrl(\App\Enums\MediaCollection::Profile) }}"
-                                    alt="{{ $podiumUser->username }} Profile Image"
-                                    title="{{ $podiumUser->username }}"
-                                    width="{{ $podiumImage?->custom_properties['width'] ?? 96 }}"
-                                    height="{{ $podiumImage?->custom_properties['height'] ?? 96 }}"
-                                >
-
-                                <div class="absolute top-0 left-0 h-full w-full border border-solid border-black/20 rounded-full"></div>
-                            </picture>
+                            <x-user.avatar class="{{ $tile['imageClass'] }}" :user="$podiumUser" lazy />
 
                             <p class="mt-2 font-bold">{{ '#' . $rank }}</p>
 

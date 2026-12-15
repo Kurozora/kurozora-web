@@ -69,11 +69,7 @@
                         <div class="relative grow w-64 md:w-80">
                             <a class="block pt-6 pb-6 pl-6 pr-6 text-center rounded-lg shadow-lg" style="background: url({{ asset('images/patterns/genre_pattern.svg') }}) no-repeat center center / cover, url({{ asset('images/patterns/grain.svg') }}), {{ $backgroundColor }};" href="{{ route('profile.details', $user) }}" wire:navigate>
                                 <div class="flex justify-center mb-3">
-                                    <picture class="relative w-40 h-40 rounded-full shadow-lg overflow-hidden">
-                                        <img class="w-full h-full object-cover" width="160" height="160" src="{{ $user->getFirstMediaFullUrl(\App\Enums\MediaCollection::Profile()) }}" alt="{{ $user->username }} Profile Image" title="{{ $user->username }}">
-
-                                        <div class="absolute top-0 left-0 h-full w-full border-4 border-solid border-black/20 rounded-full"></div>
-                                    </picture>
+                                    <x-user.avatar class="w-40 shadow-lg" ring="border-4" :user="$user" />
                                 </div>
 
                                 <h2 class="text-xl font-medium" style="color: {{ $usernameColor }};">{{ $user->username }}</h2>
@@ -113,11 +109,7 @@
                         <div class="relative grow w-64 md:w-80">
                             <a class="block pt-6 pb-6 pl-6 pr-6 text-center rounded-lg shadow-lg" style="background: url({{ asset('images/patterns/genre_pattern.svg') }}) no-repeat center center / cover, url({{ asset('images/patterns/grain.svg') }}), {{ $backgroundColor }};" href="{{ route('profile.details', $user) }}" wire:navigate>
                                 <div class="flex justify-center mb-3">
-                                    <picture class="relative w-40 h-40 rounded-full shadow-lg overflow-hidden">
-                                        <img class="w-full h-full object-cover" width="160" height="160" src="{{ $user->getFirstMediaFullUrl(\App\Enums\MediaCollection::Profile()) }}" alt="{{ $user->username }} Profile Image" title="{{ $user->username }}">
-
-                                        <div class="absolute top-0 left-0 h-full w-full border-4 border-solid border-black/20 rounded-full"></div>
-                                    </picture>
+                                    <x-user.avatar class="w-40 shadow-lg" ring="border-4" :user="$user" />
                                 </div>
 
                                 <h2 class="text-xl font-medium" style="color: {{ $usernameColor }};">{{ $user->username }}</h2>
@@ -146,11 +138,7 @@
                     <a class="block pt-6 pb-6 pl-6 pr-6 text-center rounded-lg shadow-lg"
                          style="background: url({{ asset('images/patterns/genre_pattern.svg') }}) no-repeat center center / cover, url({{ asset('images/patterns/grain.svg') }}), var(--tint-color);" href="{{ $href }}" wire:navigate>
                         <div class="flex justify-center mb-3">
-                            <picture class="relative w-40 h-40 rounded-full shadow-lg overflow-hidden">
-                                <img class="w-full h-full object-cover" width="160" height="160" src="{{ $user?->getFirstMediaFullUrl(\App\Enums\MediaCollection::Profile()) ?? asset('images/placeholders/user_profile.webp') }}" alt="{{ $user?->username ?? __('Guest') }} Profile Image" title="{{ $user?->username ?? __('Guest Profile') }}">
-
-                                <div class="absolute top-0 left-0 h-full w-full border-4 border-solid border-black/20 rounded-full"></div>
-                            </picture>
+                            <x-user.avatar class="w-40 shadow-lg" ring="border-4" :user="$user" />
                         </div>
 
                         <h2 class="text-xl btn-text-tinted font-medium">{{ $user?->username ?? __('You') }}</h2>

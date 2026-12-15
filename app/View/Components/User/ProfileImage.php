@@ -2,9 +2,7 @@
 
 namespace App\View\Components\User;
 
-use App\Enums\MediaCollection;
 use App\Enums\UserActivityStatus;
-use App\Models\Media;
 use App\Models\User;
 use App\Services\Presence\PresenceTracker;
 use Illuminate\Contracts\View\View;
@@ -25,13 +23,6 @@ class ProfileImage extends Component
      * @var bool $onProfile
      */
     public bool $onProfile;
-
-    /**
-     * The user's profile image.
-     *
-     * @var Media|null $profileImage
-     */
-    public ?Media $profileImage;
 
     /**
      * The user's live activity status on the profile page.
@@ -64,7 +55,6 @@ class ProfileImage extends Component
     {
         $this->user = $user;
         $this->onProfile = $onProfile;
-        $this->profileImage = $user->getFirstMedia(MediaCollection::Profile);
         $this->activityStatus = $onProfile ? $this->resolveActivityStatus() : null;
         $this->statusLabels = [
             UserActivityStatus::Online => UserActivityStatus::getDescription(UserActivityStatus::Online),

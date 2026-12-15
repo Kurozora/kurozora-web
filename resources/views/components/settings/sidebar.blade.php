@@ -1,9 +1,5 @@
 @props(['user' => null, 'active' => null, 'closeUrl', 'standalone' => false])
 
-@php
-    $profileMedia = $user?->getFirstMedia(\App\Enums\MediaCollection::Profile);
-@endphp
-
 <nav
     class="fixed hidden flex-col z-20 mt-2 ml-2 border-primary rounded-xl shadow-lg xl:flex"
     style="width: calc(var(--sidebar-width) - 0.5rem); height: calc(100% - 1rem); border-width: 0.5px"
@@ -37,19 +33,7 @@
                         :active="$active === 'account'"
                         :data-settings-row="$user ? 'account' : null"
                     >
-                        <picture
-                            class="relative shrink-0 w-10 h-10 border-2 border-black/5 rounded-full overflow-hidden"
-                            style="{{ $profileMedia?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-tertiary-color);' }}"
-                        >
-                            <img
-                                class="w-full h-full object-cover"
-                                src="{{ $user?->getFirstMediaFullUrl(\App\Enums\MediaCollection::Profile()) ?? asset('images/placeholders/user_profile.webp') }}"
-                                alt=""
-                                width="40"
-                                height="40"
-                                loading="lazy"
-                            >
-                        </picture>
+                        <x-user.avatar class="w-10" :user="$user" />
 
                         <div class="flex flex-col min-w-0">
                             <p class="font-medium leading-tight line-clamp-2">{{ $user?->username ?? __('Sign in to your :x account', ['x' => config('app.name')]) }}</p>
