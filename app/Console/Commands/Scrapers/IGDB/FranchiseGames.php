@@ -24,7 +24,8 @@ class FranchiseGames extends Command
                             {--dry-run : List the discovered games without scraping them.}
                             {--refresh : Re-read every franchise instead of reusing the cached listing.}
                             {--limit=0 : Only walk the first N franchises.}
-                            {--chunk=50 : The number of games scraped per run.}';
+                            {--chunk=50 : The number of games scraped per run.}
+                            {--ignore-locks : Apply IGDB values over fields people locked}';
 
     /**
      * The console command description.

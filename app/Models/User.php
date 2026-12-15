@@ -1305,6 +1305,16 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     }
 
     /**
+     * Whether the user has notifications they haven't read.
+     *
+     * @return bool
+     */
+    public function hasUnreadNotifications(): bool
+    {
+        return once(fn () => $this->unreadNotifications()->exists());
+    }
+
+    /**
      * Get the user's recaps.
      *
      * @return HasMany

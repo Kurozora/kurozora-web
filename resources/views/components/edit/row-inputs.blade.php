@@ -2,7 +2,7 @@
 
 <div class="flex flex-wrap items-start gap-3 text-sm">
     @foreach ($inputs as $column => $input)
-        <div @class(['flex flex-col gap-1 min-w-0', 'grow basis-56' => in_array($input['kind'], ['search', 'text'], true), 'shrink-0' => $input['kind'] === 'select', 'basis-20' => $input['kind'] === 'number', 'self-end' => $input['kind'] === 'checkbox']) wire:key="{{ $key }}-{{ $draftSlot }}-input-{{ $column }}">
+        <div @class(['flex flex-col gap-1 min-w-0', 'grow basis-56' => in_array($input['kind'], ['search', 'text'], true), 'shrink-0' => in_array($input['kind'], ['select', 'date'], true), 'basis-20' => $input['kind'] === 'number', 'self-end' => $input['kind'] === 'checkbox']) wire:key="{{ $key }}-{{ $draftSlot }}-input-{{ $column }}">
             @if ($input['kind'] !== 'checkbox')
                 <label class="text-xs text-secondary" for="edit-{{ $key }}-{{ $draftSlot }}-{{ $column }}">{{ $input['label'] }}</label>
             @endif
@@ -20,7 +20,7 @@
                         </span>
                     @else
                         <div class="group/search relative">
-                            <x-edit.input id="edit-{{ $key }}-{{ $draftSlot }}-{{ $column }}" align="left" class="h-10" autocomplete="off" placeholder="{{ $input['placeholder'] ?? '' }}" wire:model.live.debounce.250ms="rowSearches.{{ $key }}.{{ $draftSlot }}.{{ $column }}" />
+                            <x-edit.input id="edit-{{ $key }}-{{ $draftSlot }}-{{ $column }}" align="left" class="h-10" autocomplete="off" placeholder="{{ $input['label'] }}" wire:model.live.debounce.250ms="rowSearches.{{ $key }}.{{ $draftSlot }}.{{ $column }}" />
 
                             @if (!empty($matches[$column]))
                                 <div class="hidden absolute left-0 right-0 z-20 mt-2 pt-2 pb-2 pl-2 pr-2 bg-secondary border border-primary rounded-xl shadow-lg focus:outline-none group-focus-within/search:block sm:right-auto sm:w-96" tabindex="-1">
@@ -63,7 +63,7 @@
                     @break
 
                 @default
-                    <x-edit.input id="edit-{{ $key }}-{{ $draftSlot }}-{{ $column }}" align="left" class="h-10" :type="$input['kind'] === 'number' ? 'number' : 'text'" :inputmode="$input['kind'] === 'number' ? 'numeric' : null" placeholder="{{ $input['placeholder'] ?? '' }}" wire:model="rowDrafts.{{ $key }}.{{ $draftSlot }}.{{ $column }}" wire:keydown.enter.prevent="{{ $draftSlot === 'add' ? 'addRow' : 'saveRowEdit' }}('{{ $key }}')" />
+                    <x-edit.input id="edit-{{ $key }}-{{ $draftSlot }}-{{ $column }}" align="left" class="h-10" :type="match ($input['kind']) { 'number' => 'number', 'date' => 'date', default => 'text' }" :inputmode="$input['kind'] === 'number' ? 'numeric' : null" :placeholder="$input['kind'] === 'date' ? null : $input['label']" wire:model="rowDrafts.{{ $key }}.{{ $draftSlot }}.{{ $column }}" wire:keydown.enter.prevent="{{ $draftSlot === 'add' ? 'addRow' : 'saveRowEdit' }}('{{ $key }}')" />
             @endswitch
         </div>
     @endforeach

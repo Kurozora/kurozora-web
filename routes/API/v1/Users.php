@@ -91,6 +91,10 @@ Route::prefix('/users')
                     ->middleware(['auth.kurozora:optional', 'throttle:api.library'])
                     ->name('.library');
 
+                Route::get('/library/index', [LibraryController::class, 'libraryIndex'])
+                    ->middleware(['auth.kurozora:optional', 'throttle:api.library'])
+                    ->name('.library.index');
+
                 Route::get('/favorites', [UserFavoriteController::class, 'index'])
                     ->middleware('auth.kurozora:optional')
                     ->name('.favorites');

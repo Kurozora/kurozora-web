@@ -2,8 +2,11 @@
 
 namespace App\Livewire\Edit;
 
-use App\Enums\MediaCollection;
+use App\Models\Character;
 use App\Models\Episode;
+use App\Models\Game;
+use App\Models\Manga;
+use App\Models\Person;
 use App\Models\Season;
 use App\Models\TitleMerge;
 use App\Services\TitleMergeService;
@@ -97,14 +100,14 @@ class EntryMerging extends Component
     }
 
     /**
-     * The seasons or episodes of the same anime matching the search.
+     * The entries matching the search.
      *
      * @return array Each entry's name, detail line and picture by ID.
      */
     #[Computed]
     public function matches(): array
     {
-        return EntryPresentation::siblingMatches($this->entry, $this->search, 8);
+        return EntryPresentation::entryMatches($this->entry, $this->search, 8);
     }
 
     /**
@@ -118,7 +121,7 @@ class EntryMerging extends Component
         return $this->keeperID === null
             ? null
             : $this->entry->newQueryWithoutScopes()
-                ->with(['translation', ...EntryPresentation::withImages($this->entry instanceof Season ? MediaCollection::Poster : MediaCollection::Banner)])
+                ->with(EntryPresentation::eagerLoads($this->entry))
                 ->find($this->keeperID);
     }
 
@@ -193,7 +196,13 @@ class EntryMerging extends Component
         Validator::make(['keeper' => $this->keeperID, 'note' => $this->note], [
             'keeper' => ['required'],
             'note' => ['required', 'string', 'max:1000'],
-        ], [], ['keeper' => $this->entry instanceof Season ? __('season that stays') : __('episode that stays')])->validate();
+        ], [], ['keeper' => match (EntryPresentation::kind($this->entry)) {
+            'manga', 'game' => __('title that stays'),
+            'person' => __('person that stays'),
+            'character' => __('character that stays'),
+            'season' => __('season that stays'),
+            default => __('episode that stays'),
+        }])->validate();
 
         $this->ensureIdentityIsConfirmed($this->password);
         $this->password = '';
@@ -275,6 +284,10 @@ class EntryMerging extends Component
     private function editURL(?Model $entry): string
     {
         return match (true) {
+            $entry instanceof Manga => route('manga.edit', $entry),
+            $entry instanceof Game => route('games.edit', $entry),
+            $entry instanceof Person => route('people.edit', $entry),
+            $entry instanceof Character => route('characters.edit', $entry),
             $entry instanceof Season => route('seasons.edit', $entry),
             $entry instanceof Episode => route('episodes.edit', $entry),
             default => url('/'),
@@ -290,7 +303,7 @@ class EntryMerging extends Component
     {
         return view('livewire.edit.entry-merging', [
             'isOwner' => auth()->user()->isSuperAdmin(),
-            'isSeason' => $this->entry instanceof Season,
+            'kind' => EntryPresentation::kind($this->entry),
         ]);
     }
 }

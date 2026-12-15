@@ -13,7 +13,9 @@ class MangaDetails extends Command
      *
      * @var string
      */
-    protected $signature = 'fix:manga_details';
+    protected $signature = 'fix:manga_details
+                            {--dry-run : Show what would change without writing anything}
+                            {--ignore-locks : Apply MyAnimeList values over fields people locked}';
 
     /**
      * The console command description.

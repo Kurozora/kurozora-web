@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Controllers\Web\CharacterController;
+use App\Http\Controllers\Web\EntryEditController;
 use App\Http\Controllers\Web\ReviewController;
 use App\Http\Controllers\Web\SectionController;
-use App\Models\Character;
+use App\Http\Controllers\Web\TitleHistoryController;
+use App\Http\Controllers\Web\TitleLockController;
 
 Route::prefix('/characters')
     ->name('characters')
@@ -27,11 +29,19 @@ Route::prefix('/characters')
                 Route::get('/anime', [CharacterController::class, 'anime'])
                     ->name('.anime');
 
-                Route::get('/edit', function (Character $character) {
-                    return redirect(Nova::path() . '/resources/'. \App\Nova\Character::uriKey() . '/' . $character->id);
-                })
-                    ->middleware('auth')
+                Route::get('/edit', [EntryEditController::class, 'character'])
+                    ->middleware(['auth', 'can:contribute'])
+                    ->withTrashed()
                     ->name('.edit');
+
+                Route::get('/history', [TitleHistoryController::class, 'character'])
+                    ->middleware(['auth', 'can:edit-catalog'])
+                    ->withTrashed()
+                    ->name('.history');
+
+                Route::get('/locks', [TitleLockController::class, 'character'])
+                    ->middleware(['auth', 'can:edit-catalog'])
+                    ->name('.locks');
 
                 Route::get('/episodes', [CharacterController::class, 'episodes'])
                     ->name('.episodes');

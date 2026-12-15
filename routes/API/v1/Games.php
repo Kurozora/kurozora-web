@@ -2,6 +2,10 @@
 
 use App\Enums\UserLibraryKind;
 use App\Http\Controllers\API\v1\GameController;
+use App\Http\Controllers\API\v1\GameDeletionController;
+use App\Http\Controllers\API\v1\GameEditingController;
+use App\Http\Controllers\API\v1\GameMergeController;
+use App\Http\Controllers\API\v1\HistoryController;
 use App\Http\Controllers\API\v1\MuseumController;
 use App\Http\Controllers\API\v1\ParentalGuideController;
 use App\Http\Controllers\API\v1\TrailerController;
@@ -53,6 +57,81 @@ Route::prefix('/games')
 
                 Route::get('/editorial', [GameController::class, 'editorial'])
                     ->name('.editorial');
+
+                Route::get('/history', [HistoryController::class, 'game'])
+                    ->middleware(['auth.kurozora', 'can:edit-catalog'])
+                    ->withTrashed()
+                    ->name('.history');
+
+                Route::middleware(['auth.kurozora', 'can:contribute'])
+                    ->group(function () {
+                        Route::get('/edit', [GameEditingController::class, 'edit'])
+                            ->name('.edit');
+
+                        Route::post('/edit', [GameEditingController::class, 'update'])
+                            ->middleware('user.not-timed-out')
+                            ->name('.update');
+
+                        Route::post('/edit/images', [GameEditingController::class, 'stageImage'])
+                            ->middleware('user.not-timed-out')
+                            ->name('.edit.images');
+                    });
+
+                Route::middleware(['auth.kurozora', 'can:edit-catalog'])
+                    ->group(function () {
+                        Route::get('/locks', [GameEditingController::class, 'locks'])
+                            ->name('.locks');
+
+                        Route::middleware('user.not-timed-out')
+                            ->group(function () {
+                                Route::post('/history/{contributionChange}/revert', [GameEditingController::class, 'revert'])
+                                    ->name('.history.revert');
+
+                                Route::post('/locks', [GameEditingController::class, 'lock'])
+                                    ->name('.locks.store');
+
+                                Route::post('/locks/{fieldLock}/release', [GameEditingController::class, 'releaseLock'])
+                                    ->name('.locks.release');
+                            });
+                    });
+
+                Route::middleware(['auth.kurozora', 'can:administer', 'user.not-timed-out'])
+                    ->group(function () {
+                        Route::get('/delete', [GameDeletionController::class, 'show'])
+                            ->name('.delete.show');
+
+                        Route::post('/delete', [GameDeletionController::class, 'delete'])
+                            ->name('.delete');
+
+                        Route::post('/delete/cancel', [GameDeletionController::class, 'cancel'])
+                            ->name('.delete.cancel');
+
+                        Route::post('/delete/approve', [GameDeletionController::class, 'approve'])
+                            ->name('.delete.approve');
+
+                        Route::post('/restore', [GameDeletionController::class, 'restore'])
+                            ->withTrashed()
+                            ->name('.restore');
+
+                        Route::get('/merge', [GameMergeController::class, 'show'])
+                            ->name('.merge.show');
+
+                        Route::get('/merge/plan', [GameMergeController::class, 'plan'])
+                            ->name('.merge.plan');
+
+                        Route::post('/merge', [GameMergeController::class, 'merge'])
+                            ->name('.merge');
+
+                        Route::post('/merge/cancel', [GameMergeController::class, 'cancel'])
+                            ->name('.merge.cancel');
+
+                        Route::post('/merge/approve', [GameMergeController::class, 'approve'])
+                            ->name('.merge.approve');
+
+                        Route::post('/merge/undo', [GameMergeController::class, 'undo'])
+                            ->withTrashed()
+                            ->name('.merge.undo');
+                    });
 
                 Route::get('/cast', [GameController::class, 'cast'])
                     ->name('.cast');

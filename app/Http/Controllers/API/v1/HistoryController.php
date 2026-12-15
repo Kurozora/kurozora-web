@@ -9,8 +9,12 @@ use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GetPaginatedRequest;
 use App\Http\Resources\ContributionResource;
+use App\Models\Character;
 use App\Models\Contribution;
 use App\Models\Episode;
+use App\Models\Game;
+use App\Models\Manga;
+use App\Models\Person;
 use App\Models\Season;
 use App\Support\ContributionFormatter;
 use Illuminate\Database\Eloquent\Model;
@@ -42,6 +46,58 @@ class HistoryController extends Controller
     public function episode(GetPaginatedRequest $request, Episode $episode): JsonResponse
     {
         return $this->history($request, $episode);
+    }
+
+    /**
+     * Returns the applied contributions of a manga, newest first.
+     *
+     * @param GetPaginatedRequest $request
+     * @param Manga               $manga
+     *
+     * @return JsonResponse
+     */
+    public function manga(GetPaginatedRequest $request, Manga $manga): JsonResponse
+    {
+        return $this->history($request, $manga);
+    }
+
+    /**
+     * Returns the applied contributions of a game, newest first.
+     *
+     * @param GetPaginatedRequest $request
+     * @param Game                $game
+     *
+     * @return JsonResponse
+     */
+    public function game(GetPaginatedRequest $request, Game $game): JsonResponse
+    {
+        return $this->history($request, $game);
+    }
+
+    /**
+     * Returns the applied contributions of a person, newest first.
+     *
+     * @param GetPaginatedRequest $request
+     * @param Person              $person
+     *
+     * @return JsonResponse
+     */
+    public function person(GetPaginatedRequest $request, Person $person): JsonResponse
+    {
+        return $this->history($request, $person);
+    }
+
+    /**
+     * Returns the applied contributions of a character, newest first.
+     *
+     * @param GetPaginatedRequest $request
+     * @param Character           $character
+     *
+     * @return JsonResponse
+     */
+    public function character(GetPaginatedRequest $request, Character $character): JsonResponse
+    {
+        return $this->history($request, $character);
     }
 
     /**

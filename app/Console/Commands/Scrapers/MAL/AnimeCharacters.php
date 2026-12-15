@@ -16,8 +16,9 @@ class AnimeCharacters extends Command
      *
      * @var string
      */
-    protected $signature = 'scrape:mal_anime_characters 
-                            {malID? : The id of the anime. Accepts an array of comma separated IDs}';
+    protected $signature = 'scrape:mal_anime_characters
+                            {malID? : The id of the anime. Accepts an array of comma separated IDs}
+                            {--ignore-locks : Apply MyAnimeList names and casts over ones people locked}';
 
     /**
      * The console command description.

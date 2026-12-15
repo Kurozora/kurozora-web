@@ -1,7 +1,11 @@
 <?php
 
 use App\Enums\UserLibraryKind;
+use App\Http\Controllers\API\v1\HistoryController;
 use App\Http\Controllers\API\v1\MangaController;
+use App\Http\Controllers\API\v1\MangaDeletionController;
+use App\Http\Controllers\API\v1\MangaEditingController;
+use App\Http\Controllers\API\v1\MangaMergeController;
 use App\Http\Controllers\API\v1\MuseumController;
 use App\Http\Controllers\API\v1\ParentalGuideController;
 
@@ -50,6 +54,81 @@ Route::prefix('/manga')
 
                 Route::get('/editorial', [MangaController::class, 'editorial'])
                     ->name('.editorial');
+
+                Route::get('/history', [HistoryController::class, 'manga'])
+                    ->middleware(['auth.kurozora', 'can:edit-catalog'])
+                    ->withTrashed()
+                    ->name('.history');
+
+                Route::middleware(['auth.kurozora', 'can:contribute'])
+                    ->group(function () {
+                        Route::get('/edit', [MangaEditingController::class, 'edit'])
+                            ->name('.edit');
+
+                        Route::post('/edit', [MangaEditingController::class, 'update'])
+                            ->middleware('user.not-timed-out')
+                            ->name('.update');
+
+                        Route::post('/edit/images', [MangaEditingController::class, 'stageImage'])
+                            ->middleware('user.not-timed-out')
+                            ->name('.edit.images');
+                    });
+
+                Route::middleware(['auth.kurozora', 'can:edit-catalog'])
+                    ->group(function () {
+                        Route::get('/locks', [MangaEditingController::class, 'locks'])
+                            ->name('.locks');
+
+                        Route::middleware('user.not-timed-out')
+                            ->group(function () {
+                                Route::post('/history/{contributionChange}/revert', [MangaEditingController::class, 'revert'])
+                                    ->name('.history.revert');
+
+                                Route::post('/locks', [MangaEditingController::class, 'lock'])
+                                    ->name('.locks.store');
+
+                                Route::post('/locks/{fieldLock}/release', [MangaEditingController::class, 'releaseLock'])
+                                    ->name('.locks.release');
+                            });
+                    });
+
+                Route::middleware(['auth.kurozora', 'can:administer', 'user.not-timed-out'])
+                    ->group(function () {
+                        Route::get('/delete', [MangaDeletionController::class, 'show'])
+                            ->name('.delete.show');
+
+                        Route::post('/delete', [MangaDeletionController::class, 'delete'])
+                            ->name('.delete');
+
+                        Route::post('/delete/cancel', [MangaDeletionController::class, 'cancel'])
+                            ->name('.delete.cancel');
+
+                        Route::post('/delete/approve', [MangaDeletionController::class, 'approve'])
+                            ->name('.delete.approve');
+
+                        Route::post('/restore', [MangaDeletionController::class, 'restore'])
+                            ->withTrashed()
+                            ->name('.restore');
+
+                        Route::get('/merge', [MangaMergeController::class, 'show'])
+                            ->name('.merge.show');
+
+                        Route::get('/merge/plan', [MangaMergeController::class, 'plan'])
+                            ->name('.merge.plan');
+
+                        Route::post('/merge', [MangaMergeController::class, 'merge'])
+                            ->name('.merge');
+
+                        Route::post('/merge/cancel', [MangaMergeController::class, 'cancel'])
+                            ->name('.merge.cancel');
+
+                        Route::post('/merge/approve', [MangaMergeController::class, 'approve'])
+                            ->name('.merge.approve');
+
+                        Route::post('/merge/undo', [MangaMergeController::class, 'undo'])
+                            ->withTrashed()
+                            ->name('.merge.undo');
+                    });
 
                 Route::get('/cast', [MangaController::class, 'cast'])
                     ->name('.cast');

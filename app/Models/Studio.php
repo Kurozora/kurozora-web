@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Casts\AsArrayObject;
 use App\Enums\MediaCollection;
 use App\Enums\StudioType;
+use App\Enums\TvRating;
 use App\Scopes\IgnoreListScope;
 use App\Scopes\TvRatingScope;
 use App\Traits\InteractsWithMediaExtension;
@@ -244,7 +245,7 @@ class Studio extends KModel implements HasMedia, Sitemapable
             'tv_rating_id' => [
                 'title' => __('TV Rating'),
                 'type' => 'multiselect',
-                'options' => TvRating::where('id', '<=', $preferredTvRating)->pluck('name', 'id'),
+                'options' => TvRating::names($preferredTvRating),
                 'selected' => null,
             ],
             'address' => [
@@ -288,7 +289,7 @@ class Studio extends KModel implements HasMedia, Sitemapable
     protected function makeAllSearchableUsing(Builder $query): Builder
     {
         return $query->withoutGlobalScopes()
-            ->with(['mediaStat', 'tvRating']);
+            ->with(['mediaStat']);
     }
 
     /**
@@ -463,7 +464,7 @@ class Studio extends KModel implements HasMedia, Sitemapable
                 });
 
                 if ($searchableStudios->isNotEmpty()) {
-                    $searchableStudios->load(['mediaStat', 'tvRating'])
+                    $searchableStudios->load(['mediaStat'])
                         ->searchable();
                 }
 

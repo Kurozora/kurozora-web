@@ -102,7 +102,7 @@
 
     @if (!empty($this->deletedEntries['waiting']) || !empty($this->deletedEntries['deleted']))
         <section class="mt-6 xl:safe-area-inset">
-            <h2 class="pl-4 pr-4 text-lg font-bold">{{ __('Seasons & Episodes') }}</h2>
+            <h2 class="pl-4 pr-4 text-lg font-bold">{{ __('Other Entries') }}</h2>
 
             <div class="pl-4 pr-4">
                 @foreach ([...$this->deletedEntries['waiting'], ...$this->deletedEntries['deleted']] as $deletedEntry)

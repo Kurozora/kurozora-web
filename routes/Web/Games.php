@@ -9,6 +9,9 @@ use App\Http\Controllers\Web\ParentalGuideController;
 use App\Http\Controllers\Web\ReviewController;
 use App\Http\Controllers\Web\SectionController;
 use App\Http\Controllers\Web\TitleCastController;
+use App\Http\Controllers\Web\TitleEditController;
+use App\Http\Controllers\Web\TitleHistoryController;
+use App\Http\Controllers\Web\TitleLockController;
 use App\Http\Controllers\Web\TitleRelationController;
 use App\Http\Controllers\Web\TitleSongController;
 use App\Http\Controllers\Web\TitleStaffController;
@@ -95,11 +98,20 @@ Route::prefix('/games')
                     ->defaults('kind', UserLibraryKind::Game)
                     ->name('.cast');
 
-                Route::get('/edit', function (Game $game) {
-                    return redirect(Nova::path() . '/resources/' . \App\Nova\Game::uriKey() . '/' . $game->id);
-                })
-                    ->middleware('auth')
+                Route::get('/edit', [TitleEditController::class, 'game'])
+                    ->middleware(['auth', 'can:contribute'])
+                    ->withTrashed()
                     ->name('.edit');
+
+                Route::get('/history', [TitleHistoryController::class, 'index'])
+                    ->defaults('kind', UserLibraryKind::Game)
+                    ->middleware(['auth', 'can:edit-catalog'])
+                    ->withTrashed()
+                    ->name('.history');
+
+                Route::get('/locks', [TitleLockController::class, 'game'])
+                    ->middleware(['auth', 'can:edit-catalog'])
+                    ->name('.locks');
 
                 Route::get('/parentalguide', [ParentalGuideController::class, 'index'])
                     ->defaults('kind', UserLibraryKind::Game)

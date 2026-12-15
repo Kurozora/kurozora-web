@@ -130,7 +130,7 @@ class LockForm extends Component
     #[Computed]
     public function fieldOptions(): array
     {
-        $this->entry->loadMissing('translations');
+        $this->entry->loadContributionTranslations();
         $keys = [];
 
         foreach ($this->entry::contributionFields() as $field) {

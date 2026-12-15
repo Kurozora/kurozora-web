@@ -7,6 +7,7 @@ use App\Enums\Importer;
 use App\Enums\MediaCollection;
 use App\Enums\SongType;
 use App\Enums\StudioType;
+use App\Enums\TvRating;
 use App\Events\BareBonesAnimeAdded;
 use App\Events\BareBonesMangaAdded;
 use App\Events\BareBonesProducerAdded;
@@ -21,7 +22,6 @@ use App\Models\Source;
 use App\Models\Status;
 use App\Models\Studio;
 use App\Models\Theme;
-use App\Models\TvRating;
 use App\Services\ContributionService;
 use App\Spiders\MAL\Models\AnimeItem;
 use Carbon\Carbon;
@@ -215,7 +215,7 @@ class AnimeProcessor extends CustomItemProcessor
                     'air_day' => $airDay,
                     'air_time' => $airTime ?? '09:00',
                     'air_season' => $airSeason,
-                    'tv_rating_id' => $tvRating?->id,
+                    'tv_rating_id' => $tvRating?->value,
                     'is_nsfw' => $isNSFW ?? false,
                     'external_urls' => $externalLinks,
                 ], $attributes));
@@ -256,7 +256,7 @@ class AnimeProcessor extends CustomItemProcessor
                 'air_day' => $newAirDay,
                 'air_time' => $airTime,
                 'air_season' => $airSeason,
-                'tv_rating_id' => $tvRating?->id,
+                'tv_rating_id' => $tvRating?->value,
                 'is_nsfw' => $isNSFW,
                 'external_urls' => $newExternalLinks,
             ], fn ($value) => $value !== null), $attributes), Importer::MyAnimeList);
@@ -474,20 +474,13 @@ class AnimeProcessor extends CustomItemProcessor
             ->trim()
             ->value();
 
-        $tvRatingName = match ($value) {
-            'G', 'PG' => 'G',
-            'PG-13' => 'PG-12',
-            'R', 'R+' => 'R15+',
-            'Rx' => 'R18+',
+        return match ($value) {
+            'G', 'PG' => TvRating::AllAges(),
+            'PG-13' => TvRating::PG12(),
+            'R', 'R+' => TvRating::R15(),
+            'Rx' => TvRating::R18(),
             default => null,
         };
-
-        if ($tvRatingName === null) {
-            return null;
-        }
-
-        return TvRating::where('name', '=', $tvRatingName)
-            ->firstOrFail();
     }
 
     /**
@@ -1108,6 +1101,6 @@ class AnimeProcessor extends CustomItemProcessor
      */
     private function getIsNSFW(TvRating $tvRating): bool
     {
-        return $tvRating->weight == 5;
+        return $tvRating->is(TvRating::R18);
     }
 }

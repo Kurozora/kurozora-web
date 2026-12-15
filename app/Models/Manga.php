@@ -3,13 +3,19 @@
 namespace App\Models;
 
 use App\Casts\AsArrayObject;
+use App\Enums\ContributionRisk;
 use App\Enums\DayOfWeek;
+use App\Enums\LanguageSupportType;
 use App\Enums\MediaCollection;
 use App\Enums\SeasonOfYear;
+use App\Enums\TvRating;
 use App\Enums\UserLibraryStatus;
 use App\Support\BreadcrumbNode;
+use App\Support\ContributionField;
+use App\Support\MediaContributionFields;
 use App\Traits\InteractsWithMediaExtension;
 use App\Traits\Model\Actionable;
+use App\Traits\Model\Contributable;
 use App\Traits\Model\Favorable;
 use App\Traits\Model\HasMediaCasts;
 use App\Traits\Model\HasMediaFranchises;
@@ -32,12 +38,14 @@ use App\Traits\Model\HasViews;
 use App\Traits\Model\Ignored;
 use App\Traits\Model\MediaRelated;
 use App\Traits\Model\Noteable;
+use App\Traits\Model\RedirectsPreviousSlugs;
 use App\Traits\Model\Trackable;
 use App\Traits\Model\TvRated;
 use App\Traits\SearchFilterable;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Carbon\CarbonInterval;
+use Closure;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -46,9 +54,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Validation\Rule;
 use Laravel\Scout\Searchable;
-use Spatie\Activitylog\LogOptions;
-use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\Sitemap\Contracts\Sitemapable;
@@ -58,6 +65,7 @@ use Spatie\Sluggable\SlugOptions;
 class Manga extends KModel implements HasMedia, Sitemapable
 {
     use Actionable,
+        Contributable,
         Favorable,
         HasFactory,
         HasMediaCasts,
@@ -81,14 +89,16 @@ class Manga extends KModel implements HasMedia, Sitemapable
         Ignored,
         InteractsWithMedia,
         InteractsWithMediaExtension,
-        LogsActivity,
         MediaRelated,
         Noteable,
+        RedirectsPreviousSlugs,
         Searchable,
         SearchFilterable,
         SoftDeletes,
         Trackable,
-        TvRated;
+        TvRated {
+            HasSlug::otherRecordExistsWithSlug as currentRecordExistsWithSlug;
+        }
 
     // Maximum relationships fetch limit
     const int MAXIMUM_RELATIONSHIPS_LIMIT = 10;
@@ -140,6 +150,160 @@ class Manga extends KModel implements HasMedia, Sitemapable
     }
 
     /**
+     * The fields people can contribute to.
+     *
+     * @return ContributionField[]
+     */
+    public static function contributionFields(): array
+    {
+        $integerID = ['nullable', 'integer', 'min:1', 'max:2147483647'];
+        $uniqueIntegerID = fn (string $column) => fn (Manga $manga) => [...$integerID, Rule::unique(self::TABLE_NAME, $column)->ignore($manga->id)];
+        $integerIDHelp = __('Numbers only.');
+        $count = ['required', 'integer', 'min:0', 'max:2147483647'];
+
+        return [
+            ContributionField::translation('synopsis', __('Synopsis'), ContributionRisk::Low)
+                ->rules(['nullable', 'string', 'max:20000']),
+            ContributionField::translation('tagline', __('Tagline'), ContributionRisk::Low)
+                ->rules(['nullable', 'string', 'max:255']),
+            ContributionField::column('synonym_titles', __('Also Known As'), ContributionRisk::Low)
+                ->help(__('Other names the manga is known by around the world.'))
+                ->rules(['nullable', 'array', 'max:100'], ['string', 'max:280']),
+            ContributionField::column('copyright', __('Copyright'), ContributionRisk::Low)
+                ->help(__('For example, © :year Kurozora.', ['year' => now()->year]))
+                ->rules(['nullable', 'string', 'max:255']),
+            ContributionField::translation('title', __('Title'), ContributionRisk::Medium)
+                ->rules(['required', 'string', 'max:280']),
+            ContributionField::column('original_title', __('Original Title'), ContributionRisk::Medium)
+                ->help(__('The original title, romanized.'))
+                ->rules(['required', 'string', 'max:280']),
+            ContributionField::column('media_type_id', __('Media Type'), ContributionRisk::Medium)
+                ->namesFrom(MediaType::class)
+                ->help(__('The general type of the manga, like Manga, Manhwa or One-shot.'))
+                ->rules(['required', 'integer', Rule::exists(MediaType::TABLE_NAME, 'id')->where('type', 'manga')]),
+            ContributionField::column('source_id', __('Source'), ContributionRisk::Medium)
+                ->namesFrom(Source::class)
+                ->placeholders([1])
+                ->help(__('What it’s adapted from, like Light Novel, Game or Original. Choose Unknown when there’s none, which is common for older manga.'))
+                ->rules(['required', 'integer', Rule::exists(Source::TABLE_NAME, 'id')]),
+            ContributionField::column('status_id', __('Publishing Status'), ContributionRisk::Medium)
+                ->namesFrom(Status::class)
+                ->rules(['required', 'integer', Rule::exists(Status::TABLE_NAME, 'id')->where('type', 'manga')]),
+            ContributionField::column('country_id', __('Country of Origin'), ContributionRisk::Medium)
+                ->namesFrom(Country::class, 'code')
+                ->help(__('Where it comes from, like Japan, Korea, China or the US.'))
+                ->rules(['nullable', 'string', Rule::exists(Country::TABLE_NAME, 'code')]),
+            ContributionField::column('duration', __('Reading Time'), ContributionRisk::Medium)
+                ->placeholders([0])
+                ->displayUsing(fn (mixed $seconds) => is_numeric($seconds)
+                    ? trans_choice(':count second|:count seconds', (int) $seconds)
+                    : (string) $seconds)
+                ->help(implode("\n", [
+                    __('The average time it takes to read one chapter, in seconds.'),
+                    __('Usually 240 seconds.'),
+                ]))
+                ->rules(['required', 'integer', 'min:0', 'max:16777215']),
+            ContributionField::column('publication_day', __('Publication Day'), ContributionRisk::Medium)
+                ->namesFrom(DayOfWeek::class)
+                ->help(__('The day of the week it publishes in Japan.'))
+                ->rules(['nullable', 'integer', Rule::in(DayOfWeek::getValues())]),
+            ContributionField::column('publication_time', __('Publication Time'), ContributionRisk::Medium)
+                ->normalizeUsing(fn (mixed $value) => preg_match('/^(\d{1,2}):(\d{2})$/', $value, $matches)
+                    ? sprintf('%02d:%s:00', $matches[1], $matches[2])
+                    : $value)
+                ->placeholders(['07:00:00'])
+                ->help(implode("\n", [
+                    __('The time it publishes in Japan, in Japan Standard Time (JST).'),
+                    __('For example, 1:30 PM (13:30).'),
+                ]))
+                ->rules(['nullable', 'date_format:H:i:s']),
+            ContributionField::column('publication_season', __('Publication Season'), ContributionRisk::Medium)
+                ->namesFrom(SeasonOfYear::class)
+                ->help(implode("\n", [
+                    __('The season of the year it publishes in.'),
+                    __('Jan-Mar: Winter'),
+                    __('Apr-Jun: Spring'),
+                    __('Jul-Sep: Summer'),
+                    __('Oct-Dec: Fall'),
+                ]))
+                ->rules(['nullable', 'integer', Rule::in(SeasonOfYear::getValues())]),
+            ContributionField::column('started_at', __('First Published'), ContributionRisk::Medium)
+                ->help(__('The date it first published in Japan.'))
+                ->rules(['nullable', 'date_format:Y-m-d']),
+            ContributionField::column('ended_at', __('Last Published'), ContributionRisk::Medium)
+                ->help(__('The date it last published in Japan.'))
+                ->rules(['nullable', 'date_format:Y-m-d']),
+            ...ContributionField::audienceFields(),
+            ContributionField::column('volume_count', __('Volume Count'), ContributionRisk::High)
+                ->placeholders([0])
+                ->help(__('The total number of volumes.'))
+                ->rules($count),
+            ContributionField::column('chapter_count', __('Chapter Count'), ContributionRisk::High)
+                ->placeholders([0])
+                ->help(__('The total number of chapters.'))
+                ->rules($count),
+            ContributionField::column('page_count', __('Page Count'), ContributionRisk::High)
+                ->placeholders([0])
+                ->help(__('The total number of pages.'))
+                ->rules($count),
+            ContributionField::column('slug', __('Slug'), ContributionRisk::High)
+                ->help(__('Lowercase letters, numbers and dashes.'))
+                ->rules(fn (Manga $manga) => [
+                    'required',
+                    'string',
+                    'max:280',
+                    'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
+                    Rule::unique(self::TABLE_NAME, 'slug')->ignore($manga->id),
+                    function (string $attribute, mixed $value, Closure $fail) use ($manga) {
+                        if (PreviousSlug::isTakenByAnother($manga, (string) $value)) {
+                            $fail(__('Another manga used this slug before.'));
+                        }
+                    },
+                ]),
+            ContributionField::column('external_urls', __('External Links'), ContributionRisk::High)
+                ->help(__('Official websites and accounts, and pages about the manga on other websites.'))
+                ->rules(['nullable', 'array', 'max:50'], ['url:http,https', 'max:2048']),
+            ContributionField::column('mal_id', __(':x ID', ['x' => 'MyAnimeList']), ContributionRisk::High)
+                ->help($integerIDHelp)
+                ->rules($uniqueIntegerID('mal_id')),
+            ContributionField::column('anidb_id', __(':x ID', ['x' => 'AniDB']), ContributionRisk::High)
+                ->help($integerIDHelp)
+                ->rules($uniqueIntegerID('anidb_id')),
+            ContributionField::column('anilist_id', __(':x ID', ['x' => 'AniList']), ContributionRisk::High)
+                ->help($integerIDHelp)
+                ->rules($uniqueIntegerID('anilist_id')),
+            ContributionField::column('animeplanet_id', __(':x ID', ['x' => 'Anime-Planet']), ContributionRisk::High)
+                ->help($integerIDHelp)
+                ->rules($uniqueIntegerID('animeplanet_id')),
+            ContributionField::column('animeplanet_slug', __(':x Slug', ['x' => 'Anime-Planet']), ContributionRisk::High)
+                ->rules(['nullable', 'string', 'max:255']),
+            ContributionField::column('anisearch_id', __(':x ID', ['x' => 'aniSearch']), ContributionRisk::High)
+                ->help($integerIDHelp)
+                ->rules($integerID),
+            ContributionField::column('kitsu_id', __(':x ID', ['x' => 'Kitsu']), ContributionRisk::High)
+                ->help($integerIDHelp)
+                ->rules($uniqueIntegerID('kitsu_id')),
+            MediaContributionFields::genres(),
+            MediaContributionFields::themes(),
+            MediaContributionFields::tags(),
+            MediaContributionFields::studios('publishers', __('Publishers'), 'is_publisher', __('The companies that publish it.')),
+            MediaContributionFields::languages('languages', __('Languages'), LanguageSupportType::Text, __('The languages you can read it in.')),
+            MediaContributionFields::relatedTitles(),
+            MediaContributionFields::staff(),
+            MediaContributionFields::cast(),
+            ContributionField::imageList(MediaCollection::Poster, __('Posters'), ContributionRisk::High),
+            ContributionField::imageList(MediaCollection::Banner, __('Banners'), ContributionRisk::High),
+            ContributionField::imageList(MediaCollection::Logo, __('Logos'), ContributionRisk::High),
+            ContributionField::imageOrder(MediaCollection::Poster, __('Poster Order'), ContributionRisk::High)
+                ->rules(['nullable', 'array', 'max:50'], ['string', 'uuid']),
+            ContributionField::imageOrder(MediaCollection::Banner, __('Banner Order'), ContributionRisk::High)
+                ->rules(['nullable', 'array', 'max:50'], ['string', 'uuid']),
+            ContributionField::imageOrder(MediaCollection::Logo, __('Logo Order'), ContributionRisk::High)
+                ->rules(['nullable', 'array', 'max:50'], ['string', 'uuid']),
+        ];
+    }
+
+    /**
      * Bootstrap the model and its traits.
      *
      * @return void
@@ -164,6 +328,12 @@ class Manga extends KModel implements HasMedia, Sitemapable
             }
 
             $manga->tv_rating_id ??= $manga->getOriginal('tv_rating_id') ?? 1;
+        });
+
+        static::updated(function (Manga $manga) {
+            if ($manga->wasChanged('slug') && $manga->getOriginal('slug') !== null) {
+                PreviousSlug::recordChange($manga, $manga->getOriginal('slug'), $manga->slug);
+            }
         });
     }
 
@@ -280,18 +450,20 @@ class Manga extends KModel implements HasMedia, Sitemapable
     {
         return SlugOptions::create()
             ->generateSlugsFrom('original_title')
-            ->saveSlugsTo('slug');
+            ->saveSlugsTo('slug')
+            ->doNotGenerateSlugsOnUpdate();
     }
 
     /**
-     * Get the activity options for activity log.
+     * Whether another manga uses the slug now or used it before.
      *
-     * @return LogOptions
+     * @param string $slug
+     *
+     * @return bool
      */
-    public function getActivitylogOptions(): LogOptions
+    protected function otherRecordExistsWithSlug(string $slug): bool
     {
-        return LogOptions::defaults()
-            ->logAll();
+        return $this->currentRecordExistsWithSlug($slug) || PreviousSlug::isTakenByAnother($this, $slug);
     }
 
     /**
@@ -300,10 +472,8 @@ class Manga extends KModel implements HasMedia, Sitemapable
     public function registerMediaCollections(): void
     {
         $this->addMediaCollection(MediaCollection::Poster);
-        $this->addMediaCollection(MediaCollection::Banner)
-            ->singleFile();
-        $this->addMediaCollection(MediaCollection::Logo)
-            ->singleFile();
+        $this->addMediaCollection(MediaCollection::Banner);
+        $this->addMediaCollection(MediaCollection::Logo);
     }
 
     /**
@@ -416,7 +586,7 @@ class Manga extends KModel implements HasMedia, Sitemapable
             'tv_rating_id' => [
                 'title' => __('TV Rating'),
                 'type' => 'multiselect',
-                'options' => TvRating::where('id', '<=', $preferredTvRating)->pluck('name', 'id'),
+                'options' => TvRating::names($preferredTvRating),
                 'selected' => null,
             ],
             'media_type_id' => [
@@ -782,7 +952,7 @@ class Manga extends KModel implements HasMedia, Sitemapable
     protected function makeAllSearchableUsing(Builder $query): Builder
     {
         return $query->withoutGlobalScopes()
-            ->with(['genres', 'languages', 'mediaStat', 'mediaType', 'source', 'status', 'themes', 'translations', 'tvRating', 'countryOfOrigin']);
+            ->with(['genres', 'languages', 'mediaStat', 'mediaType', 'source', 'status', 'themes', 'translations', 'countryOfOrigin']);
     }
 
     /**

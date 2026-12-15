@@ -45,13 +45,13 @@ class DeleteEntryRequest extends FormRequest
     }
 
     /**
-     * The season or episode being deleted.
+     * The entry being deleted.
      *
-     * @return Season|Episode|null
+     * @return Model|null
      */
-    public function entry(): Season|Episode|null
+    public function entry(): ?Model
     {
-        return $this->route('season') ?? $this->route('episode');
+        return $this->route('manga') ?? $this->route('game') ?? $this->route('person') ?? $this->route('character') ?? $this->route('season') ?? $this->route('episode');
     }
 
     /**

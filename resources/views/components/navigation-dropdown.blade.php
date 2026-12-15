@@ -276,13 +276,7 @@
                                         x-transition:leave-start="opacity-100 scale-100"
                                         x-transition:leave-end="opacity-0 scale-75"
                                     >
-                                        <div
-                                            class="h-6 w-6 bg-cover rounded-full"
-                                            style="background-image: url({{ $user?->getFirstMediaFullUrl(\App\Enums\MediaCollection::Profile()) ?? asset('images/placeholders/user_profile.webp') }});"
-                                            alt="{{ $user?->username ?? __('Guest') }} {{ __('Profile') }}"
-                                            title="{{ $user?->username ?? __('Guest') }}"
-                                            role="img"
-                                        ></div>
+                                        <x-user.avatar class="w-6" :user="$user" />
                                     </button>
                                 </x-slot:trigger>
 
@@ -608,9 +602,7 @@
                                                 :active="request()->routeIs('profile.details', auth()->user())"
                                                 title="{{ __('Profile') }}"
                             >
-                                <div class="shrink-0">
-                                    <div class="h-10 w-10 bg-cover rounded-full" style="background-image: url({{ $user->getFirstMediaFullUrl(\App\Enums\MediaCollection::Profile()) }});" alt="{{ $user->username }}" role="img"></div>
-                                </div>
+                                <x-user.avatar class="w-10" :user="$user" />
 
                                 <div>
                                     <div class="font-medium text-base">{{ $user->username }}</div>

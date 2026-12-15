@@ -4,7 +4,7 @@ namespace App\Support;
 
 use App\Enums\ContributionFieldLocation;
 use App\Enums\ContributionRisk;
-use App\Models\TvRating;
+use App\Enums\TvRating;
 use App\Support\Media\ImageTransformingFileAdder;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,7 +19,7 @@ final class ContributionField
      *
      * @var string[]
      */
-    const array INTEGER_COLUMNS = ['type', 'position', 'order', 'width', 'height'];
+    const array INTEGER_COLUMNS = ['type', 'position', 'order', 'width', 'height', 'game_mode', 'player_perspective'];
 
     /**
      * The custom properties of an image people can edit.
@@ -321,12 +321,13 @@ final class ContributionField
         return [
             // A lower rating shows the entry to more accounts.
             self::column('tv_rating_id', __('TV Rating'), ContributionRisk::High)
-                ->namesFrom(TvRating::class)
+                ->displayUsing(fn (mixed $value) => TvRating::hasValue($value, false) ? TvRating::getName($value) : null)
                 ->placeholders([1])
+                ->help(__('For example, NR, G or PG-12.'))
                 ->riskUsing(fn (mixed $oldValue, mixed $newValue) => $newValue === null || ($oldValue !== null && $newValue > $oldValue)
                     ? ContributionRisk::Medium
                     : ContributionRisk::High)
-                ->rules(['required', 'integer', Rule::exists(TvRating::TABLE_NAME, 'id')]),
+                ->rules(['required', 'integer', Rule::in(TvRating::getValues())]),
             self::column('is_nsfw', __('NSFW'), ContributionRisk::High)
                 ->riskUsing(fn (mixed $oldValue, mixed $newValue) => $newValue
                     ? ContributionRisk::Medium

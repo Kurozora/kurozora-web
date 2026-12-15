@@ -70,7 +70,7 @@ final class AnimeCharacterProcessor extends CustomItemProcessor
                 $castName = $castNames->get($character->mal_id);
 
                 if (!empty($castName) && $character->name !== $castName) {
-                    $character->update(['name' => $castName]);
+                    app(ContributionService::class)->import($character, ['name' => $castName], Importer::MyAnimeList);
                 }
             });
 
@@ -343,10 +343,10 @@ final class AnimeCharacterProcessor extends CustomItemProcessor
             $lastName = trim($name[0]);
 
             if ($person->first_name !== $firstName || $person->last_name !== $lastName) {
-                $person->update([
+                app(ContributionService::class)->import($person, [
                     'first_name' => $firstName,
                     'last_name' => $lastName,
-                ]);
+                ], Importer::MyAnimeList);
             }
         });
     }

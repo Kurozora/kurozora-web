@@ -49,7 +49,7 @@ class GameTranslation extends Resource
      */
     public function fields(Request $request): array
     {
-        return [
+        return Anime::withContributableFieldsReadOnly([
             Heading::make('Identification')
                 ->onlyOnDetail(),
 
@@ -74,7 +74,7 @@ class GameTranslation extends Resource
             Text::make('Tagline')
                 ->nullable()
                 ->rules('max:255'),
-        ];
+        ], \App\Models\Game::class);
     }
 
     /**

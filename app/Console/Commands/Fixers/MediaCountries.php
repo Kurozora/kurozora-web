@@ -2,8 +2,11 @@
 
 namespace App\Console\Commands\Fixers;
 
+use App\Enums\Importer;
 use App\Models\Anime;
+use App\Models\ImportRun;
 use App\Models\Manga;
+use App\Services\ContributionService;
 use Generator;
 use Illuminate\Console\Command;
 use Laravel\Telescope\Telescope;
@@ -201,22 +204,42 @@ class MediaCountries extends Command
     {
         ksort($corrections);
         $total = 0;
+        $lockedCount = 0;
+        $canPlan = !$isDryRun || (ImportRun::current()?->is_dry_run ?? false);
 
         foreach ($corrections as $country => $ids) {
-            $this->line('  ' . str_pad($country, 4) . count($ids));
-            $total += count($ids);
+            $correctedCount = 0;
 
-            if (!$isDryRun) {
-                foreach (array_chunk($ids, self::CHUNK_SIZE) as $chunk) {
-                    $model::withoutGlobalScopes()
-                        ->whereIn('id', $chunk)
-                        ->update(['country_id' => $country]);
+            foreach (array_chunk($ids, self::CHUNK_SIZE) as $chunk) {
+                // Search indexes the saved entry with every column.
+                $reports = $model::withoutGlobalScopes()
+                    ->with('translations')
+                    ->whereKey($chunk)
+                    ->get()
+                    ->map(fn (Anime|Manga $entry) => [$entry, ['country_id' => $country]])
+                    ->all();
+
+                if (!$canPlan) {
+                    $correctedCount += count($reports);
+                    continue;
+                }
+
+                foreach (app(ContributionService::class)->importMany($reports, Importer::Fixer) as $result) {
+                    $correctedCount += $result['counts']['applied'];
+                    $lockedCount += $result['counts']['locked'];
                 }
             }
+
+            $this->line('  ' . str_pad($country, 4) . $correctedCount);
+            $total += $correctedCount;
         }
 
         if ($unmapped > 0) {
             $this->warn('  ' . $unmapped . ' ' . $caveat);
+        }
+
+        if ($lockedCount > 0) {
+            $this->warn('  ' . $lockedCount . ' kept the country people locked.');
         }
 
         $this->line('  ' . ($isDryRun ? 'Would correct: ' : 'Corrected: ') . $total);

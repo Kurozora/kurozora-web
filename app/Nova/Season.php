@@ -2,6 +2,7 @@
 
 namespace App\Nova;
 
+use App\Enums\TvRating;
 use Ebess\AdvancedNovaMediaLibrary\Fields\Images;
 use Illuminate\Http\Request;
 use Laravel\Nova\Fields\BelongsTo;
@@ -10,6 +11,7 @@ use Laravel\Nova\Fields\HasMany;
 use Laravel\Nova\Fields\Heading;
 use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Fields\Number;
+use Laravel\Nova\Fields\Select;
 use Laravel\Nova\Fields\Text;
 use Laravel\Nova\Fields\Textarea;
 use Outl1ne\NovaColorField\Color;
@@ -126,7 +128,9 @@ class Season extends Resource
                 ->sortable()
                 ->required(),
 
-            BelongsTo::make('TV rating', 'tvRating')
+            Select::make('TV rating', 'tv_rating_id')
+                ->options(TvRating::names())
+                ->displayUsingLabels()
                 ->sortable()
                 ->required()
                 ->help('The TV rating of the episode. For example NR, G, PG-12, etc.'),
@@ -175,7 +179,7 @@ class Season extends Resource
             HasMany::make('Translations', 'translations', SeasonTranslation::class),
 
             HasMany::make('Episodes'),
-        ], \App\Models\Season::class, ['tvRating']);
+        ], \App\Models\Season::class, ['tv_rating_id']);
     }
 
     /**

@@ -1,5 +1,5 @@
 <div>
-    <h2 class="mb-3 pl-1 text-lg font-bold">{{ __('Title & Description') }}</h2>
+    <h2 class="mb-3 pl-1 text-lg font-bold">{{ $translationsHeading ?? __('Title & Description') }}</h2>
 
     <div class="flex flex-wrap items-center gap-2 mb-3">
         @foreach ($values['translations'] as $localeKey => $translation)
@@ -37,17 +37,17 @@
 
     @foreach ($values['translations'] as $localeKey => $translation)
         <div class="bg-secondary rounded-xl overflow-hidden [&:not([data-selected])]:hidden" data-edit-locale-panel="{{ $localeKey }}" wire:key="locale-panel-{{ $localeKey }}" @if ($locale === $localeKey) data-selected @endif>
-            @foreach (array_diff($this->translatedAttributes(), ['synopsis']) as $attribute)
+            @foreach (array_diff($this->translatedAttributes(), ['synopsis', 'about']) as $attribute)
                 <x-edit.row :field="'translations.' . $localeKey . '.' . $attribute" :for="'edit-' . $localeKey . '-' . $attribute" :label="$this->fields['translations.*.' . $attribute]->name" :help="$this->fields['translations.*.' . $attribute]->helpText()" :is-changed="in_array('translations.' . $localeKey . '.' . $attribute, $this->changedKeys, true)" :needs-review="in_array('translations.' . $localeKey . '.' . $attribute, $this->waitingKeys, true)" :is-stacked="true">
                     <x-edit.input id="edit-{{ $localeKey }}-{{ $attribute }}" align="left" placeholder="{{ $this->placeholders['translations.' . $localeKey . '.' . $attribute] }}" wire:model.blur="values.translations.{{ $localeKey }}.{{ $attribute }}" />
                 </x-edit.row>
             @endforeach
 
-            @if (in_array('synopsis', $this->translatedAttributes(), true))
-                <x-edit.row :field="'translations.' . $localeKey . '.synopsis'" :for="'edit-' . $localeKey . '-synopsis'" :label="$this->fields['translations.*.synopsis']->name" :help="$this->fields['translations.*.synopsis']->helpText()" :is-changed="in_array('translations.' . $localeKey . '.synopsis', $this->changedKeys, true)" :needs-review="in_array('translations.' . $localeKey . '.synopsis', $this->waitingKeys, true)" :is-stacked="true">
-                    <textarea id="edit-{{ $localeKey }}-synopsis" class="w-full min-h-48 p-0 bg-transparent border-0 text-primary leading-relaxed shadow-none resize-y focus:ring-0 focus:outline-none placeholder:text-secondary" rows="10" placeholder="{{ $this->placeholders['translations.' . $localeKey . '.synopsis'] }}" wire:model.blur="values.translations.{{ $localeKey }}.synopsis"></textarea>
+            @foreach (array_intersect(['synopsis', 'about'], $this->translatedAttributes()) as $attribute)
+                <x-edit.row :field="'translations.' . $localeKey . '.' . $attribute" :for="'edit-' . $localeKey . '-' . $attribute" :label="$this->fields['translations.*.' . $attribute]->name" :help="$this->fields['translations.*.' . $attribute]->helpText()" :is-changed="in_array('translations.' . $localeKey . '.' . $attribute, $this->changedKeys, true)" :needs-review="in_array('translations.' . $localeKey . '.' . $attribute, $this->waitingKeys, true)" :is-stacked="true">
+                    <textarea id="edit-{{ $localeKey }}-{{ $attribute }}" class="w-full min-h-48 p-0 bg-transparent border-0 text-primary leading-relaxed shadow-none resize-y focus:ring-0 focus:outline-none placeholder:text-secondary" rows="10" placeholder="{{ $this->placeholders['translations.' . $localeKey . '.' . $attribute] }}" wire:model.blur="values.translations.{{ $localeKey }}.{{ $attribute }}"></textarea>
                 </x-edit.row>
-            @endif
+            @endforeach
 
             @if (in_array($localeKey, $this->addedLocales, true))
                 <x-settings.separator />

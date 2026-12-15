@@ -8,10 +8,18 @@ use App\Enums\StaffActionKind;
 use App\Enums\StaffLimit;
 use App\Enums\UserLibraryStatus;
 use App\Models\Anime;
+use App\Models\Casting;
+use App\Models\Character;
 use App\Models\Comment;
 use App\Models\Contribution;
 use App\Models\Episode;
+use App\Models\Game;
+use App\Models\Manga;
+use App\Models\MediaCast;
 use App\Models\MediaRating;
+use App\Models\MediaStaff;
+use App\Models\Person;
+use App\Models\PersonRelationship;
 use App\Models\PreviousSlug;
 use App\Models\Season;
 use App\Models\StaffAction;
@@ -120,7 +128,7 @@ class TitleMergeService
             return $this->blockedPlan(__('Only entries of the same kind can be merged.'));
         }
 
-        $isTitle = !$duplicate instanceof Season && !$duplicate instanceof Episode;
+        $isTitle = $duplicate instanceof Anime || $duplicate instanceof Manga || $duplicate instanceof Game;
         $blockers = [];
 
         if ($duplicate->is($keeper)) {
@@ -138,6 +146,7 @@ class TitleMergeService
         $plan = match (true) {
             $duplicate instanceof Season => $this->seasonPlan($duplicate, $keeper),
             $duplicate instanceof Episode => $this->episodePlan($duplicate, $keeper),
+            $duplicate instanceof Person, $duplicate instanceof Character => $this->creditPlan($duplicate, $keeper),
             default => $this->titlePlan($duplicate, $keeper),
         };
 
@@ -160,7 +169,7 @@ class TitleMergeService
         $this->ensureMayMerge($staffMember);
 
         if ($this->pendingMerge($duplicate) !== null || app(ContributionService::class)->pendingDelete($duplicate) !== null) {
-            throw new ConflictHttpException($duplicate instanceof Anime ? __('This title is already waiting to be deleted or merged.') : __('This is already waiting to be deleted or merged.'));
+            throw new ConflictHttpException($duplicate instanceof Anime || $duplicate instanceof Manga || $duplicate instanceof Game ? __('This title is already waiting to be deleted or merged.') : __('This is already waiting to be deleted or merged.'));
         }
 
         $plan = $this->plan($duplicate, $keeper);
@@ -426,7 +435,7 @@ class TitleMergeService
     {
         $blockers = [];
         $entryIDs = [$duplicate->getKey(), $keeper->getKey()];
-        [$watchOperations, $watchCount, $missingEpisodes] = $this->watchOperations($duplicate, $keeper);
+        [$watchOperations, $watchCount, $missingEpisodes] = $duplicate instanceof Anime ? $this->watchOperations($duplicate, $keeper) : [[], 0, []];
 
         if (!empty($missingEpisodes)) {
             $blockers[] = trans_choice('{1} :title has no :episodes, which someone watched on the duplicate.|[2,*] :title is missing :count episodes people watched on the duplicate, such as :episodes.', count($missingEpisodes), [
@@ -440,10 +449,7 @@ class TitleMergeService
         [$favoriteOperations, $favoriteCount] = $this->movedOperations($this->rowsOf(UserFavorite::class, 'favorable', $duplicate, $entryIDs), 'favorable_id', $duplicate->getKey(), $keeper->getKey());
         [$reminderOperations, $reminderCount] = $this->movedOperations($this->rowsOf(UserReminder::class, 'remindable', $duplicate, $entryIDs), 'remindable_id', $duplicate->getKey(), $keeper->getKey());
         [$noteOperations, $noteCount] = $this->movedOperations($this->rowsOf(UserNote::class, 'noteable', $duplicate, $entryIDs), 'noteable_id', $duplicate->getKey(), $keeper->getKey());
-        $externalIDs = collect(self::EXTERNAL_ID_COLUMNS)
-            ->filter(fn (string $column) => filled($duplicate->getRawOriginal($column)) && blank($keeper->getRawOriginal($column)))
-            ->mapWithKeys(fn (string $column) => [$column => $duplicate->getRawOriginal($column)])
-            ->all();
+        $externalIDs = $this->missingExternalIDs($duplicate, $keeper);
 
         return [
             'blockers' => $blockers,
@@ -538,6 +544,128 @@ class TitleMergeService
             'libraryCount' => 0,
             'peopleCount' => $counts['people'],
         ];
+    }
+
+    /**
+     * What merging a person or character into the one that stays would do.
+     *
+     * @param Person|Character $duplicate
+     * @param Person|Character $keeper
+     *
+     * @return array
+     */
+    private function creditPlan(Person|Character $duplicate, Person|Character $keeper): array
+    {
+        $entryIDs = [$duplicate->getKey(), $keeper->getKey()];
+        $column = $duplicate instanceof Person ? 'person_id' : 'character_id';
+        $partnerColumn = $duplicate instanceof Person ? 'character_id' : 'person_id';
+        $hiddenAt = now()->toDateTimeString();
+        $operations = [];
+        $creditCount = 0;
+
+        $moveOrHide = function (Model $row, ?Model $keeperRow, array $newValues) use ($hiddenAt, &$operations) {
+            if ($keeperRow === null) {
+                $operations[] = $this->operation($row, $newValues);
+                return;
+            }
+
+            if ($keeperRow->getRawOriginal('deleted_at') !== null) {
+                $operations[] = $this->operation($keeperRow, ['deleted_at' => null]);
+            }
+
+            $operations[] = $this->operation($row, ['deleted_at' => $hiddenAt]);
+        };
+
+        if ($duplicate instanceof Person) {
+            $staffIdentity = fn (MediaStaff $row) => $row->model_type . ':' . $row->model_id . ':' . $row->staff_role_id;
+            $keeperStaff = MediaStaff::withoutGlobalScopes()->where('person_id', '=', $keeper->id)->get()->keyBy($staffIdentity);
+
+            foreach (MediaStaff::withoutGlobalScopes()->where('person_id', '=', $duplicate->id)->whereNull('deleted_at')->get() as $row) {
+                $creditCount++;
+                $moveOrHide($row, $keeperStaff->get($staffIdentity($row)), ['person_id' => $keeper->id]);
+            }
+
+            foreach (PersonRelationship::where('person_id', '=', $duplicate->id)->orWhere('related_person_id', '=', $duplicate->id)->get() as $relationship) {
+                $newValues = array_filter([
+                    'person_id' => $relationship->person_id === $duplicate->id ? $keeper->id : null,
+                    'related_person_id' => $relationship->related_person_id === $duplicate->id ? $keeper->id : null,
+                ]);
+                $personID = $newValues['person_id'] ?? $relationship->person_id;
+                $relatedPersonID = $newValues['related_person_id'] ?? $relationship->related_person_id;
+                $isTaken = $personID === $relatedPersonID || PersonRelationship::where('person_id', '=', $personID)->where('related_person_id', '=', $relatedPersonID)->where('type', '=', $relationship->getRawOriginal('type'))->exists();
+
+                if (!$isTaken) {
+                    $operations[] = $this->operation($relationship, $newValues);
+                }
+            }
+        }
+
+        $castingIdentity = fn (Casting $casting) => $casting->{$partnerColumn} . ':' . $casting->language_id;
+        $castIdentity = fn (MediaCast $row) => $row->model_type . ':' . $row->model_id . ':' . $row->cast_role_id;
+        $keeperCastings = Casting::where($column, '=', $keeper->id)->get()->keyBy($castingIdentity);
+
+        foreach (Casting::where($column, '=', $duplicate->id)->get() as $casting) {
+            $mediaCasts = MediaCast::withoutGlobalScopes()->where('casting_id', '=', $casting->id)->whereNull('deleted_at')->get();
+            $creditCount += $mediaCasts->count();
+            $keeperCasting = $keeperCastings->get($castingIdentity($casting));
+
+            if ($keeperCasting === null) {
+                $operations[] = $this->operation($casting, [$column => $keeper->id]);
+                continue;
+            }
+
+            $keeperCasts = MediaCast::withoutGlobalScopes()->where('casting_id', '=', $keeperCasting->id)->get()->keyBy($castIdentity);
+
+            foreach ($mediaCasts as $mediaCast) {
+                $moveOrHide($mediaCast, $keeperCasts->get($castIdentity($mediaCast)), ['casting_id' => $keeperCasting->id]);
+            }
+        }
+
+        [$ratingOperations, $ratingCount] = $this->rankedOperations($this->rowsOf(MediaRating::class, 'model', $duplicate, $entryIDs), 'model_id', $duplicate->getKey(), $keeper->getKey(), fn (Model $duplicateRow, Model $keeperRow) => $this->isRatingPreferred($duplicateRow, $keeperRow));
+        [$noteOperations, $noteCount] = $this->movedOperations($this->rowsOf(UserNote::class, 'noteable', $duplicate, $entryIDs), 'noteable_id', $duplicate->getKey(), $keeper->getKey());
+        $externalIDs = $this->missingExternalIDs($duplicate, $keeper);
+
+        return [
+            'blockers' => [],
+            'operations' => [
+                ...$operations,
+                ...$ratingOperations,
+                ...$noteOperations,
+                ...$this->externalIDOperations($duplicate, $keeper, $externalIDs),
+                ...$this->slugOperations($duplicate, $keeper),
+            ],
+            'externalIDs' => $externalIDs,
+            'counts' => [
+                'credits' => $creditCount,
+                'ratings' => $ratingCount,
+                'notes' => $noteCount,
+            ],
+            'libraryCount' => 0,
+            'peopleCount' => $ratingCount + $noteCount,
+        ];
+    }
+
+    /**
+     * The IDs on other services the duplicate has and the one that stays lacks.
+     *
+     * @param Model $duplicate
+     * @param Model $keeper
+     *
+     * @return array
+     */
+    private function missingExternalIDs(Model $duplicate, Model $keeper): array
+    {
+        $columns = match (true) {
+            $duplicate instanceof Game => ['igdb_id', 'igdb_slug', 'vndb_id'],
+            $duplicate instanceof Person => ['mal_id', 'anidb_id', 'anison_id', 'bgmtv_id', 'discogs_id', 'egs_id', 'imdb_id', 'mbrainz_id', 'mobygames_id', 'vgmdb_id', 'vndb_id', 'wikidata_id'],
+            $duplicate instanceof Character => ['mal_id', 'vndb_id'],
+            default => self::EXTERNAL_ID_COLUMNS,
+        };
+
+        return collect($columns)
+            ->filter(fn (string $column) => filled($duplicate->getRawOriginal($column)) && blank($keeper->getRawOriginal($column)))
+            ->mapWithKeys(fn (string $column) => [$column => $duplicate->getRawOriginal($column)])
+            ->all();
     }
 
     /**

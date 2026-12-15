@@ -23,7 +23,9 @@ class Game extends Command
      */
     protected $signature = 'scrape:igdb_games
                             {slugs?* : One or more IGDB game slugs to scrape}
-                            {--query= : Resolve a title to a slug via IGDB autocomplete, then scrape it}';
+                            {--query= : Resolve a title to a slug via IGDB autocomplete, then scrape it}
+                            {--dry-run : Show what would change without writing anything}
+                            {--ignore-locks : Apply IGDB values over fields people locked}';
 
     /**
      * The console command description.

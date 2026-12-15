@@ -2,12 +2,12 @@
 
 namespace App\Processors\MAL;
 
+use App\Enums\Importer;
 use App\Events\BareBonesCharacterAdded;
 use App\Models\CastRole;
-use App\Models\Casting;
 use App\Models\Character;
 use App\Models\Manga;
-use App\Models\MediaCast;
+use App\Services\ContributionService;
 use App\Spiders\MAL\Models\MangaCharacterItem;
 use DB;
 use RoachPHP\ItemPipeline\ItemInterface;
@@ -55,7 +55,7 @@ final class MangaCharacterProcessor extends CustomItemProcessor
                 $castName = $castNames->get($character->mal_id);
 
                 if (!empty($castName) && $character->name !== $castName) {
-                    $character->update(['name' => $castName]);
+                    app(ContributionService::class)->import($character, ['name' => $castName], Importer::MyAnimeList);
                 }
             });
 
@@ -113,7 +113,8 @@ final class MangaCharacterProcessor extends CustomItemProcessor
                 }
             }
 
-            $castChunk->each(function ($newCast) use ($manga, $characters, $castRoles) {
+            $castEntries = [];
+            $castChunk->each(function ($newCast) use ($characters, $castRoles, &$castEntries) {
                 $character = $characters->firstWhere('mal_id', '=', $newCast['character']['id']);
 
                 if (empty($character)) {
@@ -131,19 +132,15 @@ final class MangaCharacterProcessor extends CustomItemProcessor
                     return;
                 }
 
-                $casting = Casting::firstOrCreate([
+                $castEntries[] = [
                     'character_id' => $character->id,
                     'person_id' => null,
                     'language_id' => null,
-                ]);
-
-                MediaCast::withTrashed()->firstOrCreate([
-                    'model_type' => $manga->getMorphClass(),
-                    'model_id' => $manga->id,
-                    'casting_id' => $casting->id,
                     'cast_role_id' => $castRole->id,
-                ]);
+                ];
             });
+
+            app(ContributionService::class)->importListAdditions($manga, 'cast', $castEntries, Importer::MyAnimeList);
 
             logger()->channel('stderr')->debug('✅️ [MAL_ID:MANGA:' . $malID . '] Done updating characters');
         }

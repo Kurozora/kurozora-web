@@ -22,7 +22,9 @@ class AnimeGames extends Command
      * @var string
      */
     protected $signature = 'scrape:igdb_anime_games
-                            {--cache : Persist each facet\'s discovered slugs and only scrape newly-added games on later runs}';
+                            {--cache : Persist each facet\'s discovered slugs and only scrape newly-added games on later runs}
+                            {--dry-run : Show what would change without writing anything}
+                            {--ignore-locks : Apply IGDB values over fields people locked}';
 
     /**
      * The console command description.

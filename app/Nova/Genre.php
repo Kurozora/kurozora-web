@@ -2,14 +2,15 @@
 
 namespace App\Nova;
 
+use App\Enums\TvRating;
 use Ebess\AdvancedNovaMediaLibrary\Fields\Images;
 use Illuminate\Http\Request;
-use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\BelongsToMany;
 use Laravel\Nova\Fields\Boolean;
 use Laravel\Nova\Fields\Heading;
 use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Fields\Number;
+use Laravel\Nova\Fields\Select;
 use Laravel\Nova\Fields\Text;
 use Outl1ne\NovaColorField\Color;
 use Ramsey\Uuid\Uuid;
@@ -153,7 +154,9 @@ class Genre extends Resource
                 ->rules('required')
                 ->sortable(),
 
-            BelongsTo::make('TV rating', 'tvRating')
+            Select::make('TV rating', 'tv_rating_id')
+                ->options(TvRating::names())
+                ->displayUsingLabels()
                 ->sortable()
                 ->help('The TV rating of the genre. For example NR, G, PG-12, etc.')
                 ->required(),

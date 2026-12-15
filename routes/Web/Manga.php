@@ -9,6 +9,9 @@ use App\Http\Controllers\Web\ParentalGuideController;
 use App\Http\Controllers\Web\ReviewController;
 use App\Http\Controllers\Web\SectionController;
 use App\Http\Controllers\Web\TitleCastController;
+use App\Http\Controllers\Web\TitleEditController;
+use App\Http\Controllers\Web\TitleHistoryController;
+use App\Http\Controllers\Web\TitleLockController;
 use App\Http\Controllers\Web\TitleRelationController;
 use App\Http\Controllers\Web\TitleStaffController;
 use App\Http\Controllers\Web\TitleStudioController;
@@ -98,11 +101,20 @@ Route::prefix('/manga')
                     ->defaults('kind', UserLibraryKind::Manga)
                     ->name('.cast');
 
-                Route::get('/edit', function (Manga $manga) {
-                    return redirect(Nova::path() . '/resources/'. \App\Nova\Manga::uriKey() . '/' . $manga->id);
-                })
-                    ->middleware('auth')
+                Route::get('/edit', [TitleEditController::class, 'manga'])
+                    ->middleware(['auth', 'can:contribute'])
+                    ->withTrashed()
                     ->name('.edit');
+
+                Route::get('/history', [TitleHistoryController::class, 'index'])
+                    ->defaults('kind', UserLibraryKind::Manga)
+                    ->middleware(['auth', 'can:edit-catalog'])
+                    ->withTrashed()
+                    ->name('.history');
+
+                Route::get('/locks', [TitleLockController::class, 'manga'])
+                    ->middleware(['auth', 'can:edit-catalog'])
+                    ->name('.locks');
 
                 Route::get('/parentalguide', [ParentalGuideController::class, 'index'])
                     ->defaults('kind', UserLibraryKind::Manga)

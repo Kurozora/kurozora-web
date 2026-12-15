@@ -17,16 +17,42 @@ trait RedirectsPreviousSlugs
      */
     public function resolveRouteBinding($value, $field = null): ?Model
     {
-        $model = parent::resolveRouteBinding($value, $field);
+        return parent::resolveRouteBinding($value, $field) ?? $this->redirectPreviousSlug($value, $field, false);
+    }
 
-        if ($model !== null || ($field ?? $this->getRouteKeyName()) !== 'slug') {
-            return $model;
+    /**
+     * Retrieve the model including deleted ones, or redirect an old slug to the current one.
+     *
+     * @param mixed       $value
+     * @param string|null $field
+     *
+     * @return Model|null
+     */
+    public function resolveSoftDeletableRouteBinding($value, $field = null): ?Model
+    {
+        return parent::resolveSoftDeletableRouteBinding($value, $field) ?? $this->redirectPreviousSlug($value, $field, true);
+    }
+
+    /**
+     * Redirect a request for an old slug to the model's current slug.
+     *
+     * @param mixed       $value
+     * @param string|null $field
+     * @param bool        $isDeletedIncluded
+     *
+     * @return null
+     */
+    private function redirectPreviousSlug(mixed $value, ?string $field, bool $isDeletedIncluded): null
+    {
+        if (($field ?? $this->getRouteKeyName()) !== 'slug') {
+            return null;
         }
 
         $previousSlug = PreviousSlug::where('model_type', '=', $this->getMorphClass())
             ->where('slug', '=', $value)
             ->first();
-        $model = $previousSlug === null ? null : $this->resolveRouteBindingQuery($this->newQuery(), $previousSlug->model_id, $this->getKeyName())->first();
+        $query = $isDeletedIncluded ? $this->newQuery()->withTrashed() : $this->newQuery();
+        $model = $previousSlug === null ? null : $this->resolveRouteBindingQuery($query, $previousSlug->model_id, $this->getKeyName())->first();
 
         if ($model === null) {
             return null;

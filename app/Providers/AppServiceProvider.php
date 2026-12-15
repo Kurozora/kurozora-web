@@ -76,7 +76,6 @@ use App\Models\Studio;
 use App\Models\Tag;
 use App\Models\Theme;
 use App\Models\Timeout;
-use App\Models\TvRating;
 use App\Models\User;
 use App\Models\UserAchievement;
 use App\Models\UserBlock;
@@ -262,6 +261,10 @@ class AppServiceProvider extends ServiceProvider
             });
 
             DB::listen(function (QueryExecuted $query) {
+                if (! config('database.explain_slow_queries')) {
+                    return;
+                }
+
                 // Ignore very fast queries
                 if ($query->time < 50) {
                     return;
@@ -405,6 +408,13 @@ class AppServiceProvider extends ServiceProvider
         SeasonTranslation::observe(ContributionTranslationObserver::class);
         Episode::observe(ContributionObserver::class);
         EpisodeTranslation::observe(ContributionTranslationObserver::class);
+        Manga::observe(ContributionObserver::class);
+        MangaTranslation::observe(ContributionTranslationObserver::class);
+        Game::observe(ContributionObserver::class);
+        GameTranslation::observe(ContributionTranslationObserver::class);
+        Person::observe(ContributionObserver::class);
+        Character::observe(ContributionObserver::class);
+        CharacterTranslation::observe(ContributionTranslationObserver::class);
 
         // Register events
         Event::listen(SocialiteWasCalled::class, function (SocialiteWasCalled $event): void {
@@ -583,7 +593,6 @@ class AppServiceProvider extends ServiceProvider
                 Status::class,
                 Tag::class,
                 Theme::class,
-                TvRating::class,
             ],
             SiteSettingPolicy::class => [
                 Achievement::class,

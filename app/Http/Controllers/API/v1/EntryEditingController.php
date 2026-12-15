@@ -45,7 +45,7 @@ abstract class EntryEditingController extends Controller
      */
     protected function editEntry(Model $entry): JsonResponse
     {
-        $entry->load('translations');
+        $entry->loadContributionTranslations();
         $values = [];
 
         foreach ($entry::contributionFields() as $field) {

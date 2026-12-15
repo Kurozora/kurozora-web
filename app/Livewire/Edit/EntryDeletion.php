@@ -3,10 +3,13 @@
 namespace App\Livewire\Edit;
 
 use App\Enums\ContributionStatus;
-use App\Enums\MediaCollection;
 use App\Enums\TitleDeletionReason;
 use App\Models\Contribution;
+use App\Models\Character;
 use App\Models\Episode;
+use App\Models\Game;
+use App\Models\Manga;
+use App\Models\Person;
 use App\Models\Season;
 use App\Models\TitleMerge;
 use App\Services\ContributionService;
@@ -146,14 +149,14 @@ class EntryDeletion extends Component
     }
 
     /**
-     * The seasons or episodes of the same anime matching the search.
+     * The entries matching the search.
      *
      * @return array Each entry's name, detail line and picture by ID.
      */
     #[Computed]
     public function matches(): array
     {
-        return EntryPresentation::siblingMatches($this->entry, $this->search, 8);
+        return EntryPresentation::entryMatches($this->entry, $this->search, 8);
     }
 
     /**
@@ -165,7 +168,7 @@ class EntryDeletion extends Component
     public function keepers(): EloquentCollection
     {
         $keepers = $this->entry->newQueryWithoutScopes()
-            ->with(['translation', ...EntryPresentation::withImages($this->entry instanceof Season ? MediaCollection::Poster : MediaCollection::Banner)])
+            ->with(EntryPresentation::eagerLoads($this->entry))
             ->whereKey($this->keeperIDs)
             ->get()
             ->keyBy(fn (Model $keeper) => $keeper->getKey());
@@ -231,7 +234,14 @@ class EntryDeletion extends Component
             'keepers' => [Rule::requiredIf($isDuplicate), 'array', 'max:' . ContributionService::DELETE_DUPLICATE_LIMIT],
             'note' => ['required', 'string', 'max:1000'],
         ], [
-            'keepers.required' => $this->entry instanceof Season ? __('Add the seasons this season duplicates.') : __('Add the episodes this episode duplicates.'),
+            'keepers.required' => match (EntryPresentation::kind($this->entry)) {
+                'manga' => __('Add the titles this manga duplicates.'),
+                'game' => __('Add the titles this game duplicates.'),
+                'person' => __('Add the people this person duplicates.'),
+                'character' => __('Add the characters this character duplicates.'),
+                'season' => __('Add the seasons this season duplicates.'),
+                default => __('Add the episodes this episode duplicates.'),
+            },
         ])->validate();
 
         $this->ensureIdentityIsConfirmed($this->password);
@@ -358,6 +368,10 @@ class EntryDeletion extends Component
     private function editURL(): string
     {
         return match (true) {
+            $this->entry instanceof Manga => route('manga.edit', $this->entry),
+            $this->entry instanceof Game => route('games.edit', $this->entry),
+            $this->entry instanceof Person => route('people.edit', $this->entry),
+            $this->entry instanceof Character => route('characters.edit', $this->entry),
             $this->entry instanceof Season => route('seasons.edit', $this->entry),
             $this->entry instanceof Episode => route('episodes.edit', $this->entry),
         };
@@ -373,6 +387,7 @@ class EntryDeletion extends Component
         return view('livewire.edit.entry-deletion', [
             'isOwner' => auth()->user()->isSuperAdmin(),
             'isDeleted' => $this->entry->trashed(),
+            'kind' => EntryPresentation::kind($this->entry),
         ]);
     }
 }

@@ -1,7 +1,7 @@
 @props(['user' => null])
 
 @php
-    $hasUnreadNotifications = $user !== null && $user->unreadNotifications()->exists();
+    $hasUnreadNotifications = $user !== null && $user->hasUnreadNotifications();
 @endphp
 
 <aside class="hidden absolute flex-col h-screen z-999 xl:flex" data-navigation-sidebar @if ($user) data-nav-notification="{{ $user->id }}" @endif>
@@ -215,17 +215,7 @@
                     <button class="flex items-center w-full pl-4 pt-4 pr-4 pb-4">
                         @auth
                             <div class="relative shrink-0">
-                                <x-picture>
-                                    <img
-                                        class="w-10 h-10 object-cover rounded-full lazyload"
-                                        data-sizes="auto"
-                                        data-src="{{ $user->getFirstMediaFullUrl(\App\Enums\MediaCollection::Profile()) }}"
-                                        alt="{{ $user->username }} Profile Image"
-                                        title="{{ $user->username }}"
-                                    >
-
-                                    <div class="absolute top-0 left-0 h-full w-full border border-solid border-black/20 rounded-full"></div>
-                                </x-picture>
+                                <x-user.avatar class="w-10" :user="$user" lazy />
 
                                 <span class="absolute bg-tint aspect-square rounded-full z-1" style="top: -0.1rem; right: -0.1rem; width: 0.40rem;" data-nav-notification-badge @if (!$hasUnreadNotifications) hidden @endif></span>
                             </div>
@@ -234,15 +224,7 @@
                                 <div class="font-medium text-base text-primary">{{ $user->username }}</div>
                             </div>
                         @else
-                            <div class="shrink-0">
-                                <div
-                                    class="h-10 w-10 bg-cover rounded-full"
-                                    style="background-image: url({{ $user?->getFirstMediaFullUrl(\App\Enums\MediaCollection::Profile()) ?? asset('images/placeholders/user_profile.webp') }});"
-                                    alt="{{ $user?->username ?? __('Guest') }} {{ __('Profile') }}"
-                                    title="{{ $user?->username ?? __('Guest') }}"
-                                    role="img"
-                                ></div>
-                            </div>
+                            <x-user.avatar class="w-10" :user="$user" />
 
                             <div class="ml-3">
                                 <div class="font-medium text-base text-primary">{{ str(__('Sign in'))->title() }}</div>

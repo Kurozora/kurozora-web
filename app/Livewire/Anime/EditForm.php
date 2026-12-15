@@ -16,7 +16,6 @@ use App\Support\EntryPresentation;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
 
 class EditForm extends EntryEditForm
@@ -27,8 +26,8 @@ class EditForm extends EntryEditForm
      * @var array
      */
     const array SECTIONS = [
-        'general' => ['original_title', 'synonym_titles', 'media_type_id', 'source_id', 'status_id', 'country_id', 'tv_rating_id', 'episode_count', 'duration', 'is_nsfw', 'genres', 'themes', 'tags', 'studios', 'producers', 'licensors', 'audio_languages', 'subtitle_languages'],
-        'schedule' => ['started_at', 'ended_at', 'air_day', 'air_time', 'air_season'],
+        'general' => ['original_title', 'synonym_titles', 'media_type_id', 'source_id', 'status_id', 'country_id', 'tv_rating_id', 'episode_count', 'duration', 'is_nsfw', 'copyright', 'genres', 'themes', 'tags', 'studios', 'producers', 'licensors', 'audio_languages', 'subtitle_languages'],
+        'schedule' => ['started_at', 'ended_at', 'air_time', 'air_day', 'air_season'],
         'links' => ['slug', 'video_url', 'external_urls'],
         'services' => ['mal_id', 'anidb_id', 'anilist_id', 'animeplanet_id', 'animeplanet_slug', 'anisearch_id', 'filler_id', 'imdb_id', 'kitsu_id', 'livechart_id', 'notify_id', 'syoboi_id', 'trakt_id', 'tvdb_id'],
         'seasons' => [],
@@ -203,24 +202,13 @@ class EditForm extends EntryEditForm
     }
 
     /**
-     * The example value of each field.
+     * The placeholder of the input that adds to each list.
      *
      * @return array
      */
-    #[Computed]
-    public function placeholders(): array
+    protected function listPlaceholders(): array
     {
-        $slug = Str::slug((string) $this->entry->original_title) ?: 'shingeki-no-kyojin';
-        $placeholders = [
-            'original_title' => __('Romanized, like :x', ['x' => 'Shingeki no Kyojin']),
-            'episode_count' => '12',
-            'duration' => '1440',
-            'slug' => $slug,
-            'video_url' => 'https://www.youtube.com/watch?v=',
-            'animeplanet_slug' => $slug,
-            'filler_id' => $slug,
-            'imdb_id' => 'tt1234567',
-            'notify_id' => 'Ab1Cd2Ef3',
+        return [
             'genres' => __('Another genre'),
             'themes' => __('Another theme'),
             'tags' => __('Another tag'),
@@ -230,14 +218,6 @@ class EditForm extends EntryEditForm
             'audio_languages' => __('Another language'),
             'subtitle_languages' => __('Another language'),
         ];
-
-        foreach (static::SECTIONS['services'] as $key) {
-            if (in_array($key, $this->numericKeys, true)) {
-                $placeholders[$key] = '12345';
-            }
-        }
-
-        return $placeholders + $this->translationPlaceholders();
     }
 
     /**
@@ -260,6 +240,17 @@ class EditForm extends EntryEditForm
     }
 
     /**
+     * The address the slug follows.
+     *
+     * @return string
+     */
+    #[Computed]
+    public function slugPrefix(): string
+    {
+        return str(route('anime.index'))->after('://') . '/';
+    }
+
+    /**
      * The address of the anime's page once the changes are submitted.
      *
      * @return string
@@ -276,8 +267,8 @@ class EditForm extends EntryEditForm
      */
     public function render(): Application|Factory|View
     {
-        return view('livewire.anime.edit-form', [
-            'anime' => $this->entry,
+        return view('livewire.edit.media-form', [
+            'entry' => $this->entry,
         ]);
     }
 }

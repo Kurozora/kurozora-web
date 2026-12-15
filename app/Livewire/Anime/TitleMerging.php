@@ -108,7 +108,7 @@ class TitleMerging extends Component
     #[Computed]
     public function matches(): array
     {
-        return EntryPresentation::animeMatches($this->search, [$this->anime->id], self::SEARCH_LIMIT);
+        return EntryPresentation::titleMatches(Anime::class, $this->search, [$this->anime->id], self::SEARCH_LIMIT);
     }
 
     /**

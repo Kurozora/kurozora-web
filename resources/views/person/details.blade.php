@@ -48,9 +48,17 @@
                 <div class="flex gap-2 absolute bottom-0 left-0 mb-4 ml-4 xl:safe-area-inset">
                     <p class="text-3xl font-bold">{{ $person->full_name }}</p>
 
-                    <x-nova-link :href="route('people.edit', $person)">
-                        @svg('pencil', 'fill-current', ['width' => '44'])
-                    </x-nova-link>
+                    @can('contribute')
+                        <x-circle-link href="{{ route('people.edit', $person) }}" rel="nofollow" :title="__('Edit')" wire:navigate>
+                            @svg('pencil', 'fill-current', ['width' => '44'])
+                        </x-circle-link>
+                    @endcan
+
+                    @can('edit-catalog')
+                        <x-circle-link href="{{ route('people.history', $person) }}" rel="nofollow" :title="__('History')" wire:navigate>
+                            @svg('list_bullet_rectangle', 'fill-current', ['width' => '44'])
+                        </x-circle-link>
+                    @endcan
                 </div>
             </section>
 

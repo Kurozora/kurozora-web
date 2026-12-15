@@ -7,7 +7,7 @@
 <article {{ $attributes->merge(['class' => 'pt-4 pb-4 border-b border-primary']) }}>
     <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         @if ($titleUrl !== null)
-            <x-simple-link class="text-sm font-semibold" href="{{ $titleUrl }}" wire:navigate>{{ $contribution->model->title }}</x-simple-link>
+            <x-simple-link class="text-sm font-semibold" href="{{ $titleUrl }}" wire:navigate>{{ $formatter->entryName($contribution) }}</x-simple-link>
         @else
             <p class="text-sm font-semibold">{{ __('Unknown Title') }}</p>
         @endif

@@ -40,7 +40,7 @@ class Media extends MediaLibrary
 
     public function temporaryUpload(): BelongsTo
     {
-        return $this->belongsTo(Media::class);
+        return $this->belongsTo(MediaTemporaryUpload::class);
     }
 
     /**

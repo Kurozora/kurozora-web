@@ -60,7 +60,7 @@ class Person extends Resource
      */
     public function fields(Request $request): array
     {
-        return [
+        return Anime::withContributableFieldsReadOnly([
             Heading::make('Identification'),
 
             ID::make()->sortable(),
@@ -195,7 +195,7 @@ class Person extends Resource
             HasMany::make('Castings', 'castings', Casting::class),
 
             HasMany::make('Media Staff'),
-        ];
+        ], \App\Models\Person::class, []);
     }
 
     /**

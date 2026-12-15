@@ -81,7 +81,6 @@ use App\Nova\Tag;
 use App\Nova\Theme;
 use App\Nova\Timeout;
 use App\Nova\TimeoutAppeal;
-use App\Nova\TvRating;
 use App\Nova\User;
 use App\Nova\UserBlock;
 use App\Nova\UserFavorite;
@@ -265,7 +264,6 @@ if (class_exists('Laravel\Nova\NovaApplicationServiceProvider')) {
                             Source::class,
                             Status::class,
                             MediaType::class,
-                            TvRating::class,
                             Country::class,
                             Language::class,
                         ])->map(fn($resource) => MenuItem::resource($resource))
