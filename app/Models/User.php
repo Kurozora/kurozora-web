@@ -40,7 +40,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids as HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\MassPrunable;
+use Illuminate\Database\Eloquent\Prunable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -101,11 +101,11 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
         InteractsWithMedia,
         InteractsWithMediaExtension,
         LogsActivity,
-        MassPrunable,
         MediaRater,
         Noter,
         Notifiable,
         PasskeyAuthenticatable,
+        Prunable,
         Reacterable,
         Reminder,
         Searchable,
