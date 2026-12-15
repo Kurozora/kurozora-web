@@ -36,6 +36,17 @@
                 </span>
             @endif
 
+            @if ($user->is_contributor)
+                <span
+                    class="block cursor-pointer"
+                    style="min-width: 18px; max-width: 18px;"
+                    title="{{ __('This account contributes to the :x catalog.', ['x' => config('app.name')]) }}"
+                    x-on:click="updateTooltip($el)"
+                >
+                    @svg('pencil', 'text-amber-500 fill-current', ['width' => '100%'])
+                </span>
+            @endif
+
             @if ($user->is_early_supporter)
                 <span
                     class="block cursor-pointer"

@@ -40,6 +40,8 @@ return new class extends Migration
             $table->boolean('is_staff')->default(false);
             $table->unsignedTinyInteger('role_flags')->default(0);
             $table->timestamp('roles_suspended_at')->nullable();
+            $table->unsignedTinyInteger('contributor_tier')->default(0);
+            $table->boolean('is_contributor')->default(false);
             $table->boolean('is_early_supporter')->default(false);
             $table->boolean('is_pro')->default(false);
             $table->boolean('is_subscribed')->default(false);

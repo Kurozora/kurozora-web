@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\ContributionReviewOutcome;
 use App\Enums\UserLibraryKind;
+use App\Notifications\ContributionReviewed;
 use App\Notifications\LibraryImportFinished;
 use App\Notifications\LibraryImportUnsupported;
 use App\Notifications\LocalLibraryImportFinished;
@@ -152,6 +154,19 @@ class Notification extends DatabaseNotification
             // Digest notifications
             case NewDigest::class:
                 return __('Your weekly digest is ready. See what dropped on your list.');
+            // Contribution notifications
+            case ContributionReviewed::class:
+                $count = (int) self::getData('changeCount');
+                $replacements = ['count' => $count, 'title' => self::getData('title')];
+
+                return match ((int) self::getData('outcome')) {
+                    ContributionReviewOutcome::Approved => trans_choice('{1} Your change to :title is live.|[2,*] Your :count changes to :title are live.', $count, $replacements),
+                    ContributionReviewOutcome::Rejected => self::hasData('reason')
+                        ? trans_choice('{1} Your change to :title wasn’t accepted: :reason|[2,*] Your :count changes to :title weren’t accepted: :reason', $count, $replacements + ['reason' => self::getData('reason')])
+                        : trans_choice('{1} Your change to :title wasn’t accepted.|[2,*] Your :count changes to :title weren’t accepted.', $count, $replacements),
+                    ContributionReviewOutcome::Expired => trans_choice('{1} Your change to :title expired before it was reviewed. You can suggest it again.|[2,*] Your :count changes to :title expired before they were reviewed. You can suggest them again.', $count, $replacements),
+                    default => trans_choice('{1} Your change to :title was reverted.|[2,*] Your :count changes to :title were reverted.', $count, $replacements),
+                };
         }
 
         return __('You have a new notification.');
@@ -174,6 +189,7 @@ class Notification extends DatabaseNotification
             UserTimedOut::class, UserTimeoutExpired::class => __('Moderation'),
             NewEpisode::class, NewEpisodes::class => __('New Episode'),
             NewDigest::class => __('Your week'),
+            ContributionReviewed::class => __('Contributions'),
             default => __('Other')
         };
     }
@@ -249,6 +265,8 @@ class Notification extends DatabaseNotification
                 return $episodeID !== null ? route('episodes.details', $episodeID) : null;
             case NewDigest::class:
                 return route('digest.index');
+            case ContributionReviewed::class:
+                return route('profile.contributions');
             case LibraryImportFinished::class:
             case LibraryImportUnsupported::class:
             case LocalLibraryImportFinished::class:

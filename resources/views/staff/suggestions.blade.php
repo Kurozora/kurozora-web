@@ -12,25 +12,23 @@
     </x-slot:meta>
 
     <main>
-        <div class="pt-4 pb-6">
-            <section class="mb-4 xl:safe-area-inset">
-                <div class="flex flex-col gap-1 pl-4 pr-4">
-                    <h1 class="text-2xl font-bold">{{ __('Suggestions') }}</h1>
+        <div class="pb-6">
+            <x-page-header :title="__('Suggestions')">
+                <p class="text-sm text-secondary">{{ __('An importer reported a new value for a field people changed. Accepting applies the value and keeps the field locked against importers.') }}</p>
+            </x-page-header>
 
-                    <p class="text-sm text-secondary">{{ __('An importer reported a new value for a field people changed. Accepting applies the value and keeps the field locked against importers.') }}</p>
-                </div>
-            </section>
-
-            <section class="xl:safe-area-inset" data-paginated="suggestions" data-paginated-refresh-on="suggestions-updated">
+            <section data-paginated="suggestions" data-paginated-refresh-on="suggestions-updated">
                 @if ($contributions->isNotEmpty())
-                    <div class="pl-4 pr-4">
-                        @foreach ($contributions as $contribution)
-                            <x-lockups.suggestion-lockup :contribution="$contribution" :formatter="$formatter" />
-                        @endforeach
-                    </div>
+                    <div class="xl:safe-area-inset">
+                        <div class="pl-4 pr-4">
+                            @foreach ($contributions as $contribution)
+                                <x-lockups.suggestion-lockup :contribution="$contribution" :formatter="$formatter" />
+                            @endforeach
+                        </div>
 
-                    <div class="mt-4 pl-4 pr-4">
-                        {{ $suggestions->links() }}
+                        <div class="mt-4 pl-4 pr-4">
+                            {{ $suggestions->links() }}
+                        </div>
                     </div>
                 @else
                     <x-empty-state :heading="__('No Suggestions')" :description="__('When an importer reports a new value for a field people changed, it shows up here.')" />

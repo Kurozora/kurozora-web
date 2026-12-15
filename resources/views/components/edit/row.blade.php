@@ -1,4 +1,4 @@
-@props(['field' => null, 'label', 'help' => null, 'for' => null, 'isChanged' => false, 'isStacked' => false])
+@props(['field' => null, 'label', 'help' => null, 'for' => null, 'isChanged' => false, 'isStacked' => false, 'needsReview' => false])
 
 <div {{ $attributes->merge(['class' => 'ml-4 mr-4 [&+&]:border-t [&+&]:border-primary']) }}>
     <div @class([
@@ -11,6 +11,10 @@
                     @class(['truncate', 'text-xs text-secondary' => $isStacked])
                     @if ($for) for="{{ $for }}" @endif
                 >{{ $label }}</label>
+
+                @if ($needsReview)
+                    <span class="shrink-0 text-xs text-secondary">{{ __('Needs Review') }}</span>
+                @endif
 
                 @if ($isChanged && $field !== null)
                     <button type="button" class="shrink-0 text-xs text-tint cursor-pointer hover:underline" wire:click="undo('{{ $field }}')">{{ __('Undo') }}</button>

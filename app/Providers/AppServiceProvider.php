@@ -107,6 +107,7 @@ use App\Providers\SocialiteProviders\AppleProvider;
 use App\Services\AppleMusicService;
 use App\Services\AppStoreConnectService;
 use App\Services\AppStoreService;
+use App\Services\CommunityReviewService;
 use App\Services\ImportRunTracker;
 use App\Services\LinkPreviewService;
 use App\Services\ReputationService;
@@ -421,6 +422,14 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::define('administer', function (User $user) {
             return $user->hasUserRole(UserRole::Admin);
+        });
+
+        Gate::define('contribute', function (User $user) {
+            return $user->can('edit-catalog') || $user->canContribute();
+        });
+
+        Gate::define('review-contributions', function (User $user) {
+            return app(CommunityReviewService::class)->canReview($user);
         });
 
         // Only the owner passes, through the bypass below.

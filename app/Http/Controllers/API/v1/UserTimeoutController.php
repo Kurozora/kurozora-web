@@ -2,12 +2,11 @@
 
 namespace App\Http\Controllers\API\v1;
 
-use App\Enums\TimeoutDuration;
 use App\Helpers\JSONResult;
 use App\Http\Requests\Moderation\IssueTimeoutRequest;
 use App\Http\Resources\TimeoutResource;
 use App\Models\User;
-use App\Notifications\UserTimedOut;
+use App\Services\TimeoutService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -38,42 +37,7 @@ class UserTimeoutController
             throw new BadRequestHttpException('Staff accounts cannot be timed out from the API.');
         }
 
-        $duration = (int) $data['duration'];
-        $reasonKey = (int) $data['reason_key'];
-        $isPermanent = $duration === TimeoutDuration::Permanent;
-        $newExpiresAt = TimeoutDuration::expiresAtFor($duration);
-
-        $timeout = DB::transaction(function () use ($user, $issuer, $data, $reasonKey, &$isPermanent, &$newExpiresAt) {
-            $previousTimeout = $user->timeouts()
-                ->active()
-                ->lockForUpdate()
-                ->latest('id')
-                ->first();
-
-            if ($previousTimeout !== null) {
-                if ($previousTimeout->is_permanent) {
-                    $isPermanent = true;
-                    $newExpiresAt = null;
-                } else if (!$isPermanent && $previousTimeout->expires_at !== null && $newExpiresAt !== null && $previousTimeout->expires_at->greaterThan($newExpiresAt)) {
-                    $newExpiresAt = $previousTimeout->expires_at->toImmutable();
-                }
-
-                $previousTimeout->update([
-                    'revoked_at' => Carbon::now(),
-                    'revoked_by_id' => $issuer->id,
-                ]);
-            }
-
-            return $user->timeouts()->create([
-                'issued_by_id' => $issuer->id,
-                'reason_key' => $reasonKey,
-                'note' => $data['note'] ?? null,
-                'is_permanent' => $isPermanent,
-                'expires_at' => $isPermanent ? null : $newExpiresAt,
-            ]);
-        });
-
-        $user->notify(new UserTimedOut($timeout));
+        $timeout = app(TimeoutService::class)->issue($user, $issuer, (int) $data['duration'], (int) $data['reason_key'], $data['note'] ?? null);
 
         return JSONResult::success([
             'data' => [

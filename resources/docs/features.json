@@ -729,6 +729,64 @@
             }
         },
         {
+            "id": "database.community-review",
+            "label": "Community-reviewed catalog edits",
+            "description": "Contributors review each other's changes, and a good record lets more of your edits go live right away, with every rule published.",
+            "support": {
+                "kurozora": {
+                    "value": true
+                },
+                "anidb": {
+                    "value": "partial",
+                    "note": "Change requests are approved by moderators and by users staff give a reviewer role by hand. There's no community voting."
+                },
+                "myanimelist": {
+                    "value": false,
+                    "note": "Suggested edits wait for database moderators."
+                },
+                "anilist": {
+                    "value": false,
+                    "note": "Submissions are reviewed by the data moderation team."
+                },
+                "anime-planet": {
+                    "value": false,
+                    "note": "Edit requests go to forum threads for volunteer moderators."
+                },
+                "kitsu": {
+                    "value": false,
+                    "note": "Only database moderators can edit entries."
+                },
+                "notify-moe": {
+                    "value": false,
+                    "note": "Only editors the admin appoints can edit, and their edits aren't reviewed."
+                },
+                "livechart": {
+                    "value": false,
+                    "note": "The LiveChart team reviews every submission."
+                },
+                "imdb": {
+                    "value": false,
+                    "note": "Updates wait for IMDb's processing team."
+                },
+                "thetvdb": {
+                    "value": false,
+                    "note": "Edits to existing series go live directly, and moderators handle new series and locked records."
+                },
+                "tmdb": {
+                    "value": false,
+                    "note": "Edits go live immediately, and volunteer moderators handle reports."
+                },
+                "simkl": {
+                    "value": false,
+                    "note": "Catalog data comes from AniDB, TheTVDB, and TMDB, so edits happen there."
+                },
+                "trakt": {
+                    "value": false,
+                    "note": "Catalog data comes from TMDB, so edits happen there."
+                }
+            }
+        },
+        {
             "id": "discovery.seasonal",
             "label": "Seasonal schedule & charts",
             "description": "Browse what airs this season and when.",

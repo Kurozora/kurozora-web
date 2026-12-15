@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\API\v1\ReviewController;
+use App\Http\Controllers\API\v1\StaffContributorController;
 use App\Http\Controllers\API\v1\StaffRoleController;
 use App\Http\Controllers\API\v1\SuggestionController;
 
@@ -7,6 +9,47 @@ Route::prefix('/staff')
     ->name('.staff')
     ->middleware(['cache.headers:private;no_cache;etag', 'auth.kurozora'])
     ->group(function () {
+        Route::prefix('/review')
+            ->name('.review')
+            ->middleware('can:edit-catalog')
+            ->group(function () {
+                Route::get('/', [ReviewController::class, 'index'])
+                    ->name('.index');
+
+                Route::prefix('{contribution}')
+                    ->middleware('user.not-timed-out')
+                    ->group(function () {
+                        Route::post('/approve', [ReviewController::class, 'approve'])
+                            ->name('.approve');
+
+                        Route::post('/reject', [ReviewController::class, 'reject'])
+                            ->name('.reject');
+                    });
+            });
+
+        Route::prefix('/users/{user}')
+            ->name('.users')
+            ->group(function () {
+                Route::get('/contributions', [StaffContributorController::class, 'contributions'])
+                    ->middleware('can:edit-catalog')
+                    ->name('.contributions');
+
+                Route::middleware('user.not-timed-out')
+                    ->group(function () {
+                        Route::post('/rollback', [StaffContributorController::class, 'rollback'])
+                            ->middleware('can:edit-catalog')
+                            ->name('.rollback');
+
+                        Route::post('/freeze', [StaffContributorController::class, 'freeze'])
+                            ->middleware('can:administer')
+                            ->name('.freeze');
+
+                        Route::post('/contributor-tier/reset', [StaffContributorController::class, 'resetTier'])
+                            ->middleware('can:moderate')
+                            ->name('.contributor-tier.reset');
+                    });
+            });
+
         Route::prefix('/suggestions')
             ->name('.suggestions')
             ->middleware('can:edit-catalog')

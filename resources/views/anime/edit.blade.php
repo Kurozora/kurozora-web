@@ -23,8 +23,12 @@
         >
             <x-slot:actions>
                 <div class="flex gap-4 text-sm">
-                    <x-simple-link href="{{ route('anime.history', $anime) }}" wire:navigate>{{ __('History') }}</x-simple-link>
-                    <x-simple-link href="{{ route('anime.locks', $anime) }}" wire:navigate>{{ __('Locks') }}</x-simple-link>
+                    @can('edit-catalog')
+                        <x-simple-link href="{{ route('anime.history', $anime) }}" wire:navigate>{{ __('History') }}</x-simple-link>
+                        <x-simple-link href="{{ route('anime.locks', $anime) }}" wire:navigate>{{ __('Locks') }}</x-simple-link>
+                    @else
+                        <x-simple-link href="{{ route('profile.contributions') }}" wire:navigate>{{ __('Your Contributions') }}</x-simple-link>
+                    @endcan
                 </div>
             </x-slot:actions>
         </x-back-link>

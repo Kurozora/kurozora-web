@@ -99,7 +99,9 @@ class Anime extends KModel implements HasMedia, Sitemapable
         SearchFilterable,
         SoftDeletes,
         Trackable,
-        TvRated;
+        TvRated {
+            HasSlug::otherRecordExistsWithSlug as currentRecordExistsWithSlug;
+        }
 
     // Maximum relationships fetch limit
     const int MAXIMUM_RELATIONSHIPS_LIMIT = 10;
@@ -352,7 +354,7 @@ class Anime extends KModel implements HasMedia, Sitemapable
      */
     protected function otherRecordExistsWithSlug(string $slug): bool
     {
-        return parent::otherRecordExistsWithSlug($slug) || PreviousSlug::isTakenByAnother($this, $slug);
+        return $this->currentRecordExistsWithSlug($slug) || PreviousSlug::isTakenByAnother($this, $slug);
     }
 
     /**

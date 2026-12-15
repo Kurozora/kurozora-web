@@ -2,7 +2,9 @@
 
 namespace App\Support;
 
+use App\Enums\ChangeStatus;
 use App\Enums\ContributionFieldLocation;
+use App\Enums\ContributionSourceKind;
 use App\Enums\ContributionKind;
 use App\Models\Anime;
 use App\Models\Contribution;
@@ -101,40 +103,40 @@ final class ContributionFormatter
     }
 
     /**
-     * Build a formatter for open importer suggestions with their titles and current values.
+     * Build a formatter for changes with their titles and current values.
      *
-     * @param Collection $suggestions
+     * @param Collection $changes
      *
      * @return self
      */
-    public static function forSuggestions(Collection $suggestions): self
+    public static function forChanges(Collection $changes): self
     {
         $entitiesByType = [];
 
-        foreach ($suggestions->groupBy('model_type') as $modelType => $changes) {
+        foreach ($changes->groupBy('model_type') as $modelType => $changesOfType) {
             $modelClass = Relation::getMorphedModel($modelType) ?? $modelType;
             $entitiesByType[$modelType] = $modelClass::withoutGlobalScopes()
                 ->with(['translations'])
-                ->whereKey($changes->pluck('model_id')->unique()->values())
+                ->whereKey($changesOfType->pluck('model_id')->unique()->values())
                 ->get()
                 ->keyBy(fn (Model $entity) => $entity->getKey());
         }
 
         $currentValues = [];
 
-        foreach ($suggestions as $suggestion) {
-            $entity = $entitiesByType[$suggestion->model_type][$suggestion->model_id] ?? null;
-            $suggestion->contribution->setRelation('model', $entity);
+        foreach ($changes as $change) {
+            $entity = $entitiesByType[$change->model_type][$change->model_id] ?? null;
+            $change->contribution->setRelation('model', $entity);
 
             if ($entity !== null) {
-                $currentValues[$suggestion->id] = $entity::contributionField($suggestion->field)
-                    ?->normalize($entity->contributionValue($suggestion->field));
+                $currentValues[$change->id] = $entity::contributionField($change->field)
+                    ?->normalize($entity->contributionValue($change->field));
             }
         }
 
-        $contributions = $suggestions->groupBy('contribution_id')
-            ->map(function (Collection $changes) {
-                return $changes->first()->contribution->setRelation('fieldChanges', $changes->values());
+        $contributions = $changes->groupBy('contribution_id')
+            ->map(function (Collection $changesOfContribution) {
+                return $changesOfContribution->first()->contribution->setRelation('fieldChanges', $changesOfContribution->values());
             })
             ->values();
 
@@ -337,6 +339,48 @@ final class ContributionFormatter
             ContributionKind::Restore => __('Restored'),
             ContributionKind::Merge => __('Merged'),
             ContributionKind::Revert => __('Reverted'),
+        };
+    }
+
+    /**
+     * How much the contribution's source can be trusted, as reviewers read it.
+     *
+     * @param Contribution $contribution
+     *
+     * @return string|null
+     */
+    public function sourceKindName(Contribution $contribution): ?string
+    {
+        $entity = $contribution->relationLoaded('model') ? $contribution->model : null;
+
+        return match (ContributionSourceClassifier::kind($contribution->source_url, $entity)) {
+            ContributionSourceKind::Official => __('Official'),
+            ContributionSourceKind::Reference => __('Reference'),
+            ContributionSourceKind::Unverified => __('Unverified'),
+            default => null,
+        };
+    }
+
+    /**
+     * Where the change stands, as its author reads it.
+     *
+     * @param ContributionChange $change
+     *
+     * @return string
+     */
+    public function statusName(ContributionChange $change): string
+    {
+        if ($change->reverted_by_change_id !== null) {
+            return __('Reverted');
+        }
+
+        return match ($change->status->value) {
+            ChangeStatus::Pending => __('Waiting for Review'),
+            ChangeStatus::Applied => __('Live'),
+            ChangeStatus::Rejected => __('Rejected'),
+            ChangeStatus::Withdrawn => __('Withdrawn'),
+            ChangeStatus::Expired => __('Expired'),
+            ChangeStatus::Superseded => __('Replaced'),
         };
     }
 

@@ -22,7 +22,7 @@ class SuggestionController extends Controller
             ->with(['contribution.importRun'])
             ->orderBy('id')
             ->paginate(25);
-        $formatter = ContributionFormatter::forSuggestions($suggestions->getCollection());
+        $formatter = ContributionFormatter::forChanges($suggestions->getCollection());
 
         return view('staff.suggestions', [
             'suggestions' => $suggestions,

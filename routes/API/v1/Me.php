@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\API\v1\MeContributionController;
 use App\Http\Controllers\API\v1\MeController;
 use App\Http\Controllers\API\v1\MeEmailVerificationNotificationController;
 use App\Http\Controllers\API\v1\MePasswordController;
@@ -18,6 +19,14 @@ Route::prefix('/me')
         Route::post('/email/verification-notification', [MeEmailVerificationNotificationController::class, 'store'])
             ->middleware(['auth.kurozora', 'throttle:api.email.verification'])
             ->name('.email.verification-notification');
+
+        Route::get('/contributions', [MeContributionController::class, 'index'])
+            ->middleware('auth.kurozora')
+            ->name('.contributions');
+
+        Route::post('/contributions/{contributionChange}/withdraw', [MeContributionController::class, 'withdraw'])
+            ->middleware('auth.kurozora')
+            ->name('.contributions.withdraw');
 
         Route::get('/blocked', [MeController::class, 'getBlocked'])
             ->middleware('auth.kurozora')

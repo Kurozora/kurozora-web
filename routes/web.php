@@ -74,6 +74,7 @@ require 'Web/App Icon.php';
 require 'Web/Charts.php';
 require 'Web/Characters.php';
 require 'Web/Compare.php';
+require 'Web/Contributions.php';
 require 'Web/Digest.php';
 require 'Web/Embed.php';
 require 'Web/Episodes.php';

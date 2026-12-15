@@ -353,11 +353,31 @@
     {{--                                    </x-dropdown-link>--}}
                                     @endauth
 
+                                    @can('contribute')
+                                        <div class="block pl-2 pr-2 pt-4 pb-2 text-xs text-secondary font-semibold">
+                                            {{ __('Contributions') }}
+                                        </div>
+
+                                        <x-dropdown-link href="{{ route('profile.contributions') }}" wire:navigate>
+                                            {{ __('Your Contributions') }}
+                                        </x-dropdown-link>
+
+                                        @if ($user->can('review-contributions') && $user->cannot('edit-catalog'))
+                                            <x-dropdown-link href="{{ route('contributions.review') }}" wire:navigate>
+                                                {{ __('Review Changes') }}
+                                            </x-dropdown-link>
+                                        @endif
+                                    @endcan
+
                                     @can('edit-catalog')
                                         {{-- Staff Pages --}}
                                         <div class="block pl-2 pr-2 pt-4 pb-2 text-xs text-secondary font-semibold">
                                             {{ __('Staff') }}
                                         </div>
+
+                                        <x-dropdown-link href="{{ route('staff.review') }}" wire:navigate>
+                                            {{ __('Review') }}
+                                        </x-dropdown-link>
 
                                         <x-dropdown-link href="{{ route('staff.suggestions.index') }}" wire:navigate>
                                             {{ __('Suggestions') }}
@@ -598,6 +618,22 @@
                                                 :active="request()->routeIs('notifications.index')">
                                 @svg('app_badge', 'fill-current', ['width' => '18']) {{ __('Notifications') }}
                             </x-sidebar-nav-link>
+
+                            @can('contribute')
+                                <x-sidebar-nav-link href="{{ route('profile.contributions') }}"
+                                                    wire:navigate
+                                                    :active="request()->routeIs('profile.contributions')">
+                                    @svg('pencil', 'fill-current', ['width' => '18']) {{ __('Your Contributions') }}
+                                </x-sidebar-nav-link>
+                            @endcan
+
+                            @if ($user->can('review-contributions') && $user->cannot('edit-catalog'))
+                                <x-sidebar-nav-link href="{{ route('contributions.review') }}"
+                                                    wire:navigate
+                                                    :active="request()->routeIs('contributions.review')">
+                                    @svg('checkmark', 'fill-current', ['width' => '18']) {{ __('Review Changes') }}
+                                </x-sidebar-nav-link>
+                            @endif
                         </div>
                     @endauth
 
@@ -607,6 +643,12 @@
                             <div class="block pl-2 pr-2 pt-2 pb-2 text-xs text-secondary font-semibold">
                                 {{ __('Staff') }}
                             </div>
+
+                            <x-sidebar-nav-link href="{{ route('staff.review') }}"
+                                                   wire:navigate
+                                                   :active="request()->routeIs('staff.review')">
+                                {{ __('Review') }}
+                            </x-sidebar-nav-link>
 
                             <x-sidebar-nav-link href="{{ route('staff.suggestions.index') }}"
                                                    wire:navigate

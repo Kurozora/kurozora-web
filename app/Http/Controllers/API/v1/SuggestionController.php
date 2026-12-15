@@ -30,7 +30,7 @@ class SuggestionController extends Controller
             ->cursorPaginate($data['limit'] ?? 25);
 
         $nextPageURL = str_replace($request->root(), '', $suggestions->nextPageUrl() ?? '');
-        $formatter = ContributionFormatter::forSuggestions($suggestions->getCollection());
+        $formatter = ContributionFormatter::forChanges($suggestions->getCollection());
 
         return JSONResult::success([
             'data' => $suggestions->getCollection()
