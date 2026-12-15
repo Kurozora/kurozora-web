@@ -4,7 +4,6 @@
     $class = $isRow ? 'lockup-media' : 'lockup-media-grid';
     $isFollowed = (bool) $user->isFollowed;
     $followersCount = $user->followers_count;
-    $profileImage = $user->getFirstMedia(\App\Enums\MediaCollection::Profile);
 @endphp
 
 <div {{ $attributes->merge(['class' => $class]) }}>
@@ -16,22 +15,7 @@
                 </div>
             @endisset
 
-            <picture
-                class="relative shrink-0 w-16 aspect-square rounded-full overflow-hidden"
-                style="{{ $profileImage?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
-            >
-                <img
-                    class="w-full h-full object-cover lazyload"
-                    data-sizes="auto"
-                    data-src="{{ $profileImage?->getFullUrl() ?: $user->getFallbackMediaUrl(\App\Enums\MediaCollection::Profile) }}"
-                    alt="{{ $user->username }} Profile Image"
-                    title="{{ $user->username }}"
-                    width="{{ $profileImage?->custom_properties['width'] ?? 96 }}"
-                    height="{{ $profileImage?->custom_properties['height'] ?? 96 }}"
-                >
-
-                <div class="absolute top-0 left-0 h-full w-full border border-solid border-black/20 rounded-full"></div>
-            </picture>
+            <x-user.avatar class="w-16" :user="$user" lazy />
 
             <div class="pl-2 pr-2">
                 <p class="leading-tight line-clamp-2" title="{{ $user->username }}">{{ $user->username }}</p>
