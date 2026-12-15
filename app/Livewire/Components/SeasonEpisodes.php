@@ -9,6 +9,7 @@ use App\Models\Season;
 use App\Services\EpisodeViewingService;
 use App\Support\SearchCriteria;
 use App\Support\SearchIndex;
+use App\Traits\Livewire\WithScrollPagination;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Contracts\View\Factory;
@@ -20,13 +21,10 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\Livewire;
-use Livewire\WithoutUrlPagination;
-use Livewire\WithPagination;
 
 class SeasonEpisodes extends Component
 {
-    use WithPagination;
-    use WithoutUrlPagination;
+    use WithScrollPagination;
 
     /**
      * The season whose episodes are listed.
@@ -76,16 +74,6 @@ class SeasonEpisodes extends Component
         $this->query = $query;
         $this->searchTypes = $searchTypes;
         $this->characterSlug = $characterSlug;
-    }
-
-    /**
-     * Loads the next page of episodes.
-     *
-     * @return void
-     */
-    public function loadMore(): void
-    {
-        $this->nextPage();
     }
 
     /**

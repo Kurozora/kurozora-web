@@ -5,11 +5,17 @@
         <section class="mt-4 xl:safe-area-inset">
             <x-rows.container lockup="trailer" :is-row="false" class="relative">
                 @island(name: 'trailers')
+                    @if ($this->startsList)
+                        <x-load-previous :paginator="$this->videos" island="trailers" />
+                    @endif
+
                     @foreach ($this->videos as $video)
                         <x-lockups.trailer-lockup :video="$video" :is-row="false" :in-library="auth()->check() && $video->videoable?->library?->isNotEmpty()" />
                     @endforeach
 
-                    <x-load-more :paginator="$this->videos" island="trailers" />
+                    @if ($this->endsList)
+                        <x-load-more :paginator="$this->videos" island="trailers" />
+                    @endif
                 @endisland
             </x-rows.container>
 

@@ -12,6 +12,7 @@ use App\Models\Person;
 use App\Models\Song;
 use App\Models\Studio;
 use App\Traits\Controller\PaginatesTitles;
+use App\Traits\Livewire\WithScrollPagination;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Contracts\View\Factory;
@@ -20,14 +21,11 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\Livewire;
-use Livewire\WithoutUrlPagination;
-use Livewire\WithPagination;
 
 class ChartList extends Component
 {
     use PaginatesTitles;
-    use WithPagination;
-    use WithoutUrlPagination;
+    use WithScrollPagination;
 
     /**
      * The number of entries loaded at a time.
@@ -54,16 +52,6 @@ class ChartList extends Component
     public function mount(string $chartKind): void
     {
         $this->chartKind = $chartKind;
-    }
-
-    /**
-     * Loads the next page of the chart.
-     *
-     * @return void
-     */
-    public function loadMore(): void
-    {
-        $this->nextPage();
     }
 
     /**

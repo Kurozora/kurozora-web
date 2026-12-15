@@ -5,6 +5,7 @@ namespace App\Livewire\Components;
 use App\Models\Episode;
 use App\Models\Season;
 use App\Models\User;
+use App\Traits\Livewire\WithScrollPagination;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Contracts\View\Factory;
@@ -15,23 +16,10 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Renderless;
 use Livewire\Component;
 use Livewire\Livewire;
-use Livewire\WithoutUrlPagination;
-use Livewire\WithPagination;
 
 class UpNextList extends Component
 {
-    use WithPagination;
-    use WithoutUrlPagination;
-
-    /**
-     * Loads the next page of episodes.
-     *
-     * @return void
-     */
-    public function loadMore(): void
-    {
-        $this->nextPage();
-    }
+    use WithScrollPagination;
 
     /**
      * The row of the episode to watch next in the given episode's anime.

@@ -1,6 +1,10 @@
 <section class="xl:safe-area-inset">
     <x-rows.container :lockup="$lockup" :is-row="false" class="relative">
         @island(name: 'entries')
+            @if ($this->startsList)
+                <x-load-previous :paginator="$this->entries" island="entries" />
+            @endif
+
             @foreach ($this->entries as $entry)
                 @php
                     $rank = ($this->entries->currentPage() - 1) * $this->entries->perPage() + $loop->iteration;
@@ -28,7 +32,9 @@
                 @endswitch
             @endforeach
 
-            <x-load-more :paginator="$this->entries" island="entries" />
+            @if ($this->endsList)
+                <x-load-more :paginator="$this->entries" island="entries" />
+            @endif
         @endisland
     </x-rows.container>
 

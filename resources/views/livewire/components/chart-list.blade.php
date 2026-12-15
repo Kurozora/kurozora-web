@@ -1,6 +1,10 @@
 <section class="mt-4 xl:safe-area-inset">
     <x-rows.container :lockup="$lockup" :is-row="false" class="relative">
         @island(name: 'chart')
+            @if ($this->startsList)
+                <x-load-previous :paginator="$this->chart" island="chart" />
+            @endif
+
             @foreach ($this->chart as $entry)
                 @php
                     $rank = ($this->chart->currentPage() - 1) * $this->chart->perPage() + $loop->iteration;
@@ -34,7 +38,9 @@
                 @endswitch
             @endforeach
 
-            <x-load-more :paginator="$this->chart" island="chart" />
+            @if ($this->endsList)
+                <x-load-more :paginator="$this->chart" island="chart" />
+            @endif
         @endisland
     </x-rows.container>
 
