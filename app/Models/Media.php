@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Support\Media\ImageSizeGenerator;
+use App\Support\Media\ImageTransformingFileAdder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
 use Kiritokatklian\LaravelColorPalette\ColorSpace;
 use Spatie\MediaLibrary\MediaCollections\Models\Media as MediaLibrary;
 use Spatie\MediaLibrary\Support\UrlGenerator\UrlGeneratorFactory;
@@ -100,6 +102,29 @@ class Media extends MediaLibrary
         }
 
         return $urlGenerator->getPathRelativeToRoot();
+    }
+
+    /**
+     * Returns the address of the image's smallest sized copy.
+     *
+     * @return string
+     */
+    public function smallestCopyUrl(): string
+    {
+        $urlGenerator = UrlGeneratorFactory::createForMedia($this);
+        $collectionName = Str::after(Str::after($this->collection_name, ImageTransformingFileAdder::STAGED_PREFIX), ImageTransformingFileAdder::REMOVED_PREFIX);
+
+        foreach (ImageSizeGenerator::boxesFor($collectionName) as $box) {
+            $conversionName = ImageSizeGenerator::conversionName($box);
+
+            if ($this->hasGeneratedConversion($conversionName)) {
+                return $urlGenerator
+                    ->setConversion(ImageSizeGenerator::conversion($conversionName))
+                    ->getUrl();
+            }
+        }
+
+        return $urlGenerator->getUrl();
     }
 
     /**

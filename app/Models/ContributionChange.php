@@ -54,6 +54,16 @@ class ContributionChange extends KModel
     }
 
     /**
+     * Whether the change removes an entry from a list.
+     *
+     * @return bool
+     */
+    public function isRemoval(): bool
+    {
+        return $this->operation?->is(ChangeOperation::Remove) ?? false;
+    }
+
+    /**
      * Restricts the query to importer suggestions waiting for review.
      *
      * @param Builder $query

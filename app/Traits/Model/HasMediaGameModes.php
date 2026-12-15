@@ -3,9 +3,9 @@
 namespace App\Traits\Model;
 
 use App\Models\MediaGameMode;
+use App\Support\SoftDeleteCascade;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
 trait HasMediaGameModes
 {
@@ -16,22 +16,7 @@ trait HasMediaGameModes
      */
     public static function bootHasMediaGameModes(): void
     {
-        static::deleting(function (Model $model) {
-            if (in_array(SoftDeletes::class, class_uses_recursive($model))) {
-                if ($model->forceDeleting) {
-                    $model->mediaGameModes()->forceDelete();
-                    return;
-                }
-            }
-
-            $model->mediaGameModes()->delete();
-        });
-
-        if (in_array(SoftDeletes::class, class_uses_recursive(static::class))) {
-            static::restoring(function (Model $model) {
-                $model->mediaGameModes()->restore();
-            });
-        }
+        SoftDeleteCascade::register(static::class, fn (Model $model) => $model->mediaGameModes());
     }
 
     /**

@@ -20,6 +20,13 @@ class MediaStudio extends MorphPivot implements Sitemapable
     protected $table = self::TABLE_NAME;
 
     /**
+     * The flags naming the roles a studio has on a title.
+     *
+     * @var string[]
+     */
+    const array ROLE_FLAGS = ['is_studio', 'is_producer', 'is_licensor', 'is_publisher', 'is_developer'];
+
+    /**
      * Indicates if the IDs are auto-incrementing.
      *
      * @var bool

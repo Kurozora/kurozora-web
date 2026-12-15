@@ -4,11 +4,11 @@ namespace App\Traits\Model;
 
 use App\Models\MediaTheme;
 use App\Models\Theme;
+use App\Support\SoftDeleteCascade;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
 trait HasMediaThemes
 {
@@ -19,22 +19,7 @@ trait HasMediaThemes
      */
     public static function bootHasMediaThemes(): void
     {
-        static::deleting(function (Model $model) {
-            if (in_array(SoftDeletes::class, class_uses_recursive($model))) {
-                if ($model->forceDeleting) {
-                    $model->mediaThemes()->forceDelete();
-                    return;
-                }
-            }
-
-            $model->mediaThemes()->delete();
-        });
-
-        if (in_array(SoftDeletes::class, class_uses_recursive(static::class))) {
-            static::restoring(function (Model $model) {
-                $model->mediaThemes()->restore();
-            });
-        }
+        SoftDeleteCascade::register(static::class, fn (Model $model) => $model->mediaThemes());
     }
 
     /**
@@ -56,6 +41,7 @@ trait HasMediaThemes
     {
         return $this->viewableViaParent(
             $this->morphToMany(Theme::class, 'model', MediaTheme::class)
+                ->wherePivotNull('deleted_at')
                 ->withTimestamps(),
         );
     }

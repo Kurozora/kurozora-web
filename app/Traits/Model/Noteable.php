@@ -4,9 +4,9 @@ namespace App\Traits\Model;
 
 use App\Models\User;
 use App\Models\UserNote;
+use App\Support\SoftDeleteCascade;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
 trait Noteable
 {
@@ -17,16 +17,7 @@ trait Noteable
      */
     public static function bootNoteable(): void
     {
-        static::deleting(function (Model $model) {
-            if (in_array(SoftDeletes::class, class_uses_recursive($model))) {
-                if ($model->forceDeleting) {
-                    $model->notes()->forceDelete();
-                    return;
-                }
-            }
-
-            $model->notes()->delete();
-        });
+        SoftDeleteCascade::register(static::class, fn (Model $model) => $model->notes());
     }
 
     /**

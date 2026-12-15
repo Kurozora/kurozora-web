@@ -17,6 +17,7 @@ use App\Http\Controllers\Web\TitleRelationController;
 use App\Http\Controllers\Web\TitleSongController;
 use App\Http\Controllers\Web\TitleStaffController;
 use App\Http\Controllers\Web\TitleStudioController;
+use App\Models\Anime;
 
 Route::prefix('/anime')
     ->name('anime')

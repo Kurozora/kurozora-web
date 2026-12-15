@@ -3,6 +3,7 @@
 namespace App\Processors\MAL;
 
 use App\Enums\AstrologicalSign;
+use App\Enums\Importer;
 use App\Enums\MediaCollection;
 use App\Enums\PersonRelationshipType;
 use App\Events\BareBonesAnimeAdded;
@@ -16,6 +17,7 @@ use App\Models\MediaStaff;
 use App\Models\Person;
 use App\Models\PersonRelationship;
 use App\Models\StaffRole;
+use App\Services\ContributionService;
 use App\Spiders\MAL\Models\PersonItem;
 use Carbon\Carbon;
 use DB;
@@ -381,15 +383,10 @@ class PersonProcessor extends CustomItemProcessor
 
                     $roles = $staffRoles->whereIn('name', $staff['roles']);
 
-                    $roles->each(function (StaffRole $role) use ($person, $anime) {
-                        MediaStaff::withoutGlobalScopes()
-                            ->firstOrCreate([
-                                'model_type' => $anime->getMorphClass(),
-                                'model_id' => $anime->id,
-                                'person_id' => $person->id,
-                                'staff_role_id' => $role->id,
-                            ]);
-                    });
+                    app(ContributionService::class)->importListAdditions($anime, 'staff', $roles->map(fn (StaffRole $role) => [
+                        'person_id' => $person->id,
+                        'staff_role_id' => $role->id,
+                    ])->values()->all(), Importer::MyAnimeList);
                 });
             });
 

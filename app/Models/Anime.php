@@ -5,8 +5,12 @@ namespace App\Models;
 use App\Casts\AsArrayObject;
 use App\Enums\ContributionRisk;
 use App\Enums\DayOfWeek;
+use App\Enums\LanguageSupportType;
 use App\Enums\MediaCollection;
+use App\Embeds\YouTubeEmbed;
 use App\Enums\SeasonOfYear;
+use App\Enums\SongType;
+use App\Enums\VideoType;
 use App\Enums\UserLibraryStatus;
 use App\Scopes\TvRatingScope;
 use App\Traits\InteractsWithMediaExtension;
@@ -33,10 +37,14 @@ use App\Traits\Model\HasVideos;
 use App\Traits\Model\HasTranslations;
 use App\Support\BreadcrumbNode;
 use App\Support\ContributionField;
+use App\Support\EntryPresentation;
+use App\Support\Media\ImageTransformingFileAdder;
+use App\Support\SoftDeleteCascade;
 use App\Traits\Model\HasViews;
 use App\Traits\Model\Ignored;
 use App\Traits\Model\MediaRelated;
 use App\Traits\Model\Noteable;
+use App\Traits\Model\RedirectsPreviousSlugs;
 use App\Traits\Model\Remindable;
 use App\Traits\Model\Trackable;
 use App\Traits\Model\TvRated;
@@ -95,6 +103,7 @@ class Anime extends KModel implements HasMedia, Sitemapable
         InteractsWithMediaExtension,
         MediaRelated,
         Noteable,
+        RedirectsPreviousSlugs,
         Searchable,
         SearchFilterable,
         SoftDeletes,
@@ -105,6 +114,13 @@ class Anime extends KModel implements HasMedia, Sitemapable
 
     // Maximum relationships fetch limit
     const int MAXIMUM_RELATIONSHIPS_LIMIT = 10;
+
+    /**
+     * The kinds of titles an anime can be related to.
+     *
+     * @var string[]
+     */
+    const array RELATED_TYPES = [Anime::class, Manga::class, Game::class];
 
     // Table name
     const string TABLE_NAME = 'animes';
@@ -178,6 +194,11 @@ class Anime extends KModel implements HasMedia, Sitemapable
 
             $anime->tv_rating_id ??= $anime->getOriginal('tv_rating_id') ?? 1;
         });
+
+        SoftDeleteCascade::register(static::class, fn (Anime $anime) => Season::withoutGlobalScopes()
+            ->where('anime_id', '=', $anime->id));
+        SoftDeleteCascade::register(static::class, fn (Anime $anime) => Episode::withoutGlobalScopes()
+            ->whereIn('season_id', Season::withoutGlobalScopes()->where('anime_id', '=', $anime->id)->select('id')));
     }
 
     /**
@@ -358,56 +379,13 @@ class Anime extends KModel implements HasMedia, Sitemapable
     }
 
     /**
-     * Retrieve the model for a bound value, or redirect an old slug to the current one.
-     *
-     * @param mixed       $value
-     * @param string|null $field
-     *
-     * @return Model|null
-     */
-    public function resolveRouteBinding($value, $field = null): ?Model
-    {
-        $anime = parent::resolveRouteBinding($value, $field);
-
-        if ($anime !== null || ($field ?? $this->getRouteKeyName()) !== 'slug') {
-            return $anime;
-        }
-
-        $previousSlug = PreviousSlug::where('model_type', '=', $this->getMorphClass())
-            ->where('slug', '=', $value)
-            ->first();
-        $anime = $previousSlug === null ? null : $this->resolveRouteBindingQuery($this->newQuery(), $previousSlug->model_id, $this->getKeyName())->first();
-
-        if ($anime === null) {
-            return null;
-        }
-
-        $segments = request()->segments();
-        $index = array_search($value, $segments, true);
-
-        if ($index !== false) {
-            $segments[$index] = $anime->slug;
-        }
-
-        $target = '/' . implode('/', $segments);
-
-        if ($queryString = request()->getQueryString()) {
-            $target .= '?' . $queryString;
-        }
-
-        abort(redirect($target, 301));
-    }
-
-    /**
      * Registers the media collections for the model.
      */
     public function registerMediaCollections(): void
     {
         $this->addMediaCollection(MediaCollection::Poster);
-        $this->addMediaCollection(MediaCollection::Banner)
-            ->singleFile();
-        $this->addMediaCollection(MediaCollection::Logo)
-            ->singleFile();
+        $this->addMediaCollection(MediaCollection::Banner);
+        $this->addMediaCollection(MediaCollection::Logo);
     }
 
     /**
@@ -1109,6 +1087,43 @@ class Anime extends KModel implements HasMedia, Sitemapable
         $uniqueIntegerID = fn (string $column) => fn (Anime $anime) => [...$integerID, Rule::unique(self::TABLE_NAME, $column)->ignore($anime->id)];
         $textID = ['nullable', 'string', 'max:255'];
         $integerIDHelp = __('Numbers only.');
+        [$withImages, $firstImage, $titleDetail] = EntryPresentation::callables();
+        $studioID = ['integer', Rule::exists(Studio::TABLE_NAME, 'id')->whereNull('deleted_at')];
+        $languageID = ['integer', Rule::exists(Language::TABLE_NAME, 'id')];
+        $stagedImages = fn (string $collection) => fn (Anime $anime) => [
+            'nullable',
+            'array',
+            'max:10',
+            function (string $attribute, mixed $value, Closure $fail) use ($anime, $collection) {
+                $uuids = array_filter(array_map(fn (mixed $entry) => is_array($entry) ? ($entry['uuid'] ?? null) : null, (array) $value), 'is_string');
+                $knownCount = $anime->media()
+                    ->whereIn('uuid', $uuids)
+                    ->whereIn('collection_name', [$collection, ImageTransformingFileAdder::STAGED_PREFIX . $collection, ImageTransformingFileAdder::REMOVED_PREFIX . $collection])
+                    ->count();
+
+                if ($knownCount !== count((array) $value)) {
+                    $fail(__('Upload the image again.'));
+                }
+            },
+        ];
+        $imageProperties = [
+            'uuid' => ['required', 'string'],
+            'background_color' => ['nullable', 'hex_color'],
+            'text_color_1' => ['nullable', 'hex_color'],
+            'text_color_2' => ['nullable', 'hex_color'],
+            'text_color_3' => ['nullable', 'hex_color'],
+            'text_color_4' => ['nullable', 'hex_color'],
+            'width' => ['nullable', 'integer', 'min:1', 'max:20000'],
+            'height' => ['nullable', 'integer', 'min:1', 'max:20000'],
+        ];
+        $describeImages = fn (array $entries) => array_map(fn (array $entry) => [
+            'text' => implode(' · ', array_filter([
+                $entry['width'] !== null && $entry['height'] !== null ? $entry['width'] . '×' . $entry['height'] : null,
+                $entry['background_color'] === null ? null : __('Background :x', ['x' => $entry['background_color']]),
+            ])) ?: __('Image'),
+            'detail' => null,
+            'images' => [],
+        ], $entries);
 
         return [
             ContributionField::translation('synopsis', __('Synopsis'), ContributionRisk::Low)
@@ -1250,6 +1265,228 @@ class Anime extends KModel implements HasMedia, Sitemapable
             ContributionField::column('tvdb_id', __(':x ID', ['x' => 'TheTVDB']), ContributionRisk::High)
                 ->help($integerIDHelp)
                 ->rules($integerID),
+            // An NSFW genre or theme hides the anime from some accounts.
+            ContributionField::relation('genres', __('Genres'), ContributionRisk::Medium, Genre::class, MediaGenre::class, 'genre_id', 'model')
+                ->riskUsing(fn (mixed $oldValue, mixed $newValue) => Genre::withoutGlobalScopes()->whereKey((array) ($newValue ?? $oldValue))->where('is_nsfw', '=', true)->exists()
+                    ? ContributionRisk::High
+                    : ContributionRisk::Medium)
+                ->rules(['nullable', 'array', 'max:30'], ['integer', Rule::exists(Genre::TABLE_NAME, 'id')->whereNull('deleted_at')]),
+            ContributionField::relation('themes', __('Themes'), ContributionRisk::Medium, Theme::class, MediaTheme::class, 'theme_id', 'model')
+                ->riskUsing(fn (mixed $oldValue, mixed $newValue) => Theme::withoutGlobalScopes()->whereKey((array) ($newValue ?? $oldValue))->where('is_nsfw', '=', true)->exists()
+                    ? ContributionRisk::High
+                    : ContributionRisk::Medium)
+                ->rules(['nullable', 'array', 'max:30'], ['integer', Rule::exists(Theme::TABLE_NAME, 'id')->whereNull('deleted_at')]),
+            // A new tag's name shows on the site as typed.
+            ContributionField::relation('tags', __('Tags'), ContributionRisk::Medium, Tag::class, MediaTag::class, 'tag_id', 'taggable')
+                ->riskUsing(fn (mixed $oldValue, mixed $newValue) => array_any((array) $newValue, fn (mixed $entry) => is_string($entry))
+                    ? ContributionRisk::High
+                    : ContributionRisk::Medium)
+                ->help(__('Pick a tag, or type a new one to create it.'))
+                ->rules(['nullable', 'array', 'max:100'], [
+                    function (string $attribute, mixed $value, Closure $fail) {
+                        if (is_int($value)) {
+                            if (!Tag::whereKey($value)->exists()) {
+                                $fail(__('This tag doesn’t exist anymore.'));
+                            }
+                        } else if (!is_string($value) || mb_strlen($value) > 50) {
+                            $fail(__('A tag can be up to 50 characters long.'));
+                        }
+                    },
+                ]),
+            ContributionField::relation('studios', __('Studios'), ContributionRisk::Medium, Studio::class, MediaStudio::class, 'studio_id', 'model')
+                ->pivotFlag('is_studio', MediaStudio::ROLE_FLAGS)
+                ->help(__('The studios that animated it.'))
+                ->rules(['nullable', 'array', 'max:30'], $studioID),
+            ContributionField::relation('producers', __('Producers'), ContributionRisk::Medium, Studio::class, MediaStudio::class, 'studio_id', 'model')
+                ->pivotFlag('is_producer', MediaStudio::ROLE_FLAGS)
+                ->help(__('The companies that produced it, usually its sponsors.'))
+                ->rules(['nullable', 'array', 'max:30'], $studioID),
+            ContributionField::relation('licensors', __('Licensors'), ContributionRisk::Medium, Studio::class, MediaStudio::class, 'studio_id', 'model')
+                ->pivotFlag('is_licensor', MediaStudio::ROLE_FLAGS)
+                ->help(__('The companies that license it.'))
+                ->rules(['nullable', 'array', 'max:30'], $studioID),
+            ContributionField::relation('audio_languages', __('Audio Languages'), ContributionRisk::Medium, Language::class, MediaLanguage::class, 'language_id', 'model')
+                ->pivotWhere(['type' => LanguageSupportType::Audio])
+                ->help(__('The languages you can watch it in.'))
+                ->rules(['nullable', 'array', 'max:30'], $languageID),
+            ContributionField::relation('subtitle_languages', __('Subtitle Languages'), ContributionRisk::Medium, Language::class, MediaLanguage::class, 'language_id', 'model')
+                ->pivotWhere(['type' => LanguageSupportType::Subtitles])
+                ->help(__('The languages its subtitles come in.'))
+                ->rules(['nullable', 'array', 'max:30'], $languageID),
+            ContributionField::rows('relations', __('Related Titles'), ContributionRisk::Medium, MediaRelation::class, 'model', ['relation_id', 'related_type', 'related_id'])
+                ->describeRowsUsing(function (array $entries) use ($withImages, $firstImage, $titleDetail) {
+                    $relationNames = Relation::whereKey(array_column($entries, 'relation_id'))->pluck('name', 'id');
+                    $titles = [];
+
+                    foreach (collect($entries)->groupBy('related_type') as $type => $group) {
+                        if (in_array($type, self::RELATED_TYPES, true)) {
+                            $titles[$type] = $type::withoutGlobalScopes()
+                                ->with(['translation', ...$withImages(MediaCollection::Poster)])
+                                ->whereKey($group->pluck('related_id'))
+                                ->get()
+                                ->keyBy(fn (Model $title) => $title->getKey());
+                        }
+                    }
+
+                    return array_map(function (array $entry) use ($titles, $relationNames, $firstImage, $titleDetail) {
+                        $title = ($titles[$entry['related_type']] ?? collect())->get($entry['related_id']);
+
+                        return [
+                            'text' => __(':x: :y', [
+                                'x' => $relationNames[$entry['relation_id']] ?? __('Related'),
+                                'y' => $title?->title ?? __('Unknown title'),
+                            ]),
+                            'detail' => $title === null ? null : $titleDetail($title),
+                            'images' => [$firstImage($title, MediaCollection::Poster, 'anime_poster')],
+                        ];
+                    }, $entries);
+                })
+                ->rules(['nullable', 'array', 'max:100'], [
+                    'relation_id' => ['required', 'integer', Rule::exists(Relation::TABLE_NAME, 'id')],
+                    'related_type' => ['required', Rule::in(self::RELATED_TYPES)],
+                    'related_id' => ['required', 'integer', 'min:1'],
+                ]),
+            ContributionField::rows('staff', __('Staff'), ContributionRisk::Medium, MediaStaff::class, 'model', ['person_id', 'staff_role_id'])
+                ->describeRowsUsing(function (array $entries) use ($withImages, $firstImage) {
+                    $roleNames = StaffRole::whereKey(array_column($entries, 'staff_role_id'))->pluck('name', 'id');
+                    $people = Person::withoutGlobalScopes()
+                        ->with($withImages(MediaCollection::Profile))
+                        ->whereKey(array_column($entries, 'person_id'))
+                        ->get(['id', 'first_name', 'last_name', 'family_name', 'given_name'])
+                        ->keyBy('id');
+
+                    return array_map(function (array $entry) use ($people, $roleNames, $firstImage) {
+                        $person = $people->get($entry['person_id']);
+
+                        return [
+                            'text' => __(':x: :y', [
+                                'x' => $roleNames[$entry['staff_role_id']] ?? __('Staff'),
+                                'y' => $person?->full_name ?: __('Unknown person'),
+                            ]),
+                            'detail' => trim($person?->family_name . $person?->given_name) ?: null,
+                            'images' => [$firstImage($person, MediaCollection::Profile, 'person_poster')],
+                        ];
+                    }, $entries);
+                })
+                ->rules(['nullable', 'array', 'max:500'], [
+                    'person_id' => ['required', 'integer', Rule::exists(Person::TABLE_NAME, 'id')->whereNull('deleted_at')],
+                    'staff_role_id' => ['required', 'integer', Rule::exists(StaffRole::TABLE_NAME, 'id')],
+                ]),
+            ContributionField::rows('cast', __('Cast'), ContributionRisk::Medium, MediaCast::class, 'model', ['character_id', 'person_id', 'language_id', 'cast_role_id'])
+                ->through(Casting::class, 'casting_id', ['character_id', 'person_id', 'language_id'])
+                ->describeRowsUsing(function (array $entries) use ($withImages, $firstImage) {
+                    $characters = Character::withoutGlobalScopes()
+                        ->with(['translation', ...$withImages(MediaCollection::Profile)])
+                        ->whereKey(array_column($entries, 'character_id'))
+                        ->get()
+                        ->keyBy('id');
+                    $people = Person::withoutGlobalScopes()
+                        ->with($withImages(MediaCollection::Profile))
+                        ->whereKey(array_filter(array_column($entries, 'person_id')))
+                        ->get(['id', 'first_name', 'last_name'])
+                        ->keyBy('id');
+                    $languageNames = Language::whereKey(array_filter(array_column($entries, 'language_id')))->pluck('name', 'id');
+                    $roleNames = CastRole::whereKey(array_column($entries, 'cast_role_id'))->pluck('name', 'id');
+
+                    return array_map(function (array $entry) use ($characters, $people, $languageNames, $roleNames, $firstImage) {
+                        $character = $characters->get($entry['character_id']);
+                        $person = $people->get($entry['person_id']);
+
+                        return [
+                            'text' => __(':character: :person (:language), :role', [
+                                'character' => $character?->name ?: __('Unknown character'),
+                                'person' => $person?->full_name ?: __('No voice actor'),
+                                'language' => $languageNames[$entry['language_id']] ?? __('Unknown language'),
+                                'role' => $roleNames[$entry['cast_role_id']] ?? __('Cast'),
+                            ]),
+                            'detail' => null,
+                            'images' => [
+                                $firstImage($character, MediaCollection::Profile, 'person_poster'),
+                                $firstImage($person, MediaCollection::Profile, 'person_poster'),
+                            ],
+                        ];
+                    }, $entries);
+                })
+                ->rules(['nullable', 'array', 'max:200'], [
+                    'character_id' => ['required', 'integer', Rule::exists(Character::TABLE_NAME, 'id')->whereNull('deleted_at')],
+                    'person_id' => ['nullable', 'integer', Rule::exists(Person::TABLE_NAME, 'id')->whereNull('deleted_at')],
+                    'language_id' => ['nullable', 'integer', Rule::exists(Language::TABLE_NAME, 'id')],
+                    'cast_role_id' => ['required', 'integer', Rule::exists(CastRole::TABLE_NAME, 'id')],
+                ]),
+            ContributionField::rows('songs', __('Songs'), ContributionRisk::Medium, MediaSong::class, 'model', ['song_id', 'type'], ['position', 'episodes'])
+                ->describeRowsUsing(function (array $entries) use ($withImages, $firstImage) {
+                    $songs = Song::withoutGlobalScopes()
+                        ->with(['translation', ...$withImages(MediaCollection::Artwork)])
+                        ->whereKey(array_column($entries, 'song_id'))
+                        ->get()
+                        ->keyBy('id');
+
+                    return array_map(function (array $entry) use ($songs, $firstImage) {
+                        $song = $songs->get($entry['song_id']);
+                        $description = __(':type :position: :title', [
+                            'type' => SongType::hasValue($entry['type']) ? SongType::getDescription($entry['type']) : __('Song'),
+                            'position' => $entry['position'] ?? '',
+                            'title' => $song?->title ?: __('Unknown song'),
+                        ]);
+
+                        return [
+                            'text' => $entry['episodes'] === null ? $description : __(':x (Episodes :y)', ['x' => $description, 'y' => $entry['episodes']]),
+                            'detail' => $song?->artist ?: null,
+                            'images' => [$firstImage($song, MediaCollection::Artwork, 'music_album')],
+                            'isSquare' => true,
+                            'musicID' => $song?->am_id,
+                        ];
+                    }, $entries);
+                })
+                ->rules(['nullable', 'array', 'max:100'], [
+                    'song_id' => ['required', 'integer', Rule::exists(Song::TABLE_NAME, 'id')->whereNull('deleted_at')],
+                    'type' => ['required', 'integer', Rule::in(SongType::getValues())],
+                    'position' => ['nullable', 'integer', 'min:1', 'max:1000'],
+                    'episodes' => ['nullable', 'string', 'max:255'],
+                ]),
+            ContributionField::rows('videos', __('Videos'), ContributionRisk::High, Video::class, 'videoable', ['source', 'code'], ['type', 'language_id', 'is_sub', 'is_dub', 'order'])
+                ->normalizeUsing(function (array $row) {
+                    if (array_key_exists('url', $row)) {
+                        $row['source'] = YouTubeEmbed::class;
+                        $row['code'] = YouTubeEmbed::videoID((string) $row['url']) ?? $row['url'];
+                    }
+
+                    return $row;
+                })
+                ->describeRowsUsing(function (array $entries) {
+                    $languageNames = Language::whereKey(array_filter(array_column($entries, 'language_id')))->pluck('name', 'id');
+
+                    return array_map(fn (array $entry) => __(':type: :link (:language)', [
+                        'type' => VideoType::hasValue($entry['type']) ? VideoType::getDescription($entry['type']) : __('Video'),
+                        'link' => $entry['source'] === YouTubeEmbed::class ? 'youtube.com/watch?v=' . $entry['code'] : $entry['code'],
+                        'language' => $languageNames[$entry['language_id']] ?? __('Unknown language'),
+                    ]), $entries);
+                })
+                ->help(__('Paste a YouTube link.'))
+                ->rules(['nullable', 'array', 'max:20'], [
+                    'source' => ['required', Rule::in([YouTubeEmbed::class])],
+                    'code' => ['required', 'string', 'regex:/^[A-Za-z0-9_-]{11}$/'],
+                    'type' => ['required', 'integer', Rule::in(VideoType::getValues())],
+                    'language_id' => ['nullable', 'integer', Rule::exists(Language::TABLE_NAME, 'id')],
+                    'is_sub' => ['nullable', 'boolean'],
+                    'is_dub' => ['nullable', 'boolean'],
+                    'order' => ['nullable', 'integer', 'min:0', 'max:1000'],
+                ]),
+            ContributionField::images(MediaCollection::Poster, __('Posters'), ContributionRisk::High)
+                ->describeRowsUsing($describeImages)
+                ->rules($stagedImages(MediaCollection::Poster), $imageProperties),
+            ContributionField::images(MediaCollection::Banner, __('Banners'), ContributionRisk::High)
+                ->describeRowsUsing($describeImages)
+                ->rules($stagedImages(MediaCollection::Banner), $imageProperties),
+            ContributionField::images(MediaCollection::Logo, __('Logos'), ContributionRisk::High)
+                ->describeRowsUsing($describeImages)
+                ->rules($stagedImages(MediaCollection::Logo), $imageProperties),
+            ContributionField::imageOrder(MediaCollection::Poster, __('Poster Order'), ContributionRisk::High)
+                ->rules(['nullable', 'array', 'max:50'], ['string', 'uuid']),
+            ContributionField::imageOrder(MediaCollection::Banner, __('Banner Order'), ContributionRisk::High)
+                ->rules(['nullable', 'array', 'max:50'], ['string', 'uuid']),
+            ContributionField::imageOrder(MediaCollection::Logo, __('Logo Order'), ContributionRisk::High)
+                ->rules(['nullable', 'array', 'max:50'], ['string', 'uuid']),
         ];
     }
 

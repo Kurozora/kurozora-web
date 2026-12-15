@@ -4,10 +4,10 @@ namespace App\Traits\Model;
 
 use App\Models\MediaPlatform;
 use App\Models\Platform;
+use App\Support\SoftDeleteCascade;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
 trait HasMediaPlatforms
 {
@@ -18,22 +18,7 @@ trait HasMediaPlatforms
      */
     public static function bootHasMediaPlatforms(): void
     {
-        static::deleting(function (Model $model) {
-            if (in_array(SoftDeletes::class, class_uses_recursive($model))) {
-                if ($model->forceDeleting) {
-                    $model->mediaPlatforms()->forceDelete();
-                    return;
-                }
-            }
-
-            $model->mediaPlatforms()->delete();
-        });
-
-        if (in_array(SoftDeletes::class, class_uses_recursive(static::class))) {
-            static::restoring(function (Model $model) {
-                $model->mediaPlatforms()->restore();
-            });
-        }
+        SoftDeleteCascade::register(static::class, fn (Model $model) => $model->mediaPlatforms());
     }
 
     /**

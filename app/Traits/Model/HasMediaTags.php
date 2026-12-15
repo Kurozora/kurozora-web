@@ -4,11 +4,11 @@ namespace App\Traits\Model;
 
 use App\Models\MediaTag;
 use App\Models\Tag;
+use App\Support\SoftDeleteCascade;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
 trait HasMediaTags
 {
@@ -19,22 +19,7 @@ trait HasMediaTags
      */
     public static function bootHasMediaTags(): void
     {
-        static::deleting(function (Model $model) {
-            if (in_array(SoftDeletes::class, class_uses_recursive($model))) {
-                if ($model->forceDeleting) {
-                    $model->mediaTags()->forceDelete();
-                    return;
-                }
-            }
-
-            $model->mediaTags()->delete();
-        });
-
-        if (in_array(SoftDeletes::class, class_uses_recursive(static::class))) {
-            static::restoring(function (Model $model) {
-                $model->mediaTags()->restore();
-            });
-        }
+        SoftDeleteCascade::register(static::class, fn (Model $model) => $model->mediaTags());
     }
 
     /**

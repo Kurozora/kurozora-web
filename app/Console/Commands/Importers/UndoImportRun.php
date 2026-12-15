@@ -2,7 +2,9 @@
 
 namespace App\Console\Commands\Importers;
 
+use App\Enums\ChangeOperation;
 use App\Enums\ChangeStatus;
+use App\Enums\ContributionFieldLocation;
 use App\Enums\ContributionKind;
 use App\Enums\ContributionStatus;
 use App\Enums\ImportRunStatus;
@@ -31,6 +33,7 @@ class UndoImportRun extends Command
      */
     protected $signature = 'import:undo
                             {run? : The ID of the import run to undo}
+                            {--field=* : Undo only the changes to these fields}
                             {--dry-run : List what would be undone without changing anything}
                             {--revert= : Redo what an undo saved in a snapshot file}';
 
@@ -40,6 +43,13 @@ class UndoImportRun extends Command
      * @var string
      */
     protected $description = 'Undo what an import run changed that is still current, and delete the titles it created that nobody has used since.';
+
+    /**
+     * The fields to undo, or every field when empty.
+     *
+     * @var string[]
+     */
+    private array $fieldFilter = [];
 
     /**
      * Execute the console command.
@@ -52,6 +62,7 @@ class UndoImportRun extends Command
     public function handle(ContributionService $contributionService): int
     {
         $isDryRun = (bool) $this->option('dry-run');
+        $this->fieldFilter = (array) $this->option('field');
 
         if ($this->option('revert') !== null) {
             return $this->redo($this->option('revert'), $isDryRun, $contributionService);
@@ -97,6 +108,7 @@ class UndoImportRun extends Command
         File::ensureDirectoryExists(dirname($snapshotFile));
         File::put($snapshotFile, json_encode([
             'run' => $run->id,
+            'fields' => $this->fieldFilter,
             'steps' => $steps->whereNotNull('entity')
                 ->map(fn (array $step) => [
                     'model_type' => $step['entity']->getMorphClass(),
@@ -125,7 +137,9 @@ class UndoImportRun extends Command
             }
         }
 
-        $run->update(['status' => ImportRunStatus::Undone]);
+        if (empty($this->fieldFilter)) {
+            $run->update(['status' => ImportRunStatus::Undone]);
+        }
 
         Pulse::startRecording();
         Telescope::startRecording();
@@ -179,7 +193,8 @@ class UndoImportRun extends Command
 
         $step['label'] .= ' (' . $entity->title . ')';
         $isTrashed = method_exists($entity, 'trashed') && $entity->trashed();
-        $creation = $entityContributions->first(fn (Contribution $contribution) => $contribution->kind->is(ContributionKind::Create));
+        $fields = $this->fieldFilter;
+        $creation = empty($fields) ? $entityContributions->first(fn (Contribution $contribution) => $contribution->kind->is(ContributionKind::Create)) : null;
 
         if ($creation !== null) {
             $usedBecause = $this->usedBecause($entity);
@@ -191,13 +206,14 @@ class UndoImportRun extends Command
             };
         }
 
-        if ($entityContributions->last()->kind->is(ContributionKind::Delete)) {
+        if (empty($fields) && $entityContributions->last()->kind->is(ContributionKind::Delete)) {
             return $isTrashed
                 ? ['restore' => true] + $step
                 : ['entity' => null, 'notes' => ['' => 'restored since']] + $step;
         }
 
         $runChanges = $entityContributions->flatMap(fn (Contribution $contribution) => $contribution->fieldChanges)
+            ->filter(fn (ContributionChange $change) => empty($fields) || in_array($change->field, $fields, true))
             ->sortBy('id')
             ->groupBy('field');
 
@@ -210,7 +226,7 @@ class UndoImportRun extends Command
             ->whereIn('field', $runChanges->keys()->all())
             ->where('status', '=', ChangeStatus::Applied)
             ->where('id', '>=', $runChanges->flatten()->min('id'))
-            ->get(['id', 'field'])
+            ->get(['id', 'field', 'old_value', 'new_value'])
             ->groupBy('field');
 
         foreach ($runChanges as $key => $changes) {
@@ -218,6 +234,39 @@ class UndoImportRun extends Command
 
             if ($field === null) {
                 $step['notes'][$key] = 'left alone, no longer a field';
+                continue;
+            }
+
+            if ($field->location === ContributionFieldLocation::Relation) {
+                $currentEntries = $field->normalize($entity->contributionValue($key));
+                $currentByIdentity = $field->keyByIdentity($currentEntries);
+                $targetByIdentity = $currentByIdentity;
+                $identitiesChangedSince = $appliedChanges->get($key, collect())
+                    ->whereNotIn('id', $changes->pluck('id')->all())
+                    ->map(fn (ContributionChange $change) => $field->entryIdentity($change->new_value ?? $change->old_value))
+                    ->all();
+
+                foreach ($changes as $change) {
+                    $identity = $field->entryIdentity($change->new_value ?? $change->old_value);
+                    $expectedEntry = $change->operation->is(ChangeOperation::Remove) ? null : $field->normalizeEntry($change->new_value);
+
+                    if (in_array($identity, $identitiesChangedSince, true)) {
+                        $step['notes'][$key . ' ' . $identity] = 'left alone, changed since';
+                    } else if (($currentByIdentity[$identity] ?? null) !== $expectedEntry) {
+                        $step['notes'][$key . ' ' . $identity] = 'left alone, changed outside history';
+                    } else if ($change->operation->is(ChangeOperation::Add)) {
+                        unset($targetByIdentity[$identity]);
+                    } else {
+                        $targetByIdentity[$identity] = $field->normalizeEntry($change->old_value);
+                    }
+                }
+
+                $targetEntries = $field->normalize(array_values($targetByIdentity));
+
+                if (!$contributionService->isSameValue($currentEntries, $targetEntries)) {
+                    $step['fields'][$key] = [$currentEntries, $targetEntries];
+                }
+
                 continue;
             }
 
@@ -325,7 +374,9 @@ class UndoImportRun extends Command
         $snapshot = json_decode(File::get($snapshotFile), true, flags: JSON_THROW_ON_ERROR);
         $run = ImportRun::find($snapshot['run']);
 
-        if ($run === null || $run->status->isNot(ImportRunStatus::Undone)) {
+        $isPartial = !empty($snapshot['fields'] ?? []);
+
+        if ($run === null || (!$isPartial && $run->status->isNot(ImportRunStatus::Undone))) {
             $this->error('Run ' . $snapshot['run'] . ' isn’t undone.');
             return Command::FAILURE;
         }

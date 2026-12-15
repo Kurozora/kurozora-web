@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\ChangeOperation;
 use App\Enums\ChangeStatus;
 use App\Enums\ContributionFieldLocation;
 use App\Enums\ContributionSourceKind;
@@ -12,6 +13,7 @@ use App\Models\ContributionChange;
 use App\Models\Game;
 use App\Models\Language;
 use App\Models\Manga;
+use App\Models\Media;
 use BenSampo\Enum\Enum;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -42,6 +44,13 @@ final class ContributionFormatter
     private array $currentValues;
 
     /**
+     * The row list entries as people read and see them by field and entry.
+     *
+     * @var array
+     */
+    private array $rowPresentations = [];
+
+    /**
      * The contribution standing for the entity a formatter for fields was built for.
      *
      * @var Contribution|null $entityContribution
@@ -59,6 +68,7 @@ final class ContributionFormatter
         $this->currentValues = $currentValues;
         $lookups = [];
         $locales = [];
+        $rowEntries = [];
 
         foreach ($contributions as $contribution) {
             foreach ($contribution->fieldChanges as $change) {
@@ -72,6 +82,17 @@ final class ContributionFormatter
                     $locales[] = explode('.', $change->field)[1];
                 }
 
+                if ($field->isRowList()) {
+                    foreach ([$change->old_value, $change->new_value, $this->currentValue($change)] as $value) {
+                        if (is_array($value) && !array_is_list($value)) {
+                            $rowEntries[spl_object_id($field)] ??= ['field' => $field, 'entries' => []];
+                            $rowEntries[spl_object_id($field)]['entries'][json_encode($field->normalizeEntry($value))] = $field->normalizeEntry($value) ?? $value;
+                        }
+                    }
+
+                    continue;
+                }
+
                 $namedBy = $field->namedBy();
 
                 if ($namedBy === null || is_subclass_of($namedBy, Enum::class)) {
@@ -81,8 +102,10 @@ final class ContributionFormatter
                 $lookups[$namedBy] ??= ['key' => $field->namedByKey(), 'values' => []];
 
                 foreach ([$change->old_value, $change->new_value, $this->currentValue($change)] as $value) {
-                    if ($value !== null) {
+                    if (is_scalar($value)) {
                         $lookups[$namedBy]['values'][] = $value;
+                    } else if (is_array($value)) {
+                        array_push($lookups[$namedBy]['values'], ...array_filter($value, 'is_scalar'));
                     }
                 }
             }
@@ -100,6 +123,27 @@ final class ContributionFormatter
                 ->pluck('name', 'code')
                 ->all();
         }
+
+        foreach ($rowEntries as ['field' => $field, 'entries' => $entries]) {
+            foreach (array_combine(array_keys($entries), $field->presentRows(array_values($entries))) as $entryKey => $presentation) {
+                $this->rowPresentations[$field->key][$entryKey] = $presentation;
+            }
+        }
+    }
+
+    /**
+     * How a row list entry reads and looks.
+     *
+     * @param ContributionField $field
+     * @param array             $entry
+     *
+     * @return array
+     */
+    private function rowPresentation(ContributionField $field, array $entry): array
+    {
+        $entry = $field->normalizeEntry($entry) ?? $entry;
+
+        return $this->rowPresentations[$field->key][json_encode($entry)] ??= $field->presentRows([$entry])[0];
     }
 
     /**
@@ -123,14 +167,19 @@ final class ContributionFormatter
         }
 
         $currentValues = [];
+        $currentEntries = [];
 
         foreach ($changes as $change) {
             $entity = $entitiesByType[$change->model_type][$change->model_id] ?? null;
             $change->contribution->setRelation('model', $entity);
 
-            if ($entity !== null) {
-                $currentValues[$change->id] = $entity::contributionField($change->field)
-                    ?->normalize($entity->contributionValue($change->field));
+            $field = $entity === null ? null : $entity::contributionField($change->field);
+
+            if ($field?->location === ContributionFieldLocation::Relation) {
+                $currentEntries[$change->model_type . ':' . $change->model_id . ':' . $change->field] ??= $field->keyByIdentity((array) $entity->contributionValue($change->field));
+                $currentValues[$change->id] = $currentEntries[$change->model_type . ':' . $change->model_id . ':' . $change->field][$field->entryIdentity($change->new_value ?? $change->old_value)] ?? null;
+            } else if ($field !== null) {
+                $currentValues[$change->id] = $field->normalize($entity->contributionValue($change->field));
             }
         }
 
@@ -406,6 +455,14 @@ final class ContributionFormatter
             return __(':x (:y)', ['x' => $field->name, 'y' => $this->languageNames[$locale] ?? $locale]);
         }
 
+        if ($field->location === ContributionFieldLocation::Relation && $change->operation !== null) {
+            return match ($change->operation->value) {
+                ChangeOperation::Remove => __('Removed from :x', ['x' => $field->name]),
+                ChangeOperation::Set => __('Changed in :x', ['x' => $field->name]),
+                default => __('Added to :x', ['x' => $field->name]),
+            };
+        }
+
         return $field->name;
     }
 
@@ -426,16 +483,55 @@ final class ContributionFormatter
 
         $field = $this->field($contribution, $change);
         $namedBy = $field?->namedBy();
-        $displayedValue = $field?->display($value);
+        $displayedValue = $field?->isRowList() && is_array($value) && !array_is_list($value)
+            ? $this->rowPresentation($field, $value)['text']
+            : $field?->display($value);
+
+        if ($field?->location === ContributionFieldLocation::MediaOrder) {
+            return trans_choice('{1} 1 image|[2,*] :count images', count((array) $value));
+        }
 
         return match (true) {
             $displayedValue !== null => $displayedValue,
             $namedBy !== null && is_subclass_of($namedBy, Enum::class) => $namedBy::hasValue($value, false) ? $namedBy::getDescription((int) $value) : (string) $value,
+            $namedBy !== null && is_array($value) => implode(', ', array_map(fn (mixed $item) => $this->names[$namedBy][$item] ?? (string) $item, array_filter($value, 'is_scalar'))),
             $namedBy !== null => $this->names[$namedBy][$value] ?? (string) $value,
             is_bool($value) => $value ? __('Yes') : __('No'),
             is_array($value) => implode(', ', array_map(fn ($item) => is_scalar($item) ? (string) $item : json_encode($item), $value)),
             default => (string) $value,
         };
+    }
+
+    /**
+     * The addresses of the images a value of an image field points to.
+     *
+     * @param Contribution       $contribution
+     * @param ContributionChange $change
+     * @param mixed              $value
+     *
+     * @return string[]
+     */
+    public function imageUrls(Contribution $contribution, ContributionChange $change, mixed $value): array
+    {
+        $field = $this->field($contribution, $change);
+        $isSingleEntry = is_array($value) && !array_is_list($value);
+
+        if ($field === null || $value === null) {
+            return [];
+        }
+
+        if ($field->mediaCollection() === null) {
+            return $field->isRowList() && $isSingleEntry ? array_values(array_filter($this->rowPresentation($field, $value)['images'])) : [];
+        }
+
+        $uuids = array_slice(array_values(array_filter(array_map(fn (mixed $item) => is_array($item) ? ($item['uuid'] ?? null) : $item, $isSingleEntry ? [$value] : (array) $value), 'is_string')), 0, 6);
+
+        return Media::whereIn('uuid', $uuids)
+            ->get()
+            ->sortBy(fn (Media $media) => array_search($media->uuid, $uuids, true))
+            ->map(fn (Media $media) => $media->smallestCopyUrl())
+            ->values()
+            ->all();
     }
 
     /**

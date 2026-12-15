@@ -39,6 +39,9 @@
                                         :text-diff="$formatter->textDiff($contribution, $change, $formatter->currentValue($change), $change->new_value)"
                                         :old-value="$formatter->value($contribution, $change, $formatter->currentValue($change))"
                                         :new-value="$formatter->value($contribution, $change, $change->new_value)"
+                                        :is-removal="$change->isRemoval()"
+                                        :old-images="$formatter->imageUrls($contribution, $change, $formatter->currentValue($change))"
+                                        :new-images="$formatter->imageUrls($contribution, $change, $change->new_value)"
                                     />
 
                                     @if (in_array($change->id, $changedSinceIDs, true))

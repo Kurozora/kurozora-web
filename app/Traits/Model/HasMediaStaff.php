@@ -4,10 +4,10 @@ namespace App\Traits\Model;
 
 use App\Models\MediaStaff;
 use App\Models\Person;
+use App\Support\SoftDeleteCascade;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
 trait HasMediaStaff
 {
@@ -18,22 +18,7 @@ trait HasMediaStaff
      */
     public static function bootHasMediaStaff(): void
     {
-        static::deleting(function (Model $model) {
-            if (in_array(SoftDeletes::class, class_uses_recursive($model))) {
-                if ($model->forceDeleting) {
-                    $model->mediaStaff()->forceDelete();
-                    return;
-                }
-            }
-
-            $model->mediaStaff()->delete();
-        });
-
-        if (in_array(SoftDeletes::class, class_uses_recursive(static::class))) {
-            static::restoring(function (Model $model) {
-                $model->mediaStaff()->restore();
-            });
-        }
+        SoftDeleteCascade::register(static::class, fn (Model $model) => $model->mediaStaff());
     }
 
     /**

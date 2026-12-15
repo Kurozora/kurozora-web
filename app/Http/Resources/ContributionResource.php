@@ -80,7 +80,10 @@ class ContributionResource extends JsonResource
                         'reviewNote' => $change->review_note,
                         'reviewedAt' => $change->reviewed_at?->timestamp,
                         'isReverted' => $change->reverted_by_change_id !== null,
-                    ] + ($this->reviewContext === null ? [] : [
+                    ] + array_filter([
+                        'oldImageURLs' => $this->formatter->imageUrls($contribution, $change, $change->old_value),
+                        'newImageURLs' => $this->formatter->imageUrls($contribution, $change, $change->new_value),
+                    ]) + ($this->reviewContext === null ? [] : [
                         'communityVotes' => $this->reviewContext['voteSummaries'][$change->id] ?? null,
                     ]))
                     ->values()

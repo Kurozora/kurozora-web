@@ -5,14 +5,13 @@ namespace App\Processors\MAL;
 use App\Events\BareBonesCharacterAdded;
 use App\Events\BareBonesPersonAdded;
 use App\Models\Anime;
+use App\Enums\Importer;
 use App\Models\CastRole;
-use App\Models\Casting;
 use App\Models\Character;
 use App\Models\Language;
-use App\Models\MediaCast;
-use App\Models\MediaStaff;
 use App\Models\Person;
 use App\Models\StaffRole;
+use App\Services\ContributionService;
 use App\Spiders\MAL\Models\AnimeCharacterItem;
 use DB;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -37,7 +36,7 @@ final class AnimeCharacterProcessor extends CustomItemProcessor
         $malID = $item->get('id');
         logger()->channel('stderr')->info('🔄 [MAL_ID:ANIME:' . $malID . '] Processing characters');
 
-        $anime = Anime::with(['mediaCasts.casting', 'mediaStaff'])
+        $anime = Anime::with(['mediaCasts.casting'])
             ->withoutGlobalScopes()
             ->firstWhere('mal_id', '=', $malID);
 
@@ -47,7 +46,6 @@ final class AnimeCharacterProcessor extends CustomItemProcessor
         }
 
         $animeCast = $anime->mediaCasts;
-        $mediaStaff = $anime->mediaStaff;
         $cast = collect($item->get('cast'));
         $staff = collect($item->get('staff'));
 
@@ -190,7 +188,8 @@ final class AnimeCharacterProcessor extends CustomItemProcessor
                 logger()->channel('stderr')->error('🛠 [MAL_ID:ANIME:' . $malID . '] Unmapped cast languages: ' . $missingLanguages->implode(', '));
             }
 
-            $castChunk->each(function ($newCast) use ($anime, $languages, $malID, $characters, $castRoles, $people, $animeCast) {
+            $castEntries = [];
+            $castChunk->each(function ($newCast) use ($anime, $languages, $malID, $characters, $castRoles, $people, $animeCast, &$castEntries) {
                 $characterID = $newCast['character']['id'];
                 $character = $characters->firstWhere('mal_id', '=', $characterID);
 
@@ -216,8 +215,8 @@ final class AnimeCharacterProcessor extends CustomItemProcessor
                         };
                         $castRole = $castRoles->firstWhere('name', '=', $castRoleName);
 
-                        DB::transaction(function () use ($anime, $newCast, $actors, $languages, $castRole, $character, $animeCast, $missingIDs) {
-                            $missingIDs->each(function ($missingID) use ($anime, $newCast, $actors, $languages, $castRole, $character, $animeCast) {
+                        DB::transaction(function () use ($newCast, $actors, $languages, $castRole, $character, $missingIDs, &$castEntries) {
+                            $missingIDs->each(function ($missingID) use ($newCast, $actors, $languages, $castRole, $character, &$castEntries) {
                                 $actor = $actors->firstWhere('id', '=', $missingID);
                                 $newCastActor = collect($newCast['actors'])->firstWhere('id', '=', $actor->mal_id);
                                 $newCastLanguage = $newCastActor['language'] ?? 'not array';
@@ -231,26 +230,20 @@ final class AnimeCharacterProcessor extends CustomItemProcessor
                                     return;
                                 }
 
-                                $casting = Casting::firstOrCreate([
+                                $castEntries[] = [
                                     'character_id' => $character->id,
                                     'person_id' => $missingID,
-                                    'language_id' => $language->id
-                                ]);
-
-                                $newMediaCast = MediaCast::withTrashed()->firstOrCreate([
-                                    'model_type' => $anime->getMorphClass(),
-                                    'model_id' => $anime->id,
-                                    'casting_id' => $casting->id,
+                                    'language_id' => $language->id,
                                     'cast_role_id' => $castRole->id,
-                                ]);
-                                $newMediaCast->setRelation('casting', $casting);
-
-                                $animeCast->add($newMediaCast);
+                                ];
                             });
                         });
                     }
                 }
             });
+
+            app(ContributionService::class)->importListAdditions($anime, 'cast', $castEntries, Importer::MyAnimeList);
+            $castEntries = [];
 
             logger()->channel('stderr')->debug('✅️ [MAL_ID:ANIME:' . $malID . '] Done updating characters');
         }
@@ -285,7 +278,8 @@ final class AnimeCharacterProcessor extends CustomItemProcessor
                 });
             }
 
-            $staffChunk->each(function ($staff) use ($malID, $anime, $people, $mediaStaff) {
+            $staffEntries = [];
+            $staffChunk->each(function ($staff) use ($malID, $people, &$staffEntries) {
                 $id = $staff['id'];
                 $person = $people->firstWhere('mal_id', '=', $id);
 
@@ -311,19 +305,15 @@ final class AnimeCharacterProcessor extends CustomItemProcessor
                     });
                 }
 
-                $staffRoles->each(function (StaffRole $role) use ($anime, $person, $mediaStaff) {
-                    $newMediaStaff = MediaStaff::firstOrCreate([
-                        'model_type' => $anime->getMorphClass(),
-                        'model_id' => $anime->id,
+                $staffRoles->each(function (StaffRole $role) use ($person, &$staffEntries) {
+                    $staffEntries[] = [
                         'person_id' => $person->id,
                         'staff_role_id' => $role->id,
-                    ]);
-
-                    if ($newMediaStaff->wasRecentlyCreated) {
-                        $mediaStaff->add($newMediaStaff);
-                    }
+                    ];
                 });
             });
+
+            app(ContributionService::class)->importListAdditions($anime, 'staff', $staffEntries, Importer::MyAnimeList);
 
             logger()->channel('stderr')->debug('✅️ [MAL_ID:ANIME:' . $malID . '] Done updating staff');
         }

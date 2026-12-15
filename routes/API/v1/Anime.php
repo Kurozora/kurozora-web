@@ -67,6 +67,10 @@ Route::prefix('/anime')
                         Route::post('/edit', [AnimeEditingController::class, 'update'])
                             ->middleware('user.not-timed-out')
                             ->name('.update');
+
+                        Route::post('/edit/images', [AnimeEditingController::class, 'stageImage'])
+                            ->middleware('user.not-timed-out')
+                            ->name('.edit.images');
                     });
 
                 Route::middleware(['auth.kurozora', 'can:edit-catalog'])

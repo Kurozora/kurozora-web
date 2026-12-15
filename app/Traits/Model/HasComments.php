@@ -4,9 +4,9 @@ namespace App\Traits\Model;
 
 use App\Models\Comment;
 use App\Models\User;
+use App\Support\SoftDeleteCascade;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
 trait HasComments
 {
@@ -17,22 +17,7 @@ trait HasComments
      */
     public static function bootHasComments(): void
     {
-        static::deleting(function (Model $model) {
-            if (in_array(SoftDeletes::class, class_uses_recursive($model))) {
-                if ($model->forceDeleting) {
-                    $model->comments()->forceDelete();
-                    return;
-                }
-            }
-
-            $model->comments()->delete();
-        });
-
-        if (in_array(SoftDeletes::class, class_uses_recursive(static::class))) {
-            static::restoring(function (Model $model) {
-                $model->comments()->restore();
-            });
-        }
+        SoftDeleteCascade::register(static::class, fn (Model $model) => $model->comments());
     }
 
     /**

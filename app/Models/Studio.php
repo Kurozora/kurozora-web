@@ -14,6 +14,7 @@ use App\Traits\Model\HasSlug;
 use App\Traits\Model\HasTvRatedRelations;
 use App\Traits\Model\HasViews;
 use App\Traits\Model\Noteable;
+use App\Traits\Model\RedirectsPreviousSlugs;
 use App\Traits\Model\TvRated;
 use App\Traits\SearchFilterable;
 use DB;
@@ -44,6 +45,7 @@ class Studio extends KModel implements HasMedia, Sitemapable
         InteractsWithMedia,
         InteractsWithMediaExtension,
         Noteable,
+        RedirectsPreviousSlugs,
         Searchable,
         SearchFilterable,
         SoftDeletes,
