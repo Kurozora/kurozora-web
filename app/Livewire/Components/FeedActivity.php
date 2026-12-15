@@ -3,6 +3,7 @@
 namespace App\Livewire\Components;
 
 use App\Models\FeedMessage;
+use App\Traits\Livewire\WithScrollPagination;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Contracts\View\Factory;
@@ -12,13 +13,10 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\Livewire;
-use Livewire\WithoutUrlPagination;
-use Livewire\WithPagination;
 
 class FeedActivity extends Component
 {
-    use WithPagination;
-    use WithoutUrlPagination;
+    use WithScrollPagination;
 
     /**
      * The number of quotes or re-shares loaded at a time.
@@ -65,16 +63,6 @@ class FeedActivity extends Component
         $this->feedMessage = $feedMessage;
         $this->tab = $tab;
         $this->sort = $sort;
-    }
-
-    /**
-     * Loads the next page of activity.
-     *
-     * @return void
-     */
-    public function loadMore(): void
-    {
-        $this->nextPage();
     }
 
     /**

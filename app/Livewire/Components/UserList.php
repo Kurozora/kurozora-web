@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\UserAchievement;
 use App\Models\UserBlock;
 use App\Models\UserFollow;
+use App\Traits\Livewire\WithScrollPagination;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Contracts\View\Factory;
@@ -16,13 +17,10 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\Livewire;
-use Livewire\WithoutUrlPagination;
-use Livewire\WithPagination;
 
 class UserList extends Component
 {
-    use WithPagination;
-    use WithoutUrlPagination;
+    use WithScrollPagination;
 
     /**
      * The number of entries loaded at a time.
@@ -59,16 +57,6 @@ class UserList extends Component
     {
         $this->user = $user;
         $this->list = $list;
-    }
-
-    /**
-     * Loads the next page of entries.
-     *
-     * @return void
-     */
-    public function loadMore(): void
-    {
-        $this->nextPage();
     }
 
     /**

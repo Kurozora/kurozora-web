@@ -2,6 +2,10 @@
     @if ($list === 'blocked')
         <div class="relative flex flex-wrap gap-4 justify-between pl-4 pr-4">
             @island(name: 'blocked')
+                @if ($this->startsList)
+                    <x-load-previous :paginator="$this->entries" island="blocked" />
+                @endif
+
                 @foreach ($this->entries as $blockedUser)
                     <div
                         class="contents"
@@ -23,7 +27,9 @@
                     </div>
                 @endforeach
 
-                <x-load-more :paginator="$this->entries" island="blocked" />
+                @if ($this->endsList)
+                    <x-load-more :paginator="$this->entries" island="blocked" />
+                @endif
             @endisland
 
             <div class="w-64 md:w-80 grow"></div>
@@ -32,6 +38,10 @@
     @else
         <x-rows.container :lockup="$list === 'achievements' ? 'achievement' : 'user'" :is-row="false" class="relative">
             @island(name: 'entries')
+                @if ($this->startsList)
+                    <x-load-previous :paginator="$this->entries" island="entries" />
+                @endif
+
                 @foreach ($this->entries as $entry)
                     @if ($list === 'achievements')
                         <x-lockups.achievement-lockup :achievement="$entry" />
@@ -40,7 +50,9 @@
                     @endif
                 @endforeach
 
-                <x-load-more :paginator="$this->entries" island="entries" />
+                @if ($this->endsList)
+                    <x-load-more :paginator="$this->entries" island="entries" />
+                @endif
             @endisland
         </x-rows.container>
     @endif

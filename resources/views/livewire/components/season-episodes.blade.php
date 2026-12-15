@@ -5,6 +5,10 @@
         <section class="xl:safe-area-inset">
             <x-rows.container lockup="episode" :is-row="false" class="relative">
                 @island(name: 'episodes')
+                    @if ($this->startsList)
+                        <x-load-previous :paginator="$this->episodes" island="episodes" />
+                    @endif
+
                     @foreach ($this->episodes as $episode)
                         <x-lockups.episode-lockup
                             :episode="$episode"
@@ -14,7 +18,9 @@
                         />
                     @endforeach
 
-                    <x-load-more :paginator="$this->episodes" island="episodes" />
+                    @if ($this->endsList)
+                        <x-load-more :paginator="$this->episodes" island="episodes" />
+                    @endif
                 @endisland
             </x-rows.container>
 

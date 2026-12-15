@@ -9,6 +9,10 @@
         <section class="mt-4 xl:safe-area-inset">
             <x-rows.container :lockup="$lockup" :is-row="false" class="relative">
                 @island(name: 'results')
+                    @if ($this->startsList)
+                        <x-load-previous :paginator="$this->results" island="results" />
+                    @endif
+
                     @foreach ($this->results as $result)
                         @php
                             $rank = ($this->results->currentPage() - 1) * $this->results->perPage() + $loop->iteration;
@@ -43,7 +47,9 @@
                         @endswitch
                     @endforeach
 
-                    <x-load-more :paginator="$this->results" island="results" />
+                    @if ($this->endsList)
+                        <x-load-more :paginator="$this->results" island="results" />
+                    @endif
                 @endisland
             </x-rows.container>
 

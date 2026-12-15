@@ -16,6 +16,7 @@ use App\Support\SearchCriteria;
 use App\Support\SearchIndex;
 use App\Traits\Controller\ConstrainsToLibrary;
 use App\Traits\Controller\PaginatesTitles;
+use App\Traits\Livewire\WithScrollPagination;
 use Carbon\Carbon;
 use Closure;
 use Illuminate\Contracts\Foundation\Application;
@@ -30,15 +31,12 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\Livewire;
-use Livewire\WithoutUrlPagination;
-use Livewire\WithPagination;
 
 class IndexResults extends Component
 {
     use ConstrainsToLibrary;
     use PaginatesTitles;
-    use WithPagination;
-    use WithoutUrlPagination;
+    use WithScrollPagination;
 
     /**
      * The class of the model the index lists.
@@ -118,16 +116,6 @@ class IndexResults extends Component
         $this->listing = $listing;
         $this->parameters = $parameters;
         $this->owner = $owner;
-    }
-
-    /**
-     * Loads the next page of results.
-     *
-     * @return void
-     */
-    public function loadMore(): void
-    {
-        $this->nextPage();
     }
 
     /**

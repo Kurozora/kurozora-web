@@ -4,11 +4,17 @@
             @if ($lockup === 'season')
                 <div class="relative flex flex-wrap gap-4 justify-between pl-4 pr-4">
                     @island(name: 'seasons')
+                        @if ($this->startsList)
+                            <x-load-previous :paginator="$this->entries" island="seasons" />
+                        @endif
+
                         @foreach ($this->entries as $season)
                             <x-lockups.season-lockup :season="$season" :isRow="false" />
                         @endforeach
 
-                        <x-load-more :paginator="$this->entries" island="seasons" />
+                        @if ($this->endsList)
+                            <x-load-more :paginator="$this->entries" island="seasons" />
+                        @endif
                     @endisland
 
                     <div class="w-64 md:w-80 grow"></div>
@@ -19,11 +25,17 @@
             @elseif ($lockup === 'cast')
                 <div class="relative flex flex-wrap gap-4 justify-start pl-4 pr-4">
                     @island(name: 'cast')
+                        @if ($this->startsList)
+                            <x-load-previous :paginator="$this->entries" island="cast" />
+                        @endif
+
                         @foreach ($this->entries as $castEntry)
                             <x-lockups.cast-lockup :cast="$castEntry" :isRow="false" />
                         @endforeach
 
-                        <x-load-more :paginator="$this->entries" island="cast" />
+                        @if ($this->endsList)
+                            <x-load-more :paginator="$this->entries" island="cast" />
+                        @endif
                     @endisland
 
                     <div class="w-full sm:w-96 grow"></div>
@@ -34,6 +46,10 @@
             @else
                 <x-rows.container :lockup="$lockup" :is-row="false" class="relative">
                     @island(name: 'entries')
+                        @if ($this->startsList)
+                            <x-load-previous :paginator="$this->entries" island="entries" />
+                        @endif
+
                         @foreach ($this->entries as $entry)
                             @php
                                 $rank = ($this->entries->currentPage() - 1) * $this->entries->perPage() + $loop->iteration;
@@ -61,7 +77,9 @@
                             @endswitch
                         @endforeach
 
-                        <x-load-more :paginator="$this->entries" island="entries" />
+                        @if ($this->endsList)
+                            <x-load-more :paginator="$this->entries" island="entries" />
+                        @endif
                     @endisland
                 </x-rows.container>
             @endif

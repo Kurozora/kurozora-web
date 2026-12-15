@@ -6,6 +6,7 @@ use App\Support\SearchCriteria;
 use App\Support\SearchIndex;
 use App\Traits\Controller\QueriesTrailers;
 use App\Traits\Controller\ResolvesKind;
+use App\Traits\Livewire\WithScrollPagination;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Contracts\View\Factory;
@@ -15,15 +16,12 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\Livewire;
-use Livewire\WithoutUrlPagination;
-use Livewire\WithPagination;
 
 class TrailerResults extends Component
 {
     use QueriesTrailers;
     use ResolvesKind;
-    use WithPagination;
-    use WithoutUrlPagination;
+    use WithScrollPagination;
 
     /**
      * The library kind whose trailers are listed.
@@ -83,16 +81,6 @@ class TrailerResults extends Component
         $this->searchTypes = $searchTypes;
         $this->sort = $sort;
         $this->emptyState = $emptyState;
-    }
-
-    /**
-     * Loads the next page of trailers.
-     *
-     * @return void
-     */
-    public function loadMore(): void
-    {
-        $this->nextPage();
     }
 
     /**

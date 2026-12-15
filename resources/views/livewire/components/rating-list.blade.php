@@ -3,11 +3,17 @@
         <section class="xl:safe-area-inset">
             <x-rows.container lockup="media-rating" :is-row="false" class="relative">
                 @island(name: 'ratings')
+                    @if ($this->startsList)
+                        <x-load-previous :paginator="$this->mediaRatings" island="ratings" />
+                    @endif
+
                     @foreach ($this->mediaRatings as $mediaRating)
                         <x-lockups.media-rating-lockup :media-rating="$mediaRating" :is-row="false" wire:key="{{ uniqid($mediaRating->id, true) }}" />
                     @endforeach
 
-                    <x-load-more :paginator="$this->mediaRatings" island="ratings" />
+                    @if ($this->endsList)
+                        <x-load-more :paginator="$this->mediaRatings" island="ratings" />
+                    @endif
                 @endisland
             </x-rows.container>
 
