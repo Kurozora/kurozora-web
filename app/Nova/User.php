@@ -3,11 +3,14 @@
 namespace App\Nova;
 
 use App\Enums\MediaCollection;
+use App\Enums\UserRole as UserRoleEnum;
+use App\Models\StaffAction;
 use App\Nova\Actions\IssueTimeout;
 use App\Nova\Actions\RevokeTimeout;
 use App\Nova\Filters\PremiumStatus;
 use App\Nova\Filters\UserRole;
 use App\Nova\Lenses\UnconfirmedUsers;
+use App\Policies\UserAccountPolicy;
 use App\Rules\ValidateEmail;
 use App\Rules\ValidatePassword;
 use DateTimeZone;
@@ -18,6 +21,7 @@ use Laravel\Nova\Fields\Avatar;
 use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\BelongsToMany;
 use Laravel\Nova\Fields\Boolean;
+use Laravel\Nova\Fields\BooleanGroup;
 use Laravel\Nova\Fields\Date;
 use Laravel\Nova\Fields\HasMany;
 use Laravel\Nova\Fields\Heading;
@@ -31,7 +35,6 @@ use Laravel\Nova\Fields\Textarea;
 use Laravel\Nova\Http\Requests\NovaRequest;
 use Outl1ne\NovaColorField\Color;
 use Ramsey\Uuid\Uuid;
-use Vyuldashev\NovaPermission\RoleBooleanGroup;
 
 class User extends Resource
 {
@@ -43,51 +46,11 @@ class User extends Resource
     public static string $model = \App\Models\User::class;
 
     /**
-     * Determine if the resource should be available for the given request.
+     * The policy the resource is authorized with.
      *
-     * @param Request $request
-     *
-     * @return bool
+     * @var string
      */
-    public static function authorizedToViewAny(Request $request): bool
-    {
-        return $request->user() !== null && ($request->user()->hasRole('superAdmin') || $request->user()->hasRole('admin'));
-    }
-
-    /**
-     * Determine if the current user can view the given resource.
-     *
-     * @param Request $request
-     *
-     * @return bool
-     */
-    public function authorizedToView(Request $request): bool
-    {
-        return $request->user() !== null && ($request->user()->hasRole('superAdmin') || $request->user()->hasRole('admin'));
-    }
-
-    /**
-     * Determine if the current user can update the given resource.
-     *
-     * @param Request $request
-     *
-     * @return bool
-     */
-    public function authorizedToUpdate(Request $request): bool
-    {
-        return $request->user() !== null && ($request->user()->hasRole('superAdmin') || $request->user()->hasRole('admin'));
-    }
-
-    /**
-     * Determine if the current user can delete the given resource.
-     *
-     * @param Request $request
-     * @return bool
-     */
-    public function authorizedToDelete(Request $request): bool
-    {
-        return $request->user() !== null && ($request->user()->hasRole('superAdmin') || $request->user()->hasRole('admin'));
-    }
+    public static string $policy = UserAccountPolicy::class;
 
     /**
      * Determine if the current user can impersonate the given resource.
@@ -97,18 +60,7 @@ class User extends Resource
      */
     public function authorizedToImpersonate(Request $request): bool
     {
-        return $request->user()?->hasRole('superAdmin') ?? false;
-    }
-
-    /**
-     * Determine if the current user can replicate the given resource.
-     *
-     * @param Request $request
-     * @return bool
-     */
-    public function authorizedToReplicate(Request $request): bool
-    {
-        return $request->user() !== null && ($request->user()->hasRole('superAdmin') || $request->user()->hasRole('admin'));
+        return $request->user()?->isSuperAdmin() ?? false;
     }
 
     /**
@@ -144,6 +96,10 @@ class User extends Resource
      */
     public function fields(Request $request): array
     {
+        $canSeePrivateFields = function (Request $request) {
+            return $request->user()?->can('administer') ?? false;
+        };
+
         return [
             Heading::make('Identification'),
 
@@ -151,16 +107,19 @@ class User extends Resource
 
             BelongsTo::make('Parent', 'parent', User::class)
                 ->nullable()
-                ->searchable(),
+                ->searchable()
+                ->canSee($canSeePrivateFields),
 
             Text::make('UUID', 'uuid')
                 ->readonly()
-                ->hideFromIndex(),
+                ->hideFromIndex()
+                ->canSee($canSeePrivateFields),
 
             Text::make('SIWA ID', 'siwa_id')
                 ->nullable()
                 ->readonly()
-                ->hideFromIndex(),
+                ->hideFromIndex()
+                ->canSee($canSeePrivateFields),
 
             Heading::make('Media'),
 
@@ -264,16 +223,15 @@ class User extends Resource
                 ->rules('required', 'max:255'),
 
             Text::make('Email')
-                ->canSee(function (Request $request) {
-                    return $request->user()->hasRole('admin');
-                })
+                ->canSee($canSeePrivateFields)
                 ->sortable()
                 ->rules('required', new ValidateEmail),
 
             Password::make('Password')
                 ->onlyOnForms()
                 ->creationRules(['required', new ValidatePassword])
-                ->updateRules(['nullable', new ValidatePassword]),
+                ->updateRules(['nullable', new ValidatePassword])
+                ->canSee($canSeePrivateFields),
 
             Textarea::make('Biography'),
 
@@ -288,7 +246,8 @@ class User extends Resource
                 ])
                 ->sortable()
                 ->required()
-                ->help('The TV rating of the user. For example NR, G, PG-12, etc.'),
+                ->help('The TV rating of the user. For example NR, G, PG-12, etc.')
+                ->canSee($canSeePrivateFields),
 
             Select::make('Timezone')
                 ->options(function () {
@@ -308,9 +267,11 @@ class User extends Resource
                     return collect($timezone)->sortKeys();
                 })
                 ->required()
-                ->hideFromIndex(),
+                ->hideFromIndex()
+                ->canSee($canSeePrivateFields),
 
-            BelongsTo::make('Language'),
+            BelongsTo::make('Language')
+                ->canSee($canSeePrivateFields),
 
             Boolean::make('Is Developer')
                 ->help('Indicates whether the user is an active Kurozora developer.'),
@@ -322,39 +283,76 @@ class User extends Resource
                 ->help('Indicates whether the user was one of the early 100 Kurozora users.'),
 
             Boolean::make('Is Pro')
-                ->help('Indicates whether the user has bought Kurozora Pro.'),
+                ->help('Indicates whether the user has bought Kurozora Pro.')
+                ->canSee($canSeePrivateFields),
 
             Boolean::make('Is Subscribed')
-                ->help('Indicates whether the user is subscribed to Kurozora+ services.'),
+                ->help('Indicates whether the user is subscribed to Kurozora+ services.')
+                ->canSee($canSeePrivateFields),
 
             Boolean::make('Is Verified')
                 ->help('Indicates whether the user is verified, because they’re notable in animators, voice actors, entertainment studios, or another designated category.'),
 
             Date::make('Subscribed At')
                 ->hideFromIndex()
-                ->help('The date time the user subscribed at.'),
+                ->help('The date time the user subscribed at.')
+                ->canSee($canSeePrivateFields),
 
             Date::make('Anime Imported At')
                 ->hideFromIndex()
-                ->help('The date at which the user last imported an anime export file. The cooldown is <strong>' . config('import.cooldown_in_days') . '</strong> day(s).'),
+                ->help('The date at which the user last imported an anime export file. The cooldown is <strong>' . config('import.cooldown_in_days') . '</strong> day(s).')
+                ->canSee($canSeePrivateFields),
 
             Date::make('Manga Imported At')
                 ->hideFromIndex()
-                ->help('The date at which the user last imported a manga export file. The cooldown is <strong>' . config('import.cooldown_in_days') . '</strong> day(s).'),
+                ->help('The date at which the user last imported a manga export file. The cooldown is <strong>' . config('import.cooldown_in_days') . '</strong> day(s).')
+                ->canSee($canSeePrivateFields),
 
-            // Roles and permissions
-            RoleBooleanGroup::make('Roles')
-                ->hideFromIndex(),
+            BooleanGroup::make('Roles', 'role_flags')
+                ->options([
+                    UserRoleEnum::Moderator => 'Moderator',
+                    UserRoleEnum::Editor => 'Editor',
+                    UserRoleEnum::Admin => 'Admin',
+                ])
+                ->resolveUsing(function (?UserRoleEnum $roleFlags) {
+                    return [
+                        UserRoleEnum::Moderator => $roleFlags?->hasFlag(UserRoleEnum::Moderator) ?? false,
+                        UserRoleEnum::Editor => $roleFlags?->hasFlag(UserRoleEnum::Editor) ?? false,
+                        UserRoleEnum::Admin => $roleFlags?->hasFlag(UserRoleEnum::Admin) ?? false,
+                    ];
+                })
+                ->fillUsing(function (NovaRequest $request, \App\Models\User $user, string $attribute, string $requestAttribute) {
+                    if (!$request->exists($requestAttribute)) {
+                        return null;
+                    }
 
-            // Display roles on index
+                    $previousRoleFlags = $user->role_flags?->value ?? UserRoleEnum::None;
+                    $grantableRoleFlags = UserRoleEnum::Moderator | UserRoleEnum::Editor | UserRoleEnum::Admin;
+                    $selectedRoleFlags = collect(json_decode($request->input($requestAttribute), true))
+                        ->filter()
+                        ->keys()
+                        ->reduce(fn (int $roleFlags, int|string $role) => $roleFlags | (int) $role, 0);
+
+                    $user->role_flags = ($previousRoleFlags & ~$grantableRoleFlags) | ($selectedRoleFlags & $grantableRoleFlags);
+
+                    return function () use ($user, $previousRoleFlags, $request) {
+                        StaffAction::recordRoleChanges($user, $previousRoleFlags, $request->user());
+                    };
+                })
+                ->onlyOnForms()
+                ->canSee(function (Request $request) {
+                    return $request->user()?->isSuperAdmin() ?? false;
+                }),
+
             Text::make('Roles', function () {
-                return $this->displayRolesForIndex();
+                return $this->displayRoles();
             })
                 ->asHtml()
                 ->readonly()
-                ->onlyOnIndex(),
+                ->exceptOnForms(),
 
-            HasMany::make('Children', 'children', User::class),
+            HasMany::make('Children', 'children', User::class)
+                ->canSee($canSeePrivateFields),
 
             HasMany::make('Blocked', 'blocked', UserBlock::class),
 
@@ -406,7 +404,10 @@ class User extends Resource
     {
         return [
             new UserRole,
-            new PremiumStatus,
+            new PremiumStatus()
+                ->canSee(function (Request $request) {
+                    return $request->user()?->can('administer') ?? false;
+                }),
         ];
     }
 
@@ -420,7 +421,10 @@ class User extends Resource
     public function lenses(Request $request): array
     {
         return [
-            new UnconfirmedUsers
+            new UnconfirmedUsers()
+                ->canSee(function (Request $request) {
+                    return $request->user()?->can('administer') ?? false;
+                }),
         ];
     }
 
@@ -436,54 +440,55 @@ class User extends Resource
         return [
             new IssueTimeout()
                 ->canSee(function (Request $request) {
-                    return $request->user()?->hasAnyRole(['superAdmin', 'admin', 'mod']) ?? false;
+                    return $request->user()?->can('moderate') ?? false;
                 })
                 ->canRun(function (Request $request) {
-                    return $request->user()?->hasAnyRole(['superAdmin', 'admin', 'mod']) ?? false;
+                    return $request->user()?->can('moderate') ?? false;
                 }),
 
             new RevokeTimeout()
                 ->canSee(function (Request $request) {
-                    return $request->user()?->hasAnyRole(['superAdmin', 'admin', 'mod']) ?? false;
+                    return $request->user()?->can('moderate') ?? false;
                 })
                 ->canRun(function (Request $request) {
-                    return $request->user()?->hasAnyRole(['superAdmin', 'admin', 'mod']) ?? false;
+                    return $request->user()?->can('moderate') ?? false;
                 }),
         ];
     }
 
     /**
-     * Determine if the given resource is authorizable.
-     *
-     * @return bool
-     */
-    public static function authorizable(): bool
-    {
-        return false;
-    }
-
-    /**
-     * Renders all the user's roles for the index view.
+     * Renders the user's roles as badges.
      *
      * @return ?string
      */
-    private function displayRolesForIndex(): ?string
+    private function displayRoles(): ?string
     {
-        // Get the role names of the user
         $user = $this->resource;
+        $roles = $user->role_flags?->getFlags() ?? [];
 
-        $roles = $user->getRoleNames();
-
-        // Return null when there are no roles to properly render an "empty" cell
-        if ($roles->isEmpty()) {
+        if (empty($roles)) {
             return null;
         }
 
-        // Join all roles together and create the string
+        $badges = array_map(fn (UserRoleEnum $role) => $role->description, $roles);
+        $warnings = [];
+
+        if ($user->roles_suspended_at !== null) {
+            $warnings[] = 'Suspended';
+        }
+
+        if (!$user->hasStaffSecondFactor()) {
+            $warnings[] = 'No Second Factor';
+        }
+
         $roleString = '';
 
-        foreach ($roles as $role) {
-            $roleString .= '<span class="inline-block align-middle mr-1 pt-1 pr-2 pb-1 pl-2 rounded" style="background-color: #465161; color: #fff;">' . $role . '</span>';
+        foreach ($badges as $badge) {
+            $roleString .= '<span class="inline-block align-middle mr-1 pt-1 pr-2 pb-1 pl-2 rounded" style="background-color: #465161; color: #fff;">' . e($badge) . '</span>';
+        }
+
+        foreach ($warnings as $warning) {
+            $roleString .= '<span class="inline-block align-middle mr-1 pt-1 pr-2 pb-1 pl-2 rounded" style="background-color: #b3261e; color: #fff;">' . e($warning) . '</span>';
         }
 
         return $roleString;

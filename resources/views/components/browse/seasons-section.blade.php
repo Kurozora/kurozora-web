@@ -7,9 +7,9 @@
         <x-slot:action>
             <x-spinner :wire-loading-enabled="false" hidden data-section-spinner />
 
-            @hasrole('superAdmin')
+            @if (auth()->user()?->isSuperAdmin())
                 <x-button data-section-refresh="{{ $refreshUrl }}">{{ __('Refresh') }}</x-button>
-            @endhasrole
+            @endif
         </x-slot:action>
     </x-section-nav>
 

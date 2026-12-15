@@ -762,7 +762,7 @@ class UserActions extends Component
     }
 
     /**
-     * Replace the content of the signed-in user's own feed message.
+     * Replace the content of a feed message the signed-in user wrote.
      *
      * @param int    $id
      * @param string $content
@@ -780,15 +780,19 @@ class UserActions extends Component
 
         abort_if(mb_strlen($content) > FeedMessage::maxContentLength(), 422);
 
-        $user->feedMessages()
-            ->where('id', '=', $id)
-            ->update(['content' => $content]);
+        $feedMessage = FeedMessage::find($id);
+
+        if ($feedMessage === null || !$user->can('update', $feedMessage)) {
+            return;
+        }
+
+        $feedMessage->update(['content' => $content]);
 
         $this->dispatch('feed-message-edited', id: $id, content: $content);
     }
 
     /**
-     * Delete the signed-in user's own feed message.
+     * Delete a feed message the signed-in user wrote or moderates.
      *
      * @param int $id
      *
@@ -803,9 +807,13 @@ class UserActions extends Component
             return;
         }
 
-        $user->feedMessages()
-            ->where('id', '=', $id)
-            ->delete();
+        $feedMessage = FeedMessage::find($id);
+
+        if ($feedMessage === null || !$user->can('delete', $feedMessage)) {
+            return;
+        }
+
+        $feedMessage->delete();
 
         $this->dispatch('feed-message-deleted', id: $id);
     }
@@ -976,7 +984,7 @@ class UserActions extends Component
     {
         $user = $this->user();
 
-        if ($user === null || !$user->can('elevateMediaRating')) {
+        if ($user === null || !$user->can('moderate')) {
             return;
         }
 
@@ -1027,7 +1035,7 @@ class UserActions extends Component
 
         $mediaRating = MediaRating::withoutGlobalScopes()->findOrFail($id);
 
-        if ((int) $mediaRating->user_id !== $user->id && !$user->hasRole(['superAdmin', 'admin'])) {
+        if ((int) $mediaRating->user_id !== $user->id && !$user->can('moderate')) {
             return;
         }
 

@@ -10,11 +10,11 @@
         <div class="flex gap-2">
             <x-theme-get-button :theme-id="$theme->id" :name="$theme->name" :slot-name="$slotName" :embed="$embed" :embed-theme-id="$embedThemeId" />
 
-            @hasrole('superAdmin')
+            @if (auth()->user()?->isSuperAdmin())
                 <x-nova-link :href="route('theme-store.edit', $theme)">
                     @svg('pencil', 'fill-current', ['width' => '44'])
                 </x-nova-link>
-            @endhasrole
+            @endif
         </div>
     </div>
 

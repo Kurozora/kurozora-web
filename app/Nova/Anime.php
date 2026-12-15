@@ -485,39 +485,39 @@ class Anime extends Resource
         return [
             BulkUpdateAnime::make($request)
                 ->canSee(function ($request) {
-                    return $request->user()->can('updateAnime');
+                    return $request->user()->can('edit-catalog');
                 })
                 ->confirmText('Are you sure you want to bulk update the selected anime?')
                 ->confirmButtonText('Update'),
             ScrapeNewAnime::make()
                 ->canSee(function ($request) {
-                    return $request->user()->can('createAnime');
+                    return $request->user()->can('edit-catalog');
                 })
                 ->confirmButtonText('Scrape New Anime')
                 ->standalone(),
             ScrapeAnimeSeason::make()
                 ->canSee(function ($request) {
-                    return $request->user()->hasRole('superAdmin');
+                    return $request->user()->isSuperAdmin();
                 })
                 ->standalone(),
             ScrapeTopAnime::make()
                 ->canSee(function ($request) {
-                    return $request->user()->hasRole('superAdmin');
+                    return $request->user()->isSuperAdmin();
                 })
                 ->standalone(),
             ScrapeUpcomingAnime::make()
                 ->canSee(function ($request) {
-                    return $request->user()->hasRole('superAdmin');
+                    return $request->user()->isSuperAdmin();
                 })
                 ->standalone(),
             FixMediaSeason::make()
                 ->canSee(function ($request) {
-                    return $request->user()->hasRole('superAdmin');
+                    return $request->user()->isSuperAdmin();
                 })
                 ->standalone(),
             UpdateAiringAnime::make()
                 ->canSee(function ($request) {
-                    return $request->user()->hasRole('superAdmin');
+                    return $request->user()->isSuperAdmin();
                 })
                 ->confirmButtonText('Update Airing Anime')
                 ->standalone(),
@@ -525,23 +525,23 @@ class Anime extends Resource
                 ->confirmText('Are you sure you want to scrape this anime?')
                 ->confirmButtonText('Scrape Anime')
                 ->canSee(function ($request) {
-                    return $request->user()->can('updateAnime');
+                    return $request->user()->can('edit-catalog');
                 })->showInline(),
             ScrapeAnimeBanner::make()
                 ->confirmText('Are you sure you want to scrape this anime’s banner?')
                 ->confirmButtonText('Scrape Anime Banner')
                 ->canSee(function ($request) {
-                    return $request->user()->can('updateAnime');
+                    return $request->user()->can('edit-catalog');
                 })->showInline(),
             ScrapeFiller::make()
                 ->confirmText('Are you sure you want to scrape this anime’s filler list?')
                 ->confirmButtonText('Scrape Fillers')
                 ->canSee(function ($request) {
-                    return $request->user()->can('updateAnime') && $request->user()->can('updateEpisode');
+                    return $request->user()->can('edit-catalog');
                 }),
             CreateAppStoreEvent::make()
                 ->canSee(function ($request) {
-                    return $request->user()->hasRole('superAdmin');
+                    return $request->user()->isSuperAdmin();
                 })->showInline(),
         ];
     }

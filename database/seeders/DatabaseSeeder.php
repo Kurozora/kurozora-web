@@ -16,7 +16,6 @@ class DatabaseSeeder extends Seeder
         $this->call([
             CountrySeeder::class,
             LanguageSeeder::class,
-            RoleSeeder::class,
             StaffRoleSeeder::class,
             CastRoleSeeder::class,
             TvRatingSeeder::class,

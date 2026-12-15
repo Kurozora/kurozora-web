@@ -111,7 +111,7 @@ class Media extends Resource
      */
     public static function availableForNavigation(Request $request): bool
     {
-        return (bool) $request->user()->hasRole('superAdmin');
+        return $request->user()?->isSuperAdmin() ?? false;
     }
 
     /**

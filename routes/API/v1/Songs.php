@@ -43,7 +43,7 @@ Route::prefix('/songs')
                     ->name('.lyrics');
 
                 Route::post('/apple-music-id', [SongController::class, 'updateAppleMusicID'])
-                    ->middleware(['auth.kurozora', 'role:superAdmin|admin'])
+                    ->middleware(['auth.kurozora', 'can:administer'])
                     ->name('.apple-music-id');
             });
     });

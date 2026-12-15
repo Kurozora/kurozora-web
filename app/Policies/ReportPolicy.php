@@ -20,7 +20,7 @@ class ReportPolicy
      */
     public function viewAny(User $user): Response|bool
     {
-        return true;
+        return $user->can('moderate');
     }
 
     /**
@@ -33,7 +33,7 @@ class ReportPolicy
      */
     public function view(User $user, Report $report): Response|bool
     {
-        return true;
+        return $user->can('moderate');
     }
 
     /**
@@ -45,7 +45,7 @@ class ReportPolicy
      */
     public function create(User $user): Response|bool
     {
-        return $user->can('createReport');
+        return false;
     }
 
     /**
@@ -58,7 +58,7 @@ class ReportPolicy
      */
     public function update(User $user, Report $report): Response|bool
     {
-        return $user->can('updateReport');
+        return $user->can('moderate');
     }
 
     /**
@@ -71,6 +71,6 @@ class ReportPolicy
      */
     public function delete(User $user, Report $report): Response|bool
     {
-        return $user->can('deleteReport');
+        return false;
     }
 }

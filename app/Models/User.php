@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Enums\MediaCollection;
+use App\Enums\StaffActionKind;
 use App\Enums\UserLibraryStatus;
+use App\Enums\UserRole;
 use App\Helpers\OptionsBag;
 use App\Jobs\FetchSessionLocation;
 use App\Jobs\PublishUserStateChange;
@@ -12,6 +14,7 @@ use App\Notifications\ResetPassword as ResetPasswordNotification;
 use App\Notifications\VerifyEmail as VerifyEmailNotification;
 use App\Observers\UserStateObserver;
 use App\Parsers\MentionParser;
+use App\Support\OwnerAlert;
 use App\Traits\HeartActionTrait;
 use App\Traits\HelpfulnessActionTrait;
 use App\Traits\InteractsWithMediaExtension;
@@ -69,8 +72,6 @@ use Spatie\IcalendarGenerator\Properties\Parameter;
 use Spatie\IcalendarGenerator\Properties\TextProperty;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
-use Spatie\Permission\Traits\HasPermissions;
-use Spatie\Permission\Traits\HasRoles;
 use Spatie\Sitemap\Contracts\Sitemapable;
 use Spatie\Sluggable\SlugOptions;
 use Staudenmeir\EloquentJsonRelations\HasJsonRelationships;
@@ -89,9 +90,7 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
         HasFactory,
         HasJsonRelationships,
         HasMentionsTrait,
-        HasPermissions,
         HasPushSubscriptions,
-        HasRoles,
         HasSlug,
         HasUuids,
         HasViews,
@@ -127,12 +126,25 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     // Family limits
     const int MAX_CHILDREN = 6;
 
+    // Staff roles
+    const string STAFF_SECOND_FACTOR_REQUIRED_FROM = '2026-12-28';
+
     // Table name
     const string TABLE_NAME = 'users';
     protected $table = self::TABLE_NAME;
 
-    // Remove column guards
-    protected $guarded = [];
+    // Guard only the role columns
+    protected $guarded = [
+        'role_flags',
+        'roles_suspended_at',
+    ];
+
+    /**
+     * Whether the user has a passkey.
+     *
+     * @var bool|null
+     */
+    protected ?bool $hasPasskeys = null;
 
     /**
      * Get the attributes that should be cast.
@@ -148,6 +160,8 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
             'is_developer' => 'bool',
             'is_early_supporter' => 'bool',
             'is_staff' => 'bool',
+            'role_flags' => UserRole::class,
+            'roles_suspended_at' => 'datetime',
             'is_pro' => 'bool',
             'is_subscribed' => 'bool',
             'is_verified' => 'bool',
@@ -451,7 +465,7 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
      */
     public function canImpersonate(): bool
     {
-        return $this->hasRole('superAdmin');
+        return $this->isSuperAdmin();
     }
 
     /**
@@ -461,7 +475,119 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
      */
     public function canBeImpersonated(): bool
     {
-        return !$this->hasRole('superAdmin');
+        return !$this->isSuperAdmin();
+    }
+
+    /**
+     * Determine whether the user holds the given role.
+     *
+     * @param UserRole|int $role
+     *
+     * @return bool
+     */
+    public function hasUserRole(UserRole|int $role): bool
+    {
+        return ($this->role_flags?->hasFlag($role) ?? false) && $this->rolesAreInEffect();
+    }
+
+    /**
+     * Determine whether the user holds any role.
+     *
+     * @return bool
+     */
+    public function hasAnyUserRole(): bool
+    {
+        return $this->holdsUserRoles() && $this->rolesAreInEffect();
+    }
+
+    /**
+     * Determine whether the account has been given any role.
+     *
+     * @return bool
+     */
+    public function holdsUserRoles(): bool
+    {
+        return ($this->role_flags?->value ?? UserRole::None) !== UserRole::None;
+    }
+
+    /**
+     * Determine whether the account has the second factor staff roles require.
+     *
+     * @return bool
+     */
+    public function hasStaffSecondFactor(): bool
+    {
+        return $this->hasEnabledTwoFactorAuthentication() || $this->hasPasskeysEnabled();
+    }
+
+    /**
+     * Suspend the user's roles until the owner reinstates them.
+     *
+     * @param array $details
+     *
+     * @return void
+     */
+    public function suspendRoles(array $details = []): void
+    {
+        DB::transaction(function () use ($details) {
+            $this->forceFill(['roles_suspended_at' => now()])->saveQuietly();
+
+            StaffAction::record(StaffActionKind::SuspendRoles, $this, null, $details);
+        });
+
+        OwnerAlert::send('Staff roles suspended.', [
+            'user' => $this->username . ' (ID: ' . $this->id . ')',
+            'details' => $details,
+        ]);
+    }
+
+    /**
+     * Reinstate the user's suspended roles.
+     *
+     * @param User $reinstatedBy
+     *
+     * @return void
+     */
+    public function reinstateRoles(User $reinstatedBy): void
+    {
+        DB::transaction(function () use ($reinstatedBy) {
+            $this->forceFill(['roles_suspended_at' => null])->saveQuietly();
+
+            StaffAction::record(StaffActionKind::ReinstateRoles, $this, $reinstatedBy);
+        });
+
+        OwnerAlert::send('Staff roles reinstated.', [
+            'user' => $this->username . ' (ID: ' . $this->id . ')',
+            'reinstated_by' => $reinstatedBy->username . ' (ID: ' . $reinstatedBy->id . ')',
+        ]);
+    }
+
+    /**
+     * Determine whether the user's roles are in effect.
+     *
+     * @return bool
+     */
+    private function rolesAreInEffect(): bool
+    {
+        if ($this->roles_suspended_at !== null) {
+            return false;
+        }
+
+        if (now()->lt(self::STAFF_SECOND_FACTOR_REQUIRED_FROM) || $this->hasEnabledTwoFactorAuthentication()) {
+            return true;
+        }
+
+        return $this->hasPasskeys ??= $this->hasPasskeysEnabled();
+    }
+
+    /**
+     * Determine whether the user is the owner.
+     *
+     * @return bool
+     */
+    public function isSuperAdmin(): bool
+    {
+        return $this->hasUserRole(UserRole::SuperAdmin);
     }
 
     public function getNameAttribute(): string
@@ -655,7 +781,6 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
             },
             'activeTimeout',
             'media',
-            'roles',
         ])
             ->withCount(['followers', 'following', 'mediaRatings', 'achievements']);
 
@@ -683,7 +808,6 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
             },
             'activeTimeout',
             'media',
-            'roles',
         ])
             ->loadCount(['followers', 'following', 'mediaRatings', 'achievements']);
 
@@ -1042,13 +1166,21 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
             $ipAddress = request()->ip();
         }
 
-        $sessionAttribute = $model->sessionAttribute()->create([
-            'ip_address' => $ipAddress,
+        $device = [
             'platform' => $options->get('platform'),
-            'platform_version' => $options->get('platform_version'),
             'device_vendor' => $options->get('device_vendor'),
             'device_model' => $options->get('device_model'),
             'app_source' => $options->get('app_source') ?? $this->resolveAppSource(),
+        ];
+        $isNewStaffDevice = $notify && $this->holdsUserRoles() && !$this->hasSessionOnDevice($device);
+
+        $sessionAttribute = $model->sessionAttribute()->create([
+            'ip_address' => $ipAddress,
+            'platform' => $device['platform'],
+            'platform_version' => $options->get('platform_version'),
+            'device_vendor' => $device['device_vendor'],
+            'device_model' => $device['device_model'],
+            'app_source' => $device['app_source'],
         ]);
 
         // Dispatch job to retrieve location
@@ -1061,7 +1193,38 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
             $this->notify(new NewSession($sessionAttribute));
         }
 
+        if ($isNewStaffDevice) {
+            OwnerAlert::send('A staff account signed in on a new device.', [
+                'user' => $this->username . ' (ID: ' . $this->id . ')',
+                'device' => $device,
+                'ip_address' => $ipAddress,
+            ]);
+        }
+
         return $sessionAttribute;
+    }
+
+    /**
+     * Determine whether the user has a session on the given device.
+     *
+     * @param array $device
+     *
+     * @return bool
+     */
+    private function hasSessionOnDevice(array $device): bool
+    {
+        return SessionAttribute::where(function (Builder $query) {
+            $query->where(function (Builder $query) {
+                $query->where('model_type', '=', new Session()->getMorphClass())
+                    ->whereIn('model_id', $this->sessions()->select('id'));
+            })
+                ->orWhere(function (Builder $query) {
+                    $query->where('model_type', '=', new PersonalAccessToken()->getMorphClass())
+                        ->whereIn('model_id', $this->tokens()->select('id'));
+                });
+        })
+            ->where($device)
+            ->exists();
     }
 
     /**

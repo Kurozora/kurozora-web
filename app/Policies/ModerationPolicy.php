@@ -3,11 +3,10 @@
 namespace App\Policies;
 
 use App\Models\User;
-use App\Models\UserLibrary;
 use Illuminate\Auth\Access\HandlesAuthorization;
 use Illuminate\Auth\Access\Response;
 
-class UserLibraryPolicy
+class ModerationPolicy
 {
     use HandlesAuthorization;
 
@@ -19,19 +18,19 @@ class UserLibraryPolicy
      */
     public function viewAny(User $user): Response|bool
     {
-        return true;
+        return $user->can('moderate');
     }
 
     /**
      * Determine whether the user can view the model.
      *
-     * @param User $user
-     * @param UserLibrary $userLibrary
+     * @param User  $user
+     * @param mixed $model
      * @return Response|bool
      */
-    public function view(User $user, UserLibrary $userLibrary): Response|bool
+    public function view(User $user, mixed $model): Response|bool
     {
-        return true;
+        return $user->can('moderate');
     }
 
     /**
@@ -42,54 +41,54 @@ class UserLibraryPolicy
      */
     public function create(User $user): Response|bool
     {
-        return $user->can('createUserLibrary');
+        return false;
     }
 
     /**
      * Determine whether the user can update the model.
      *
-     * @param User $user
-     * @param UserLibrary $userLibrary
+     * @param User  $user
+     * @param mixed $model
      * @return Response|bool
      */
-    public function update(User $user, UserLibrary $userLibrary): Response|bool
+    public function update(User $user, mixed $model): Response|bool
     {
-        return $user->can('updateUserLibrary');
+        return false;
     }
 
     /**
      * Determine whether the user can delete the model.
      *
-     * @param User $user
-     * @param UserLibrary $userLibrary
+     * @param User  $user
+     * @param mixed $model
      * @return Response|bool
      */
-    public function delete(User $user, UserLibrary $userLibrary): Response|bool
+    public function delete(User $user, mixed $model): Response|bool
     {
-        return $user->can('deleteUserLibrary');
+        return $user->can('moderate');
     }
 
     /**
      * Determine whether the user can restore the model.
      *
-     * @param User $user
-     * @param UserLibrary $userLibrary
+     * @param User  $user
+     * @param mixed $model
      * @return Response|bool
      */
-    public function restore(User $user, UserLibrary $userLibrary): Response|bool
+    public function restore(User $user, mixed $model): Response|bool
     {
-        return $user->can('restoreUserLibrary');
+        return $user->can('moderate');
     }
 
     /**
      * Determine whether the user can permanently delete the model.
      *
-     * @param User $user
-     * @param UserLibrary $userLibrary
+     * @param User  $user
+     * @param mixed $model
      * @return Response|bool
      */
-    public function forceDelete(User $user, UserLibrary $userLibrary): Response|bool
+    public function forceDelete(User $user, mixed $model): Response|bool
     {
-        return $user->can('forceDeleteUserLibrary');
+        return false;
     }
 }

@@ -404,7 +404,7 @@ class Game extends Resource
         return [
             ScrapeNewGame::make()
                 ->canSee(function ($request) {
-                    return $request->user()->can('createGame');
+                    return $request->user()->can('edit-catalog');
                 })
                 ->confirmButtonText('Scrape New Game')
                 ->standalone(),
@@ -412,7 +412,7 @@ class Game extends Resource
                 ->confirmText('Are you sure you want to scrape this game?')
                 ->confirmButtonText('Scrape Game')
                 ->canSee(function ($request) {
-                    return $request->user()->can('updateGame');
+                    return $request->user()->can('edit-catalog');
                 })->showInline(),
         ];
     }

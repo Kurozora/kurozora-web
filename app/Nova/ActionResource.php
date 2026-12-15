@@ -2,6 +2,7 @@
 
 namespace App\Nova;
 
+use App\Policies\OwnerOnlyPolicy;
 use Illuminate\Http\Request;
 use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\DateTime;
@@ -20,6 +21,13 @@ class ActionResource extends \Laravel\Nova\Actions\ActionResource
      * @var bool
      */
     public static $polling = false;
+
+    /**
+     * The policy the resource is authorized with.
+     *
+     * @var string
+     */
+    public static $policy = OwnerOnlyPolicy::class;
 
     /**
      * Get the fields displayed by the resource.

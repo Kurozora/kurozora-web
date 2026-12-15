@@ -57,4 +57,43 @@ abstract class Resource extends NovaResource
     {
         return parent::relatableQuery($request, $query);
     }
+
+    /**
+     * Determine if the current user can attach any models of the given type to the resource.
+     *
+     * @param NovaRequest $request
+     * @param  mixed  $model
+     * @param  bool  $invertible
+     * @return bool
+     */
+    public function authorizedToAttachAny(NovaRequest $request, $model, bool $invertible = false): bool
+    {
+        return $this->authorizedToUpdate($request) && parent::authorizedToAttachAny($request, $model, $invertible);
+    }
+
+    /**
+     * Determine if the current user can attach the given model to the resource.
+     *
+     * @param NovaRequest $request
+     * @param  mixed  $model
+     * @param  bool  $invertible
+     * @return bool
+     */
+    public function authorizedToAttach(NovaRequest $request, $model, bool $invertible = false): bool
+    {
+        return $this->authorizedToUpdate($request) && parent::authorizedToAttach($request, $model, $invertible);
+    }
+
+    /**
+     * Determine if the current user can detach the given model from the resource.
+     *
+     * @param NovaRequest $request
+     * @param  mixed  $model
+     * @param  string  $relationship
+     * @return bool
+     */
+    public function authorizedToDetach(NovaRequest $request, $model, $relationship): bool
+    {
+        return $this->authorizedToDelete($request) && parent::authorizedToDetach($request, $model, $relationship);
+    }
 }

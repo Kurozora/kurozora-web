@@ -3,25 +3,104 @@
 namespace App\Providers;
 
 use Amirami\Localizator\Services\Parser;
+use App\Enums\UserRole;
 use App\Extensions\KLocalizatorParser;
+use App\Models\Achievement;
 use App\Models\Anime;
+use App\Models\AnimeTranslation;
+use App\Models\APIClientToken;
+use App\Models\AppStoreEvent;
+use App\Models\AppTheme;
+use App\Models\Casting;
+use App\Models\CastRole;
+use App\Models\Character;
+use App\Models\CharacterTranslation;
+use App\Models\Comment;
+use App\Models\Country;
+use App\Models\Editorial;
+use App\Models\Episode;
+use App\Models\EpisodeTranslation;
+use App\Models\ExploreCategory;
+use App\Models\ExploreCategoryItem;
 use App\Models\FeedMessage;
+use App\Models\FeedMessageHashtag;
+use App\Models\Franchise;
+use App\Models\Game;
+use App\Models\GameTranslation;
+use App\Models\Genre;
+use App\Models\Hashtag;
+use App\Models\Language;
+use App\Models\LinkPreview;
+use App\Models\Manga;
+use App\Models\MangaTranslation;
+use App\Models\Media;
+use App\Models\MediaCast;
+use App\Models\MediaFranchise;
+use App\Models\MediaGenre;
+use App\Models\MediaLanguage;
 use App\Models\MediaRating;
+use App\Models\MediaRelation;
+use App\Models\MediaSong;
+use App\Models\MediaStaff;
+use App\Models\MediaStat;
+use App\Models\MediaStudio;
+use App\Models\MediaTag;
+use App\Models\MediaTheme;
+use App\Models\MediaType;
+use App\Models\Mention;
+use App\Models\Minigames\Kotodama\DailyPuzzle;
+use App\Models\Minigames\Kotodama\Word;
+use App\Models\ParentalGuideEntry;
 use App\Models\Passkey;
+use App\Models\Person;
 use App\Models\PersonalAccessToken;
+use App\Models\Platform;
+use App\Models\Player;
+use App\Models\Provider;
+use App\Models\ReconciliationRow;
+use App\Models\ReconciliationRun;
+use App\Models\ReconciliationUserImpact;
+use App\Models\Relation;
+use App\Models\Season;
+use App\Models\SeasonTranslation;
+use App\Models\Song;
+use App\Models\SongLyric;
+use App\Models\SongLyricLine;
+use App\Models\SongLyricWord;
+use App\Models\SongTranslation;
+use App\Models\Source;
+use App\Models\StaffRole;
+use App\Models\Status;
+use App\Models\StoreProduct;
+use App\Models\Studio;
+use App\Models\Tag;
+use App\Models\Theme;
+use App\Models\Timeout;
+use App\Models\TvRating;
 use App\Models\User;
+use App\Models\UserAchievement;
 use App\Models\UserBlock;
 use App\Models\UserFavorite;
 use App\Models\UserFollow;
 use App\Models\UserLibrary;
 use App\Models\UserNote;
+use App\Models\UserReceipt;
 use App\Models\UserReminder;
 use App\Models\UserWatchedEpisode;
+use App\Models\Video;
+use App\Models\View;
 use App\Observers\AnimeObserver;
 use App\Observers\FeedMessageObserver;
 use App\Observers\MediaRatingObserver;
+use App\Observers\ModerationObserver;
+use App\Observers\TimeoutObserver;
 use App\Observers\UserStateObserver;
+use App\Policies\CatalogPolicy;
+use App\Policies\ModerationPolicy;
 use App\Policies\NotificationPolicy;
+use App\Policies\OwnerOnlyPolicy;
+use App\Policies\SharedListPolicy;
+use App\Policies\SiteSettingPolicy;
 use App\Providers\SocialiteProviders\AppleProvider;
 use App\Services\AppleMusicService;
 use App\Services\AppStoreConnectService;
@@ -55,6 +134,7 @@ use Laravel\Passkeys\Passkeys;
 use Laravel\Sanctum\Sanctum;
 use RoachPHP\Roach;
 use SocialiteProviders\Manager\SocialiteWasCalled;
+use Spatie\Activitylog\Models\Activity;
 use Spatie\MediaLibrary\MediaCollections\FileAdder;
 use Throwable;
 
@@ -311,6 +391,10 @@ class AppServiceProvider extends ServiceProvider
         UserWatchedEpisode::observe(UserStateObserver::class);
         FeedMessage::observe(UserStateObserver::class);
         Reaction::observe(UserStateObserver::class);
+        FeedMessage::observe(ModerationObserver::class);
+        MediaRating::observe(ModerationObserver::class);
+        ParentalGuideEntry::observe(ModerationObserver::class);
+        Timeout::observe(TimeoutObserver::class);
 
         // Register events
         Event::listen(SocialiteWasCalled::class, function (SocialiteWasCalled $event): void {
@@ -319,15 +403,26 @@ class AppServiceProvider extends ServiceProvider
 
         /// Register gates
         Gate::define('viewPulse', function (User $user) {
-            return $user->hasRole('superAdmin');
+            return $user->isSuperAdmin();
+        });
+
+        Gate::define('moderate', function (User $user) {
+            return $user->hasUserRole(UserRole::Moderator) || $user->hasUserRole(UserRole::Admin);
+        });
+
+        Gate::define('edit-catalog', function (User $user) {
+            return $user->hasUserRole(UserRole::Editor) || $user->hasUserRole(UserRole::Admin);
+        });
+
+        Gate::define('administer', function (User $user) {
+            return $user->hasUserRole(UserRole::Admin);
         });
 
         Gate::before(function (User $user, $ability) {
-            return $user->hasRole('superAdmin') ? true : null;
+            return $user->isSuperAdmin() ? true : null;
         });
 
-        /// Register policy mapping
-        Gate::policy(DatabaseNotification::class, NotificationPolicy::class);
+        $this->registerPolicies();
 
         /// Prevent model relationships from lazy loading...
         Model::preventLazyLoading();
@@ -405,5 +500,113 @@ class AppServiceProvider extends ServiceProvider
         if (class_exists(Parser::class)) {
             $this->app->bind(Parser::class, KLocalizatorParser::class);
         }
+    }
+
+    /**
+     * Register the policy of every model that shares one.
+     *
+     * @return void
+     */
+    private function registerPolicies(): void
+    {
+        $policies = [
+            CatalogPolicy::class => [
+                Anime::class,
+                AnimeTranslation::class,
+                Casting::class,
+                CastRole::class,
+                Character::class,
+                CharacterTranslation::class,
+                Editorial::class,
+                Episode::class,
+                EpisodeTranslation::class,
+                Franchise::class,
+                Game::class,
+                GameTranslation::class,
+                Manga::class,
+                MangaTranslation::class,
+                MediaCast::class,
+                MediaFranchise::class,
+                MediaGenre::class,
+                MediaLanguage::class,
+                MediaRelation::class,
+                MediaSong::class,
+                MediaStaff::class,
+                MediaStudio::class,
+                MediaTag::class,
+                MediaTheme::class,
+                MediaType::class,
+                Person::class,
+                Relation::class,
+                Season::class,
+                SeasonTranslation::class,
+                Song::class,
+                SongLyric::class,
+                SongLyricLine::class,
+                SongLyricWord::class,
+                SongTranslation::class,
+                StaffRole::class,
+                Studio::class,
+                Video::class,
+            ],
+            SharedListPolicy::class => [
+                Country::class,
+                Genre::class,
+                Language::class,
+                Platform::class,
+                Source::class,
+                Status::class,
+                Tag::class,
+                Theme::class,
+                TvRating::class,
+            ],
+            SiteSettingPolicy::class => [
+                Achievement::class,
+                AppTheme::class,
+                DailyPuzzle::class,
+                ExploreCategory::class,
+                ExploreCategoryItem::class,
+                Word::class,
+            ],
+            ModerationPolicy::class => [
+                Comment::class,
+                FeedMessageHashtag::class,
+                Hashtag::class,
+                LinkPreview::class,
+                Mention::class,
+            ],
+            OwnerOnlyPolicy::class => [
+                Activity::class,
+                APIClientToken::class,
+                AppStoreEvent::class,
+                Media::class,
+                MediaStat::class,
+                Player::class,
+                Provider::class,
+                ReconciliationRow::class,
+                ReconciliationRun::class,
+                ReconciliationUserImpact::class,
+                StoreProduct::class,
+                UserAchievement::class,
+                UserBlock::class,
+                UserFavorite::class,
+                UserFollow::class,
+                UserLibrary::class,
+                UserNote::class,
+                UserReceipt::class,
+                View::class,
+            ],
+        ];
+
+        foreach ($policies as $policy => $models) {
+            foreach ($models as $model) {
+                Gate::policy($model, $policy);
+            }
+        }
+
+        Gate::policy(DatabaseNotification::class, NotificationPolicy::class);
+
+        // Every model without a policy of its own is owner only.
+        Gate::policy(Model::class, OwnerOnlyPolicy::class);
     }
 }

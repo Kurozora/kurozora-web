@@ -54,7 +54,6 @@ class CharacterProcessor extends CustomItemProcessor
             $attributes = array_merge($attributes, [
                 'ja' => [
                     'name' => $japaneseName,
-                    'about' => null,
                 ],
             ]);
         }

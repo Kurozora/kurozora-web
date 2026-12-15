@@ -2,6 +2,7 @@
 
 use App\Jobs\ScrapeUpcomingAnime;
 use App\Jobs\ScrapeUpcomingManga;
+use App\Jobs\SuspendInactiveStaffRoles;
 use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\Game;
@@ -277,6 +278,13 @@ Schedule::command('calculate:rankings -g')
 Schedule::command('delete:stale_link_previews')
     ->weeklyOn(1, '3:00')
     ->name('Delete stale link previews')
+    ->onOneServer();
+
+/**********************************************/
+// Suspend the roles of inactive staff every week
+Schedule::job(new SuspendInactiveStaffRoles)
+    ->weeklyOn(1, '3:10')
+    ->name('Suspend inactive staff roles')
     ->onOneServer();
 
 /**********************************************/

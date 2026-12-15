@@ -2,7 +2,6 @@
 
 namespace App\Nova;
 
-use Illuminate\Http\Request;
 use Laravel\Nova\Actions\Action;
 use Laravel\Nova\Card;
 use Laravel\Nova\Fields\DateTime;
@@ -102,17 +101,6 @@ class Editorial extends Resource
                 ->sortable()
                 ->help('Leave empty to keep the editorial as a draft.'),
         ];
-    }
-
-    /**
-     * Determine if this resource is available for navigation.
-     *
-     * @param Request $request
-     * @return bool
-     */
-    public static function availableForNavigation(Request $request): bool
-    {
-        return $request->user()->can('viewEditorial');
     }
 
     /**

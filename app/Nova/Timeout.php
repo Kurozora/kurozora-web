@@ -3,7 +3,6 @@
 namespace App\Nova;
 
 use App\Enums\TimeoutReason;
-use Illuminate\Http\Request;
 use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\Boolean;
 use Laravel\Nova\Fields\DateTime;
@@ -41,66 +40,6 @@ class Timeout extends Resource
         'reason_key',
         'note',
     ];
-
-    /**
-     * Determine if the resource should be available for the given request.
-     *
-     * @param Request $request
-     *
-     * @return bool
-     */
-    public static function authorizedToViewAny(Request $request): bool
-    {
-        return self::isModerator($request);
-    }
-
-    /**
-     * Determine if the current user can view the given resource.
-     *
-     * @param Request $request
-     *
-     * @return bool
-     */
-    public function authorizedToView(Request $request): bool
-    {
-        return self::isModerator($request);
-    }
-
-    /**
-     * Determine if the current user can create the resource.
-     *
-     * @param Request $request
-     *
-     * @return bool
-     */
-    public static function authorizedToCreate(Request $request): bool
-    {
-        return self::isModerator($request);
-    }
-
-    /**
-     * Determine if the current user can update the given resource.
-     *
-     * @param Request $request
-     *
-     * @return bool
-     */
-    public function authorizedToUpdate(Request $request): bool
-    {
-        return self::isModerator($request);
-    }
-
-    /**
-     * Determine if the current user can delete the given resource.
-     *
-     * @param Request $request
-     *
-     * @return bool
-     */
-    public function authorizedToDelete(Request $request): bool
-    {
-        return self::isModerator($request);
-    }
 
     /**
      * Get the fields displayed by the resource.
@@ -172,17 +111,5 @@ class Timeout extends Resource
                 ->onlyOnIndex()
                 ->onlyOnDetail(),
         ];
-    }
-
-    /**
-     * Indicates whether the requesting user is allowed to moderate timeouts.
-     *
-     * @param Request $request
-     *
-     * @return bool
-     */
-    private static function isModerator(Request $request): bool
-    {
-        return $request->user() !== null && $request->user()->hasAnyRole(['superAdmin', 'admin', 'mod']);
     }
 }

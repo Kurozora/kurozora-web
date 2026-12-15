@@ -2,12 +2,11 @@
 
 namespace App\Policies;
 
-use App\Models\Person;
 use App\Models\User;
 use Illuminate\Auth\Access\HandlesAuthorization;
 use Illuminate\Auth\Access\Response;
 
-class MediaPersonPolicy
+class SiteSettingPolicy
 {
     use HandlesAuthorization;
 
@@ -19,19 +18,19 @@ class MediaPersonPolicy
      */
     public function viewAny(User $user): Response|bool
     {
-        return true;
+        return $user->can('administer');
     }
 
     /**
      * Determine whether the user can view the model.
      *
-     * @param User $user
-     * @param Person $person
+     * @param User  $user
+     * @param mixed $model
      * @return Response|bool
      */
-    public function view(User $user, Person $person): Response|bool
+    public function view(User $user, mixed $model): Response|bool
     {
-        return true;
+        return $user->can('administer');
     }
 
     /**
@@ -42,54 +41,54 @@ class MediaPersonPolicy
      */
     public function create(User $user): Response|bool
     {
-        return $user->can('createPerson');
+        return $user->can('administer');
     }
 
     /**
      * Determine whether the user can update the model.
      *
-     * @param User $user
-     * @param Person $person
+     * @param User  $user
+     * @param mixed $model
      * @return Response|bool
      */
-    public function update(User $user, Person $person): Response|bool
+    public function update(User $user, mixed $model): Response|bool
     {
-        return $user->can('updatePerson');
+        return $user->can('administer');
     }
 
     /**
      * Determine whether the user can delete the model.
      *
-     * @param User $user
-     * @param Person $person
+     * @param User  $user
+     * @param mixed $model
      * @return Response|bool
      */
-    public function delete(User $user, Person $person): Response|bool
+    public function delete(User $user, mixed $model): Response|bool
     {
-        return $user->can('deletePerson');
+        return false;
     }
 
     /**
      * Determine whether the user can restore the model.
      *
-     * @param User $user
-     * @param Person $person
+     * @param User  $user
+     * @param mixed $model
      * @return Response|bool
      */
-    public function restore(User $user, Person $person): Response|bool
+    public function restore(User $user, mixed $model): Response|bool
     {
-        return $user->can('restorePerson');
+        return $user->can('administer');
     }
 
     /**
      * Determine whether the user can permanently delete the model.
      *
-     * @param User $user
-     * @param Person $person
+     * @param User  $user
+     * @param mixed $model
      * @return Response|bool
      */
-    public function forceDelete(User $user, Person $person): Response|bool
+    public function forceDelete(User $user, mixed $model): Response|bool
     {
-        return $user->can('forceDeletePerson');
+        return false;
     }
 }

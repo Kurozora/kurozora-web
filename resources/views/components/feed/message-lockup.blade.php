@@ -19,7 +19,8 @@
     $isHearted = $authUser && $authUser->getCurrentHeartValueFor($displayMessage) == \App\Enums\FeedVoteType::Heart;
     $isReShared = (bool) $displayMessage->isReShared;
     $reSharesCount = (int) $displayMessage->re_shares_count;
-    $canManage = $authUser && ($displayMessage->user->id == $authUser->id || $authUser->hasRole('superAdmin'));
+    $canEdit = $authUser?->can('update', $displayMessage) ?? false;
+    $canDelete = $authUser?->can('delete', $displayMessage) ?? false;
     $menuItemClasses = 'block w-full pl-4 pr-4 pt-2 pb-2 text-primary text-xs text-center font-semibold hover:bg-tertiary focus:bg-secondary';
     $lockup = [
         'id' => $displayMessage->id,
@@ -234,14 +235,16 @@
                             </button>
 
                             @auth
-                                @if ($canManage)
+                                @if ($canEdit)
                                     <button
                                         class="{{ $menuItemClasses }}"
                                         x-on:click="open('edit')"
                                     >
                                         {{ __('Edit') }}
                                     </button>
+                                @endif
 
+                                @if ($canDelete)
                                     <button
                                         class="block w-full pl-4 pr-4 pt-2 pb-2 text-red-500 text-xs text-center font-semibold hover:bg-tertiary focus:bg-secondary"
                                         x-on:click="open('delete')"

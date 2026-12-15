@@ -112,7 +112,7 @@ class AnimeProcessor extends CustomItemProcessor
         $status = $this->getAttribute('Status');
         $source = $this->getAttribute('Source');
         $tvRating = $this->getRating($this->getAttribute('Rating'));
-        $isNSFW = $this->getIsNSFW($tvRating);
+        $isNSFW = $tvRating === null ? null : $this->getIsNSFW($tvRating);
         $producers = $this->getAttribute('Producers');
         $licensors = $this->getAttribute('Licensors');
         $studios = $this->getAttribute('Studios');
@@ -142,7 +142,6 @@ class AnimeProcessor extends CustomItemProcessor
             $attributes = array_merge($attributes, [
                 'ja' => [
                     'title' => $jaTitle,
-                    'synopsis' => null,
                 ],
             ]);
         }
@@ -150,7 +149,6 @@ class AnimeProcessor extends CustomItemProcessor
             $attributes = array_merge($attributes, [
                 'de' => [
                     'title' => $deTitle,
-                    'synopsis' => null,
                 ],
             ]);
         }
@@ -158,7 +156,6 @@ class AnimeProcessor extends CustomItemProcessor
             $attributes = array_merge($attributes, [
                 'es' => [
                     'title' => $esTitle,
-                    'synopsis' => null,
                 ],
             ]);
         }
@@ -166,7 +163,6 @@ class AnimeProcessor extends CustomItemProcessor
             $attributes = array_merge($attributes, [
                 'fr' => [
                     'title' => $frTitle,
-                    'synopsis' => null,
                 ],
             ]);
         }
@@ -212,10 +208,10 @@ class AnimeProcessor extends CustomItemProcessor
                     'started_at' => $startedAt,
                     'ended_at' => $endedAt,
                     'air_day' => $airDay,
-                    'air_time' => $airTime,
+                    'air_time' => $airTime ?? '09:00',
                     'air_season' => $airSeason,
-                    'tv_rating_id' => $tvRating->id,
-                    'is_nsfw' => $isNSFW,
+                    'tv_rating_id' => $tvRating?->id,
+                    'is_nsfw' => $isNSFW ?? false,
                     'external_urls' => $externalLinks,
                 ], $attributes));
             logger()->channel('stderr')->debug('✅️ [MAL_ID:ANIME:' . $malID . '] Done creating anime');
@@ -236,7 +232,8 @@ class AnimeProcessor extends CustomItemProcessor
                 $status = now() > $proposedEndedAt ? $status : 3;
             }
 
-            $anime->update(array_merge([
+            // A value MAL doesn't have keeps the current one.
+            $anime->update(array_merge(array_filter([
                 'mal_id' => $malID,
                 'original_title' => $originalTitle,
                 'synonym_titles' => $synonymTitles,
@@ -254,10 +251,10 @@ class AnimeProcessor extends CustomItemProcessor
                 'air_day' => $newAirDay,
                 'air_time' => $airTime,
                 'air_season' => $airSeason,
-                'tv_rating_id' => $tvRating->id,
+                'tv_rating_id' => $tvRating?->id,
                 'is_nsfw' => $isNSFW,
                 'external_urls' => $newExternalLinks,
-            ], $attributes));
+            ], fn ($value) => $value !== null), $attributes));
             logger()->channel('stderr')->debug('✅️ [MAL_ID:ANIME:' . $malID . '] Done updating attributes');
         }
 
@@ -380,11 +377,16 @@ class AnimeProcessor extends CustomItemProcessor
      *
      * @param string $value
      *
-     * @return int
+     * @return int|null
      */
-    private function getMediaType(string $value): int
+    private function getMediaType(string $value): ?int
     {
-        $value = empty($value) ? 'Unknown' : trim($value);
+        $value = trim($value);
+
+        if (empty($value) || $value === 'Unknown') {
+            return null;
+        }
+
         $mediaType = MediaType::firstOrCreate([
             'type' => 'anime',
             'name' => $value,
@@ -418,11 +420,16 @@ class AnimeProcessor extends CustomItemProcessor
      *
      * @param string $value
      *
-     * @return int
+     * @return int|null
      */
-    private function getSource(string $value): int
+    private function getSource(string $value): ?int
     {
-        $value = empty($value) ? 'Unknown' : trim($value);
+        $value = trim($value);
+
+        if (empty($value) || $value === 'Unknown') {
+            return null;
+        }
+
         $source = Source::firstOrCreate([
             'name' => $value
         ], [
@@ -434,27 +441,32 @@ class AnimeProcessor extends CustomItemProcessor
     /**
      * Get tv rating.
      *
-     * @param string $value
+     * @param string|null $value
      *
-     * @return TvRating
+     * @return TvRating|null
      */
-    private function getRating(string $value): TvRating
+    private function getRating(?string $value): ?TvRating
     {
-        $tvRatingName = 'NR';
+        if (empty($value)) {
+            return null;
+        }
 
-        if (!empty($value)) {
-            $regex = '/.+-/';
-            $value = str($value);
-            $value = $value->match($regex);
-            $value = $value->replaceLast('-', '')->trim()->value();
+        $value = str($value)
+            ->match('/.+-/')
+            ->replaceLast('-', '')
+            ->trim()
+            ->value();
 
-            $tvRatingName = match ($value) {
-                'G', 'PG' => 'G',
-                'PG-13' => 'PG-12',
-                'R', 'R+' => 'R15+',
-                'Rx' => 'R18+',
-                default => 'NR',
-            };
+        $tvRatingName = match ($value) {
+            'G', 'PG' => 'G',
+            'PG-13' => 'PG-12',
+            'R', 'R+' => 'R15+',
+            'Rx' => 'R18+',
+            default => null,
+        };
+
+        if ($tvRatingName === null) {
+            return null;
         }
 
         return TvRating::where('name', '=', $tvRatingName)
@@ -784,12 +796,12 @@ class AnimeProcessor extends CustomItemProcessor
     private function getAirTime(?string $broadcast): ?string
     {
         if (empty($broadcast) || $broadcast == 'Unknown') {
-            return '09:00';
+            return null;
         } else if (str($broadcast)->contains('at')) {
             $airTime = trim(preg_replace('/(.+ at)/', '', $broadcast));
             return trim(preg_replace('/(\(.+)/', '', $airTime));
         }
-        return '09:00';
+        return null;
     }
 
     /**

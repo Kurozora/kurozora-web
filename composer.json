@@ -79,7 +79,6 @@
         "spatie/icalendar-generator": "^2.3",
         "spatie/laravel-activitylog": "^4.4",
         "spatie/laravel-medialibrary": "^11.0",
-        "spatie/laravel-permission": "^7.0",
         "spatie/laravel-sitemap": "^8.0",
         "spatie/laravel-sluggable": "^3.0",
         "staudenmeir/eloquent-json-relations": "^1.14",
@@ -104,7 +103,6 @@
     "suggest": {
         "ebess/advanced-nova-media-library": "^5.0",
         "kiritokatklian/nova-astrotranslatable": "^5.0",
-        "kiritokatklian/nova-permission": "^5.0",
         "laravel/nova": "*",
         "outl1ne/nova-color-field": "dev-master",
         "outl1ne/nova-sortable": "^4.0",

@@ -2,7 +2,6 @@
 
 namespace App\Nova;
 
-use Illuminate\Http\Request;
 use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\DateTime;
 use Laravel\Nova\Fields\ID;
@@ -36,54 +35,6 @@ class TimeoutAppeal extends Resource
     ];
 
     /**
-     * Determine if the resource should be available for the given request.
-     *
-     * @param Request $request
-     *
-     * @return bool
-     */
-    public static function authorizedToViewAny(Request $request): bool
-    {
-        return self::isModerator($request);
-    }
-
-    /**
-     * Determine if the current user can view the given resource.
-     *
-     * @param Request $request
-     *
-     * @return bool
-     */
-    public function authorizedToView(Request $request): bool
-    {
-        return self::isModerator($request);
-    }
-
-    /**
-     * Determine if the current user can update the given resource.
-     *
-     * @param Request $request
-     *
-     * @return bool
-     */
-    public function authorizedToUpdate(Request $request): bool
-    {
-        return false;
-    }
-
-    /**
-     * Determine if the current user can delete the given resource.
-     *
-     * @param Request $request
-     *
-     * @return bool
-     */
-    public function authorizedToDelete(Request $request): bool
-    {
-        return self::isModerator($request);
-    }
-
-    /**
      * Get the fields displayed by the resource.
      *
      * @param NovaRequest $request
@@ -106,18 +57,5 @@ class TimeoutAppeal extends Resource
                 ->sortable()
                 ->exceptOnForms(),
         ];
-    }
-
-    /**
-     * Indicates whether the requesting user is allowed to view appeals.
-     *
-     * @param Request $request
-     *
-     * @return bool
-     */
-    private static function isModerator(Request $request): bool
-    {
-        return $request->user() !== null
-            && $request->user()->hasAnyRole(['superAdmin', 'admin', 'mod']);
     }
 }

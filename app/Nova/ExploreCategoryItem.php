@@ -41,17 +41,6 @@ class ExploreCategoryItem extends Resource
     public static bool $sortableCacheEnabled = false;
 
     /**
-     * Determine if the resource should be available for the given request.
-     *
-     * @param Request $request
-     * @return bool
-     */
-    public static function authorizedToViewAny(Request $request): bool
-    {
-        return $request->user()?->can('viewExploreCategoryItem') ?? false;
-    }
-
-    /**
      * Determine if the given resource is sortable.
      *
      * @param NovaRequest $request
@@ -60,7 +49,7 @@ class ExploreCategoryItem extends Resource
      */
     public static function canSort(NovaRequest $request, $resource): bool
     {
-        return auth()->user()->hasRole(['superAdmin', 'admin', 'mod', 'editor']);
+        return $request->user()?->can('administer') ?? false;
     }
 
     /**

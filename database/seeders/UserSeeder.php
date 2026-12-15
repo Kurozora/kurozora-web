@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -37,7 +38,8 @@ class UserSeeder extends Seeder
         ]);
 
         foreach($admins as $admin) {
-            $admin->assignRole('admin');
+            $admin->role_flags = UserRole::Admin;
+            $admin->save();
         }
 
         /*

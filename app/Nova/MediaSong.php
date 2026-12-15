@@ -52,7 +52,7 @@ class MediaSong extends Resource
      */
     public static function canSort(NovaRequest $request, $resource): bool
     {
-        return auth()->user()->hasRole(['superAdmin', 'admin', 'mod', 'editor']);
+        return auth()->user()?->can('edit-catalog') ?? false;
     }
 
     /**
@@ -140,18 +140,6 @@ class MediaSong extends Resource
         $mediaSong = $this->resource;
 
         return $mediaSong->song->original_title . ' | ' . $mediaSong->model?->original_title . ' (ID: ' . $mediaSong->id . ')';
-    }
-
-    /**
-     * Determine if this resource is available for navigation.
-     *
-     * @param Request $request
-     *
-     * @return bool
-     */
-    public static function availableForNavigation(Request $request): bool
-    {
-        return $request->user()->can('viewMediaSong');
     }
 
     /**
