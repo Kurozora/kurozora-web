@@ -301,7 +301,9 @@ export default class PlyrManager {
             }
 
             // Add amplification settings
-            this.#player.amplify = new Amplify(this.#player, this.#storage)
+            if (this.#player.isHTML5) {
+                this.#player.amplify = new Amplify(this.#player, this.#storage)
+            }
 
             // Add screenshot capability
             this.#player.screenshot = new Screenshot(this.#player)
