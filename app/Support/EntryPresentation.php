@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Enums\MediaCollection;
+use App\Models\Anime;
 use App\Models\Media;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
@@ -56,6 +58,39 @@ final class EntryPresentation
         return $year === null
             ? __(class_basename($title))
             : __(':x · :y', ['x' => __(class_basename($title)), 'y' => $year]);
+    }
+
+    /**
+     * The anime whose title contains the search.
+     *
+     * @param string $search
+     * @param array  $excludedIDs
+     * @param int    $limit
+     *
+     * @return array Each anime's title, detail line and poster by ID.
+     */
+    public static function animeMatches(string $search, array $excludedIDs, int $limit): array
+    {
+        $search = trim($search);
+
+        if (mb_strlen($search) < 2) {
+            return [];
+        }
+
+        $like = '%' . addcslashes($search, '%_\\') . '%';
+
+        return Anime::query()
+            ->with(['translation', ...self::withImages(MediaCollection::Poster)])
+            ->where(fn ($query) => $query->whereTranslationLike('title', $like)->orWhere('original_title', 'like', $like))
+            ->whereKeyNot($excludedIDs)
+            ->limit($limit)
+            ->get()
+            ->mapWithKeys(fn (Anime $anime) => [$anime->id => [
+                'label' => $anime->title,
+                'detail' => self::titleDetail($anime),
+                'image' => self::firstImage($anime, MediaCollection::Poster, 'anime_poster'),
+            ]])
+            ->all();
     }
 
     /**

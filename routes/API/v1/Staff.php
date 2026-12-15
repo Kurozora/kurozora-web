@@ -4,6 +4,7 @@ use App\Http\Controllers\API\v1\ReviewController;
 use App\Http\Controllers\API\v1\StaffContributorController;
 use App\Http\Controllers\API\v1\StaffRoleController;
 use App\Http\Controllers\API\v1\SuggestionController;
+use App\Http\Controllers\API\v1\TitleDeletionController;
 
 Route::prefix('/staff')
     ->name('.staff')
@@ -49,6 +50,10 @@ Route::prefix('/staff')
                             ->name('.contributor-tier.reset');
                     });
             });
+
+        Route::get('/deleted', [TitleDeletionController::class, 'index'])
+            ->middleware('can:administer')
+            ->name('.deleted');
 
         Route::prefix('/suggestions')
             ->name('.suggestions')

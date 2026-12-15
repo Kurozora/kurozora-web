@@ -13,6 +13,10 @@
 
     <x-slot:scripts>
         @vite(['resources/js/title-editor.js'])
+
+        @can('administer')
+            @include('profile.settings.partials.account-scripts')
+        @endcan
     </x-slot:scripts>
 
     <main>
@@ -26,12 +30,30 @@
                     @can('edit-catalog')
                         <x-simple-link href="{{ route('anime.history', $anime) }}" wire:navigate>{{ __('History') }}</x-simple-link>
                         <x-simple-link href="{{ route('anime.locks', $anime) }}" wire:navigate>{{ __('Locks') }}</x-simple-link>
+
+                        @can('administer')
+                            <div
+                                class="flex gap-4"
+                                @if ($isRemovalPending) style="display: none;" @endif
+                                x-data="{ isPending: @js($isRemovalPending) }"
+                                x-show="!isPending"
+                                x-on:title-removal-changed.window="isPending = $event.detail.isPending"
+                            >
+                                <button type="button" class="text-tint cursor-pointer hover:underline" x-on:click="$dispatch('start-title-merge')">{{ __('Merge') }}</button>
+                                <button type="button" class="text-red-500 cursor-pointer hover:underline" x-on:click="$dispatch('start-title-deletion')">{{ __('Delete') }}</button>
+                            </div>
+                        @endcan
                     @else
                         <x-simple-link href="{{ route('profile.contributions') }}" wire:navigate>{{ __('Your Contributions') }}</x-simple-link>
                     @endcan
                 </div>
             </x-slot:actions>
         </x-back-link>
+
+        @can('administer')
+            <livewire:anime.title-deletion :anime="$anime" />
+            <livewire:anime.title-merging :anime="$anime" />
+        @endcan
 
         <div class="xl:safe-area-inset">
             <livewire:anime.edit-form :anime="$anime" />

@@ -3,8 +3,10 @@
 namespace App\Http\Resources;
 
 use App\Enums\ChangeStatus;
+use App\Models\Anime;
 use App\Models\Contribution;
 use App\Models\ContributionChange;
+use App\Models\TitleDuplicate;
 use App\Support\ContributionFormatter;
 use App\Support\ContributionSourceClassifier;
 use Illuminate\Http\Request;
@@ -89,7 +91,12 @@ class ContributionResource extends JsonResource
                     ->values()
                     ->all(),
                 'createdAt' => $contribution->created_at->timestamp,
-            ] + ($this->reviewContext === null ? [] : [
+                'takesEffectAt' => $contribution->takes_effect_at?->timestamp,
+            ] + ($contribution->relationLoaded('titleMerge') && $contribution->titleMerge !== null ? [
+                'mergedIntoID' => (string) $contribution->titleMerge->keeper_id,
+            ] : []) + ($contribution->relationLoaded('titleDuplicates') && $contribution->titleDuplicates->isNotEmpty() ? [
+                'duplicateOfIDs' => $contribution->titleDuplicates->map(fn (TitleDuplicate $duplicate) => (string) $duplicate->keeper_id)->all(),
+            ] : []) +($this->reviewContext === null ? [] : [
                 'authorRecord' => [
                     'tier' => $contribution->user?->effectiveContributorTier()->value,
                     'acceptedCount' => $this->reviewContext['authorRecord']['accepted'] ?? 0,
@@ -101,7 +108,11 @@ class ContributionResource extends JsonResource
                 'users' => [
                     'data' => $contribution->user === null ? [] : UserResourceBasic::collection([$contribution->user]),
                 ],
-            ],
+            ] + ($contribution->relationLoaded('model') && $contribution->model instanceof Anime ? [
+                'shows' => [
+                    'data' => AnimeResourceBasic::collection([$contribution->model]),
+                ],
+            ] : []),
         ]);
     }
 }

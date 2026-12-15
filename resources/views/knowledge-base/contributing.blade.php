@@ -12,10 +12,15 @@
         <meta property="og:description" content="{{ __('How changes you suggest to the :x catalog go live, how they’re reviewed, and how your edits earn trust.', ['x' => config('app.name')]) }}" />
         <meta property="og:image" content="{{ asset('images/promotional/social_preview_icon_only.webp') }}" />
         <meta property="og:type" content="website" />
+        <link rel="canonical" href="{{ route('kb.contributing') }}">
     </x-slot:meta>
 
     <main>
         <div class="pt-4 pb-6 max-w-full prose prose-theme lg:prose-lg">
+            <x-picture class="mb-8 ml-4 mr-4 not-prose">
+                <img class="h-32 w-full object-cover object-center rounded-lg shadow-lg sm:h-60" src="{{ asset('images/banners/contributions.webp') }}" alt="{{ __('How Contributing Works') }}" />
+            </x-picture>
+
             <section class="xl:safe-area-inset">
                 <div class="pr-4 pl-4">
                     <h1 class="text-2xl font-bold">{{ __('How Contributing Works') }}</h1>

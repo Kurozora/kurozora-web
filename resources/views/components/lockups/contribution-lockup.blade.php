@@ -13,6 +13,10 @@
         <time class="text-sm text-secondary" datetime="{{ $contribution->created_at->toIso8601String() }}" title="{{ $contribution->created_at->toDayDateTimeString() }}">{{ $contribution->created_at->diffForHumans() }}</time>
     </div>
 
+    @if ($contribution->relationLoaded('titleDuplicates') && $contribution->titleDuplicates->isNotEmpty())
+        <x-title-duplicates class="mt-2" :duplicates="$contribution->titleDuplicates" />
+    @endif
+
     @if (filled($contribution->note) || filled($contribution->source_url))
         <div class="flex flex-col gap-1 mt-2 text-sm text-secondary" style="word-break: break-word;">
             @if (filled($contribution->note))

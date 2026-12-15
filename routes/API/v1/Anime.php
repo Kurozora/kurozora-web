@@ -5,6 +5,8 @@ use App\Http\Controllers\API\v1\AnimeController;
 use App\Http\Controllers\API\v1\AnimeEditingController;
 use App\Http\Controllers\API\v1\MuseumController;
 use App\Http\Controllers\API\v1\ParentalGuideController;
+use App\Http\Controllers\API\v1\TitleDeletionController;
+use App\Http\Controllers\API\v1\TitleMergeController;
 use App\Http\Controllers\API\v1\TrailerController;
 
 Route::prefix('/anime')
@@ -89,6 +91,44 @@ Route::prefix('/anime')
                                 Route::post('/locks/{fieldLock}/release', [AnimeEditingController::class, 'releaseLock'])
                                     ->name('.locks.release');
                             });
+                    });
+
+                Route::middleware(['auth.kurozora', 'can:administer', 'user.not-timed-out'])
+                    ->group(function () {
+                        Route::get('/delete', [TitleDeletionController::class, 'show'])
+                            ->name('.delete.show');
+
+                        Route::post('/delete', [TitleDeletionController::class, 'delete'])
+                            ->name('.delete');
+
+                        Route::post('/delete/cancel', [TitleDeletionController::class, 'cancel'])
+                            ->name('.delete.cancel');
+
+                        Route::post('/delete/approve', [TitleDeletionController::class, 'approve'])
+                            ->name('.delete.approve');
+
+                        Route::post('/restore', [TitleDeletionController::class, 'restore'])
+                            ->withTrashed()
+                            ->name('.restore');
+
+                        Route::get('/merge', [TitleMergeController::class, 'show'])
+                            ->name('.merge.show');
+
+                        Route::get('/merge/plan', [TitleMergeController::class, 'plan'])
+                            ->name('.merge.plan');
+
+                        Route::post('/merge', [TitleMergeController::class, 'merge'])
+                            ->name('.merge');
+
+                        Route::post('/merge/cancel', [TitleMergeController::class, 'cancel'])
+                            ->name('.merge.cancel');
+
+                        Route::post('/merge/approve', [TitleMergeController::class, 'approve'])
+                            ->name('.merge.approve');
+
+                        Route::post('/merge/undo', [TitleMergeController::class, 'undo'])
+                            ->withTrashed()
+                            ->name('.merge.undo');
                     });
 
                 Route::get('/cast', [AnimeController::class, 'cast'])

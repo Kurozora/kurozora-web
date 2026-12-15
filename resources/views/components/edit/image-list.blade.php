@@ -8,19 +8,25 @@
                     <img @class(['w-full h-auto max-h-52 object-contain', 'opacity-50' => isset($removals[$uuid]) || ($isSingle && !empty($uploads))]) src="{{ $image['url'] }}" alt="" loading="lazy">
                     <div class="absolute inset-0 border border-solid border-black/20 rounded-lg"></div>
 
-                    @if ($loop->first && !isset($removals[$uuid]))
+                    @if (isset($removals[$uuid]))
+                        <span class="absolute top-1.5 left-1.5 pt-0.5 pb-0.5 pl-1.5 pr-1.5 bg-black/60 text-xs text-white rounded-md">{{ __('Removed') }}</span>
+                    @elseif ($loop->first)
                         <span class="absolute top-1.5 left-1.5 pt-0.5 pb-0.5 pl-1.5 pr-1.5 bg-black/60 text-xs text-white rounded-md">{{ __('Main') }}</span>
                     @endif
 
-                    <div class="absolute bottom-0 left-0 right-0 flex items-center justify-between gap-1 pt-1.5 pb-1.5 pl-1.5 pr-1.5 bg-black/60" wire:sort:ignore>
+                    <div class="absolute bottom-1.5 right-1.5 flex gap-1.5" wire:sort:ignore>
                         @if (isset($removals[$uuid]))
-                            <span class="text-xs text-white">{{ __('Removed') }}</span>
-                            <button type="button" class="pt-0.5 pb-0.5 pl-1.5 pr-1.5 text-xs text-white font-semibold rounded-md cursor-pointer hover:bg-white/20" wire:click="undoImage('{{ $collection }}', '{{ $uuid }}')">{{ __('Undo') }}</button>
+                            <x-circle-button type="button" color="glass" class="cursor-pointer" wire:click="undoImage('{{ $collection }}', '{{ $uuid }}')" title="{{ __('Undo') }}" aria-label="{{ __('Undo') }}">
+                                @svg('arrow_clockwise', 'fill-current -scale-x-100', ['width' => 14])
+                            </x-circle-button>
                         @else
-                            <button type="button" class="pt-0.5 pb-0.5 pl-1.5 pr-1.5 text-xs text-white font-semibold rounded-md cursor-pointer hover:bg-white/20" wire:click="editImage('{{ $collection }}', '{{ $uuid }}')">{{ __('Details') }}</button>
-                            <button type="button" class="flex items-center justify-center w-6 h-6 text-white rounded-md cursor-pointer hover:bg-white/20" wire:click="removeImage('{{ $collection }}', '{{ $uuid }}')" title="{{ __('Remove') }}" aria-label="{{ __('Remove') }}">
-                                @svg('trash', 'fill-current', ['width' => 12])
-                            </button>
+                            <x-circle-button type="button" color="glass" class="cursor-pointer" wire:click="editImage('{{ $collection }}', '{{ $uuid }}')" title="{{ __('Details') }}" aria-label="{{ __('Details') }}">
+                                @svg('pencil', 'fill-current', ['width' => 14])
+                            </x-circle-button>
+
+                            <x-circle-button type="button" color="glass" class="cursor-pointer" wire:click="removeImage('{{ $collection }}', '{{ $uuid }}')" title="{{ __('Remove') }}" aria-label="{{ __('Remove') }}">
+                                @svg('trash', 'fill-current', ['width' => 14])
+                            </x-circle-button>
                         @endif
                     </div>
                 </div>
@@ -55,9 +61,12 @@
                     <img class="w-full h-auto max-h-52 object-contain" src="{{ $uploadUrl }}" alt="">
                     <div class="absolute inset-0 border border-solid border-black/20 rounded-lg"></div>
 
-                    <div class="absolute bottom-0 left-0 right-0 flex items-center justify-between gap-1 pt-1.5 pb-1.5 pl-1.5 pr-1.5 bg-black/60">
-                        <span class="text-xs text-white">{{ __('New') }}</span>
-                        <button type="button" class="pt-0.5 pb-0.5 pl-1.5 pr-1.5 text-xs text-white font-semibold rounded-md cursor-pointer hover:bg-white/20" wire:click="removeUpload('{{ $collection }}', {{ $index }})">{{ __('Undo') }}</button>
+                    <span class="absolute top-1.5 left-1.5 pt-0.5 pb-0.5 pl-1.5 pr-1.5 bg-black/60 text-xs text-white rounded-md">{{ __('New') }}</span>
+
+                    <div class="absolute bottom-1.5 right-1.5 flex gap-1.5">
+                        <x-circle-button type="button" color="glass" class="cursor-pointer" wire:click="removeUpload('{{ $collection }}', {{ $index }})" title="{{ __('Remove') }}" aria-label="{{ __('Remove') }}">
+                            @svg('trash', 'fill-current', ['width' => 14])
+                        </x-circle-button>
                     </div>
                 </div>
             </figure>

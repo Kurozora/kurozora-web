@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Web;
 
 use App\Enums\ChangeStatus;
+use App\Enums\ContributionKind;
 use App\Enums\ContributionStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Anime;
 use App\Models\Contribution;
 use App\Models\Game;
 use App\Models\Manga;
+use App\Models\TitleDuplicate;
 use App\Support\ContributionFormatter;
 use App\Traits\Controller\ResolvesTitle;
 use Illuminate\Contracts\Foundation\Application;
@@ -48,6 +50,9 @@ class TitleHistoryController extends Controller
             ])
             ->orderByDesc('id')
             ->paginate(25);
+        $contributions->getCollection()
+            ->filter(fn (Contribution $contribution) => $contribution->kind->is(ContributionKind::Delete))
+            ->load(TitleDuplicate::withKeepers());
 
         return view('title.history', $this->titleViewData($kind, $title) + [
             'contributions' => $contributions,

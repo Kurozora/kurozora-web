@@ -23,6 +23,7 @@ use App\Models\ContributionSource;
 use App\Models\FieldLock;
 use App\Models\ImportRun;
 use App\Models\StaffAction;
+use App\Models\TitleMerge;
 use App\Models\User;
 use App\Notifications\ContributionReviewed;
 use App\Observers\ContributionObserver;
@@ -91,6 +92,13 @@ class ContributionService
      * @var int
      */
     const int DELETE_OWNER_LIBRARY_LIMIT = 25;
+
+    /**
+     * The number of titles a delete can name the title a duplicate of.
+     *
+     * @var int
+     */
+    const int DELETE_DUPLICATE_LIMIT = 10;
 
     /**
      * The share of bad changes, over the last 100 decided, at which a user stops being Trusted.
@@ -495,14 +503,15 @@ class ContributionService
     /**
      * Delete the entity once the delay passes, or at once when the owner asks.
      *
-     * @param Model  $entity
-     * @param User   $staffMember
-     * @param string $note
+     * @param Model   $entity
+     * @param User    $staffMember
+     * @param string  $note
+     * @param Model[] $keepers The titles the entity duplicates.
      *
      * @return Contribution
      * @throws AuthorizationException
      */
-    public function scheduleDelete(Model $entity, User $staffMember, string $note): Contribution
+    public function scheduleDelete(Model $entity, User $staffMember, string $note, array $keepers = []): Contribution
     {
         $this->ensureMayDeleteOrRestore($staffMember);
 
@@ -514,11 +523,15 @@ class ContributionService
             throw new ConflictHttpException(__('This title is already waiting to be deleted.'));
         }
 
+        $keepers = collect($keepers)->unique(fn (Model $keeper) => $keeper->getKey())->values()->all();
+        $this->ensureAreDuplicated($entity, $keepers);
+
         StaffRateLimit::hit($staffMember, StaffLimit::DeletesAndRestores);
 
         if ($staffMember->isSuperAdmin()) {
-            return DB::transaction(function () use ($entity, $staffMember, $note) {
+            return DB::transaction(function () use ($entity, $staffMember, $note, $keepers) {
                 $contribution = $this->createContribution($entity, ContributionKind::Delete, ContributionStatus::Pending, $staffMember, null, ['note' => $note]);
+                $this->recordDuplicates($contribution, $keepers);
                 $this->applyDelete($contribution, $staffMember);
 
                 return $contribution->refresh();
@@ -528,23 +541,26 @@ class ContributionService
         $libraryCount = method_exists($entity, 'library') ? $entity->library()->count() : 0;
         $needsOwner = $libraryCount > self::DELETE_OWNER_LIBRARY_LIMIT;
 
-        return DB::transaction(function () use ($entity, $staffMember, $note, $libraryCount, $needsOwner) {
+        return DB::transaction(function () use ($entity, $staffMember, $note, $keepers, $libraryCount, $needsOwner) {
             $contribution = $this->createContribution($entity, ContributionKind::Delete, ContributionStatus::Pending, $staffMember, null, [
                 'note' => $note,
                 'takes_effect_at' => $needsOwner ? null : now()->addHours(self::DELETE_DELAY_HOURS),
             ]);
+            $this->recordDuplicates($contribution, $keepers);
 
-            StaffAction::record(StaffActionKind::ScheduleDelete, $entity, $staffMember, [
+            StaffAction::record(StaffActionKind::ScheduleDelete, $entity, $staffMember, array_filter([
                 'contribution_id' => $contribution->id,
                 'libraries' => $libraryCount,
-            ]);
-            OwnerAlert::send($needsOwner ? 'A delete waits for your approval.' : 'A delete is scheduled.', [
+                'duplicate_of' => array_map(fn (Model $keeper) => $keeper->getKey(), $keepers),
+            ], fn ($detail) => $detail !== []));
+            OwnerAlert::send($needsOwner ? 'A delete waits for your approval.' : 'A delete is scheduled.', array_filter([
                 'title' => $entity->getAttribute('original_title') ?? (string) $entity->getKey(),
                 'by' => $staffMember->username,
                 'libraries' => $libraryCount,
+                'duplicate of' => implode(', ', array_map(fn (Model $keeper) => $keeper->getAttribute('original_title') ?? (string) $keeper->getKey(), $keepers)),
                 'takes effect' => $contribution->takes_effect_at?->toIso8601String() ?? 'once you approve it',
                 'note' => $note,
-            ]);
+            ], fn ($detail) => $detail !== ''));
 
             return $contribution;
         });
@@ -620,11 +636,18 @@ class ContributionService
             ->where('takes_effect_at', '<=', now())
             ->get();
 
+        $appliedCount = 0;
+
         foreach ($dueDeletes as $contribution) {
-            $this->applyDelete($contribution, null);
+            try {
+                $this->applyDelete($contribution, null);
+                $appliedCount++;
+            } catch (ConflictHttpException) {
+                continue;
+            }
         }
 
-        return $dueDeletes->count();
+        return $appliedCount;
     }
 
     /**
@@ -643,6 +666,16 @@ class ContributionService
 
         if (!$entity->trashed()) {
             throw new ConflictHttpException(__('This title isn’t deleted.'));
+        }
+
+        $isMerged = TitleMerge::where('model_type', '=', $entity->getMorphClass())
+            ->where('duplicate_id', '=', $entity->getKey())
+            ->whereNotNull('applied_at')
+            ->whereNull('undone_at')
+            ->exists();
+
+        if ($isMerged) {
+            throw new ConflictHttpException(__('This title was merged into another. Undo the merge instead.'));
         }
 
         StaffRateLimit::hit($staffMember, StaffLimit::DeletesAndRestores);
@@ -730,6 +763,43 @@ class ContributionService
         if (!$staffMember->can('administer')) {
             throw new AuthorizationException(__('You can’t do this.'));
         }
+    }
+
+    /**
+     * Make sure the entity can be named a duplicate of the titles.
+     *
+     * @param Model   $entity
+     * @param Model[] $keepers
+     *
+     * @return void
+     */
+    private function ensureAreDuplicated(Model $entity, array $keepers): void
+    {
+        if (count($keepers) > self::DELETE_DUPLICATE_LIMIT) {
+            throw new ConflictHttpException(__('A title can be a duplicate of up to :x titles.', ['x' => self::DELETE_DUPLICATE_LIMIT]));
+        }
+
+        foreach ($keepers as $keeper) {
+            if ($keeper::class !== $entity::class || $keeper->is($entity) || $keeper->trashed()) {
+                throw new ConflictHttpException(__('A title can only be a duplicate of other titles that aren’t deleted.'));
+            }
+        }
+    }
+
+    /**
+     * Store the titles a delete names the entity a duplicate of.
+     *
+     * @param Contribution $contribution
+     * @param Model[]      $keepers
+     *
+     * @return void
+     */
+    private function recordDuplicates(Contribution $contribution, array $keepers): void
+    {
+        $contribution->titleDuplicates()->createMany(array_map(fn (Model $keeper) => [
+            'keeper_type' => $keeper->getMorphClass(),
+            'keeper_id' => $keeper->getKey(),
+        ], $keepers));
     }
 
     /**
