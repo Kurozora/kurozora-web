@@ -45,8 +45,8 @@
                     @case(\App\Enums\ExploreCategoryTypes::MostPopularShows)
                         <section class="pb-8">
                             <div class="flex flex-nowrap gap-4 mt-5 snap-mandatory snap-x overflow-x-scroll no-scrollbar">
-                                @foreach ($exploreCategory->mostPopular(\App\Models\Anime::class, $genre)->exploreCategoryItems as $categoryItem)
-                                    <x-lockups.banner-lockup :anime="$categoryItem->model" />
+                                @foreach ($exploreCategoryItems[$exploreCategory->id] ?? [] as $anime)
+                                    <x-lockups.banner-lockup :anime="$anime" />
                                 @endforeach
                             </div>
                         </section>

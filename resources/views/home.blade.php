@@ -34,8 +34,8 @@
                                 @mouseleave="resumeAutoScroll()"
                                 @scroll.passive="trackScrollPosition()"
                             >
-                                @foreach ($exploreCategory->mostPopular(\App\Models\Anime::class)->exploreCategoryItems as $index => $categoryItem)
-                                    <x-lockups.banner-lockup :anime="$categoryItem->model" />
+                                @foreach ($exploreCategoryItems[$exploreCategory->id] ?? [] as $anime)
+                                    <x-lockups.banner-lockup :anime="$anime" />
                                 @endforeach
                             </div>
 

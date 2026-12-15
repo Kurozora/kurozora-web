@@ -5,7 +5,7 @@ namespace App\Http\Controllers\API\v1;
 use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GetPaginatedRequest;
-use App\Http\Resources\UserResourceBasic;
+use App\Http\Resources\UserResourceIdentity;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -27,15 +27,13 @@ class UserBlockController extends Controller
 
         $blockedUsers = $request->user()
             ->blockedModels()
-            ->withProfileEagerLoad(auth()->user())
             ->orderBy('username')
             ->cursorPaginate($data['limit'] ?? 25);
 
-        // Get next page url minus domain
         $nextPageURL = str_replace($request->root(), '', $blockedUsers->nextPageUrl() ?? '');
 
         return JSONResult::success([
-            'data' => UserResourceBasic::collection($blockedUsers),
+            'data' => UserResourceIdentity::collection($blockedUsers),
             'next' => empty($nextPageURL) ? null : $nextPageURL,
         ]);
     }

@@ -21,6 +21,7 @@
                         @php
                             $podiumUser = $tile['user'];
                             $rank = $tile['rank'];
+                            $podiumImage = $podiumUser->getFirstMedia(\App\Enums\MediaCollection::Profile);
                         @endphp
 
                         <a
@@ -31,16 +32,16 @@
                         >
                             <picture
                                 class="relative shrink-0 {{ $tile['imageClass'] }} aspect-square rounded-full overflow-hidden"
-                                style="{{ $podiumUser->getFirstMedia(\App\Enums\MediaCollection::Profile)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
+                                style="{{ $podiumImage?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
                             >
                                 <img
                                     class="w-full h-full object-cover lazyload"
                                     data-sizes="auto"
-                                    data-src="{{ $podiumUser->getFirstMediaFullUrl(\App\Enums\MediaCollection::Profile()) }}"
+                                    data-src="{{ $podiumImage?->getFullUrl() ?: $podiumUser->getFallbackMediaUrl(\App\Enums\MediaCollection::Profile) }}"
                                     alt="{{ $podiumUser->username }} Profile Image"
                                     title="{{ $podiumUser->username }}"
-                                    width="{{ $podiumUser->getFirstMedia(\App\Enums\MediaCollection::Profile)?->custom_properties['width'] ?? 96 }}"
-                                    height="{{ $podiumUser->getFirstMedia(\App\Enums\MediaCollection::Profile)?->custom_properties['height'] ?? 96 }}"
+                                    width="{{ $podiumImage?->custom_properties['width'] ?? 96 }}"
+                                    height="{{ $podiumImage?->custom_properties['height'] ?? 96 }}"
                                 >
 
                                 <div class="absolute top-0 left-0 h-full w-full border border-solid border-black/20 rounded-full"></div>

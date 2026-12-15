@@ -32,12 +32,6 @@ class ReputationLeaderboard extends Component
     public function users(): Paginator
     {
         return User::with(['media'])
-            ->withCount(['followers'])
-            ->when(auth()->user(), function ($query, $user) {
-                $query->withExists(['followers as isFollowed' => function ($query) use ($user) {
-                    $query->where('user_id', '=', $user->id);
-                }]);
-            })
             ->rankedByReputation()
             ->simplePaginate(self::PER_PAGE)
             ->withPath(Livewire::originalUrl());
@@ -51,15 +45,7 @@ class ReputationLeaderboard extends Component
     #[Computed]
     public function ownUser(): ?User
     {
-        $user = auth()->user();
-
-        if ($user === null) {
-            return null;
-        }
-
-        return User::with(['media'])
-            ->withCount(['followers'])
-            ->find($user->id);
+        return auth()->user()?->loadMissing('media');
     }
 
     /**

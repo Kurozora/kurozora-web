@@ -219,8 +219,10 @@ class MediaRating extends KModel implements ReactableContract
             if ($reacter->isNotNull()) {
                 $reacterId = $reacter->getId();
 
-                $with['reactions'] = function (HasMany $hasMany) use ($reacterId) {
-                    $hasMany->with(['type', 'reacter'])->where('reacter_id', '=', $reacterId);
+                $with['reactions'] = function (HasMany $hasMany) use ($reacter, $reacterId) {
+                    $hasMany->with(['type'])
+                        ->where('reacter_id', '=', $reacterId)
+                        ->afterQuery(fn ($reactions) => $reactions->each->setRelation('reacter', $reacter));
                 };
             }
         }
