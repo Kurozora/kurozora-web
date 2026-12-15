@@ -1253,6 +1253,20 @@ document.addEventListener('alpine:init', () => {
         },
     }))
 
+    Alpine.data('suggestionLockup', ({ id }) => ({
+        busy: false,
+
+        accept() {
+            this.busy = true
+            window.Livewire.dispatch('suggestion-accept', { id })
+        },
+
+        dismiss() {
+            this.busy = true
+            window.Livewire.dispatch('suggestion-dismiss', { id })
+        },
+    }))
+
     Alpine.data('reportModal', ({ modal, event, reason: defaultReason, otherReason }) => ({
         id: null,
         reason: defaultReason,

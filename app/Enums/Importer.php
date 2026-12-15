@@ -28,4 +28,28 @@ final class Importer extends Enum
     const int VNDB                 = 7;
     const int YouTube              = 8;
     const int Fixer                = 9;
+
+    /**
+     * The name of the importer.
+     *
+     * @param mixed $value
+     *
+     * @return string
+     */
+    public static function getDescription(mixed $value): string
+    {
+        return match ($value) {
+            self::MyAnimeList => 'MyAnimeList',
+            self::TheTVDB => 'TheTVDB',
+            self::AnimeLists => 'anime-lists',
+            self::AnimeOfflineDatabase => 'anime-offline-database',
+            self::AnimePlanet => 'Anime-Planet',
+            self::AnimeFillerList => 'Anime Filler List',
+            self::IGDB => 'IGDB',
+            self::VNDB => 'VNDB',
+            self::YouTube => 'YouTube',
+            self::Fixer => __('Automatic Fix'),
+            default => parent::getDescription($value),
+        };
+    }
 }

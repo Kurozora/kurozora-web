@@ -4,12 +4,17 @@ namespace App\Support;
 
 use App\Enums\ContributionFieldLocation;
 use App\Enums\ContributionKind;
+use App\Models\Anime;
 use App\Models\Contribution;
 use App\Models\ContributionChange;
+use App\Models\Game;
 use App\Models\Language;
+use App\Models\Manga;
 use BenSampo\Enum\Enum;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Collection;
+use Illuminate\Support\HtmlString;
 
 final class ContributionFormatter
 {
@@ -28,12 +33,21 @@ final class ContributionFormatter
     private array $languageNames = [];
 
     /**
+     * The current value of each change's field keyed by change ID.
+     *
+     * @var array $currentValues
+     */
+    private array $currentValues;
+
+    /**
      * Build a formatter for the contributions with their field changes loaded.
      *
      * @param Collection $contributions
+     * @param array      $currentValues
      */
-    public function __construct(Collection $contributions)
+    public function __construct(Collection $contributions, array $currentValues = [])
     {
+        $this->currentValues = $currentValues;
         $lookups = [];
         $locales = [];
 
@@ -57,7 +71,7 @@ final class ContributionFormatter
 
                 $lookups[$namedBy] ??= ['key' => $field->namedByKey(), 'values' => []];
 
-                foreach ([$change->old_value, $change->new_value] as $value) {
+                foreach ([$change->old_value, $change->new_value, $this->currentValue($change)] as $value) {
                     if ($value !== null) {
                         $lookups[$namedBy]['values'][] = $value;
                     }
@@ -80,6 +94,78 @@ final class ContributionFormatter
     }
 
     /**
+     * Build a formatter for open importer suggestions with their titles and current values.
+     *
+     * @param Collection $suggestions
+     *
+     * @return self
+     */
+    public static function forSuggestions(Collection $suggestions): self
+    {
+        $entitiesByType = [];
+
+        foreach ($suggestions->groupBy('model_type') as $modelType => $changes) {
+            $modelClass = Relation::getMorphedModel($modelType) ?? $modelType;
+            $entitiesByType[$modelType] = $modelClass::withoutGlobalScopes()
+                ->with(['translations'])
+                ->whereKey($changes->pluck('model_id')->unique()->values())
+                ->get()
+                ->keyBy(fn (Model $entity) => $entity->getKey());
+        }
+
+        $currentValues = [];
+
+        foreach ($suggestions as $suggestion) {
+            $entity = $entitiesByType[$suggestion->model_type][$suggestion->model_id] ?? null;
+            $suggestion->contribution->setRelation('model', $entity);
+
+            if ($entity !== null) {
+                $currentValues[$suggestion->id] = $entity::contributionField($suggestion->field)
+                    ?->normalize($entity->contributionValue($suggestion->field));
+            }
+        }
+
+        $contributions = $suggestions->groupBy('contribution_id')
+            ->map(function (Collection $changes) {
+                return $changes->first()->contribution->setRelation('fieldChanges', $changes->values());
+            })
+            ->values();
+
+        return new self($contributions, $currentValues);
+    }
+
+    /**
+     * The value the change's field has now.
+     *
+     * @param ContributionChange $change
+     *
+     * @return mixed
+     */
+    public function currentValue(ContributionChange $change): mixed
+    {
+        return $this->currentValues[$change->id] ?? null;
+    }
+
+    /**
+     * The URL of the title the contribution was made to.
+     *
+     * @param Contribution $contribution
+     *
+     * @return string|null
+     */
+    public function titleUrl(Contribution $contribution): ?string
+    {
+        $title = $contribution->model;
+
+        return match (true) {
+            $title instanceof Anime => route('anime.details', $title),
+            $title instanceof Manga => route('manga.details', $title),
+            $title instanceof Game => route('games.details', $title),
+            default => null,
+        };
+    }
+
+    /**
      * The name of whoever made the contribution.
      *
      * @param Contribution $contribution
@@ -88,7 +174,9 @@ final class ContributionFormatter
      */
     public function authorName(Contribution $contribution): string
     {
-        return $contribution->user?->username ?? __('Importer');
+        return $contribution->user?->username
+            ?? $contribution->importRun?->importer->description
+            ?? __('Importer');
     }
 
     /**
@@ -100,9 +188,15 @@ final class ContributionFormatter
      */
     public function kindName(Contribution $contribution): string
     {
+        if ($contribution->user === null && $contribution->importRun !== null && $contribution->reverts_contribution_id !== null) {
+            return __('Import Undone');
+        }
+
         return match ($contribution->kind->value) {
             ContributionKind::Create => __('Added'),
-            ContributionKind::Update => __('Edited'),
+            ContributionKind::Update => $contribution->user !== null && $contribution->importRun !== null
+                ? __('Accepted from :x', ['x' => $contribution->importRun->importer->description])
+                : __('Edited'),
             ContributionKind::Delete => __('Deleted'),
             ContributionKind::Restore => __('Restored'),
             ContributionKind::Merge => __('Merged'),
@@ -159,6 +253,25 @@ final class ContributionFormatter
             is_array($value) => implode(', ', array_map(fn ($item) => is_scalar($item) ? (string) $item : json_encode($item), $value)),
             default => (string) $value,
         };
+    }
+
+    /**
+     * The new text with the words removed and added since the old text marked.
+     *
+     * @param Contribution       $contribution
+     * @param ContributionChange $change
+     * @param mixed              $oldValue
+     * @param mixed              $newValue
+     *
+     * @return HtmlString|null
+     */
+    public function textDiff(Contribution $contribution, ContributionChange $change, mixed $oldValue, mixed $newValue): ?HtmlString
+    {
+        if (!is_string($oldValue) || !is_string($newValue) || blank($oldValue) || blank($newValue) || $this->field($contribution, $change)?->namedBy() !== null) {
+            return null;
+        }
+
+        return TextDiff::html($oldValue, $newValue);
     }
 
     /**

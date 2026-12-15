@@ -16,8 +16,10 @@ class Anime extends Command
      *
      * @var string
      */
-    protected $signature = 'scrape:mal_anime 
-                            {malID? : The id of the anime. Accepts an array of comma separated IDs}';
+    protected $signature = 'scrape:mal_anime
+                            {malID? : The id of the anime. Accepts an array of comma separated IDs}
+                            {--dry-run : Show what would change without writing anything}
+                            {--ignore-locks : Apply MyAnimeList values over fields people locked}';
 
     /**
      * The console command description.

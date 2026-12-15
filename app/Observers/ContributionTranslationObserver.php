@@ -65,7 +65,7 @@ class ContributionTranslationObserver
      */
     public function saving(Model $translation): void
     {
-        if (ContributionObserver::holds($translation)) {
+        if (ContributionObserver::isPaused() || ContributionObserver::holds($translation)) {
             return;
         }
 
@@ -107,7 +107,7 @@ class ContributionTranslationObserver
      */
     public function deleted(Model $translation): void
     {
-        if (ContributionObserver::wasAlreadyDeleted($translation)) {
+        if (ContributionObserver::isPaused() || ContributionObserver::wasAlreadyDeleted($translation)) {
             return;
         }
 
@@ -123,6 +123,10 @@ class ContributionTranslationObserver
      */
     public function restored(Model $translation): void
     {
+        if (ContributionObserver::isPaused()) {
+            return;
+        }
+
         $this->recordWholeTranslation($translation, false);
     }
 

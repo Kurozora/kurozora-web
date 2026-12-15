@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Enums\ChangeStatus;
+use App\Enums\ContributionStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Anime;
 use App\Models\Contribution;
@@ -36,7 +38,14 @@ class TitleHistoryController extends Controller
 
         $contributions = Contribution::where('model_type', '=', $title->getMorphClass())
             ->where('model_id', '=', $title->id)
-            ->with(['user', 'fieldChanges'])
+            ->whereIn('status', [ContributionStatus::Applied, ContributionStatus::PartlyApplied])
+            ->with([
+                'user',
+                'importRun',
+                'fieldChanges' => function ($query) {
+                    $query->where('status', '=', ChangeStatus::Applied);
+                },
+            ])
             ->orderByDesc('id')
             ->paginate(25);
 

@@ -3,6 +3,7 @@
 namespace App\Processors\MAL;
 
 use App\Enums\DayOfWeek;
+use App\Enums\Importer;
 use App\Enums\MediaCollection;
 use App\Enums\SongType;
 use App\Enums\StudioType;
@@ -11,6 +12,7 @@ use App\Events\BareBonesMangaAdded;
 use App\Events\BareBonesProducerAdded;
 use App\Models\Anime;
 use App\Models\Genre;
+use App\Models\ImportRun;
 use App\Models\Manga;
 use App\Models\MediaGenre;
 use App\Models\MediaRelation;
@@ -25,6 +27,7 @@ use App\Models\Status;
 use App\Models\Studio;
 use App\Models\Theme;
 use App\Models\TvRating;
+use App\Services\ContributionService;
 use App\Spiders\MAL\Models\AnimeItem;
 use Carbon\Carbon;
 use Exception;
@@ -189,7 +192,14 @@ class AnimeProcessor extends CustomItemProcessor
 //            'is_nsfw' => $isNSFW,
 //        ], $attributes));
 
+        $isDryRun = ImportRun::current()?->is_dry_run ?? false;
+
         if (empty($anime)) {
+            if ($isDryRun) {
+                logger()->channel('stderr')->info('🧪 [DRY-RUN] [MAL_ID:ANIME:' . $malID . '] Would create ' . $originalTitle);
+                return $item->drop('Dry run');
+            }
+
             logger()->channel('stderr')->debug('🖨 [MAL_ID:ANIME:' . $malID . '] Creating anime');
             $anime = Anime::withoutGlobalScopes()
                 ->create(array_merge([
@@ -233,7 +243,7 @@ class AnimeProcessor extends CustomItemProcessor
             }
 
             // A value MAL doesn't have keeps the current one.
-            $anime->update(array_merge(array_filter([
+            $result = app(ContributionService::class)->import($anime, array_merge(array_filter([
                 'mal_id' => $malID,
                 'original_title' => $originalTitle,
                 'synonym_titles' => $synonymTitles,
@@ -254,7 +264,19 @@ class AnimeProcessor extends CustomItemProcessor
                 'tv_rating_id' => $tvRating?->id,
                 'is_nsfw' => $isNSFW,
                 'external_urls' => $newExternalLinks,
-            ], fn ($value) => $value !== null), $attributes));
+            ], fn ($value) => $value !== null), $attributes), Importer::MyAnimeList);
+
+            if ($isDryRun) {
+                foreach (ContributionService::dryRunLines($result) as $line) {
+                    logger()->channel('stderr')->info('🧪 [DRY-RUN] [MAL_ID:ANIME:' . $malID . '] ' . $line);
+                }
+
+                $counts = $result['counts'];
+                logger()->channel('stderr')->info('🧪 [DRY-RUN] [MAL_ID:ANIME:' . $malID . '] ' . $counts['applied'] . ' would change, ' . $counts['suggested'] . ' would be suggested, ' . $counts['locked'] . ' locked, ' . $counts['refused'] . ' refused, ' . $counts['unchanged'] . ' unchanged. Stopped before saving anything, including the poster, studios, genres, relations and songs.');
+
+                return $item->drop('Dry run');
+            }
+
             logger()->channel('stderr')->debug('✅️ [MAL_ID:ANIME:' . $malID . '] Done updating attributes');
         }
 

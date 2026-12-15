@@ -353,6 +353,17 @@
     {{--                                    </x-dropdown-link>--}}
                                     @endauth
 
+                                    @can('edit-catalog')
+                                        {{-- Staff Pages --}}
+                                        <div class="block pl-2 pr-2 pt-4 pb-2 text-xs text-secondary font-semibold">
+                                            {{ __('Staff') }}
+                                        </div>
+
+                                        <x-dropdown-link href="{{ route('staff.suggestions.index') }}" wire:navigate>
+                                            {{ __('Suggestions') }}
+                                        </x-dropdown-link>
+                                    @endcan
+
                                     @auth
                                         {{-- Manage Account --}}
                                         <div class="block pl-2 pr-2 pt-4 pb-2 text-xs text-secondary font-semibold">
@@ -583,6 +594,21 @@
                             </x-sidebar-nav-link>
                         </div>
                     @endauth
+
+                    @can('edit-catalog')
+                        {{-- Staff Pages --}}
+                        <div class="pt-4">
+                            <div class="block pl-2 pr-2 pt-2 pb-2 text-xs text-secondary font-semibold">
+                                {{ __('Staff') }}
+                            </div>
+
+                            <x-sidebar-nav-link href="{{ route('staff.suggestions.index') }}"
+                                                   wire:navigate
+                                                   :active="request()->routeIs('staff.suggestions.index')">
+                                {{ __('Suggestions') }}
+                            </x-sidebar-nav-link>
+                        </div>
+                    @endcan
 
                     {{-- Manage Account --}}
                     <div class="pt-4">

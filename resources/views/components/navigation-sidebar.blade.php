@@ -266,6 +266,17 @@
                             </x-dropdown-link>
                         @endauth
 
+                        @can('edit-catalog')
+                            {{-- Staff Pages --}}
+                            <div class="block pl-2 pr-2 pt-4 pb-2 text-xs text-secondary font-semibold">
+                                {{ __('Staff') }}
+                            </div>
+
+                            <x-dropdown-link href="{{ route('staff.suggestions.index') }}" wire:navigate>
+                                {{ __('Suggestions') }}
+                            </x-dropdown-link>
+                        @endcan
+
                         @auth
                             {{-- Account Management --}}
                             <div class="block pl-2 pr-2 pt-4 pb-2 text-xs text-secondary font-semibold">

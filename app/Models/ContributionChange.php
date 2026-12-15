@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ChangeOperation;
 use App\Enums\ChangeStatus;
 use App\Enums\ContributionRisk;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ContributionChange extends KModel
@@ -50,5 +51,20 @@ class ContributionChange extends KModel
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    /**
+     * Restricts the query to importer suggestions waiting for review.
+     *
+     * @param Builder $query
+     *
+     * @return Builder
+     */
+    public function scopeOpenSuggestions(Builder $query): Builder
+    {
+        return $query->where('status', '=', ChangeStatus::Pending)
+            ->whereHas('contribution', function (Builder $query) {
+                $query->whereNotNull('import_run_id');
+            });
     }
 }

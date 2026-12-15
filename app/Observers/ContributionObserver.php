@@ -6,6 +6,7 @@ use App\Enums\ContributionFieldLocation;
 use App\Enums\ContributionKind;
 use App\Models\User;
 use App\Services\ContributionService;
+use Closure;
 use Illuminate\Database\Eloquent\Model;
 use WeakMap;
 
@@ -24,6 +25,41 @@ class ContributionObserver
      * @var WeakMap|null
      */
     private static ?WeakMap $heldTranslations = null;
+
+    /**
+     * The number of callbacks currently recording their own changes.
+     *
+     * @var int
+     */
+    private static int $pausedDepth = 0;
+
+    /**
+     * Run the callback without the safety net recording its saves.
+     *
+     * @param Closure $callback
+     *
+     * @return mixed
+     */
+    public static function withoutRecording(Closure $callback): mixed
+    {
+        self::$pausedDepth++;
+
+        try {
+            return $callback();
+        } finally {
+            self::$pausedDepth--;
+        }
+    }
+
+    /**
+     * Whether saves are being recorded by their caller.
+     *
+     * @return bool
+     */
+    public static function isPaused(): bool
+    {
+        return self::$pausedDepth > 0;
+    }
 
     /**
      * Whether the translation is being saved through its entity.
@@ -70,6 +106,10 @@ class ContributionObserver
      */
     public function saving(Model $entity): void
     {
+        if (self::isPaused()) {
+            return;
+        }
+
         $translations = [];
 
         if ($entity->relationLoaded('translations')) {
@@ -145,7 +185,7 @@ class ContributionObserver
      */
     public function deleted(Model $entity): void
     {
-        if (self::wasAlreadyDeleted($entity)) {
+        if (self::isPaused() || self::wasAlreadyDeleted($entity)) {
             return;
         }
 
@@ -161,6 +201,10 @@ class ContributionObserver
      */
     public function restored(Model $entity): void
     {
+        if (self::isPaused()) {
+            return;
+        }
+
         app(ContributionService::class)->recordApplied($entity, [], self::author(), ContributionKind::Restore);
     }
 
