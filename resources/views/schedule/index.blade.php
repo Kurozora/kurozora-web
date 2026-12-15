@@ -64,7 +64,7 @@
                         class="pb-10"
                         x-bind:class="{'bg-tinted': '{{ $date->toDateString() }}' === '{{ today()->toDateString() }}' }"
                     >
-                        <x-sections.schedule :type="$class" :date="$date" />
+                        <x-sections.schedule :type="$class" :date="$date" :models="$modelsByDate[$date->toDateString()] ?? null" />
                     </div>
                 @endforeach
             </section>

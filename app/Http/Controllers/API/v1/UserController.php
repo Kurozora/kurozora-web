@@ -49,16 +49,15 @@ class UserController extends Controller
         $authUser = auth()->user();
 
         $users = User::visibleTo($authUser)
-            ->withProfileEagerLoad($authUser)
+            ->withCount(['followers'])
             ->sortViaRequest($request)
             ->orderBy('id')
             ->cursorPaginate($data['limit'] ?? 25);
 
-        // Get next page url minus domain
         $nextPageURL = str_replace($request->root(), '', $users->nextPageUrl() ?? '');
 
         return JSONResult::success([
-            'data' => UserResource::collection($users),
+            'data' => UserResourceIdentity::collection($users),
             'next' => empty($nextPageURL) ? null : $nextPageURL,
         ]);
     }

@@ -1,5 +1,5 @@
 @php
-    $hasUnreadNotifications = auth()->check() && auth()->user()->unreadNotifications()->exists();
+    $hasUnreadNotifications = auth()->check() && auth()->user()->hasUnreadNotifications();
 @endphp
 
 <a

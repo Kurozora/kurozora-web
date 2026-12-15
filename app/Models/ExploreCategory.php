@@ -137,18 +137,57 @@ class ExploreCategory extends KModel implements Sitemapable, Sortable
     }
 
     /**
+     * The category types whose items are picked by hand.
+     *
+     * @var array
+     */
+    private const array STORED_ITEM_TYPES = [
+        ExploreCategoryTypes::Shows,
+        ExploreCategoryTypes::Literatures,
+        ExploreCategoryTypes::Games,
+        ExploreCategoryTypes::Episodes,
+        ExploreCategoryTypes::Genres,
+        ExploreCategoryTypes::Themes,
+        ExploreCategoryTypes::Songs,
+    ];
+
+    /**
+     * The relations each listed title needs to render.
+     *
+     * @var array
+     */
+    public const array TITLE_RELATIONS = ['genres', 'media', 'mediaStat', 'themes', 'translation', 'tvRating'];
+
+    /**
      * The relations each listed model needs to render.
      *
      * @var array
      */
     public const array ITEM_RELATIONS = [
-        Anime::class => ['genres', 'media', 'mediaStat', 'themes', 'translation', 'tvRating'],
-        Game::class => ['genres', 'media', 'mediaStat', 'themes', 'translation', 'tvRating'],
-        Manga::class => ['genres', 'media', 'mediaStat', 'themes', 'translation', 'tvRating'],
+        Anime::class => self::TITLE_RELATIONS,
+        Game::class => self::TITLE_RELATIONS,
+        Manga::class => self::TITLE_RELATIONS,
         Genre::class => ['media'],
         Theme::class => ['media'],
         MediaSong::class => ['song.media', 'song.translation', 'model.translation'],
     ];
+
+    /**
+     * Eager loads the relations the given titles need to render.
+     *
+     * @param Builder $query
+     *
+     * @return Builder
+     */
+    private static function withTitleRelations(Builder $query): Builder
+    {
+        return $query->with(self::TITLE_RELATIONS)
+            ->when(auth()->user(), function ($query, $user) {
+                $query->with(['library' => function ($query) use ($user) {
+                    $query->where('user_id', '=', $user->id);
+                }]);
+            });
+    }
 
     /**
      * Returns the models shown in each category.
@@ -160,6 +199,13 @@ class ExploreCategory extends KModel implements Sitemapable, Sortable
      */
     public static function itemsFor(Collection $exploreCategories, Genre|Theme|null $genreOrTheme = null): Collection
     {
+        $storedCategories = $exploreCategories->whereIn('type', self::STORED_ITEM_TYPES);
+
+        if ($storedCategories->isNotEmpty()) {
+            EloquentCollection::make($storedCategories->all())
+                ->loadMissing(['exploreCategoryItems.model']);
+        }
+
         $itemsByCategory = $exploreCategories->mapWithKeys(function (ExploreCategory $exploreCategory) use ($genreOrTheme) {
             return [$exploreCategory->id => $exploreCategory->items($genreOrTheme, false)];
         });
@@ -221,39 +267,18 @@ class ExploreCategory extends KModel implements Sitemapable, Sortable
             ExploreCategoryTypes::UpNextEpisodes => $this->upNextEpisodes(),
             ExploreCategoryTypes::People => $this->peopleBornToday(),
             ExploreCategoryTypes::ReCAP => $this->reCAP(),
-            default => !$withRelations ? $this->load(array_filter([
+            default => !$withRelations ? $this->loadMissing(array_filter([
                 'exploreCategoryItems.model',
                 $this->type === ExploreCategoryTypes::Songs ? 'exploreCategoryItems.model.model' : null,
             ])) : $this->load([
                 'exploreCategoryItems.model' => function (MorphTo $morphTo) {
                     $morphTo->constrain([
-                        Anime::class => function (Builder $query) {
-                            $query->with(['genres', 'mediaStat', 'media', 'translation', 'tvRating', 'themes'])
-                                ->when(auth()->user(), function ($query, $user) {
-                                    return $query->with(['library' => function ($query) use ($user) {
-                                        $query->where('user_id', '=', $user->id);
-                                    }]);
-                                });
-                        },
-                        Game::class => function (Builder $query) {
-                            $query->with(['genres', 'mediaStat', 'media', 'translation', 'tvRating', 'themes'])
-                                ->when(auth()->user(), function ($query, $user) {
-                                    return $query->with(['library' => function ($query) use ($user) {
-                                        $query->where('user_id', '=', $user->id);
-                                    }]);
-                                });
-                        },
+                        Anime::class => fn (Builder $query) => self::withTitleRelations($query),
+                        Game::class => fn (Builder $query) => self::withTitleRelations($query),
                         Genre::class => function (Builder $query) {
                             $query->with(['media']);
                         },
-                        Manga::class => function (Builder $query) {
-                            $query->with(['genres', 'mediaStat', 'media', 'translation', 'tvRating', 'themes'])
-                                ->when(auth()->user(), function ($query, $user) {
-                                    return $query->with(['library' => function ($query) use ($user) {
-                                        $query->where('user_id', '=', $user->id);
-                                    }]);
-                                });
-                        },
+                        Manga::class => fn (Builder $query) => self::withTitleRelations($query),
                         MediaSong::class => function (Builder $query) {
                             $query->with(['song.media', 'model.translation']);
                         },
@@ -295,39 +320,15 @@ class ExploreCategory extends KModel implements Sitemapable, Sortable
         $models = match ($class) {
             Anime::class => $this->anime($genreOrTheme)
                 ->mostPopular($limit, 3, (bool) $genreOrTheme?->is_nsfw)
-                ->when($withRelations, function ($query) {
-                    $query->with(['genres', 'media', 'mediaStat', 'themes', 'translation', 'tvRating']);
-
-                    if ($user = auth()->user()) {
-                        $query->with(['library' => function ($query) use ($user) {
-                            $query->where('user_id', '=', $user->id);
-                        }]);
-                    }
-                })
+                ->when($withRelations, fn ($query) => self::withTitleRelations($query))
                 ->cursorPaginate($limit),
             Game::class => $this->game($genreOrTheme)
                 ->mostPopular($limit, 3, (bool) $genreOrTheme?->is_nsfw)
-                ->when($withRelations, function ($query) {
-                    $query->with(['genres', 'media', 'mediaStat', 'themes', 'translation', 'tvRating']);
-
-                    if ($user = auth()->user()) {
-                        $query->with(['library' => function ($query) use ($user) {
-                            $query->where('user_id', '=', $user->id);
-                        }]);
-                    }
-                })
+                ->when($withRelations, fn ($query) => self::withTitleRelations($query))
                 ->cursorPaginate($limit),
             Manga::class => $this->manga($genreOrTheme)
                 ->mostPopular($limit, 3, (bool) $genreOrTheme?->is_nsfw)
-                ->when($withRelations, function ($query) {
-                    $query->with(['genres', 'media', 'mediaStat', 'themes', 'translation', 'tvRating']);
-
-                    if ($user = auth()->user()) {
-                        $query->with(['library' => function ($query) use ($user) {
-                            $query->where('user_id', '=', $user->id);
-                        }]);
-                    }
-                })
+                ->when($withRelations, fn ($query) => self::withTitleRelations($query))
                 ->cursorPaginate($limit),
             // No default, so it errors out, and we can fix it.
         };
@@ -424,39 +425,15 @@ class ExploreCategory extends KModel implements Sitemapable, Sortable
         $models = match ($class) {
             Anime::class => $this->anime($genreOrTheme)
                 ->recentlyAdded($limit, (bool) $genreOrTheme?->is_nsfw)
-                ->when($withRelations, function ($query) {
-                    $query->with(['genres', 'media', 'mediaStat', 'themes', 'translation', 'tvRating']);
-
-                    if ($user = auth()->user()) {
-                        $query->with(['library' => function ($query) use ($user) {
-                            $query->where('user_id', '=', $user->id);
-                        }]);
-                    }
-                })
+                ->when($withRelations, fn ($query) => self::withTitleRelations($query))
                 ->cursorPaginate($limit),
             Game::class => $this->game($genreOrTheme)
                 ->recentlyAdded($limit, (bool) $genreOrTheme?->is_nsfw)
-                ->when($withRelations, function ($query) {
-                    $query->with(['genres', 'media', 'mediaStat', 'themes', 'translation', 'tvRating']);
-
-                    if ($user = auth()->user()) {
-                        $query->with(['library' => function ($query) use ($user) {
-                            $query->where('user_id', '=', $user->id);
-                        }]);
-                    }
-                })
+                ->when($withRelations, fn ($query) => self::withTitleRelations($query))
                 ->cursorPaginate($limit),
             Manga::class => $this->manga($genreOrTheme)
                 ->recentlyAdded($limit, (bool) $genreOrTheme?->is_nsfw)
-                ->when($withRelations, function ($query) {
-                    $query->with(['genres', 'media', 'mediaStat', 'themes', 'translation', 'tvRating']);
-
-                    if ($user = auth()->user()) {
-                        $query->with(['library' => function ($query) use ($user) {
-                            $query->where('user_id', '=', $user->id);
-                        }]);
-                    }
-                })
+                ->when($withRelations, fn ($query) => self::withTitleRelations($query))
                 ->cursorPaginate($limit),
         };
 
@@ -485,39 +462,15 @@ class ExploreCategory extends KModel implements Sitemapable, Sortable
         $models = match ($class) {
             Anime::class => $this->anime($genreOrTheme)
                 ->recentlyUpdated($limit, (bool) $genreOrTheme?->is_nsfw)
-                ->when($withRelations, function ($query) {
-                    $query->with(['genres', 'media', 'mediaStat', 'themes', 'translation', 'tvRating']);
-
-                    if ($user = auth()->user()) {
-                        $query->with(['library' => function ($query) use ($user) {
-                            $query->where('user_id', '=', $user->id);
-                        }]);
-                    }
-                })
+                ->when($withRelations, fn ($query) => self::withTitleRelations($query))
                 ->cursorPaginate($limit),
             Game::class => $this->game($genreOrTheme)
                 ->recentlyUpdated($limit, (bool) $genreOrTheme?->is_nsfw)
-                ->when($withRelations, function ($query) {
-                    $query->with(['genres', 'media', 'mediaStat', 'themes', 'translation', 'tvRating']);
-
-                    if ($user = auth()->user()) {
-                        $query->with(['library' => function ($query) use ($user) {
-                            $query->where('user_id', '=', $user->id);
-                        }]);
-                    }
-                })
+                ->when($withRelations, fn ($query) => self::withTitleRelations($query))
                 ->cursorPaginate($limit),
             Manga::class => $this->manga($genreOrTheme)
                 ->recentlyUpdated($limit, (bool) $genreOrTheme?->is_nsfw)
-                ->when($withRelations, function ($query) {
-                    $query->with(['genres', 'media', 'mediaStat', 'themes', 'translation', 'tvRating']);
-
-                    if ($user = auth()->user()) {
-                        $query->with(['library' => function ($query) use ($user) {
-                            $query->where('user_id', '=', $user->id);
-                        }]);
-                    }
-                })
+                ->when($withRelations, fn ($query) => self::withTitleRelations($query))
                 ->cursorPaginate($limit),
         };
 
@@ -546,27 +499,11 @@ class ExploreCategory extends KModel implements Sitemapable, Sortable
         $models = match ($class) {
             Anime::class => $this->anime($genreOrTheme)
                 ->recentlyFinished($limit, (bool) $genreOrTheme?->is_nsfw)
-                ->when($withRelations, function ($query) {
-                    $query->with(['genres', 'media', 'mediaStat', 'themes', 'translation', 'tvRating']);
-
-                    if ($user = auth()->user()) {
-                        $query->with(['library' => function ($query) use ($user) {
-                            $query->where('user_id', '=', $user->id);
-                        }]);
-                    }
-                })
+                ->when($withRelations, fn ($query) => self::withTitleRelations($query))
                 ->cursorPaginate($limit),
             Manga::class => $this->manga($genreOrTheme)
                 ->recentlyFinished($limit, (bool) $genreOrTheme?->is_nsfw)
-                ->when($withRelations, function ($query) {
-                    $query->with(['genres', 'media', 'mediaStat', 'themes', 'translation', 'tvRating']);
-
-                    if ($user = auth()->user()) {
-                        $query->with(['library' => function ($query) use ($user) {
-                            $query->where('user_id', '=', $user->id);
-                        }]);
-                    }
-                })
+                ->when($withRelations, fn ($query) => self::withTitleRelations($query))
                 ->cursorPaginate($limit),
         };
 
@@ -595,27 +532,11 @@ class ExploreCategory extends KModel implements Sitemapable, Sortable
         $models = match ($class) {
             Anime::class => $this->anime($genreOrTheme)
                 ->ongoing($limit, (bool) $genreOrTheme?->is_nsfw)
-                ->when($withRelations, function ($query) {
-                    $query->with(['genres', 'media', 'mediaStat', 'themes', 'translation', 'tvRating']);
-
-                    if ($user = auth()->user()) {
-                        $query->with(['library' => function ($query) use ($user) {
-                            $query->where('user_id', '=', $user->id);
-                        }]);
-                    }
-                })
+                ->when($withRelations, fn ($query) => self::withTitleRelations($query))
                 ->cursorPaginate($limit),
             Manga::class => $this->manga($genreOrTheme)
                 ->ongoing($limit, (bool) $genreOrTheme?->is_nsfw)
-                ->when($withRelations, function ($query) {
-                    $query->with(['genres', 'media', 'mediaStat', 'themes', 'translation', 'tvRating']);
-
-                    if ($user = auth()->user()) {
-                        $query->with(['library' => function ($query) use ($user) {
-                            $query->where('user_id', '=', $user->id);
-                        }]);
-                    }
-                })
+                ->when($withRelations, fn ($query) => self::withTitleRelations($query))
                 ->cursorPaginate($limit),
         };
 
@@ -645,39 +566,15 @@ class ExploreCategory extends KModel implements Sitemapable, Sortable
             Anime::class => $this->anime($genreOrTheme)
                 ->currentSeason($limit, (bool) $genreOrTheme?->is_nsfw)
                 ->airingOnCurrentWeekday()
-                ->when($withRelations, function ($query) {
-                    $query->with(['genres', 'media', 'mediaStat', 'themes', 'translation', 'tvRating']);
-
-                    if ($user = auth()->user()) {
-                        $query->with(['library' => function ($query) use ($user) {
-                            $query->where('user_id', '=', $user->id);
-                        }]);
-                    }
-                })
+                ->when($withRelations, fn ($query) => self::withTitleRelations($query))
                 ->cursorPaginate($limit),
             Game::class => $this->game($genreOrTheme)
                 ->currentSeason($limit, (bool) $genreOrTheme?->is_nsfw)
-                ->when($withRelations, function ($query) {
-                    $query->with(['genres', 'media', 'mediaStat', 'themes', 'translation', 'tvRating']);
-
-                    if ($user = auth()->user()) {
-                        $query->with(['library' => function ($query) use ($user) {
-                            $query->where('user_id', '=', $user->id);
-                        }]);
-                    }
-                })
+                ->when($withRelations, fn ($query) => self::withTitleRelations($query))
                 ->cursorPaginate($limit),
             Manga::class => $this->manga($genreOrTheme)
                 ->currentSeason($limit, (bool) $genreOrTheme?->is_nsfw)
-                ->when($withRelations, function ($query) {
-                    $query->with(['genres', 'media', 'mediaStat', 'themes', 'translation', 'tvRating']);
-
-                    if ($user = auth()->user()) {
-                        $query->with(['library' => function ($query) use ($user) {
-                            $query->where('user_id', '=', $user->id);
-                        }]);
-                    }
-                })
+                ->when($withRelations, fn ($query) => self::withTitleRelations($query))
                 ->cursorPaginate($limit),
         };
 

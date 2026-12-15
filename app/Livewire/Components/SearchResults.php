@@ -12,7 +12,6 @@ use App\Models\Person;
 use App\Models\Song;
 use App\Models\Studio;
 use App\Models\User;
-use App\Models\UserLibrary;
 use App\Support\SearchCriteria;
 use App\Support\SearchIndex;
 use App\Support\SearchPaginator;
@@ -27,7 +26,6 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator as SimplePaginator;
-use Laravel\Scout\Builder as ScoutBuilder;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -134,12 +132,7 @@ class SearchResults extends Component
                 ->hydrate($this->hydration());
 
             if ($searchesLibrary) {
-                $libraryIds = $this->libraryIds($criteria, $user, $libraryStatuses);
-
-                $searchIndex->search(function (ScoutBuilder $query) use ($libraryIds) {
-                    unset($query->wheres['letter']);
-                    $query->whereIn('id', $libraryIds);
-                });
+                $searchIndex->library($user, $libraryStatuses);
             }
 
             return $searchIndex->simplePaginate()
@@ -159,33 +152,6 @@ class SearchResults extends Component
     public function hasUncountedResults(): bool
     {
         return $this->results instanceof SearchPaginator && $this->results->hasUncountedResults;
-    }
-
-    /**
-     * The ids of the user's library entries the criteria match.
-     *
-     * @param SearchCriteria $criteria
-     * @param User           $user
-     * @param array          $libraryStatuses
-     *
-     * @return array
-     */
-    protected function libraryIds(SearchCriteria $criteria, User $user, array $libraryStatuses): array
-    {
-        return collect(UserLibrary::search($criteria->search)
-            ->options(['attributesToRetrieve' => ['trackable_id']])
-            ->when($criteria->letter !== '', function (ScoutBuilder $query) use ($criteria) {
-                $query->where('trackable.letter', $criteria->letter);
-            })
-            ->when(!empty($libraryStatuses), function (ScoutBuilder $query) use ($libraryStatuses) {
-                $query->whereIn('status', $libraryStatuses);
-            })
-            ->where('user_id', $user->id)
-            ->where('trackable_type', addslashes($this->model))
-            ->simplePaginateRaw(perPage: 2000, page: 1)
-            ->items()['hits'] ?? [])
-            ->pluck('trackable_id')
-            ->toArray();
     }
 
     /**

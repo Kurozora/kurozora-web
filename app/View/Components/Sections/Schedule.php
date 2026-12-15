@@ -44,14 +44,15 @@ class Schedule extends Component
     /**
      * Create the component.
      *
-     * @param string $type
-     * @param Carbon $date
+     * @param string          $type
+     * @param Carbon          $date
+     * @param Collection|null $models
      */
-    public function __construct(string $type, Carbon $date)
+    public function __construct(string $type, Carbon $date, ?Collection $models = null)
     {
         $this->type = $type;
         $this->date = $date;
-        $this->models = $this->loadModels();
+        $this->models = $models ?? static::modelsFor($type, $date);
         $this->refreshUrl = route('schedule.section', [
             'type' => ScheduleKind::typeFor($type),
             'date' => $date->toDateString(),
@@ -79,76 +80,96 @@ class Schedule extends Component
     }
 
     /**
-     * Loads the models scheduled on the date.
+     * Loads the models of the given type scheduled on the given date.
+     *
+     * @param string $type
+     * @param Carbon $date
+     * @param bool   $withRelations
      *
      * @return Collection
      */
-    protected function loadModels(): Collection
+    public static function modelsFor(string $type, Carbon $date, bool $withRelations = true): Collection
     {
-        return match ($this->type) {
-            Anime::class => $this->queryAnimeSchedule()
-                ->get(),
-            Manga::class => $this->queryMangaSchedule()
-                ->get(),
-            Game::class => $this->queryGameSchedule()
-                ->get(),
-            default => collect(),
+        $query = match ($type) {
+            Anime::class => static::queryAnimeSchedule($date),
+            Manga::class => static::queryMangaSchedule($date),
+            Game::class => static::queryGameSchedule($date),
+            default => null,
         };
+
+        if ($query === null) {
+            return collect();
+        }
+
+        return $query->when($withRelations, fn ($query) => $query->with(static::relationsFor($type)))
+            ->get();
     }
 
     /**
-     * The anime airing on the date.
+     * The relations the scheduled models of the given type need to render.
+     *
+     * @param string $type
+     *
+     * @return array
+     */
+    public static function relationsFor(string $type): array
+    {
+        $relations = match ($type) {
+            Anime::class => ['genres', 'latestAiredEpisode', 'media', 'mediaStat', 'nextEpisode', 'themes', 'translation', 'tvRating'],
+            Manga::class, Game::class => ['genres', 'media', 'mediaStat', 'themes', 'translation', 'tvRating'],
+            default => [],
+        };
+
+        if ($user = auth()->user()) {
+            $relations['library'] = function ($query) use ($user) {
+                $query->where('user_id', '=', $user->id);
+            };
+        }
+
+        return $relations;
+    }
+
+    /**
+     * The anime airing on the given date.
+     *
+     * @param Carbon $date
      *
      * @return \Illuminate\Database\Eloquent\Builder
      */
-    private function queryAnimeSchedule()
+    private static function queryAnimeSchedule(Carbon $date)
     {
         return Anime::withSchedule([
             [
-                'start' => $this->date->startOfDay()->toDateTimeString(),
-                'end' => $this->date->endOfDay()->toDateTimeString()
+                'start' => $date->startOfDay()->toDateTimeString(),
+                'end' => $date->endOfDay()->toDateTimeString()
             ]
         ])
-            ->select(Anime::TABLE_NAME . '.*')
-            ->with(['genres', 'latestAiredEpisode', 'media', 'mediaStat', 'nextEpisode', 'themes', 'translation', 'tvRating'])
-            ->when(auth()->user(), function ($query, $user) {
-                $query->with(['library' => function ($query) use ($user) {
-                    $query->where('user_id', '=', $user->id);
-                }]);
-            });
+            ->select(Anime::TABLE_NAME . '.*');
     }
 
     /**
-     * The manga publishing on the date's weekday.
+     * The manga publishing on the given date's weekday.
+     *
+     * @param Carbon $date
      *
      * @return \Illuminate\Database\Eloquent\Builder
      */
-    private function queryMangaSchedule()
+    private static function queryMangaSchedule(Carbon $date)
     {
-        return Manga::withSchedule([$this->date->dayOfWeek])
-            ->select(Manga::TABLE_NAME . '.*')
-            ->with(['genres', 'media', 'mediaStat', 'themes', 'translation', 'tvRating'])
-            ->when(auth()->user(), function ($query, $user) {
-                $query->with(['library' => function ($query) use ($user) {
-                    $query->where('user_id', '=', $user->id);
-                }]);
-            });
+        return Manga::withSchedule([$date->dayOfWeek])
+            ->select(Manga::TABLE_NAME . '.*');
     }
 
     /**
-     * The games releasing on the date.
+     * The games releasing on the given date.
+     *
+     * @param Carbon $date
      *
      * @return \Illuminate\Database\Eloquent\Builder
      */
-    private function queryGameSchedule()
+    private static function queryGameSchedule(Carbon $date)
     {
-        return Game::withSchedule([$this->date->startOfDay()->toDateString()])
-            ->select(Game::TABLE_NAME . '.*')
-            ->with(['genres', 'media', 'mediaStat', 'themes', 'translation', 'tvRating'])
-            ->when(auth()->user(), function ($query, $user) {
-                $query->with(['library' => function ($query) use ($user) {
-                    $query->where('user_id', '=', $user->id);
-                }]);
-            });
+        return Game::withSchedule([$date->startOfDay()->toDateString()])
+            ->select(Game::TABLE_NAME . '.*');
     }
 }
