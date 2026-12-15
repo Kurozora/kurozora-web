@@ -38,7 +38,6 @@ use App\Traits\Model\HasTranslations;
 use App\Support\BreadcrumbNode;
 use App\Support\ContributionField;
 use App\Support\EntryPresentation;
-use App\Support\Media\ImageTransformingFileAdder;
 use App\Support\SoftDeleteCascade;
 use App\Traits\Model\HasViews;
 use App\Traits\Model\Ignored;
@@ -1090,41 +1089,6 @@ class Anime extends KModel implements HasMedia, Sitemapable
         [$withImages, $firstImage, $titleDetail] = EntryPresentation::callables();
         $studioID = ['integer', Rule::exists(Studio::TABLE_NAME, 'id')->whereNull('deleted_at')];
         $languageID = ['integer', Rule::exists(Language::TABLE_NAME, 'id')];
-        $stagedImages = fn (string $collection) => fn (Anime $anime) => [
-            'nullable',
-            'array',
-            'max:10',
-            function (string $attribute, mixed $value, Closure $fail) use ($anime, $collection) {
-                $uuids = array_filter(array_map(fn (mixed $entry) => is_array($entry) ? ($entry['uuid'] ?? null) : null, (array) $value), 'is_string');
-                $knownCount = $anime->media()
-                    ->whereIn('uuid', $uuids)
-                    ->whereIn('collection_name', [$collection, ImageTransformingFileAdder::STAGED_PREFIX . $collection, ImageTransformingFileAdder::REMOVED_PREFIX . $collection])
-                    ->count();
-
-                if ($knownCount !== count((array) $value)) {
-                    $fail(__('Upload the image again.'));
-                }
-            },
-        ];
-        $imageProperties = [
-            'uuid' => ['required', 'string'],
-            'background_color' => ['nullable', 'hex_color'],
-            'text_color_1' => ['nullable', 'hex_color'],
-            'text_color_2' => ['nullable', 'hex_color'],
-            'text_color_3' => ['nullable', 'hex_color'],
-            'text_color_4' => ['nullable', 'hex_color'],
-            'width' => ['nullable', 'integer', 'min:1', 'max:20000'],
-            'height' => ['nullable', 'integer', 'min:1', 'max:20000'],
-        ];
-        $describeImages = fn (array $entries) => array_map(fn (array $entry) => [
-            'text' => implode(' · ', array_filter([
-                $entry['width'] !== null && $entry['height'] !== null ? $entry['width'] . '×' . $entry['height'] : null,
-                $entry['background_color'] === null ? null : __('Background :x', ['x' => $entry['background_color']]),
-            ])) ?: __('Image'),
-            'detail' => null,
-            'images' => [],
-        ], $entries);
-
         return [
             ContributionField::translation('synopsis', __('Synopsis'), ContributionRisk::Low)
                 ->rules(['nullable', 'string', 'max:20000']),
@@ -1190,20 +1154,7 @@ class Anime extends KModel implements HasMedia, Sitemapable
             ContributionField::column('ended_at', __('Last Aired'), ContributionRisk::Medium)
                 ->help(__('The date it last aired in Japan.'))
                 ->rules(['nullable', 'date_format:Y-m-d']),
-            // A lower rating shows the anime to more accounts.
-            ContributionField::column('tv_rating_id', __('TV Rating'), ContributionRisk::High)
-                ->namesFrom(TvRating::class)
-                ->placeholders([1])
-                ->riskUsing(fn (mixed $oldValue, mixed $newValue) => $newValue === null || ($oldValue !== null && $newValue > $oldValue)
-                    ? ContributionRisk::Medium
-                    : ContributionRisk::High)
-                ->rules(['required', 'integer', Rule::exists(TvRating::TABLE_NAME, 'id')]),
-            ContributionField::column('is_nsfw', __('NSFW'), ContributionRisk::High)
-                ->riskUsing(fn (mixed $oldValue, mixed $newValue) => $newValue
-                    ? ContributionRisk::Medium
-                    : ContributionRisk::High)
-                ->help(__('Not suitable for viewers under the age of 18.'))
-                ->rules(['required', 'boolean']),
+            ...ContributionField::audienceFields(),
             ContributionField::column('episode_count', __('Episode Count'), ContributionRisk::High)
                 ->placeholders([0])
                 ->rules(['required', 'integer', 'min:0', 'max:2147483647']),
@@ -1472,15 +1423,9 @@ class Anime extends KModel implements HasMedia, Sitemapable
                     'is_dub' => ['nullable', 'boolean'],
                     'order' => ['nullable', 'integer', 'min:0', 'max:1000'],
                 ]),
-            ContributionField::images(MediaCollection::Poster, __('Posters'), ContributionRisk::High)
-                ->describeRowsUsing($describeImages)
-                ->rules($stagedImages(MediaCollection::Poster), $imageProperties),
-            ContributionField::images(MediaCollection::Banner, __('Banners'), ContributionRisk::High)
-                ->describeRowsUsing($describeImages)
-                ->rules($stagedImages(MediaCollection::Banner), $imageProperties),
-            ContributionField::images(MediaCollection::Logo, __('Logos'), ContributionRisk::High)
-                ->describeRowsUsing($describeImages)
-                ->rules($stagedImages(MediaCollection::Logo), $imageProperties),
+            ContributionField::imageList(MediaCollection::Poster, __('Posters'), ContributionRisk::High),
+            ContributionField::imageList(MediaCollection::Banner, __('Banners'), ContributionRisk::High),
+            ContributionField::imageList(MediaCollection::Logo, __('Logos'), ContributionRisk::High),
             ContributionField::imageOrder(MediaCollection::Poster, __('Poster Order'), ContributionRisk::High)
                 ->rules(['nullable', 'array', 'max:50'], ['string', 'uuid']),
             ContributionField::imageOrder(MediaCollection::Banner, __('Banner Order'), ContributionRisk::High)

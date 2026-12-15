@@ -413,15 +413,17 @@ class Anime extends Resource
     /**
      * Make the fields the edit page covers read-only when updating.
      *
-     * @param array $fields
+     * @param array    $fields
+     * @param string   $modelClass
+     * @param string[] $relationAttributes The relation fields that set a registered column.
      *
      * @return array
      */
-    public static function withContributableFieldsReadOnly(array $fields): array
+    public static function withContributableFieldsReadOnly(array $fields, string $modelClass = \App\Models\Anime::class, array $relationAttributes = ['source', 'mediaType', 'tvRating', 'countryOfOrigin', 'status']): array
     {
-        $attributes = collect(\App\Models\Anime::contributionFields())
+        $attributes = collect($modelClass::contributionFields())
             ->pluck('attribute')
-            ->merge(['source', 'mediaType', 'tvRating', 'countryOfOrigin', 'status'])
+            ->merge($relationAttributes)
             ->all();
 
         foreach ($fields as $field) {

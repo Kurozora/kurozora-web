@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Controllers\Web\EntryEditController;
 use App\Http\Controllers\Web\EpisodeController;
 use App\Http\Controllers\Web\ReviewController;
 use App\Http\Controllers\Web\SectionController;
-use App\Models\Episode;
+use App\Http\Controllers\Web\TitleHistoryController;
+use App\Http\Controllers\Web\TitleLockController;
 
 Route::get('/episode/{episode}', function (string $episode) {
     return redirect("/episodes/{$episode}", 301);
@@ -28,10 +30,18 @@ Route::prefix('/episodes')
             Route::get('/reviews', [ReviewController::class, 'episode'])
                 ->name('.reviews');
 
-            Route::get('/edit', function (Episode $episode) {
-                return redirect(Nova::path() . '/resources/' . App\Nova\Episode::uriKey() . '/' . $episode->id);
-            })
-                ->middleware('auth')
+            Route::get('/edit', [EntryEditController::class, 'episode'])
+                ->middleware(['auth', 'can:contribute'])
+                ->withTrashed()
                 ->name('.edit');
+
+            Route::get('/history', [TitleHistoryController::class, 'episode'])
+                ->middleware(['auth', 'can:edit-catalog'])
+                ->withTrashed()
+                ->name('.history');
+
+            Route::get('/locks', [TitleLockController::class, 'episode'])
+                ->middleware(['auth', 'can:edit-catalog'])
+                ->name('.locks');
         });
     });

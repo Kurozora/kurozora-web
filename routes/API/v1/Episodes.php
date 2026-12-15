@@ -1,6 +1,10 @@
 <?php
 
 use App\Http\Controllers\API\v1\EpisodeController;
+use App\Http\Controllers\API\v1\EpisodeDeletionController;
+use App\Http\Controllers\API\v1\EpisodeEditingController;
+use App\Http\Controllers\API\v1\EpisodeMergeController;
+use App\Http\Controllers\API\v1\HistoryController;
 
 Route::prefix('/episodes')
     ->name('.episodes')
@@ -52,5 +56,81 @@ Route::prefix('/episodes')
                 Route::get('/reviews', [EpisodeController::class, 'reviews'])
                     ->middleware('auth.kurozora:optional')
                     ->name('.reviews');
+
+                Route::get('/history', [HistoryController::class, 'episode'])
+                    ->middleware(['auth.kurozora', 'can:edit-catalog'])
+                    ->withTrashed()
+                    ->name('.history');
+
+                Route::middleware(['auth.kurozora', 'can:contribute'])
+                    ->group(function () {
+                        Route::get('/edit', [EpisodeEditingController::class, 'edit'])
+                            ->name('.edit');
+
+                        Route::middleware('user.not-timed-out')
+                            ->group(function () {
+                                Route::post('/edit', [EpisodeEditingController::class, 'update'])
+                                    ->name('.update');
+
+                                Route::post('/edit/images', [EpisodeEditingController::class, 'stageImage'])
+                                    ->name('.edit.images');
+                            });
+                    });
+
+                Route::middleware(['auth.kurozora', 'can:edit-catalog'])
+                    ->group(function () {
+                        Route::get('/locks', [EpisodeEditingController::class, 'locks'])
+                            ->name('.locks');
+
+                        Route::middleware('user.not-timed-out')
+                            ->group(function () {
+                                Route::post('/history/{contributionChange}/revert', [EpisodeEditingController::class, 'revert'])
+                                    ->name('.history.revert');
+
+                                Route::post('/locks', [EpisodeEditingController::class, 'lock'])
+                                    ->name('.locks.store');
+
+                                Route::post('/locks/{fieldLock}/release', [EpisodeEditingController::class, 'releaseLock'])
+                                    ->name('.locks.release');
+                            });
+                    });
+
+                Route::middleware(['auth.kurozora', 'can:administer', 'user.not-timed-out'])
+                    ->group(function () {
+                        Route::get('/delete', [EpisodeDeletionController::class, 'show'])
+                            ->name('.delete.show');
+
+                        Route::post('/delete', [EpisodeDeletionController::class, 'delete'])
+                            ->name('.delete');
+
+                        Route::post('/delete/cancel', [EpisodeDeletionController::class, 'cancel'])
+                            ->name('.delete.cancel');
+
+                        Route::post('/delete/approve', [EpisodeDeletionController::class, 'approve'])
+                            ->name('.delete.approve');
+
+                        Route::post('/restore', [EpisodeDeletionController::class, 'restore'])
+                            ->withTrashed()
+                            ->name('.restore');
+
+                        Route::get('/merge', [EpisodeMergeController::class, 'show'])
+                            ->name('.merge.show');
+
+                        Route::get('/merge/plan', [EpisodeMergeController::class, 'plan'])
+                            ->name('.merge.plan');
+
+                        Route::post('/merge', [EpisodeMergeController::class, 'merge'])
+                            ->name('.merge');
+
+                        Route::post('/merge/cancel', [EpisodeMergeController::class, 'cancel'])
+                            ->name('.merge.cancel');
+
+                        Route::post('/merge/approve', [EpisodeMergeController::class, 'approve'])
+                            ->name('.merge.approve');
+
+                        Route::post('/merge/undo', [EpisodeMergeController::class, 'undo'])
+                            ->withTrashed()
+                            ->name('.merge.undo');
+                    });
             });
     });

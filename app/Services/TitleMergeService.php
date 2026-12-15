@@ -8,6 +8,7 @@ use App\Enums\StaffActionKind;
 use App\Enums\StaffLimit;
 use App\Enums\UserLibraryStatus;
 use App\Models\Anime;
+use App\Models\Comment;
 use App\Models\Contribution;
 use App\Models\Episode;
 use App\Models\MediaRating;
@@ -27,6 +28,7 @@ use App\Support\StaffRateLimit;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphPivot;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
@@ -72,14 +74,14 @@ class TitleMergeService
     /**
      * The merge waiting to apply to the duplicate.
      *
-     * @param Anime $duplicate
+     * @param Model $duplicate
      *
      * @return TitleMerge|null
      */
-    public function pendingMerge(Anime $duplicate): ?TitleMerge
+    public function pendingMerge(Model $duplicate): ?TitleMerge
     {
         return TitleMerge::where('model_type', '=', $duplicate->getMorphClass())
-            ->where('duplicate_id', '=', $duplicate->id)
+            ->where('duplicate_id', '=', $duplicate->getKey())
             ->whereNull('applied_at')
             ->whereRelation('contribution', 'status', '=', ContributionStatus::Pending)
             ->with('contribution.user:id,username')
@@ -88,90 +90,77 @@ class TitleMergeService
     }
 
     /**
-     * What merging the duplicate into the title that stays would do.
+     * The applied merge that took the duplicate away.
      *
-     * @param Anime $duplicate
-     * @param Anime $keeper
+     * @param Model $duplicate
      *
-     * @return array The blockers, the operations, the people affected by kind, and the duplicate's library count.
+     * @return TitleMerge|null
      */
-    public function plan(Anime $duplicate, Anime $keeper): array
+    public function appliedMerge(Model $duplicate): ?TitleMerge
     {
-        $blockers = [];
-
-        if ($duplicate->is($keeper)) {
-            $blockers[] = __('A title can’t be merged into itself.');
-        }
-
-        if ($duplicate->trashed() || $keeper->trashed()) {
-            $blockers[] = __('Deleted titles can’t be merged.');
-        }
-
-        if (app(ContributionService::class)->pendingDelete($keeper) !== null || $this->pendingMerge($keeper) !== null) {
-            $blockers[] = __('The title that stays is waiting to be deleted or merged.');
-        }
-
-        [$watchOperations, $watchCount, $missingEpisodes] = $this->watchOperations($duplicate, $keeper);
-
-        if (!empty($missingEpisodes)) {
-            $blockers[] = trans_choice('{1} :title has no :episodes, which someone watched on the duplicate.|[2,*] :title is missing :count episodes people watched on the duplicate, such as :episodes.', count($missingEpisodes), [
-                'title' => $keeper->title,
-                'episodes' => implode(', ', array_slice($missingEpisodes, 0, self::MISSING_EPISODES_NAMED)),
-            ]);
-        }
-
-        [$libraryOperations, $libraryCount] = $this->rankedOperations(UserLibrary::class, 'trackable', $duplicate, $keeper, fn (Model $duplicateRow, Model $keeperRow) => $this->isLibraryEntryFurther($duplicateRow, $keeperRow), fn (Model $winner, Model $loser) => $this->libraryFills($winner, $loser));
-        [$ratingOperations, $ratingCount] = $this->rankedOperations(MediaRating::class, 'model', $duplicate, $keeper, fn (Model $duplicateRow, Model $keeperRow) => $this->isRatingPreferred($duplicateRow, $keeperRow));
-        [$favoriteOperations, $favoriteCount] = $this->movedOperations(UserFavorite::class, 'favorable', $duplicate, $keeper);
-        [$reminderOperations, $reminderCount] = $this->movedOperations(UserReminder::class, 'remindable', $duplicate, $keeper);
-        [$noteOperations, $noteCount] = $this->movedOperations(UserNote::class, 'noteable', $duplicate, $keeper);
-        $externalIDs = collect(self::EXTERNAL_ID_COLUMNS)
-            ->filter(fn (string $column) => filled($duplicate->getRawOriginal($column)) && blank($keeper->getRawOriginal($column)))
-            ->mapWithKeys(fn (string $column) => [$column => $duplicate->getRawOriginal($column)])
-            ->all();
-
-        return [
-            'blockers' => $blockers,
-            'operations' => [
-                ...$libraryOperations,
-                ...$ratingOperations,
-                ...$favoriteOperations,
-                ...$reminderOperations,
-                ...$noteOperations,
-                ...$watchOperations,
-                ...$this->externalIDOperations($duplicate, $keeper, $externalIDs),
-                ...$this->slugOperations($duplicate, $keeper),
-            ],
-            'externalIDs' => $externalIDs,
-            'counts' => [
-                'libraries' => $libraryCount,
-                'ratings' => $ratingCount,
-                'favorites' => $favoriteCount,
-                'reminders' => $reminderCount,
-                'notes' => $noteCount,
-                'watches' => $watchCount,
-            ],
-            'libraryCount' => $libraryCount,
-        ];
+        return TitleMerge::where('model_type', '=', $duplicate->getMorphClass())
+            ->where('duplicate_id', '=', $duplicate->getKey())
+            ->whereNotNull('applied_at')
+            ->whereNull('undone_at')
+            ->latest('id')
+            ->first();
     }
 
     /**
-     * Merge the duplicate into the title that stays once the delay passes, or at once when the owner asks.
+     * What merging the duplicate into the one that stays would do.
      *
-     * @param Anime  $duplicate
-     * @param Anime  $keeper
+     * @param Model $duplicate
+     * @param Model $keeper
+     *
+     * @return array The blockers, the operations, the people affected by kind, and how many people the duplicate holds.
+     */
+    public function plan(Model $duplicate, Model $keeper): array
+    {
+        if ($duplicate::class !== $keeper::class) {
+            return $this->blockedPlan(__('Only entries of the same kind can be merged.'));
+        }
+
+        $isTitle = !$duplicate instanceof Season && !$duplicate instanceof Episode;
+        $blockers = [];
+
+        if ($duplicate->is($keeper)) {
+            $blockers[] = $isTitle ? __('A title can’t be merged into itself.') : __('It can’t be merged into itself.');
+        }
+
+        if ($duplicate->trashed() || $keeper->trashed()) {
+            $blockers[] = $isTitle ? __('Deleted titles can’t be merged.') : __('Deleted entries can’t be merged.');
+        }
+
+        if (app(ContributionService::class)->pendingDelete($keeper) !== null || $this->pendingMerge($keeper) !== null) {
+            $blockers[] = $isTitle ? __('The title that stays is waiting to be deleted or merged.') : __('The one that stays is waiting to be deleted or merged.');
+        }
+
+        $plan = match (true) {
+            $duplicate instanceof Season => $this->seasonPlan($duplicate, $keeper),
+            $duplicate instanceof Episode => $this->episodePlan($duplicate, $keeper),
+            default => $this->titlePlan($duplicate, $keeper),
+        };
+
+        return ['blockers' => [...$blockers, ...$plan['blockers']]] + $plan;
+    }
+
+    /**
+     * Merge the duplicate into the one that stays once the delay passes, or at once when the owner asks.
+     *
+     * @param Model  $duplicate
+     * @param Model  $keeper
      * @param User   $staffMember
      * @param string $note
      *
      * @return TitleMerge
      * @throws AuthorizationException
      */
-    public function scheduleMerge(Anime $duplicate, Anime $keeper, User $staffMember, string $note): TitleMerge
+    public function scheduleMerge(Model $duplicate, Model $keeper, User $staffMember, string $note): TitleMerge
     {
         $this->ensureMayMerge($staffMember);
 
         if ($this->pendingMerge($duplicate) !== null || app(ContributionService::class)->pendingDelete($duplicate) !== null) {
-            throw new ConflictHttpException(__('This title is already waiting to be deleted or merged.'));
+            throw new ConflictHttpException($duplicate instanceof Anime ? __('This title is already waiting to be deleted or merged.') : __('This is already waiting to be deleted or merged.'));
         }
 
         $plan = $this->plan($duplicate, $keeper);
@@ -183,13 +172,13 @@ class TitleMergeService
         StaffRateLimit::hit($staffMember, StaffLimit::DeletesAndRestores);
 
         $isOwner = $staffMember->isSuperAdmin();
-        $needsOwner = !$isOwner && $plan['libraryCount'] > ContributionService::DELETE_OWNER_LIBRARY_LIMIT;
+        $needsOwner = !$isOwner && $plan['peopleCount'] > ContributionService::DELETE_OWNER_LIBRARY_LIMIT;
 
         return DB::transaction(function () use ($duplicate, $keeper, $staffMember, $note, $plan, $isOwner, $needsOwner) {
             $contribution = Contribution::create([
                 'user_id' => $staffMember->id,
                 'model_type' => $duplicate->getMorphClass(),
-                'model_id' => $duplicate->id,
+                'model_id' => $duplicate->getKey(),
                 'kind' => ContributionKind::Merge,
                 'status' => ContributionStatus::Pending,
                 'note' => $note,
@@ -198,8 +187,8 @@ class TitleMergeService
             $merge = TitleMerge::create([
                 'contribution_id' => $contribution->id,
                 'model_type' => $duplicate->getMorphClass(),
-                'duplicate_id' => $duplicate->id,
-                'keeper_id' => $keeper->id,
+                'duplicate_id' => $duplicate->getKey(),
+                'keeper_id' => $keeper->getKey(),
             ]);
 
             if ($isOwner) {
@@ -210,14 +199,14 @@ class TitleMergeService
 
             StaffAction::record(StaffActionKind::ScheduleMerge, $duplicate, $staffMember, [
                 'contribution_id' => $contribution->id,
-                'keeper_id' => $keeper->id,
-                'libraries' => $plan['libraryCount'],
+                'keeper_id' => $keeper->getKey(),
+                'libraries' => $plan['peopleCount'],
             ]);
             OwnerAlert::send($needsOwner ? 'A merge waits for your approval.' : 'A merge is scheduled.', [
-                'duplicate' => $duplicate->original_title . ' (ID: ' . $duplicate->id . ')',
-                'keeper' => $keeper->original_title . ' (ID: ' . $keeper->id . ')',
+                'duplicate' => $this->name($duplicate),
+                'keeper' => $this->name($keeper),
                 'by' => $staffMember->username,
-                'libraries' => $plan['libraryCount'],
+                'people' => $plan['peopleCount'],
                 'takes effect' => $contribution->takes_effect_at?->toIso8601String() ?? 'once you approve it',
                 'note' => $note,
             ]);
@@ -277,7 +266,7 @@ class TitleMergeService
 
             if (!$staffMember->isSuperAdmin()) {
                 OwnerAlert::send('A scheduled merge was withdrawn.', [
-                    'duplicate' => (string) $merge->duplicate_id,
+                    'duplicate' => $duplicate === null ? (string) $merge->duplicate_id : $this->name($duplicate),
                     'by' => $staffMember->username,
                 ]);
             }
@@ -306,7 +295,7 @@ class TitleMergeService
     }
 
     /**
-     * Put a merged title back with everything the merge moved.
+     * Put a merged entry back with everything the merge moved.
      *
      * @param TitleMerge $merge
      * @param User       $staffMember
@@ -327,7 +316,7 @@ class TitleMergeService
 
         DB::transaction(function () use ($merge, $staffMember, $note) {
             $merge = TitleMerge::lockForUpdate()->findOrFail($merge->id);
-            $duplicate = Anime::withoutGlobalScopes()->lockForUpdate()->findOrFail($merge->duplicate_id);
+            $duplicate = $this->modelClass($merge)::withoutGlobalScopes()->lockForUpdate()->findOrFail($merge->duplicate_id);
 
             ContributionObserver::withoutRecording(function () use ($duplicate, $merge) {
                 if ($duplicate->trashed()) {
@@ -343,7 +332,7 @@ class TitleMergeService
             $contribution = Contribution::create([
                 'user_id' => $staffMember->id,
                 'model_type' => $duplicate->getMorphClass(),
-                'model_id' => $duplicate->id,
+                'model_id' => $duplicate->getKey(),
                 'kind' => ContributionKind::Restore,
                 'status' => ContributionStatus::Applied,
                 'note' => $note,
@@ -355,7 +344,7 @@ class TitleMergeService
 
             if (!$staffMember->isSuperAdmin()) {
                 OwnerAlert::send('A merge was undone.', [
-                    'duplicate' => $duplicate->original_title . ' (ID: ' . $duplicate->id . ')',
+                    'duplicate' => $this->name($duplicate),
                     'by' => $staffMember->username,
                     'note' => $note,
                 ]);
@@ -364,7 +353,7 @@ class TitleMergeService
     }
 
     /**
-     * Move the duplicate's people and IDs to the title that stays and delete the duplicate.
+     * Move the duplicate's people and IDs to the one that stays and delete the duplicate.
      *
      * @param TitleMerge $merge
      * @param User|null  $approvedBy
@@ -381,9 +370,10 @@ class TitleMergeService
                 throw new ConflictHttpException(__('This merge no longer waits.'));
             }
 
-            $duplicate = Anime::withoutGlobalScopes()->lockForUpdate()->find($merge->duplicate_id);
-            $keeper = Anime::withoutGlobalScopes()->lockForUpdate()->find($merge->keeper_id);
-            $blockers = $duplicate === null || $keeper === null ? [__('A title in the merge no longer exists.')] : [];
+            $modelClass = $this->modelClass($merge);
+            $duplicate = $modelClass::withoutGlobalScopes()->lockForUpdate()->find($merge->duplicate_id);
+            $keeper = $modelClass::withoutGlobalScopes()->lockForUpdate()->find($merge->keeper_id);
+            $blockers = $duplicate === null || $keeper === null ? [__('An entry in the merge no longer exists.')] : [];
             $plan = empty($blockers) ? $this->plan($duplicate, $keeper) : null;
             $blockers = [...$blockers, ...($plan['blockers'] ?? [])];
 
@@ -407,12 +397,16 @@ class TitleMergeService
 
             $merge->update(['moves' => $executed, 'applied_at' => now()]);
             $contribution->update(['status' => ContributionStatus::Applied, 'takes_effect_at' => now()]);
-            app(ContributionService::class)
-                ->recordApplied($keeper, collect($plan['externalIDs'])->map(fn (mixed $value) => [null, $value])->all(), $approvedBy ?? $contribution->user, ContributionKind::Merge)
-                ?->update(['note' => $contribution->note]);
+
+            if (!empty($plan['externalIDs'])) {
+                app(ContributionService::class)
+                    ->recordApplied($keeper, collect($plan['externalIDs'])->map(fn (mixed $value) => [null, $value])->all(), $approvedBy ?? $contribution->user, ContributionKind::Merge)
+                    ?->update(['note' => $contribution->note]);
+            }
+
             StaffAction::record(StaffActionKind::MergeTitle, $duplicate, $approvedBy ?? $contribution->user_id, [
                 'contribution_id' => $contribution->id,
-                'keeper_id' => $keeper->id,
+                'keeper_id' => $keeper->getKey(),
                 'counts' => $plan['counts'],
             ]);
 
@@ -421,26 +415,290 @@ class TitleMergeService
     }
 
     /**
+     * What merging one title into another would do.
+     *
+     * @param Model $duplicate
+     * @param Model $keeper
+     *
+     * @return array
+     */
+    private function titlePlan(Model $duplicate, Model $keeper): array
+    {
+        $blockers = [];
+        $entryIDs = [$duplicate->getKey(), $keeper->getKey()];
+        [$watchOperations, $watchCount, $missingEpisodes] = $this->watchOperations($duplicate, $keeper);
+
+        if (!empty($missingEpisodes)) {
+            $blockers[] = trans_choice('{1} :title has no :episodes, which someone watched on the duplicate.|[2,*] :title is missing :count episodes people watched on the duplicate, such as :episodes.', count($missingEpisodes), [
+                'title' => $keeper->title,
+                'episodes' => implode(', ', array_slice($missingEpisodes, 0, self::MISSING_EPISODES_NAMED)),
+            ]);
+        }
+
+        [$libraryOperations, $libraryCount] = $this->rankedOperations($this->rowsOf(UserLibrary::class, 'trackable', $duplicate, $entryIDs), 'trackable_id', $duplicate->getKey(), $keeper->getKey(), fn (Model $duplicateRow, Model $keeperRow) => $this->isLibraryEntryFurther($duplicateRow, $keeperRow), fn (Model $winner, Model $loser) => $this->libraryFills($winner, $loser));
+        [$ratingOperations, $ratingCount] = $this->rankedOperations($this->rowsOf(MediaRating::class, 'model', $duplicate, $entryIDs), 'model_id', $duplicate->getKey(), $keeper->getKey(), fn (Model $duplicateRow, Model $keeperRow) => $this->isRatingPreferred($duplicateRow, $keeperRow));
+        [$favoriteOperations, $favoriteCount] = $this->movedOperations($this->rowsOf(UserFavorite::class, 'favorable', $duplicate, $entryIDs), 'favorable_id', $duplicate->getKey(), $keeper->getKey());
+        [$reminderOperations, $reminderCount] = $this->movedOperations($this->rowsOf(UserReminder::class, 'remindable', $duplicate, $entryIDs), 'remindable_id', $duplicate->getKey(), $keeper->getKey());
+        [$noteOperations, $noteCount] = $this->movedOperations($this->rowsOf(UserNote::class, 'noteable', $duplicate, $entryIDs), 'noteable_id', $duplicate->getKey(), $keeper->getKey());
+        $externalIDs = collect(self::EXTERNAL_ID_COLUMNS)
+            ->filter(fn (string $column) => filled($duplicate->getRawOriginal($column)) && blank($keeper->getRawOriginal($column)))
+            ->mapWithKeys(fn (string $column) => [$column => $duplicate->getRawOriginal($column)])
+            ->all();
+
+        return [
+            'blockers' => $blockers,
+            'operations' => [
+                ...$libraryOperations,
+                ...$ratingOperations,
+                ...$favoriteOperations,
+                ...$reminderOperations,
+                ...$noteOperations,
+                ...$watchOperations,
+                ...$this->externalIDOperations($duplicate, $keeper, $externalIDs),
+                ...$this->slugOperations($duplicate, $keeper),
+            ],
+            'externalIDs' => $externalIDs,
+            'counts' => [
+                'libraries' => $libraryCount,
+                'ratings' => $ratingCount,
+                'favorites' => $favoriteCount,
+                'reminders' => $reminderCount,
+                'notes' => $noteCount,
+                'watches' => $watchCount,
+            ],
+            'libraryCount' => $libraryCount,
+            'peopleCount' => $libraryCount,
+        ];
+    }
+
+    /**
+     * What merging one season into another of the same anime would do.
+     *
+     * @param Season $duplicate
+     * @param Season $keeper
+     *
+     * @return array
+     */
+    private function seasonPlan(Season $duplicate, Season $keeper): array
+    {
+        if ($duplicate->anime_id !== $keeper->anime_id) {
+            return $this->blockedPlan(__('Only seasons of the same anime can be merged.'));
+        }
+
+        $keeperEpisodeIDs = $this->liveEpisodes($keeper)->pluck('id', 'number');
+        $pairs = [];
+        $moveOperations = [];
+
+        foreach ($this->liveEpisodes($duplicate) as $episode) {
+            $keeperEpisodeID = $keeperEpisodeIDs->get($episode->number);
+
+            if ($keeperEpisodeID === null) {
+                $moveOperations[] = $this->operation($episode, ['season_id' => $keeper->id]);
+                continue;
+            }
+
+            $pairs[$episode->id] = $keeperEpisodeID;
+        }
+
+        [$pairOperations, $counts] = $this->episodePairOperations($pairs);
+
+        return [
+            'blockers' => [],
+            'operations' => [...$moveOperations, ...$pairOperations, ...$this->remappedLinkOperations($pairs)],
+            'externalIDs' => [],
+            'counts' => ['movedEpisodes' => count($moveOperations), 'mergedEpisodes' => count($pairs)] + $counts,
+            'libraryCount' => 0,
+            'peopleCount' => $counts['people'],
+        ];
+    }
+
+    /**
+     * What merging one episode into another of the same anime would do.
+     *
+     * @param Episode $duplicate
+     * @param Episode $keeper
+     *
+     * @return array
+     */
+    private function episodePlan(Episode $duplicate, Episode $keeper): array
+    {
+        $animeIDs = Season::withoutGlobalScopes()->whereKey([$duplicate->season_id, $keeper->season_id])->pluck('anime_id')->unique();
+
+        if ($animeIDs->count() !== 1) {
+            return $this->blockedPlan(__('Only episodes of the same anime can be merged.'));
+        }
+
+        [$pairOperations, $counts] = $this->episodePairOperations([$duplicate->id => $keeper->id]);
+
+        return [
+            'blockers' => [],
+            'operations' => [...$pairOperations, ...$this->skippedLinkOperations($duplicate)],
+            'externalIDs' => [],
+            'counts' => $counts,
+            'libraryCount' => 0,
+            'peopleCount' => $counts['people'],
+        ];
+    }
+
+    /**
+     * A plan that refuses the merge.
+     *
+     * @param string $blocker
+     *
+     * @return array
+     */
+    private function blockedPlan(string $blocker): array
+    {
+        return ['blockers' => [$blocker], 'operations' => [], 'externalIDs' => [], 'counts' => [], 'libraryCount' => 0, 'peopleCount' => 0];
+    }
+
+    /**
+     * The operations that move each duplicate episode's people to the episode it merges into.
+     *
+     * @param array $pairs The ID of the episode that stays by the ID of its duplicate.
+     *
+     * @return array The operations and the people affected by kind.
+     */
+    private function episodePairOperations(array $pairs): array
+    {
+        $counts = ['ratings' => 0, 'notes' => 0, 'comments' => 0, 'watches' => 0, 'people' => 0];
+
+        if (empty($pairs)) {
+            return [[], $counts];
+        }
+
+        $episodeIDs = array_values(array_unique([...array_keys($pairs), ...array_values($pairs)]));
+        $episode = new Episode;
+        $ratings = $this->rowsOf(MediaRating::class, 'model', $episode, $episodeIDs);
+        $notes = $this->rowsOf(UserNote::class, 'noteable', $episode, $episodeIDs);
+        $comments = $this->rowsOf(Comment::class, 'commentable', $episode, array_keys($pairs));
+        $watches = UserWatchedEpisode::whereIn('episode_id', $episodeIDs)->get();
+        $operations = [];
+        $people = [];
+
+        foreach ($pairs as $duplicateID => $keeperID) {
+            [$ratingOperations, $ratingCount] = $this->rankedOperations($ratings, 'model_id', $duplicateID, $keeperID, fn (Model $duplicateRow, Model $keeperRow) => $this->isRatingPreferred($duplicateRow, $keeperRow));
+            [$noteOperations, $noteCount] = $this->movedOperations($notes, 'noteable_id', $duplicateID, $keeperID);
+            $duplicateComments = $comments->where('commentable_id', '=', $duplicateID)->whereNull('deleted_at');
+            $keeperWatches = $watches->where('episode_id', '=', $keeperID)->keyBy('user_id');
+            $duplicateWatches = $watches->where('episode_id', '=', $duplicateID);
+
+            array_push($operations, ...$ratingOperations, ...$noteOperations);
+
+            foreach ($duplicateComments as $comment) {
+                $operations[] = $this->operation($comment, ['commentable_id' => $keeperID]);
+            }
+
+            foreach ($duplicateWatches as $watch) {
+                array_push($operations, ...$this->watchOperation($watch, $keeperID, $keeperWatches->get($watch->user_id)));
+                $people[$watch->user_id] = true;
+            }
+
+            $counts['ratings'] += $ratingCount;
+            $counts['notes'] += $noteCount;
+            $counts['comments'] += $duplicateComments->count();
+            $counts['watches'] += $duplicateWatches->count();
+        }
+
+        $counts['people'] = count($people);
+
+        return [$operations, $counts];
+    }
+
+    /**
+     * The operations that take the duplicate episode out of the previous and next episode links.
+     *
+     * @param Episode $duplicate
+     *
+     * @return array
+     */
+    private function skippedLinkOperations(Episode $duplicate): array
+    {
+        $operations = [];
+
+        foreach (['next_episode_id', 'previous_episode_id'] as $column) {
+            $replacementID = $duplicate->getRawOriginal($column);
+
+            foreach (Episode::withoutGlobalScopes()->where($column, '=', $duplicate->id)->whereKeyNot($duplicate->id)->get() as $linkedEpisode) {
+                $operations[] = $this->operation($linkedEpisode, [$column => (int) $replacementID === $linkedEpisode->id ? null : $replacementID]);
+            }
+        }
+
+        return $operations;
+    }
+
+    /**
+     * The operations that point links to merged episodes at the episodes they merge into.
+     *
+     * @param array $pairs The ID of the episode that stays by the ID of its duplicate.
+     *
+     * @return array
+     */
+    private function remappedLinkOperations(array $pairs): array
+    {
+        if (empty($pairs)) {
+            return [];
+        }
+
+        $operations = [];
+        $linkedEpisodes = Episode::withoutGlobalScopes()
+            ->where(fn ($query) => $query->whereIn('next_episode_id', array_keys($pairs))->orWhereIn('previous_episode_id', array_keys($pairs)))
+            ->whereKeyNot(array_keys($pairs))
+            ->get();
+
+        foreach ($linkedEpisodes as $linkedEpisode) {
+            $newValues = [];
+
+            foreach (['next_episode_id', 'previous_episode_id'] as $column) {
+                $linkedID = $linkedEpisode->getRawOriginal($column);
+
+                if ($linkedID !== null && array_key_exists($linkedID, $pairs)) {
+                    $newValues[$column] = $pairs[$linkedID] === $linkedEpisode->id ? null : $pairs[$linkedID];
+                }
+            }
+
+            if (!empty($newValues)) {
+                $operations[] = $this->operation($linkedEpisode, $newValues);
+            }
+        }
+
+        return $operations;
+    }
+
+    /**
+     * The live episodes of a season.
+     *
+     * @param Season $season
+     *
+     * @return Collection
+     */
+    private function liveEpisodes(Season $season): Collection
+    {
+        return Episode::withoutGlobalScopes()
+            ->where('season_id', '=', $season->id)
+            ->whereNull('deleted_at')
+            ->get();
+    }
+
+    /**
      * The operations that move a kind of row and keep the better one where a person has both.
      *
-     * @param string        $modelClass
-     * @param string        $morphName
-     * @param Anime         $duplicate
-     * @param Anime         $keeper
+     * @param Collection    $rows
+     * @param string        $idColumn
+     * @param int           $duplicateID
+     * @param int           $keeperID
      * @param callable      $isDuplicateBetter
      * @param callable|null $fills
      *
      * @return array The operations and the number of people affected.
      */
-    private function rankedOperations(string $modelClass, string $morphName, Anime $duplicate, Anime $keeper, callable $isDuplicateBetter, ?callable $fills = null): array
+    private function rankedOperations(Collection $rows, string $idColumn, int $duplicateID, int $keeperID, callable $isDuplicateBetter, ?callable $fills = null): array
     {
-        $idColumn = $morphName . '_id';
-        $rows = $this->rowsOf($modelClass, $morphName, $duplicate, $keeper);
-        $keeperRows = $rows->where($idColumn, '=', $keeper->id)->keyBy('user_id');
+        $keeperRows = $rows->where($idColumn, '=', $keeperID)->keyBy('user_id');
         $operations = [];
         $count = 0;
 
-        foreach ($rows->where($idColumn, '=', $duplicate->id) as $duplicateRow) {
+        foreach ($rows->where($idColumn, '=', $duplicateID) as $duplicateRow) {
             if ($duplicateRow->getRawOriginal('deleted_at') !== null) {
                 continue;
             }
@@ -449,7 +707,7 @@ class TitleMergeService
             $keeperRow = $keeperRows->get($duplicateRow->user_id);
 
             if ($keeperRow === null) {
-                $operations[] = $this->operation($duplicateRow, [$idColumn => $keeper->id]);
+                $operations[] = $this->operation($duplicateRow, [$idColumn => $keeperID]);
                 continue;
             }
 
@@ -459,8 +717,8 @@ class TitleMergeService
 
             if ($isDuplicateWinning) {
                 $operations[] = $this->operation($keeperRow, [$idColumn => 0], true);
-                $operations[] = $this->operation($duplicateRow, [$idColumn => $keeper->id]);
-                $operations[] = $this->operation($keeperRow, [$idColumn => $duplicate->id], false, [$idColumn => 0]);
+                $operations[] = $this->operation($duplicateRow, [$idColumn => $keeperID]);
+                $operations[] = $this->operation($keeperRow, [$idColumn => $duplicateID], false, [$idColumn => 0]);
             }
 
             $filledValues = $fills === null || $isKeeperRowRemoved ? [] : $fills($winner, $loser);
@@ -476,24 +734,22 @@ class TitleMergeService
     /**
      * The operations that move a kind of row and leave the duplicate's where a person has both.
      *
-     * @param string $modelClass
-     * @param string $morphName
-     * @param Anime  $duplicate
-     * @param Anime  $keeper
+     * @param Collection $rows
+     * @param string     $idColumn
+     * @param int        $duplicateID
+     * @param int        $keeperID
      *
      * @return array The operations and the number of people affected.
      */
-    private function movedOperations(string $modelClass, string $morphName, Anime $duplicate, Anime $keeper): array
+    private function movedOperations(Collection $rows, string $idColumn, int $duplicateID, int $keeperID): array
     {
-        $idColumn = $morphName . '_id';
-        $rows = $this->rowsOf($modelClass, $morphName, $duplicate, $keeper);
-        $keeperUserIDs = $rows->where($idColumn, '=', $keeper->id)->pluck('user_id')->flip();
-        $duplicateRows = $rows->where($idColumn, '=', $duplicate->id);
+        $keeperUserIDs = $rows->where($idColumn, '=', $keeperID)->pluck('user_id')->flip();
+        $duplicateRows = $rows->where($idColumn, '=', $duplicateID);
 
         return [
             $duplicateRows
                 ->reject(fn (Model $row) => $keeperUserIDs->has($row->user_id))
-                ->map(fn (Model $row) => $this->operation($row, [$idColumn => $keeper->id]))
+                ->map(fn (Model $row) => $this->operation($row, [$idColumn => $keeperID]))
                 ->values()
                 ->all(),
             $duplicateRows->count(),
@@ -503,12 +759,12 @@ class TitleMergeService
     /**
      * The operations that move watched episodes to the same episode of the title that stays.
      *
-     * @param Anime $duplicate
-     * @param Anime $keeper
+     * @param Model $duplicate
+     * @param Model $keeper
      *
      * @return array The operations, the number of watches, and the episodes the title that stays lacks.
      */
-    private function watchOperations(Anime $duplicate, Anime $keeper): array
+    private function watchOperations(Model $duplicate, Model $keeper): array
     {
         $duplicateEpisodes = $this->episodesOf($duplicate)->keyBy('id');
         $keeperEpisodeIDs = $this->episodesOf($keeper)
@@ -530,43 +786,52 @@ class TitleMergeService
                 continue;
             }
 
-            $keeperWatch = $keeperWatches->get($watch->user_id . ':' . $targetEpisodeID);
-
-            if ($keeperWatch === null) {
-                $operations[] = $this->operation($watch, ['episode_id' => $targetEpisodeID]);
-                continue;
-            }
-
-            $combinedValues = [];
-
-            if ((int) $watch->getRawOriginal('rewatch_count') > (int) $keeperWatch->getRawOriginal('rewatch_count')) {
-                $combinedValues['rewatch_count'] = (int) $watch->getRawOriginal('rewatch_count');
-            }
-
-            foreach (['started_at', 'completed_at'] as $column) {
-                if ($keeperWatch->getRawOriginal($column) === null && $watch->getRawOriginal($column) !== null) {
-                    $combinedValues[$column] = $watch->getRawOriginal($column);
-                }
-            }
-
-            if (!empty($combinedValues)) {
-                $operations[] = $this->operation($keeperWatch, $combinedValues);
-            }
+            array_push($operations, ...$this->watchOperation($watch, $targetEpisodeID, $keeperWatches->get($watch->user_id . ':' . $targetEpisodeID)));
         }
 
         return [$operations, $watches->count(), array_values(array_unique($missingEpisodes))];
     }
 
     /**
+     * The operations that move or combine one watched episode.
+     *
+     * @param UserWatchedEpisode      $watch
+     * @param int                     $targetEpisodeID
+     * @param UserWatchedEpisode|null $keeperWatch
+     *
+     * @return array
+     */
+    private function watchOperation(UserWatchedEpisode $watch, int $targetEpisodeID, ?UserWatchedEpisode $keeperWatch): array
+    {
+        if ($keeperWatch === null) {
+            return [$this->operation($watch, ['episode_id' => $targetEpisodeID])];
+        }
+
+        $combinedValues = [];
+
+        if ((int) $watch->getRawOriginal('rewatch_count') > (int) $keeperWatch->getRawOriginal('rewatch_count')) {
+            $combinedValues['rewatch_count'] = (int) $watch->getRawOriginal('rewatch_count');
+        }
+
+        foreach (['started_at', 'completed_at'] as $column) {
+            if ($keeperWatch->getRawOriginal($column) === null && $watch->getRawOriginal($column) !== null) {
+                $combinedValues[$column] = $watch->getRawOriginal($column);
+            }
+        }
+
+        return empty($combinedValues) ? [] : [$this->operation($keeperWatch, $combinedValues)];
+    }
+
+    /**
      * The operations that move the external IDs to the title that stays.
      *
-     * @param Anime $duplicate
-     * @param Anime $keeper
+     * @param Model $duplicate
+     * @param Model $keeper
      * @param array $externalIDs
      *
      * @return array
      */
-    private function externalIDOperations(Anime $duplicate, Anime $keeper, array $externalIDs): array
+    private function externalIDOperations(Model $duplicate, Model $keeper, array $externalIDs): array
     {
         if (empty($externalIDs)) {
             return [];
@@ -581,26 +846,26 @@ class TitleMergeService
     /**
      * The operations that send the duplicate's addresses to the title that stays.
      *
-     * @param Anime $duplicate
-     * @param Anime $keeper
+     * @param Model $duplicate
+     * @param Model $keeper
      *
      * @return array
      */
-    private function slugOperations(Anime $duplicate, Anime $keeper): array
+    private function slugOperations(Model $duplicate, Model $keeper): array
     {
         $morphClass = $keeper->getMorphClass();
         $previousSlugs = PreviousSlug::where('model_type', '=', $morphClass)
-            ->where(fn ($query) => $query->where('model_id', '=', $duplicate->id)->orWhere('slug', '=', $duplicate->slug))
+            ->where(fn ($query) => $query->where('model_id', '=', $duplicate->getKey())->orWhere('slug', '=', $duplicate->slug))
             ->get();
         $operations = $previousSlugs
-            ->map(fn (PreviousSlug $previousSlug) => $this->operation($previousSlug, ['model_id' => $keeper->id]))
+            ->map(fn (PreviousSlug $previousSlug) => $this->operation($previousSlug, ['model_id' => $keeper->getKey()]))
             ->values()
             ->all();
 
         if (!$previousSlugs->contains('slug', $duplicate->slug)) {
             $operations[] = [
                 'model' => PreviousSlug::class,
-                'create' => ['model_type' => $morphClass, 'model_id' => $keeper->id, 'slug' => $duplicate->slug],
+                'create' => ['model_type' => $morphClass, 'model_id' => $keeper->getKey(), 'slug' => $duplicate->slug],
             ];
         }
 
@@ -645,7 +910,7 @@ class TitleMergeService
     }
 
     /**
-     * Whether the duplicate's rating survives over the kept title's.
+     * Whether the duplicate's rating survives over the kept one's.
      *
      * @param Model $duplicateRow
      * @param Model $keeperRow
@@ -665,38 +930,62 @@ class TitleMergeService
     }
 
     /**
-     * One kind of row of both titles.
+     * One kind of row of the entries with the IDs.
      *
      * @param string $modelClass
      * @param string $morphName
-     * @param Anime  $duplicate
-     * @param Anime  $keeper
+     * @param Model  $entry
+     * @param array  $entryIDs
      *
      * @return Collection
      */
-    private function rowsOf(string $modelClass, string $morphName, Anime $duplicate, Anime $keeper): Collection
+    private function rowsOf(string $modelClass, string $morphName, Model $entry, array $entryIDs): Collection
     {
         return $modelClass::withoutGlobalScopes()
-            ->where($morphName . '_type', '=', $duplicate->getMorphClass())
-            ->whereIn($morphName . '_id', [$duplicate->id, $keeper->id])
+            ->where($morphName . '_type', '=', $entry->getMorphClass())
+            ->whereIn($morphName . '_id', $entryIDs)
             ->get();
     }
 
     /**
      * The live episodes of a title with their season numbers.
      *
-     * @param Anime $anime
+     * @param Model $anime
      *
      * @return Collection
      */
-    private function episodesOf(Anime $anime): Collection
+    private function episodesOf(Model $anime): Collection
     {
         return DB::table(Episode::TABLE_NAME)
             ->join(Season::TABLE_NAME, Season::TABLE_NAME . '.id', '=', Episode::TABLE_NAME . '.season_id')
-            ->where(Season::TABLE_NAME . '.anime_id', '=', $anime->id)
+            ->where(Season::TABLE_NAME . '.anime_id', '=', $anime->getKey())
             ->whereNull(Season::TABLE_NAME . '.deleted_at')
             ->whereNull(Episode::TABLE_NAME . '.deleted_at')
             ->get([Episode::TABLE_NAME . '.id', Episode::TABLE_NAME . '.number', Season::TABLE_NAME . '.number as season_number']);
+    }
+
+    /**
+     * The model class of the entries a merge is about.
+     *
+     * @param TitleMerge $merge
+     *
+     * @return string
+     */
+    private function modelClass(TitleMerge $merge): string
+    {
+        return Relation::getMorphedModel($merge->model_type) ?? $merge->model_type;
+    }
+
+    /**
+     * An entry's name and ID for an owner alert.
+     *
+     * @param Model $entry
+     *
+     * @return string
+     */
+    private function name(Model $entry): string
+    {
+        return ($entry->getAttribute('original_title') ?? $entry->getAttribute('title')) . ' (ID: ' . $entry->getKey() . ')';
     }
 
     /**
@@ -788,12 +1077,12 @@ class TitleMergeService
             return;
         }
 
-        $restoredTitleIDs = array_filter($operation['old'], fn (string $column) => str_ends_with($column, '_id'), ARRAY_FILTER_USE_KEY);
-        $this->persist($row, $operation['old'], in_array(0, $restoredTitleIDs, true));
+        $restoredIDs = array_filter($operation['old'], fn (string $column) => str_ends_with($column, '_id'), ARRAY_FILTER_USE_KEY);
+        $this->persist($row, $operation['old'], in_array(0, $restoredIDs, true));
     }
 
     /**
-     * Make sure the staff member may merge titles.
+     * Make sure the staff member may merge entries.
      *
      * @param User $staffMember
      *

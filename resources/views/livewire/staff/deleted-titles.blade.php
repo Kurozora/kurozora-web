@@ -1,5 +1,5 @@
 <div>
-    @if ($this->waitingDeletes->isEmpty() && $this->deletedTitles->isEmpty())
+    @if ($this->waitingDeletes->isEmpty() && $this->deletedTitles->isEmpty() && empty($this->deletedEntries['waiting']) && empty($this->deletedEntries['deleted']))
         <x-empty-state :heading="__('No Deleted Titles')" :description="__('Titles waiting to be deleted and deleted titles show up here.')" />
     @endif
 
@@ -96,6 +96,35 @@
 
             <div class="mt-4 pl-4 pr-4">
                 {{ $this->deletedTitles->links() }}
+            </div>
+        </section>
+    @endif
+
+    @if (!empty($this->deletedEntries['waiting']) || !empty($this->deletedEntries['deleted']))
+        <section class="mt-6 xl:safe-area-inset">
+            <h2 class="pl-4 pr-4 text-lg font-bold">{{ __('Seasons & Episodes') }}</h2>
+
+            <div class="pl-4 pr-4">
+                @foreach ([...$this->deletedEntries['waiting'], ...$this->deletedEntries['deleted']] as $deletedEntry)
+                    <article class="flex items-center gap-3 pt-3 pb-3 border-b border-primary" wire:key="entry-{{ $deletedEntry['key'] }}">
+                        <div class="flex flex-col flex-1 min-w-0 gap-1">
+                            <div class="flex flex-wrap items-baseline gap-x-2">
+                                <p class="text-sm font-semibold">{{ $deletedEntry['name'] }}</p>
+                                <span class="text-sm text-secondary">{{ $deletedEntry['state'] }}</span>
+                            </div>
+
+                            @if ($deletedEntry['detail'] !== null)
+                                <p class="text-xs text-secondary">{{ $deletedEntry['detail'] }}</p>
+                            @endif
+
+                            @if (filled($deletedEntry['note']))
+                                <p class="text-sm whitespace-pre-line" style="word-break: break-word;">{{ $deletedEntry['note'] }}</p>
+                            @endif
+                        </div>
+
+                        <x-simple-link class="shrink-0 text-sm" href="{{ $deletedEntry['editURL'] }}" wire:navigate>{{ __('Open') }}</x-simple-link>
+                    </article>
+                @endforeach
             </div>
         </section>
     @endif

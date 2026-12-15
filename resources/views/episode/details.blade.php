@@ -219,10 +219,18 @@
                                         </template>
                                     </x-circle-button>
 
-                                    {{-- Nova --}}
-                                    <x-nova-link :href="route('episodes.edit', $episode)">
-                                        @svg('pencil', 'fill-current', ['width' => '44'])
-                                    </x-nova-link>
+                                    {{-- Edit --}}
+                                    @can('contribute')
+                                        <x-circle-link href="{{ route('episodes.edit', $episode) }}" rel="nofollow" :title="__('Edit')" wire:navigate>
+                                            @svg('pencil', 'fill-current', ['width' => '44'])
+                                        </x-circle-link>
+                                    @endcan
+
+                                    @can('edit-catalog')
+                                        <x-circle-link href="{{ route('episodes.history', $episode) }}" rel="nofollow" :title="__('History')" wire:navigate>
+                                            @svg('list_bullet_rectangle', 'fill-current', ['width' => '44'])
+                                        </x-circle-link>
+                                    @endcan
 
                                     {{-- More Options --}}
                                     <x-circle-button

@@ -1,0 +1,114 @@
+<?php
+
+namespace App\Http\Controllers\API\v1;
+
+use App\Http\Requests\LockFieldRequest;
+use App\Http\Requests\RevertChangeRequest;
+use App\Http\Requests\StageTitleImageRequest;
+use App\Http\Requests\UpdateTitleFieldsRequest;
+use App\Models\ContributionChange;
+use App\Models\Episode;
+use App\Models\FieldLock;
+use App\Services\ContributionService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Validation\ValidationException;
+
+class EpisodeEditingController extends EntryEditingController
+{
+    /**
+     * Returns the current value of every field of the episode people can edit.
+     *
+     * @param Episode $episode
+     *
+     * @return JsonResponse
+     */
+    public function edit(Episode $episode): JsonResponse
+    {
+        return $this->editEntry($episode);
+    }
+
+    /**
+     * Stages an uploaded image so a change can add it to the episode.
+     *
+     * @param StageTitleImageRequest $request
+     * @param Episode                $episode
+     *
+     * @return JsonResponse
+     * @throws ValidationException
+     */
+    public function stageImage(StageTitleImageRequest $request, Episode $episode): JsonResponse
+    {
+        return $this->stageEntryImage($request, $episode);
+    }
+
+    /**
+     * Applies the signed-in user's changes to the episode, or keeps them for review.
+     *
+     * @param UpdateTitleFieldsRequest $request
+     * @param Episode                  $episode
+     * @param ContributionService      $contributionService
+     *
+     * @return JsonResponse
+     * @throws ValidationException
+     */
+    public function update(UpdateTitleFieldsRequest $request, Episode $episode, ContributionService $contributionService): JsonResponse
+    {
+        return $this->updateEntry($request, $episode, $contributionService);
+    }
+
+    /**
+     * Sets a change's field on the episode back to the value it replaced.
+     *
+     * @param RevertChangeRequest $request
+     * @param Episode             $episode
+     * @param ContributionChange  $contributionChange
+     * @param ContributionService $contributionService
+     *
+     * @return JsonResponse
+     */
+    public function revert(RevertChangeRequest $request, Episode $episode, ContributionChange $contributionChange, ContributionService $contributionService): JsonResponse
+    {
+        return $this->revertEntryChange($request, $episode, $contributionChange, $contributionService);
+    }
+
+    /**
+     * Returns the locks on the episode.
+     *
+     * @param Episode $episode
+     *
+     * @return JsonResponse
+     */
+    public function locks(Episode $episode): JsonResponse
+    {
+        return $this->entryLocks($episode);
+    }
+
+    /**
+     * Locks a field of the episode, or the whole episode.
+     *
+     * @param LockFieldRequest    $request
+     * @param Episode             $episode
+     * @param ContributionService $contributionService
+     *
+     * @return JsonResponse
+     * @throws ValidationException
+     */
+    public function lock(LockFieldRequest $request, Episode $episode, ContributionService $contributionService): JsonResponse
+    {
+        return $this->lockEntry($request, $episode, $contributionService);
+    }
+
+    /**
+     * Releases a lock on the episode.
+     *
+     * @param Episode             $episode
+     * @param FieldLock           $fieldLock
+     * @param ContributionService $contributionService
+     *
+     * @return JsonResponse
+     */
+    public function releaseLock(Episode $episode, FieldLock $fieldLock, ContributionService $contributionService): JsonResponse
+    {
+        return $this->releaseEntryLock($episode, $fieldLock, $contributionService);
+    }
+}

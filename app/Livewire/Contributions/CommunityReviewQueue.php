@@ -129,6 +129,7 @@ class CommunityReviewQueue extends Component
     {
         $reviewerID = auth()->id();
         $changes = ContributionChange::awaitingReview()
+            ->whereNotNull('model_id')
             ->whereRelation('contribution', 'user_id', '!=', $reviewerID)
             ->whereNotIn('id', ContributionReview::where('user_id', '=', $reviewerID)->select('contribution_change_id'))
             ->with('contribution')

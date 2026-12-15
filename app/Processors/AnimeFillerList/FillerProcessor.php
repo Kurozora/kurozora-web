@@ -3,7 +3,9 @@
 namespace App\Processors\AnimeFillerList;
 
 use App\Enums\EpisodeFillerKind;
+use App\Enums\Importer;
 use App\Models\Anime;
+use App\Services\ContributionService;
 use RoachPHP\ItemPipeline\ItemInterface;
 use RoachPHP\ItemPipeline\Processors\ItemProcessorInterface;
 use RoachPHP\Support\Configurable;
@@ -48,9 +50,9 @@ class FillerProcessor implements ItemProcessorInterface
                 logger()->channel('stderr')->warning('⚠️ [filler_id:' . $fillerID . '] Episode `' . $episodeNumber . '` not found');
             } else {
                 logger()->channel('stderr')->info('🛠️ [filler_id:' . $fillerID . '] Updating episode `' . $episodeNumber . '` filler status');
-                $episode->update([
+                app(ContributionService::class)->import($episode, [
                     'filler_kind' => $fillerKind,
-                ]);
+                ], Importer::AnimeFillerList);
                 logger()->channel('stderr')->info('✅️ [filler_id:' . $fillerID . '] Done updating episode `' . $episodeNumber . '` filler status');
             }
         }

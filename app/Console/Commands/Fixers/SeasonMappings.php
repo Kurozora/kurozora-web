@@ -2,9 +2,10 @@
 
 namespace App\Console\Commands\Fixers;
 
+use App\Enums\Importer;
 use App\Models\Anime;
 use App\Models\Season;
-use DB;
+use App\Services\ContributionService;
 use Illuminate\Console\Command;
 
 class SeasonMappings extends Command
@@ -64,10 +65,17 @@ class SeasonMappings extends Command
             return Command::SUCCESS;
         }
 
-        $updated = $query->update([
-            'tvdb_season' => DB::raw(Season::TABLE_NAME . '.number'),
-            'tvdb_episode_offset' => 0,
-        ]);
+        $updated = 0;
+        $contributionService = app(ContributionService::class);
+
+        $query->chunkById(500, function ($seasons) use ($contributionService, &$updated) {
+            $results = $contributionService->importMany($seasons->map(fn (Season $season) => [$season, [
+                'tvdb_season' => $season->number,
+                'tvdb_episode_offset' => 0,
+            ]])->all(), Importer::Fixer);
+
+            $updated += collect($results)->filter(fn (array $result) => !empty($result['applied']))->count();
+        });
 
         $this->info('Mapped ' . $updated . ' season(s).');
 

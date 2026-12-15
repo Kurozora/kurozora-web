@@ -66,7 +66,7 @@ class Season extends Resource
      */
     public function fields(Request $request): array
     {
-        return [
+        return Anime::withContributableFieldsReadOnly([
             Heading::make('Identification')
                 ->onlyOnDetail(),
 
@@ -175,7 +175,7 @@ class Season extends Resource
             HasMany::make('Translations', 'translations', SeasonTranslation::class),
 
             HasMany::make('Episodes'),
-        ];
+        ], \App\Models\Season::class, ['tvRating']);
     }
 
     /**

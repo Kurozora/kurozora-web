@@ -1,0 +1,106 @@
+<?php
+
+namespace App\Http\Controllers\Web;
+
+use App\Http\Controllers\Controller;
+use App\Models\Anime;
+use App\Models\Episode;
+use App\Models\Season;
+use App\Services\ContributionService;
+use App\Services\TitleMergeService;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Contracts\View\View;
+
+class EntryEditController extends Controller
+{
+    /**
+     * Show the edit page of a season.
+     *
+     * @param Season              $season
+     * @param ContributionService $contributionService
+     *
+     * @return Application|Factory|View
+     */
+    public function season(Season $season, ContributionService $contributionService): Application|Factory|View
+    {
+        $season->loadMissing(['translation', 'anime.translation']);
+
+        return view('edit.entry', [
+            'entry' => $season,
+            'pageTitle' => __('Edit :x', ['x' => $season->title]),
+            'backURL' => route('seasons.episodes', $season),
+            'backLabel' => __(':x · :y', ['x' => $season->anime?->title, 'y' => $season->title]),
+            'historyURL' => route('seasons.history', $season),
+            'locksURL' => route('seasons.locks', $season),
+            'isRemovalPending' => auth()->user()->can('administer') && ($contributionService->pendingDelete($season) !== null || app(TitleMergeService::class)->pendingMerge($season) !== null),
+        ]);
+    }
+
+    /**
+     * Show the page that adds a season to the anime.
+     *
+     * @param Anime $anime
+     *
+     * @return Application|Factory|View
+     */
+    public function createSeason(Anime $anime): Application|Factory|View
+    {
+        return view('edit.entry', [
+            'entry' => new Season,
+            'parent' => $anime,
+            'pageTitle' => __('New Season of :x', ['x' => $anime->title]),
+            'backURL' => route('anime.edit', [$anime, 'section' => 'seasons']),
+            'backLabel' => $anime->title,
+            'historyURL' => null,
+            'locksURL' => null,
+            'isRemovalPending' => false,
+        ]);
+    }
+
+    /**
+     * Show the page that adds an episode to the season.
+     *
+     * @param Season $season
+     *
+     * @return Application|Factory|View
+     */
+    public function createEpisode(Season $season): Application|Factory|View
+    {
+        $season->loadMissing(['translation', 'anime.translation']);
+
+        return view('edit.entry', [
+            'entry' => new Episode,
+            'parent' => $season,
+            'pageTitle' => __('New Episode of :x', ['x' => $season->title]),
+            'backURL' => route('seasons.edit', [$season, 'section' => 'children']),
+            'backLabel' => __(':x · :y', ['x' => $season->anime?->title, 'y' => $season->title]),
+            'historyURL' => null,
+            'locksURL' => null,
+            'isRemovalPending' => false,
+        ]);
+    }
+
+    /**
+     * Show the edit page of an episode.
+     *
+     * @param Episode             $episode
+     * @param ContributionService $contributionService
+     *
+     * @return Application|Factory|View
+     */
+    public function episode(Episode $episode, ContributionService $contributionService): Application|Factory|View
+    {
+        $episode->loadMissing(['translation', 'season.anime.translation']);
+
+        return view('edit.entry', [
+            'entry' => $episode,
+            'pageTitle' => __('Edit :x', ['x' => $episode->title]),
+            'backURL' => route('episodes.details', $episode),
+            'backLabel' => __(':x · Episode :y', ['x' => $episode->season?->anime?->title, 'y' => $episode->number_total]),
+            'historyURL' => route('episodes.history', $episode),
+            'locksURL' => route('episodes.locks', $episode),
+            'isRemovalPending' => auth()->user()->can('administer') && ($contributionService->pendingDelete($episode) !== null || app(TitleMergeService::class)->pendingMerge($episode) !== null),
+        ]);
+    }
+}

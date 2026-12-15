@@ -3,10 +3,14 @@
 namespace App\Support;
 
 use App\Enums\ContributionFieldLocation;
+use App\Enums\ContributionRisk;
+use App\Models\TvRating;
+use App\Support\Media\ImageTransformingFileAdder;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Validation\Rule;
 
 final class ContributionField
 {
@@ -257,6 +261,79 @@ final class ContributionField
     public static function column(string $column, string $name, int $risk): self
     {
         return new self($column, $column, $name, ContributionFieldLocation::Column, $risk);
+    }
+
+    /**
+     * A collection of images people upload, remove and describe.
+     *
+     * @param string $collection
+     * @param string $name
+     * @param int    $risk
+     * @param bool   $isSingle
+     *
+     * @return self
+     */
+    public static function imageList(string $collection, string $name, int $risk, bool $isSingle = false): self
+    {
+        return self::images($collection, $name, $risk, $isSingle)
+            ->describeRowsUsing(fn (array $entries) => array_map(fn (array $entry) => [
+                'text' => implode(' · ', array_filter([
+                    $entry['width'] !== null && $entry['height'] !== null ? $entry['width'] . '×' . $entry['height'] : null,
+                    $entry['background_color'] === null ? null : __('Background :x', ['x' => $entry['background_color']]),
+                ])) ?: __('Image'),
+                'detail' => null,
+                'images' => [],
+            ], $entries))
+            ->rules(fn (Model $entry) => [
+                'nullable',
+                'array',
+                $isSingle ? 'max:1' : 'max:10',
+                function (string $attribute, mixed $value, Closure $fail) use ($entry, $collection) {
+                    $uuids = array_filter(array_map(fn (mixed $image) => is_array($image) ? ($image['uuid'] ?? null) : null, (array) $value), 'is_string');
+                    $knownCount = $entry->media()
+                        ->whereIn('uuid', $uuids)
+                        ->whereIn('collection_name', [$collection, ImageTransformingFileAdder::STAGED_PREFIX . $collection, ImageTransformingFileAdder::REMOVED_PREFIX . $collection])
+                        ->count();
+
+                    if ($knownCount !== count((array) $value)) {
+                        $fail(__('Upload the image again.'));
+                    }
+                },
+            ], [
+                'uuid' => ['required', 'string'],
+                'background_color' => ['nullable', 'hex_color'],
+                'text_color_1' => ['nullable', 'hex_color'],
+                'text_color_2' => ['nullable', 'hex_color'],
+                'text_color_3' => ['nullable', 'hex_color'],
+                'text_color_4' => ['nullable', 'hex_color'],
+                'width' => ['nullable', 'integer', 'min:1', 'max:20000'],
+                'height' => ['nullable', 'integer', 'min:1', 'max:20000'],
+            ]);
+    }
+
+    /**
+     * The TV rating and NSFW fields that decide who sees an entry.
+     *
+     * @return self[]
+     */
+    public static function audienceFields(): array
+    {
+        return [
+            // A lower rating shows the entry to more accounts.
+            self::column('tv_rating_id', __('TV Rating'), ContributionRisk::High)
+                ->namesFrom(TvRating::class)
+                ->placeholders([1])
+                ->riskUsing(fn (mixed $oldValue, mixed $newValue) => $newValue === null || ($oldValue !== null && $newValue > $oldValue)
+                    ? ContributionRisk::Medium
+                    : ContributionRisk::High)
+                ->rules(['required', 'integer', Rule::exists(TvRating::TABLE_NAME, 'id')]),
+            self::column('is_nsfw', __('NSFW'), ContributionRisk::High)
+                ->riskUsing(fn (mixed $oldValue, mixed $newValue) => $newValue
+                    ? ContributionRisk::Medium
+                    : ContributionRisk::High)
+                ->help(__('Not suitable for viewers under the age of 18.'))
+                ->rules(['required', 'boolean']),
+        ];
     }
 
     /**

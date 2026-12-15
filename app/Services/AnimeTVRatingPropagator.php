@@ -2,11 +2,14 @@
 
 namespace App\Services;
 
+use App\Enums\LockScope;
 use App\Models\Anime;
 use App\Models\Episode;
+use App\Models\FieldLock;
 use App\Models\Season;
 use App\Scopes\TvRatingScope;
 use DB;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Throwable;
 
@@ -26,29 +29,13 @@ class AnimeTVRatingPropagator
             return;
         }
 
-        $newRatingID = $anime->tv_rating_id;
-        $newIsNSFW = $anime->is_nsfw;
+        $values = [
+            'tv_rating_id' => $anime->tv_rating_id,
+            'is_nsfw' => $anime->is_nsfw,
+        ];
 
-        DB::transaction(function () use ($anime, $newRatingID, $newIsNSFW) {
-            // Update seasons
-            Season::withoutGlobalScopes()
-                ->where('anime_id', $anime->id)
-                ->update([
-                    'tv_rating_id' => $newRatingID,
-                    'is_nsfw' => $newIsNSFW,
-                ]);
-
-            // Update episodes
-            Episode::withoutGlobalScopes()
-                ->whereIn('season_id', function ($query) use ($anime) {
-                    $query->select('id')
-                        ->from('seasons')
-                        ->where('anime_id', $anime->id);
-                })
-                ->update([
-                    'tv_rating_id' => $newRatingID,
-                    'is_nsfw' => $newIsNSFW,
-                ]);
+        DB::transaction(function () use ($anime, $values) {
+            self::update(collect([$anime->id]), $values);
 
             // Re-index
             Episode::withoutGlobalScope(TvRatingScope::class)
@@ -74,19 +61,7 @@ class AnimeTVRatingPropagator
     public static function bulkHandle(Collection $animeIDs, int $newRatingID): void
     {
         DB::transaction(function () use ($animeIDs, $newRatingID) {
-            // Update seasons
-            Season::withoutGlobalScopes()
-                ->whereIn('anime_id', $animeIDs)
-                ->update(['tv_rating_id' => $newRatingID]);
-
-            // Update episodes
-            Episode::withoutGlobalScopes()
-                ->whereIn('season_id', function ($query) use ($animeIDs) {
-                    $query->select('id')
-                        ->from('seasons')
-                        ->whereIn('anime_id', $animeIDs);
-                })
-                ->update(['tv_rating_id' => $newRatingID]);
+            self::update($animeIDs, ['tv_rating_id' => $newRatingID]);
 
             // Re-index
             Episode::withoutGlobalScope(TvRatingScope::class)
@@ -97,5 +72,47 @@ class AnimeTVRatingPropagator
                 })
                 ->searchable();
         });
+    }
+
+    /**
+     * Set the values on the anime's seasons and episodes, except where people locked them.
+     *
+     * @param Collection $animeIDs
+     * @param array      $values
+     *
+     * @return void
+     */
+    private static function update(Collection $animeIDs, array $values): void
+    {
+        foreach ($values as $field => $value) {
+            self::withoutLocks(Season::withoutGlobalScopes()->whereIn('anime_id', $animeIDs), $field)
+                ->update([$field => $value]);
+
+            self::withoutLocks(Episode::withoutGlobalScopes()->whereIn('season_id', function ($query) use ($animeIDs) {
+                $query->select('id')
+                    ->from('seasons')
+                    ->whereIn('anime_id', $animeIDs);
+            }), $field)
+                ->update([$field => $value]);
+        }
+    }
+
+    /**
+     * Leave out the entries whose field people locked.
+     *
+     * @param Builder $query
+     * @param string  $field
+     *
+     * @return Builder
+     */
+    private static function withoutLocks(Builder $query, string $field): Builder
+    {
+        $model = $query->getModel();
+
+        return $query->whereNotIn($model->getQualifiedKeyName(), FieldLock::select('model_id')
+            ->where('model_type', '=', $model->getMorphClass())
+            ->where(fn ($query) => $query->where('field', '=', $field)->orWhereNull('field'))
+            ->whereNull('released_at')
+            ->whereRaw('(blocks & ?) <> 0', [LockScope::Importers]));
     }
 }

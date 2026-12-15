@@ -49,7 +49,7 @@ class EpisodeTranslation extends Resource
      */
     public function fields(Request $request): array
     {
-        return [
+        return Anime::withContributableFieldsReadOnly([
             Heading::make('Identification')
                 ->onlyOnDetail(),
 
@@ -70,7 +70,7 @@ class EpisodeTranslation extends Resource
 
             Textarea::make('Synopsis')
                 ->nullable(),
-        ];
+        ], \App\Models\Episode::class, []);
     }
 
     /**

@@ -5,6 +5,7 @@ use App\Enums\UserLibraryKind;
 use App\Http\Controllers\Web\AnimeController;
 use App\Http\Controllers\Web\BrowseController;
 use App\Http\Controllers\Web\CatalogController;
+use App\Http\Controllers\Web\EntryEditController;
 use App\Http\Controllers\Web\ParentalGuideController;
 use App\Http\Controllers\Web\ReviewController;
 use App\Http\Controllers\Web\SeasonController;
@@ -116,6 +117,10 @@ Route::prefix('/anime')
                 Route::get('/locks', [TitleLockController::class, 'index'])
                     ->middleware(['auth', 'can:edit-catalog'])
                     ->name('.locks');
+
+                Route::get('/seasons/new', [EntryEditController::class, 'createSeason'])
+                    ->middleware(['auth', 'can:contribute'])
+                    ->name('.seasons.create');
 
                 Route::get('/parentalguide', [ParentalGuideController::class, 'index'])
                     ->defaults('kind', UserLibraryKind::Anime)

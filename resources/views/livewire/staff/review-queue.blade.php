@@ -8,9 +8,9 @@
                     <article class="pt-4 pb-4 border-b border-primary" wire:key="contribution-{{ $contribution->id }}">
                         <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                             @if ($formatter->titleUrl($contribution) !== null)
-                                <x-simple-link class="text-sm font-semibold" href="{{ $formatter->titleUrl($contribution) }}" wire:navigate>{{ $contribution->model->title }}</x-simple-link>
+                                <x-simple-link class="text-sm font-semibold" href="{{ $formatter->titleUrl($contribution) }}" wire:navigate>{{ $formatter->entryName($contribution) }}</x-simple-link>
                             @else
-                                <p class="text-sm font-semibold">{{ __('Unknown Title') }}</p>
+                                <p class="text-sm font-semibold">{{ $formatter->entryName($contribution) }}</p>
                             @endif
 
                             <x-simple-link class="text-sm" href="{{ route('staff.users.show', $contribution->user) }}" wire:navigate>{{ $contribution->user->username }}</x-simple-link>

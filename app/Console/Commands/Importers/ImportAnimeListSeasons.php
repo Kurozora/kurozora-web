@@ -2,8 +2,10 @@
 
 namespace App\Console\Commands\Importers;
 
+use App\Enums\Importer;
 use App\Models\Anime;
 use App\Models\Season;
+use App\Services\ContributionService;
 use App\Support\AnimeListEpisodeMappings;
 use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
@@ -77,20 +79,32 @@ class ImportAnimeListSeasons extends Command
                 $this->line('  mapped differently: anime ' . $entry['anime_id'] . ' (MAL ' . $entry['mal_id'] . '), the list has tvdb ' . $entry['tvdb_id'] . ' season ' . $entry['tvdb_season'] . ' offset ' . $entry['offset']);
             }
         } else {
-            foreach ($mappable as $entry) {
-                Season::withoutGlobalScopes()
-                    ->whereKey($entry['season_id'])
-                    ->whereNull('tvdb_season')
-                    ->update([
-                        'tvdb_season' => $entry['tvdb_season'],
-                        'tvdb_episode_offset' => $entry['offset'],
-                    ]);
+            // Only blank mappings and IDs are filled, the first entry per anime winning.
+            $blankSeasons = Season::withoutGlobalScopes()
+                ->whereKey($mappable->pluck('season_id')->unique()->values())
+                ->whereNull('tvdb_season')
+                ->get()
+                ->keyBy('id');
+            $animesWithoutTVDBID = Anime::withoutGlobalScopes()
+                ->whereKey($mappable->pluck('anime_id')->unique()->values())
+                ->whereNull('tvdb_id')
+                ->get()
+                ->keyBy('id');
+            $contributionService = app(ContributionService::class);
 
-                Anime::withoutGlobalScopes()
-                    ->whereKey($entry['anime_id'])
-                    ->whereNull('tvdb_id')
-                    ->update(['tvdb_id' => $entry['tvdb_id']]);
-            }
+            $contributionService->importMany($mappable->unique('season_id')
+                ->filter(fn (array $entry) => $blankSeasons->has($entry['season_id']))
+                ->map(fn (array $entry) => [$blankSeasons->get($entry['season_id']), [
+                    'tvdb_season' => $entry['tvdb_season'],
+                    'tvdb_episode_offset' => $entry['offset'],
+                ]])
+                ->values()
+                ->all(), Importer::AnimeLists);
+            $contributionService->importMany($mappable->unique('anime_id')
+                ->filter(fn (array $entry) => $animesWithoutTVDBID->has($entry['anime_id']))
+                ->map(fn (array $entry) => [$animesWithoutTVDBID->get($entry['anime_id']), ['tvdb_id' => $entry['tvdb_id']]])
+                ->values()
+                ->all(), Importer::AnimeLists);
 
             $this->info('Mapped ' . $mappable->count() . ' season(s).');
         }

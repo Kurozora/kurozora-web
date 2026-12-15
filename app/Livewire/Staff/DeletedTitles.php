@@ -7,6 +7,8 @@ use App\Enums\ContributionStatus;
 use App\Enums\MediaCollection;
 use App\Models\Anime;
 use App\Models\Contribution;
+use App\Models\Episode;
+use App\Models\Season;
 use App\Models\TitleDuplicate;
 use App\Models\TitleMerge;
 use App\Services\ContributionService;
@@ -138,6 +140,75 @@ class DeletedTitles extends Component
         });
 
         return $deletedTitles;
+    }
+
+    /**
+     * The seasons and episodes waiting to be deleted or deleted on their own, newest first.
+     *
+     * @return array Each entry's name, what happens to it, and the address of its edit page.
+     */
+    #[Computed]
+    public function deletedEntries(): array
+    {
+        $entryTypes = [(new Season)->getMorphClass(), (new Episode)->getMorphClass()];
+        $waitingDeletes = Contribution::whereIn('model_type', $entryTypes)
+            ->whereIn('kind', [ContributionKind::Delete, ContributionKind::Merge])
+            ->where('status', '=', ContributionStatus::Pending)
+            ->with(['user:id,username', 'titleMerge', 'model' => fn ($query) => $query->withoutGlobalScopes()])
+            ->orderBy('takes_effect_at')
+            ->get();
+        $seasons = Season::withoutGlobalScopes()
+            ->whereNotNull(Season::TABLE_NAME . '.deleted_at')
+            ->whereHas('anime', fn ($query) => $query->withoutGlobalScopes()->whereNull(Anime::TABLE_NAME . '.deleted_at'))
+            ->with(['translation', 'anime' => fn ($query) => $query->withoutGlobalScopes()->with('translation')])
+            ->orderByDesc('deleted_at')
+            ->limit(25)
+            ->get();
+        $episodes = Episode::withoutGlobalScopes()
+            ->whereNotNull(Episode::TABLE_NAME . '.deleted_at')
+            ->whereHas('season', fn ($query) => $query->withoutGlobalScopes()->whereNull(Season::TABLE_NAME . '.deleted_at'))
+            ->with(['translation', 'season' => fn ($query) => $query->withoutGlobalScopes()->with(['anime' => fn ($query) => $query->withoutGlobalScopes()->with('translation')])])
+            ->orderByDesc('deleted_at')
+            ->limit(25)
+            ->get();
+        $name = fn (Season|Episode $entry) => $entry instanceof Season
+            ? __(':x · :y', ['x' => $entry->anime?->title, 'y' => $entry->title])
+            : __(':x · Episode :y', ['x' => $entry->season?->anime?->title, 'y' => $entry->number_total]);
+        $editURL = fn (Season|Episode $entry) => $entry instanceof Season ? route('seasons.edit', $entry) : route('episodes.edit', $entry);
+        $mergesByEntry = TitleMerge::whereIn('model_type', $entryTypes)
+            ->where(fn ($query) => $query->whereIn('duplicate_id', $seasons->modelKeys())->orWhereIn('duplicate_id', $episodes->modelKeys()))
+            ->whereNotNull('applied_at')
+            ->whereNull('undone_at')
+            ->get()
+            ->keyBy(fn (TitleMerge $merge) => $merge->model_type . ':' . $merge->duplicate_id);
+
+        return [
+            'waiting' => $waitingDeletes->filter(fn (Contribution $contribution) => $contribution->model !== null)->map(fn (Contribution $contribution) => [
+                'key' => 'waiting-' . $contribution->id,
+                'name' => $name($contribution->model),
+                'state' => match (true) {
+                    $contribution->takes_effect_at === null => __('Waits for the owner'),
+                    $contribution->kind->is(ContributionKind::Merge) => __('Merging into :x :y', ['x' => $contribution->titleMerge?->keeper()?->title ?? __('another entry'), 'y' => $contribution->takes_effect_at->isoFormat('lll')]),
+                    default => __('Deleting :x', ['x' => $contribution->takes_effect_at->isoFormat('lll')]),
+                },
+                'detail' => __('Asked by :x', ['x' => $contribution->user?->username ?? __('Unknown')]),
+                'note' => $contribution->note,
+                'editURL' => $editURL($contribution->model),
+            ])->values()->all(),
+            'deleted' => $seasons->concat($episodes)
+                ->sortByDesc('deleted_at')
+                ->take(25)
+                ->map(fn (Season|Episode $entry) => [
+                    'key' => class_basename($entry) . '-' . $entry->id,
+                    'name' => $name($entry),
+                    'state' => ($merge = $mergesByEntry->get($entry->getMorphClass() . ':' . $entry->id)) !== null
+                        ? __('Merged into :x :y', ['x' => $merge->keeper()?->title ?? __('another entry'), 'y' => $entry->deleted_at->diffForHumans()])
+                        : __('Deleted :x', ['x' => $entry->deleted_at->diffForHumans()]),
+                    'detail' => null,
+                    'note' => null,
+                    'editURL' => $editURL($entry),
+                ])->values()->all(),
+        ];
     }
 
     /**

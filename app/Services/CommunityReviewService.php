@@ -165,6 +165,11 @@ class CommunityReviewService
                 throw new AuthorizationException(__('You can’t review your own changes.'));
             }
 
+            // A suggested new entry is reviewed as a whole by staff.
+            if ($change->model_id === null) {
+                throw new ConflictHttpException(__('New entries are reviewed by staff.'));
+            }
+
             if (ContributionReview::where('contribution_change_id', '=', $change->id)->where('user_id', '=', $voter->id)->exists()) {
                 throw new ConflictHttpException(__('You already reviewed this change.'));
             }

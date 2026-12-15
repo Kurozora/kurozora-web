@@ -73,6 +73,10 @@ Route::prefix('/anime')
                         Route::post('/edit/images', [AnimeEditingController::class, 'stageImage'])
                             ->middleware('user.not-timed-out')
                             ->name('.edit.images');
+
+                        Route::post('/seasons', [AnimeEditingController::class, 'createSeason'])
+                            ->middleware('user.not-timed-out')
+                            ->name('.seasons.create');
                     });
 
                 Route::middleware(['auth.kurozora', 'can:edit-catalog'])

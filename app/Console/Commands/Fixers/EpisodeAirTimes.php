@@ -2,10 +2,11 @@
 
 namespace App\Console\Commands\Fixers;
 
+use App\Enums\Importer;
 use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\Season;
-use DB;
+use App\Services\ContributionService;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Collection;
 use Laravel\Telescope\Telescope;
@@ -74,9 +75,7 @@ class EpisodeAirTimes extends Command
                 ]);
             }])
             ->chunkById($chunkSize, function (Collection $animes) use ($isDryRun, &$fixedCount) {
-                $ids = [];
-                $startedAtCases = '';
-                $endedAtCases = '';
+                $reports = [];
                 $changes = [];
 
                 /** @var Anime $anime */
@@ -93,31 +92,40 @@ class EpisodeAirTimes extends Command
                         $shiftInSeconds = (int) $startedAt->diffInSeconds($fixedStartedAt);
                         $fixedEndedAt = $episode->ended_at?->copy()->addSeconds($shiftInSeconds);
 
-                        $ids[] = (int) $episode->id;
-                        $startedAtCases .= ' WHEN ' . (int) $episode->id . " THEN '" . $fixedStartedAt->copy()->utc()->toDateTimeString() . "'";
-                        $endedAtCases .= ' WHEN ' . (int) $episode->id . ' THEN ' . ($fixedEndedAt ? "'" . $fixedEndedAt->utc()->toDateTimeString() . "'" : 'NULL');
+                        $reports[] = [$episode, array_filter([
+                            'started_at' => $fixedStartedAt,
+                            'ended_at' => $fixedEndedAt,
+                        ])];
                         $changes[] = sprintf('%s episode %d: %s to %s', $anime->original_title, $episode->number_total, $startedAt->format('D Y-m-d H:i T'), $fixedStartedAt->format('H:i T'));
                     }
                 }
 
-                if (empty($ids)) {
+                if (empty($reports)) {
                     return;
                 }
 
-                if (!$isDryRun) {
-                    Episode::withoutGlobalScopes()
-                        ->whereIn('id', $ids)
-                        ->update([
-                            'started_at' => DB::raw('CASE id' . $startedAtCases . ' END'),
-                            'ended_at' => DB::raw('CASE id' . $endedAtCases . ' END'),
-                        ]);
-                }
+                // Search indexes the saved episode with every column.
+                $fullEpisodes = Episode::withoutGlobalScopes()
+                    ->with('translations')
+                    ->whereKey(array_map(fn (array $report) => $report[0]->id, $reports))
+                    ->get()
+                    ->keyBy('id');
+                $reports = array_map(fn (array $report) => [$fullEpisodes->get($report[0]->id), $report[1]], $reports);
 
-                foreach ($changes as $change) {
+                // Episodes whose air time people locked keep it.
+                $results = $isDryRun
+                    ? array_fill(0, count($reports), ['applied' => [true]])
+                    : app(ContributionService::class)->importMany($reports, Importer::Fixer);
+
+                foreach ($changes as $index => $change) {
+                    if (empty($results[$index]['applied'])) {
+                        $this->warn('Kept the locked air time of ' . $change);
+                        continue;
+                    }
+
                     $this->info(($isDryRun ? 'Would fix ' : 'Fixed ') . $change);
+                    $fixedCount++;
                 }
-
-                $fixedCount += count($ids);
             });
 
         $this->info(($isDryRun ? 'Would fix ' : 'Fixed ') . $fixedCount . ' episodes.');

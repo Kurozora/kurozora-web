@@ -1,0 +1,21 @@
+<x-edit.row :field="$key" :for="'edit-' . $key" :label="$this->fields[$key]->name" :help="$this->fields[$key]->helpText()" :is-changed="in_array($key, $this->changedKeys, true)" :needs-review="in_array($key, $this->waitingKeys, true)">
+    @if (array_key_exists($key, $this->options))
+        <x-edit.select id="edit-{{ $key }}" :value="$this->options[$key][$values[$key]] ?? __('None')" wire:model.live="values.{{ $key }}">
+            @if (!$this->fields[$key]->isRequired($entry))
+                <option value="">{{ __('None') }}</option>
+            @endif
+
+            @foreach ($this->options[$key] as $optionValue => $optionName)
+                <option value="{{ $optionValue }}">{{ $optionName }}</option>
+            @endforeach
+        </x-edit.select>
+    @elseif (in_array($key, $this->booleanKeys, true))
+        <input id="edit-{{ $key }}" type="checkbox" class="form-checkbox shrink-0 w-4 h-4 text-tint rounded-sm shadow-xs cursor-pointer focus:border-tint focus:ring-tint" wire:model.live="values.{{ $key }}">
+    @elseif (in_array($key, $this->dateTimeKeys, true))
+        <x-edit.input id="edit-{{ $key }}" width="w-auto" type="datetime-local" step="1" wire:model.change="values.{{ $key }}" />
+    @elseif (in_array($key, $this->numericKeys, true))
+        <x-edit.input id="edit-{{ $key }}" width="w-32" type="number" step="1" inputmode="numeric" placeholder="{{ $this->placeholders[$key] ?? '' }}" wire:model.change="values.{{ $key }}" />
+    @else
+        <x-edit.input id="edit-{{ $key }}" placeholder="{{ $this->placeholders[$key] ?? '' }}" wire:model.blur="values.{{ $key }}" />
+    @endif
+</x-edit.row>
