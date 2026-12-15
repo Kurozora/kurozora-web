@@ -72,7 +72,7 @@ class AppStoreEvent extends Resource
      */
     public static function authorizedToViewAny(Request $request): bool
     {
-        return $request->user()?->hasRole('superAdmin') ?? false;
+        return $request->user()?->isSuperAdmin() ?? false;
     }
 
     /**

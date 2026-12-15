@@ -2,10 +2,11 @@
 
 namespace App\Nova\Filters;
 
+use App\Enums\UserRole as UserRoleEnum;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Laravel\Nova\Filters\BooleanFilter;
-use Spatie\Permission\Models\Role;
 
 class UserRole extends BooleanFilter
 {
@@ -19,15 +20,16 @@ class UserRole extends BooleanFilter
      */
     public function apply(Request $request, $query, $value): Builder
     {
-        foreach($value as $roleName => $enabled) {
-            if (!$enabled) {
-                continue;
-            }
+        $roleFlags = collect($value)
+            ->filter()
+            ->keys()
+            ->reduce(fn (int $roleFlags, int|string $role) => $roleFlags | (int) $role, 0);
 
-            $query->role($roleName);
+        if ($roleFlags === UserRoleEnum::None) {
+            return $query;
         }
 
-        return $query;
+        return $query->whereRaw('(' . User::TABLE_NAME . '.role_flags & ?) = ?', [$roleFlags, $roleFlags]);
     }
 
     /**
@@ -38,12 +40,11 @@ class UserRole extends BooleanFilter
      */
     public function options(Request $request): array
     {
-        $rolesArray = [];
-
-        foreach(Role::all() as $role) {
-            $rolesArray[ucfirst($role->name)] = $role->name;
-        }
-
-        return $rolesArray;
+        return [
+            'Moderator' => UserRoleEnum::Moderator,
+            'Editor' => UserRoleEnum::Editor,
+            'Admin' => UserRoleEnum::Admin,
+            'Super Admin' => UserRoleEnum::SuperAdmin,
+        ];
     }
 }

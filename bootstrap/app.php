@@ -55,7 +55,6 @@ use Illuminate\View\ViewException;
 use Laravel\Sanctum\Http\Middleware\CheckAbilities;
 use Laravel\Sanctum\Http\Middleware\CheckForAnyAbility;
 use Nette\NotImplementedException;
-use Spatie\Permission\Middleware\RoleMiddleware;
 use Symfony\Component\Console\Exception\CommandNotFoundException;
 use Symfony\Component\Console\Exception\RuntimeException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -149,7 +148,6 @@ return Application::configure(basePath: dirname(__DIR__))
                 'throttle' => ThrottleRequests::class,
                 'user.is-pro-or-subscribed' => UserIsProOrSubscribed::class,
                 'user.not-timed-out' => EnsureUserIsNotTimedOut::class,
-                'role' => RoleMiddleware::class,
                 'verified' => EnsureEmailIsVerified::class,
                 'explore.always-enabled' => ExploreCategoryAlwaysEnabled::class
             ])

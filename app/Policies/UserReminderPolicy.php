@@ -20,7 +20,7 @@ class UserReminderPolicy
      */
     public function viewAny(User $user): Response|bool
     {
-        return true;
+        return false;
     }
 
     /**
@@ -33,7 +33,7 @@ class UserReminderPolicy
      */
     public function view(User $user, UserReminder $userReminder): Response|bool
     {
-        return true;
+        return $user->id === $userReminder->user_id;
     }
 
     /**
@@ -58,7 +58,7 @@ class UserReminderPolicy
      */
     public function update(User $user, UserReminder $userReminder): Response|bool
     {
-        return $user->can('updateUserReminder') || $user->id === $userReminder->user_id;
+        return $user->id === $userReminder->user_id;
     }
 
     /**
@@ -71,7 +71,7 @@ class UserReminderPolicy
      */
     public function delete(User $user, UserReminder $userReminder): Response|bool
     {
-        return $user->can('deleteUserReminder') || $user->id === $userReminder->user_id;
+        return $user->id === $userReminder->user_id;
     }
 
     /**
@@ -84,7 +84,7 @@ class UserReminderPolicy
      */
     public function restore(User $user, UserReminder $userReminder): Response|bool
     {
-        return $user->can('restoreUserReminder');
+        return false;
     }
 
     /**
@@ -97,6 +97,6 @@ class UserReminderPolicy
      */
     public function forceDelete(User $user, UserReminder $userReminder): Response|bool
     {
-        return $user->can('forceDeleteUserReminder');
+        return false;
     }
 }

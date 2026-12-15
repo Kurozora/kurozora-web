@@ -86,7 +86,7 @@ class UserResource extends JsonResource
             return true;
         }
 
-        return $authUser->hasAnyRole(['superAdmin', 'admin', 'mod']);
+        return $authUser->can('moderate');
     }
 
     /**

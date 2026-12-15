@@ -112,7 +112,7 @@ class UserPolicy
      */
     public function update(User $user, User $model): Response|bool
     {
-        return $user->can('updateUser') || $user->id === $model->id;
+        return $user->id === $model->id;
     }
 
     /**
@@ -125,7 +125,7 @@ class UserPolicy
      */
     public function delete(User $user, User $model): Response|bool
     {
-        return $user->can('deleteUser') || $user->id === $model->id;
+        return $user->id === $model->id;
     }
 
     /**
@@ -138,7 +138,7 @@ class UserPolicy
      */
     public function restore(User $user, User $model): Response|bool
     {
-        return $user->can('restoreUser') || $user->id === $model->id;
+        return $user->id === $model->id;
     }
 
     /**
@@ -151,6 +151,6 @@ class UserPolicy
      */
     public function forceDelete(User $user, User $model): Response|bool
     {
-        return $user->can('forceDeleteUser');
+        return false;
     }
 }

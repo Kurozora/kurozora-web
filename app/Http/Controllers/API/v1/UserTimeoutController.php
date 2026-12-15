@@ -34,7 +34,7 @@ class UserTimeoutController
             throw new BadRequestHttpException('You cannot issue a timeout against yourself.');
         }
 
-        if ($user->hasAnyRole(['superAdmin', 'admin', 'mod'])) {
+        if ($user->holdsUserRoles()) {
             throw new BadRequestHttpException('Staff accounts cannot be timed out from the API.');
         }
 

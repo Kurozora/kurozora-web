@@ -2,6 +2,7 @@
 
 namespace App\Nova;
 
+use App\Policies\OwnerOnlyPolicy;
 use Illuminate\Http\Request;
 use Laravel\Nova\Fields\Boolean;
 use Laravel\Nova\Fields\Code;
@@ -27,15 +28,11 @@ class Notification extends Resource
     public $resource;
 
     /**
-     * Determine if the resource should be available for the given request.
+     * The policy the resource is authorized with.
      *
-     * @param Request $request
-     * @return bool
+     * @var string
      */
-    public static function authorizedToViewAny(Request $request): bool
-    {
-        return $request->user()?->can('viewNotification') ?? false;
-    }
+    public static string $policy = OwnerOnlyPolicy::class;
 
     /**
      * The single value that should be used to represent the resource when being displayed.
@@ -100,15 +97,5 @@ class Notification extends Resource
             DateTime::make('Updated at')
                 ->hideFromIndex(),
         ];
-    }
-
-    /**
-     * Determine if the given resource is authorizable.
-     *
-     * @return bool
-     */
-    public static function authorizable(): bool
-    {
-        return false;
     }
 }

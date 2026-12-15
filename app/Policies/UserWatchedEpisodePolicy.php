@@ -19,7 +19,7 @@ class UserWatchedEpisodePolicy
      */
     public function viewAny(User $user): Response|bool
     {
-        return true;
+        return false;
     }
 
     /**
@@ -31,7 +31,7 @@ class UserWatchedEpisodePolicy
      */
     public function view(User $user, UserWatchedEpisode $userWatchedEpisode): Response|bool
     {
-        return true;
+        return $user->id === $userWatchedEpisode->user_id;
     }
 
     /**
@@ -54,7 +54,7 @@ class UserWatchedEpisodePolicy
      */
     public function update(User $user, UserWatchedEpisode $userWatchedEpisode): Response|bool
     {
-        return $user->can('updateUserWatchedEpisode') || $user->id === $userWatchedEpisode->user_id;
+        return $user->id === $userWatchedEpisode->user_id;
     }
 
     /**
@@ -66,7 +66,7 @@ class UserWatchedEpisodePolicy
      */
     public function delete(User $user, UserWatchedEpisode $userWatchedEpisode): Response|bool
     {
-        return $user->can('deleteUserWatchedEpisode') || $user->id === $userWatchedEpisode->user_id;
+        return $user->id === $userWatchedEpisode->user_id;
     }
 
     /**
@@ -78,7 +78,7 @@ class UserWatchedEpisodePolicy
      */
     public function restore(User $user, UserWatchedEpisode $userWatchedEpisode): Response|bool
     {
-        return $user->can('restoreUserWatchedEpisode');
+        return false;
     }
 
     /**
@@ -90,6 +90,6 @@ class UserWatchedEpisodePolicy
      */
     public function forceDelete(User $user, UserWatchedEpisode $userWatchedEpisode): Response|bool
     {
-        return $user->can('forceDeleteUserWatchedEpisode');
+        return false;
     }
 }

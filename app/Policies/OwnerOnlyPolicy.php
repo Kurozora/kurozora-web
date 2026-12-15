@@ -2,12 +2,11 @@
 
 namespace App\Policies;
 
-use App\Models\TvRating;
 use App\Models\User;
 use Illuminate\Auth\Access\HandlesAuthorization;
 use Illuminate\Auth\Access\Response;
 
-class TvRatingPolicy
+class OwnerOnlyPolicy
 {
     use HandlesAuthorization;
 
@@ -19,19 +18,19 @@ class TvRatingPolicy
      */
     public function viewAny(User $user): Response|bool
     {
-        return true;
+        return false;
     }
 
     /**
      * Determine whether the user can view the model.
      *
-     * @param User $user
-     * @param TvRating $tvRating
+     * @param User  $user
+     * @param mixed $model
      * @return Response|bool
      */
-    public function view(User $user, TvRating $tvRating): Response|bool
+    public function view(User $user, mixed $model): Response|bool
     {
-        return true;
+        return false;
     }
 
     /**
@@ -42,54 +41,54 @@ class TvRatingPolicy
      */
     public function create(User $user): Response|bool
     {
-        return $user->can('createTvRating');
+        return false;
     }
 
     /**
      * Determine whether the user can update the model.
      *
-     * @param User $user
-     * @param TvRating $tvRating
+     * @param User  $user
+     * @param mixed $model
      * @return Response|bool
      */
-    public function update(User $user, TvRating $tvRating): Response|bool
+    public function update(User $user, mixed $model): Response|bool
     {
-        return $user->can('updateTvRating');
+        return false;
     }
 
     /**
      * Determine whether the user can delete the model.
      *
-     * @param User $user
-     * @param TvRating $tvRating
+     * @param User  $user
+     * @param mixed $model
      * @return Response|bool
      */
-    public function delete(User $user, TvRating $tvRating): Response|bool
+    public function delete(User $user, mixed $model): Response|bool
     {
-        return $user->can('deleteTvRating');
+        return false;
     }
 
     /**
      * Determine whether the user can restore the model.
      *
-     * @param User $user
-     * @param TvRating $tvRating
+     * @param User  $user
+     * @param mixed $model
      * @return Response|bool
      */
-    public function restore(User $user, TvRating $tvRating): Response|bool
+    public function restore(User $user, mixed $model): Response|bool
     {
-        return $user->can('restoreTvRating');
+        return false;
     }
 
     /**
      * Determine whether the user can permanently delete the model.
      *
-     * @param User $user
-     * @param TvRating $tvRating
+     * @param User  $user
+     * @param mixed $model
      * @return Response|bool
      */
-    public function forceDelete(User $user, TvRating $tvRating): Response|bool
+    public function forceDelete(User $user, mixed $model): Response|bool
     {
-        return $user->can('forceDeleteTvRating');
+        return false;
     }
 }

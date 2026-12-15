@@ -120,7 +120,7 @@ class MediaRatingController extends Controller
     {
         $user = auth()->user();
 
-        if (!$user->can('elevateMediaRating')) {
+        if (!$user->can('moderate')) {
             throw new AuthorizationException(__('Elevating a review is limited to the editorial team.'));
         }
 

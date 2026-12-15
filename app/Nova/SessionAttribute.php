@@ -4,6 +4,7 @@ namespace App\Nova;
 
 use App\Rules\ValidateAPNDeviceToken;
 use App\Rules\ValidatePlatformName;
+use App\Policies\OwnerOnlyPolicy;
 use App\Rules\ValidatePlatformVersion;
 use Exception;
 use Illuminate\Http\Request;
@@ -24,15 +25,11 @@ class SessionAttribute extends Resource
     public static $model = \App\Models\SessionAttribute::class;
 
     /**
-     * Determine if the resource should be available for the given request.
+     * The policy the resource is authorized with.
      *
-     * @param Request $request
-     * @return bool
+     * @var string
      */
-    public static function authorizedToViewAny(Request $request): bool
-    {
-        return $request->user()?->can('viewSessionAttributes') ?? false;
-    }
+    public static string $policy = OwnerOnlyPolicy::class;
 
     /**
      * The underlying model resource instance.
@@ -204,15 +201,5 @@ class SessionAttribute extends Resource
     public function actions(Request $request): array
     {
         return [];
-    }
-
-    /**
-     * Determine if the given resource is authorizable.
-     *
-     * @return bool
-     */
-    public static function authorizable(): bool
-    {
-        return false;
     }
 }

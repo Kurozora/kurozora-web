@@ -2,7 +2,7 @@
 
 namespace App\Nova;
 
-use Illuminate\Http\Request;
+use App\Policies\OwnerOnlyPolicy;
 use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\Heading;
 use Laravel\Nova\Fields\ID;
@@ -19,15 +19,11 @@ class UserReminder extends Resource
     public static string $model = \App\Models\UserReminder::class;
 
     /**
-     * Determine if the resource should be available for the given request.
+     * The policy the resource is authorized with.
      *
-     * @param Request $request
-     * @return bool
+     * @var string
      */
-    public static function authorizedToViewAny(Request $request): bool
-    {
-        return $request->user()?->can('viewUserReminder') ?? false;
-    }
+    public static string $policy = OwnerOnlyPolicy::class;
 
     /**
      * The single value that should be used to represent the resource when being displayed.

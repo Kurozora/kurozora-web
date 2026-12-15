@@ -2,12 +2,11 @@
 
 namespace App\Policies;
 
-use App\Models\MediaSong;
 use App\Models\User;
 use Illuminate\Auth\Access\HandlesAuthorization;
 use Illuminate\Auth\Access\Response;
 
-class MediaSongPolicy
+class CatalogPolicy
 {
     use HandlesAuthorization;
 
@@ -19,19 +18,19 @@ class MediaSongPolicy
      */
     public function viewAny(User $user): Response|bool
     {
-        return true;
+        return $user->can('edit-catalog');
     }
 
     /**
      * Determine whether the user can view the model.
      *
-     * @param User $user
-     * @param MediaSong $mediaSong
+     * @param User  $user
+     * @param mixed $model
      * @return Response|bool
      */
-    public function view(User $user, MediaSong $mediaSong): Response|bool
+    public function view(User $user, mixed $model): Response|bool
     {
-        return true;
+        return $user->can('edit-catalog');
     }
 
     /**
@@ -42,54 +41,54 @@ class MediaSongPolicy
      */
     public function create(User $user): Response|bool
     {
-        return $user->can('createMediaSong');
+        return $user->can('edit-catalog');
     }
 
     /**
      * Determine whether the user can update the model.
      *
-     * @param User $user
-     * @param MediaSong $mediaSong
+     * @param User  $user
+     * @param mixed $model
      * @return Response|bool
      */
-    public function update(User $user, MediaSong $mediaSong): Response|bool
+    public function update(User $user, mixed $model): Response|bool
     {
-        return $user->can('updateMediaSong');
+        return $user->can('edit-catalog');
     }
 
     /**
      * Determine whether the user can delete the model.
      *
-     * @param User $user
-     * @param MediaSong $mediaSong
+     * @param User  $user
+     * @param mixed $model
      * @return Response|bool
      */
-    public function delete(User $user, MediaSong $mediaSong): Response|bool
+    public function delete(User $user, mixed $model): Response|bool
     {
-        return $user->can('deleteMediaSong');
+        return false;
     }
 
     /**
      * Determine whether the user can restore the model.
      *
-     * @param User $user
-     * @param MediaSong $mediaSong
+     * @param User  $user
+     * @param mixed $model
      * @return Response|bool
      */
-    public function restore(User $user, MediaSong $mediaSong): Response|bool
+    public function restore(User $user, mixed $model): Response|bool
     {
-        return $user->can('restoreMediaSong');
+        return $user->can('edit-catalog');
     }
 
     /**
      * Determine whether the user can permanently delete the model.
      *
-     * @param User $user
-     * @param MediaSong $mediaSong
+     * @param User  $user
+     * @param mixed $model
      * @return Response|bool
      */
-    public function forceDelete(User $user, MediaSong $mediaSong): Response|bool
+    public function forceDelete(User $user, mixed $model): Response|bool
     {
-        return $user->can('forceDeleteMediaSong');
+        return false;
     }
 }

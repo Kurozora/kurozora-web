@@ -38,6 +38,8 @@ return new class extends Migration
             $table->text('biography_markdown')->nullable();
             $table->boolean('is_developer')->default(false);
             $table->boolean('is_staff')->default(false);
+            $table->unsignedTinyInteger('role_flags')->default(0);
+            $table->timestamp('roles_suspended_at')->nullable();
             $table->boolean('is_early_supporter')->default(false);
             $table->boolean('is_pro')->default(false);
             $table->boolean('is_subscribed')->default(false);

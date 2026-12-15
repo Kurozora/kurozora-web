@@ -50,7 +50,6 @@ class MeController extends Controller
                 'parent' => function ($query) {
                     $query->withProfileEagerLoad(auth()->user());
                 },
-                'roles',
                 'settings',
             ])
             ->loadCount(['followers', 'following', 'mediaRatings', 'achievements'])

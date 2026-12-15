@@ -437,30 +437,30 @@ class Manga extends Resource
         return [
             ScrapeNewManga::make()
                 ->canSee(function ($request) {
-                    return $request->user()->can('createManga');
+                    return $request->user()->can('edit-catalog');
                 })
                 ->confirmButtonText('Scrape New Manga')
                 ->standalone(),
             ScrapeTopManga::make()
                 ->canSee(function ($request) {
-                    return $request->user()->hasRole('superAdmin');
+                    return $request->user()->isSuperAdmin();
                 })
                 ->standalone(),
             ScrapeUpcomingManga::make()
                 ->canSee(function ($request) {
-                    return $request->user()->hasRole('superAdmin');
+                    return $request->user()->isSuperAdmin();
                 })
                 ->standalone(),
             UpdatePublishingManga::make()
                 ->canSee(function ($request) {
-                    return $request->user()->hasRole('superAdmin');
+                    return $request->user()->isSuperAdmin();
                 })
                 ->standalone(),
             ScrapeManga::make()
                 ->confirmText('Are you sure you want to scrape this manga?')
                 ->confirmButtonText('Scrape Manga')
                 ->canSee(function ($request) {
-                    return $request->user()->can('updateManga');
+                    return $request->user()->can('edit-catalog');
                 })->showInline(),
         ];
     }

@@ -53,7 +53,6 @@ use App\Nova\Minigames\Kotodama\Game as KotodamaGame;
 use App\Nova\Minigames\Kotodama\Word;
 use App\Nova\Notification;
 use App\Nova\ParentalGuideEntry;
-use App\Nova\Permission;
 use App\Nova\Person;
 use App\Nova\PersonalAccessToken;
 use App\Nova\Platform;
@@ -64,7 +63,6 @@ use App\Nova\ReconciliationRun;
 use App\Nova\ReconciliationUserImpact;
 use App\Nova\Relation;
 use App\Nova\Report;
-use App\Nova\Role;
 use App\Nova\Season;
 use App\Nova\SeasonTranslation;
 use App\Nova\Session;
@@ -92,8 +90,6 @@ use App\Nova\UserNote;
 use App\Nova\UserReminder;
 use App\Nova\Video;
 use App\Nova\View;
-use App\Policies\PermissionPolicy;
-use App\Policies\RolePolicy;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Laravel\Nova\Actions\ActionEvent;
@@ -104,7 +100,6 @@ use Laravel\Nova\Nova;
 use Laravel\Nova\NovaApplicationServiceProvider;
 use Stepanenko3\LogsTool\LogsTool;
 use Stepanenko3\NovaCommandRunner\CommandRunnerTool;
-use Vyuldashev\NovaPermission\NovaPermissionTool;
 
 if (class_exists('Laravel\Nova\NovaApplicationServiceProvider')) {
     class NovaServiceProvider extends NovaApplicationServiceProvider
@@ -342,8 +337,6 @@ if (class_exists('Laravel\Nova\NovaApplicationServiceProvider')) {
                     MenuSection::make(
                         __('Access'),
                         collect([
-                            Role::class,
-                            Permission::class,
                             APIClientToken::class,
                             PersonalAccessToken::class,
                             Session::class,
@@ -376,7 +369,7 @@ if (class_exists('Laravel\Nova\NovaApplicationServiceProvider')) {
                         ->collapsable()
                         ->icon('currency-dollar')
                         ->canSee(function ($request) {
-                            return $request->user()->hasRole('superAdmin');
+                            return $request->user()->isSuperAdmin();
                         }),
 
                     MenuSection::make(
@@ -432,7 +425,7 @@ if (class_exists('Laravel\Nova\NovaApplicationServiceProvider')) {
         protected function gate(): void
         {
             Gate::define('viewNova', function (\App\Models\User $user) {
-                if (!$user->hasRole(['superAdmin', 'admin', 'mod', 'editor'])) {
+                if (!$user->hasAnyUserRole()) {
                     abort(redirect('https://discord.com/channels/449250093623934977/1021013118408724480/1021150221054521344'));
                 }
                 return true;
@@ -483,7 +476,7 @@ if (class_exists('Laravel\Nova\NovaApplicationServiceProvider')) {
                 UserInsights::make()
                     ->showRefreshButton()
                     ->canSee(function ($request) {
-                        return $request->user()->hasRole('superAdmin');
+                        return $request->user()->isSuperAdmin();
                     }),
             ];
         }
@@ -498,22 +491,17 @@ if (class_exists('Laravel\Nova\NovaApplicationServiceProvider')) {
             return [
                 (new CommandRunnerTool)
                     ->canSee(function ($request) {
-                        return $request->user()?->hasRole('superAdmin') ?? false;
+                        return $request->user()?->isSuperAdmin() ?? false;
                     }),
-                (new NovaPermissionTool)
-                    ->rolePolicy(RolePolicy::class)
-                    ->permissionPolicy(PermissionPolicy::class)
-                    ->roleResource(Role::class)
-                    ->permissionResource(Permission::class),
                 (new LogsTool)
                     ->canSee(function ($request) {
-                        return $request->user()?->hasRole('superAdmin') ?? false;
+                        return $request->user()?->isSuperAdmin() ?? false;
                     })
                     ->canDownload(function ($request) {
-                        return $request->user()?->hasRole('superAdmin') ?? false;
+                        return $request->user()?->isSuperAdmin() ?? false;
                     })
                     ->canDelete(function ($request) {
-                        return $request->user()?->hasRole('superAdmin') ?? false;
+                        return $request->user()?->isSuperAdmin() ?? false;
                     }),
             ];
         }

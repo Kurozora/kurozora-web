@@ -18,5 +18,5 @@ Broadcast::channel('users.{id}', function ($user, $id) {
 });
 
 Broadcast::channel('admin-presence-stats', function ($user) {
-    return $user->hasRole(['superAdmin', 'admin']);
+    return $user->can('administer');
 });

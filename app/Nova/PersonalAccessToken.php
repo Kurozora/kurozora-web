@@ -2,6 +2,7 @@
 
 namespace App\Nova;
 
+use App\Policies\OwnerOnlyPolicy;
 use Illuminate\Http\Request;
 use Laravel\Nova\Fields\DateTime;
 use Laravel\Nova\Fields\Heading;
@@ -20,15 +21,11 @@ class PersonalAccessToken extends Resource
     public static string $model = \App\Models\PersonalAccessToken::class;
 
     /**
-     * Determine if the resource should be available for the given request.
+     * The policy the resource is authorized with.
      *
-     * @param Request $request
-     * @return bool
+     * @var string
      */
-    public static function authorizedToViewAny(Request $request): bool
-    {
-        return $request->user()?->can('viewPersonalAccessToken') ?? false;
-    }
+    public static string $policy = OwnerOnlyPolicy::class;
 
     /**
      * The underlying model resource instance.

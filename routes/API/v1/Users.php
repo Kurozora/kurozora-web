@@ -76,15 +76,15 @@ Route::prefix('/users')
                     ->name('.block');
 
                 Route::get('/timeout', [UserTimeoutController::class, 'show'])
-                    ->middleware(['auth.kurozora', 'role:superAdmin|admin|mod'])
+                    ->middleware(['auth.kurozora', 'can:moderate'])
                     ->name('.timeout.show');
 
                 Route::post('/timeout', [UserTimeoutController::class, 'store'])
-                    ->middleware(['auth.kurozora', 'role:superAdmin|admin|mod'])
+                    ->middleware(['auth.kurozora', 'can:moderate'])
                     ->name('.timeout.store');
 
                 Route::delete('/timeout', [UserTimeoutController::class, 'destroy'])
-                    ->middleware(['auth.kurozora', 'role:superAdmin|admin|mod'])
+                    ->middleware(['auth.kurozora', 'can:moderate'])
                     ->name('.timeout.destroy');
 
                 Route::get('/library', [LibraryController::class, 'index'])

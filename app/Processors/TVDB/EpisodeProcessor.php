@@ -147,13 +147,13 @@ class EpisodeProcessor implements ItemProcessorInterface
             $duration = $anime->duration ?: $episodeDuration;
             $episodeStartedAtDateTime = $this->updateEpisodeStartedAtTime($animeStartedAt, $episodeStartedAt);
             $episodeEndedAtDateTime = $this->updateEpisodeEndedAtTime($episodeStartedAtDateTime, $duration);
-            $episodeAttributes = array_merge([
+            $episodeAttributes = [
                 'tv_rating_id' => $season->tv_rating_id,
                 'number' => $episodeNumber,
                 'number_total' => $episodeNumberTotal,
                 'duration' => $duration,
                 'is_nsfw' => $season->is_nsfw,
-            ], $translations);
+            ];
             if ($episodeStartedAtDateTime) {
                 $episodeAttributes['started_at'] = $episodeStartedAtDateTime->unix();
             }
@@ -179,9 +179,23 @@ class EpisodeProcessor implements ItemProcessorInterface
                     logger()->channel('stderr')->info('🧪 [DRY-RUN] [tvdb_id:' . $tvdbID . '] Would attach banner from ' . $episodeBannerImageURL);
                 }
             } else {
-                $episode = $season->episodes()->updateOrCreate([
-                    'number' => $episodeNumber
-                ], $episodeAttributes);
+                $episode = $season->episodes()
+                    ->with(['translations'])
+                    ->firstOrNew([
+                        'number' => $episodeNumber
+                    ]);
+
+                // A value TVDB doesn't have keeps the current one.
+                if ($episode->exists) {
+                    $translations = $this->withoutPlaceholders($episode, $translations, $episodeNumberTotal);
+
+                    if (empty($duration)) {
+                        unset($episodeAttributes['duration']);
+                    }
+                }
+
+                $episode->fill(array_merge($episodeAttributes, $translations))
+                    ->save();
 
                 $this->addBannerImage($episodeBannerImageURL, $episode, $tvdbID);
 
@@ -192,6 +206,42 @@ class EpisodeProcessor implements ItemProcessorInterface
         }
 
         return $item;
+    }
+
+    /**
+     * Remove the placeholder titles and empty synopses from the translations the episode already has.
+     *
+     * @param Episode $episode
+     * @param array   $translations
+     * @param int     $number
+     *
+     * @return array
+     */
+    protected function withoutPlaceholders(Episode $episode, array $translations, int $number): array
+    {
+        $placeholderTitles = ['Episode ' . $number, '第' . $number . '話'];
+        $cleanTranslations = [];
+
+        foreach ($translations as $locale => $translation) {
+            if (!$episode->hasTranslation($locale)) {
+                $cleanTranslations[$locale] = $translation;
+                continue;
+            }
+
+            if (in_array($translation['title'], $placeholderTitles, true)) {
+                unset($translation['title']);
+            }
+
+            if ($translation['synopsis'] === null) {
+                unset($translation['synopsis']);
+            }
+
+            if (!empty($translation)) {
+                $cleanTranslations[$locale] = $translation;
+            }
+        }
+
+        return $cleanTranslations;
     }
 
     /**

@@ -20,6 +20,7 @@ Route::prefix('/reviews')
 
                 Route::delete('/delete', [MediaRatingController::class, 'delete'])
                     ->middleware(['auth.kurozora', 'user.not-timed-out'])
+                    ->can('delete', 'mediaRating')
                     ->name('.delete');
 
                 Route::post('/elevate', [MediaRatingController::class, 'elevate'])

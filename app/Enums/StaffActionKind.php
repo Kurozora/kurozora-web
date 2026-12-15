@@ -1,0 +1,33 @@
+<?php declare(strict_types=1);
+
+namespace App\Enums;
+
+use BenSampo\Enum\Enum;
+
+/**
+ * @method static StaffActionKind GrantRole()
+ * @method static StaffActionKind RemoveRole()
+ * @method static StaffActionKind SuspendRoles()
+ * @method static StaffActionKind ReinstateRoles()
+ * @method static StaffActionKind DeleteFeedMessage()
+ * @method static StaffActionKind DeleteRating()
+ * @method static StaffActionKind DeleteParentalGuideEntry()
+ * @method static StaffActionKind MarkCommunityPick()
+ * @method static StaffActionKind RemoveCommunityPick()
+ * @method static StaffActionKind IssueTimeout()
+ * @method static StaffActionKind RevokeTimeout()
+ */
+final class StaffActionKind extends Enum
+{
+    const int GrantRole                = 0;
+    const int RemoveRole               = 1;
+    const int SuspendRoles             = 2;
+    const int ReinstateRoles           = 3;
+    const int DeleteFeedMessage        = 4;
+    const int DeleteRating             = 5;
+    const int DeleteParentalGuideEntry = 6;
+    const int MarkCommunityPick        = 7;
+    const int RemoveCommunityPick      = 8;
+    const int IssueTimeout             = 9;
+    const int RevokeTimeout            = 10;
+}

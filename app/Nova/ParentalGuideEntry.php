@@ -6,6 +6,7 @@ use App\Enums\ParentalGuideCategory;
 use App\Enums\ParentalGuideDepiction;
 use App\Enums\ParentalGuideFrequency;
 use App\Enums\ParentalGuideRating;
+use App\Policies\ModerationPolicy;
 use Laravel\Nova\Actions\Action;
 use Laravel\Nova\Card;
 use Laravel\Nova\Fields\BelongsTo;
@@ -28,6 +29,13 @@ class ParentalGuideEntry extends Resource
      * @var class-string<\App\Models\ParentalGuideEntry>
      */
     public static $model = \App\Models\ParentalGuideEntry::class;
+
+    /**
+     * The policy the resource is authorized with.
+     *
+     * @var string
+     */
+    public static string $policy = ModerationPolicy::class;
 
     /**
      * The single value that should be used to represent the resource when being displayed.

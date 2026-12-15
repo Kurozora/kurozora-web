@@ -26,7 +26,7 @@ class Main extends Dashboard
         return [
             (new AppleRootCertsStatus)
                 ->canSee(function ($request) {
-                    return $request->user()->hasRole('superAdmin');
+                    return $request->user()->isSuperAdmin();
                 }),
             new AnimeNSFWChart,
             new GameNSFWChart,

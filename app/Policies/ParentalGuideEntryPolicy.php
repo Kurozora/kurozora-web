@@ -58,7 +58,7 @@ class ParentalGuideEntryPolicy
      */
     public function update(User $user, ParentalGuideEntry $parentalGuideEntry): Response|bool
     {
-        return $user->can('updateParentalGuideEntry') || $user->id === $parentalGuideEntry->user_id;
+        return $user->id === $parentalGuideEntry->user_id;
     }
 
     /**
@@ -71,7 +71,7 @@ class ParentalGuideEntryPolicy
      */
     public function delete(User $user, ParentalGuideEntry $parentalGuideEntry): Response|bool
     {
-        return $user->can('deleteParentalGuideEntry') || $user->id === $parentalGuideEntry->user_id;
+        return $user->id === $parentalGuideEntry->user_id || $user->can('moderate');
     }
 
     /**
@@ -84,7 +84,7 @@ class ParentalGuideEntryPolicy
      */
     public function restore(User $user, ParentalGuideEntry $parentalGuideEntry): Response|bool
     {
-        return $user->can('restoreParentalGuideEntry');
+        return $user->can('moderate');
     }
 
     /**
@@ -97,6 +97,6 @@ class ParentalGuideEntryPolicy
      */
     public function forceDelete(User $user, ParentalGuideEntry $parentalGuideEntry): Response|bool
     {
-        return $user->can('forceDeleteParentalGuideEntry');
+        return false;
     }
 }

@@ -8,9 +8,9 @@
                     </x-slot:title>
 
                     <x-slot:action>
-                        @hasrole('superAdmin')
+                        @if (auth()->user()?->isSuperAdmin())
                             <x-button data-section-refresh="{{ $refreshUrl }}">{{ __('Refresh') }}</x-button>
-                        @endhasrole
+                        @endif
                         @if ($seeAllUrl)
                             <x-section-nav-link href="{{ $seeAllUrl }}">{{ __('See All') }}</x-section-nav-link>
                         @endif
@@ -31,9 +31,9 @@
                     </x-slot:title>
 
                     <x-slot:action>
-                        @hasrole('superAdmin')
+                        @if (auth()->user()?->isSuperAdmin())
                             <x-button data-section-refresh="{{ $refreshUrl }}">{{ __('Refresh') }}</x-button>
-                        @endhasrole
+                        @endif
                         <x-section-nav-link href="{{ $seeAllUrl }}">{{ __('See All') }}</x-section-nav-link>
                     </x-slot:action>
                 </x-section-nav>
@@ -48,9 +48,9 @@
                     </x-slot:title>
 
                     <x-slot:action>
-                        @hasrole('superAdmin')
+                        @if (auth()->user()?->isSuperAdmin())
                             <x-button data-section-refresh="{{ $refreshUrl }}">{{ __('Refresh') }}</x-button>
-                        @endhasrole
+                        @endif
                         <x-section-nav-link href="{{ $seeAllUrl }}">{{ __('See All') }}</x-section-nav-link>
                     </x-slot:action>
                 </x-section-nav>

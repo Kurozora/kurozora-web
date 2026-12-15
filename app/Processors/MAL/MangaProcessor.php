@@ -166,7 +166,6 @@ class MangaProcessor extends CustomItemProcessor
             $attributes = array_merge($attributes, [
                 'ja' => [
                     'title' => $jaTitle,
-                    'synopsis' => null,
                 ],
             ]);
         }
@@ -174,7 +173,6 @@ class MangaProcessor extends CustomItemProcessor
             $attributes = array_merge($attributes, [
                 'de' => [
                     'title' => $deTitle,
-                    'synopsis' => null,
                 ],
             ]);
         }
@@ -182,7 +180,6 @@ class MangaProcessor extends CustomItemProcessor
             $attributes = array_merge($attributes, [
                 'es' => [
                     'title' => $esTitle,
-                    'synopsis' => null,
                 ],
             ]);
         }
@@ -190,7 +187,6 @@ class MangaProcessor extends CustomItemProcessor
             $attributes = array_merge($attributes, [
                 'fr' => [
                     'title' => $frTitle,
-                    'synopsis' => null,
                 ],
             ]);
         }
@@ -237,9 +233,9 @@ class MangaProcessor extends CustomItemProcessor
                     'started_at' => $startedAt,
                     'ended_at' => $endedAt,
                     'publication_day' => $publicationDay,
-                    'publication_time' => $publicationTime,
+                    'publication_time' => $publicationTime ?? '07:00',
                     'publication_season' => $publicationSeason,
-                    'tv_rating_id' => $tvRating->id,
+                    'tv_rating_id' => $tvRating?->id,
                     'is_nsfw' => $isNSFW,
                     'external_urls' => $externalLinks,
                 ], $attributes));
@@ -254,7 +250,8 @@ class MangaProcessor extends CustomItemProcessor
             $newEndedAt = $manga->ended_at ?? $endedAt;
             $newExternalLinks = array_values(array_unique(array_merge($manga->external_urls?->toArray() ?? [], $externalLinks)));
 
-            $manga->update(array_merge([
+            // A value MAL doesn't have keeps the current one.
+            $manga->update(array_merge(array_filter([
                 'mal_id' => $malID,
                 'original_title' => $originalTitle,
                 'synonym_titles' => $synonymTitles,
@@ -266,17 +263,17 @@ class MangaProcessor extends CustomItemProcessor
                 'media_type_id' => $mediaType,
                 'country_id' => $country ?? $manga->country_id,
                 'status_id' => $status,
-                'source_id' => $source ?? 2, // 2 = Original
+                'source_id' => $source,
                 'duration' => $newDuration,
                 'started_at' => $startedAt,
                 'ended_at' => $newEndedAt,
                 'publication_day' => $publicationDay,
                 'publication_time' => $publicationTime,
                 'publication_season' => $publicationSeason,
-                'tv_rating_id' => $tvRating->id,
-                'is_nsfw' => $isNSFW,
+                'tv_rating_id' => $tvRating?->id,
+                'is_nsfw' => $isNSFW ?: null,
                 'external_urls' => $newExternalLinks,
-            ], $attributes));
+            ], fn ($value) => $value !== null), $attributes));
             logger()->channel('stderr')->debug('✅️ [MAL_ID:MANGA:' . $malID . '] Done updating attributes');
         }
 
@@ -418,11 +415,16 @@ class MangaProcessor extends CustomItemProcessor
      * Get the media type.
      *
      * @param string $value
-     * @return int
+     * @return int|null
      */
-    private function getMediaType(string $value): int
+    private function getMediaType(string $value): ?int
     {
-        $value = empty($value) ? 'Unknown' : trim($value);
+        $value = trim($value);
+
+        if (empty($value) || $value === 'Unknown') {
+            return null;
+        }
+
         $mediaType = MediaType::firstOrCreate([
             'type' => 'manga',
             'name' => $value,
@@ -478,11 +480,16 @@ class MangaProcessor extends CustomItemProcessor
      * Get the source.
      *
      * @param string $value
-     * @return int
+     * @return int|null
      */
-    private function getSource(string $value): int
+    private function getSource(string $value): ?int
     {
-        $value = empty($value) ? 'Unknown' : trim($value);
+        $value = trim($value);
+
+        if (empty($value) || $value === 'Unknown') {
+            return null;
+        }
+
         $source = Source::firstOrCreate([
             'name' => $value
         ], [
@@ -497,17 +504,18 @@ class MangaProcessor extends CustomItemProcessor
      * @param string|null $value
      * @param array|null $genres
      * @param array|null $themes
-     * @return TvRating
+     * @return TvRating|null
      */
-    private function getRating(?string $value, ?array $genres, ?array $themes): TvRating
+    private function getRating(?string $value, ?array $genres, ?array $themes): ?TvRating
     {
-        $tvRatingName = 'NR';
         $haystack = collect($genres)->merge($themes);
 
         if ($haystack->contains('Hentai') || $haystack->contains('Erotica')) {
             $tvRatingName = 'R18+';
         } else if ($haystack->contains('Ecchi')) {
             $tvRatingName = 'R15+';
+        } else {
+            return null;
         }
 
         return TvRating::where('name', '=', $tvRatingName)
@@ -944,12 +952,12 @@ class MangaProcessor extends CustomItemProcessor
     private function getPublicationTime(?string $publication): ?string
     {
         if (empty($publication) || $publication == 'Unknown') {
-            return '07:00';
+            return null;
         } else if (str($publication)->contains('at')) {
             $publicationTime = trim(preg_replace('/(.+ at)/', '', $publication));
             return trim(preg_replace('/(\(.+)/', '', $publicationTime));
         }
-        return '07:00';
+        return null;
     }
 
     /**
@@ -993,14 +1001,14 @@ class MangaProcessor extends CustomItemProcessor
     /**
      * Determines whether the manga is NSFW.
      *
-     * @param TvRating $tvRating
-     * @param array|null $genres
-     * @param array|null $themes
+     * @param TvRating|null $tvRating
+     * @param array|null    $genres
+     * @param array|null    $themes
      * @return bool
      */
-    private function getIsNSFW(TvRating $tvRating, ?array $genres, ?array $themes): bool
+    private function getIsNSFW(?TvRating $tvRating, ?array $genres, ?array $themes): bool
     {
-        if ($tvRating->weight == 5) {
+        if ($tvRating?->weight == 5) {
             return true;
         }
 

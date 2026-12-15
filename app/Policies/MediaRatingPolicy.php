@@ -42,7 +42,7 @@ class MediaRatingPolicy
      */
     public function create(User $user): Response|bool
     {
-        return $user->can('createMediaRating');
+        return true;
     }
 
     /**
@@ -54,7 +54,7 @@ class MediaRatingPolicy
      */
     public function update(User $user, MediaRating $mediaRating): Response|bool
     {
-        return $user->can('updateMediaRating') || $user->id === $mediaRating->user_id;
+        return $user->id === $mediaRating->user_id;
     }
 
     /**
@@ -66,7 +66,7 @@ class MediaRatingPolicy
      */
     public function delete(User $user, MediaRating $mediaRating): Response|bool
     {
-        return $user->can('deleteMediaRating') || $user->id === $mediaRating->user_id;
+        return $user->id === $mediaRating->user_id || $user->can('moderate');
     }
 
     /**
@@ -78,7 +78,7 @@ class MediaRatingPolicy
      */
     public function restore(User $user, MediaRating $mediaRating): Response|bool
     {
-        return $user->can('restoreMediaRating');
+        return $user->can('moderate');
     }
 
     /**
@@ -90,6 +90,6 @@ class MediaRatingPolicy
      */
     public function forceDelete(User $user, MediaRating $mediaRating): Response|bool
     {
-        return $user->can('forceDeleteMediaRating');
+        return false;
     }
 }

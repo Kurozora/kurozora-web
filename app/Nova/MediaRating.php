@@ -4,7 +4,7 @@ namespace App\Nova;
 
 use App\Enums\ReviewRecommendation;
 use App\Nova\Filters\IsSpoiler;
-use Illuminate\Http\Request;
+use App\Policies\ModerationPolicy;
 use Laravel\Nova\Actions\Action;
 use Laravel\Nova\Card;
 use Laravel\Nova\Fields\BelongsTo;
@@ -29,6 +29,13 @@ class MediaRating extends Resource
      * @var class-string<\App\Models\MediaRating>
      */
     public static string $model = \App\Models\MediaRating::class;
+
+    /**
+     * The policy the resource is authorized with.
+     *
+     * @var string
+     */
+    public static string $policy = ModerationPolicy::class;
 
     /**
      * The underlying model resource instance.
@@ -122,17 +129,6 @@ class MediaRating extends Resource
                 ->nullable()
                 ->help('Indicates whether the reviewer recommends the media, regardless of the score they gave it.'),
         ];
-    }
-
-    /**
-     * Determine if this resource is available for navigation.
-     *
-     * @param Request $request
-     * @return bool
-     */
-    public static function availableForNavigation(Request $request): bool
-    {
-        return $request->user()->can('viewMediaRating');
     }
 
     /**

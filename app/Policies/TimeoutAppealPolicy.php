@@ -2,12 +2,12 @@
 
 namespace App\Policies;
 
+use App\Models\TimeoutAppeal;
 use App\Models\User;
-use App\Models\View;
 use Illuminate\Auth\Access\HandlesAuthorization;
 use Illuminate\Auth\Access\Response;
 
-class ViewPolicy
+class TimeoutAppealPolicy
 {
     use HandlesAuthorization;
 
@@ -19,19 +19,19 @@ class ViewPolicy
      */
     public function viewAny(User $user): Response|bool
     {
-        return true;
+        return $user->can('moderate');
     }
 
     /**
      * Determine whether the user can view the model.
      *
-     * @param User $user
-     * @param View $view
+     * @param User          $user
+     * @param TimeoutAppeal $timeoutAppeal
      * @return Response|bool
      */
-    public function view(User $user, View $view): Response|bool
+    public function view(User $user, TimeoutAppeal $timeoutAppeal): Response|bool
     {
-        return true;
+        return $user->can('moderate');
     }
 
     /**
@@ -42,54 +42,54 @@ class ViewPolicy
      */
     public function create(User $user): Response|bool
     {
-        return $user->can('createViewStat');
+        return false;
     }
 
     /**
      * Determine whether the user can update the model.
      *
-     * @param User $user
-     * @param View $view
+     * @param User          $user
+     * @param TimeoutAppeal $timeoutAppeal
      * @return Response|bool
      */
-    public function update(User $user, View $view): Response|bool
+    public function update(User $user, TimeoutAppeal $timeoutAppeal): Response|bool
     {
-        return $user->can('updateViewStat');
+        return false;
     }
 
     /**
      * Determine whether the user can delete the model.
      *
-     * @param User $user
-     * @param View $view
+     * @param User          $user
+     * @param TimeoutAppeal $timeoutAppeal
      * @return Response|bool
      */
-    public function delete(User $user, View $view): Response|bool
+    public function delete(User $user, TimeoutAppeal $timeoutAppeal): Response|bool
     {
-        return $user->can('deleteViewStat');
+        return $user->can('moderate');
     }
 
     /**
      * Determine whether the user can restore the model.
      *
-     * @param User $user
-     * @param View $view
+     * @param User          $user
+     * @param TimeoutAppeal $timeoutAppeal
      * @return Response|bool
      */
-    public function restore(User $user, View $view): Response|bool
+    public function restore(User $user, TimeoutAppeal $timeoutAppeal): Response|bool
     {
-        return $user->can('restoreViewStat');
+        return false;
     }
 
     /**
      * Determine whether the user can permanently delete the model.
      *
-     * @param User $user
-     * @param View $view
+     * @param User          $user
+     * @param TimeoutAppeal $timeoutAppeal
      * @return Response|bool
      */
-    public function forceDelete(User $user, View $view): Response|bool
+    public function forceDelete(User $user, TimeoutAppeal $timeoutAppeal): Response|bool
     {
-        return $user->can('forceDeleteViewStat');
+        return false;
     }
 }

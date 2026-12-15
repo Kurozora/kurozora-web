@@ -63,7 +63,7 @@ class NotificationPolicy
             return false;
         }
 
-        return $user->can('updateNotification') || $user->id === (int) $notification->notifiable->id;
+        return $user->id === (int) $notification->notifiable->id;
     }
 
     /**
@@ -79,7 +79,7 @@ class NotificationPolicy
             return false;
         }
 
-        return $user->can('deleteNotification') || $user->id === (int) $notification->notifiable->id;
+        return $user->id === (int) $notification->notifiable->id;
     }
 
     /**
@@ -91,7 +91,7 @@ class NotificationPolicy
      */
     public function restore(User $user, Notification|IlluminateNotification $notification): Response|bool
     {
-        return $user->can('restoreNotification');
+        return false;
     }
 
     /**
@@ -103,6 +103,6 @@ class NotificationPolicy
      */
     public function forceDelete(User $user, Notification|IlluminateNotification $notification): Response|bool
     {
-        return $user->can('forceDeleteNotification');
+        return false;
     }
 }

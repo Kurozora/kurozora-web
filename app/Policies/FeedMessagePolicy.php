@@ -67,7 +67,7 @@ class FeedMessagePolicy
      */
     public function update(User $user, FeedMessage $feedMessage): Response|bool
     {
-        return $user->can('updateFeedMessage') || $user->id === $feedMessage->user_id;
+        return $user->id === $feedMessage->user_id;
     }
 
     /**
@@ -79,7 +79,7 @@ class FeedMessagePolicy
      */
     public function delete(User $user, FeedMessage $feedMessage): Response|bool
     {
-        return $user->can('deleteFeedMessage') || $user->id === $feedMessage->user_id;
+        return $user->id === $feedMessage->user_id || $user->can('moderate');
     }
 
     /**
@@ -91,7 +91,7 @@ class FeedMessagePolicy
      */
     public function restore(User $user, FeedMessage $feedMessage): Response|bool
     {
-        return $user->can('restoreFeedMessage');
+        return $user->can('moderate');
     }
 
     /**
@@ -103,6 +103,6 @@ class FeedMessagePolicy
      */
     public function forceDelete(User $user, FeedMessage $feedMessage): Response|bool
     {
-        return $user->can('forceDeleteFeedMessage');
+        return false;
     }
 }

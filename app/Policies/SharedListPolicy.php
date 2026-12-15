@@ -2,12 +2,11 @@
 
 namespace App\Policies;
 
-use App\Models\CastRole;
 use App\Models\User;
 use Illuminate\Auth\Access\HandlesAuthorization;
 use Illuminate\Auth\Access\Response;
 
-class CastRolePolicy
+class SharedListPolicy
 {
     use HandlesAuthorization;
 
@@ -19,19 +18,19 @@ class CastRolePolicy
      */
     public function viewAny(User $user): Response|bool
     {
-        return true;
+        return $user->can('edit-catalog') || $user->can('administer');
     }
 
     /**
      * Determine whether the user can view the model.
      *
-     * @param User $user
-     * @param CastRole $castRole
+     * @param User  $user
+     * @param mixed $model
      * @return Response|bool
      */
-    public function view(User $user, CastRole $castRole): Response|bool
+    public function view(User $user, mixed $model): Response|bool
     {
-        return true;
+        return $user->can('edit-catalog') || $user->can('administer');
     }
 
     /**
@@ -42,54 +41,54 @@ class CastRolePolicy
      */
     public function create(User $user): Response|bool
     {
-        return $user->can('createCastRole');
+        return $user->can('administer');
     }
 
     /**
      * Determine whether the user can update the model.
      *
-     * @param User $user
-     * @param CastRole $castRole
+     * @param User  $user
+     * @param mixed $model
      * @return Response|bool
      */
-    public function update(User $user, CastRole $castRole): Response|bool
+    public function update(User $user, mixed $model): Response|bool
     {
-        return $user->can('updateCastRole');
+        return $user->can('administer');
     }
 
     /**
      * Determine whether the user can delete the model.
      *
-     * @param User $user
-     * @param CastRole $castRole
+     * @param User  $user
+     * @param mixed $model
      * @return Response|bool
      */
-    public function delete(User $user, CastRole $castRole): Response|bool
+    public function delete(User $user, mixed $model): Response|bool
     {
-        return $user->can('deleteCastRole');
+        return false;
     }
 
     /**
      * Determine whether the user can restore the model.
      *
-     * @param User $user
-     * @param CastRole $castRole
+     * @param User  $user
+     * @param mixed $model
      * @return Response|bool
      */
-    public function restore(User $user, CastRole $castRole): Response|bool
+    public function restore(User $user, mixed $model): Response|bool
     {
-        return $user->can('restoreCastRole');
+        return $user->can('administer');
     }
 
     /**
      * Determine whether the user can permanently delete the model.
      *
-     * @param User $user
-     * @param CastRole $castRole
+     * @param User  $user
+     * @param mixed $model
      * @return Response|bool
      */
-    public function forceDelete(User $user, CastRole $castRole): Response|bool
+    public function forceDelete(User $user, mixed $model): Response|bool
     {
-        return $user->can('forceDeleteCastRole');
+        return false;
     }
 }

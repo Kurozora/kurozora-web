@@ -351,7 +351,7 @@ class Studio extends Resource
         return [
             FixStudioBanner::make()
                 ->canSee(function ($request) {
-                    return $request->user()->can('updateStudio');
+                    return $request->user()->can('edit-catalog');
                 })->showInline(),
         ];
     }

@@ -60,7 +60,7 @@ class IssueTimeout extends Action
 
         foreach ($models as $user) {
             /** @var User $user */
-            if (($issuer !== null && $user->id === $issuer->id) || $user->hasAnyRole(['superAdmin', 'admin', 'mod'])) {
+            if (($issuer !== null && $user->id === $issuer->id) || $user->holdsUserRoles()) {
                 $skippedCount++;
                 continue;
             }

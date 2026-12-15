@@ -35,9 +35,9 @@
                         <x-slot:action>
                             <x-spinner :wire-loading-enabled="false" data-section-spinner hidden />
 
-                            @hasrole('superAdmin')
+                            @if (auth()->user()?->isSuperAdmin())
                                 <x-button data-section-refresh="{{ route('explore.section', ['exploreCategory' => $exploreCategory, 'genre' => $genre?->slug, 'theme' => $theme?->slug], false) }}">{{ __('Refresh') }}</x-button>
-                            @endhasrole
+                            @endif
 
                             @switch($exploreCategory->type)
                             @case(\App\Enums\ExploreCategoryTypes::ShowsSeason)

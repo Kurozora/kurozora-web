@@ -2,6 +2,7 @@
 
 namespace App\Nova;
 
+use App\Policies\OwnerOnlyPolicy;
 use Illuminate\Http\Request;
 use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\Code;
@@ -20,15 +21,11 @@ class Session extends Resource
     public static string $model = \App\Models\Session::class;
 
     /**
-     * Determine if the resource should be available for the given request.
+     * The policy the resource is authorized with.
      *
-     * @param Request $request
-     * @return bool
+     * @var string
      */
-    public static function authorizedToViewAny(Request $request): bool
-    {
-        return $request->user()?->can('viewSession') ?? false;
-    }
+    public static string $policy = OwnerOnlyPolicy::class;
 
     /**
      * The underlying model resource instance.
@@ -126,15 +123,5 @@ class Session extends Resource
     public function actions(Request $request): array
     {
         return [];
-    }
-
-    /**
-     * Determine if the given resource is authorizable.
-     *
-     * @return bool
-     */
-    public static function authorizable(): bool
-    {
-        return false;
     }
 }

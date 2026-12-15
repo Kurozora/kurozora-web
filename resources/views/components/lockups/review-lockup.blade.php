@@ -4,7 +4,7 @@
     $class = $isRow ? 'lockup-review' : 'lockup-review-grid';
 
     $isOwnReview = auth()->id() === $review->user_id;
-    $canDelete = $isOwnReview || auth()->user()?->hasRole(['superAdmin', 'admin']);
+    $canDelete = $isOwnReview || (auth()->user()?->can('moderate') ?? false);
 
     $shareText = '"' . $review->description . '"-' . $review->user->username;
 
@@ -174,7 +174,7 @@
                             <x-slot:content>
                                 <x-menu.item icon="person_fill" :href="route('profile.details', $review->user)" :new-tab="false" wire:navigate>{{ __('Show :x\'s Profile', ['x' => $review->user->username]) }}</x-menu.item>
 
-                                @can('elevateMediaRating')
+                                @can('moderate')
                                     <x-menu.item icon="star_fill" x-on:click="elevate()">
                                         <span x-show="elevated" x-cloak>{{ __('Remove Community Pick') }}</span>
                                         <span x-show="!elevated">{{ __('Mark as Community Pick') }}</span>
