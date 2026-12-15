@@ -14,6 +14,10 @@
         <link rel="canonical" href="{{ route('leaderboards.reputation') }}">
     </x-slot:meta>
 
+    <x-slot:scripts>
+        @vite(['resources/js/leaderboard.js'])
+    </x-slot:scripts>
+
     <x-slot:appArgument>
         users?sort=reputation(most)
     </x-slot:appArgument>

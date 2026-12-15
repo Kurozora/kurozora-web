@@ -1,4 +1,4 @@
-@props(['user', 'isRow' => true, 'trailingAction' => null, 'leadingAccessory' => null, 'subtitle' => null, 'showFollowButton' => true])
+@props(['user', 'isRow' => true, 'trailingAction' => null, 'leadingAccessory' => null, 'subtitle' => null, 'showFollowButton' => true, 'url' => null])
 
 @php
     $class = $isRow ? 'lockup-media' : 'lockup-media-grid';
@@ -80,7 +80,7 @@
             </div>
         </div>
 
-        <a class="absolute w-full h-full" href="{{ route('profile.details', $user) }}" wire:navigate></a>
+        <a class="absolute w-full h-full" href="{{ $url ?? route('profile.details', $user) }}" wire:navigate></a>
 
         <div class="flex flex-row flex-nowrap items-center justify-between z-10 whitespace-nowrap">
             @if ($trailingAction)

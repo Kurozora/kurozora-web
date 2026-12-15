@@ -151,6 +151,7 @@ export default defineConfig({
                 'resources/js/history.js',
                 'resources/js/identity-confirmation.js',
                 'resources/js/journal.js',
+                'resources/js/leaderboard.js',
                 'resources/js/library-embed.js',
                 'resources/js/listen.js',
                 'resources/js/livewire.js',
