@@ -10,6 +10,7 @@ use App\Http\Controllers\Web\ReviewController;
 use App\Http\Controllers\Web\SeasonController;
 use App\Http\Controllers\Web\SectionController;
 use App\Http\Controllers\Web\TitleCastController;
+use App\Http\Controllers\Web\TitleHistoryController;
 use App\Http\Controllers\Web\TitleRelationController;
 use App\Http\Controllers\Web\TitleSongController;
 use App\Http\Controllers\Web\TitleStaffController;
@@ -105,6 +106,11 @@ Route::prefix('/anime')
                 })
                     ->middleware('auth')
                     ->name('.edit');
+
+                Route::get('/history', [TitleHistoryController::class, 'index'])
+                    ->defaults('kind', UserLibraryKind::Anime)
+                    ->middleware(['auth', 'can:edit-catalog'])
+                    ->name('.history');
 
                 Route::get('/parentalguide', [ParentalGuideController::class, 'index'])
                     ->defaults('kind', UserLibraryKind::Anime)

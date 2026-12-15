@@ -90,6 +90,8 @@ use App\Models\UserWatchedEpisode;
 use App\Models\Video;
 use App\Models\View;
 use App\Observers\AnimeObserver;
+use App\Observers\ContributionObserver;
+use App\Observers\ContributionTranslationObserver;
 use App\Observers\FeedMessageObserver;
 use App\Observers\MediaRatingObserver;
 use App\Observers\ModerationObserver;
@@ -395,6 +397,8 @@ class AppServiceProvider extends ServiceProvider
         MediaRating::observe(ModerationObserver::class);
         ParentalGuideEntry::observe(ModerationObserver::class);
         Timeout::observe(TimeoutObserver::class);
+        Anime::observe(ContributionObserver::class);
+        AnimeTranslation::observe(ContributionTranslationObserver::class);
 
         // Register events
         Event::listen(SocialiteWasCalled::class, function (SocialiteWasCalled $event): void {

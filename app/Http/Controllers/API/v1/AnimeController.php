@@ -21,6 +21,7 @@ use App\Http\Resources\AnimeMappingResource;
 use App\Http\Resources\AnimeResource;
 use App\Http\Resources\AnimeResourceIdentity;
 use App\Http\Resources\CharacterResourceIdentity;
+use App\Http\Resources\ContributionResource;
 use App\Http\Resources\LanguageResource;
 use App\Http\Resources\MediaLanguageResource;
 use App\Http\Resources\MediaRatingResource;
@@ -33,9 +34,11 @@ use App\Http\Resources\ShowCastResourceIdentity;
 use App\Http\Resources\StudioResource;
 use App\Http\Resources\VideoResource;
 use App\Models\Anime;
+use App\Models\Contribution;
 use App\Models\Language;
 use App\Models\MediaRating;
 use App\Models\MediaRelation;
+use App\Support\ContributionFormatter;
 use App\Support\UserLibraryTouch;
 use App\Traits\Controller\WithCatalogCacheHeaders;
 use BenSampo\Enum\Exceptions\InvalidEnumKeyException;
@@ -812,13 +815,34 @@ class AnimeController extends Controller
     }
 
     /**
-     * Returns the videos of an Anime.
+     * Returns the history of an Anime.
      *
      * @param GetPaginatedRequest $request
      * @param Anime               $anime
      *
      * @return JsonResponse
      */
+    public function history(GetPaginatedRequest $request, Anime $anime): JsonResponse
+    {
+        $data = $request->validated();
+
+        $contributions = Contribution::where('model_type', '=', $anime->getMorphClass())
+            ->where('model_id', '=', $anime->id)
+            ->with(['user.media', 'fieldChanges'])
+            ->orderByDesc('id')
+            ->cursorPaginate($data['limit'] ?? 25);
+
+        $nextPageURL = str_replace($request->root(), '', $contributions->nextPageUrl() ?? '');
+        $formatter = new ContributionFormatter($contributions->getCollection());
+
+        return JSONResult::success([
+            'data' => $contributions->getCollection()
+                ->map(fn (Contribution $contribution) => new ContributionResource($contribution, $formatter))
+                ->values(),
+            'next' => empty($nextPageURL) ? null : $nextPageURL,
+        ]);
+    }
+
     /**
      * Returns the languages the anime is available in.
      *
@@ -843,6 +867,14 @@ class AnimeController extends Controller
         ]);
     }
 
+    /**
+     * Returns the videos of an Anime.
+     *
+     * @param GetPaginatedRequest $request
+     * @param Anime               $anime
+     *
+     * @return JsonResponse
+     */
     public function videos(GetPaginatedRequest $request, Anime $anime): JsonResponse
     {
         $data = $request->validated();

@@ -1,0 +1,87 @@
+<?php
+
+namespace App\Traits\Model;
+
+use App\Enums\ContributionFieldLocation;
+use App\Support\ContributionField;
+use BackedEnum;
+use BenSampo\Enum\Enum;
+use Carbon\CarbonInterface;
+use Illuminate\Contracts\Support\Arrayable;
+use InvalidArgumentException;
+
+trait Contributable
+{
+    /**
+     * The registered fields keyed by field key, per locale.
+     *
+     * @var array
+     */
+    private static array $contributionFieldsByLocale = [];
+
+    /**
+     * The fields people can contribute to.
+     *
+     * @return ContributionField[]
+     */
+    abstract public static function contributionFields(): array;
+
+    /**
+     * The field registered for the given key.
+     *
+     * @param string $key
+     *
+     * @return ContributionField|null
+     */
+    public static function contributionField(string $key): ?ContributionField
+    {
+        $fields = self::$contributionFieldsByLocale[static::class][app()->getLocale()] ??= collect(static::contributionFields())
+            ->keyBy('key')
+            ->all();
+
+        return $fields[preg_replace('/^translations\.[^.]+\./', 'translations.*.', $key)] ?? null;
+    }
+
+    /**
+     * The current value of the field with the given key.
+     *
+     * @param string $key
+     *
+     * @return mixed
+     */
+    public function contributionValue(string $key): mixed
+    {
+        $field = static::contributionField($key)
+            ?? throw new InvalidArgumentException('No contribution field is registered for ' . $key . '.');
+
+        if ($field->location === ContributionFieldLocation::Translation) {
+            $locale = explode('.', $key)[1];
+
+            return $this->translate($locale, false)?->getAttribute($field->attribute);
+        }
+
+        return $this->contributionValueOf($field->attribute, $this->getAttribute($field->attribute));
+    }
+
+    /**
+     * The attribute's value in the form history records it.
+     *
+     * @param string $attribute
+     * @param mixed  $value
+     *
+     * @return mixed
+     */
+    public function contributionValueOf(string $attribute, mixed $value): mixed
+    {
+        $value = match (true) {
+            $value instanceof CarbonInterface => $this->hasCast($attribute, ['date', 'immutable_date'])
+                ? $value->toDateString()
+                : $value->toDateTimeString(),
+            $value instanceof Enum, $value instanceof BackedEnum => $value->value,
+            $value instanceof Arrayable => $value->toArray(),
+            default => $value,
+        };
+
+        return static::contributionField($attribute)?->normalize($value) ?? $value;
+    }
+}
