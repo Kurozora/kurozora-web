@@ -50,7 +50,11 @@ trait HasBlocking
      */
     public function hasBlocked(Model $model): bool
     {
-        return ($this->relationLoaded('blocked') ? $this->blocked : $this->blocked())
+        if ($this->relationLoaded('blocked')) {
+            return $this->blocked->contains('blocked_user_id', $model->getKey());
+        }
+
+        return $this->blocked()
             ->where('blocked_user_id', '=', $model->getKey())
             ->exists();
     }

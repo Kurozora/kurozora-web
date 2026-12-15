@@ -96,8 +96,8 @@ class UserResourceBasic extends JsonResource
 
         if ($followedUser->id != $user->id) {
             $isFollowed = (bool) $this->resource->isFollowed;
-            $isBlocked = $user->hasBlocked($followedUser);
-            $isBlockedBy = $user->isBlockedBy($followedUser);
+            $isBlocked = $user->loadMissing('blocked')->blocked->contains('blocked_user_id', $followedUser->id);
+            $isBlockedBy = $user->loadMissing('blockedBy')->blockedBy->contains('user_id', $followedUser->id);
         }
 
         return [
