@@ -164,7 +164,14 @@ final class ContributionFormatter
         foreach ($changes->groupBy('model_type') as $modelType => $changesOfType) {
             $modelClass = Relation::getMorphedModel($modelType) ?? $modelType;
             $entitiesByType[$modelType] = $modelClass::withoutGlobalScopes()
-                ->with(method_exists($modelClass, 'translations') ? ['translations'] : [])
+                ->with([
+                    ...(method_exists($modelClass, 'translations') ? ['translations'] : []),
+                    ...match ($modelClass) {
+                        Season::class => ['anime.translation'],
+                        Episode::class => ['season.anime.translation'],
+                        default => [],
+                    },
+                ])
                 ->whereKey($changesOfType->pluck('model_id')->unique()->values())
                 ->get()
                 ->keyBy(fn (Model $entity) => $entity->getKey());
@@ -378,6 +385,21 @@ final class ContributionFormatter
                 Season::class => __('New season of :x', ['x' => $parentTitle]),
                 Episode::class => __('New episode of :x', ['x' => $parentTitle]),
                 default => __('New entry'),
+            };
+        }
+
+        if ($entry === null && $contribution->model_id === null) {
+            $values = $contribution->fieldChanges()
+                ->whereIn('field', ['original_title', 'translations.en.title', 'translations.en.name', 'first_name', 'last_name'])
+                ->pluck('new_value', 'field');
+            $name = $values['translations.en.title'] ?? $values['original_title'] ?? $values['translations.en.name'] ?? trim(($values['last_name'] ?? '') . ', ' . ($values['first_name'] ?? ''), ', ');
+
+            return match (Relation::getMorphedModel($contribution->model_type) ?? $contribution->model_type) {
+                Manga::class => __('New manga: :x', ['x' => $name]),
+                Game::class => __('New game: :x', ['x' => $name]),
+                Person::class => __('New person: :x', ['x' => $name]),
+                Character::class => __('New character: :x', ['x' => $name]),
+                default => __('New anime: :x', ['x' => $name]),
             };
         }
 

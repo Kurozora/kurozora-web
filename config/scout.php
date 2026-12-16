@@ -210,6 +210,24 @@ return [
                 'rankingRules' => ['sort', 'words', 'typo', 'proximity', 'attribute', 'exactness'],
                 'filterableAttributes'=> ['id', 'letter', 'tv_rating_id', 'type', 'address', 'is_nsfw', 'founded_at', 'defunct_at'],
             ],
+            \App\Models\Tag::TABLE_NAME => [
+                'searchableAttributes' => ['name', 'description'],
+                'sortableAttributes'=> ['name', 'created_at', 'updated_at'],
+                'rankingRules' => ['sort', 'words', 'typo', 'proximity', 'attribute', 'exactness'],
+                'filterableAttributes'=> ['id'],
+            ],
+            \App\Models\Franchise::TABLE_NAME => [
+                'searchableAttributes' => ['name'],
+                'sortableAttributes'=> ['name', 'created_at', 'updated_at'],
+                'rankingRules' => ['sort', 'words', 'typo', 'proximity', 'attribute', 'exactness'],
+                'filterableAttributes'=> ['id'],
+            ],
+            \App\Models\Tool::TABLE_NAME => [
+                'searchableAttributes' => ['name'],
+                'sortableAttributes'=> ['name', 'created_at', 'updated_at'],
+                'rankingRules' => ['sort', 'words', 'typo', 'proximity', 'attribute', 'exactness'],
+                'filterableAttributes'=> ['id'],
+            ],
             \App\Models\UserLibrary::TABLE_NAME => [
                 'searchableAttributes' => ['trackable.original_title', 'trackable.title', 'trackable.synonym_titles', 'trackable.translations', 'trackable.synopsis', 'trackable.tagline'],
                 'sortableAttributes'=> ['ended_at', 'started_at', 'status', 'created_at', 'updated_at'],

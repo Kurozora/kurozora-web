@@ -964,6 +964,16 @@ final class ContributionField
     }
 
     /**
+     * The value an entry holds while the real one is unknown.
+     *
+     * @return mixed
+     */
+    public function startingValue(): mixed
+    {
+        return $this->placeholders[0] ?? null;
+    }
+
+    /**
      * Whether the value carries no information.
      *
      * @param mixed $value

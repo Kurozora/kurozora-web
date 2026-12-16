@@ -3,13 +3,17 @@
 namespace App\Http\Requests;
 
 use App\Models\Season;
-use App\Rules\ValidateCurrentPassword;
+use App\Traits\Request\ConfirmsIdentity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class MergeEntryRequest extends FormRequest
 {
+    use ConfirmsIdentity {
+        after as identityAfter;
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *
@@ -23,9 +27,19 @@ class MergeEntryRequest extends FormRequest
         return [
             'keeper_id' => ['bail', 'required', 'integer', Rule::notIn([$entry?->getKey()]), Rule::exists($entry?->getTable() ?? Season::TABLE_NAME, 'id')->whereNull('deleted_at')],
         ] + ($isPlan ? [] : [
+            ...$this->identityRules(),
             'note' => ['bail', 'required', 'string', 'max:1000'],
-            'password' => ['bail', 'required', new ValidateCurrentPassword],
         ]);
+    }
+
+    /**
+     * The checks that run after the rules.
+     *
+     * @return array
+     */
+    public function after(): array
+    {
+        return $this->isMethod('GET') ? [] : $this->identityAfter();
     }
 
     /**

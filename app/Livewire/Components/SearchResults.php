@@ -97,6 +97,28 @@ class SearchResults extends Component
     }
 
     /**
+     * The page and wording that suggest the missing entry.
+     *
+     * @return array|null
+     */
+    #[Computed]
+    public function newEntry(): ?array
+    {
+        if (blank($this->query['q'] ?? null) || !(auth()->user()?->can('contribute') ?? false)) {
+            return null;
+        }
+
+        return match ($this->model) {
+            Anime::class => ['url' => route('contributions.create.anime'), 'label' => __('Suggest a New Anime')],
+            Manga::class => ['url' => route('contributions.create.manga'), 'label' => __('Suggest a New Manga')],
+            Game::class => ['url' => route('contributions.create.games'), 'label' => __('Suggest a New Game')],
+            Person::class => ['url' => route('contributions.create.people'), 'label' => __('Suggest a New Person')],
+            Character::class => ['url' => route('contributions.create.characters'), 'label' => __('Suggest a New Character')],
+            default => null,
+        };
+    }
+
+    /**
      * The page of results loaded last.
      *
      * @return Paginator

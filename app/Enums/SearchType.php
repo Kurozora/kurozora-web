@@ -5,11 +5,14 @@ namespace App\Enums;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
+use App\Models\Franchise;
 use App\Models\Game;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Song;
 use App\Models\Studio;
+use App\Models\Tag;
+use App\Models\Tool;
 use App\Models\User;
 use BenSampo\Enum\Enum;
 use BenSampo\Enum\Exceptions\InvalidEnumKeyException;
@@ -17,24 +20,30 @@ use BenSampo\Enum\Exceptions\InvalidEnumKeyException;
 /**
  * @method static SearchType Characters()
  * @method static SearchType Episodes()
+ * @method static SearchType Franchises()
  * @method static SearchType Games()
  * @method static SearchType Literatures()
  * @method static SearchType People()
  * @method static SearchType Shows()
  * @method static SearchType Songs()
  * @method static SearchType Studios()
+ * @method static SearchType Tags()
+ * @method static SearchType Tools()
  * @method static SearchType Users()
  */
 final class SearchType extends Enum
 {
     const string Characters = 'characters';
     const string Episodes = 'episodes';
+    const string Franchises = 'franchises';
     const string Games = 'games';
     const string Literatures = 'literatures';
     const string People = 'people';
     const string Shows = 'shows';
     const string Songs = 'songs';
     const string Studios = 'studios';
+    const string Tags = 'tags';
+    const string Tools = 'tools';
     const string Users = 'users';
 
     /**
@@ -56,6 +65,9 @@ final class SearchType extends Enum
             Person::class => SearchType::People(),
             Song::class => SearchType::Songs(),
             Studio::class => SearchType::Studios(),
+            Tag::class => SearchType::Tags(),
+            Franchise::class => SearchType::Franchises(),
+            Tool::class => SearchType::Tools(),
             User::class => SearchType::Users(),
             default => throw new InvalidEnumKeyException($model, SearchType::class)
         };

@@ -66,6 +66,15 @@ Route::prefix('/anime')
                         Route::get('/edit', [AnimeEditingController::class, 'edit'])
                             ->name('.edit');
 
+                        Route::get('/edit/search', [AnimeEditingController::class, 'search'])
+                            ->name('.edit.search');
+
+                        Route::get('/edit/row', [AnimeEditingController::class, 'describeRow'])
+                            ->name('.edit.row');
+
+                        Route::get('/seasons/new', [AnimeEditingController::class, 'newSeason'])
+                            ->name('.seasons.new');
+
                         Route::post('/edit', [AnimeEditingController::class, 'update'])
                             ->middleware('user.not-timed-out')
                             ->name('.update');
@@ -83,6 +92,9 @@ Route::prefix('/anime')
                     ->group(function () {
                         Route::get('/locks', [AnimeEditingController::class, 'locks'])
                             ->name('.locks');
+
+                        Route::get('/locks/fields', [AnimeEditingController::class, 'lockableFields'])
+                            ->name('.locks.fields');
 
                         Route::middleware('user.not-timed-out')
                             ->group(function () {

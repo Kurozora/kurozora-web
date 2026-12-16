@@ -65,6 +65,12 @@ Route::prefix('/manga')
                         Route::get('/edit', [MangaEditingController::class, 'edit'])
                             ->name('.edit');
 
+                        Route::get('/edit/search', [MangaEditingController::class, 'search'])
+                            ->name('.edit.search');
+
+                        Route::get('/edit/row', [MangaEditingController::class, 'describeRow'])
+                            ->name('.edit.row');
+
                         Route::post('/edit', [MangaEditingController::class, 'update'])
                             ->middleware('user.not-timed-out')
                             ->name('.update');
@@ -78,6 +84,9 @@ Route::prefix('/manga')
                     ->group(function () {
                         Route::get('/locks', [MangaEditingController::class, 'locks'])
                             ->name('.locks');
+
+                        Route::get('/locks/fields', [MangaEditingController::class, 'lockableFields'])
+                            ->name('.locks.fields');
 
                         Route::middleware('user.not-timed-out')
                             ->group(function () {

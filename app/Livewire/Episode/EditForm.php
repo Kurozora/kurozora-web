@@ -11,6 +11,7 @@ use Carbon\Carbon;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Model;
 use Livewire\Attributes\Computed;
 
 class EditForm extends EntryEditForm
@@ -55,14 +56,26 @@ class EditForm extends EntryEditForm
             return;
         }
 
-        $anime = $season->anime()->withoutGlobalScopes()->first();
+        $this->mountNewEntry(new Episode, $season, static::newEntryValues($season));
+    }
+
+    /**
+     * The values a new episode of the season starts with.
+     *
+     * @param Model $parent
+     *
+     * @return array
+     */
+    public static function newEntryValues(Model $parent): array
+    {
+        $anime = $parent instanceof Season ? $parent->anime()->withoutGlobalScopes()->first() : null;
         $lastEpisode = Episode::withoutGlobalScopes()
-            ->where('season_id', '=', $season->id)
+            ->where('season_id', '=', $parent->getKey())
             ->whereNull('deleted_at')
             ->orderByDesc('number')
             ->first();
         $numberTotal = (int) Episode::withoutGlobalScopes()
-            ->whereIn('season_id', Season::withoutGlobalScopes()->where('anime_id', '=', $season->anime_id)->select('id'))
+            ->whereIn('season_id', Season::withoutGlobalScopes()->where('anime_id', '=', $parent->getAttribute('anime_id'))->select('id'))
             ->whereNull('deleted_at')
             ->max('number_total') + 1;
         $duration = $lastEpisode?->duration ?: $anime?->duration;
@@ -72,17 +85,17 @@ class EditForm extends EntryEditForm
             ? null
             : Carbon::parse($lastEpisode->getRawOriginal('started_at'), config('app.timezone'))->addWeek();
 
-        $this->mountNewEntry(new Episode, $season, [
+        return [
             'number' => ($lastEpisode?->number ?? 0) + 1,
             'number_total' => $numberTotal,
             'duration' => $duration,
-            'tv_rating_id' => $lastEpisode?->tv_rating_id ?? $season->tv_rating_id,
-            'is_nsfw' => $lastEpisode?->is_nsfw ?? $season->is_nsfw,
+            'tv_rating_id' => $lastEpisode?->tv_rating_id ?? $parent->getAttribute('tv_rating_id'),
+            'is_nsfw' => $lastEpisode?->is_nsfw ?? $parent->getAttribute('is_nsfw'),
             'started_at' => $startedAt?->toDateTimeString(),
             'ended_at' => $startedAt?->copy()->addSeconds((int) $duration)->toDateTimeString(),
             'translations.en.title' => 'Episode ' . $numberTotal,
             'translations.ja.title' => '第' . $numberTotal . '話',
-        ]);
+        ];
     }
 
     /**

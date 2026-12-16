@@ -11,10 +11,21 @@ use App\Models\Person;
 use App\Models\Media;
 use App\Models\Season;
 use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Facades\DB;
 
 final class EntryPresentation
 {
+    /**
+     * The SQL expressions that hold a person's name.
+     */
+    const array PERSON_NAMES = [
+        "CONCAT_WS(', ', last_name, first_name)",
+        "CONCAT_WS(' ', first_name, last_name)",
+        "CONCAT_WS('', family_name, given_name)",
+    ];
     /**
      * The eager loads that bring a record's images of the collection.
      *
@@ -83,11 +94,8 @@ final class EntryPresentation
             return [];
         }
 
-        $like = '%' . addcslashes($search, '%_\\') . '%';
-
-        return $modelClass::query()
+        return self::whereNameMatches($modelClass::query(), $search, ['original_title'], ['title'])
             ->with(['translation', ...self::withImages(MediaCollection::Poster)])
-            ->where(fn ($query) => $query->whereTranslationLike('title', $like)->orWhere('original_title', 'like', $like))
             ->whereKeyNot($excludedIDs)
             ->limit($limit)
             ->get()
@@ -97,6 +105,49 @@ final class EntryPresentation
                 'image' => self::firstImage($title, MediaCollection::Poster, 'anime_poster'),
             ]])
             ->all();
+    }
+
+    /**
+     * Narrows a query to the closest and most viewed records whose names contain the search.
+     *
+     * @param Builder $query
+     * @param string  $search
+     * @param array   $expressions        The SQL expressions on the record's table that hold a name.
+     * @param array   $translatedColumns  The columns on the record's translations table that hold a name.
+     *
+     * @return Builder
+     */
+    public static function whereNameMatches(Builder $query, string $search, array $expressions, array $translatedColumns = []): Builder
+    {
+        $model = $query->getModel();
+        $prefix = addcslashes($search, '%_\\') . '%';
+        $like = '%' . $prefix;
+        $rank = fn (string $expression) => "case when {$expression} = ? then 0 when {$expression} like ? then 1 else 2 end as match_rank";
+        $rankedNames = [];
+
+        foreach ($expressions as $expression) {
+            $rankedNames[] = DB::table($model->getTable())
+                ->distinct()
+                ->selectRaw($model->getKeyName() . ' as match_id, ' . $rank($expression), [$search, $prefix])
+                ->whereRaw("{$expression} like ?", [$like]);
+        }
+
+        foreach ($translatedColumns as $column) {
+            $rankedNames[] = DB::table($model->translations()->getRelated()->getTable())
+                ->distinct()
+                ->selectRaw($model->getTranslationRelationKey() . ' as match_id, ' . $rank($column), [$search, $prefix])
+                ->where($column, 'like', $like);
+        }
+
+        if ($query->getQuery()->columns === null) {
+            $query->select($model->qualifyColumn('*'));
+        }
+
+        return $query
+            ->joinSub(collect($rankedNames)->reduce(fn (?QueryBuilder $union, QueryBuilder $rankedName) => $union?->unionAll($rankedName) ?? $rankedName), 'matches', 'matches.match_id', '=', $model->getQualifiedKeyName())
+            ->groupBy($model->getQualifiedKeyName())
+            ->orderByRaw('min(matches.match_rank)')
+            ->orderByDesc($model->qualifyColumn('view_count'));
     }
 
     /**
@@ -195,12 +246,9 @@ final class EntryPresentation
             return [];
         }
 
-        $like = '%' . addcslashes($search, '%_\\') . '%';
         $query = $entry instanceof Person
-            ? Person::query()->where(fn ($query) => $query->whereRaw("CONCAT_WS(', ', last_name, first_name) LIKE ?", [$like])
-                ->orWhereRaw("CONCAT_WS(' ', first_name, last_name) LIKE ?", [$like])
-                ->orWhereRaw("CONCAT_WS('', family_name, given_name) LIKE ?", [$like]))
-            : Character::query()->whereTranslationLike('name', $like);
+            ? self::whereNameMatches(Person::query(), $search, self::PERSON_NAMES)
+            : self::whereNameMatches(Character::query(), $search, [], ['name']);
 
         return $query->with(self::eagerLoads($entry))
             ->whereKeyNot($entry->getKey())

@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
+use App\Models\Game;
+use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Season;
 use App\Services\ContributionService;
@@ -13,6 +15,7 @@ use App\Services\TitleMergeService;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Model;
 
 class EntryEditController extends Controller
 {
@@ -54,6 +57,80 @@ class EntryEditController extends Controller
             'pageTitle' => __('New Season of :x', ['x' => $anime->title]),
             'backURL' => route('anime.edit', [$anime, 'section' => 'seasons']),
             'backLabel' => $anime->title,
+            'historyURL' => null,
+            'locksURL' => null,
+            'isRemovalPending' => false,
+        ]);
+    }
+
+    /**
+     * Show the page that suggests a new anime.
+     *
+     * @return Application|Factory|View
+     */
+    public function createAnime(): Application|Factory|View
+    {
+        return $this->newEntryPage(new Anime, __('New Anime'), route('anime.index'), __('Anime'));
+    }
+
+    /**
+     * Show the page that suggests a new manga.
+     *
+     * @return Application|Factory|View
+     */
+    public function createManga(): Application|Factory|View
+    {
+        return $this->newEntryPage(new Manga, __('New Manga'), route('manga.index'), __('Manga'));
+    }
+
+    /**
+     * Show the page that suggests a new game.
+     *
+     * @return Application|Factory|View
+     */
+    public function createGame(): Application|Factory|View
+    {
+        return $this->newEntryPage(new Game, __('New Game'), route('games.index'), __('Games'));
+    }
+
+    /**
+     * Show the page that suggests a new person.
+     *
+     * @return Application|Factory|View
+     */
+    public function createPerson(): Application|Factory|View
+    {
+        return $this->newEntryPage(new Person, __('New Person'), route('people.index'), __('People'));
+    }
+
+    /**
+     * Show the page that suggests a new character.
+     *
+     * @return Application|Factory|View
+     */
+    public function createCharacter(): Application|Factory|View
+    {
+        return $this->newEntryPage(new Character, __('New Character'), route('characters.index'), __('Characters'));
+    }
+
+    /**
+     * The page that suggests a new entry with nothing above it.
+     *
+     * @param Model  $entry
+     * @param string $pageTitle
+     * @param string $backURL
+     * @param string $backLabel
+     *
+     * @return Application|Factory|View
+     */
+    private function newEntryPage(Model $entry, string $pageTitle, string $backURL, string $backLabel): Application|Factory|View
+    {
+        return view('edit.entry', [
+            'entry' => $entry,
+            'parent' => null,
+            'pageTitle' => $pageTitle,
+            'backURL' => $backURL,
+            'backLabel' => $backLabel,
             'historyURL' => null,
             'locksURL' => null,
             'isRemovalPending' => false,

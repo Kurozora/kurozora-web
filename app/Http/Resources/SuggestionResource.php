@@ -60,6 +60,7 @@ class SuggestionResource extends JsonResource
                 'currentValue' => $this->formatter->value($contribution, $suggestion, $this->formatter->currentValue($suggestion)),
                 'suggestedValue' => $this->formatter->value($contribution, $suggestion, $suggestion->new_value),
                 'importer' => $contribution->importRun->importer->description,
+                'entryName' => $this->formatter->entryName($contribution),
                 'createdAt' => $suggestion->created_at->timestamp,
             ],
             'relationships' => $this->titleRelationship(),

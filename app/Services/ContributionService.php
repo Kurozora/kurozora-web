@@ -1037,8 +1037,8 @@ class ContributionService
         return DB::transaction(function () use ($entity, $parent, $changedValues, $author, $note, $sourceURL, $isLive) {
             if (!$isLive) {
                 $contribution = $this->createContribution($entity, ContributionKind::Create, ContributionStatus::Pending, $author, null, [
-                    'parent_type' => $parent->getMorphClass(),
-                    'parent_id' => $parent->getKey(),
+                    'parent_type' => $parent?->getMorphClass(),
+                    'parent_id' => $parent?->getKey(),
                     'note' => $note,
                     'source_url' => $sourceURL,
                 ]);
@@ -1112,9 +1112,13 @@ class ContributionService
      * @return Model
      * @throws ConflictHttpException
      */
-    private function createParent(Model $entity): Model
+    private function createParent(Model $entity): ?Model
     {
         $parentRelation = $entity::contributionParentRelation();
+
+        if ($parentRelation === null) {
+            return null;
+        }
 
         return ($entity->relationLoaded($parentRelation) ? $entity->getRelation($parentRelation) : $entity->{$parentRelation}()->withoutGlobalScopes()->find($entity->getAttribute($entity::contributionParentKey())))
             ?? throw new ConflictHttpException(__('What this belongs to was deleted.'));
@@ -1130,7 +1134,7 @@ class ContributionService
      * @return array
      * @throws ValidationException
      */
-    private function createValues(Model $entity, Model $parent, array $values): array
+    private function createValues(Model $entity, ?Model $parent, array $values): array
     {
         $newValues = [];
 
@@ -1144,16 +1148,17 @@ class ContributionService
             }
         }
 
-        foreach ($entity::contributionCreateDefaults($parent) as $key => $defaultValue) {
+        foreach ([...$entity::contributionStartingValues(), ...($parent === null ? [] : $entity::contributionCreateDefaults($parent))] as $key => $defaultValue) {
             if (!array_key_exists($key, $newValues) && $defaultValue !== null) {
                 $newValues[$key] = $entity::contributionField($key)->normalize($defaultValue);
             }
         }
 
+        $generatedKeys = method_exists($entity, 'getSlugOptions') ? ['slug'] : [];
         $missingKeys = collect($entity::contributionFields())
             ->filter(fn (ContributionField $field) => $field->location !== ContributionFieldLocation::Relation && $field->key !== $entity::contributionParentKey() && $field->isRequired($entity))
             ->map(fn (ContributionField $field) => $field->location === ContributionFieldLocation::Translation ? 'translations.en.' . $field->attribute : $field->key)
-            ->filter(fn (string $key) => !array_key_exists($key, $newValues));
+            ->filter(fn (string $key) => !array_key_exists($key, $newValues) && !in_array($key, $generatedKeys, true) && ($entity->getAttributes()[$key] ?? null) === null);
 
         if ($missingKeys->isNotEmpty()) {
             throw ValidationException::withMessages($missingKeys->mapWithKeys(fn (string $key) => [$key => __('validation.required', ['attribute' => $entity::contributionField($key)->name])])->all());
@@ -1174,12 +1179,12 @@ class ContributionService
      *
      * @return Contribution
      */
-    private function createLive(Model $entity, Model $parent, array $changedValues, User $author, ?string $note, ?string $sourceURL): Contribution
+    private function createLive(Model $entity, ?Model $parent, array $changedValues, User $author, ?string $note, ?string $sourceURL): Contribution
     {
         $this->createEntity($entity, $changedValues);
         $contribution = $this->createContribution($entity, ContributionKind::Create, ContributionStatus::Applied, $author, null, [
-            'parent_type' => $parent->getMorphClass(),
-            'parent_id' => $parent->getKey(),
+            'parent_type' => $parent?->getMorphClass(),
+            'parent_id' => $parent?->getKey(),
             'note' => $note,
             'source_url' => $sourceURL,
         ]);
@@ -1229,10 +1234,13 @@ class ContributionService
 
             $modelClass = Relation::getMorphedModel($contribution->model_type) ?? $contribution->model_type;
             $entity = new $modelClass;
-            $entity->setAttribute($entity::contributionParentKey(), $contribution->parent_id);
 
-            if ($entity->{$entity::contributionParentRelation()}()->withoutGlobalScopes()->find($contribution->parent_id) === null) {
-                throw new ConflictHttpException(__('What this belongs to was deleted.'));
+            if ($entity::contributionParentKey() !== null) {
+                $entity->setAttribute($entity::contributionParentKey(), $contribution->parent_id);
+
+                if ($entity->{$entity::contributionParentRelation()}()->withoutGlobalScopes()->find($contribution->parent_id) === null) {
+                    throw new ConflictHttpException(__('What this belongs to was deleted.'));
+                }
             }
 
             $values = $changes->mapWithKeys(fn (ContributionChange $change) => [$change->field => $change->new_value])->all();
@@ -1722,12 +1730,12 @@ class ContributionService
             }
 
             $locale = explode('.', $key)[1];
-            $titleKey = 'translations.' . $locale . '.title';
+            $titleKey = 'translations.' . $locale . '.' . (in_array('title', $entity->translatedAttributes ?? [], true) ? 'title' : 'name');
 
             if (!$locales->has($locale)) {
                 $missingTitleKeys[$key] = __('This language isn’t supported.');
             } else if ($entity->translate($locale, false) === null && blank($newValues[$titleKey] ?? null)) {
-                $missingTitleKeys[$titleKey] = __('Add a title in this language first.');
+                $missingTitleKeys[$titleKey] = str_ends_with($titleKey, '.name') ? __('Add a name in this language first.') : __('Add a title in this language first.');
             }
         }
 
@@ -2332,17 +2340,28 @@ class ContributionService
             default => null,
         };
         $accountDays = (int) floor($user->created_at?->diffInDays(now()) ?? 0);
+        $acceptedNeeded = $nextTier === null ? 0 : max(0, $nextTier->minimumAcceptedChanges() - $record['accepted']);
+        $daysNeeded = $nextTier === null ? 0 : max(0, $nextTier->minimumAccountDays() - $accountDays);
+        $isBadRateTooHigh = match ($nextTier?->value) {
+            ContributorTier::Trusted => $record['badRate100'] >= self::TRUSTED_BAD_RATE,
+            ContributorTier::Contributor => $record['badRate50'] >= self::CONTRIBUTOR_BAD_RATE,
+            default => false,
+        };
 
         return [
             'tier' => $tier,
             'accepted' => $record['accepted'],
             'nextTier' => $nextTier,
-            'acceptedNeeded' => $nextTier === null ? 0 : max(0, $nextTier->minimumAcceptedChanges() - $record['accepted']),
-            'daysNeeded' => $nextTier === null ? 0 : max(0, $nextTier->minimumAccountDays() - $accountDays),
-            'isBadRateTooHigh' => match ($nextTier?->value) {
-                ContributorTier::Trusted => $record['badRate100'] >= self::TRUSTED_BAD_RATE,
-                ContributorTier::Contributor => $record['badRate50'] >= self::CONTRIBUTOR_BAD_RATE,
-                default => false,
+            'acceptedNeeded' => $acceptedNeeded,
+            'daysNeeded' => $daysNeeded,
+            'isBadRateTooHigh' => $isBadRateTooHigh,
+            'nextStep' => match (true) {
+                $nextTier === null => null,
+                $acceptedNeeded > 0 && $daysNeeded > 0 => trans_choice('{1} :count more accepted change and :days more days to :tier.|[2,*] :count more accepted changes and :days more days to :tier.', $acceptedNeeded, ['days' => $daysNeeded, 'tier' => $nextTier->description]),
+                $acceptedNeeded > 0 => trans_choice('{1} :count more accepted change to :tier.|[2,*] :count more accepted changes to :tier.', $acceptedNeeded, ['tier' => $nextTier->description]),
+                $daysNeeded > 0 => trans_choice('{1} :count more day to :tier.|[2,*] :count more days to :tier.', $daysNeeded, ['tier' => $nextTier->description]),
+                $isBadRateTooHigh => __('Too many of your recent changes were rejected or reverted to reach :tier. Accepted changes bring it back down.', ['tier' => $nextTier->description]),
+                default => __('You reach :tier with your next reviewed change.', ['tier' => $nextTier->description]),
             },
             'progress' => $nextTier === null ? 1 : min(1, $record['accepted'] / max(1, $nextTier->minimumAcceptedChanges())),
         ];

@@ -28,6 +28,31 @@ class GameEditingController extends EntryEditingController
     }
 
     /**
+     * Returns the records a field of the game can pick from.
+     *
+     * @param Game $game
+     *
+     * @return JsonResponse
+     */
+    public function search(Game $game): JsonResponse
+    {
+        return $this->searchEntry($game);
+    }
+
+    /**
+     * Returns how a drafted row of the game reads.
+     *
+     * @param Game $game
+     *
+     * @return JsonResponse
+     * @throws ValidationException
+     */
+    public function describeRow(Game $game): JsonResponse
+    {
+        return $this->describeEntryRow($game);
+    }
+
+    /**
      * Stages an uploaded image so a change can add it to the game.
      *
      * @param StageTitleImageRequest $request
@@ -81,6 +106,18 @@ class GameEditingController extends EntryEditingController
     public function locks(Game $game): JsonResponse
     {
         return $this->entryLocks($game);
+    }
+
+    /**
+     * Returns the fields of the game a lock can cover.
+     *
+     * @param Game $game
+     *
+     * @return JsonResponse
+     */
+    public function lockableFields(Game $game): JsonResponse
+    {
+        return $this->entryLockableFields($game);
     }
 
     /**

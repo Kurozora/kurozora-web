@@ -3,12 +3,14 @@
 namespace App\Http\Requests;
 
 use App\Models\Anime;
-use App\Rules\ValidateCurrentPassword;
+use App\Traits\Request\ConfirmsIdentity;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class MergeTitleRequest extends FormRequest
 {
+    use ConfirmsIdentity;
+
     /**
      * Get the validation rules that apply to the request.
      *
@@ -17,9 +19,9 @@ class MergeTitleRequest extends FormRequest
     public function rules(): array
     {
         return [
+            ...$this->identityRules(),
             'keeper_id' => ['bail', 'required', 'integer', Rule::exists(Anime::TABLE_NAME, 'id')->whereNull('deleted_at')],
             'note' => ['bail', 'required', 'string', 'max:1000'],
-            'password' => ['bail', 'required', new ValidateCurrentPassword],
         ];
     }
 }

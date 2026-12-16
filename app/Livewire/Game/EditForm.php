@@ -158,13 +158,14 @@ class EditForm extends EntryEditForm
             'schedule' => __('Release'),
             'links' => __('Links'),
             'services' => __('Other Services'),
+        ] + ($this->entry->exists ? [
             'gameplay' => __('Gameplay'),
             'related' => __('Related Titles'),
             'people' => __('Cast & Staff'),
             'songs' => __('Songs'),
             'videos' => __('Videos'),
             'images' => __('Images'),
-        ];
+        ] : []);
     }
 
     /**

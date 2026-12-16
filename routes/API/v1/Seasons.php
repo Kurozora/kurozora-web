@@ -42,6 +42,15 @@ Route::prefix('/seasons')
                         Route::get('/edit', [SeasonEditingController::class, 'edit'])
                             ->name('.edit');
 
+                        Route::get('/edit/search', [SeasonEditingController::class, 'search'])
+                            ->name('.edit.search');
+
+                        Route::get('/edit/row', [SeasonEditingController::class, 'describeRow'])
+                            ->name('.edit.row');
+
+                        Route::get('/episodes/new', [SeasonEditingController::class, 'newEpisode'])
+                            ->name('.episodes.new');
+
                         Route::middleware('user.not-timed-out')
                             ->group(function () {
                                 Route::post('/edit', [SeasonEditingController::class, 'update'])
@@ -60,12 +69,18 @@ Route::prefix('/seasons')
                         Route::get('/locks', [SeasonEditingController::class, 'locks'])
                             ->name('.locks');
 
+                        Route::get('/locks/fields', [SeasonEditingController::class, 'lockableFields'])
+                            ->name('.locks.fields');
+
                         Route::get('/episodes/renumber', [SeasonEditingController::class, 'renumberPlan'])
                             ->name('.episodes.renumber.plan');
 
                         Route::post('/episodes/renumber', [SeasonEditingController::class, 'renumber'])
                             ->middleware('user.not-timed-out')
                             ->name('.episodes.renumber');
+
+                        Route::get('/episodes/tools', [SeasonEditingController::class, 'episodeTools'])
+                            ->name('.episodes.tools.index');
 
                         Route::get('/episodes/tools/{tool}', [SeasonEditingController::class, 'episodeToolPlan'])
                             ->whereIn('tool', EpisodeToolsService::TOOLS)

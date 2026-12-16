@@ -4,11 +4,18 @@ namespace App\Http\Resources;
 
 use App\Enums\ChangeStatus;
 use App\Models\Anime;
+use App\Models\Character;
 use App\Models\Contribution;
 use App\Models\ContributionChange;
+use App\Models\Episode;
+use App\Models\Game;
+use App\Models\Manga;
+use App\Models\Person;
+use App\Models\Season;
 use App\Models\TitleDuplicate;
 use App\Support\ContributionFormatter;
 use App\Support\ContributionSourceClassifier;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -70,6 +77,17 @@ class ContributionResource extends JsonResource
                 'note' => $contribution->note,
                 'sourceURL' => $contribution->source_url,
                 'sourceKind' => ContributionSourceClassifier::kind($contribution->source_url, $contribution->relationLoaded('model') ? $contribution->model : null),
+                'entryName' => $contribution->relationLoaded('model') ? $this->formatter->entryName($contribution) : null,
+                'entryKind' => match (Relation::getMorphedModel($contribution->model_type) ?? $contribution->model_type) {
+                    Manga::class => 'manga',
+                    Game::class => 'games',
+                    Season::class => 'seasons',
+                    Episode::class => 'episodes',
+                    Person::class => 'people',
+                    Character::class => 'characters',
+                    default => 'anime',
+                },
+                'entryID' => $contribution->model_id === null ? null : (string) $contribution->model_id,
                 'changes' => $contribution->fieldChanges
                     ->map(fn (ContributionChange $change) => [
                         'id' => (string) $change->id,
@@ -79,6 +97,7 @@ class ContributionResource extends JsonResource
                         'newValue' => $this->formatter->value($contribution, $change, $change->new_value),
                         'currentValue' => $change->status->is(ChangeStatus::Pending) ? $this->formatter->value($contribution, $change, $this->formatter->currentValue($change)) : null,
                         'status' => $change->status->value,
+                        'statusName' => $this->formatter->statusName($change),
                         'reviewNote' => $change->review_note,
                         'reviewedAt' => $change->reviewed_at?->timestamp,
                         'isReverted' => $change->reverted_by_change_id !== null,

@@ -28,6 +28,31 @@ class PersonEditingController extends EntryEditingController
     }
 
     /**
+     * Returns the records a field of the person can pick from.
+     *
+     * @param Person $person
+     *
+     * @return JsonResponse
+     */
+    public function search(Person $person): JsonResponse
+    {
+        return $this->searchEntry($person);
+    }
+
+    /**
+     * Returns how a drafted row of the person reads.
+     *
+     * @param Person $person
+     *
+     * @return JsonResponse
+     * @throws ValidationException
+     */
+    public function describeRow(Person $person): JsonResponse
+    {
+        return $this->describeEntryRow($person);
+    }
+
+    /**
      * Stages an uploaded image so a change can add it to the person.
      *
      * @param StageTitleImageRequest $request
@@ -81,6 +106,18 @@ class PersonEditingController extends EntryEditingController
     public function locks(Person $person): JsonResponse
     {
         return $this->entryLocks($person);
+    }
+
+    /**
+     * Returns the fields of the person a lock can cover.
+     *
+     * @param Person $person
+     *
+     * @return JsonResponse
+     */
+    public function lockableFields(Person $person): JsonResponse
+    {
+        return $this->entryLockableFields($person);
     }
 
     /**

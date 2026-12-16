@@ -12,10 +12,26 @@ use App\Http\Requests\StageTitleImageRequest;
 use App\Http\Requests\UpdateTitleFieldsRequest;
 use App\Http\Resources\ContributionResource;
 use App\Http\Resources\FieldLockResource;
+use App\Livewire\Anime\EditForm as AnimeEditForm;
+use App\Livewire\Character\EditForm as CharacterEditForm;
+use App\Livewire\Edit\EntryEditForm;
+use App\Livewire\Edit\LockForm;
+use App\Livewire\Episode\EditForm as EpisodeEditForm;
+use App\Livewire\Game\EditForm as GameEditForm;
+use App\Livewire\Manga\EditForm as MangaEditForm;
+use App\Livewire\Person\EditForm as PersonEditForm;
+use App\Livewire\Season\EditForm as SeasonEditForm;
+use App\Models\Anime;
+use App\Models\Character;
 use App\Models\Contribution;
 use App\Models\ContributionChange;
+use App\Models\Episode;
 use App\Models\FieldLock;
+use App\Models\Game;
+use App\Models\Manga;
 use App\Models\Media;
+use App\Models\Person;
+use App\Models\Season;
 use App\Services\ContributionService;
 use App\Support\ContributionField;
 use App\Support\ContributionFormatter;
@@ -25,6 +41,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
+use Livewire\Livewire;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
 abstract class EntryEditingController extends Controller
@@ -37,24 +54,106 @@ abstract class EntryEditingController extends Controller
     const int IMAGE_UPLOADS_PER_HOUR = 30;
 
     /**
-     * Returns the current value of every field of the entry people can edit.
+     * The rows of a row list each page holds.
+     *
+     * @var int
+     */
+    const int ROWS_PER_PAGE = 100;
+
+    /**
+     * The website form of each kind of entry.
+     *
+     * @var array
+     */
+    const array EDIT_FORMS = [
+        Anime::class => AnimeEditForm::class,
+        Manga::class => MangaEditForm::class,
+        Game::class => GameEditForm::class,
+        Season::class => SeasonEditForm::class,
+        Episode::class => EpisodeEditForm::class,
+        Person::class => PersonEditForm::class,
+        Character::class => CharacterEditForm::class,
+    ];
+
+    /**
+     * The form facts of a field the website form doesn't show.
+     *
+     * @var array
+     */
+    const array HIDDEN_FIELD_FACTS = [
+        'kind' => null,
+        'section' => null,
+        'sectionName' => null,
+        'card' => null,
+        'cardName' => null,
+        'isRequired' => false,
+        'choices' => null,
+        'prefix' => null,
+        'source' => null,
+        'columns' => null,
+    ];
+
+    /**
+     * Returns the fields of a new entry that belongs to the parent.
      *
      * @param Model $entry
+     * @param Model $parent
      *
      * @return JsonResponse
      */
-    protected function editEntry(Model $entry): JsonResponse
+    protected function newChildEntry(Model $entry, Model $parent): JsonResponse
     {
+        $entry->setAttribute($entry::contributionParentKey(), $parent->getKey());
+
+        return $this->editEntry($entry, (self::EDIT_FORMS[$entry::class])::newEntryValues($parent));
+    }
+
+    /**
+     * Returns the current value of every field of the entry people can edit.
+     *
+     * @param Model $entry
+     * @param array $startingValues The suggested value of each empty field of a new entry.
+     *
+     * @return JsonResponse
+     */
+    protected function editEntry(Model $entry, array $startingValues = []): JsonResponse
+    {
+        $parentKey = $entry::contributionParentKey();
+
+        if (!$entry->exists && ($parentKey === null || $entry->getAttribute($parentKey) === null)) {
+            $entry->forceFill($entry::contributionStartingValues());
+        }
+
         $entry->loadContributionTranslations();
+        $onlyField = request()->query('field');
+        $rowPage = max(1, request()->integer('page', 1));
         $values = [];
+        $rowCounts = [];
 
         foreach ($entry::contributionFields() as $field) {
+            if ((is_string($onlyField) && $field->key !== $onlyField) || (!$entry->exists && $field->key === $parentKey)) {
+                continue;
+            }
+
             $keys = $field->location === ContributionFieldLocation::Translation
-                ? $entry->translations->pluck('locale')->map(fn (string $locale) => 'translations.' . $locale . '.' . $field->attribute)->all()
+                ? ($entry->exists ? $entry->translations->pluck('locale') : collect(['en', 'ja']))->map(fn (string $locale) => 'translations.' . $locale . '.' . $field->attribute)->all()
                 : [$field->key];
 
             foreach ($keys as $key) {
-                $values[$key] = $field->isRowList() && !$field->isImageList() ? null : $entry->contributionValue($key);
+                if (!$field->isRowList() || $field->isImageList()) {
+                    $values[$key] = $entry->contributionValue($key);
+                    continue;
+                }
+
+                $rows = $entry->exists ? array_values((array) $entry->contributionValue($key)) : [];
+                $rowCounts[$key] = count($rows);
+                $values[$key] = array_slice($rows, ($rowPage - 1) * self::ROWS_PER_PAGE, self::ROWS_PER_PAGE);
+            }
+        }
+
+        foreach ($startingValues as $key => $startingValue) {
+            if (array_key_exists($key, $values) && ($values[$key] === null || $values[$key] === '')) {
+                $values[$key] = $startingValue;
             }
         }
 
@@ -67,19 +166,81 @@ abstract class EntryEditingController extends Controller
             ->whereIn('collection_name', $this->imageCollections($entry))
             ->get()
             ->keyBy('uuid');
+        $fieldFacts = $this->editForm($entry)->fieldFacts();
+        $factKeys = array_keys($fieldFacts);
+        $factKey = fn (string $key) => preg_replace('/^translations\.[^.]+\./', 'translations.*.', $key);
 
         return JSONResult::success([
             'data' => collect($values)
+                ->sortBy(fn (mixed $value, string $key) => array_search($factKey($key), $factKeys, true) === false ? PHP_INT_MAX : array_search($factKey($key), $factKeys, true))
                 ->map(fn (mixed $value, string $key) => [
                     'field' => $key,
                     'name' => $formatter->fieldLabel($key),
                     'help' => $entry::contributionField($key)?->helpText(),
                     'value' => $value,
                     'waitsForReview' => !$contributionService->goesLive($key, $entry::contributionField($key)->risk, $user, $contributorLocks),
-                ] + ($entry::contributionField($key)?->isImageList() ? [
+                ] + ($fieldFacts[$factKey($key)] ?? self::HIDDEN_FIELD_FACTS) + ($entry::contributionField($key)?->isImageList() ? [
                     'images' => array_values(array_filter(array_map(fn (array $image) => $this->imageDetails($images->get($image['uuid'])), (array) $value))),
+                ] : []) + $this->entryNames($entry, $key, $value, $fieldFacts[$factKey($key)]['kind'] ?? null) + (array_key_exists($key, $rowCounts) ? [
+                    'rowCount' => $rowCounts[$key],
                 ] : []))
                 ->values(),
+        ]);
+    }
+
+    /**
+     * Returns how a drafted row of a row list reads.
+     *
+     * @param Model $entry
+     *
+     * @return JsonResponse
+     * @throws ValidationException
+     */
+    protected function describeEntryRow(Model $entry): JsonResponse
+    {
+        $key = (string) request()->query('field', '');
+        $field = $entry::contributionField($key);
+
+        if ($field === null || !$field->isRowList()) {
+            throw ValidationException::withMessages(['field' => [__('“:x” isn’t a list of rows.', ['x' => $key])]]);
+        }
+
+        $row = $field->normalizeEntry(request()->query('row'));
+
+        if ($row === null) {
+            throw ValidationException::withMessages(['row' => [__('Fill in the row first.')]]);
+        }
+
+        $presentation = $field->presentRows([$row])[0];
+
+        return JSONResult::success([
+            'data' => [
+                'text' => $presentation['text'],
+                'detail' => $presentation['detail'],
+                'imageURL' => $presentation['images'][0] ?? null,
+            ],
+        ]);
+    }
+
+    /**
+     * Returns the records a field or a column of a row list can pick from.
+     *
+     * @param Model $entry
+     *
+     * @return JsonResponse
+     */
+    protected function searchEntry(Model $entry): JsonResponse
+    {
+        $field = (string) request()->query('field', '');
+
+        if ($entry::contributionField($field) === null && !in_array($field, ['duplicate_of', 'keeper_id'], true)) {
+            throw ValidationException::withMessages(['field' => [__('“:x” isn’t a field that can be edited.', ['x' => $field])]]);
+        }
+
+        $column = request()->query('column');
+
+        return JSONResult::success([
+            'data' => $this->editForm($entry)->pickerMatches($field, is_string($column) ? $column : null, (string) request()->query('query', '')),
         ]);
     }
 
@@ -164,7 +325,7 @@ abstract class EntryEditingController extends Controller
         foreach ($data['values'] as $key => $newValue) {
             $field = $entry::contributionField($key);
 
-            if ($field === null || $field->mediaCollection() !== null || $field->location === ContributionFieldLocation::Relation || $this->isParentKey($entry, $key)) {
+            if ($field === null || $field->mediaCollection() !== null || $field->location === ContributionFieldLocation::Relation || $field->isRowList() || $this->isParentKey($entry, $key)) {
                 throw ValidationException::withMessages(['values' => [__('“:x” isn’t a field that can be filled in.', ['x' => $key])]]);
             }
 
@@ -202,11 +363,39 @@ abstract class EntryEditingController extends Controller
      */
     protected function entryLocks(Model $entry): JsonResponse
     {
-        $locks = FieldLock::onEntity($entry)->get();
+        $authorEagerLoad = Contribution::authorEagerLoads()['user'];
+        $locks = FieldLock::onEntity($entry)
+            ->with([
+                'lockedBy' => $authorEagerLoad,
+                'contributionChange.contribution.user' => $authorEagerLoad,
+            ])
+            ->get();
         $formatter = ContributionFormatter::forLocks($entry, $locks);
 
         return JSONResult::success([
             'data' => $locks->map(fn (FieldLock $lock) => new FieldLockResource($lock, $formatter))->values(),
+        ]);
+    }
+
+    /**
+     * Returns the fields of the entry a lock can cover.
+     *
+     * @param Model $entry
+     *
+     * @return JsonResponse
+     */
+    protected function entryLockableFields(Model $entry): JsonResponse
+    {
+        $lockForm = Livewire::new(LockForm::class);
+        $lockForm->entry = $entry;
+
+        return JSONResult::success([
+            'data' => collect($lockForm->fieldOptions)
+                ->map(fn (string $name, string $key) => [
+                    'key' => $key === LockForm::WHOLE_TITLE ? null : $key,
+                    'name' => $name,
+                ])
+                ->values(),
         ]);
     }
 
@@ -265,11 +454,75 @@ abstract class EntryEditingController extends Controller
             return JSONResult::success(['data' => []]);
         }
 
-        $contribution->load(['user.media', 'importRun', 'fieldChanges']);
+        $contribution->load([...Contribution::authorEagerLoads(), 'importRun', 'fieldChanges']);
 
         return JSONResult::success([
             'data' => [new ContributionResource($contribution, new ContributionFormatter(collect([$contribution])))],
         ]);
+    }
+
+    /**
+     * The names of the entries a list or picker field holds, and the description of each row.
+     *
+     * @param Model       $entry
+     * @param string      $key
+     * @param mixed       $value
+     * @param string|null $kind
+     *
+     * @return array
+     */
+    private function entryNames(Model $entry, string $key, mixed $value, ?string $kind): array
+    {
+        $field = $entry::contributionField($key);
+
+        return match ($kind) {
+            'relations' => ['entries' => $this->namesOf($field->relatedModel(), array_values(array_filter((array) $value, 'is_int')))],
+            'entry' => ['entries' => $this->namesOf($entry::class, is_numeric($value) ? [(int) $value] : [])],
+            'rows' => ['rows' => array_map(fn (array $presentation) => [
+                'text' => $presentation['text'],
+                'detail' => $presentation['detail'],
+                'imageURL' => $presentation['images'][0] ?? null,
+            ], $field->presentRows(array_values((array) $value)))],
+            default => [],
+        };
+    }
+
+    /**
+     * The value and name of each of the given records.
+     *
+     * @param string|null $modelClass
+     * @param int[]       $keys
+     *
+     * @return array
+     */
+    private function namesOf(?string $modelClass, array $keys): array
+    {
+        if ($modelClass === null || empty($keys)) {
+            return [];
+        }
+
+        return $modelClass::withoutGlobalScopes()
+            ->with(method_exists($modelClass, 'translations') ? ['translation'] : [])
+            ->whereKey($keys)
+            ->get()
+            ->map(fn (Model $record) => ['value' => $record->getKey(), 'name' => (string) ($record->getAttribute('name') ?? $record->getAttribute('title') ?? $record->getAttribute('original_title'))])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The website form of the entry, without mounting it.
+     *
+     * @param Model $entry
+     *
+     * @return EntryEditForm
+     */
+    private function editForm(Model $entry): EntryEditForm
+    {
+        $form = Livewire::new(self::EDIT_FORMS[$entry::class]);
+        $form->entry = $entry;
+
+        return $form;
     }
 
     /**

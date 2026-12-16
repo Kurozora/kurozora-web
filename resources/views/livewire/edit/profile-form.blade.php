@@ -151,14 +151,16 @@
                 </div>
             </section>
 
-            <section class="flex flex-col gap-8 mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="images" wire:key="section-images" @if ($section === 'images') data-selected @endif>
-                @island(name: 'images', lazy: true, always: true)
-                @placeholder
-                <x-edit.loading-card :title="$this->sectionNames['images']" />
-                @endplaceholder
-                @include('livewire.edit.partials.images')
-                @endisland
-            </section>
+            @if (array_key_exists('images', $this->sectionNames))
+                <section class="flex flex-col gap-8 mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="images" wire:key="section-images" @if ($section === 'images') data-selected @endif>
+                    @island(name: 'images', lazy: true, always: true)
+                    @placeholder
+                    <x-edit.loading-card :title="$this->sectionNames['images']" />
+                    @endplaceholder
+                    @include('livewire.edit.partials.images')
+                    @endisland
+                </section>
+            @endif
         </div>
     </div>
 

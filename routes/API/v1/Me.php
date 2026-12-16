@@ -24,6 +24,10 @@ Route::prefix('/me')
             ->middleware('auth.kurozora')
             ->name('.contributions');
 
+        Route::get('/contributions/progress', [MeContributionController::class, 'progress'])
+            ->middleware('auth.kurozora')
+            ->name('.contributions.progress');
+
         Route::post('/contributions/{contributionChange}/withdraw', [MeContributionController::class, 'withdraw'])
             ->middleware('auth.kurozora')
             ->name('.contributions.withdraw');

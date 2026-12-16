@@ -172,6 +172,7 @@ class Character extends KModel implements HasMedia, Sitemapable
                 ->rules(['nullable', 'string', 'max:20000']),
             ContributionField::column('status', __('Status'), ContributionRisk::Medium)
                 ->namesFrom(CharacterStatus::class)
+                ->placeholders([CharacterStatus::Unknown])
                 ->rules(['required', 'integer', Rule::in(CharacterStatus::getValues())]),
             ContributionField::column('slug', __('Slug'), ContributionRisk::High)
                 ->help(__('Lowercase letters, numbers and dashes.'))

@@ -79,7 +79,13 @@
             @endcannot
         @else
             <div class="xl:safe-area-inset">
-                @if ($entry instanceof \App\Models\Person)
+                @if ($entry instanceof \App\Models\Anime)
+                    <livewire:anime.edit-form :anime="$entry" />
+                @elseif ($entry instanceof \App\Models\Manga)
+                    <livewire:manga.edit-form :manga="$entry" />
+                @elseif ($entry instanceof \App\Models\Game)
+                    <livewire:game.edit-form :game="$entry" />
+                @elseif ($entry instanceof \App\Models\Person)
                     <livewire:person.edit-form :person="$entry" />
                 @elseif ($entry instanceof \App\Models\Character)
                     <livewire:character.edit-form :character="$entry" />

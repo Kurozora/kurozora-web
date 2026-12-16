@@ -28,6 +28,31 @@ class MangaEditingController extends EntryEditingController
     }
 
     /**
+     * Returns the records a field of the manga can pick from.
+     *
+     * @param Manga $manga
+     *
+     * @return JsonResponse
+     */
+    public function search(Manga $manga): JsonResponse
+    {
+        return $this->searchEntry($manga);
+    }
+
+    /**
+     * Returns how a drafted row of the manga reads.
+     *
+     * @param Manga $manga
+     *
+     * @return JsonResponse
+     * @throws ValidationException
+     */
+    public function describeRow(Manga $manga): JsonResponse
+    {
+        return $this->describeEntryRow($manga);
+    }
+
+    /**
      * Stages an uploaded image so a change can add it to the manga.
      *
      * @param StageTitleImageRequest $request
@@ -81,6 +106,18 @@ class MangaEditingController extends EntryEditingController
     public function locks(Manga $manga): JsonResponse
     {
         return $this->entryLocks($manga);
+    }
+
+    /**
+     * Returns the fields of the manga a lock can cover.
+     *
+     * @param Manga $manga
+     *
+     * @return JsonResponse
+     */
+    public function lockableFields(Manga $manga): JsonResponse
+    {
+        return $this->entryLockableFields($manga);
     }
 
     /**

@@ -9,6 +9,7 @@ use App\Http\Requests\MergeTitleRequest;
 use App\Http\Requests\TitleDeletionRequest;
 use App\Http\Resources\ContributionResource;
 use App\Models\Anime;
+use App\Models\Contribution;
 use App\Models\TitleMerge;
 use App\Services\TitleMergeService;
 use App\Support\ContributionFormatter;
@@ -53,6 +54,7 @@ class TitleMergeController extends Controller
                 'blockers' => $plan['blockers'],
                 'counts' => $plan['counts'],
                 'externalIDs' => array_keys($plan['externalIDs']),
+                'lines' => TitleMergeService::planLines($plan, 'anime'),
             ],
         ]);
     }
@@ -157,7 +159,7 @@ class TitleMergeController extends Controller
      */
     private function resource(TitleMerge $merge): ContributionResource
     {
-        $contribution = $merge->contribution->load(['user.media', 'fieldChanges'])->setRelation('titleMerge', $merge);
+        $contribution = $merge->contribution->load([...Contribution::authorEagerLoads(), 'fieldChanges'])->setRelation('titleMerge', $merge);
 
         return new ContributionResource($contribution, new ContributionFormatter(collect([$contribution])));
     }

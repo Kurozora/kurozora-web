@@ -116,7 +116,7 @@ class HistoryController extends Controller
             ->where('model_id', '=', $entry->getKey())
             ->whereIn('status', [ContributionStatus::Applied, ContributionStatus::PartlyApplied])
             ->with([
-                'user.media',
+                ...Contribution::authorEagerLoads(),
                 'importRun',
                 'fieldChanges' => function ($query) {
                     $query->where('status', '=', ChangeStatus::Applied);

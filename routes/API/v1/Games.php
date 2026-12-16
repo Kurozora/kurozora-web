@@ -68,6 +68,12 @@ Route::prefix('/games')
                         Route::get('/edit', [GameEditingController::class, 'edit'])
                             ->name('.edit');
 
+                        Route::get('/edit/search', [GameEditingController::class, 'search'])
+                            ->name('.edit.search');
+
+                        Route::get('/edit/row', [GameEditingController::class, 'describeRow'])
+                            ->name('.edit.row');
+
                         Route::post('/edit', [GameEditingController::class, 'update'])
                             ->middleware('user.not-timed-out')
                             ->name('.update');
@@ -81,6 +87,9 @@ Route::prefix('/games')
                     ->group(function () {
                         Route::get('/locks', [GameEditingController::class, 'locks'])
                             ->name('.locks');
+
+                        Route::get('/locks/fields', [GameEditingController::class, 'lockableFields'])
+                            ->name('.locks.fields');
 
                         Route::middleware('user.not-timed-out')
                             ->group(function () {

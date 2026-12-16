@@ -124,6 +124,10 @@ class UserResourceBasic extends JsonResource
             'pendingEmail' => $this->resource->is(auth()->user()) ? app(EmailChangeService::class)->pendingEmail($this->resource) : null,
             'canChangeUsername' => $this->resource->can_change_username,
             'role' => $this->resource->hasAnyUserRole() ? $this->resource->role_flags->apiRoleID() : null,
+            'canContribute' => $this->resource->can('contribute'),
+            'canReviewContributions' => $this->resource->can('review-contributions'),
+            'canEditCatalog' => $this->resource->can('edit-catalog'),
+            'canAdminister' => $this->resource->can('administer'),
             'reputationRank' => $this->resource->reputationRank(),
         ];
     }

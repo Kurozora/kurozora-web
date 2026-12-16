@@ -28,6 +28,31 @@ class CharacterEditingController extends EntryEditingController
     }
 
     /**
+     * Returns the records a field of the character can pick from.
+     *
+     * @param Character $character
+     *
+     * @return JsonResponse
+     */
+    public function search(Character $character): JsonResponse
+    {
+        return $this->searchEntry($character);
+    }
+
+    /**
+     * Returns how a drafted row of the character reads.
+     *
+     * @param Character $character
+     *
+     * @return JsonResponse
+     * @throws ValidationException
+     */
+    public function describeRow(Character $character): JsonResponse
+    {
+        return $this->describeEntryRow($character);
+    }
+
+    /**
      * Stages an uploaded image so a change can add it to the character.
      *
      * @param StageTitleImageRequest $request
@@ -81,6 +106,18 @@ class CharacterEditingController extends EntryEditingController
     public function locks(Character $character): JsonResponse
     {
         return $this->entryLocks($character);
+    }
+
+    /**
+     * Returns the fields of the character a lock can cover.
+     *
+     * @param Character $character
+     *
+     * @return JsonResponse
+     */
+    public function lockableFields(Character $character): JsonResponse
+    {
+        return $this->entryLockableFields($character);
     }
 
     /**

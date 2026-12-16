@@ -9,6 +9,12 @@
                         </button>
                     </li>
                 @endforeach
+
+                @if ($this->newEntry !== null)
+                    <li>
+                        <a class="block pl-4 pr-4 pt-2 pb-2 text-tint" href="{{ $this->newEntry['url'] }}" wire:navigate>{{ $this->newEntry['label'] }}</a>
+                    </li>
+                @endif
             </ul>
         </section>
     @else

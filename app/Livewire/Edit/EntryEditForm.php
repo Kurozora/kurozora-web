@@ -21,7 +21,9 @@ use App\Models\Casting;
 use App\Models\CastRole;
 use App\Models\Character;
 use App\Models\Country;
+use App\Models\Game;
 use App\Models\Language;
+use App\Models\Manga;
 use App\Models\MediaCast;
 use App\Models\MediaType;
 use App\Models\MediaPlatform;
@@ -458,6 +460,11 @@ abstract class EntryEditForm extends Component
     protected function mountEntry(Model $entry): void
     {
         $isTranslated = !empty($this->translatedAttributes($entry));
+
+        if (!$entry->exists && $this->parentID === null) {
+            $entry->forceFill($entry::contributionStartingValues());
+        }
+
         $this->entry = $isTranslated ? $entry->load('translations') : $entry;
         $this->searches = array_fill_keys(static::RELATION_FIELDS, '');
         $seenValues = [];
@@ -564,6 +571,18 @@ abstract class EntryEditForm extends Component
         if (!$this->entry->exists && $this->parentID !== null) {
             $this->entry->setAttribute($this->entry::contributionParentKey(), $this->parentID);
         }
+    }
+
+    /**
+     * The values a new entry of the parent starts with.
+     *
+     * @param Model $parent
+     *
+     * @return array
+     */
+    public static function newEntryValues(Model $parent): array
+    {
+        return [];
     }
 
     /**
@@ -1750,13 +1769,76 @@ abstract class EntryEditForm extends Component
     }
 
     /**
+     * The entries already on Kurozora named like the new entry.
+     *
+     * @return array
+     */
+    #[Computed]
+    public function possibleDuplicates(): array
+    {
+        if ($this->entry->exists || $this->parentID !== null) {
+            return [];
+        }
+
+        $names = collect([
+            $this->values['original_title'] ?? null,
+            ...collect($this->values['translations'] ?? [])->flatMap(fn (array $translation) => [$translation['title'] ?? null, $translation['name'] ?? null])->all(),
+            ...(array) ($this->values['synonym_titles'] ?? []),
+            ...(array) ($this->values['alternative_names'] ?? []),
+            ...(array) ($this->values['nicknames'] ?? []),
+        ])
+            ->filter(fn (mixed $name) => is_string($name) && trim($name) !== '')
+            ->map(fn (string $name) => trim($name))
+            ->unique()
+            ->values()
+            ->all();
+        $firstName = trim((string) ($this->values['first_name'] ?? ''));
+        $lastName = trim((string) ($this->values['last_name'] ?? ''));
+
+        if (empty($names) && $firstName === '') {
+            return [];
+        }
+
+        $nameAttribute = in_array('name', $this->translatedAttributes($this->entry), true) ? 'name' : 'title';
+
+        return $this->entry->newQueryWithoutScopes()
+            ->whereNull('deleted_at')
+            ->with(EntryPresentation::eagerLoads($this->entry))
+            ->where(function ($query) use ($names, $firstName, $lastName, $nameAttribute) {
+                if ($this->entry instanceof Person) {
+                    $query->where(fn ($query) => $query->where('first_name', '=', $firstName)->where('last_name', '=', $lastName))
+                        ->orWhere(fn ($query) => $query->where('first_name', '=', $lastName)->where('last_name', '=', $firstName));
+                    return;
+                }
+
+                if (!empty($this->translatedAttributes($this->entry))) {
+                    $query->whereHas('translations', fn ($query) => $query->whereIn($nameAttribute, $names));
+                }
+
+                if (array_key_exists('original_title', $this->fields())) {
+                    $query->orWhereIn('original_title', $names);
+                }
+            })
+            ->limit(5)
+            ->get()
+            ->map(fn (Model $entry) => EntryPresentation::pickerRow($entry) + ['url' => match (true) {
+                $entry instanceof Anime => route('anime.details', $entry),
+                $entry instanceof Manga => route('manga.details', $entry),
+                $entry instanceof Game => route('games.details', $entry),
+                $entry instanceof Person => route('people.details', $entry),
+                default => route('characters.details', $entry),
+            }])
+            ->all();
+    }
+
+    /**
      * The address of the page of what a new entry belongs to.
      *
      * @return string
      */
     protected function parentURL(): string
     {
-        return $this->detailsURL();
+        return route('profile.contributions');
     }
 
     /**
@@ -2149,7 +2231,7 @@ abstract class EntryEditForm extends Component
             $search = trim((string) $search);
 
             if ($search !== '' && ($this->rowInputs[$key][$column]['kind'] ?? null) === 'search') {
-                $rowMatches[$column] = $this->searchRecords($column, '%' . addcslashes($search, '%_\\') . '%');
+                $rowMatches[$column] = $this->searchRecords($column, $search);
             }
         }
 
@@ -2210,19 +2292,18 @@ abstract class EntryEditForm extends Component
      * The records a searched column can pick from.
      *
      * @param string $column
-     * @param string $like
+     * @param string $search
      *
      * @return array Each record's name, detail line and picture by the value it fills in.
      */
-    private function searchRecords(string $column, string $like): array
+    private function searchRecords(string $column, string $search): array
     {
         [$withImages, $firstImage, $titleDetail] = EntryPresentation::callables();
 
         return match ($column) {
             'related' => collect(Anime::RELATED_TYPES)
-                ->flatMap(fn (string $type) => $type::query()
+                ->flatMap(fn (string $type) => EntryPresentation::whereNameMatches($type::query(), $search, ['original_title'], ['title'])
                     ->with(['translation', ...$withImages(MediaCollection::Poster)])
-                    ->where(fn ($query) => $query->whereTranslationLike('title', $like)->orWhere('original_title', 'like', $like))
                     ->limit(4)
                     ->get()
                     ->reject(fn (Model $title) => $title->is($this->entry))
@@ -2232,11 +2313,8 @@ abstract class EntryEditForm extends Component
                         'image' => $firstImage($title, MediaCollection::Poster, 'anime_poster'),
                     ]]))
                 ->all(),
-            'person_id' => Person::query()
+            'person_id' => EntryPresentation::whereNameMatches(Person::query(), $search, EntryPresentation::PERSON_NAMES)
                 ->with($withImages(MediaCollection::Profile))
-                ->where(fn ($query) => $query->whereRaw("CONCAT_WS(', ', last_name, first_name) LIKE ?", [$like])
-                    ->orWhereRaw("CONCAT_WS(' ', first_name, last_name) LIKE ?", [$like])
-                    ->orWhereRaw("CONCAT_WS('', family_name, given_name) LIKE ?", [$like]))
                 ->limit(static::SEARCH_LIMIT)
                 ->get(['id', 'first_name', 'last_name', 'family_name', 'given_name'])
                 ->mapWithKeys(fn (Person $person) => [(string) $person->id => [
@@ -2245,14 +2323,12 @@ abstract class EntryEditForm extends Component
                     'image' => $firstImage($person, MediaCollection::Profile, 'person_poster'),
                 ]])
                 ->all(),
-            'character_id' => $this->characterRecords(Character::query()
+            'character_id' => $this->characterRecords(EntryPresentation::whereNameMatches(Character::query(), $search, [], ['name'])
                 ->with(['translation', ...$withImages(MediaCollection::Profile)])
-                ->whereTranslationLike('name', $like)
                 ->limit(static::SEARCH_LIMIT)
                 ->get()),
-            'song_id' => Song::query()
+            'song_id' => EntryPresentation::whereNameMatches(Song::query(), $search, ['original_title'], ['title'])
                 ->with(['translation', ...$withImages(MediaCollection::Artwork)])
-                ->where(fn ($query) => $query->whereTranslationLike('title', $like)->orWhere('original_title', 'like', $like))
                 ->limit(static::SEARCH_LIMIT)
                 ->get()
                 ->mapWithKeys(fn (Song $song) => [(string) $song->id => [
@@ -2392,6 +2468,332 @@ abstract class EntryEditForm extends Component
     protected function listPlaceholders(): array
     {
         return [];
+    }
+
+    /**
+     * The form's sections with their cards and fields, in page order.
+     *
+     * @return array
+     */
+    public function formLayout(): array
+    {
+        $view = $this->render()->name();
+        $sections = [];
+
+        foreach ($this->sectionNames() as $sectionKey => $sectionName) {
+            $cards = match ($view) {
+                'livewire.edit.media-form' => $this->mediaCards($sectionKey),
+                'livewire.edit.profile-form' => $this->profileCards($sectionKey),
+                default => $this->entryCards($sectionKey),
+            };
+            $cards = array_values(array_filter($cards, fn (array $card) => !empty($card['fields'])));
+
+            if (!empty($cards)) {
+                $sections[] = ['key' => $sectionKey, 'name' => $sectionName, 'cards' => $cards];
+            }
+        }
+
+        return $sections;
+    }
+
+    /**
+     * How each field shows on the form.
+     *
+     * @return array
+     */
+    public function fieldFacts(): array
+    {
+        $fields = $this->fields();
+        $options = $this->options();
+        $rowInputs = $this->rowInputs();
+        $layout = $this->formLayout();
+        $kinds = $this->fieldKinds(collect($layout)->pluck('cards')->flatten(1)->pluck('fields')->flatten()->all());
+        $facts = [];
+
+        foreach ($layout as $section) {
+            foreach ($section['cards'] as $card) {
+                foreach ($card['fields'] as $key) {
+                    $facts[$key] = [
+                        'kind' => $kinds[$key],
+                        'section' => $section['key'],
+                        'sectionName' => $section['name'],
+                        'card' => $card['key'],
+                        'cardName' => $card['name'],
+                        'isRequired' => $fields[$key]->isRequired($this->entry),
+                        'choices' => isset($options[$key]) ? $this->choiceList($options[$key]) : null,
+                        'prefix' => static::SERVICE_LINKS[$key] ?? ($key === 'slug' && method_exists($this, 'slugPrefix') ? $this->slugPrefix() : null),
+                        'source' => $this->fieldSource($key),
+                        'columns' => isset($rowInputs[$key]) ? $this->columnFacts($rowInputs[$key]) : null,
+                    ];
+                }
+            }
+        }
+
+        return $facts;
+    }
+
+    /**
+     * The records a field or a column of a row list can pick from.
+     *
+     * @param string      $key
+     * @param string|null $column
+     * @param string      $search
+     *
+     * @return array
+     */
+    public function pickerMatches(string $key, ?string $column, string $search): array
+    {
+        $search = trim($search);
+
+        if ($search === '') {
+            return [];
+        }
+
+        $records = match (true) {
+            $column !== null => $this->searchRecords($column, $search),
+            in_array($key, ['duplicate_of', 'keeper_id'], true) => EntryPresentation::entryMatches($this->entry, $search, static::SEARCH_LIMIT),
+            $key === 'parent_id' => EntryPresentation::titleMatches($this->entry::class, $search, [$this->entry->getKey()], static::SEARCH_LIMIT),
+            in_array($key, static::RELATION_FIELDS, true) => (function () use ($key, $search) {
+                $this->searches[$key] = $search;
+                $this->values[$key] = [];
+
+                return array_map(fn (string $name) => ['label' => $name], $this->listMatches()[$key] ?? []);
+            })(),
+            default => [],
+        };
+
+        return collect($records)
+            ->map(fn (array $record, int|string $value) => [
+                'value' => $value,
+                'name' => (string) $record['label'],
+                'detail' => $record['detail'] ?? null,
+                'imageURL' => $record['image'] ?? null,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The cards of a section on the title form.
+     *
+     * @param string $sectionKey
+     *
+     * @return array
+     */
+    protected function mediaCards(string $sectionKey): array
+    {
+        $keys = static::SECTIONS[$sectionKey] ?? [];
+
+        return match ($sectionKey) {
+            'general' => [
+                $this->translationCard(__('Title & Description')),
+                $this->card('other-titles', __('Other Titles'), array_intersect(['original_title', 'synonym_titles'], $keys)),
+                $this->card('details', __('Details'), $this->detailKeys()),
+                $this->card('parent', isset($this->fields()['parent_id']) ? $this->fields()['parent_id']->name : null, array_intersect(['parent_id'], $keys)),
+                ...collect($this->entry->exists ? static::RELATION_CARDS : [])
+                    ->map(fn (array $cardKeys, string $cardKey) => $this->card($cardKey, $this->relationCardNames()[$cardKey] ?? null, $cardKeys))
+                    ->values()
+                    ->all(),
+            ],
+            'gameplay', 'related', 'people', 'songs', 'videos' => array_map(fn (string $key) => $this->card($key, $this->fields()[$key]->name, [$key]), $keys),
+            'images' => $this->imageCards($keys),
+            default => [$this->card($sectionKey, null, $keys)],
+        };
+    }
+
+    /**
+     * The cards of a section on the person and character form.
+     *
+     * @param string $sectionKey
+     *
+     * @return array
+     */
+    protected function profileCards(string $sectionKey): array
+    {
+        $keys = static::SECTIONS[$sectionKey] ?? [];
+        $linkLists = array_values(array_filter(static::LIST_FIELDS, fn (string $key) => str_ends_with($key, '_urls')));
+        $nameLists = array_values(array_diff(static::LIST_FIELDS, $linkLists));
+
+        return match ($sectionKey) {
+            'general' => [
+                $this->translationCard(__('Name & Biography')),
+                $this->card('names', empty(static::NAME_FIELDS) ? __('Other Names') : __('Name'), [...static::NAME_FIELDS, ...$nameLists]),
+                $this->card('biography', __('Biography'), static::LONG_TEXT_FIELDS),
+                $this->card('details', __('Details'), $this->detailKeys()),
+            ],
+            'links' => [
+                $this->card('slug', null, array_intersect(['slug'], $keys)),
+                ...array_map(fn (string $key) => $this->card($key, null, [$key]), $linkLists),
+            ],
+            'images' => $this->imageCards($keys),
+            default => [$this->card($sectionKey, null, $keys)],
+        };
+    }
+
+    /**
+     * The cards of a section on the season and episode form.
+     *
+     * @param string $sectionKey
+     *
+     * @return array
+     */
+    protected function entryCards(string $sectionKey): array
+    {
+        $keys = static::SECTIONS[$sectionKey] ?? [];
+
+        return match ($sectionKey) {
+            'general' => [
+                $this->translationCard(__('Title & Description')),
+                $this->card('details', __('Details'), $keys),
+            ],
+            'images' => $this->imageCards($keys),
+            default => [$this->card($sectionKey, null, $keys)],
+        };
+    }
+
+    /**
+     * The card holding the entry's translated fields.
+     *
+     * @param string $name
+     *
+     * @return array
+     */
+    protected function translationCard(string $name): array
+    {
+        return $this->card('translations', $name, array_map(fn (string $attribute) => 'translations.*.' . $attribute, $this->translatedAttributes($this->entry)));
+    }
+
+    /**
+     * A card per image collection with its order.
+     *
+     * @param string[] $keys
+     *
+     * @return array
+     */
+    protected function imageCards(array $keys): array
+    {
+        return array_map(
+            fn (string $key) => $this->card($key, $this->fields()[$key]->name, array_intersect([$key, $key . '_order'], $keys)),
+            array_values(array_filter($keys, fn (string $key) => !str_ends_with($key, '_order')))
+        );
+    }
+
+    /**
+     * A card with the given fields the entry has.
+     *
+     * @param string      $key
+     * @param string|null $name
+     * @param string[]    $fieldKeys
+     *
+     * @return array
+     */
+    protected function card(string $key, ?string $name, array $fieldKeys): array
+    {
+        return [
+            'key' => $key,
+            'name' => $name,
+            'fields' => array_values(array_filter($fieldKeys, fn (string $fieldKey) => array_key_exists($fieldKey, $this->fields()))),
+        ];
+    }
+
+    /**
+     * The kind of input each field uses.
+     *
+     * @param string[] $keys
+     *
+     * @return array
+     */
+    protected function fieldKinds(array $keys): array
+    {
+        $fields = $this->fields();
+        $choiceKeys = array_keys($this->options());
+        $keySets = [
+            'switch' => $this->booleanKeys(),
+            'date' => $this->dateKeys(),
+            'dateTime' => $this->dateTimeKeys(),
+            'time' => $this->timeKeys(),
+            'decimal' => $this->decimalKeys(),
+            'number' => $this->numericKeys(),
+        ];
+        $kinds = [];
+
+        foreach ($keys as $key) {
+            $field = $fields[$key];
+            $kinds[$key] = match (true) {
+                $field->isImageList() => 'images',
+                str_ends_with($key, '_order') && in_array($key, static::IMAGE_FIELDS, true) => 'imageOrder',
+                $field->isRowList() => 'rows',
+                in_array($key, static::RELATION_FIELDS, true) => 'relations',
+                in_array($key, static::LIST_FIELDS, true) => 'list',
+                $key === 'parent_id' => 'entry',
+                in_array($key, $choiceKeys, true) => 'choice',
+                default => collect($keySets)->search(fn (array $keySet) => in_array($key, $keySet, true))
+                    ?: (in_array($key, static::LONG_TEXT_FIELDS, true) || in_array($field->attribute, ['synopsis', 'about'], true) ? 'longText' : 'text'),
+            };
+        }
+
+        return $kinds;
+    }
+
+    /**
+     * What a field searches to pick its entries.
+     *
+     * @param string $key
+     *
+     * @return string|null
+     */
+    protected function fieldSource(string $key): ?string
+    {
+        if ($key === 'parent_id') {
+            return str(class_basename($this->entry))->plural()->camel()->value();
+        }
+
+        if (!in_array($key, static::RELATION_FIELDS, true)) {
+            return null;
+        }
+
+        return str(class_basename($this->fields()[$key]->relatedModel()))->plural()->camel()->value();
+    }
+
+    /**
+     * How each column of a row list shows on the form.
+     *
+     * @param array $inputs
+     *
+     * @return array
+     */
+    protected function columnFacts(array $inputs): array
+    {
+        $sources = ['related' => 'titles', 'character_id' => 'characters', 'person_id' => 'people', 'song_id' => 'songs'];
+
+        return collect($inputs)
+            ->map(fn (array $input, string $column) => [
+                'key' => $column,
+                'name' => $input['label'],
+                'kind' => match ($input['kind']) {
+                    'search' => 'entry',
+                    'select' => 'choice',
+                    'checkbox' => 'switch',
+                    default => $input['kind'],
+                },
+                'isRequired' => $input['isRequired'] ?? false,
+                'choices' => isset($input['options']) ? $this->choiceList($input['options']) : null,
+                'source' => $input['kind'] === 'search' ? ($sources[$column] ?? null) : null,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The choices of a menu as an ordered list.
+     *
+     * @param array $options
+     *
+     * @return array
+     */
+    protected function choiceList(array $options): array
+    {
+        return array_map(fn (mixed $value, string $name) => ['value' => $value, 'name' => $name], array_keys($options), array_values($options));
     }
 
     /**

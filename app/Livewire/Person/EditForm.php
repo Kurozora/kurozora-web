@@ -109,8 +109,9 @@ class EditForm extends EntryEditForm
             'general' => __('General'),
             'links' => __('Links'),
             'services' => __('Other Services'),
+        ] + ($this->entry->exists ? [
             'images' => __('Images'),
-        ];
+        ] : []);
     }
 
     /**
