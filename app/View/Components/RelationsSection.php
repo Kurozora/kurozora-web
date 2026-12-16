@@ -154,7 +154,6 @@ class RelationsSection extends Component
                             }]);
                         });
                 },
-                'relation'
             ])
             ->limit($this->maximumLimit())
             ->get();

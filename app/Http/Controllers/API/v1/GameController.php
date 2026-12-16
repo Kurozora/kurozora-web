@@ -165,7 +165,6 @@ class GameController extends Controller
                                         ->with(['genres', 'languages', 'mediaLanguages.language', 'latestAiredEpisode', 'media', 'mediaStat', 'mediaType', 'nextEpisode', 'source', 'status', 'studios', 'themes', 'translation', 'countryOfOrigin'])
             ->withDistinctCount('supportedLanguages', 'languages.id');
                                 },
-                                'relation'
                             ])
                                 ->limit(Game::MAXIMUM_RELATIONSHIPS_LIMIT);
                         };
@@ -178,7 +177,6 @@ class GameController extends Controller
                                         ->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'countryOfOrigin'])
             ->withDistinctCount('supportedLanguages', 'languages.id');
                                 },
-                                'relation'
                             ])
                                 ->limit(Game::MAXIMUM_RELATIONSHIPS_LIMIT);
                         };
@@ -191,7 +189,6 @@ class GameController extends Controller
                                         ->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'countryOfOrigin'])
             ->withDistinctCount('supportedLanguages', 'languages.id');
                                 },
-                                'relation'
                             ])
                                 ->limit(Game::MAXIMUM_RELATIONSHIPS_LIMIT);
                         };
@@ -286,7 +283,6 @@ class GameController extends Controller
                                         ->with(['genres', 'languages', 'mediaLanguages.language', 'latestAiredEpisode', 'media', 'mediaStat', 'mediaType', 'nextEpisode', 'source', 'status', 'studios', 'themes', 'translation', 'countryOfOrigin'])
             ->withDistinctCount('supportedLanguages', 'languages.id');
                                 },
-                                'relation'
                             ])
                                 ->limit(Game::MAXIMUM_RELATIONSHIPS_LIMIT);
                         };
@@ -299,7 +295,6 @@ class GameController extends Controller
                                         ->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'countryOfOrigin'])
             ->withDistinctCount('supportedLanguages', 'languages.id');
                                 },
-                                'relation'
                             ])
                                 ->limit(Game::MAXIMUM_RELATIONSHIPS_LIMIT);
                         };
@@ -312,7 +307,6 @@ class GameController extends Controller
                                         ->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'countryOfOrigin'])
             ->withDistinctCount('supportedLanguages', 'languages.id');
                                 },
-                                'relation'
                             ])
                                 ->limit(Game::MAXIMUM_RELATIONSHIPS_LIMIT);
                         };
@@ -529,7 +523,6 @@ class GameController extends Controller
                                 ]);
                         });
                 },
-                'relation'
             ])
             ->orderBy(MediaRelation::TABLE_NAME . '.id')
             ->cursorPaginate($data['limit'] ?? 25);
@@ -577,7 +570,6 @@ class GameController extends Controller
                                 ]);
                         });
                 },
-                'relation'
             ])
             ->orderBy(MediaRelation::TABLE_NAME . '.id')
             ->cursorPaginate($data['limit'] ?? 25);
@@ -625,7 +617,6 @@ class GameController extends Controller
                                 ]);
                         });
                 },
-                'relation'
             ])
             ->orderBy(MediaRelation::TABLE_NAME . '.id')
             ->cursorPaginate($data['limit'] ?? 25);

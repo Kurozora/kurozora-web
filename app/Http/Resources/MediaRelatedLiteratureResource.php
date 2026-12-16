@@ -26,7 +26,7 @@ class MediaRelatedLiteratureResource extends JsonResource
         return [
             'literature'         => LiteratureResourceBasic::make($this->resource->related),
             'attributes'    => [
-                'relation'  => $this->resource->relation->only(['name', 'description']),
+                'relation'  => ['name' => $this->resource->relation->name, 'description' => $this->resource->relation->description],
             ],
         ];
     }

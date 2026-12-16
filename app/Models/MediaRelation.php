@@ -2,8 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\MediaRelationType;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -37,12 +38,12 @@ class MediaRelation extends KModel
     }
 
     /**
-     * Returns the relation between the media.
+     * The relation between the media.
      *
-     * @return BelongsTo
+     * @return Attribute
      */
-    public function relation(): BelongsTo
+    protected function relation(): Attribute
     {
-        return $this->belongsTo(Relation::class, 'relation_id');
+        return Attribute::get(fn () => MediaRelationType::coerce((int) $this->relation_id));
     }
 }

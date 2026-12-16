@@ -61,7 +61,6 @@ use App\Nova\Provider;
 use App\Nova\ReconciliationRow;
 use App\Nova\ReconciliationRun;
 use App\Nova\ReconciliationUserImpact;
-use App\Nova\Relation;
 use App\Nova\Report;
 use App\Nova\Season;
 use App\Nova\SeasonTranslation;
@@ -260,7 +259,6 @@ if (class_exists('Laravel\Nova\NovaApplicationServiceProvider')) {
                         collect([
                             CastRole::class,
                             StaffRole::class,
-                            Relation::class,
                             Source::class,
                             Status::class,
                             MediaType::class,

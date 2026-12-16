@@ -9,6 +9,7 @@ use App\Enums\ContributionStatus;
 use App\Enums\DayOfWeek;
 use App\Enums\GameMode;
 use App\Enums\MediaCollection;
+use App\Enums\MediaRelationType;
 use App\Enums\PlayerPerspective;
 use App\Enums\SeasonOfYear;
 use App\Enums\SongType;
@@ -29,7 +30,6 @@ use App\Models\MediaType;
 use App\Models\MediaPlatform;
 use App\Models\Person;
 use App\Models\Platform;
-use App\Models\Relation;
 use App\Models\Song;
 use App\Models\Source;
 use App\Models\StaffRole;
@@ -2194,7 +2194,7 @@ abstract class EntryEditForm extends Component
 
         return [
             'relations' => [
-                'relation_id' => ['kind' => 'select', 'label' => __('Relation'), 'options' => Relation::orderBy('name')->pluck('name', 'id')->all(), 'isRequired' => true],
+                'relation_id' => ['kind' => 'select', 'label' => __('Relation'), 'options' => MediaRelationType::names(), 'isRequired' => true],
                 'related' => ['kind' => 'search', 'label' => __('Title'), 'isRequired' => true],
             ],
             'cast' => [

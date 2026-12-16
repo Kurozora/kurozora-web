@@ -3,10 +3,10 @@
 namespace App\Services;
 
 use App\Enums\MediaCollection;
+use App\Enums\MediaRelationType;
 use App\Models\Anime;
 use App\Models\Genre;
 use App\Models\MediaRelation;
-use App\Models\Relation;
 use App\Scopes\TvRatingScope;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -47,7 +47,7 @@ class AnimePremiereRanking
      *
      * @var array
      */
-    const array FRANCHISE_RELATIONS = ['Prequel', 'Parent Story'];
+    const array FRANCHISE_RELATIONS = [MediaRelationType::Prequel, MediaRelationType::ParentStory];
 
     /**
      * The number of relation steps followed back through a franchise.
@@ -124,7 +124,6 @@ class AnimePremiereRanking
     public function franchiseChains(array $animeIds): array
     {
         $morphClass = (new Anime)->getMorphClass();
-        $relationIds = Relation::whereIn('name', self::FRANCHISE_RELATIONS)->pluck('id');
         $chains = array_fill_keys($animeIds, []);
         $frontiers = array_combine($animeIds, array_map(fn (int $animeId): array => [$animeId], $animeIds));
 
@@ -138,7 +137,7 @@ class AnimePremiereRanking
             $relations = MediaRelation::where('model_type', $morphClass)
                 ->whereIn('model_id', $frontierIds)
                 ->where('related_type', $morphClass)
-                ->whereIn('relation_id', $relationIds)
+                ->whereIn('relation_id', self::FRANCHISE_RELATIONS)
                 ->get(['model_id', 'related_id'])
                 ->groupBy('model_id');
 

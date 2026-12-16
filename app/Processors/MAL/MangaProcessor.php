@@ -4,6 +4,7 @@ namespace App\Processors\MAL;
 
 use App\Enums\Importer;
 use App\Enums\MediaCollection;
+use App\Enums\MediaRelationType;
 use App\Enums\StudioType;
 use App\Enums\TvRating;
 use App\Events\BareBonesAnimeAdded;
@@ -15,7 +16,6 @@ use App\Models\ImportRun;
 use App\Models\Manga;
 use App\Models\MediaType;
 use App\Models\Person;
-use App\Models\Relation;
 use App\Models\Source;
 use App\Models\StaffRole;
 use App\Models\Status;
@@ -764,9 +764,11 @@ class MangaProcessor extends CustomItemProcessor
         $mediaRelations = [];
 
         foreach ($relations as $relationTypeKey => $relationsArray) {
-            $relationType = Relation::firstOrCreate([
-                'name' => $relationTypeKey
-            ]);
+            $relationType = MediaRelationType::fromName($relationTypeKey);
+
+            if ($relationType === null) {
+                continue;
+            }
 
             foreach ($relationsArray as $relation) {
                 $malID = $relation['mal_id'];
@@ -816,7 +818,7 @@ class MangaProcessor extends CustomItemProcessor
                 }
 
                 $mediaRelations[] = [
-                    'relation_id' => $relationType->id,
+                    'relation_id' => $relationType->value,
                     'related_type' => $relatedModel->getMorphClass(),
                     'related_id' => $relatedModel->id,
                 ];
