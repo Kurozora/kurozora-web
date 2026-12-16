@@ -5,6 +5,27 @@
 
     <x-slot:content>
         <div class="flex flex-col pt-2 pb-4 pl-4 pr-4">
+            @if (!empty($this->possibleDuplicates))
+                <div class="mb-2 pt-3 pb-3 border-b border-primary">
+                    <p class="text-xs font-semibold text-secondary">{{ __('Already on Kurozora?') }}</p>
+
+                    <ul class="flex flex-col gap-2 mt-2 mb-0 ml-0">
+                        @foreach ($this->possibleDuplicates as $duplicate)
+                            <li class="list-none" wire:key="duplicate-{{ md5($duplicate['url']) }}">
+                                <a class="flex items-center gap-3" href="{{ $duplicate['url'] }}" target="_blank">
+                                    <x-edit.thumbnail :url="$duplicate['image']" class="h-11 w-8" />
+
+                                    <span class="flex flex-col min-w-0">
+                                        <span class="text-sm text-tint truncate">{{ $duplicate['label'] }}</span>
+                                        <span class="text-xs text-secondary truncate">{{ $duplicate['detail'] }}</span>
+                                    </span>
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
             <dl>
                 @foreach ($this->reviewChanges as $change)
                     <div class="pt-3 pb-3 border-b border-primary" wire:key="review-{{ $change['id'] }}">

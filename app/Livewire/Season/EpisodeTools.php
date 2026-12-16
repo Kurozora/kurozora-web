@@ -121,6 +121,54 @@ class EpisodeTools extends Component
     }
 
     /**
+     * The inputs of the tool's options.
+     *
+     * @return array Each input's key, name, kind, placeholder and choices.
+     */
+    public function optionFields(): array
+    {
+        $number = fn (string $key, string $name, string $placeholder) => ['key' => $key, 'name' => $name, 'kind' => 'number', 'placeholder' => $placeholder, 'choices' => null];
+        $choice = fn (string $key, string $name, array $choices) => [
+            'key' => $key,
+            'name' => $name,
+            'kind' => 'choice',
+            'placeholder' => null,
+            'choices' => collect($choices)->map(fn (string $choiceName, int|string $value) => ['value' => (string) $value, 'name' => $choiceName])->values()->all(),
+        ];
+
+        return match ($this->tool) {
+            EpisodeToolsService::ADD => [
+                $number('count', __('Episodes'), '12'),
+                ['key' => 'first_aired_at', 'name' => __('First Airs in Japan'), 'kind' => 'dateTime', 'placeholder' => null, 'choices' => null],
+                $number('interval_days', __('Days Apart'), '7'),
+            ],
+            EpisodeToolsService::SHIFT => [
+                $number('from_number', __('From Episode'), '1'),
+                $number('days', __('Days'), '7'),
+            ],
+            EpisodeToolsService::FILLER => [
+                $number('from_number', __('From Episode'), '30'),
+                $number('to_number', __('To Episode'), '45'),
+                $choice('filler_kind', __('Kind'), $this->fillerKinds()),
+            ],
+            EpisodeToolsService::COPY => [
+                $choice('field', __('Field'), ['duration' => __('Duration'), 'tv_rating_id' => __('TV Rating'), 'is_nsfw' => __('NSFW')]),
+                match ($this->options['field'] ?? '') {
+                    'tv_rating_id' => $choice('value', __('Value'), $this->tvRatings()),
+                    'is_nsfw' => $choice('value', __('Value'), [0 => __('No'), 1 => __('Yes')]),
+                    default => $number('value', __('Value'), '1440'),
+                },
+            ],
+            EpisodeToolsService::MOVE => [
+                $number('from_number', __('From Episode'), '13'),
+                $number('to_number', __('To Episode'), '24'),
+                $choice('target', __('Season'), $this->targetSeasons()),
+            ],
+            default => [],
+        };
+    }
+
+    /**
      * The seasons episodes can move to.
      *
      * @return array

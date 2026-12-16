@@ -7,7 +7,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\MergeEntryRequest;
 use App\Http\Requests\TitleDeletionRequest;
 use App\Http\Resources\ContributionResource;
+use App\Models\Contribution;
 use App\Models\TitleMerge;
+use App\Support\EntryPresentation;
 use App\Services\TitleMergeService;
 use App\Support\ContributionFormatter;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -51,6 +53,7 @@ abstract class EntryMergeController extends Controller
             'data' => [
                 'blockers' => $plan['blockers'],
                 'counts' => $plan['counts'],
+                'lines' => TitleMergeService::planLines($plan, EntryPresentation::kind($entry)),
             ],
         ]);
     }
@@ -150,7 +153,7 @@ abstract class EntryMergeController extends Controller
      */
     private function resource(TitleMerge $merge): ContributionResource
     {
-        $contribution = $merge->contribution->load(['user.media', 'fieldChanges'])->setRelation('titleMerge', $merge);
+        $contribution = $merge->contribution->load([...Contribution::authorEagerLoads(), 'fieldChanges'])->setRelation('titleMerge', $merge);
 
         return new ContributionResource($contribution, new ContributionFormatter(collect([$contribution])));
     }

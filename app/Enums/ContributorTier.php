@@ -70,4 +70,32 @@ final class ContributorTier extends Enum
             default => 0,
         };
     }
+
+    /**
+     * What changes the tier lets people make.
+     *
+     * @return string
+     */
+    public function summary(): string
+    {
+        return match ($this->value) {
+            self::Contributor => __('Descriptions, taglines, and other names go live right away, and you can review other people’s changes.'),
+            self::Trusted => __('Titles, dates, schedules, and details go live right away too.'),
+            default => __('Every change is reviewed by staff.'),
+        };
+    }
+
+    /**
+     * What the tier asks for.
+     *
+     * @return string|null
+     */
+    public function requirement(): ?string
+    {
+        if ($this->value === self::Newcomer) {
+            return null;
+        }
+
+        return __(':count accepted changes and an account :days days old.', ['count' => $this->minimumAcceptedChanges(), 'days' => $this->minimumAccountDays()]);
+    }
 }

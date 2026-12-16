@@ -125,7 +125,7 @@
                     </div>
                 @endif
 
-                @foreach ($this::RELATION_CARDS as $cardKey => $cardFields)
+                @foreach ($this->entry->exists ? $this::RELATION_CARDS : [] as $cardKey => $cardFields)
                     <div wire:key="relation-card-{{ $cardKey }}">
                         <h2 class="mb-3 pl-1 text-lg font-bold">{{ $this->relationCardNames[$cardKey] }}</h2>
 
@@ -260,7 +260,7 @@
                 </div>
             </section>
 
-            @if (array_key_exists('seasons', $this::SECTIONS))
+            @if (array_key_exists('seasons', $this->sectionNames))
                 <section class="mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="seasons" wire:key="section-seasons" @if ($section === 'seasons') data-selected @endif>
                     @island(name: 'seasons', always: true)
                     @include('livewire.edit.partials.children')
@@ -268,7 +268,7 @@
                 </section>
             @endif
 
-            @if (array_key_exists('gameplay', $this::SECTIONS))
+            @if (array_key_exists('gameplay', $this->sectionNames))
                 <section class="flex flex-col gap-8 mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="gameplay" wire:key="section-gameplay" @if ($section === 'gameplay') data-selected @endif>
                     @island(name: 'platforms', lazy: true, always: true)
                     @placeholder
@@ -293,32 +293,36 @@
                 </section>
             @endif
 
-            <section class="flex flex-col gap-8 mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="related" wire:key="section-related" @if ($section === 'related') data-selected @endif>
-                @island(name: 'relations', lazy: true, always: true)
-                @placeholder
-                <x-edit.loading-card :title="$this->fields['relations']->name" />
-                @endplaceholder
-                <x-edit.row-list-section key="relations" />
-                @endisland
-            </section>
+            @if (array_key_exists('related', $this->sectionNames))
+                <section class="flex flex-col gap-8 mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="related" wire:key="section-related" @if ($section === 'related') data-selected @endif>
+                    @island(name: 'relations', lazy: true, always: true)
+                    @placeholder
+                    <x-edit.loading-card :title="$this->fields['relations']->name" />
+                    @endplaceholder
+                    <x-edit.row-list-section key="relations" />
+                    @endisland
+                </section>
+            @endif
 
-            <section class="flex flex-col gap-8 mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="people" wire:key="section-people" @if ($section === 'people') data-selected @endif>
-                @island(name: 'cast', lazy: true, always: true)
-                @placeholder
-                <x-edit.loading-card :title="$this->fields['cast']->name" />
-                @endplaceholder
-                <x-edit.row-list-section key="cast" />
-                @endisland
+            @if (array_key_exists('people', $this->sectionNames))
+                <section class="flex flex-col gap-8 mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="people" wire:key="section-people" @if ($section === 'people') data-selected @endif>
+                    @island(name: 'cast', lazy: true, always: true)
+                    @placeholder
+                    <x-edit.loading-card :title="$this->fields['cast']->name" />
+                    @endplaceholder
+                    <x-edit.row-list-section key="cast" />
+                    @endisland
 
-                @island(name: 'staff', lazy: true, always: true)
-                @placeholder
-                <x-edit.loading-card :title="$this->fields['staff']->name" />
-                @endplaceholder
-                <x-edit.row-list-section key="staff" />
-                @endisland
-            </section>
+                    @island(name: 'staff', lazy: true, always: true)
+                    @placeholder
+                    <x-edit.loading-card :title="$this->fields['staff']->name" />
+                    @endplaceholder
+                    <x-edit.row-list-section key="staff" />
+                    @endisland
+                </section>
+            @endif
 
-            @if (array_key_exists('songs', $this::SECTIONS))
+            @if (array_key_exists('songs', $this->sectionNames))
                 <section class="flex flex-col gap-8 mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="songs" wire:key="section-songs" @if ($section === 'songs') data-selected @endif>
                     @island(name: 'songs', lazy: true, always: true)
                     @placeholder
@@ -329,7 +333,7 @@
                 </section>
             @endif
 
-            @if (array_key_exists('videos', $this::SECTIONS))
+            @if (array_key_exists('videos', $this->sectionNames))
                 <section class="flex flex-col gap-8 mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="videos" wire:key="section-videos" @if ($section === 'videos') data-selected @endif>
                     @island(name: 'videos', lazy: true, always: true)
                     @placeholder
@@ -340,14 +344,16 @@
                 </section>
             @endif
 
-            <section class="flex flex-col gap-8 mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="images" wire:key="section-images" @if ($section === 'images') data-selected @endif>
-                @island(name: 'images', lazy: true, always: true)
-                @placeholder
-                <x-edit.loading-card :title="$this->sectionNames['images']" />
-                @endplaceholder
-                @include('livewire.edit.partials.images')
-                @endisland
-            </section>
+            @if (array_key_exists('images', $this->sectionNames))
+                <section class="flex flex-col gap-8 mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="images" wire:key="section-images" @if ($section === 'images') data-selected @endif>
+                    @island(name: 'images', lazy: true, always: true)
+                    @placeholder
+                    <x-edit.loading-card :title="$this->sectionNames['images']" />
+                    @endplaceholder
+                    @include('livewire.edit.partials.images')
+                    @endisland
+                </section>
+            @endif
         </div>
     </div>
 

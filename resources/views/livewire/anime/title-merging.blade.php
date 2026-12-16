@@ -56,14 +56,9 @@
                         <p class="text-red-500">{{ $this->plan['blockers'][0] }}</p>
                     @else
                         <ul class="flex flex-col gap-1 mt-0 mb-0 ml-0 text-secondary">
-                            <li>{{ trans_choice('{0} No library entries move.|{1} 1 library entry moves.|[2,*] :count library entries move.', $this->plan['counts']['libraries']) }}</li>
-                            <li>{{ trans_choice('{0} No ratings move.|{1} 1 rating moves.|[2,*] :count ratings move.', $this->plan['counts']['ratings']) }}</li>
-                            <li>{{ trans_choice('{0} No favorites, reminders or notes move.|{1} 1 favorite, reminder or note moves.|[2,*] :count favorites, reminders and notes move.', $this->plan['counts']['favorites'] + $this->plan['counts']['reminders'] + $this->plan['counts']['notes']) }}</li>
-                            <li>{{ trans_choice('{0} No watched episodes move.|{1} 1 watched episode moves.|[2,*] :count watched episodes move.', $this->plan['counts']['watches']) }}</li>
-
-                            @if (!empty($this->plan['externalIDs']))
-                                <li>{{ trans_choice('{1} 1 ID the title that stays lacks moves with it.|[2,*] :count IDs the title that stays lacks move with it.', count($this->plan['externalIDs'])) }}</li>
-                            @endif
+                            @foreach (\App\Services\TitleMergeService::planLines($this->plan, 'anime') as $planLine)
+                                <li>{{ $planLine }}</li>
+                            @endforeach
                         </ul>
                     @endif
                 </div>

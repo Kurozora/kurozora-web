@@ -31,6 +31,7 @@ Route::prefix('/v1')
         require 'API/v1/Episodes.php';
         require 'API/v1/Explore.php';
         require 'API/v1/FaceDetections.php';
+        require 'API/v1/Franchises.php';
         require 'API/v1/Games.php';
         require 'API/v1/Genres.php';
         require 'API/v1/Images.php';
@@ -54,8 +55,10 @@ Route::prefix('/v1')
         require 'API/v1/Stickers.php';
         require 'API/v1/Studios.php';
         require 'API/v1/Store.php';
+        require 'API/v1/Tags.php';
         require 'API/v1/Themes.php';
         require 'API/v1/Theme Store.php';
+        require 'API/v1/Tools.php';
         require 'API/v1/Users.php';
         require 'API/v1/Minigames/Kotodama.php';
     });

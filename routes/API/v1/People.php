@@ -36,6 +36,12 @@ Route::prefix('/people')
                         Route::get('/edit', [PersonEditingController::class, 'edit'])
                             ->name('.edit');
 
+                        Route::get('/edit/search', [PersonEditingController::class, 'search'])
+                            ->name('.edit.search');
+
+                        Route::get('/edit/row', [PersonEditingController::class, 'describeRow'])
+                            ->name('.edit.row');
+
                         Route::post('/edit', [PersonEditingController::class, 'update'])
                             ->middleware('user.not-timed-out')
                             ->name('.update');
@@ -49,6 +55,9 @@ Route::prefix('/people')
                     ->group(function () {
                         Route::get('/locks', [PersonEditingController::class, 'locks'])
                             ->name('.locks');
+
+                        Route::get('/locks/fields', [PersonEditingController::class, 'lockableFields'])
+                            ->name('.locks.fields');
 
                         Route::middleware('user.not-timed-out')
                             ->group(function () {

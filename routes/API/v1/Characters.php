@@ -36,6 +36,12 @@ Route::prefix('/characters')
                         Route::get('/edit', [CharacterEditingController::class, 'edit'])
                             ->name('.edit');
 
+                        Route::get('/edit/search', [CharacterEditingController::class, 'search'])
+                            ->name('.edit.search');
+
+                        Route::get('/edit/row', [CharacterEditingController::class, 'describeRow'])
+                            ->name('.edit.row');
+
                         Route::post('/edit', [CharacterEditingController::class, 'update'])
                             ->middleware('user.not-timed-out')
                             ->name('.update');
@@ -49,6 +55,9 @@ Route::prefix('/characters')
                     ->group(function () {
                         Route::get('/locks', [CharacterEditingController::class, 'locks'])
                             ->name('.locks');
+
+                        Route::get('/locks/fields', [CharacterEditingController::class, 'lockableFields'])
+                            ->name('.locks.fields');
 
                         Route::middleware('user.not-timed-out')
                             ->group(function () {

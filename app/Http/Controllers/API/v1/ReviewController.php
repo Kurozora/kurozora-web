@@ -35,7 +35,7 @@ class ReviewController extends Controller
             ->whereNotNull('user_id')
             ->where('user_id', '!=', auth()->id())
             ->with([
-                'user.media',
+                ...Contribution::authorEagerLoads(),
                 'importRun',
                 'fieldChanges' => function ($query) {
                     $query->where('status', '=', ChangeStatus::Pending);

@@ -11,6 +11,7 @@ use App\Support\EntryPresentation;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Model;
 use Livewire\Attributes\Computed;
 
 class EditForm extends EntryEditForm
@@ -57,20 +58,32 @@ class EditForm extends EntryEditForm
             return;
         }
 
+        $this->mountNewEntry(new Season, $anime, static::newEntryValues($anime));
+    }
+
+    /**
+     * The values a new season of the anime starts with.
+     *
+     * @param Model $parent
+     *
+     * @return array
+     */
+    public static function newEntryValues(Model $parent): array
+    {
         $lastSeason = Season::withoutGlobalScopes()
-            ->where('anime_id', '=', $anime->id)
+            ->where('anime_id', '=', $parent->getKey())
             ->whereNull('deleted_at')
             ->orderByDesc('number')
             ->first();
         $number = ($lastSeason?->number ?? 0) + 1;
 
-        $this->mountNewEntry(new Season, $anime, [
+        return [
             'number' => $number,
-            'tv_rating_id' => $lastSeason?->tv_rating_id ?? $anime->tv_rating_id,
-            'is_nsfw' => $lastSeason?->is_nsfw ?? $anime->is_nsfw,
+            'tv_rating_id' => $lastSeason?->tv_rating_id ?? $parent->getAttribute('tv_rating_id'),
+            'is_nsfw' => $lastSeason?->is_nsfw ?? $parent->getAttribute('is_nsfw'),
             'translations.en.title' => 'Season ' . $number,
             'translations.ja.title' => 'シーズン' . $number,
-        ]);
+        ];
     }
 
     /**

@@ -5,8 +5,8 @@ namespace App\Http\Requests;
 use App\Enums\TitleDeletionReason;
 use App\Models\Episode;
 use App\Models\Season;
-use App\Rules\ValidateCurrentPassword;
 use App\Services\ContributionService;
+use App\Traits\Request\ConfirmsIdentity;
 use BenSampo\Enum\Rules\EnumValue;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
@@ -15,6 +15,8 @@ use Illuminate\Validation\Rule;
 
 class DeleteEntryRequest extends FormRequest
 {
+    use ConfirmsIdentity;
+
     /**
      * Get the validation rules that apply to the request.
      *
@@ -25,6 +27,7 @@ class DeleteEntryRequest extends FormRequest
         $entry = $this->entry();
 
         return [
+            ...$this->identityRules(),
             'reason' => ['bail', 'required', 'integer', new EnumValue(TitleDeletionReason::class, false)],
             'duplicate_of' => ['bail', 'required_if:reason,' . TitleDeletionReason::Duplicate, 'prohibited_unless:reason,' . TitleDeletionReason::Duplicate, 'array', 'max:' . ContributionService::DELETE_DUPLICATE_LIMIT],
             'duplicate_of.*' => [
@@ -40,7 +43,6 @@ class DeleteEntryRequest extends FormRequest
                 },
             ],
             'note' => ['bail', 'required', 'string', 'max:1000'],
-            'password' => ['bail', 'required', new ValidateCurrentPassword],
         ];
     }
 

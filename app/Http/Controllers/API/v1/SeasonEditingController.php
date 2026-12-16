@@ -10,6 +10,7 @@ use App\Http\Requests\RevertChangeRequest;
 use App\Http\Requests\StageTitleImageRequest;
 use App\Http\Requests\UpdateTitleFieldsRequest;
 use App\Http\Requests\UseEpisodeToolRequest;
+use App\Livewire\Season\EpisodeTools;
 use App\Models\ContributionChange;
 use App\Models\Episode;
 use App\Models\FieldLock;
@@ -20,6 +21,7 @@ use App\Services\EpisodeToolsService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
+use Livewire\Livewire;
 
 class SeasonEditingController extends EntryEditingController
 {
@@ -33,6 +35,31 @@ class SeasonEditingController extends EntryEditingController
     public function edit(Season $season): JsonResponse
     {
         return $this->editEntry($season);
+    }
+
+    /**
+     * Returns the records a field of the season can pick from.
+     *
+     * @param Season $season
+     *
+     * @return JsonResponse
+     */
+    public function search(Season $season): JsonResponse
+    {
+        return $this->searchEntry($season);
+    }
+
+    /**
+     * Returns how a drafted row of the season reads.
+     *
+     * @param Season $season
+     *
+     * @return JsonResponse
+     * @throws ValidationException
+     */
+    public function describeRow(Season $season): JsonResponse
+    {
+        return $this->describeEntryRow($season);
     }
 
     /**
@@ -80,6 +107,18 @@ class SeasonEditingController extends EntryEditingController
     }
 
     /**
+     * Returns the fields of a new episode of the season.
+     *
+     * @param Season $season
+     *
+     * @return JsonResponse
+     */
+    public function newEpisode(Season $season): JsonResponse
+    {
+        return $this->newChildEntry(new Episode, $season);
+    }
+
+    /**
      * Returns the episodes renumbering the season serially would change.
      *
      * @param RenumberEpisodesRequest   $request
@@ -123,6 +162,41 @@ class SeasonEditingController extends EntryEditingController
         return JSONResult::success([
             'data' => [
                 'renumberedCount' => $episodeRenumberingService->renumber($season, auth()->user(), $data['order'], (bool) $data['number_overall'], trim($data['note'])),
+            ],
+        ]);
+    }
+
+    /**
+     * Returns the episode tools with the chosen tool's inputs and preview.
+     *
+     * @param UseEpisodeToolRequest $request
+     * @param Season                $season
+     *
+     * @return JsonResponse
+     */
+    public function episodeTools(UseEpisodeToolRequest $request, Season $season): JsonResponse
+    {
+        $tool = (string) request()->query('tool', EpisodeToolsService::ADD);
+        $episodeTools = Livewire::new(EpisodeTools::class);
+        $episodeTools->season = $season;
+        $episodeTools->tool = in_array($tool, EpisodeToolsService::TOOLS, true) ? $tool : EpisodeToolsService::ADD;
+        $episodeTools->options = $request->validated()['options'] ?? [];
+
+        return JSONResult::success([
+            'data' => [
+                'tools' => collect($episodeTools->toolNames())
+                    ->map(fn (string $name, string $key) => ['key' => $key, 'name' => $name])
+                    ->values(),
+                'tool' => $episodeTools->tool,
+                'description' => $episodeTools->description(),
+                'fields' => $episodeTools->optionFields(),
+                'summary' => $episodeTools->summary(),
+                'rows' => $episodeTools->previewRows()
+                    ->map(fn (array $row) => ['title' => (string) $row['title'], 'detail' => $row['detail']])
+                    ->values(),
+                'blockers' => $episodeTools->plan()['blockers'],
+                'canApply' => $episodeTools->canApply(),
+                'takesNote' => $episodeTools->takesNote(),
             ],
         ]);
     }
@@ -235,6 +309,18 @@ class SeasonEditingController extends EntryEditingController
     public function locks(Season $season): JsonResponse
     {
         return $this->entryLocks($season);
+    }
+
+    /**
+     * Returns the fields of the season a lock can cover.
+     *
+     * @param Season $season
+     *
+     * @return JsonResponse
+     */
+    public function lockableFields(Season $season): JsonResponse
+    {
+        return $this->entryLockableFields($season);
     }
 
     /**

@@ -9,6 +9,7 @@ use BackedEnum;
 use BenSampo\Enum\Enum;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Support\Arrayable;
+use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
 
 trait Contributable
@@ -41,6 +42,66 @@ trait Contributable
             ->all();
 
         return $fields[preg_replace('/^translations\.[^.]+\./', 'translations.*.', $key)] ?? null;
+    }
+
+    /**
+     * The column naming what a new entry belongs to.
+     *
+     * @return string|null
+     */
+    public static function contributionParentKey(): ?string
+    {
+        return null;
+    }
+
+    /**
+     * The relation to what a new entry belongs to.
+     *
+     * @return string|null
+     */
+    public static function contributionParentRelation(): ?string
+    {
+        return null;
+    }
+
+    /**
+     * The values a new entry starts with.
+     *
+     * @param Model $parent
+     *
+     * @return array
+     */
+    public static function contributionCreateDefaults(Model $parent): array
+    {
+        return [];
+    }
+
+    /**
+     * The values a new entry's required columns start with.
+     *
+     * @return array
+     */
+    public static function contributionStartingValues(): array
+    {
+        $entry = new static;
+        $defaultLookups = method_exists($entry, 'defaultLookups') ? static::defaultLookups() : [];
+        $values = [];
+
+        foreach (static::contributionFields() as $field) {
+            if ($field->location !== ContributionFieldLocation::Column || $field->isRowList() || $field->mediaCollection() !== null || !$field->isRequired($entry)) {
+                continue;
+            }
+
+            $value = $defaultLookups[$field->key]
+                ?? $field->startingValue()
+                ?? (in_array('boolean', $field->validationRules($entry, $field->key)[$field->key] ?? [], true) ? false : null);
+
+            if ($value !== null) {
+                $values[$field->key] = $value;
+            }
+        }
+
+        return $values;
     }
 
     /**

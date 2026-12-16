@@ -30,6 +30,31 @@ class AnimeEditingController extends EntryEditingController
     }
 
     /**
+     * Returns the records a field of the anime can pick from.
+     *
+     * @param Anime $anime
+     *
+     * @return JsonResponse
+     */
+    public function search(Anime $anime): JsonResponse
+    {
+        return $this->searchEntry($anime);
+    }
+
+    /**
+     * Returns how a drafted row of the anime reads.
+     *
+     * @param Anime $anime
+     *
+     * @return JsonResponse
+     * @throws ValidationException
+     */
+    public function describeRow(Anime $anime): JsonResponse
+    {
+        return $this->describeEntryRow($anime);
+    }
+
+    /**
      * Stages an uploaded image so a change can add it to the anime.
      *
      * @param StageTitleImageRequest $request
@@ -74,6 +99,18 @@ class AnimeEditingController extends EntryEditingController
     }
 
     /**
+     * Returns the fields of a new season of the anime.
+     *
+     * @param Anime $anime
+     *
+     * @return JsonResponse
+     */
+    public function newSeason(Anime $anime): JsonResponse
+    {
+        return $this->newChildEntry(new Season, $anime);
+    }
+
+    /**
      * Sets a change's field back to the value it replaced.
      *
      * @param RevertChangeRequest $request
@@ -98,6 +135,18 @@ class AnimeEditingController extends EntryEditingController
     public function locks(Anime $anime): JsonResponse
     {
         return $this->entryLocks($anime);
+    }
+
+    /**
+     * Returns the fields of the anime a lock can cover.
+     *
+     * @param Anime $anime
+     *
+     * @return JsonResponse
+     */
+    public function lockableFields(Anime $anime): JsonResponse
+    {
+        return $this->entryLockableFields($anime);
     }
 
     /**

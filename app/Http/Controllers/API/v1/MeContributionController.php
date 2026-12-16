@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\API\v1;
 
+use App\Enums\ContributorTier;
 use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GetPaginatedRequest;
@@ -27,7 +28,7 @@ class MeContributionController extends Controller
 
         $contributions = Contribution::where('user_id', '=', auth()->id())
             ->whereNull('import_run_id')
-            ->with(['user.media', 'importRun', 'fieldChanges'])
+            ->with([...Contribution::authorEagerLoads(), 'importRun', 'fieldChanges'])
             ->orderByDesc('id')
             ->cursorPaginate($data['limit'] ?? 25);
 
@@ -59,5 +60,33 @@ class MeContributionController extends Controller
         $contributionService->withdrawChange($contributionChange, auth()->user());
 
         return JSONResult::success();
+    }
+
+    /**
+     * Returns where the signed-in user stands in the contributor tiers.
+     *
+     * @param ContributionService $contributionService
+     *
+     * @return JsonResponse
+     */
+    public function progress(ContributionService $contributionService): JsonResponse
+    {
+        $progress = $contributionService->contributorProgress(auth()->user());
+
+        return JSONResult::success([
+            'data' => [
+                'tier' => $progress['tier']->value,
+                'acceptedCount' => $progress['accepted'],
+                'nextStep' => $progress['nextStep'],
+                'progress' => $progress['progress'],
+                'tiers' => array_map(fn (int $tier) => [
+                    'tier' => $tier,
+                    'name' => ContributorTier::fromValue($tier)->description,
+                    'summary' => ContributorTier::fromValue($tier)->summary(),
+                    'requirement' => ContributorTier::fromValue($tier)->requirement(),
+                ], ContributorTier::getValues()),
+                'guideURL' => route('kb.contributing'),
+            ],
+        ]);
     }
 }

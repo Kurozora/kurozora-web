@@ -139,10 +139,11 @@ class EditForm extends EntryEditForm
             'schedule' => __('Publication'),
             'links' => __('Links'),
             'services' => __('Other Services'),
+        ] + ($this->entry->exists ? [
             'related' => __('Related Titles'),
             'people' => __('Cast & Staff'),
             'images' => __('Images'),
-        ];
+        ] : []);
     }
 
     /**

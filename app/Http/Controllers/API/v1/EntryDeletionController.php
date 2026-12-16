@@ -27,7 +27,7 @@ abstract class EntryDeletionController extends Controller
      */
     protected function showPendingDelete(Model $entry, ContributionService $contributionService): JsonResponse
     {
-        $contribution = $contributionService->pendingDelete($entry)?->load(['user.media', 'fieldChanges', 'titleDuplicates']);
+        $contribution = $contributionService->pendingDelete($entry)?->load([...Contribution::authorEagerLoads(), 'fieldChanges', 'titleDuplicates']);
 
         return JSONResult::success([
             'data' => $contribution === null ? [] : [$this->resource($contribution)],
@@ -52,7 +52,7 @@ abstract class EntryDeletionController extends Controller
         $contribution = $contributionService->scheduleDelete($entry, auth()->user(), trim($data['note']), array_values(array_filter(array_map(fn (int $keeperID) => $keepers->get($keeperID), $keeperIDs))));
 
         return JSONResult::success([
-            'data' => [$this->resource($contribution->load(['user.media', 'fieldChanges', 'titleDuplicates']))],
+            'data' => [$this->resource($contribution->load([...Contribution::authorEagerLoads(), 'fieldChanges', 'titleDuplicates']))],
         ]);
     }
 
@@ -103,7 +103,7 @@ abstract class EntryDeletionController extends Controller
         $contribution = $contributionService->restoreEntity($entry, auth()->user(), trim($request->validated('note')));
 
         return JSONResult::success([
-            'data' => [$this->resource($contribution->load(['user.media', 'fieldChanges']))],
+            'data' => [$this->resource($contribution->load([...Contribution::authorEagerLoads(), 'fieldChanges']))],
         ]);
     }
 

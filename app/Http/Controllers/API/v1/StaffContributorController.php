@@ -33,7 +33,7 @@ class StaffContributorController extends Controller
 
         $contributions = Contribution::where('user_id', '=', $user->id)
             ->whereNull('import_run_id')
-            ->with(['user.media', 'importRun', 'fieldChanges'])
+            ->with([...Contribution::authorEagerLoads(), 'importRun', 'fieldChanges'])
             ->orderByDesc('id')
             ->cursorPaginate($data['limit'] ?? 25);
 

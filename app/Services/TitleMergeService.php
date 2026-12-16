@@ -115,6 +115,51 @@ class TitleMergeService
     }
 
     /**
+     * What a merge plan moves, as people read it.
+     *
+     * @param array  $plan
+     * @param string $kind The kind of the merged entry, from `EntryPresentation::kind()`.
+     *
+     * @return string[]
+     */
+    public static function planLines(array $plan, string $kind): array
+    {
+        $counts = $plan['counts'] ?? [];
+        $externalIDCount = count($plan['externalIDs'] ?? []);
+
+        return array_values(array_filter(match (true) {
+            $kind === 'anime' => [
+                trans_choice('{0} No library entries move.|{1} 1 library entry moves.|[2,*] :count library entries move.', $counts['libraries'] ?? 0),
+                trans_choice('{0} No ratings move.|{1} 1 rating moves.|[2,*] :count ratings move.', $counts['ratings'] ?? 0),
+                trans_choice('{0} No favorites, reminders or notes move.|{1} 1 favorite, reminder or note moves.|[2,*] :count favorites, reminders and notes move.', ($counts['favorites'] ?? 0) + ($counts['reminders'] ?? 0) + ($counts['notes'] ?? 0)),
+                trans_choice('{0} No watched episodes move.|{1} 1 watched episode moves.|[2,*] :count watched episodes move.', $counts['watches'] ?? 0),
+                $externalIDCount === 0 ? null : trans_choice('{1} 1 ID the title that stays lacks moves with it.|[2,*] :count IDs the title that stays lacks move with it.', $externalIDCount),
+            ],
+            in_array($kind, ['manga', 'game'], true) => [
+                trans_choice('{0} No library entries move.|{1} 1 library entry moves.|[2,*] :count library entries move.', $counts['libraries'] ?? 0),
+                trans_choice('{0} No ratings move.|{1} 1 rating moves.|[2,*] :count ratings move.', $counts['ratings'] ?? 0),
+                trans_choice('{0} No favorites or notes move.|{1} 1 favorite or note moves.|[2,*] :count favorites and notes move.', ($counts['favorites'] ?? 0) + ($counts['notes'] ?? 0)),
+                $externalIDCount === 0 ? null : trans_choice('{1} 1 ID the title that stays lacks moves with it.|[2,*] :count IDs the title that stays lacks move with it.', $externalIDCount),
+            ],
+            in_array($kind, ['person', 'character'], true) => [
+                $kind === 'person'
+                    ? trans_choice('{0} No credits move.|{1} 1 credit moves.|[2,*] :count credits move.', $counts['credits'] ?? 0)
+                    : trans_choice('{0} No appearances move.|{1} 1 appearance moves.|[2,*] :count appearances move.', $counts['credits'] ?? 0),
+                trans_choice('{0} No ratings move.|{1} 1 rating moves.|[2,*] :count ratings move.', $counts['ratings'] ?? 0),
+                trans_choice('{0} No notes move.|{1} 1 note moves.|[2,*] :count notes move.', $counts['notes'] ?? 0),
+                $externalIDCount === 0 ? null : trans_choice('{1} 1 ID the one that stays lacks moves with it.|[2,*] :count IDs the one that stays lacks move with it.', $externalIDCount),
+            ],
+            default => [
+                $kind === 'season' ? trans_choice('{0} No episodes move over.|{1} 1 episode moves over.|[2,*] :count episodes move over.', $counts['movedEpisodes'] ?? 0) : null,
+                $kind === 'season' ? trans_choice('{0} No episodes merge.|{1} 1 episode merges into its match.|[2,*] :count episodes merge into their matches.', $counts['mergedEpisodes'] ?? 0) : null,
+                trans_choice('{0} No watched episodes move.|{1} 1 watched episode moves.|[2,*] :count watched episodes move.', $counts['watches'] ?? 0),
+                trans_choice('{0} No ratings move.|{1} 1 rating moves.|[2,*] :count ratings move.', $counts['ratings'] ?? 0),
+                trans_choice('{0} No notes or comments move.|{1} 1 note or comment moves.|[2,*] :count notes and comments move.', ($counts['notes'] ?? 0) + ($counts['comments'] ?? 0)),
+            ],
+        }));
+    }
+
+    /**
      * What merging the duplicate into the one that stays would do.
      *
      * @param Model $duplicate

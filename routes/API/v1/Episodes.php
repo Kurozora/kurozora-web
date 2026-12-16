@@ -67,6 +67,12 @@ Route::prefix('/episodes')
                         Route::get('/edit', [EpisodeEditingController::class, 'edit'])
                             ->name('.edit');
 
+                        Route::get('/edit/search', [EpisodeEditingController::class, 'search'])
+                            ->name('.edit.search');
+
+                        Route::get('/edit/row', [EpisodeEditingController::class, 'describeRow'])
+                            ->name('.edit.row');
+
                         Route::middleware('user.not-timed-out')
                             ->group(function () {
                                 Route::post('/edit', [EpisodeEditingController::class, 'update'])
@@ -81,6 +87,9 @@ Route::prefix('/episodes')
                     ->group(function () {
                         Route::get('/locks', [EpisodeEditingController::class, 'locks'])
                             ->name('.locks');
+
+                        Route::get('/locks/fields', [EpisodeEditingController::class, 'lockableFields'])
+                            ->name('.locks.fields');
 
                         Route::middleware('user.not-timed-out')
                             ->group(function () {

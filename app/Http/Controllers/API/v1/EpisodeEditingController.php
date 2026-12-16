@@ -28,6 +28,31 @@ class EpisodeEditingController extends EntryEditingController
     }
 
     /**
+     * Returns the records a field of the episode can pick from.
+     *
+     * @param Episode $episode
+     *
+     * @return JsonResponse
+     */
+    public function search(Episode $episode): JsonResponse
+    {
+        return $this->searchEntry($episode);
+    }
+
+    /**
+     * Returns how a drafted row of the episode reads.
+     *
+     * @param Episode $episode
+     *
+     * @return JsonResponse
+     * @throws ValidationException
+     */
+    public function describeRow(Episode $episode): JsonResponse
+    {
+        return $this->describeEntryRow($episode);
+    }
+
+    /**
      * Stages an uploaded image so a change can add it to the episode.
      *
      * @param StageTitleImageRequest $request
@@ -81,6 +106,18 @@ class EpisodeEditingController extends EntryEditingController
     public function locks(Episode $episode): JsonResponse
     {
         return $this->entryLocks($episode);
+    }
+
+    /**
+     * Returns the fields of the episode a lock can cover.
+     *
+     * @param Episode $episode
+     *
+     * @return JsonResponse
+     */
+    public function lockableFields(Episode $episode): JsonResponse
+    {
+        return $this->entryLockableFields($episode);
     }
 
     /**

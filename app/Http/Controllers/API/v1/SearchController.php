@@ -14,16 +14,22 @@ use App\Http\Resources\GameResourceIdentity;
 use App\Http\Resources\LiteratureResourceIdentity;
 use App\Http\Resources\PersonResourceIdentity;
 use App\Http\Resources\SongResourceIdentity;
+use App\Http\Resources\FranchiseResourceIdentity;
 use App\Http\Resources\StudioResourceIdentity;
+use App\Http\Resources\TagResourceIdentity;
+use App\Http\Resources\ToolResourceIdentity;
 use App\Http\Resources\UserResourceIdentity;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
+use App\Models\Franchise;
 use App\Models\Game;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Song;
 use App\Models\Studio;
+use App\Models\Tag;
+use App\Models\Tool;
 use App\Models\User;
 use App\Models\UserLibrary;
 use App\Scopes\IgnoreListScope;
@@ -195,6 +201,25 @@ class SearchController extends Controller
 
                     $response[SearchType::Studios] = [
                         'data' => StudioResourceIdentity::collection($resource),
+                        'next' => empty($nextPageURL) ? null : $nextPageURL
+                    ];
+                    break;
+                case SearchType::Tags:
+                case SearchType::Franchises:
+                case SearchType::Tools:
+                    [$model, $identity] = match ($type) {
+                        SearchType::Tags => [Tag::class, TagResourceIdentity::class],
+                        SearchType::Franchises => [Franchise::class, FranchiseResourceIdentity::class],
+                        SearchType::Tools => [Tool::class, ToolResourceIdentity::class],
+                    };
+                    $resource = $model::search($data['query'] ?? '')
+                        ->paginate($data['limit'] ?? 5)
+                        ->appends($data);
+
+                    $nextPageURL = $this->nextPageUrlFor($request, $resource, $type);
+
+                    $response[$type] = [
+                        'data' => $identity::collection($resource),
                         'next' => empty($nextPageURL) ? null : $nextPageURL
                     ];
                     break;
@@ -661,6 +686,20 @@ class SearchController extends Controller
                         ->map(function (array $item): ?string {
                             return $item['name'];
                         });
+                    $response = $response->merge($resource);
+                    break;
+                case SearchType::Tags:
+                case SearchType::Franchises:
+                case SearchType::Tools:
+                    $model = match ($type) {
+                        SearchType::Tags => Tag::class,
+                        SearchType::Franchises => Franchise::class,
+                        SearchType::Tools => Tool::class,
+                    };
+                    $resource = collect($model::search($query)
+                        ->take($data['limit'] ?? 5)
+                        ->raw()['hits'])
+                        ->map(fn (array $item): ?string => $item['name']);
                     $response = $response->merge($resource);
                     break;
                 case SearchType::Users:

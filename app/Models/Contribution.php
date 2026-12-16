@@ -30,6 +30,19 @@ class Contribution extends KModel
     }
 
     /**
+     * The eager loads that bring the author as the API shows them.
+     *
+     * @return array
+     */
+    public static function authorEagerLoads(): array
+    {
+        return [
+            'user' => fn ($query) => $query->with(['media'])
+                ->withCount(['followers', 'following', 'mediaRatings', 'achievements']),
+        ];
+    }
+
+    /**
      * The author of the contribution.
      *
      * @return BelongsTo

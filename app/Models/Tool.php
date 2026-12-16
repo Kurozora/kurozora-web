@@ -5,11 +5,13 @@ namespace App\Models;
 use App\Traits\Model\HasSlug;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Laravel\Scout\Searchable;
 use Spatie\Sluggable\SlugOptions;
 
 class Tool extends KModel
 {
     use HasSlug,
+        Searchable,
         SoftDeletes;
 
     // Table name
@@ -59,5 +61,18 @@ class Tool extends KModel
     {
         return $this->morphedByMany(Game::class, 'model', MediaTool::class)
             ->withTimestamps();
+    }
+
+    /**
+     * Get the indexable data array for the model.
+     *
+     * @return array
+     */
+    public function toSearchableArray(): array
+    {
+        return [
+            'id' => $this->id,
+            'name' => $this->name,
+        ];
     }
 }
