@@ -350,7 +350,8 @@ class PersonSpider extends BasicSpider
     private function parseRoles(string $positions): array
     {
         return str(strip_html($positions))
-            ->replaceMatches('/\([^)]*\)/', '')
+            ->replaceMatches('/\((?:[^()]++|(?R))*\)/', '')
+            ->replaceMatches('/\(.*|\)/s', '')
             ->explode(',')
             ->map(fn (string $role) => trim($role))
             ->filter()
