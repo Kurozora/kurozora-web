@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Anime;
 
+use App\Enums\Country;
 use App\Enums\DayOfWeek;
 use App\Enums\MediaCollection;
 use App\Enums\SeasonOfYear;
@@ -10,7 +11,6 @@ use App\Enums\Status;
 use App\Enums\TitleType;
 use App\Livewire\Edit\EntryEditForm;
 use App\Models\Anime;
-use App\Models\Country;
 use App\Models\Season;
 use App\Support\EntryPresentation;
 use Illuminate\Contracts\Foundation\Application;
@@ -234,7 +234,7 @@ class EditForm extends EntryEditForm
             'source_id' => collect(Source::names())->sort(SORT_FLAG_CASE | SORT_STRING)->all(),
             'status_id' => Status::names('anime'),
             'tv_rating_id' => $this->tvRatingOptions(),
-            'country_id' => Country::orderBy('name')->pluck('name', 'code')->all(),
+            'country_id' => Country::names(),
             'air_day' => DayOfWeek::asSelectArray(),
             'air_season' => SeasonOfYear::asSelectArray(),
         ];

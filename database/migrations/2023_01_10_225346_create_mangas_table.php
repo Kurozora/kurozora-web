@@ -1,10 +1,10 @@
 <?php
 
+use App\Enums\Country;
 use App\Enums\Source;
 use App\Enums\Status;
 use App\Enums\TitleType;
 use App\Enums\TvRating;
-use App\Models\Country;
 use App\Models\Manga;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
@@ -61,6 +61,7 @@ return new class extends Migration
             $table->index('media_type_id');
             $table->index('source_id');
             $table->index('status_id');
+            $table->index('country_id');
             $table->index(['deleted_at', 'rank_total']);
             $table->index(['deleted_at', 'view_count']);
             $table->index(['deleted_at', 'started_at']);
@@ -71,19 +72,13 @@ return new class extends Migration
 
             // Set unique key constraints
             $table->unique(['slug']);
-
-            // Set foreign key constraints
-            $table->foreign('country_id')
-                ->references('code')
-                ->on(Country::TABLE_NAME)
-                ->nullOnDelete()
-                ->cascadeOnUpdate();
         });
 
         DB::statement('ALTER TABLE ' . Manga::TABLE_NAME . ' ADD CONSTRAINT mangas_tv_rating_id_check CHECK (tv_rating_id BETWEEN ' . TvRating::NotRated . ' AND ' . TvRating::R18 . ')');
         DB::statement('ALTER TABLE ' . Manga::TABLE_NAME . ' ADD CONSTRAINT mangas_media_type_id_check CHECK (media_type_id IN (' . implode(', ', array_keys(TitleType::names('manga'))) . '))');
         DB::statement('ALTER TABLE ' . Manga::TABLE_NAME . ' ADD CONSTRAINT mangas_source_id_check CHECK (source_id BETWEEN ' . Source::Unknown . ' AND ' . Source::Other . ')');
         DB::statement('ALTER TABLE ' . Manga::TABLE_NAME . ' ADD CONSTRAINT mangas_status_id_check CHECK (status_id IN (' . implode(', ', array_keys(Status::names('manga'))) . '))');
+        DB::statement('ALTER TABLE ' . Manga::TABLE_NAME . " ADD CONSTRAINT mangas_country_id_check CHECK (country_id IN ('" . implode("', '", Country::getValues()) . "'))");
     }
 
     /**

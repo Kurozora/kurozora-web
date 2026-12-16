@@ -1,11 +1,11 @@
 <?php
 
+use App\Enums\Country;
 use App\Enums\Source;
 use App\Enums\Status;
 use App\Enums\TitleType;
 use App\Enums\TvRating;
 use App\Models\Anime;
-use App\Models\Country;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -70,6 +70,7 @@ return new class extends Migration
             $table->index('media_type_id');
             $table->index('source_id');
             $table->index('status_id');
+            $table->index('country_id');
             $table->index(['deleted_at', 'air_season']);
             $table->index(['deleted_at', 'rank_total']);
             $table->index(['deleted_at', 'view_count']);
@@ -80,19 +81,13 @@ return new class extends Migration
 
             // Set unique key constraints
             $table->unique(['slug']);
-
-            // Set foreign key constraints
-            $table->foreign('country_id')
-                ->references('code')
-                ->on(Country::TABLE_NAME)
-                ->nullOnDelete()
-                ->cascadeOnUpdate();
         });
 
         DB::statement('ALTER TABLE ' . Anime::TABLE_NAME . ' ADD CONSTRAINT animes_tv_rating_id_check CHECK (tv_rating_id BETWEEN ' . TvRating::NotRated . ' AND ' . TvRating::R18 . ')');
         DB::statement('ALTER TABLE ' . Anime::TABLE_NAME . ' ADD CONSTRAINT animes_media_type_id_check CHECK (media_type_id IN (' . implode(', ', array_keys(TitleType::names('anime'))) . '))');
         DB::statement('ALTER TABLE ' . Anime::TABLE_NAME . ' ADD CONSTRAINT animes_source_id_check CHECK (source_id BETWEEN ' . Source::Unknown . ' AND ' . Source::Other . ')');
         DB::statement('ALTER TABLE ' . Anime::TABLE_NAME . ' ADD CONSTRAINT animes_status_id_check CHECK (status_id IN (' . implode(', ', array_keys(Status::names('anime'))) . '))');
+        DB::statement('ALTER TABLE ' . Anime::TABLE_NAME . " ADD CONSTRAINT animes_country_id_check CHECK (country_id IN ('" . implode("', '", Country::getValues()) . "'))");
     }
 
     /**

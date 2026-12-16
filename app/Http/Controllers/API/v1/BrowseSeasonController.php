@@ -50,7 +50,7 @@ class BrowseSeasonController extends Controller
             default => 'started_at'
         };
 
-        $items = $model::with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'studios', 'themes', 'translation', 'countryOfOrigin'])
+        $items = $model::with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'studios', 'themes', 'translation'])
             ->when($model === Anime::class, function ($query) {
                 $query->with(['latestAiredEpisode', 'nextEpisode']);
             })

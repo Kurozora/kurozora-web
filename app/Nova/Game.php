@@ -2,6 +2,7 @@
 
 namespace App\Nova;
 
+use App\Enums\Country;
 use App\Enums\DayOfWeek;
 use App\Enums\MediaCollection;
 use App\Enums\SeasonOfYear;
@@ -76,7 +77,6 @@ class Game extends Resource
      */
     public static $with = [
         'media',
-        'countryOfOrigin',
         'translation'
     ];
 
@@ -256,7 +256,10 @@ class Game extends Resource
                 ->required()
                 ->help('The TV rating of the game. For example NR, G, PG-12, etc.'),
 
-            BelongsTo::make('Country of Origin', 'countryOfOrigin', Country::class)
+            Select::make('Country of Origin', 'country_id')
+                ->options(Country::names())
+                ->displayUsingLabels()
+                ->searchable()
                 ->sortable()
                 ->required()
                 ->help('The country the game originated from. For example Japan, Korea, China and the US.'),
@@ -335,7 +338,7 @@ class Game extends Resource
             MorphMany::make('Studios', 'mediaStudios', MediaStudio::class),
 
             MorphOne::make('Stats', 'mediaStat', MediaStat::class),
-        ], \App\Models\Game::class, ['source_id', 'media_type_id', 'tv_rating_id', 'countryOfOrigin', 'status_id', 'parent']);
+        ], \App\Models\Game::class, ['source_id', 'media_type_id', 'tv_rating_id', 'country_id', 'status_id', 'parent']);
     }
 
     /**

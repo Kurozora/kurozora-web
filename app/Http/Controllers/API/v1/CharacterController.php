@@ -131,7 +131,7 @@ class CharacterController extends Controller
                         break;
                     case 'shows':
                         $includeArray['anime'] = function ($query) {
-                            $query->with(['genres', 'languages', 'mediaLanguages.language', 'latestAiredEpisode', 'media', 'mediaStat', 'nextEpisode', 'studios', 'themes', 'translation', 'countryOfOrigin'])
+                            $query->with(['genres', 'languages', 'mediaLanguages.language', 'latestAiredEpisode', 'media', 'mediaStat', 'nextEpisode', 'studios', 'themes', 'translation'])
                                 ->when(auth()->user(), function ($query, $user) {
                                     $query->with(['mediaRatings' => function ($query) use ($user) {
                                         $query->where([
@@ -154,7 +154,7 @@ class CharacterController extends Controller
                         break;
                     case 'literatures':
                         $includeArray['manga'] = function ($query) {
-                            $query->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'studios', 'themes', 'translation', 'countryOfOrigin'])
+                            $query->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'studios', 'themes', 'translation'])
                                 ->when(auth()->user(), function ($query, $user) {
                                     $query->with(['mediaRatings' => function ($query) use ($user) {
                                         $query->where([
@@ -174,7 +174,7 @@ class CharacterController extends Controller
                         break;
                     case 'games':
                         $includeArray['games'] = function ($query) {
-                            $query->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'studios', 'themes', 'translation', 'countryOfOrigin'])
+                            $query->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'studios', 'themes', 'translation'])
                                 ->when(auth()->user(), function ($query, $user) {
                                     $query->with(['mediaRatings' => function ($query) use ($user) {
                                         $query->where([
@@ -241,7 +241,7 @@ class CharacterController extends Controller
                         break;
                     case 'shows':
                         $includeArray['anime'] = function ($query) {
-                            $query->with(['genres', 'languages', 'mediaLanguages.language', 'latestAiredEpisode', 'media', 'mediaStat', 'nextEpisode', 'studios', 'themes', 'translation', 'countryOfOrigin'])
+                            $query->with(['genres', 'languages', 'mediaLanguages.language', 'latestAiredEpisode', 'media', 'mediaStat', 'nextEpisode', 'studios', 'themes', 'translation'])
                                 ->when(auth()->user(), function ($query, $user) {
                                     $query->with(['mediaRatings' => function ($query) use ($user) {
                                         $query->where([
@@ -264,7 +264,7 @@ class CharacterController extends Controller
                         break;
                     case 'literatures':
                         $includeArray['manga'] = function ($query) {
-                            $query->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'studios', 'themes', 'translation', 'countryOfOrigin'])
+                            $query->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'studios', 'themes', 'translation'])
                                 ->when(auth()->user(), function ($query, $user) {
                                     $query->with(['mediaRatings' => function ($query) use ($user) {
                                         $query->where([
@@ -284,7 +284,7 @@ class CharacterController extends Controller
                         break;
                     case 'games':
                         $includeArray['games'] = function ($query) {
-                            $query->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'studios', 'themes', 'translation', 'countryOfOrigin'])
+                            $query->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'studios', 'themes', 'translation'])
                                 ->when(auth()->user(), function ($query, $user) {
                                     $query->with(['mediaRatings' => function ($query) use ($user) {
                                         $query->where([

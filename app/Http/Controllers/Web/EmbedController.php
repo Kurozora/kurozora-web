@@ -32,7 +32,6 @@ class EmbedController extends Controller
         $episode->loadMissing([
             'anime' => function (HasOneThrough $hasOneThrough) {
                 $hasOneThrough->with([
-                    'countryOfOrigin',
                     'genres',
                     'media',
                     'studios',

@@ -2,6 +2,7 @@
 
 namespace App\Nova;
 
+use App\Enums\Country;
 use App\Enums\DayOfWeek;
 use App\Enums\MediaCollection;
 use App\Enums\SeasonOfYear;
@@ -29,7 +30,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Kiritokatklian\NovaAstrotranslatable\HandlesTranslatable;
 use Laravel\Nova\Fields\Avatar;
-use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\Boolean;
 use Laravel\Nova\Fields\Code;
 use Laravel\Nova\Fields\Date;
@@ -88,7 +88,6 @@ class Anime extends Resource
      */
     public static $with = [
         'media',
-        'countryOfOrigin',
         'translation'
     ];
 
@@ -311,7 +310,10 @@ class Anime extends Resource
                 ->required()
                 ->help('The TV rating of the anime. For example NR, G, PG-12, etc.'),
 
-            BelongsTo::make('Country of Origin', 'countryOfOrigin', Country::class)
+            Select::make('Country of Origin', 'country_id')
+                ->options(Country::names())
+                ->displayUsingLabels()
+                ->searchable()
                 ->sortable()
                 ->required()
                 ->help('The country the anime originated from. For example Japan, Korea, China and the US.'),
@@ -431,7 +433,7 @@ class Anime extends Resource
      *
      * @return array
      */
-    public static function withContributableFieldsReadOnly(array $fields, string $modelClass = \App\Models\Anime::class, array $relationAttributes = ['source_id', 'media_type_id', 'tv_rating_id', 'countryOfOrigin', 'status_id']): array
+    public static function withContributableFieldsReadOnly(array $fields, string $modelClass = \App\Models\Anime::class, array $relationAttributes = ['source_id', 'media_type_id', 'tv_rating_id', 'country_id', 'status_id']): array
     {
         $attributes = collect($modelClass::contributionFields())
             ->pluck('attribute')

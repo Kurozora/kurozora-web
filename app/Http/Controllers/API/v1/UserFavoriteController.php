@@ -93,7 +93,7 @@ class UserFavoriteController extends Controller
                     ->where(UserLibrary::TABLE_NAME . '.is_hidden', '=', false)
                     ->whereNull(UserLibrary::TABLE_NAME . '.deleted_at');
             })
-            ->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'studios', 'themes', 'translation', 'countryOfOrigin', 'mediaRatings' => function ($query) use ($user) {
+            ->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'studios', 'themes', 'translation', 'mediaRatings' => function ($query) use ($user) {
                 $query->where([
                     ['user_id', '=', $user->id]
                 ]);

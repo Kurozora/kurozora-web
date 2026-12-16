@@ -43,7 +43,6 @@ class EpisodeController extends Controller
             'anime' => function (HasOneThrough $hasOneThrough) {
                 $hasOneThrough->withoutGlobalScopes()
                     ->with([
-                        'countryOfOrigin',
                         'genres',
                         'media',
                         'studios',

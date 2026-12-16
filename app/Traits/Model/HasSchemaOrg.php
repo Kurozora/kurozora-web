@@ -145,7 +145,7 @@ trait HasSchemaOrg
             $schema['countryOfOrigin'] = [
                 '@type' => 'Country',
                 'name' => $subject->countryOfOrigin->name,
-                'alternateName' => $subject->countryOfOrigin->code,
+                'alternateName' => $subject->countryOfOrigin->value,
             ];
         }
 

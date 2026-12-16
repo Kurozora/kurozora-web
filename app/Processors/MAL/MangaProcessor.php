@@ -2,6 +2,7 @@
 
 namespace App\Processors\MAL;
 
+use App\Enums\Country;
 use App\Enums\Importer;
 use App\Enums\MediaCollection;
 use App\Enums\MediaRelationType;
@@ -47,14 +48,14 @@ class MangaProcessor extends CustomItemProcessor
      * @var string[]
      */
     private const array TYPE_COUNTRIES = [
-        'manga' => 'jp',
-        'doujinshi' => 'jp',
-        'light novel' => 'jp',
-        'novel' => 'jp',
-        'one-shot' => 'jp',
-        'manhwa' => 'kr',
-        'manhua' => 'cn',
-        'oel' => 'us',
+        'manga' => Country::Japan,
+        'doujinshi' => Country::Japan,
+        'light novel' => Country::Japan,
+        'novel' => Country::Japan,
+        'one-shot' => Country::Japan,
+        'manhwa' => Country::SouthKorea,
+        'manhua' => Country::China,
+        'oel' => Country::UnitedStates,
     ];
 
     /**
@@ -232,7 +233,7 @@ class MangaProcessor extends CustomItemProcessor
                     'chapter_count' => $chapterCount,
                     'page_count' => $chapterCount * 18,
                     'media_type_id' => $mediaType,
-                    'country_id' => $country ?? 'jp',
+                    'country_id' => $country ?? Country::Japan,
                     'status_id' => $status,
                     'source_id' => 2, // 2 = Original
                     'duration' => 240, // Default 240 seconds (4 minutes)

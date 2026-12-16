@@ -2,7 +2,7 @@
 
 namespace App\Http\Resources;
 
-use App\Models\Country;
+use App\Enums\Country;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -26,8 +26,8 @@ class CountryResource extends JsonResource
     {
         return [
             'name' => $this->resource->name,
-            'code' => $this->resource->code,
-            'iso31663' => $this->resource->iso_3166_3,
+            'code' => $this->resource->value,
+            'iso31663' => $this->resource->alpha3,
         ];
     }
 }

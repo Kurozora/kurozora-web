@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Game;
 
+use App\Enums\Country;
 use App\Enums\DayOfWeek;
 use App\Enums\MediaCollection;
 use App\Enums\SeasonOfYear;
@@ -11,7 +12,6 @@ use App\Enums\StudioType;
 use App\Enums\TitleType;
 use App\Livewire\Anime\EditForm as AnimeEditForm;
 use App\Livewire\Edit\EntryEditForm;
-use App\Models\Country;
 use App\Models\Game;
 use App\Support\EntryPresentation;
 use Illuminate\Contracts\Foundation\Application;
@@ -202,7 +202,7 @@ class EditForm extends EntryEditForm
             'source_id' => collect(Source::names())->sort(SORT_FLAG_CASE | SORT_STRING)->all(),
             'status_id' => Status::names('game'),
             'tv_rating_id' => $this->tvRatingOptions(),
-            'country_id' => Country::orderBy('name')->pluck('name', 'code')->all(),
+            'country_id' => Country::names(),
             'publication_day' => DayOfWeek::asSelectArray(),
             'publication_season' => SeasonOfYear::asSelectArray(),
         ];
