@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\CastRole;
 use App\Models\Character;
 use App\Models\Game;
 use App\Models\Language;
@@ -33,6 +32,7 @@ return new class extends Migration
         Schema::table('game_casts', function(Blueprint $table) {
             // Set index key constraints
             $table->index(['game_id', 'deleted_at', 'id']);
+            $table->index('cast_role_id');
 
             // Set unique key constraints
             $table->unique(
@@ -54,11 +54,6 @@ return new class extends Migration
             $table->foreign('game_id')
                 ->references('id')
                 ->on(Game::TABLE_NAME)
-                ->cascadeOnDelete()
-                ->cascadeOnUpdate();
-            $table->foreign('cast_role_id')
-                ->references('id')
-                ->on(CastRole::TABLE_NAME)
                 ->cascadeOnDelete()
                 ->cascadeOnUpdate();
             $table->foreign('language_id')

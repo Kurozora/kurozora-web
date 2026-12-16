@@ -3,6 +3,7 @@
 namespace App\Console\Commands\Importers;
 
 use App\Enums\AstrologicalSign;
+use App\Enums\CastRole;
 use App\Enums\Importer;
 use App\Enums\LanguageSupportType;
 use App\Enums\MediaCollection;
@@ -11,7 +12,6 @@ use App\Enums\PersonRelationshipType;
 use App\Enums\StudioType;
 use App\Enums\TvRating;
 use App\Models\Anime;
-use App\Models\CastRole;
 use App\Models\Casting;
 use App\Models\Character;
 use App\Models\Game;
@@ -256,13 +256,13 @@ class ImportVisualNovels extends Command
     /**
      * VNDB character roles mapped to Kurozora cast roles.
      *
-     * @var string[]
+     * @var int[]
      */
     protected const array CAST_ROLES = [
-        'main' => 'Protagonist',
-        'primary' => 'Deuteragonist',
-        'side' => 'Supporting Character',
-        'appears' => 'Supporting Character',
+        'main' => CastRole::Protagonist,
+        'primary' => CastRole::Deuteragonist,
+        'side' => CastRole::SupportingCharacter,
+        'appears' => CastRole::SupportingCharacter,
     ];
 
     /**
@@ -424,7 +424,7 @@ class ImportVisualNovels extends Command
     protected array $charactersByGame = [];
 
     /**
-     * Genre, theme, cast role, staff role and language ids keyed by name.
+     * Genre, theme, staff role and language ids keyed by name.
      *
      * @var array
      */
@@ -1919,9 +1919,9 @@ class ImportVisualNovels extends Command
 
         foreach ($cast as $characterID => $role) {
             $character = $this->resolveCharacter($game, (string) $characterID);
-            $castRoleID = $this->castRoleID(self::CAST_ROLES[$role]);
+            $castRoleID = self::CAST_ROLES[$role];
 
-            if ($character === null || $castRoleID === null) {
+            if ($character === null) {
                 continue;
             }
 
@@ -2657,17 +2657,6 @@ class ImportVisualNovels extends Command
         }
 
         return $ids;
-    }
-
-    /**
-     * Resolve a cast role id by name.
-     *
-     * @param string $name
-     * @return int|null
-     */
-    protected function castRoleID(string $name): ?int
-    {
-        return $this->cachedID('castRole', $name, fn () => CastRole::on(self::CONNECTION)->withoutGlobalScopes()->where('name', '=', $name)->value('id'));
     }
 
     /**

@@ -12,7 +12,6 @@ use App\Models\APIClientToken;
 use App\Models\AppStoreEvent;
 use App\Models\AppTheme;
 use App\Models\Casting;
-use App\Models\CastRole;
 use App\Models\Character;
 use App\Models\CharacterTranslation;
 use App\Models\Comment;
@@ -548,7 +547,6 @@ class AppServiceProvider extends ServiceProvider
                 Anime::class,
                 AnimeTranslation::class,
                 Casting::class,
-                CastRole::class,
                 Character::class,
                 CharacterTranslation::class,
                 Editorial::class,

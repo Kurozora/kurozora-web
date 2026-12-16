@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\CastRole;
 use App\Models\Character;
 use App\Models\Manga;
 use Illuminate\Database\Migrations\Migration;
@@ -28,6 +27,7 @@ return new class extends Migration
         Schema::table('manga_casts', function(Blueprint $table) {
             // Set index key constraints
             $table->index(['manga_id', 'deleted_at', 'id']);
+            $table->index('cast_role_id');
 
             // Set unique key constraints
             $table->unique(['character_id', 'manga_id', 'cast_role_id'], 'manga_cast_character_manga_role_unique');
@@ -41,11 +41,6 @@ return new class extends Migration
             $table->foreign('manga_id')
                 ->references('id')
                 ->on(Manga::TABLE_NAME)
-                ->cascadeOnDelete()
-                ->cascadeOnUpdate();
-            $table->foreign('cast_role_id')
-                ->references('id')
-                ->on(CastRole::TABLE_NAME)
                 ->cascadeOnDelete()
                 ->cascadeOnUpdate();
         });

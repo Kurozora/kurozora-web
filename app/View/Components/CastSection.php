@@ -110,7 +110,6 @@ class CastSection extends Component
                 'character' => function ($query) {
                     $query->with(['media', 'translation']);
                 },
-                'castRole',
             ],
             default => [
                 'person' => function ($query) {
@@ -119,7 +118,6 @@ class CastSection extends Component
                 'character' => function ($query) {
                     $query->with(['media', 'translation']);
                 },
-                'castRole',
                 'language',
             ],
         };

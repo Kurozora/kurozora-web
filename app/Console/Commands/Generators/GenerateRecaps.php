@@ -2,10 +2,10 @@
 
 namespace App\Console\Commands\Generators;
 
+use App\Enums\CastRole;
 use App\Enums\RecapStatType;
 use App\Enums\UserLibraryStatus;
 use App\Models\Anime;
-use App\Models\CastRole;
 use App\Models\Casting;
 use App\Models\Character;
 use App\Models\Episode;
@@ -169,13 +169,6 @@ class GenerateRecaps extends Command
     protected ?int $japaneseLanguageID;
 
     /**
-     * The ID of the supporting character cast role.
-     *
-     * @var int|null
-     */
-    protected ?int $supportingCastRoleID;
-
-    /**
      * The number of titles everyone tracked in the recap period per release year.
      *
      * @var array
@@ -207,7 +200,6 @@ class GenerateRecaps extends Command
             ->endOfDay()
             ->toDateTimeString();
         $this->japaneseLanguageID = Language::where('code', '=', 'ja')->value('id');
-        $this->supportingCastRoleID = CastRole::where('name', '=', 'Supporting Character')->value('id');
         $this->releaseYearCounts = $this->recapMonth === 0 ? $this->loadReleaseYearCounts() : [];
 
         $processedCount = 0;
@@ -647,9 +639,7 @@ class GenerateRecaps extends Command
             MediaCast::join(Casting::TABLE_NAME, Casting::TABLE_NAME . '.id', '=', MediaCast::TABLE_NAME . '.casting_id')
                 ->where(MediaCast::TABLE_NAME . '.model_type', '=', Anime::class)
                 ->whereIn(MediaCast::TABLE_NAME . '.model_id', $animeIDsChunk)
-                ->when($this->supportingCastRoleID, function ($query) {
-                    $query->where(MediaCast::TABLE_NAME . '.cast_role_id', '!=', $this->supportingCastRoleID);
-                })
+                ->where(MediaCast::TABLE_NAME . '.cast_role_id', '!=', CastRole::SupportingCharacter)
                 ->toBase()
                 ->select([MediaCast::TABLE_NAME . '.model_id as anime_id', Casting::TABLE_NAME . '.character_id', Casting::TABLE_NAME . '.person_id', Casting::TABLE_NAME . '.language_id'])
                 ->cursor()

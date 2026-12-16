@@ -26,7 +26,7 @@ class GameCastResource extends JsonResource
         $resource = GameCastResourceIdentity::make($this->resource)->toArray($request);
         $resource = array_merge($resource, [
             'attributes'    => [
-                'role'      => $this->resource->castRole->only(['name', 'description']),
+                'role'      => ['name' => $this->resource->castRole->name, 'description' => $this->resource->castRole->description],
                 'language'  => $this->resource->language?->name,
             ]
         ]);

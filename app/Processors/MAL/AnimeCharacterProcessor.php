@@ -5,8 +5,8 @@ namespace App\Processors\MAL;
 use App\Events\BareBonesCharacterAdded;
 use App\Events\BareBonesPersonAdded;
 use App\Models\Anime;
+use App\Enums\CastRole;
 use App\Enums\Importer;
-use App\Models\CastRole;
 use App\Models\Character;
 use App\Models\Language;
 use App\Models\Person;
@@ -144,36 +144,6 @@ final class AnimeCharacterProcessor extends CustomItemProcessor
                 }
             }
 
-            $roles = $castChunk->pluck('cast_role')->unique()->transform(function ($role) {
-                return match ($role) {
-                    'Main' => 'Protagonist',
-                    'Supporting' => 'Supporting Character',
-                    default => $role
-                };
-            });
-            $castRoles = CastRole::whereIn('name', $roles->toArray())
-                ->get();
-
-            if ($castRoles->count() !== $roles->count()) {
-                $missingRoles = $roles->diff($castRoles->pluck('name'));
-
-                if ($missingRoles->isNotEmpty()) {
-                    logger()->channel('stderr')->error('🛠 [MAL_ID:ANIME:' . $malID . '] incorrect cast roles count');
-
-                    DB::transaction(function () use ($castRoles, $missingRoles) {
-                        $missingRoles->each(function ($missingRole) use ($castRoles) {
-                            $castRole = CastRole::firstOrCreate([
-                                'name' => $missingRole,
-                            ], [
-                                'description' => '',
-                            ]);
-
-                            $castRoles->add($castRole);
-                        });
-                    });
-                }
-            }
-
             $languageNames = $actors->pluck('language')->transform(function ($language) {
                 return match ($language) {
                     'Portuguese (BR)' => 'Portuguese',
@@ -189,7 +159,7 @@ final class AnimeCharacterProcessor extends CustomItemProcessor
             }
 
             $castEntries = [];
-            $castChunk->each(function ($newCast) use ($anime, $languages, $malID, $characters, $castRoles, $people, $animeCast, &$castEntries) {
+            $castChunk->each(function ($newCast) use ($anime, $languages, $malID, $characters, $people, $animeCast, &$castEntries) {
                 $characterID = $newCast['character']['id'];
                 $character = $characters->firstWhere('mal_id', '=', $characterID);
 
@@ -213,7 +183,7 @@ final class AnimeCharacterProcessor extends CustomItemProcessor
                             'Supporting' => 'Supporting Character',
                             default => $newCast['cast_role']
                         };
-                        $castRole = $castRoles->firstWhere('name', '=', $castRoleName);
+                        $castRole = CastRole::fromName($castRoleName) ?? CastRole::SupportingCharacter();
 
                         DB::transaction(function () use ($newCast, $actors, $languages, $castRole, $character, $missingIDs, &$castEntries) {
                             $missingIDs->each(function ($missingID) use ($newCast, $actors, $languages, $castRole, $character, &$castEntries) {
@@ -234,7 +204,7 @@ final class AnimeCharacterProcessor extends CustomItemProcessor
                                     'character_id' => $character->id,
                                     'person_id' => $missingID,
                                     'language_id' => $language->id,
-                                    'cast_role_id' => $castRole->id,
+                                    'cast_role_id' => $castRole->value,
                                 ];
                             });
                         });

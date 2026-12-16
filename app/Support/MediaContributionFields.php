@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Embeds\YouTubeEmbed;
+use App\Enums\CastRole;
 use App\Enums\ContributionRisk;
 use App\Enums\GameMode;
 use App\Enums\MediaCollection;
@@ -12,7 +13,6 @@ use App\Enums\SongType;
 use App\Enums\VideoType;
 use App\Models\Anime;
 use App\Models\Casting;
-use App\Models\CastRole;
 use App\Models\Character;
 use App\Models\Franchise;
 use App\Models\Genre;
@@ -242,7 +242,7 @@ final class MediaContributionFields
                     ->get(['id', 'first_name', 'last_name'])
                     ->keyBy('id');
                 $languageNames = Language::whereKey(array_filter(array_column($entries, 'language_id')))->pluck('name', 'id');
-                $roleNames = CastRole::whereKey(array_column($entries, 'cast_role_id'))->pluck('name', 'id');
+                $roleNames = CastRole::names();
 
                 return array_map(function (array $entry) use ($characters, $people, $languageNames, $roleNames, $firstImage) {
                     $character = $characters->get($entry['character_id']);
@@ -267,7 +267,7 @@ final class MediaContributionFields
                 'character_id' => ['required', 'integer', Rule::exists(Character::TABLE_NAME, 'id')->whereNull('deleted_at')],
                 'person_id' => ['nullable', 'integer', Rule::exists(Person::TABLE_NAME, 'id')->whereNull('deleted_at')],
                 'language_id' => ['nullable', 'integer', Rule::exists(Language::TABLE_NAME, 'id')],
-                'cast_role_id' => ['required', 'integer', Rule::exists(CastRole::TABLE_NAME, 'id')],
+                'cast_role_id' => ['required', 'integer', Rule::in(CastRole::getValues())],
             ]);
     }
 

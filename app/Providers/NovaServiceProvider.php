@@ -9,7 +9,6 @@ use App\Nova\AnimeTranslation;
 use App\Nova\APIClientToken;
 use App\Nova\AppStoreEvent;
 use App\Nova\AppTheme;
-use App\Nova\CastRole;
 use App\Nova\Casting;
 use App\Nova\Character;
 use App\Nova\CharacterTranslation;
@@ -257,7 +256,6 @@ if (class_exists('Laravel\Nova\NovaApplicationServiceProvider')) {
                     MenuSection::make(
                         __('Lookups'),
                         collect([
-                            CastRole::class,
                             StaffRole::class,
                             Source::class,
                             Status::class,
