@@ -49,6 +49,9 @@ Route::prefix('/characters')
                         Route::post('/edit/images', [CharacterEditingController::class, 'stageImage'])
                             ->middleware('user.not-timed-out')
                             ->name('.edit.images');
+
+                        Route::delete('/edit/images/{upload}', [CharacterEditingController::class, 'removeStagedImage'])
+                            ->name('.edit.images.destroy');
                     });
 
                 Route::middleware(['auth.kurozora', 'can:edit-catalog'])

@@ -69,6 +69,19 @@ class AnimeEditingController extends EntryEditingController
     }
 
     /**
+     * Deletes an image the signed-in user uploaded and didn't send.
+     *
+     * @param Anime  $anime
+     * @param string $upload
+     *
+     * @return JsonResponse
+     */
+    public function removeStagedImage(Anime $anime, string $upload): JsonResponse
+    {
+        return $this->removeStagedEntryImage($upload);
+    }
+
+    /**
      * Applies the signed-in user's changes, or keeps them for review.
      *
      * @param UpdateTitleFieldsRequest $request

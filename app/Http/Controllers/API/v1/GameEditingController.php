@@ -67,6 +67,19 @@ class GameEditingController extends EntryEditingController
     }
 
     /**
+     * Deletes an image the signed-in user uploaded and didn't send.
+     *
+     * @param Game   $game
+     * @param string $upload
+     *
+     * @return JsonResponse
+     */
+    public function removeStagedImage(Game $game, string $upload): JsonResponse
+    {
+        return $this->removeStagedEntryImage($upload);
+    }
+
+    /**
      * Applies the signed-in user's changes, or keeps them for review.
      *
      * @param UpdateTitleFieldsRequest $request

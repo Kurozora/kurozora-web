@@ -49,6 +49,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\Media;
+use App\Support\Media\EditImageUploads;
 use App\Support\Media\ImageTransformingFileAdder;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Js;
@@ -720,6 +721,7 @@ abstract class EntryEditForm extends Component
             unset($this->imageOrders[$collection]);
 
             if ($key === 'media.' . $collection) {
+                $this->releaseUploads($this->imageUploads[$collection] ?? []);
                 unset($this->imageUploads[$collection], $this->imageRemovals[$collection], $this->imageEdits[$collection]);
                 $this->cancelImageEdit();
             }
@@ -758,6 +760,7 @@ abstract class EntryEditForm extends Component
 
         $this->rowChanges = [];
         $this->editingRows = [];
+        $this->releaseUploads(array_merge(...array_values($this->imageUploads)));
         $this->imageUploads = [];
         $this->imageRemovals = [];
         $this->imageEdits = [];
@@ -1295,7 +1298,7 @@ abstract class EntryEditForm extends Component
      */
     private function refreshSummary(): void
     {
-        unset($this->changedKeys, $this->sectionStates, $this->changeCount, $this->changedNames);
+        unset($this->changedKeys, $this->sectionStates, $this->changeCount);
 
         foreach (['change-bar', 'section-list'] as $island) {
             if (array_any($this->getIslands(), fn (array $registeredIsland) => $registeredIsland['name'] === $island)) {
@@ -1314,19 +1317,25 @@ abstract class EntryEditForm extends Component
      */
     public function updatedNewImages(mixed $value, string $collection): void
     {
-        if (!in_array($collection, static::IMAGE_COLLECTIONS, true)) {
-            unset($this->newImages[$collection]);
+        unset($this->newImages[$collection]);
+
+        if (!$value instanceof TemporaryUploadedFile) {
             return;
         }
 
-        $this->resetErrorBag('values.media.' . $collection);
+        if (!in_array($collection, static::IMAGE_COLLECTIONS, true)) {
+            EditImageUploads::deleteFile($value);
+            return;
+        }
+
+        $this->resetErrorBag(['values.media.' . $collection, 'newImages.' . $collection]);
         $validator = Validator::make(['image' => $value], [
             'image' => ['required', 'image', 'mimes:jpeg,png,webp,avif,gif', 'max:5120'],
         ], [], ['image' => __('image')]);
 
         if ($validator->fails()) {
             $this->addError('values.media.' . $collection, $validator->errors()->first('image'));
-            unset($this->newImages[$collection]);
+            EditImageUploads::deleteFile($value);
             return;
         }
 
@@ -1334,12 +1343,37 @@ abstract class EntryEditForm extends Component
 
         if (!$isSingle && count($this->imageUploads[$collection] ?? []) >= static::UPLOAD_LIMIT) {
             $this->addError('values.media.' . $collection, __('You can upload up to :count images at a time.', ['count' => static::UPLOAD_LIMIT]));
-            unset($this->newImages[$collection]);
+            EditImageUploads::deleteFile($value);
             return;
         }
 
+        if (!EditImageUploads::hold(auth()->user(), $value)) {
+            $this->addError('values.media.' . $collection, __('You can keep up to :count uploaded images at a time. Send your changes or remove an image first.', ['count' => EditImageUploads::cap(auth()->user())]));
+            EditImageUploads::deleteFile($value);
+            return;
+        }
+
+        if ($isSingle) {
+            $this->releaseUploads($this->imageUploads[$collection] ?? []);
+        }
+
         $this->imageUploads[$collection] = $isSingle ? [$value] : [...($this->imageUploads[$collection] ?? []), $value];
-        unset($this->newImages[$collection]);
+    }
+
+    /**
+     * Delete uploaded images and stop holding them for the user.
+     *
+     * @param array $uploads
+     *
+     * @return void
+     */
+    private function releaseUploads(array $uploads): void
+    {
+        foreach ($uploads as $upload) {
+            if ($upload instanceof TemporaryUploadedFile) {
+                EditImageUploads::release(auth()->user(), $upload);
+            }
+        }
     }
 
     /**
@@ -1350,12 +1384,15 @@ abstract class EntryEditForm extends Component
      *
      * @return void
      */
-    public function removeUpload(string $collection, int $index): void
+    public function removeUploadedImage(string $collection, int $index): void
     {
+        $this->releaseUploads([$this->imageUploads[$collection][$index] ?? null]);
+        $this->resetErrorBag(['values.media.' . $collection, 'newImages.' . $collection]);
         unset($this->imageUploads[$collection][$index]);
         $this->imageUploads[$collection] = array_values($this->imageUploads[$collection] ?? []);
         $this->imageUploads = array_filter($this->imageUploads);
         $this->closeReviewIfUnchanged();
+        $this->refreshSummary();
     }
 
     /**
@@ -1584,6 +1621,7 @@ abstract class EntryEditForm extends Component
                 }
 
                 $media = $this->entry->addMedia($upload->getRealPath())
+                    ->preservingOriginal()
                     ->usingFileName($upload->getClientOriginalName())
                     ->toMediaCollection(ImageTransformingFileAdder::STAGED_PREFIX . $collection);
                 $stagedMedia[] = $media;
@@ -1705,6 +1743,7 @@ abstract class EntryEditForm extends Component
                 ? $contributionService->submit($this->entry, $changedValues, $user, trim($this->note) ?: null, trim($this->sourceURL) ?: null)
                 : $contributionService->submitCreate($this->entry, $changedValues, $user, trim($this->note) ?: null, trim($this->sourceURL) ?: null);
             $isSubmitted = true;
+            $this->releaseUploads(array_merge(...array_values($this->imageUploads)));
         } catch (ValidationException $exception) {
             if (array_key_exists('sourceURL', $exception->errors())) {
                 throw $exception;
@@ -2058,7 +2097,7 @@ abstract class EntryEditForm extends Component
             }
 
             foreach ($this->imageUploads[$collection] ?? [] as $index => $upload) {
-                $reviewChanges[] = $imageChange('upload-' . $index, __('Added to :x', ['x' => $field->name]), [], [$upload->temporaryUrl()], 'removeUpload(' . Js::from($collection) . ', ' . $index . ')');
+                $reviewChanges[] = $imageChange('upload-' . $index, __('Added to :x', ['x' => $field->name]), [], [$upload->temporaryUrl()], 'removeUploadedImage(' . Js::from($collection) . ', ' . $index . ')');
             }
         }
 
@@ -2133,20 +2172,6 @@ abstract class EntryEditForm extends Component
             ->unique()
             ->values()
             ->all();
-    }
-
-    /**
-     * The names of the changed fields.
-     *
-     * @return array
-     */
-    #[Computed]
-    public function changedNames(): array
-    {
-        return array_values(array_unique(array_map(
-            fn (string $key) => $this->fields[preg_replace('/^translations\.[^.]+\./', 'translations.*.', $key)]->name,
-            $this->changedKeys,
-        )));
     }
 
     /**
@@ -2454,9 +2479,21 @@ abstract class EntryEditForm extends Component
     #[Computed]
     public function placeholders(): array
     {
-        $placeholders = array_map(fn (ContributionField $field) => $field->name, $this->fields);
+        $placeholders = $this->listPlaceholders() + $this->translationPlaceholders() + array_map(fn (ContributionField $field) => $field->name, $this->fields);
 
-        return $this->listPlaceholders() + $this->translationPlaceholders() + $placeholders;
+        foreach ($placeholders as $key => $placeholder) {
+            if (str_contains($key, '*')) {
+                continue;
+            }
+
+            $savedValue = $this->formValue($key, data_get($this->seenValues, $key));
+
+            if (is_scalar($savedValue) && !is_bool($savedValue) && trim((string) $savedValue) !== '') {
+                $placeholders[$key] = (string) $savedValue;
+            }
+        }
+
+        return $placeholders;
     }
 
     /**

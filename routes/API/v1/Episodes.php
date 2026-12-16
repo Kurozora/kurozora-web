@@ -80,6 +80,9 @@ Route::prefix('/episodes')
 
                                 Route::post('/edit/images', [EpisodeEditingController::class, 'stageImage'])
                                     ->name('.edit.images');
+
+                                Route::delete('/edit/images/{upload}', [EpisodeEditingController::class, 'removeStagedImage'])
+                                    ->name('.edit.images.destroy');
                             });
                     });
 

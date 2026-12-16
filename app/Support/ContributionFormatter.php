@@ -19,7 +19,9 @@ use App\Models\Media;
 use App\Models\Person;
 use App\Models\Season;
 use BenSampo\Enum\Enum;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Collection;
 use Illuminate\Support\HtmlString;
@@ -148,6 +150,28 @@ final class ContributionFormatter
         $entry = $field->normalizeEntry($entry) ?? $entry;
 
         return $this->rowPresentations[$field->key][json_encode($entry)] ??= $field->presentRows([$entry])[0];
+    }
+
+    /**
+     * Build a formatter for contributions with their entries.
+     *
+     * @param EloquentCollection $contributions
+     *
+     * @return self
+     */
+    public static function forContributions(EloquentCollection $contributions): self
+    {
+        $contributions->filter(fn (Contribution $contribution) => $contribution->fieldChanges->isEmpty())
+            ->load(['model' => fn (MorphTo $morphTo) => $morphTo->withoutGlobalScopes()->morphWith([
+                Anime::class => ['translation'],
+                Manga::class => ['translation'],
+                Game::class => ['translation'],
+                Character::class => ['translation'],
+                Season::class => ['anime' => fn ($query) => $query->withoutGlobalScopes()->with('translation')],
+                Episode::class => ['season' => fn ($query) => $query->withoutGlobalScopes()->with(['anime' => fn ($query) => $query->withoutGlobalScopes()->with('translation')])],
+            ])]);
+
+        return self::forChanges($contributions->flatMap->fieldChanges->values());
     }
 
     /**

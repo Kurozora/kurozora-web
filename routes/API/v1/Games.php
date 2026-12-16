@@ -81,6 +81,9 @@ Route::prefix('/games')
                         Route::post('/edit/images', [GameEditingController::class, 'stageImage'])
                             ->middleware('user.not-timed-out')
                             ->name('.edit.images');
+
+                        Route::delete('/edit/images/{upload}', [GameEditingController::class, 'removeStagedImage'])
+                            ->name('.edit.images.destroy');
                     });
 
                 Route::middleware(['auth.kurozora', 'can:edit-catalog'])

@@ -67,6 +67,19 @@ class MangaEditingController extends EntryEditingController
     }
 
     /**
+     * Deletes an image the signed-in user uploaded and didn't send.
+     *
+     * @param Manga  $manga
+     * @param string $upload
+     *
+     * @return JsonResponse
+     */
+    public function removeStagedImage(Manga $manga, string $upload): JsonResponse
+    {
+        return $this->removeStagedEntryImage($upload);
+    }
+
+    /**
      * Applies the signed-in user's changes, or keeps them for review.
      *
      * @param UpdateTitleFieldsRequest $request
