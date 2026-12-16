@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\CastRole;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOneThrough;
@@ -68,12 +70,12 @@ class MediaCast extends KModel
     }
 
     /**
-     * Returns the role relationship of the media cast.
+     * The role of the media cast.
      *
-     * @return BelongsTo
+     * @return Attribute
      */
-    public function castRole(): BelongsTo
+    protected function castRole(): Attribute
     {
-        return $this->belongsTo(CastRole::class);
+        return Attribute::get(fn () => CastRole::coerce((int) $this->cast_role_id));
     }
 }

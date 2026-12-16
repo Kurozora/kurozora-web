@@ -1,10 +1,11 @@
 <?php
 
-use App\Models\CastRole;
+use App\Enums\CastRole;
 use App\Models\Casting;
 use App\Models\MediaCast;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -39,12 +40,9 @@ return new class extends Migration
                 ->on(Casting::TABLE_NAME)
                 ->cascadeOnDelete()
                 ->cascadeOnUpdate();
-            $table->foreign('cast_role_id')
-                ->references('id')
-                ->on(CastRole::TABLE_NAME)
-                ->cascadeOnDelete()
-                ->cascadeOnUpdate();
         });
+
+        DB::statement('ALTER TABLE ' . MediaCast::TABLE_NAME . ' ADD CONSTRAINT media_casts_cast_role_id_check CHECK (cast_role_id BETWEEN ' . CastRole::Protagonist . ' AND ' . CastRole::TitleCharacter . ')');
     }
 
     /**

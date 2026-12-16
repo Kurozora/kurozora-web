@@ -144,7 +144,6 @@ class TitleList extends Component
                     'character' => function ($query) {
                         $query->with(['media', 'translation']);
                     },
-                    'castRole',
                 ]);
         }
 
@@ -156,7 +155,6 @@ class TitleList extends Component
                 'character' => function ($query) {
                     $query->with(['media', 'translation']);
                 },
-                'castRole',
                 'language',
             ]);
     }

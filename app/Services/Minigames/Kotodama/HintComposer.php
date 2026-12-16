@@ -124,7 +124,6 @@ class HintComposer
     protected static function characterFacets(Word $word, Character $character): array
     {
         $resolveCast = self::memoize(fn (): Collection => $character->cast()
-            ->with('castRole')
             ->orderBy('cast_role_id')
             ->limit(self::CREDIT_SAMPLE_LIMIT)
             ->get());

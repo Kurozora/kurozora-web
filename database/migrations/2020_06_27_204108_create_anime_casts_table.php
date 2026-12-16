@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\Anime;
-use App\Models\CastRole;
 use App\Models\Character;
 use App\Models\Language;
 use App\Models\Person;
@@ -33,6 +32,7 @@ return new class extends Migration
         Schema::table('anime_casts', function(Blueprint $table) {
             // Set index key constraints
             $table->index(['anime_id', 'deleted_at', 'id']);
+            $table->index('cast_role_id');
 
             // Set unique key constraints
             $table->unique(
@@ -54,11 +54,6 @@ return new class extends Migration
             $table->foreign('anime_id')
                 ->references('id')
                 ->on(Anime::TABLE_NAME)
-                ->cascadeOnDelete()
-                ->cascadeOnUpdate();
-            $table->foreign('cast_role_id')
-                ->references('id')
-                ->on(CastRole::TABLE_NAME)
                 ->cascadeOnDelete()
                 ->cascadeOnUpdate();
             $table->foreign('language_id')

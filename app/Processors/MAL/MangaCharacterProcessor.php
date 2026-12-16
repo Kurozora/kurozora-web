@@ -2,9 +2,9 @@
 
 namespace App\Processors\MAL;
 
+use App\Enums\CastRole;
 use App\Enums\Importer;
 use App\Events\BareBonesCharacterAdded;
-use App\Models\CastRole;
 use App\Models\Character;
 use App\Models\Manga;
 use App\Services\ContributionService;
@@ -84,37 +84,8 @@ final class MangaCharacterProcessor extends CustomItemProcessor
                 }
             }
 
-            // Add missing cast roles
-            $roles = $castChunk->pluck('cast_role')->unique()->transform(function ($role) {
-                return match ($role) {
-                    'Main' => 'Protagonist',
-                    'Supporting' => 'Supporting Character',
-                    default => $role
-                };
-            });
-            $castRoles = CastRole::whereIn('name', $roles->toArray())
-                ->get();
-
-            if ($castRoles->count() !== $roles->count()) {
-                $missingRoles = $roles->diff($castRoles->pluck('name'));
-
-                if ($missingRoles->isNotEmpty()) {
-                    DB::transaction(function () use ($castRoles, $missingRoles) {
-                        $missingRoles->each(function ($missingRole) use ($castRoles) {
-                            $castRole = CastRole::firstOrCreate([
-                                'name' => $missingRole
-                            ], [
-                                'description' => ''
-                            ]);
-
-                            $castRoles->add($castRole);
-                        });
-                    });
-                }
-            }
-
             $castEntries = [];
-            $castChunk->each(function ($newCast) use ($characters, $castRoles, &$castEntries) {
+            $castChunk->each(function ($newCast) use ($characters, &$castEntries) {
                 $character = $characters->firstWhere('mal_id', '=', $newCast['character']['id']);
 
                 if (empty($character)) {
@@ -126,17 +97,13 @@ final class MangaCharacterProcessor extends CustomItemProcessor
                     'Supporting' => 'Supporting Character',
                     default => $newCast['cast_role']
                 };
-                $castRole = $castRoles->firstWhere('name', '=', $castRoleName);
-
-                if (empty($castRole)) {
-                    return;
-                }
+                $castRole = CastRole::fromName($castRoleName) ?? CastRole::SupportingCharacter();
 
                 $castEntries[] = [
                     'character_id' => $character->id,
                     'person_id' => null,
                     'language_id' => null,
-                    'cast_role_id' => $castRole->id,
+                    'cast_role_id' => $castRole->value,
                 ];
             });
 

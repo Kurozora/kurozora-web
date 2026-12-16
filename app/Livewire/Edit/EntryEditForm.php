@@ -3,6 +3,7 @@
 namespace App\Livewire\Edit;
 
 use App\Embeds\YouTubeEmbed;
+use App\Enums\CastRole;
 use App\Enums\ContributionFieldLocation;
 use App\Enums\ContributionRisk;
 use App\Enums\ContributionStatus;
@@ -19,7 +20,6 @@ use App\Enums\VideoType;
 use App\Exceptions\ContributionConflictException;
 use App\Models\Anime;
 use App\Models\Casting;
-use App\Models\CastRole;
 use App\Models\Character;
 use App\Models\Country;
 use App\Models\Game;
@@ -2201,7 +2201,7 @@ abstract class EntryEditForm extends Component
                 'character_id' => ['kind' => 'search', 'label' => __('Character'), 'isRequired' => true],
                 'person_id' => ['kind' => 'search', 'label' => __('Voice Actor')],
                 'language_id' => ['kind' => 'select', 'label' => __('Language'), 'options' => $languages],
-                'cast_role_id' => ['kind' => 'select', 'label' => __('Role'), 'options' => CastRole::orderBy('name')->pluck('name', 'id')->all(), 'isRequired' => true],
+                'cast_role_id' => ['kind' => 'select', 'label' => __('Role'), 'options' => CastRole::names(), 'isRequired' => true],
             ],
             'staff' => [
                 'person_id' => ['kind' => 'search', 'label' => __('Person'), 'isRequired' => true],

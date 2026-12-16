@@ -2,6 +2,7 @@
 
 namespace App\Nova;
 
+use App\Enums\CastRole;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -9,6 +10,7 @@ use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\Heading;
 use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Fields\MorphTo;
+use Laravel\Nova\Fields\Select;
 use Laravel\Nova\Http\Requests\NovaRequest;
 use Laravel\Nova\Nova;
 use Laravel\Nova\Query\Search\SearchableMorphToRelation;
@@ -102,8 +104,11 @@ class MediaCast extends Resource
                 ->required()
                 ->help('The character, voice actor and language. Create the casting first if it doesn’t exist yet.'),
 
-            BelongsTo::make('Cast Role')
+            Select::make('Cast Role', 'cast_role_id')
+                ->options(CastRole::names())
+                ->displayUsingLabels()
                 ->sortable()
+                ->required()
                 ->help('If you’re not sure what role the character has, choose "Supporting Character".'),
         ];
     }
@@ -138,7 +143,7 @@ class MediaCast extends Resource
         $modelType = Nova::modelInstanceForKey($request->post('model_type'))?->getMorphClass();
         $modelID = $request->post('model');
         $casting = $request->post('casting');
-        $castRole = $request->post('castRole');
+        $castRole = $request->post('cast_role_id');
 
         $unique = Rule::unique(\App\Models\MediaCast::TABLE_NAME, 'cast_role_id')->where(function ($query) use ($resourceID, $modelType, $modelID, $casting, $castRole) {
             if ($resourceID) {
@@ -153,8 +158,8 @@ class MediaCast extends Resource
             ]);
         });
 
-        $uniqueValidator = Validator::make($request->only('castRole'), [
-            'castRole' => [$unique],
+        $uniqueValidator = Validator::make($request->only('cast_role_id'), [
+            'cast_role_id' => [$unique],
         ]);
 
         $uniqueValidator->validate();

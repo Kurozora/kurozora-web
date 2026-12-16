@@ -2,10 +2,10 @@
 
 namespace App\Processors\MAL;
 
+use App\Enums\CastRole;
 use App\Events\BareBonesCharacterAdded;
 use App\Events\BareBonesPersonAdded;
 use App\Models\Anime;
-use App\Models\CastRole;
 use App\Models\Casting;
 use App\Models\Character;
 use App\Models\Episode;
@@ -142,7 +142,7 @@ final class EpisodeCharacterProcessor extends CustomItemProcessor
 
         $castRoles = $cast->map(fn (array $entry) => $this->castRoleName($entry['cast_role']))
             ->unique()
-            ->mapWithKeys(fn (string $name) => [$name => CastRole::firstOrCreate(['name' => $name], ['description' => ''])]);
+            ->mapWithKeys(fn (string $name) => [$name => CastRole::fromName($name) ?? CastRole::SupportingCharacter()]);
         $morphClass = $episode->getMorphClass();
 
         $cast->each(function (array $entry) use ($episode, $characters, $people, $languages, $castRoles, $morphClass) {
@@ -186,7 +186,7 @@ final class EpisodeCharacterProcessor extends CustomItemProcessor
                     'model_type' => $morphClass,
                     'model_id' => $episode->id,
                     'casting_id' => $casting->id,
-                    'cast_role_id' => $castRole->id,
+                    'cast_role_id' => $castRole->value,
                 ]);
             });
         });

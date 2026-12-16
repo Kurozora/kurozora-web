@@ -49,7 +49,6 @@ class LiteratureCastController extends Controller
                 'character' => function ($query) {
                     $query->with(['media', 'translation']);
                 },
-                'castRole'
             ]);
 
         // Return cast details
@@ -75,7 +74,6 @@ class LiteratureCastController extends Controller
             'character' => function ($query) {
                 $query->with(['media', 'translation']);
             },
-            'castRole'
         ]);
 
         // Return cast details
