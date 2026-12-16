@@ -8,7 +8,10 @@ use App\Enums\LanguageSupportType;
 use App\Enums\MediaCollection;
 use App\Enums\MediaRelationType;
 use App\Enums\PlayerPerspective;
+use App\Enums\Source;
+use App\Enums\Status;
 use App\Enums\StudioType;
+use App\Enums\TitleType;
 use App\Enums\TvRating;
 use App\Enums\VideoSource;
 use App\Enums\VideoType;
@@ -18,10 +21,7 @@ use App\Models\Game;
 use App\Models\Genre;
 use App\Models\ImportRun;
 use App\Models\Language;
-use App\Models\MediaType;
 use App\Models\Platform;
-use App\Models\Source;
-use App\Models\Status;
 use App\Models\Studio;
 use App\Models\Tag;
 use App\Models\Theme;
@@ -181,9 +181,9 @@ class GameProcessor extends CustomItemProcessor
             'synopsis' => $data['summary'] ?? ($data['storyline'] ?? null),
             'synonym_titles' => $this->synonymTitles($data['alternativeNames'] ?? []),
             'website_urls' => $this->websiteUrls($data['websites'] ?? []),
-            'media_type_id' => $this->resolveMediaType($data['category'] ?? 0)->id,
+            'media_type_id' => $this->resolveMediaType($data['category'] ?? 0)->value,
             'source_id' => $this->resolveSourceID(),
-            'status_id' => $this->resolveStatus($publishedAt)?->id,
+            'status_id' => $this->resolveStatus($publishedAt)?->value,
             'tv_rating_id' => $tvRating?->value,
             'duration' => $seconds('normally'),
             'time_to_beat_hastily' => $seconds('hastily'),
@@ -359,37 +359,18 @@ class GameProcessor extends CustomItemProcessor
      *
      * @param int $category
      *
-     * @return MediaType
+     * @return TitleType
      */
-    protected function resolveMediaType(int $category): MediaType
+    protected function resolveMediaType(int $category): TitleType
     {
         // Map the granular categories onto Kurozora's game media types.
-        $name = match ($category) {
-            5 => 'MOD',             // mod
-            6 => 'Episode',         // episode
-            7 => 'Season',          // season
-            1, 2, 13 => 'DLC',      // DLC, expansion, pack (add-on content)
-            default => 'Full Game', // main game, standalone expansion, remake, remaster, port, edition, bundle
+        return match ($category) {
+            5 => TitleType::GameMOD(),               // mod
+            6 => TitleType::GameEpisode(),           // episode
+            7 => TitleType::GameSeason(),            // season
+            1, 2, 13 => TitleType::GameDLC(),        // DLC, expansion, pack (add-on content)
+            default => TitleType::GameFullGame(),    // main game, standalone expansion, remake, remaster, port, edition, bundle
         };
-
-        return $this->gameMediaType($name);
-    }
-
-    /**
-     * Resolve a game media type by name, creating it when first encountered.
-     *
-     * @param string $name
-     *
-     * @return MediaType
-     */
-    protected function gameMediaType(string $name): MediaType
-    {
-        return MediaType::withoutGlobalScopes()->firstOrCreate([
-            'type' => 'game',
-            'name' => $name,
-        ], [
-            'description' => '',
-        ]);
     }
 
     /**
@@ -399,9 +380,7 @@ class GameProcessor extends CustomItemProcessor
      */
     protected function resolveSourceID(): ?int
     {
-        return Source::withoutGlobalScopes()
-            ->where('name', '=', 'Original')
-            ->value('id');
+        return Source::Original;
     }
 
     /**
@@ -414,17 +393,12 @@ class GameProcessor extends CustomItemProcessor
     protected function resolveStatus(?Carbon $publishedAt): ?Status
     {
         if (empty($publishedAt)) {
-            $name = 'To Be Announced';
+            return Status::GameToBeAnnounced();
         } else if ($publishedAt->isPast() || $publishedAt->isToday()) {
-            $name = 'Finished Publishing';
-        } else {
-            $name = 'Not Published Yet';
+            return Status::GameFinishedPublishing();
         }
 
-        return Status::withoutGlobalScopes()
-            ->where('type', '=', 'game')
-            ->where('name', '=', $name)
-            ->first();
+        return Status::GameNotPublishedYet();
     }
 
     /**
@@ -1210,7 +1184,7 @@ class GameProcessor extends CustomItemProcessor
         ];
 
         if ($mediaTypeName !== null) {
-            $attributes['media_type_id'] = $this->gameMediaType($mediaTypeName)->id;
+            $attributes['media_type_id'] = (TitleType::fromName($mediaTypeName, 'game') ?? TitleType::GameFullGame())->value;
         }
 
         $game = Game::withoutGlobalScopes()->firstOrCreate(['igdb_id' => $igdbID], $attributes);

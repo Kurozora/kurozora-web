@@ -7,7 +7,10 @@ use App\Enums\Importer;
 use App\Enums\MediaCollection;
 use App\Enums\MediaRelationType;
 use App\Enums\SongType;
+use App\Enums\Source;
+use App\Enums\Status;
 use App\Enums\StudioType;
+use App\Enums\TitleType;
 use App\Enums\TvRating;
 use App\Events\BareBonesAnimeAdded;
 use App\Events\BareBonesMangaAdded;
@@ -16,10 +19,7 @@ use App\Models\Anime;
 use App\Models\Genre;
 use App\Models\ImportRun;
 use App\Models\Manga;
-use App\Models\MediaType;
 use App\Models\Song;
-use App\Models\Source;
-use App\Models\Status;
 use App\Models\Studio;
 use App\Models\Theme;
 use App\Services\ContributionService;
@@ -31,6 +31,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Stringable;
 use RoachPHP\ItemPipeline\ItemInterface;
 use RoachPHP\ItemPipeline\Processors\CustomItemProcessor;
+use UnexpectedValueException;
 
 class AnimeProcessor extends CustomItemProcessor
 {
@@ -230,11 +231,11 @@ class AnimeProcessor extends CustomItemProcessor
             $newAirDay = $anime->loadMissing(['latestAiredEpisode', 'nextEpisode'])->generateAirDay() ?? $airDay;
             $newExternalLinks = array_values(array_unique(array_merge($anime->external_urls?->toArray() ?? [], $externalLinks)));
 
-            if ($anime->mediaType?->id == 4 && $anime->status?->id == 3 && $newEndedAt != null) {
+            if ($anime->mediaType?->is(TitleType::AnimeMovie) && $anime->status?->is(Status::AnimeCurrentlyAiring) && $newEndedAt != null) {
                 // Movies stay in theaters about 13 weeks on average,
                 // so we only mark them as finished after 13 weeks.
                 $proposedEndedAt = $newEndedAt->copy()->addWeeks(13);
-                $status = now() > $proposedEndedAt ? $status : 3;
+                $status = now() > $proposedEndedAt ? $status : Status::AnimeCurrentlyAiring;
             }
 
             // A value MAL doesn't have keeps the current one.
@@ -404,13 +405,13 @@ class AnimeProcessor extends CustomItemProcessor
             return null;
         }
 
-        $mediaType = MediaType::firstOrCreate([
-            'type' => 'anime',
-            'name' => $value,
-        ], [
-            'description' => ''
-        ]);
-        return $mediaType->id;
+        $mediaType = TitleType::fromName($value, 'anime');
+
+        if ($mediaType === null) {
+            logger()->channel('stderr')->error('🛠 Unmapped anime media type: ' . $value);
+        }
+
+        return $mediaType?->value;
     }
 
     /**
@@ -426,10 +427,8 @@ class AnimeProcessor extends CustomItemProcessor
             $value = 'Not Airing Yet';
         }
 
-        $status = Status::where('name', '=', ucwords(trim($value)))
-            ->where('type', '=', 'anime')
-            ->firstOrFail();
-        return $status->id;
+        return Status::fromName(ucwords(trim($value)), 'anime')?->value
+            ?? throw new UnexpectedValueException('Unmapped anime status: ' . $value);
     }
 
     /**
@@ -447,12 +446,13 @@ class AnimeProcessor extends CustomItemProcessor
             return null;
         }
 
-        $source = Source::firstOrCreate([
-            'name' => $value
-        ], [
-            'description' => ''
-        ]);
-        return $source->id;
+        $source = Source::fromName($value);
+
+        if ($source === null) {
+            logger()->channel('stderr')->error('🛠 Unmapped anime source: ' . $value);
+        }
+
+        return $source?->value;
     }
 
     /**

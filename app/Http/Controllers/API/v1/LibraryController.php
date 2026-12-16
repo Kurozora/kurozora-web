@@ -116,7 +116,7 @@ class LibraryController extends Controller
             })
             ->sortViaRequest($request)
             ->with([
-                'genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'countryOfOrigin', 'mediaRatings' => function ($query) use ($user) {
+                'genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'studios', 'themes', 'translation', 'countryOfOrigin', 'mediaRatings' => function ($query) use ($user) {
                     $query->where([
                         ['user_id', '=', $user->id],
                     ]);
@@ -321,7 +321,7 @@ class LibraryController extends Controller
         $libraryTable = UserLibrary::TABLE_NAME;
 
         $query = $this->trackableQuery($morphClass)
-            ->with(['translation', 'media', 'genres', 'status', 'mediaType', 'mediaStat', 'studios'])
+            ->with(['translation', 'media', 'genres', 'mediaStat', 'studios'])
             ->when($morphClass === Anime::class, function ($query) {
                 $query->with(['latestAiredEpisode', 'nextEpisode']);
             })
@@ -353,7 +353,7 @@ class LibraryController extends Controller
         if (!empty($gapIDs)) {
             $models = $models->concat(
                 $this->trackableQuery($morphClass)
-                    ->with(['translation', 'media', 'genres', 'status', 'mediaType', 'mediaStat', 'studios'])
+                    ->with(['translation', 'media', 'genres', 'mediaStat', 'studios'])
                     ->when($morphClass === Anime::class, function ($query) {
                         $query->with(['latestAiredEpisode', 'nextEpisode']);
                     })
@@ -541,7 +541,7 @@ class LibraryController extends Controller
         $modelIDs = $data['model_ids'] ?? [$data['model_id']];
         $models = $modelClass::withoutGlobalScopes()
             ->whereIn('id', $modelIDs)
-            ->with(['translation', 'media', 'genres', 'status', 'mediaType', 'mediaStat'])
+            ->with(['translation', 'media', 'genres', 'mediaStat'])
             ->get();
 
         if ($models->isEmpty()) {

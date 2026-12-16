@@ -33,7 +33,7 @@ class BrowseSeasonResource extends JsonResource
         return [
             'type' => $key . '-season',
             'attributes' => [
-                'type' => $mediaType->only(['name', 'description']),
+                'type' => ['name' => $mediaType->name, 'description' => $mediaType->description],
             ],
             'relationships' => match ($this->resource['type']) {
                 Game::class => ['games' => ['data' => GameResource::collection($this->resource['models'])]],

@@ -45,7 +45,6 @@ use App\Nova\MediaStat;
 use App\Nova\MediaStudio;
 use App\Nova\MediaTag;
 use App\Nova\MediaTheme;
-use App\Nova\MediaType;
 use App\Nova\Mention;
 use App\Nova\Minigames\Kotodama\DailyPuzzle;
 use App\Nova\Minigames\Kotodama\Game as KotodamaGame;
@@ -70,9 +69,7 @@ use App\Nova\SongLyric;
 use App\Nova\SongLyricLine;
 use App\Nova\SongLyricWord;
 use App\Nova\SongTranslation;
-use App\Nova\Source;
 use App\Nova\StaffRole;
-use App\Nova\Status;
 use App\Nova\StoreProduct;
 use App\Nova\Studio;
 use App\Nova\Tag;
@@ -257,9 +254,6 @@ if (class_exists('Laravel\Nova\NovaApplicationServiceProvider')) {
                         __('Lookups'),
                         collect([
                             StaffRole::class,
-                            Source::class,
-                            Status::class,
-                            MediaType::class,
                             Country::class,
                             Language::class,
                         ])->map(fn($resource) => MenuItem::resource($resource))

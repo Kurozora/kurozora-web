@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\MediaCollection;
 use App\Enums\MediaRelationType;
+use App\Enums\TitleType;
 use App\Models\Anime;
 use App\Models\Genre;
 use App\Models\MediaRelation;
@@ -26,7 +27,7 @@ class AnimePremiereRanking
      *
      * @var array
      */
-    const array FEATURED_MEDIA_TYPES = ['TV', 'ONA'];
+    const array FEATURED_MEDIA_TYPES = [TitleType::AnimeTV, TitleType::AnimeONA];
 
     /**
      * The shortest episode, in seconds, of a promoted premiere.
@@ -77,9 +78,7 @@ class AnimePremiereRanking
                     ->orWhere('duration', 0)
                     ->orWhere('duration', '>=', self::MINIMUM_EPISODE_DURATION);
             })
-            ->whereHas('mediaType', function (Builder $query) {
-                $query->whereIn('name', self::FEATURED_MEDIA_TYPES);
-            })
+            ->whereIn('media_type_id', self::FEATURED_MEDIA_TYPES)
             ->whereDoesntHave('genres', function (Builder $query) {
                 $query->whereIn(Genre::TABLE_NAME . '.name', self::EXCLUDED_GENRES);
             })

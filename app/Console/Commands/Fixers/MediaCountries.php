@@ -110,7 +110,6 @@ class MediaCountries extends Command
 
         Manga::withoutGlobalScopes()
             ->whereNull('deleted_at')
-            ->with('mediaType')
             ->select(['id', 'country_id', 'media_type_id'])
             ->orderBy('id')
             ->chunkById(self::CHUNK_SIZE, function ($mangas) use (&$corrections, &$unmapped) {

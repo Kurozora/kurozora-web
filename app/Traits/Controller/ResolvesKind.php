@@ -2,11 +2,11 @@
 
 namespace App\Traits\Controller;
 
+use App\Enums\TitleType;
 use App\Enums\UserLibraryKind;
 use App\Models\Anime;
 use App\Models\Game;
 use App\Models\Manga;
-use App\Models\MediaType;
 
 trait ResolvesKind
 {
@@ -51,9 +51,8 @@ trait ResolvesKind
      */
     protected function mediaTypes(int $kind): array
     {
-        return MediaType::where('type', '=', $this->mediaTypeKind($kind))
-            ->orderBy('name')
-            ->pluck('name', 'id')
+        return collect(TitleType::names($this->mediaTypeKind($kind)))
+            ->sort(SORT_FLAG_CASE | SORT_STRING)
             ->prepend(__('All'), 'all')
             ->toArray();
     }

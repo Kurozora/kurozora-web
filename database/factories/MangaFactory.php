@@ -3,11 +3,11 @@
 namespace Database\Factories;
 
 use App\Enums\DayOfWeek;
+use App\Enums\Source;
+use App\Enums\Status;
+use App\Enums\TitleType;
 use App\Enums\TvRating;
 use App\Models\Manga;
-use App\Models\MediaType;
-use App\Models\Source;
-use App\Models\Status;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -34,29 +34,6 @@ class MangaFactory extends Factory
         $startedAt = Carbon::parse($this->faker->dateTime)->toDate();
         $endedAt = Carbon::parse($startedAt)->addWeeks($totalChapters)->toDate();
 
-        $mediaType = MediaType::where('type', 'manga')
-            ->inRandomOrder()
-            ->first();
-        if (empty($mediaType)) {
-            $mediaType = MediaType::factory()->create([
-                'type'  => 'manga'
-            ]);
-        }
-
-        $source = Source::inRandomOrder()->first();
-        if (empty($source)) {
-            $source = Source::factory()->create();
-        }
-
-        $status = Status::where('type', 'manga')
-            ->inRandomOrder()
-            ->first();
-        if (empty($status)) {
-            $status = Status::factory()->create([
-                'type'  => 'manga'
-            ]);
-        }
-
         return [
             'slug'              => str($title)->slug(),
             'original_title'    => $title,
@@ -70,9 +47,9 @@ class MangaFactory extends Factory
             ],
             'synonym_titles'    => $this->faker->sentences(),
             'tv_rating_id'      => TvRating::getRandomValue(),
-            'media_type_id'     => $mediaType,
-            'source_id'         => $source,
-            'status_id'         => $status,
+            'media_type_id'     => array_rand(TitleType::names('manga')),
+            'source_id'         => Source::getRandomValue(),
+            'status_id'         => array_rand(Status::names('manga')),
             'duration'          => $this->faker->numberBetween(10, 25),
             'publication_time'  => $this->faker->time(),
             'publication_day'   => DayOfWeek::getRandomValue(),

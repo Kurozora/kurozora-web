@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Enums\ScheduleKind;
 use App\Enums\SeasonOfYear;
+use App\Enums\TitleType;
 use App\Enums\UserLibraryKind;
 use App\Http\Controllers\Controller;
 use App\Models\Anime;
@@ -12,7 +13,6 @@ use App\Models\Episode;
 use App\Models\FeedMessage;
 use App\Models\Game;
 use App\Models\Manga;
-use App\Models\MediaType;
 use App\Models\Person;
 use App\Models\Platform;
 use App\Models\Song;
@@ -360,7 +360,7 @@ class SectionController extends Controller
 
         return $this->render(new SeasonsSection(
             $modelClass,
-            MediaType::findOrFail($request->integer('mediaType')),
+            TitleType::coerce($request->integer('mediaType')) ?? abort(404),
             SeasonOfYear::fromKey(str($season)->ucfirst())->value,
             (int) $year,
         ));

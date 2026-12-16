@@ -5,13 +5,13 @@ namespace App\Livewire\Anime;
 use App\Enums\DayOfWeek;
 use App\Enums\MediaCollection;
 use App\Enums\SeasonOfYear;
+use App\Enums\Source;
+use App\Enums\Status;
+use App\Enums\TitleType;
 use App\Livewire\Edit\EntryEditForm;
 use App\Models\Anime;
 use App\Models\Country;
-use App\Models\MediaType;
 use App\Models\Season;
-use App\Models\Source;
-use App\Models\Status;
 use App\Support\EntryPresentation;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
@@ -230,9 +230,9 @@ class EditForm extends EntryEditForm
     public function options(): array
     {
         return [
-            'media_type_id' => MediaType::where('type', '=', 'anime')->orderBy('name')->pluck('name', 'id')->all(),
-            'source_id' => Source::orderBy('name')->pluck('name', 'id')->all(),
-            'status_id' => Status::where('type', '=', 'anime')->orderBy('id')->pluck('name', 'id')->all(),
+            'media_type_id' => collect(TitleType::names('anime'))->sort(SORT_FLAG_CASE | SORT_STRING)->all(),
+            'source_id' => collect(Source::names())->sort(SORT_FLAG_CASE | SORT_STRING)->all(),
+            'status_id' => Status::names('anime'),
             'tv_rating_id' => $this->tvRatingOptions(),
             'country_id' => Country::orderBy('name')->pluck('name', 'code')->all(),
             'air_day' => DayOfWeek::asSelectArray(),

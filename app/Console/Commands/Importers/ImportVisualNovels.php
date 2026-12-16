@@ -9,7 +9,10 @@ use App\Enums\LanguageSupportType;
 use App\Enums\MediaCollection;
 use App\Enums\MediaRelationType;
 use App\Enums\PersonRelationshipType;
+use App\Enums\Source;
+use App\Enums\Status;
 use App\Enums\StudioType;
+use App\Enums\TitleType;
 use App\Enums\TvRating;
 use App\Models\Anime;
 use App\Models\Casting;
@@ -26,13 +29,10 @@ use App\Models\MediaStaff;
 use App\Models\MediaStudio;
 use App\Models\MediaTag;
 use App\Models\MediaTheme;
-use App\Models\MediaType;
 use App\Models\Person;
 use App\Models\PersonRelationship;
 use App\Models\Platform;
-use App\Models\Source;
 use App\Models\StaffRole;
-use App\Models\Status;
 use App\Models\Studio;
 use App\Models\Tag;
 use App\Models\Theme;
@@ -528,9 +528,8 @@ class ImportVisualNovels extends Command
             Studio::disableSearchSyncing();
             Platform::disableSearchSyncing();
 
-            $source = Source::on(self::CONNECTION)->withoutGlobalScopes()->where('name', '=', 'Visual Novel')->value('id');
-            $mediaTypeID = MediaType::on(self::CONNECTION)->withoutGlobalScopes()
-                ->where(['type' => 'game', 'name' => 'Full Game'])->value('id');
+            $source = Source::VisualNovel;
+            $mediaTypeID = TitleType::GameFullGame;
 
             $processed = 0;
             $inserted = 0;
@@ -1572,7 +1571,7 @@ class ImportVisualNovels extends Command
             'country_id' => $this->resolveCountry($olang),
             'source_id' => $sourceID,
             'media_type_id' => $mediaTypeID,
-            'status_id' => $this->resolveStatus($publishedAt, $devstatus)?->id,
+            'status_id' => $this->resolveStatus($publishedAt, $devstatus)?->value,
             'tv_rating_id' => $tvRatingID,
             'is_nsfw' => ($release['minage'] ?? 0) >= 18,
             'published_at' => $publishedAt,
@@ -2844,15 +2843,12 @@ class ImportVisualNovels extends Command
      */
     protected function resolveStatus(?Carbon $publishedAt, int $devstatus): ?Status
     {
-        $name = match (true) {
-            $devstatus === 1 => 'Not Published Yet',
-            empty($publishedAt) => 'To Be Announced',
-            $publishedAt->isPast() || $publishedAt->isToday() => 'Finished Publishing',
-            default => 'Not Published Yet',
+        return match (true) {
+            $devstatus === 1 => Status::GameNotPublishedYet(),
+            empty($publishedAt) => Status::GameToBeAnnounced(),
+            $publishedAt->isPast() || $publishedAt->isToday() => Status::GameFinishedPublishing(),
+            default => Status::GameNotPublishedYet(),
         };
-
-        return Status::on(self::CONNECTION)->withoutGlobalScopes()
-            ->where(['type' => 'game', 'name' => $name])->first();
     }
 
     /**

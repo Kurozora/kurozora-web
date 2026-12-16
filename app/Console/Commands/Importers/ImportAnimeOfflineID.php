@@ -4,11 +4,11 @@ namespace App\Console\Commands\Importers;
 
 use App\Enums\Importer;
 use App\Enums\MediaRelationType;
+use App\Enums\Source;
+use App\Enums\TitleType;
 use App\Models\Anime;
 use App\Models\Genre;
 use App\Models\ImportRun;
-use App\Models\MediaType;
-use App\Models\Source;
 use App\Models\Tag;
 use App\Models\Theme;
 use App\Services\ContributionService;
@@ -350,11 +350,11 @@ class ImportAnimeOfflineID extends Command
                 continue;
             } else if (Theme::withoutGlobalScopes()->where('name', '=', $tagName)->exists()) {
                 continue;
-            } else if (MediaType::withoutGlobalScopes()->where('name', '=', $tagName)->exists()) {
+            } else if (collect(['anime', 'manga', 'game'])->contains(fn (string $type) => TitleType::fromName($tagName, $type) !== null)) {
                 continue;
             } else if (MediaRelationType::fromName($tagName) !== null) {
                 continue;
-            } else if (Source::withoutGlobalScopes()->where('name', '=', $tagName)->exists()) {
+            } else if (Source::fromName($tagName) !== null) {
                 continue;
             }
 

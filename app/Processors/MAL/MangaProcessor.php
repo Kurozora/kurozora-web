@@ -5,7 +5,10 @@ namespace App\Processors\MAL;
 use App\Enums\Importer;
 use App\Enums\MediaCollection;
 use App\Enums\MediaRelationType;
+use App\Enums\Source;
+use App\Enums\Status;
 use App\Enums\StudioType;
+use App\Enums\TitleType;
 use App\Enums\TvRating;
 use App\Events\BareBonesAnimeAdded;
 use App\Events\BareBonesMangaAdded;
@@ -14,11 +17,8 @@ use App\Models\Anime;
 use App\Models\Genre;
 use App\Models\ImportRun;
 use App\Models\Manga;
-use App\Models\MediaType;
 use App\Models\Person;
-use App\Models\Source;
 use App\Models\StaffRole;
-use App\Models\Status;
 use App\Models\Studio;
 use App\Models\Theme;
 use App\Services\ContributionService;
@@ -30,6 +30,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Stringable;
 use RoachPHP\ItemPipeline\ItemInterface;
 use RoachPHP\ItemPipeline\Processors\CustomItemProcessor;
+use UnexpectedValueException;
 
 class MangaProcessor extends CustomItemProcessor
 {
@@ -441,13 +442,13 @@ class MangaProcessor extends CustomItemProcessor
             return null;
         }
 
-        $mediaType = MediaType::firstOrCreate([
-            'type' => 'manga',
-            'name' => $value,
-        ], [
-            'description' => ''
-        ]);
-        return $mediaType->id;
+        $mediaType = TitleType::fromName($value, 'manga');
+
+        if ($mediaType === null) {
+            logger()->channel('stderr')->error('🛠 Unmapped manga media type: ' . $value);
+        }
+
+        return $mediaType?->value;
     }
 
     /**
@@ -486,10 +487,8 @@ class MangaProcessor extends CustomItemProcessor
             default => $value
         };
 
-        $status = Status::where('name', '=', ucwords(trim($value)))
-            ->where('type', '=', 'manga')
-            ->firstOrFail();
-        return $status->id;
+        return Status::fromName(ucwords(trim($value)), 'manga')?->value
+            ?? throw new UnexpectedValueException('Unmapped manga status: ' . $value);
     }
 
     /**
@@ -506,12 +505,13 @@ class MangaProcessor extends CustomItemProcessor
             return null;
         }
 
-        $source = Source::firstOrCreate([
-            'name' => $value
-        ], [
-            'description' => ''
-        ]);
-        return $source->id;
+        $source = Source::fromName($value);
+
+        if ($source === null) {
+            logger()->channel('stderr')->error('🛠 Unmapped manga source: ' . $value);
+        }
+
+        return $source?->value;
     }
 
     /**
