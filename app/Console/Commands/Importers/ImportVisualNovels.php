@@ -6,6 +6,7 @@ use App\Enums\AstrologicalSign;
 use App\Enums\Importer;
 use App\Enums\LanguageSupportType;
 use App\Enums\MediaCollection;
+use App\Enums\MediaRelationType;
 use App\Enums\PersonRelationshipType;
 use App\Enums\StudioType;
 use App\Enums\TvRating;
@@ -29,7 +30,6 @@ use App\Models\MediaType;
 use App\Models\Person;
 use App\Models\PersonRelationship;
 use App\Models\Platform;
-use App\Models\Relation;
 use App\Models\Source;
 use App\Models\StaffRole;
 use App\Models\Status;
@@ -286,19 +286,19 @@ class ImportVisualNovels extends Command
     /**
      * VNDB visual novel relations mapped to Kurozora relations.
      *
-     * @var string[]
+     * @var int[]
      */
     protected const array RELATIONS = [
-        'seq' => 'Sequel',
-        'preq' => 'Prequel',
-        'set' => 'Alternative Setting',
-        'alt' => 'Alternative Version',
-        'char' => 'Character',
-        'side' => 'Side Story',
-        'par' => 'Parent Story',
-        'fan' => 'Spin-Off',
-        'orig' => 'Parent Story',
-        'ser' => 'Other',
+        'seq' => MediaRelationType::Sequel,
+        'preq' => MediaRelationType::Prequel,
+        'set' => MediaRelationType::AlternativeSetting,
+        'alt' => MediaRelationType::AlternativeVersion,
+        'char' => MediaRelationType::Character,
+        'side' => MediaRelationType::SideStory,
+        'par' => MediaRelationType::ParentStory,
+        'fan' => MediaRelationType::SpinOff,
+        'orig' => MediaRelationType::ParentStory,
+        'ser' => MediaRelationType::Other,
     ];
 
     /**
@@ -424,7 +424,7 @@ class ImportVisualNovels extends Command
     protected array $charactersByGame = [];
 
     /**
-     * Genre, theme, cast role, staff role, relation and language ids keyed by name.
+     * Genre, theme, cast role, staff role and language ids keyed by name.
      *
      * @var array
      */
@@ -1820,7 +1820,7 @@ class ImportVisualNovels extends Command
             return;
         }
 
-        $relationID = $this->relationID('Adaptation');
+        $relationID = MediaRelationType::Adaptation;
         $animeMorph = (new Anime)->getMorphClass();
         $rows = [];
 
@@ -2069,7 +2069,7 @@ class ImportVisualNovels extends Command
             $rows[] = [
                 'model_id' => $gameID,
                 'model_type' => $morphClass,
-                'relation_id' => $this->relationID(self::RELATIONS[$relation]),
+                'relation_id' => self::RELATIONS[$relation],
                 'related_id' => $relatedGameID,
                 'related_type' => $morphClass,
             ];
@@ -2679,17 +2679,6 @@ class ImportVisualNovels extends Command
     protected function staffRoleID(string $name): ?int
     {
         return $this->cachedID('staffRole', $name, fn () => StaffRole::on(self::CONNECTION)->withoutGlobalScopes()->where('name', '=', $name)->value('id'));
-    }
-
-    /**
-     * Resolve a relation id by name.
-     *
-     * @param string $name
-     * @return int|null
-     */
-    protected function relationID(string $name): ?int
-    {
-        return $this->cachedID('relation', $name, fn () => Relation::on(self::CONNECTION)->firstOrCreate(['name' => $name])->id);
     }
 
     /**

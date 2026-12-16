@@ -6,6 +6,7 @@ use App\Embeds\YouTubeEmbed;
 use App\Enums\ContributionRisk;
 use App\Enums\GameMode;
 use App\Enums\MediaCollection;
+use App\Enums\MediaRelationType;
 use App\Enums\PlayerPerspective;
 use App\Enums\SongType;
 use App\Enums\VideoType;
@@ -32,7 +33,6 @@ use App\Models\MediaTheme;
 use App\Models\MediaTool;
 use App\Models\Person;
 use App\Models\Platform;
-use App\Models\Relation;
 use App\Models\Song;
 use App\Models\StaffRole;
 use App\Models\Studio;
@@ -149,7 +149,7 @@ final class MediaContributionFields
 
         return ContributionField::rows('relations', __('Related Titles'), ContributionRisk::Medium, MediaRelation::class, 'model', ['relation_id', 'related_type', 'related_id'])
             ->describeRowsUsing(function (array $entries) use ($withImages, $firstImage, $titleDetail) {
-                $relationNames = Relation::whereKey(array_column($entries, 'relation_id'))->pluck('name', 'id');
+                $relationNames = MediaRelationType::names();
                 $titles = [];
 
                 foreach (collect($entries)->groupBy('related_type') as $type => $group) {
@@ -176,7 +176,7 @@ final class MediaContributionFields
                 }, $entries);
             })
             ->rules(['nullable', 'array', 'max:100'], [
-                'relation_id' => ['required', 'integer', Rule::exists(Relation::TABLE_NAME, 'id')],
+                'relation_id' => ['required', 'integer', Rule::in(MediaRelationType::getValues())],
                 'related_type' => ['required', Rule::in(Anime::RELATED_TYPES)],
                 'related_id' => ['required', 'integer', 'min:1'],
             ]);

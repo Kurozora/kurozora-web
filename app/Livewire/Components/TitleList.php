@@ -180,7 +180,6 @@ class TitleList extends Component
                         }]);
                     });
             },
-            'relation',
         ]);
     }
 

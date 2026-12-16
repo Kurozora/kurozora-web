@@ -6,6 +6,7 @@ use App\Enums\GameMode;
 use App\Enums\Importer;
 use App\Enums\LanguageSupportType;
 use App\Enums\MediaCollection;
+use App\Enums\MediaRelationType;
 use App\Enums\PlayerPerspective;
 use App\Enums\StudioType;
 use App\Enums\TvRating;
@@ -19,7 +20,6 @@ use App\Models\ImportRun;
 use App\Models\Language;
 use App\Models\MediaType;
 use App\Models\Platform;
-use App\Models\Relation;
 use App\Models\Source;
 use App\Models\Status;
 use App\Models\Studio;
@@ -1151,7 +1151,6 @@ class GameProcessor extends CustomItemProcessor
             return;
         }
 
-        $relation = Relation::firstOrCreate(['name' => 'Alternative Version']);
         $entries = [];
 
         foreach ($alternates as $entry) {
@@ -1159,7 +1158,7 @@ class GameProcessor extends CustomItemProcessor
 
             if ($alternate !== null && $alternate->id !== $game->id) {
                 $entries[] = [
-                    'relation_id' => $relation->id,
+                    'relation_id' => MediaRelationType::AlternativeVersion,
                     'related_type' => $alternate->getMorphClass(),
                     'related_id' => $alternate->id,
                 ];

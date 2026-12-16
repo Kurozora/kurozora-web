@@ -1,9 +1,10 @@
 <?php
 
+use App\Enums\MediaRelationType;
 use App\Models\MediaRelation;
-use App\Models\Relation;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -27,14 +28,9 @@ return new class extends Migration
         Schema::table(MediaRelation::TABLE_NAME, function (Blueprint $table) {
             // Set unique key constraints
             $table->unique(['model_type', 'model_id', 'relation_id', 'related_type', 'related_id'], 'model_relation_related_unique');
-
-            // Set foreign key constraints
-            $table->foreign('relation_id')
-                ->references('id')
-                ->on(Relation::TABLE_NAME)
-                ->cascadeOnDelete()
-                ->cascadeOnUpdate();
         });
+
+        DB::statement('ALTER TABLE ' . MediaRelation::TABLE_NAME . ' ADD CONSTRAINT media_relations_relation_id_check CHECK (relation_id BETWEEN ' . MediaRelationType::Sequel . ' AND ' . MediaRelationType::Other . ')');
     }
 
     /**

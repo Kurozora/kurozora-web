@@ -3,11 +3,11 @@
 namespace App\Console\Commands\Importers;
 
 use App\Enums\Importer;
+use App\Enums\MediaRelationType;
 use App\Models\Anime;
 use App\Models\Genre;
 use App\Models\ImportRun;
 use App\Models\MediaType;
-use App\Models\Relation;
 use App\Models\Source;
 use App\Models\Tag;
 use App\Models\Theme;
@@ -352,7 +352,7 @@ class ImportAnimeOfflineID extends Command
                 continue;
             } else if (MediaType::withoutGlobalScopes()->where('name', '=', $tagName)->exists()) {
                 continue;
-            }  else if (Relation::withoutGlobalScopes()->where('name', '=', $tagName)->exists()) {
+            } else if (MediaRelationType::fromName($tagName) !== null) {
                 continue;
             } else if (Source::withoutGlobalScopes()->where('name', '=', $tagName)->exists()) {
                 continue;

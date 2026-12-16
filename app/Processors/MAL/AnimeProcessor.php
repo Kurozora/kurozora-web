@@ -5,6 +5,7 @@ namespace App\Processors\MAL;
 use App\Enums\DayOfWeek;
 use App\Enums\Importer;
 use App\Enums\MediaCollection;
+use App\Enums\MediaRelationType;
 use App\Enums\SongType;
 use App\Enums\StudioType;
 use App\Enums\TvRating;
@@ -16,7 +17,6 @@ use App\Models\Genre;
 use App\Models\ImportRun;
 use App\Models\Manga;
 use App\Models\MediaType;
-use App\Models\Relation;
 use App\Models\Song;
 use App\Models\Source;
 use App\Models\Status;
@@ -847,9 +847,12 @@ class AnimeProcessor extends CustomItemProcessor
         }
 
         foreach ($relations as $relationTypeKey => $relationsArray) {
-            $relationType = Relation::firstOrCreate([
-                'name' => $relationTypeKey
-            ]);
+            $relationType = MediaRelationType::fromName($relationTypeKey);
+
+            if ($relationType === null) {
+                continue;
+            }
+
             $mediaRelations = [];
 
             foreach ($relationsArray as $key => $relation) {
@@ -900,7 +903,7 @@ class AnimeProcessor extends CustomItemProcessor
                 }
 
                 $mediaRelations[] = [
-                    'relation_id' => $relationType->id,
+                    'relation_id' => $relationType->value,
                     'related_type' => $relatedModel->getMorphClass(),
                     'related_id' => $relatedModel->id,
                 ];

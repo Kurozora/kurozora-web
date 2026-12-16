@@ -2,11 +2,12 @@
 
 namespace App\Nova;
 
+use App\Enums\MediaRelationType;
 use Illuminate\Http\Request;
-use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\Heading;
 use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Fields\MorphTo;
+use Laravel\Nova\Fields\Select;
 use Laravel\Nova\Fields\Text;
 
 class MediaRelation extends Resource
@@ -38,7 +39,7 @@ class MediaRelation extends Resource
      * @var array
      */
     public static $search = [
-        'id', 'model.original_title', 'related.original_title', 'relation.name'
+        'id', 'model.original_title', 'related.original_title'
     ];
 
     /**
@@ -71,8 +72,11 @@ class MediaRelation extends Resource
                 ->onlyOnDetail()
                 ->sortable(),
 
-            BelongsTo::make('Relation')
-                ->sortable(),
+            Select::make('Relation', 'relation_id')
+                ->options(MediaRelationType::names())
+                ->displayUsingLabels()
+                ->sortable()
+                ->required(),
 
             MorphTo::make('Related Media', 'related')
                 ->types([

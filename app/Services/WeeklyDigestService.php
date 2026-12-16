@@ -484,7 +484,6 @@ class WeeklyDigestService
         $relations = $anime->animeRelations()
             ->with([
                 'related' => fn ($query) => $query->with($this->lockupRelations($user)),
-                'relation',
             ])
             ->get()
             ->filter(fn ($relation) => $relation->related instanceof Anime && !$libraryAnimeIDs->contains($relation->related->getKey()))

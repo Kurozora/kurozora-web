@@ -19,7 +19,6 @@ class DatabaseSeeder extends Seeder
             StaffRoleSeeder::class,
             CastRoleSeeder::class,
             MediaTypeSeeder::class,
-            RelationSeeder::class,
             SourceSeeder::class,
             StatusSeeder::class,
             GenreSeeder::class,

@@ -60,7 +60,6 @@ use App\Models\Provider;
 use App\Models\ReconciliationRow;
 use App\Models\ReconciliationRun;
 use App\Models\ReconciliationUserImpact;
-use App\Models\Relation;
 use App\Models\Season;
 use App\Models\SeasonTranslation;
 use App\Models\Song;
@@ -572,7 +571,6 @@ class AppServiceProvider extends ServiceProvider
                 MediaTheme::class,
                 MediaType::class,
                 Person::class,
-                Relation::class,
                 Season::class,
                 SeasonTranslation::class,
                 Song::class,

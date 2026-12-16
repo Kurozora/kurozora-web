@@ -31,20 +31,20 @@ class MediaRelatedResource extends JsonResource
             Anime::class => [
                 'show' => AnimeResourceBasic::make($this->resource->related),
                 'attributes' => [
-                    'relation' => $this->resource->relation->only(['name', 'description']),
+                    'relation' => ['name' => $this->resource->relation->name, 'description' => $this->resource->relation->description],
                 ],
             ],
             Manga::class => [
                 'literature' => LiteratureResourceBasic::make($this->resource->related),
                 'attributes' => [
-                    'relation' => $this->resource->relation->only(['name', 'description'])
-                ]
+                    'relation' => ['name' => $this->resource->relation->name, 'description' => $this->resource->relation->description],
+                ],
             ],
             Game::class => [
                 'game' => GameResourceBasic::make($this->resource->related),
                 'attributes' => [
-                    'relation' => $this->resource->relation->only(['name', 'description'])
-                ]
+                    'relation' => ['name' => $this->resource->relation->name, 'description' => $this->resource->relation->description],
+                ],
             ],
             default => []
         };
