@@ -7,8 +7,12 @@ use App\Models\RecapItem;
 use App\Models\StaffRole;
 use DB;
 use Illuminate\Console\Command;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\File;
+use JsonException;
 use Laravel\Telescope\Telescope;
 use Pulse;
+use RuntimeException;
 use Throwable;
 
 class StaffRoles extends Command
@@ -19,8 +23,9 @@ class StaffRoles extends Command
      * @var string
      */
     protected $signature = 'fix:staff_roles
-                            {--last-valid-id=180 : The ID of the last correctly named staff role}
-                            {--dry-run : Print the plan without changing anything}';
+                            {--last-valid-id=182 : The ID of the last correctly named staff role}
+                            {--dry-run : List every change without making it}
+                            {--revert= : Restore the rows saved in a snapshot file}';
 
     /**
      * The console command description.
@@ -30,9 +35,17 @@ class StaffRoles extends Command
     protected $description = 'Merges staff roles split apart by the MyAnimeList scraper into their real roles';
 
     /**
+     * The length MyAnimeList cuts long role names to.
+     *
+     * @var int
+     */
+    protected const int TRUNCATED_NAME_LENGTH = 30;
+
+    /**
      * Execute the console command.
      *
      * @return int
+     * @throws JsonException
      * @throws Throwable
      */
     public function handle(): int
@@ -40,205 +53,253 @@ class StaffRoles extends Command
         Pulse::stopRecording();
         Telescope::stopRecording();
 
-        $lastValidID = (int) $this->option('last-valid-id');
-        [$targets, $renames] = $this->plan($lastValidID);
+        try {
+            $dryRun = (bool) $this->option('dry-run');
 
-        $remapIDs = array_keys(array_filter($targets, fn ($targetID) => $targetID !== null));
-        $deleteIDs = array_keys(array_filter($targets, fn ($targetID) => $targetID === null));
-
-        $this->info('Roles merged into existing roles: ' . count($remapIDs));
-        $this->info('Roles renamed to their real name: ' . count($renames));
-        $this->info('Fragment roles removed with their credits: ' . count($deleteIDs));
-        $this->info('Credits to merge: ' . MediaStaff::withTrashed()->whereIn('staff_role_id', $remapIDs)->count());
-        $this->info('Fragment credits to remove: ' . MediaStaff::withTrashed()->whereIn('staff_role_id', $deleteIDs)->count());
-
-        if (!empty($renames)) {
-            $this->table(['ID', 'Current name', 'New name'], collect($renames)->map(function ($newName, $roleID) {
-                return [$roleID, StaffRole::find($roleID)?->name, $newName];
-            })->values()->all());
+            return $this->option('revert') !== null
+                ? $this->revert($this->option('revert'), $dryRun)
+                : $this->fix((int) $this->option('last-valid-id'), $dryRun);
+        } finally {
+            Pulse::startRecording();
+            Telescope::startRecording();
         }
+    }
 
-        if ($this->option('dry-run')) {
-            $this->comment('Dry run: nothing was changed.');
+    /**
+     * Moves the credits of every broken role to its real role and deletes the broken roles.
+     *
+     * @param int  $lastValidID
+     * @param bool $dryRun
+     *
+     * @return int
+     * @throws JsonException
+     * @throws Throwable
+     */
+    protected function fix(int $lastValidID, bool $dryRun): int
+    {
+        $roles = StaffRole::orderBy('id')
+            ->toBase()
+            ->get();
+        $roleNames = $roles->pluck('name', 'id');
+        $validRoleIDsByName = $roles->where('id', '<=', $lastValidID)
+            ->mapWithKeys(fn (object $role) => [mb_strtolower($role->name) => $role->id]);
+        $brokenRoles = $roles->where('id', '>', $lastValidID)
+            ->values();
+
+        if ($brokenRoles->isEmpty()) {
+            $this->info('No broken staff roles.');
             return Command::SUCCESS;
         }
 
-        foreach ($renames as $roleID => $name) {
-            StaffRole::where('id', '=', $roleID)
-                ->update(['name' => $name]);
+        $targets = $brokenRoles->mapWithKeys(fn (object $role) => [$role->id => $this->realRoleID($role->name, $validRoleIDsByName)]);
+        $credits = MediaStaff::withTrashed()
+            ->whereIn('staff_role_id', $targets->keys())
+            ->orderBy('id')
+            ->toBase()
+            ->get();
+        $existingCredits = MediaStaff::withTrashed()
+            ->whereIn('person_id', $credits->pluck('person_id')->unique())
+            ->whereIn('staff_role_id', $targets->filter()->unique()->values())
+            ->toBase()
+            ->get(['model_type', 'model_id', 'person_id', 'staff_role_id'])
+            ->mapWithKeys(fn (object $credit) => [$this->creditKey($credit, $credit->staff_role_id) => true])
+            ->all();
+        $updates = [];
+        $removedCredits = collect();
+        $creditRows = [];
+
+        foreach ($credits as $credit) {
+            $targetID = $targets[$credit->staff_role_id];
+            $key = $targetID === null ? null : $this->creditKey($credit, $targetID);
+
+            if ($targetID === null || isset($existingCredits[$key])) {
+                $removedCredits->push($credit);
+                $change = $targetID === null ? 'removed, fragment' : 'removed, already credited as ' . $roleNames[$targetID];
+            } else {
+                $existingCredits[$key] = true;
+                $updates[$targetID][] = $credit->id;
+                $change = 'moved to ' . $roleNames[$targetID];
+            }
+
+            $creditRows[] = [$credit->id, class_basename($credit->model_type) . ' ' . $credit->model_id, $credit->person_id, $roleNames[$credit->staff_role_id], $change];
         }
 
-        $this->mergeCredits($targets);
+        $updatedCredits = $credits->whereNotIn('id', $removedCredits->pluck('id'))
+            ->map(fn (object $credit) => ['id' => $credit->id, 'staff_role_id' => $credit->staff_role_id, 'updated_at' => $credit->updated_at])
+            ->values();
+        $recapItems = RecapItem::where('role_type', '=', StaffRole::class)
+            ->whereIn('role_id', $targets->keys())
+            ->toBase()
+            ->get(['id', 'role_type', 'role_id']);
 
-        foreach (array_chunk($deleteIDs, 1000) as $deleteIDsChunk) {
-            MediaStaff::withTrashed()
-                ->whereIn('staff_role_id', $deleteIDsChunk)
-                ->forceDelete();
+        $this->table(['ID', 'Broken role', 'Real role', 'Credits'], $brokenRoles->map(fn (object $role) => [
+            $role->id,
+            $role->name,
+            $targets[$role->id] === null ? 'none, credits removed' : $roleNames[$targets[$role->id]],
+            $credits->where('staff_role_id', '=', $role->id)->count(),
+        ])->all());
+        $this->table(['Credit', 'Title', 'Person', 'Broken role', 'Change'], $creditRows);
+        $this->info('Credits moved: ' . $updatedCredits->count());
+        $this->info('Credits removed: ' . $removedCredits->count());
+        $this->info('Recap items repointed: ' . $recapItems->count());
+        $this->info('Broken roles deleted: ' . $brokenRoles->count());
+
+        if ($dryRun) {
+            $this->warn('🧪 DRY-RUN: nothing was changed.');
+            return Command::SUCCESS;
         }
 
-        $this->mergeRecapItems($targets);
+        $snapshotFile = storage_path('app/fix-staff-roles/' . now()->format('Y-m-d-His') . '.json');
+        File::ensureDirectoryExists(dirname($snapshotFile));
+        File::put($snapshotFile, json_encode([
+            'staff_roles' => $brokenRoles->all(),
+            'updated_credits' => $updatedCredits->all(),
+            'removed_credits' => $removedCredits->values()->all(),
+            'recap_items' => $recapItems->all(),
+        ], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
 
-        foreach (array_chunk(array_merge($remapIDs, $deleteIDs), 1000) as $roleIDsChunk) {
-            StaffRole::whereIn('id', $roleIDsChunk)
+        DB::transaction(function () use ($targets, $updates, $removedCredits, $recapItems) {
+            foreach ($removedCredits->pluck('id')->chunk(1000) as $creditIDs) {
+                MediaStaff::withTrashed()
+                    ->whereIn('id', $creditIDs->all())
+                    ->forceDelete();
+            }
+
+            foreach ($updates as $targetID => $creditIDs) {
+                MediaStaff::withTrashed()
+                    ->whereIn('id', $creditIDs)
+                    ->update(['staff_role_id' => $targetID]);
+            }
+
+            foreach ($recapItems as $recapItem) {
+                $targetID = $targets[$recapItem->role_id];
+
+                RecapItem::whereKey($recapItem->id)
+                    ->toBase()
+                    ->update($targetID === null ? ['role_type' => null, 'role_id' => null] : ['role_id' => $targetID]);
+            }
+
+            if (MediaStaff::withTrashed()->whereIn('staff_role_id', $targets->keys())->exists()) {
+                throw new RuntimeException('Credits still use a broken role. Nothing was changed.');
+            }
+
+            StaffRole::whereIn('id', $targets->keys())
                 ->delete();
-        }
+        });
 
-        $this->info('Staff roles fixed.');
-
-        Pulse::startRecording();
-        Telescope::startRecording();
+        $this->info('Saved the previous rows to ' . $snapshotFile);
+        $this->info('Undo with: php artisan fix:staff_roles --revert=' . $snapshotFile);
 
         return Command::SUCCESS;
     }
 
     /**
-     * The real role of every broken staff role, and the broken roles renamed to their real name.
+     * Restores the rows saved in a snapshot file.
      *
-     * @param int $lastValidID
+     * @param string $snapshotFile
+     * @param bool   $dryRun
      *
-     * @return array
-     */
-    protected function plan(int $lastValidID): array
-    {
-        $roles = StaffRole::orderBy('id')
-            ->get(['id', 'name']);
-        $roleIDsByName = [];
-
-        foreach ($roles as $role) {
-            if ($role->id <= $lastValidID) {
-                $roleIDsByName[mb_strtolower($role->name)] = $role->id;
-            }
-        }
-
-        $brokenRoles = $roles->where('id', '>', $lastValidID);
-        $cleanNames = [];
-        $renames = [];
-
-        // Prefixes before an unclosed parenthesis are real roles
-        foreach ($brokenRoles as $role) {
-            if (!str_contains($role->name, '(')) {
-                continue;
-            }
-
-            $cleanName = trim(strstr($role->name, '(', true));
-            $cleanNames[$role->id] = $cleanName;
-            $key = mb_strtolower($cleanName);
-
-            if ($cleanName === '' || isset($roleIDsByName[$key])) {
-                continue;
-            }
-
-            $exactRole = $brokenRoles->first(fn (StaffRole $brokenRole) => $brokenRole->name === $cleanName);
-            $roleIDsByName[$key] = $exactRole?->id ?? $role->id;
-
-            if ($exactRole === null) {
-                $renames[$role->id] = $cleanName;
-            }
-        }
-
-        $targets = [];
-
-        foreach ($brokenRoles as $role) {
-            $cleanName = $cleanNames[$role->id] ?? trim(str_replace(')', '', $role->name));
-            $targetID = $cleanName === '' ? null : ($roleIDsByName[mb_strtolower($cleanName)] ?? null);
-
-            if ($targetID === $role->id) {
-                continue;
-            }
-
-            $targets[$role->id] = $targetID;
-        }
-
-        return [$targets, $renames];
-    }
-
-    /**
-     * Moves the credits of the broken roles to their real roles.
-     *
-     * @param array $targets
-     *
-     * @return void
+     * @return int
+     * @throws JsonException
      * @throws Throwable
      */
-    protected function mergeCredits(array $targets): void
+    protected function revert(string $snapshotFile, bool $dryRun): int
     {
-        $remapIDs = array_keys(array_filter($targets, fn ($targetID) => $targetID !== null));
-        $mergedCount = 0;
-
-        foreach (array_chunk($remapIDs, 1000) as $remapIDsChunk) {
-            MediaStaff::withTrashed()
-                ->whereIn('staff_role_id', $remapIDsChunk)
-                ->chunkById(1000, function ($mediaStaff) use ($targets, &$mergedCount) {
-                    DB::transaction(function () use ($mediaStaff, $targets, &$mergedCount) {
-                        $credits = MediaStaff::withTrashed()
-                            ->whereIn('person_id', $mediaStaff->pluck('person_id')->unique())
-                            ->whereIn('staff_role_id', $mediaStaff->map(fn (MediaStaff $credit) => $targets[$credit->staff_role_id])->unique())
-                            ->toBase()
-                            ->get(['model_type', 'model_id', 'person_id', 'staff_role_id'])
-                            ->mapWithKeys(fn ($credit) => [$credit->model_type . ':' . $credit->model_id . ':' . $credit->person_id . ':' . $credit->staff_role_id => true])
-                            ->all();
-                        $updates = [];
-                        $duplicateIDs = [];
-
-                        foreach ($mediaStaff as $credit) {
-                            $targetID = $targets[$credit->staff_role_id];
-                            $key = $credit->model_type . ':' . $credit->model_id . ':' . $credit->person_id . ':' . $targetID;
-
-                            if (isset($credits[$key])) {
-                                $duplicateIDs[] = $credit->id;
-                                continue;
-                            }
-
-                            $credits[$key] = true;
-                            $updates[$targetID][] = $credit->id;
-                        }
-
-                        if (!empty($duplicateIDs)) {
-                            MediaStaff::withTrashed()
-                                ->whereIn('id', $duplicateIDs)
-                                ->forceDelete();
-                        }
-
-                        foreach ($updates as $targetID => $creditIDs) {
-                            MediaStaff::withTrashed()
-                                ->whereIn('id', $creditIDs)
-                                ->update(['staff_role_id' => $targetID]);
-                        }
-
-                        $mergedCount += $mediaStaff->count();
-                    });
-
-                    $this->line('Merged ' . $mergedCount . ' credits');
-                });
+        if (!is_file($snapshotFile)) {
+            $this->error("Snapshot file $snapshotFile not found.");
+            return Command::FAILURE;
         }
+
+        $snapshot = json_decode(File::get($snapshotFile), true, flags: JSON_THROW_ON_ERROR);
+
+        $this->info('Broken roles restored: ' . count($snapshot['staff_roles']));
+        $this->info('Credits moved back: ' . count($snapshot['updated_credits']));
+        $this->info('Credits restored: ' . count($snapshot['removed_credits']));
+        $this->info('Recap items repointed: ' . count($snapshot['recap_items']));
+
+        if ($dryRun) {
+            $this->warn('🧪 DRY-RUN: nothing was changed.');
+            return Command::SUCCESS;
+        }
+
+        DB::transaction(function () use ($snapshot) {
+            DB::table(StaffRole::TABLE_NAME)
+                ->insert($snapshot['staff_roles']);
+
+            foreach ($snapshot['updated_credits'] as $credit) {
+                MediaStaff::withTrashed()
+                    ->whereKey($credit['id'])
+                    ->toBase()
+                    ->update(['staff_role_id' => $credit['staff_role_id'], 'updated_at' => $credit['updated_at']]);
+            }
+
+            foreach (array_chunk($snapshot['removed_credits'], 1000) as $credits) {
+                DB::table(MediaStaff::TABLE_NAME)
+                    ->insert($credits);
+            }
+
+            foreach ($snapshot['recap_items'] as $recapItem) {
+                RecapItem::whereKey($recapItem['id'])
+                    ->toBase()
+                    ->update(['role_type' => $recapItem['role_type'], 'role_id' => $recapItem['role_id']]);
+            }
+        });
+
+        $this->info('Staff roles restored.');
+
+        return Command::SUCCESS;
     }
 
     /**
-     * Points recap items at the real roles of their broken roles.
+     * The real role a broken role name belongs to.
      *
-     * @param array $targets
+     * @param string     $name
+     * @param Collection $validRoleIDsByName
      *
-     * @return void
+     * @return int|null
      */
-    protected function mergeRecapItems(array $targets): void
+    protected function realRoleID(string $name, Collection $validRoleIDsByName): ?int
     {
-        $roleIDsByTarget = [];
+        $cleanName = str_contains($name, '(') ? strstr($name, '(', true) : $name;
+        $cleanName = trim(preg_replace('/\s+/', ' ', str_replace([')', '"'], '', $cleanName)));
+        $key = mb_strtolower($cleanName);
 
-        foreach ($targets as $roleID => $targetID) {
-            $roleIDsByTarget[$targetID ?? 0][] = $roleID;
+        if ($key === '') {
+            return null;
         }
 
-        foreach ($roleIDsByTarget as $targetID => $roleIDs) {
-            foreach (array_chunk($roleIDs, 1000) as $roleIDsChunk) {
-                RecapItem::where('role_type', '=', StaffRole::class)
-                    ->whereIn('role_id', $roleIDsChunk)
-                    ->update($targetID === 0 ? [
-                        'role_type' => null,
-                        'role_id' => null,
-                    ] : [
-                        'role_id' => $targetID,
-                    ]);
+        if ($validRoleIDsByName->has($key)) {
+            return $validRoleIDsByName[$key];
+        }
+
+        // MyAnimeList cuts long names short.
+        if (mb_strlen($cleanName) === self::TRUNCATED_NAME_LENGTH) {
+            $matches = $validRoleIDsByName->filter(fn (int $roleID, string $validName) => str_starts_with($validName, $key));
+
+            if ($matches->count() === 1) {
+                return $matches->first();
             }
         }
+
+        // A real role followed by a note.
+        $prefix = $validRoleIDsByName->keys()
+            ->filter(fn (string $validName) => str_starts_with($key, $validName . ' '))
+            ->sortByDesc(fn (string $validName) => mb_strlen($validName))
+            ->first();
+
+        return $prefix === null ? null : $validRoleIDsByName[$prefix];
+    }
+
+    /**
+     * The key that identifies a credit with the given role.
+     *
+     * @param object $credit
+     * @param int    $staffRoleID
+     *
+     * @return string
+     */
+    protected function creditKey(object $credit, int $staffRoleID): string
+    {
+        return $credit->model_type . ':' . $credit->model_id . ':' . $credit->person_id . ':' . $staffRoleID;
     }
 }
