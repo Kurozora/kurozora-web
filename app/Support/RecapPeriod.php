@@ -216,7 +216,7 @@ class RecapPeriod
                 'recapItems.model' => function (MorphTo $morphTo) {
                     $morphTo->constrain([
                         Anime::class => function (Builder $query) {
-                            $query->with(['genres', 'mediaStat', 'media', 'translation', 'tvRating', 'themes'])
+                            $query->with(['genres', 'mediaStat', 'media', 'translation', 'themes'])
                                 ->when($this->user, function ($query, $user) {
                                     return $query->with(['library' => function ($query) use ($user) {
                                         $query->where('user_id', '=', $user->id);
@@ -224,7 +224,7 @@ class RecapPeriod
                                 });
                         },
                         Game::class => function (Builder $query) {
-                            $query->with(['genres', 'mediaStat', 'media', 'translation', 'tvRating', 'themes'])
+                            $query->with(['genres', 'mediaStat', 'media', 'translation', 'themes'])
                                 ->when($this->user, function ($query, $user) {
                                     return $query->with(['library' => function ($query) use ($user) {
                                         $query->where('user_id', '=', $user->id);
@@ -232,7 +232,7 @@ class RecapPeriod
                                 });
                         },
                         Manga::class => function (Builder $query) {
-                            $query->with(['genres', 'mediaStat', 'media', 'translation', 'tvRating', 'themes'])
+                            $query->with(['genres', 'mediaStat', 'media', 'translation', 'themes'])
                                 ->when($this->user, function ($query, $user) {
                                     return $query->with(['library' => function ($query) use ($user) {
                                         $query->where('user_id', '=', $user->id);
@@ -550,7 +550,7 @@ class RecapPeriod
                             'model' => function (MorphTo $morphTo) {
                                 $withTitleRelations = function (Builder $query) {
                                     $query->with([
-                                        'genres', 'mediaStat', 'media', 'translation', 'tvRating', 'themes',
+                                        'genres', 'mediaStat', 'media', 'translation', 'themes',
                                         'library' => function ($query) {
                                             $query->where('user_id', '=', $this->user->id);
                                         },

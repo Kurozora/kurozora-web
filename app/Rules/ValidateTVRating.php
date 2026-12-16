@@ -2,11 +2,12 @@
 
 namespace App\Rules;
 
-use App\Models\TvRating;
+use App\Enums\TvRating;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Translation\PotentiallyTranslatedString;
+use Illuminate\Validation\Rule;
 
 class ValidateTVRating implements ValidationRule
 {
@@ -20,7 +21,7 @@ class ValidateTVRating implements ValidationRule
         $rules = ['integer', 'not_in:0,1'];
 
         if ($value != -1) {
-            $rules[] = 'exists:' . TvRating::TABLE_NAME . ',id';
+            $rules[] = Rule::in(TvRating::getValues());
         }
 
         $tvRatingValidator = Validator::make([$attribute => $value], [

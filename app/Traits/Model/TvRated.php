@@ -2,9 +2,9 @@
 
 namespace App\Traits\Model;
 
-use App\Models\TvRating;
+use App\Enums\TvRating;
 use App\Scopes\TvRatingScope;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Query\Builder;
 
 /**
@@ -46,10 +46,10 @@ trait TvRated
     /**
      * The model's TV rating.
      *
-     * @return BelongsTo
+     * @return Attribute
      */
-    public function tvRating(): BelongsTo
+    protected function tvRating(): Attribute
     {
-        return $this->belongsTo(TvRating::class);
+        return Attribute::get(fn () => $this->tv_rating_id === null ? null : TvRating::coerce((int) $this->tv_rating_id));
     }
 }

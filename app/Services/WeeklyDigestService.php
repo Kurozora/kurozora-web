@@ -612,7 +612,6 @@ class WeeklyDigestService
             'mediaStat',
             'media',
             'translation',
-            'tvRating',
             'themes',
             'library' => fn ($libraryQuery) => $libraryQuery->where('user_id', '=', $user->id),
         ];

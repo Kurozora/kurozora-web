@@ -54,7 +54,7 @@ class EpisodeResourceBasic extends JsonResource
                 'showTitle' => $this->resource->anime->title,
                 'title' => $this->resource->title,
                 'synopsis' => $this->resource->synopsis,
-                'tvRating' => $this->resource->tvRating->only(['name', 'description']),
+                'tvRating' => ['name' => $this->resource->tvRating->name, 'description' => $this->resource->tvRating->description],
                 'duration' => $this->resource->duration_string,
                 'stats' => MediaStatsResource::make($this->resource->mediaStat),
                 'videos' => VideoResource::collection($this->resource->videos),

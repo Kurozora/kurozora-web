@@ -2,7 +2,7 @@
 
 namespace App\Nova\Actions;
 
-use App\Models\TvRating;
+use App\Enums\TvRating;
 use App\Services\AnimeBulkUpdater;
 use Illuminate\Bus\Queueable;
 use Illuminate\Support\Collection;
@@ -50,7 +50,7 @@ class BulkUpdateAnime extends Action
         return [
             Select::make('TV Rating', 'tv_rating_id')
                 ->options(
-                    TvRating::pluck('name', 'id')
+                    TvRating::names()
                 )
                 ->rules('required')
         ];

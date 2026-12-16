@@ -37,7 +37,6 @@ class EmbedController extends Controller
                     'media',
                     'studios',
                     'translation',
-                    'tvRating',
                     'orderedVideos',
                     'videos',
                 ]);
@@ -45,7 +44,6 @@ class EmbedController extends Controller
             'media',
             'mediaStat',
             'translation',
-            'tvRating',
             'videos',
         ]);
 

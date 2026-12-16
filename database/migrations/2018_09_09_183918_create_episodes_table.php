@@ -1,11 +1,12 @@
 <?php
 
 use App\Enums\EpisodeFillerKind;
+use App\Enums\TvRating;
 use App\Models\Episode;
 use App\Models\Season;
-use App\Models\TvRating;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -46,6 +47,7 @@ return new class extends Migration
             // Set index key constraints
             $table->index(['season_id', 'deleted_at', 'tv_rating_id', 'started_at', 'id']);
             $table->index(['deleted_at', 'tv_rating_id', 'started_at']);
+            $table->index('tv_rating_id');
             $table->index(['deleted_at', 'rank_total']);
             $table->index(['started_at', 'ended_at']);
             $table->index(['ended_at', 'started_at']);
@@ -71,12 +73,9 @@ return new class extends Migration
                 ->references('id')
                 ->on(Season::TABLE_NAME)
                 ->onDelete('cascade');
-            $table->foreign('tv_rating_id')
-                ->references('id')
-                ->on(TvRating::TABLE_NAME)
-                ->nullOnDelete()
-                ->cascadeOnUpdate();
         });
+
+        DB::statement('ALTER TABLE ' . Episode::TABLE_NAME . ' ADD CONSTRAINT episodes_tv_rating_id_check CHECK (tv_rating_id BETWEEN ' . TvRating::NotRated . ' AND ' . TvRating::R18 . ')');
     }
 
     /**

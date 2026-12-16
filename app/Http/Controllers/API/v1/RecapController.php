@@ -111,16 +111,16 @@ class RecapController extends Controller
                     $morphTo->withoutGlobalScopes()
                         ->constrain([
                             Anime::class => function (Builder $query) {
-                                $query->with(['genres', 'mediaStat', 'media', 'translation', 'tvRating', 'themes']);
+                                $query->with(['genres', 'mediaStat', 'media', 'translation', 'themes']);
                             },
                             Game::class => function (Builder $query) {
-                                $query->with(['genres', 'mediaStat', 'media', 'translation', 'tvRating', 'themes']);
+                                $query->with(['genres', 'mediaStat', 'media', 'translation', 'themes']);
                             },
                             Genre::class => function (Builder $query) {
                                 $query->with(['media']);
                             },
                             Manga::class => function (Builder $query) {
-                                $query->with(['genres', 'mediaStat', 'media', 'translation', 'tvRating', 'themes']);
+                                $query->with(['genres', 'mediaStat', 'media', 'translation', 'themes']);
                             },
                             Theme::class => function (Builder $query) {
                                 $query->with(['media']);

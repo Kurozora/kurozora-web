@@ -9,7 +9,7 @@
     >
         <option value="-1" @selected($state['tv_rating'] == -1)>{{ __('Allow All Titles') }}</option>
         @foreach ($this->tvRatings as $tvRating)
-            <option value="{{ $tvRating->weight }}" @selected($tvRating->weight == $state['tv_rating'])>{{ $tvRating->full_name }}</option>
+            <option value="{{ $tvRating->value }}" @selected($tvRating->value == $state['tv_rating'])>{{ $tvRating->fullName() }}</option>
         @endforeach
     </x-settings.select-row>
 

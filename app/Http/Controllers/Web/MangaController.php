@@ -42,7 +42,6 @@ class MangaController extends Controller
             'themes',
             'translation',
             'status',
-            'tvRating',
             'countryOfOrigin',
             'studios' => function (BelongsToMany $query) {
                 $query->withoutGlobalScopes()

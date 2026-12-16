@@ -114,7 +114,7 @@ class LibrarySection extends Component
             ->when(auth()->id() !== $this->user->id, function ($query) {
                 $query->where(UserLibrary::TABLE_NAME . '.is_hidden', '=', false);
             })
-            ->with(['genres', 'media', 'mediaStat', 'themes', 'translation', 'tvRating'])
+            ->with(['genres', 'media', 'mediaStat', 'themes', 'translation'])
             ->when(auth()->user(), function ($query, $user) {
                 $query->with(['library' => function ($query) use ($user) {
                     $query->where('user_id', '=', $user->id);

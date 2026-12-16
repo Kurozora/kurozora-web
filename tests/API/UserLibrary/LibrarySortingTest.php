@@ -3,13 +3,13 @@
 namespace Tests\API\UserLibrary;
 
 use App\Enums\DayOfWeek;
+use App\Enums\TvRating;
 use App\Enums\UserLibraryStatus;
 use App\Models\Anime;
 use App\Models\MediaRating;
 use App\Models\MediaType;
 use App\Models\Source;
 use App\Models\Status;
-use App\Models\TvRating;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use PHPUnit\Framework\Attributes\Test;
@@ -134,10 +134,6 @@ class LibrarySortingTest extends TestCase
      */
     private function addTestingAnimeToLibrary(User $user): void
     {
-        $tvRating = TvRating::factory()->create([
-            'name' => 'z',
-            'description' => 'Eveniet maxime commodi eum ut explicabo officia ipsam doloribus.',
-        ]);
         $mediaType = MediaType::factory()->create([
             'type' => 'anime',
             'name' => 'Rafaela Hegmann',
@@ -167,7 +163,7 @@ class LibrarySortingTest extends TestCase
                 'Deserunt veniam pariatur eligendi cumque maiores.',
                 'Minima laboriosam minima praesentium nihil officia.'
             ],
-            'tv_rating_id' => $tvRating->id,
+            'tv_rating_id' => TvRating::AllAges,
             'media_type_id' => $mediaType->id,
             'source_id' => $source->id,
             'status_id' => $status->id,
@@ -205,7 +201,7 @@ class LibrarySortingTest extends TestCase
                 'Deserunt veniam pariatur eligendi cumque maiores.',
                 'Minima laboriosam minima praesentium nihil officia.'
             ],
-            'tv_rating_id' => $tvRating->id,
+            'tv_rating_id' => TvRating::AllAges,
             'media_type_id' => $mediaType->id,
             'source_id' => $source->id,
             'status_id' => $status->id,

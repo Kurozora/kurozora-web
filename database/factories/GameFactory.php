@@ -4,11 +4,11 @@ namespace Database\Factories;
 
 use App\Enums\DayOfWeek;
 use App\Enums\SeasonOfYear;
+use App\Enums\TvRating;
 use App\Models\Game;
 use App\Models\MediaType;
 use App\Models\Source;
 use App\Models\Status;
-use App\Models\TvRating;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -26,11 +26,6 @@ class GameFactory extends Factory
         $jaFaker = \Faker\Factory::create('ja_JP');
         $title = $this->faker->sentence;
         $publishedAt = Carbon::parse($this->faker->dateTime)->toDate();
-
-        $tvRating = TvRating::inRandomOrder()->first();
-        if ($tvRating == null) {
-            $tvRating = TvRating::factory()->create();
-        }
 
         $mediaType = MediaType::where('type', 'game')->inRandomOrder()->first();
         if (empty($mediaType)) {
@@ -63,7 +58,7 @@ class GameFactory extends Factory
                 'tagline'           => $jaFaker->sentence,
             ],
             'synonym_titles'        => $this->faker->sentences(),
-            'tv_rating_id'          => $tvRating,
+            'tv_rating_id'          => TvRating::getRandomValue(),
             'media_type_id'         => $mediaType,
             'source_id'             => $source,
             'status_id'             => $status,

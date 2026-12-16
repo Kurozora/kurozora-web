@@ -10,13 +10,9 @@ use App\Models\MediaCast;
 use App\Models\MediaRelation;
 use App\Models\Person;
 use App\Models\Season;
-use App\Models\TvRating;
 
 trait ProvidesTestAnime
 {
-    /** @var TvRating $tvRating */
-    public TvRating $tvRating;
-
     /** @var Anime $anime */
     public Anime $anime;
 
@@ -45,10 +41,6 @@ trait ProvidesTestAnime
      */
     protected function setupProvidesTestAnime(): void
     {
-        // Create a tv rating
-        $this->tvRating = TvRating::factory()
-            ->create();
-
         // Create an anime
         $this->anime = Anime::factory()
             ->create();

@@ -1,9 +1,10 @@
 <?php
 
+use App\Enums\TvRating;
 use App\Models\Theme;
-use App\Models\TvRating;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -34,18 +35,14 @@ return new class extends Migration
         Schema::table(Theme::TABLE_NAME, function (Blueprint $table) {
             // Set index key constraints
             $table->index(['deleted_at', 'tv_rating_id']);
+            $table->index('tv_rating_id');
 
             // Set unique key constraints
             $table->unique(['slug']);
             $table->unique(['mal_id']);
-
-            // Set foreign key constraints
-            $table->foreign('tv_rating_id')
-                ->references('id')
-                ->on(TvRating::TABLE_NAME)
-                ->nullOnDelete()
-                ->cascadeOnUpdate();
         });
+
+        DB::statement('ALTER TABLE ' . Theme::TABLE_NAME . ' ADD CONSTRAINT themes_tv_rating_id_check CHECK (tv_rating_id BETWEEN ' . TvRating::NotRated . ' AND ' . TvRating::R18 . ')');
     }
 
     /**

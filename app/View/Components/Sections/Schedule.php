@@ -115,8 +115,8 @@ class Schedule extends Component
     public static function relationsFor(string $type): array
     {
         $relations = match ($type) {
-            Anime::class => ['genres', 'latestAiredEpisode', 'media', 'mediaStat', 'nextEpisode', 'themes', 'translation', 'tvRating'],
-            Manga::class, Game::class => ['genres', 'media', 'mediaStat', 'themes', 'translation', 'tvRating'],
+            Anime::class => ['genres', 'latestAiredEpisode', 'media', 'mediaStat', 'nextEpisode', 'themes', 'translation'],
+            Manga::class, Game::class => ['genres', 'media', 'mediaStat', 'themes', 'translation'],
             default => [],
         };
 

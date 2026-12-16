@@ -125,7 +125,6 @@ class SeasonsSection extends Component
                 'translation' => function ($query) use ($translationKey) {
                     $query->select(['id', $translationKey, 'locale', 'title', 'tagline']);
                 },
-                'tvRating',
             ])
             ->when(auth()->user(), function ($query, $user) {
                 $query->with(['library' => function ($query) use ($user) {

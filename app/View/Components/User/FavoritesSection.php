@@ -110,7 +110,7 @@ class FavoritesSection extends Component
     protected function loadFavorites(): Collection
     {
         return $this->user->whereFavorited($this->type)
-            ->with(['genres', 'media', 'mediaStat', 'themes', 'translation', 'tvRating'])
+            ->with(['genres', 'media', 'mediaStat', 'themes', 'translation'])
             ->when(auth()->user(), function ($query, $user) {
                 $query->with(['library' => function ($query) use ($user) {
                     $query->where('user_id', '=', $user->id);

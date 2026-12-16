@@ -1,10 +1,11 @@
 <?php
 
+use App\Enums\TvRating;
 use App\Models\Anime;
 use App\Models\Season;
-use App\Models\TvRating;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -35,6 +36,7 @@ return new class extends Migration
         Schema::table(Season::TABLE_NAME, function (Blueprint $table) {
             // Set index key constraints
             $table->index(['deleted_at', 'tv_rating_id']);
+            $table->index('tv_rating_id');
 
             // Set unique key constraints
             $table->unique(['public_id']);
@@ -46,12 +48,9 @@ return new class extends Migration
                 ->on(Anime::TABLE_NAME)
                 ->cascadeOnDelete()
                 ->cascadeOnUpdate();
-            $table->foreign('tv_rating_id')
-                ->references('id')
-                ->on(TvRating::TABLE_NAME)
-                ->nullOnDelete()
-                ->cascadeOnUpdate();
         });
+
+        DB::statement('ALTER TABLE ' . Season::TABLE_NAME . ' ADD CONSTRAINT seasons_tv_rating_id_check CHECK (tv_rating_id BETWEEN ' . TvRating::NotRated . ' AND ' . TvRating::R18 . ')');
     }
 
     /**
