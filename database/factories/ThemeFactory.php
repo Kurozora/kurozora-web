@@ -3,7 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Theme;
-use App\Models\TvRating;
+use App\Enums\TvRating;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Carbon;
 
@@ -25,7 +25,7 @@ class ThemeFactory extends Factory
     {
         return [
             'mal_id' => $this->faker->randomNumber(),
-            'tv_rating_id' => TvRating::factory()->create(),
+            'tv_rating_id' => TvRating::getRandomValue(),
             'slug' => $this->faker->slug(),
             'name' => $this->faker->name(),
             'color' => $this->faker->hexColor(),

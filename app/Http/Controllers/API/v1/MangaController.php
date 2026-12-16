@@ -114,7 +114,7 @@ class MangaController extends Controller
         // Call the ModelViewed event
         ModelViewed::dispatch($manga, $request->ip());
 
-        $manga->load(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'tvRating', 'countryOfOrigin'])
+        $manga->load(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'countryOfOrigin'])
             ->withDistinctCount('supportedLanguages', 'languages.id')
             ->when(auth()->user(), function ($query, $user) use ($manga) {
                 $manga->load(['mediaRatings' => function ($query) use ($user) {
@@ -156,7 +156,7 @@ class MangaController extends Controller
                             $query->with([
                                 'related' => function ($query) use ($manga) {
                                     $manga->viewableViaParent($query)
-                                        ->with(['genres', 'languages', 'mediaLanguages.language', 'latestAiredEpisode', 'media', 'mediaStat', 'mediaType', 'nextEpisode', 'source', 'status', 'studios', 'themes', 'translation', 'tvRating', 'countryOfOrigin'])
+                                        ->with(['genres', 'languages', 'mediaLanguages.language', 'latestAiredEpisode', 'media', 'mediaStat', 'mediaType', 'nextEpisode', 'source', 'status', 'studios', 'themes', 'translation', 'countryOfOrigin'])
             ->withDistinctCount('supportedLanguages', 'languages.id');
                                 },
                                 'relation'
@@ -169,7 +169,7 @@ class MangaController extends Controller
                             $query->with([
                                 'related' => function ($query) use ($manga) {
                                     $manga->viewableViaParent($query)
-                                        ->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'tvRating', 'countryOfOrigin'])
+                                        ->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'countryOfOrigin'])
             ->withDistinctCount('supportedLanguages', 'languages.id');
                                 },
                                 'relation'
@@ -182,7 +182,7 @@ class MangaController extends Controller
                             $query->with([
                                 'related' => function ($query) use ($manga) {
                                     $manga->viewableViaParent($query)
-                                        ->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'tvRating', 'countryOfOrigin'])
+                                        ->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'countryOfOrigin'])
             ->withDistinctCount('supportedLanguages', 'languages.id');
                                 },
                                 'relation'
@@ -224,7 +224,7 @@ class MangaController extends Controller
         $data = $request->validated();
 
         $manga = Manga::whereIn('id', $data['ids'] ?? []);
-        $manga->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'tvRating', 'countryOfOrigin'])
+        $manga->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'countryOfOrigin'])
             ->withDistinctCount('supportedLanguages', 'languages.id')
             ->when(auth()->user(), function ($query, $user) use ($manga) {
                 $manga->with(['mediaRatings' => function ($query) use ($user) {
@@ -266,7 +266,7 @@ class MangaController extends Controller
                             $query->with([
                                 'related' => function ($query) use ($manga) {
                                     $manga->viewableViaParent($query)
-                                        ->with(['genres', 'languages', 'mediaLanguages.language', 'latestAiredEpisode', 'media', 'mediaStat', 'mediaType', 'nextEpisode', 'source', 'status', 'studios', 'themes', 'translation', 'tvRating', 'countryOfOrigin'])
+                                        ->with(['genres', 'languages', 'mediaLanguages.language', 'latestAiredEpisode', 'media', 'mediaStat', 'mediaType', 'nextEpisode', 'source', 'status', 'studios', 'themes', 'translation', 'countryOfOrigin'])
             ->withDistinctCount('supportedLanguages', 'languages.id');
                                 },
                                 'relation'
@@ -279,7 +279,7 @@ class MangaController extends Controller
                             $query->with([
                                 'related' => function ($query) use ($manga) {
                                     $manga->viewableViaParent($query)
-                                        ->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'tvRating', 'countryOfOrigin'])
+                                        ->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'countryOfOrigin'])
             ->withDistinctCount('supportedLanguages', 'languages.id');
                                 },
                                 'relation'
@@ -292,7 +292,7 @@ class MangaController extends Controller
                             $query->with([
                                 'related' => function ($query) use ($manga) {
                                     $manga->viewableViaParent($query)
-                                        ->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'tvRating', 'countryOfOrigin'])
+                                        ->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'countryOfOrigin'])
             ->withDistinctCount('supportedLanguages', 'languages.id');
                                 },
                                 'relation'
@@ -484,7 +484,7 @@ class MangaController extends Controller
             ->with([
                 'related' => function ($query) use ($manga) {
                     $manga->viewableViaParent($query)
-                        ->with(['genres', 'languages', 'mediaLanguages.language', 'latestAiredEpisode', 'media', 'mediaStat', 'mediaType', 'nextEpisode', 'source', 'status', 'studios', 'themes', 'translation', 'tvRating', 'countryOfOrigin'])
+                        ->with(['genres', 'languages', 'mediaLanguages.language', 'latestAiredEpisode', 'media', 'mediaStat', 'mediaType', 'nextEpisode', 'source', 'status', 'studios', 'themes', 'translation', 'countryOfOrigin'])
             ->withDistinctCount('supportedLanguages', 'languages.id')
                         ->when(auth()->user(), function ($query, $user) {
                             $query->with(['mediaRatings' => function ($query) use ($user) {
@@ -535,7 +535,7 @@ class MangaController extends Controller
             ->with([
                 'related' => function ($query) use ($manga) {
                     $manga->viewableViaParent($query)
-                        ->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'tvRating', 'countryOfOrigin'])
+                        ->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'countryOfOrigin'])
             ->withDistinctCount('supportedLanguages', 'languages.id')
                         ->when(auth()->useR(), function ($query, $user) {
                             $query->with(['mediaRatings' => function ($query) use ($user) {
@@ -583,7 +583,7 @@ class MangaController extends Controller
             ->with([
                 'related' => function ($query) use ($manga) {
                     $manga->viewableViaParent($query)
-                        ->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'tvRating', 'countryOfOrigin'])
+                        ->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'countryOfOrigin'])
             ->withDistinctCount('supportedLanguages', 'languages.id')
                         ->when(auth()->user(), function ($query, $user) {
                             $query->with(['mediaRatings' => function ($query) use ($user) {
@@ -674,7 +674,6 @@ class MangaController extends Controller
                 'mediaStat',
                 'successor',
                 'predecessors',
-                'tvRating',
             ])
             ->cursorPaginate($data['limit'] ?? 25);
 

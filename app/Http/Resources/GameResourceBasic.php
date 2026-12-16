@@ -47,7 +47,7 @@ class GameResourceBasic extends JsonResource
                 'languages'             => LanguageResource::collection($this->resource->languages), // Deprecated in favor of `languageSupport`.
                 'languageSupport'       => LanguageSupportResource::make($this->resource),
                 'countryOfOrigin'       => CountryResource::make($this->resource->countryOfOrigin),
-                'tvRating'              => $this->resource->tvRating->only(['name', 'description']),
+                'tvRating'              => ['name' => $this->resource->tvRating->name, 'description' => $this->resource->tvRating->description],
                 'type'                  => $this->resource->mediaType->only(['name', 'description']),
                 'source'                => $this->resource->source->only(['name', 'description']),
                 'status'                => $this->resource->status->only(['name', 'description', 'color']),

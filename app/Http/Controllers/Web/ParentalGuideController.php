@@ -33,7 +33,7 @@ class ParentalGuideController extends Controller
     {
         $kind = $this->kind($request);
         $title = $this->title($request, $anime, $manga, $game)
-            ->loadMissing(['media', 'translation', 'tvRating', 'parentalGuideStat']);
+            ->loadMissing(['media', 'translation', 'parentalGuideStat']);
         $categories = collect(ParentalGuideCategory::getInstances());
 
         return view('title.parental-guide', $this->titleViewData($kind, $title) + [

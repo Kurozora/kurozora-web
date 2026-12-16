@@ -79,7 +79,7 @@ class SearchSuggestionsController extends Controller
                             case Anime::class:
                             case Game::class:
                             case Manga::class:
-                                $query->with(['genres', 'media', 'mediaStat', 'themes', 'translation', 'tvRating'])
+                                $query->with(['genres', 'media', 'mediaStat', 'themes', 'translation'])
                                     ->when(auth()->user(), function ($query, $user) {
                                         $query->with(['library' => function ($query) use ($user) {
                                             $query->where('user_id', '=', $user->id);

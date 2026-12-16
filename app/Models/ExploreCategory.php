@@ -156,7 +156,7 @@ class ExploreCategory extends KModel implements Sitemapable, Sortable
      *
      * @var array
      */
-    public const array TITLE_RELATIONS = ['genres', 'media', 'mediaStat', 'themes', 'translation', 'tvRating'];
+    public const array TITLE_RELATIONS = ['genres', 'media', 'mediaStat', 'themes', 'translation'];
 
     /**
      * The relations each listed model needs to render.

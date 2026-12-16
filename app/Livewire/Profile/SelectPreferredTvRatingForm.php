@@ -3,7 +3,7 @@
 namespace App\Livewire\Profile;
 
 use App\Contracts\Web\Profile\UpdatesUserPreferredTvRating;
-use App\Models\TvRating;
+use App\Enums\TvRating;
 use App\Models\User;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
@@ -85,8 +85,9 @@ class SelectPreferredTvRatingForm extends Component
             return collect();
         }
 
-        return TvRating::where('id', '!=', 1)
-            ->get();
+        return collect(TvRating::getInstances())
+            ->reject(fn (TvRating $tvRating) => $tvRating->is(TvRating::NotRated))
+            ->values();
     }
 
     /**
@@ -100,9 +101,7 @@ class SelectPreferredTvRatingForm extends Component
             return __('Allow All Titles');
         }
 
-        return $this->tvRatings->firstWhere('weight', $this->state['tv_rating'])?->name
-            ?? TvRating::where('weight', $this->state['tv_rating'])->value('name')
-            ?? '';
+        return TvRating::coerce((int) $this->state['tv_rating'])?->name ?? '';
     }
 
     /**

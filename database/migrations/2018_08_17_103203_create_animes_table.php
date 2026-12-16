@@ -1,13 +1,14 @@
 <?php
 
+use App\Enums\TvRating;
 use App\Models\Anime;
 use App\Models\Country;
 use App\Models\MediaType;
 use App\Models\Source;
 use App\Models\Status;
-use App\Models\TvRating;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -65,6 +66,7 @@ return new class extends Migration
             $table->index(['deleted_at', 'imdb_id']);
             $table->index(['deleted_at', 'tvdb_id']);
             $table->index(['deleted_at', 'tv_rating_id']);
+            $table->index('tv_rating_id');
             $table->index(['deleted_at', 'air_season']);
             $table->index(['deleted_at', 'rank_total']);
             $table->index(['deleted_at', 'view_count']);
@@ -80,11 +82,6 @@ return new class extends Migration
             $table->foreign('country_id')
                 ->references('code')
                 ->on(Country::TABLE_NAME)
-                ->nullOnDelete()
-                ->cascadeOnUpdate();
-            $table->foreign('tv_rating_id')
-                ->references('id')
-                ->on(TvRating::TABLE_NAME)
                 ->nullOnDelete()
                 ->cascadeOnUpdate();
             $table->foreign('media_type_id')
@@ -103,6 +100,8 @@ return new class extends Migration
                 ->nullOnDelete()
                 ->cascadeOnUpdate();
         });
+
+        DB::statement('ALTER TABLE ' . Anime::TABLE_NAME . ' ADD CONSTRAINT animes_tv_rating_id_check CHECK (tv_rating_id BETWEEN ' . TvRating::NotRated . ' AND ' . TvRating::R18 . ')');
     }
 
     /**

@@ -8,13 +8,9 @@ use App\Models\Manga;
 use App\Models\MediaCast;
 use App\Models\MediaRelation;
 use App\Models\Person;
-use App\Models\TvRating;
 
 trait ProvidesTestManga
 {
-    /** @var TvRating $tvRating */
-    public TvRating $tvRating;
-
     /** @var Manga $manga */
     public Manga $manga;
 
@@ -37,10 +33,6 @@ trait ProvidesTestManga
      */
     protected function setupProvidesTestManga(): void
     {
-        // Create a tv rating
-        $this->tvRating = TvRating::factory()
-            ->create();
-
         // Create a manga
         $this->manga = Manga::factory()
             ->create();

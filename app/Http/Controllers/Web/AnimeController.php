@@ -43,7 +43,6 @@ class AnimeController extends Controller
             'themes',
             'translation',
             'status',
-            'tvRating',
             'countryOfOrigin',
             'latestAiredEpisode',
             'nextEpisode.translation',

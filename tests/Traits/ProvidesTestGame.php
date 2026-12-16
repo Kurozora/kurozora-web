@@ -10,13 +10,9 @@ use App\Models\MediaCast;
 use App\Models\MediaRelation;
 use App\Models\Person;
 use App\Models\Season;
-use App\Models\TvRating;
 
 trait ProvidesTestGame
 {
-    /** @var TvRating $tvRating */
-    public TvRating $tvRating;
-
     /** @var Game $game */
     public Game $game;
 
@@ -45,10 +41,6 @@ trait ProvidesTestGame
      */
     protected function setupProvidesTestGame(): void
     {
-        // Create a tv rating
-        $this->tvRating = TvRating::factory()
-            ->create();
-
         // Create a game
         $this->game = Game::factory()
             ->create();

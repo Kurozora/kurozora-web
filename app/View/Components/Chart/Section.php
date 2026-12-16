@@ -68,7 +68,7 @@ class Section extends Component
     protected function loadChart(): Collection
     {
         $model = match ($this->chartKind) {
-            ChartKind::Anime => Anime::with(['genres', 'media', 'mediaStat', 'themes', 'translation', 'tvRating'])
+            ChartKind::Anime => Anime::with(['genres', 'media', 'mediaStat', 'themes', 'translation'])
                 ->when(auth()->user(), function ($query, $user) {
                     $query->with(['library' => function ($query) use ($user) {
                         $query->where('user_id', '=', $user->id);
@@ -92,13 +92,13 @@ class Section extends Component
                     }
                 ]);
             }),
-            ChartKind::Games => Game::with(['genres', 'media', 'mediaStat', 'themes', 'translation', 'tvRating'])
+            ChartKind::Games => Game::with(['genres', 'media', 'mediaStat', 'themes', 'translation'])
                 ->when(auth()->user(), function ($query, $user) {
                     $query->with(['library' => function ($query) use ($user) {
                         $query->where('user_id', '=', $user->id);
                     }]);
                 }),
-            ChartKind::Manga => Manga::with(['genres', 'media', 'mediaStat', 'themes', 'translation', 'tvRating'])
+            ChartKind::Manga => Manga::with(['genres', 'media', 'mediaStat', 'themes', 'translation'])
                 ->when(auth()->user(), function ($query, $user) {
                     $query->with(['library' => function ($query) use ($user) {
                         $query->where('user_id', '=', $user->id);

@@ -47,7 +47,7 @@ class ExploreCategoryController extends Controller
                                         });
                                 },
                                 'model' => function ($query) {
-                                    $query->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'tvRating', 'countryOfOrigin'])
+                                    $query->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'countryOfOrigin'])
                                         ->morphWith([Anime::class => ['latestAiredEpisode', 'nextEpisode']])
                                         ->when(auth()->user(), function ($query, $user) {
                                             $query->with(['mediaRatings' => function ($query) use ($user) {
@@ -118,7 +118,7 @@ class ExploreCategoryController extends Controller
                                         $query->with(['media', 'mediaStat', 'translation']);
                                     },
                                     'model' => function ($query) {
-                                        $query->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'tvRating', 'countryOfOrigin'])
+                                        $query->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'countryOfOrigin'])
                                             ->morphWith([Anime::class => ['latestAiredEpisode', 'nextEpisode']])
                                             ->when(auth()->user(), function ($query, $user) {
                                                 $query->with(['mediaRatings' => function ($query) use ($user) {
@@ -196,16 +196,16 @@ class ExploreCategoryController extends Controller
                 'exploreCategoryItems.model' => function (MorphTo $morphTo) {
                     $morphTo->constrain([
                         Anime::class => function (Builder $query) {
-                            $query->with(['genres', 'mediaStat', 'media', 'translation', 'tvRating', 'themes']);
+                            $query->with(['genres', 'mediaStat', 'media', 'translation', 'themes']);
                         },
                         Game::class => function (Builder $query) {
-                            $query->with(['genres', 'mediaStat', 'media', 'translation', 'tvRating', 'themes']);
+                            $query->with(['genres', 'mediaStat', 'media', 'translation', 'themes']);
                         },
                         Genre::class => function (Builder $query) {
                             $query->with(['media']);
                         },
                         Manga::class => function (Builder $query) {
-                            $query->with(['genres', 'mediaStat', 'media', 'translation', 'tvRating', 'themes']);
+                            $query->with(['genres', 'mediaStat', 'media', 'translation', 'themes']);
                         },
                         MediaSong::class => function (Builder $query) {
                             $query->with([
@@ -213,7 +213,7 @@ class ExploreCategoryController extends Controller
                                     $query->with(['media', 'mediaStat', 'translation']);
                                 },
                                 'model' => function ($query) {
-                                    $query->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'tvRating', 'countryOfOrigin'])
+                                    $query->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'countryOfOrigin'])
                                         ->morphWith([Anime::class => ['latestAiredEpisode', 'nextEpisode']])
                                         ->when(auth()->user(), function ($query, $user) {
                                             $query->with(['mediaRatings' => function ($query) use ($user) {

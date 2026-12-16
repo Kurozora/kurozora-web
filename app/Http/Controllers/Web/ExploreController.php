@@ -72,7 +72,7 @@ class ExploreController extends Controller
                 'exploreCategoryItems.model' => function (MorphTo $morphTo) {
                     $morphTo->constrain([
                         Anime::class => function (Builder $query) {
-                            $query->with(['genres', 'mediaStat', 'media', 'translation', 'tvRating', 'themes'])
+                            $query->with(['genres', 'mediaStat', 'media', 'translation', 'themes'])
                                 ->when(auth()->user(), function ($query, $user) {
                                     return $query->with(['library' => function ($query) use ($user) {
                                         $query->where('user_id', '=', $user->id);
@@ -80,7 +80,7 @@ class ExploreController extends Controller
                                 });
                         },
                         Game::class => function (Builder $query) {
-                            $query->with(['genres', 'mediaStat', 'media', 'translation', 'tvRating', 'themes'])
+                            $query->with(['genres', 'mediaStat', 'media', 'translation', 'themes'])
                                 ->when(auth()->user(), function ($query, $user) {
                                     return $query->with(['library' => function ($query) use ($user) {
                                         $query->where('user_id', '=', $user->id);
@@ -91,7 +91,7 @@ class ExploreController extends Controller
                             $query->with(['media']);
                         },
                         Manga::class => function (Builder $query) {
-                            $query->with(['genres', 'mediaStat', 'media', 'translation', 'tvRating', 'themes'])
+                            $query->with(['genres', 'mediaStat', 'media', 'translation', 'themes'])
                                 ->when(auth()->user(), function ($query, $user) {
                                     return $query->with(['library' => function ($query) use ($user) {
                                         $query->where('user_id', '=', $user->id);

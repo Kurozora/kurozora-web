@@ -95,7 +95,7 @@ class MediaSection extends Component
             Game::class => $this->platform->games(),
         };
 
-        return $query->with(['genres', 'media', 'mediaStat', 'themes', 'translation', 'tvRating'])
+        return $query->with(['genres', 'media', 'mediaStat', 'themes', 'translation'])
             ->when(auth()->user(), function ($query, $user) {
                 $query->with(['library' => function ($query) use ($user) {
                     $query->where('user_id', '=', $user->id);

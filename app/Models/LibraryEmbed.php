@@ -173,7 +173,7 @@ class LibraryEmbed extends KModel
     {
         $query = $this->user->whereTracked($this->trackableClass())
             ->withoutIgnoreList()
-            ->with(['genres', 'media', 'mediaStat', 'mediaType', 'themes', 'translation', 'tvRating'])
+            ->with(['genres', 'media', 'mediaStat', 'mediaType', 'themes', 'translation'])
             ->where(UserLibrary::TABLE_NAME . '.is_hidden', '=', false)
             ->wherePivot('status', '=', $this->status);
 

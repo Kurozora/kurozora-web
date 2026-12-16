@@ -48,7 +48,6 @@ class EpisodeController extends Controller
                         'media',
                         'studios',
                         'translation',
-                        'tvRating',
                         'orderedVideos',
                         'videos',
                     ]);
@@ -61,7 +60,6 @@ class EpisodeController extends Controller
                     ]);
             },
             'translation',
-            'tvRating',
             'videos',
         ]);
 

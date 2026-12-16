@@ -66,7 +66,7 @@ class StudioController extends Controller
 
         $user = $request->user();
 
-        $studio->load(['media', 'tvRating'])
+        $studio->load(['media'])
             ->when($user, function ($query, $user) use ($studio) {
                 return $studio->loadMissing(['mediaRatings' => function ($query) use ($user) {
                     $query->where('user_id', '=', $user->id);
