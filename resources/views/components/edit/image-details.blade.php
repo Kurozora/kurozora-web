@@ -24,7 +24,7 @@
 
                     <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
                         <dt class="text-secondary">{{ __('File Name') }}</dt>
-                        <dd class="truncate" title="{{ $image['fileName'] }}">{{ $image['fileName'] }}</dd>
+                        <dd class="min-w-0 break-all">{{ $image['fileName'] }}</dd>
 
                         @if (filled($image['properties']['width'] ?? null) && filled($image['properties']['height'] ?? null))
                             <dt class="text-secondary">{{ __('Dimensions') }}</dt>

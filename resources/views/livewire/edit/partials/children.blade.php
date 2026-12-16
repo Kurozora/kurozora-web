@@ -23,8 +23,8 @@
                 <x-edit.thumbnail :url="$child['image']" :class="$child['isWide'] ? 'w-20 h-11' : 'w-8 h-11'" />
 
                 <span class="flex flex-col flex-1 min-w-0">
-                    <span class="text-sm truncate">{{ $child['label'] }}</span>
-                    <span class="text-xs text-secondary truncate">{{ $child['detail'] }}</span>
+                    <span class="text-sm break-words">{{ $child['label'] }}</span>
+                    <span class="text-xs text-secondary break-words">{{ $child['detail'] }}</span>
                 </span>
 
                 <span class="shrink-0 text-sm text-tint">{{ __('Edit') }}</span>

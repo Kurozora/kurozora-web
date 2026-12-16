@@ -217,7 +217,7 @@ abstract class EntryEditForm extends Component
     public array $seenValues = [];
 
     /**
-     * The section shown on wide screens.
+     * The section in view.
      *
      * @var string $section
      */
@@ -639,7 +639,6 @@ abstract class EntryEditForm extends Component
         }
 
         $this->locale = $locale;
-        $this->section = 'general';
     }
 
     /**

@@ -29,10 +29,10 @@
                                             <x-edit.thumbnail :url="$match['image']" :music-id="$match['musicID'] ?? null" class="h-11 {{ ($input['isSquare'] ?? false) ? 'w-11' : 'w-8' }}" />
 
                                             <span class="flex flex-col min-w-0">
-                                                <span class="truncate">{{ $match['label'] }}</span>
+                                                <span class="break-words">{{ $match['label'] }}</span>
 
                                                 @if (filled($match['detail']))
-                                                    <span class="text-xs text-secondary truncate">{{ $match['detail'] }}</span>
+                                                    <span class="text-xs text-secondary break-words">{{ $match['detail'] }}</span>
                                                 @endif
                                             </span>
                                         </button>

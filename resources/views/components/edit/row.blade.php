@@ -8,7 +8,7 @@
         <div class="flex items-center gap-3">
             <div class="flex flex-1 items-center gap-2 min-w-0">
                 <label
-                    @class(['truncate', 'text-xs text-secondary' => $isStacked])
+                    @class(['min-w-0 break-words', 'text-xs text-secondary' => $isStacked])
                     @if ($for) for="{{ $for }}" @endif
                 >{{ $label }}</label>
 
@@ -16,8 +16,8 @@
                     <span class="shrink-0 text-xs text-secondary">{{ __('Needs Review') }}</span>
                 @endif
 
-                @if ($isChanged && $field !== null)
-                    <button type="button" class="shrink-0 text-xs text-tint cursor-pointer hover:underline" wire:click="undo('{{ $field }}')">{{ __('Undo') }}</button>
+                @if ($field !== null)
+                    <button type="button" @class(['shrink-0 text-xs text-tint cursor-pointer hover:underline', 'invisible' => !$isChanged]) wire:click="undo('{{ $field }}')">{{ __('Undo') }}</button>
                 @endif
             </div>
 
