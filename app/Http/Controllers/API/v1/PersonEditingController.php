@@ -67,6 +67,19 @@ class PersonEditingController extends EntryEditingController
     }
 
     /**
+     * Deletes an image the signed-in user uploaded and didn't send.
+     *
+     * @param Person $person
+     * @param string $upload
+     *
+     * @return JsonResponse
+     */
+    public function removeStagedImage(Person $person, string $upload): JsonResponse
+    {
+        return $this->removeStagedEntryImage($upload);
+    }
+
+    /**
      * Applies the signed-in user's changes, or keeps them for review.
      *
      * @param UpdateTitleFieldsRequest $request

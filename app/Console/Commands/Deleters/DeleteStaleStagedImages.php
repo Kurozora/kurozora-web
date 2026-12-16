@@ -24,11 +24,11 @@ class DeleteStaleStagedImages extends Command
     protected $description = 'Deletes images staged for a suggested change that no longer waits for review.';
 
     /**
-     * The hours a staged image is kept before it can be deleted.
+     * The minutes a staged image is kept before it can be deleted.
      *
      * @var int
      */
-    const int KEPT_HOURS = 48;
+    const int KEPT_MINUTES = 60;
 
     /**
      * Execute the console command.
@@ -39,12 +39,12 @@ class DeleteStaleStagedImages extends Command
     {
         $isDryRun = (bool) $this->option('dry-run');
         $stagedImages = Media::where('collection_name', 'like', ImageTransformingFileAdder::STAGED_PREFIX . '%')
-            ->where('created_at', '<', now()->subHours(self::KEPT_HOURS))
+            ->where('created_at', '<', now()->subMinutes(self::KEPT_MINUTES))
             ->get(['id', 'uuid', 'model_type', 'model_id', 'collection_name', 'file_name', 'disk', 'conversions_disk', 'custom_properties', 'generated_conversions', 'responsive_images', 'manipulations']);
         $waitingUUIDs = ContributionChange::awaitingReview()
             ->where('field', 'like', 'media.%')
             ->pluck('new_value')
-            ->map(fn (mixed $value) => is_string($value) ? $value : null)
+            ->map(fn (mixed $value) => is_array($value) ? ($value['uuid'] ?? null) : (is_string($value) ? $value : null))
             ->filter()
             ->flip();
         $staleImages = $stagedImages->reject(fn (Media $media) => $waitingUUIDs->has($media->uuid));

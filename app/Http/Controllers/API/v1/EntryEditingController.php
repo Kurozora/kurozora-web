@@ -35,7 +35,9 @@ use App\Models\Season;
 use App\Services\ContributionService;
 use App\Support\ContributionField;
 use App\Support\ContributionFormatter;
+use App\Support\Media\EditImageUploads;
 use App\Support\Media\ImageTransformingFileAdder;
+use App\Support\Media\ImageUploadTransformer;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
@@ -43,6 +45,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
+use Throwable;
 
 abstract class EntryEditingController extends Controller
 {
@@ -181,6 +184,7 @@ abstract class EntryEditingController extends Controller
                     'waitsForReview' => !$contributionService->goesLive($key, $entry::contributionField($key)->risk, $user, $contributorLocks),
                 ] + ($fieldFacts[$factKey($key)] ?? self::HIDDEN_FIELD_FACTS) + ($entry::contributionField($key)?->isImageList() ? [
                     'images' => array_values(array_filter(array_map(fn (array $image) => $this->imageDetails($images->get($image['uuid'])), (array) $value))),
+                    'maximumImageSize' => ImageUploadTransformer::dimensionCap($entry::contributionField($key)->mediaCollection()),
                 ] : []) + $this->entryNames($entry, $key, $value, $fieldFacts[$factKey($key)]['kind'] ?? null) + (array_key_exists($key, $rowCounts) ? [
                     'rowCount' => $rowCounts[$key],
                 ] : []))
@@ -267,14 +271,44 @@ abstract class EntryEditingController extends Controller
             throw new TooManyRequestsHttpException(RateLimiter::availableIn($rateLimitKey), __('You’re uploading images too quickly. Try again later.'));
         }
 
-        RateLimiter::hit($rateLimitKey, 3600);
+        $upload = EditImageUploads::store(auth()->user(), $request->file('image'));
 
-        $media = $entry->addMedia($request->file('image'))
-            ->toMediaCollection(ImageTransformingFileAdder::STAGED_PREFIX . $collection);
+        if ($upload === null) {
+            throw ValidationException::withMessages(['image' => [__('You can keep up to :count uploaded images at a time. Send your changes or remove an image first.', ['count' => EditImageUploads::cap(auth()->user())])]]);
+        }
+
+        RateLimiter::hit($rateLimitKey, 3600);
+        [$width, $height] = $upload->dimensions() ?: [null, null];
 
         return JSONResult::success([
-            'data' => [$this->imageDetails($media)],
+            'data' => [[
+                'uuid' => EditImageUploads::token($upload),
+                'url' => $upload->isPreviewable() ? $upload->temporaryUrl() : null,
+                'thumbnailURL' => null,
+                'size' => $upload->getSize(),
+                'mimeType' => $upload->getMimeType(),
+                'width' => $width,
+                'height' => $height,
+            ]],
         ]);
+    }
+
+    /**
+     * Deletes an image the signed-in user uploaded and didn't send.
+     *
+     * @param string $upload
+     *
+     * @return JsonResponse
+     */
+    protected function removeStagedEntryImage(string $upload): JsonResponse
+    {
+        $temporaryUpload = EditImageUploads::find(auth()->user(), $upload);
+
+        if ($temporaryUpload !== null) {
+            EditImageUploads::release(auth()->user(), $temporaryUpload);
+        }
+
+        return JSONResult::success();
     }
 
     /**
@@ -290,21 +324,62 @@ abstract class EntryEditingController extends Controller
     protected function updateEntry(UpdateTitleFieldsRequest $request, Model $entry, ContributionService $contributionService): JsonResponse
     {
         $data = $request->validated();
+        $user = auth()->user();
         $values = [];
+        $stagedMedia = [];
+        $usedUploads = [];
 
-        foreach ($data['values'] as $key => $newValue) {
-            if ($entry::contributionField($key) === null || $this->isParentKey($entry, $key)) {
-                throw ValidationException::withMessages(['values' => [__('“:x” isn’t a field that can be edited.', ['x' => $key])]]);
+        try {
+            foreach ($data['values'] as $key => $newValue) {
+                $field = $entry::contributionField($key);
+
+                if ($field === null || $this->isParentKey($entry, $key)) {
+                    throw ValidationException::withMessages(['values' => [__('“:x” isn’t a field that can be edited.', ['x' => $key])]]);
+                }
+
+                if (!array_key_exists($key, $data['seenValues'])) {
+                    throw ValidationException::withMessages(['seenValues' => [__('Include the value you saw for “:x”.', ['x' => $key])]]);
+                }
+
+                if ($field->isImageList() && is_array($newValue)) {
+                    foreach ($newValue as $index => $image) {
+                        if (!is_array($image) || !EditImageUploads::isToken($image['uuid'] ?? null)) {
+                            continue;
+                        }
+
+                        $upload = EditImageUploads::find($user, $image['uuid']);
+
+                        if ($upload === null) {
+                            throw ValidationException::withMessages(['values.' . $key => [__('Upload the image again.')]]);
+                        }
+
+                        $media = $entry->addMedia($upload->getRealPath())
+                            ->preservingOriginal()
+                            ->usingFileName($upload->getClientOriginalName())
+                            ->toMediaCollection(ImageTransformingFileAdder::STAGED_PREFIX . $field->mediaCollection());
+                        $stagedMedia[] = $media;
+                        $usedUploads[] = $upload;
+                        $newValue[$index] = ['uuid' => $media->uuid] + $image;
+                    }
+                }
+
+                $values[$key] = [$data['seenValues'][$key], $newValue];
             }
 
-            if (!array_key_exists($key, $data['seenValues'])) {
-                throw ValidationException::withMessages(['seenValues' => [__('Include the value you saw for “:x”.', ['x' => $key])]]);
+            $contribution = $contributionService->submit($entry, $values, $user, $data['note'] ?? null, $data['sourceURL'] ?? null);
+        } catch (Throwable $throwable) {
+            foreach ($stagedMedia as $media) {
+                $media->delete();
             }
 
-            $values[$key] = [$data['seenValues'][$key], $newValue];
+            throw $throwable;
         }
 
-        return $this->contributionResponse($contributionService->submit($entry, $values, auth()->user(), $data['note'] ?? null, $data['sourceURL'] ?? null));
+        foreach ($usedUploads as $upload) {
+            EditImageUploads::release($user, $upload);
+        }
+
+        return $this->contributionResponse($contribution);
     }
 
     /**

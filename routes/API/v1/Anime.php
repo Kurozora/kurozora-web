@@ -83,6 +83,9 @@ Route::prefix('/anime')
                             ->middleware('user.not-timed-out')
                             ->name('.edit.images');
 
+                        Route::delete('/edit/images/{upload}', [AnimeEditingController::class, 'removeStagedImage'])
+                            ->name('.edit.images.destroy');
+
                         Route::post('/seasons', [AnimeEditingController::class, 'createSeason'])
                             ->middleware('user.not-timed-out')
                             ->name('.seasons.create');

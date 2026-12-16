@@ -94,6 +94,18 @@ class ImageUploadTransformer
     ];
 
     /**
+     * The largest size an image of the collection is kept at.
+     *
+     * @param string $collectionName
+     *
+     * @return array{width: int, height: int}|null
+     */
+    public static function dimensionCap(string $collectionName): ?array
+    {
+        return self::DIMENSION_CAPS[$collectionName] ?? null;
+    }
+
+    /**
      * Determines whether the file at the given path is eligible for pre-upload processing.
      *
      * @param string $filePath

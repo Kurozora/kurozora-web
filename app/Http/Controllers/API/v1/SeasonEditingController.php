@@ -77,6 +77,19 @@ class SeasonEditingController extends EntryEditingController
     }
 
     /**
+     * Deletes an image the signed-in user uploaded and didn't send.
+     *
+     * @param Season $season
+     * @param string $upload
+     *
+     * @return JsonResponse
+     */
+    public function removeStagedImage(Season $season, string $upload): JsonResponse
+    {
+        return $this->removeStagedEntryImage($upload);
+    }
+
+    /**
      * Applies the signed-in user's changes to the season, or keeps them for review.
      *
      * @param UpdateTitleFieldsRequest $request

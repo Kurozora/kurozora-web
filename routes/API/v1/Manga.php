@@ -78,6 +78,9 @@ Route::prefix('/manga')
                         Route::post('/edit/images', [MangaEditingController::class, 'stageImage'])
                             ->middleware('user.not-timed-out')
                             ->name('.edit.images');
+
+                        Route::delete('/edit/images/{upload}', [MangaEditingController::class, 'removeStagedImage'])
+                            ->name('.edit.images.destroy');
                     });
 
                 Route::middleware(['auth.kurozora', 'can:edit-catalog'])

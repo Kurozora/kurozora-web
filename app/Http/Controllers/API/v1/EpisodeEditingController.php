@@ -67,6 +67,19 @@ class EpisodeEditingController extends EntryEditingController
     }
 
     /**
+     * Deletes an image the signed-in user uploaded and didn't send.
+     *
+     * @param Episode $episode
+     * @param string  $upload
+     *
+     * @return JsonResponse
+     */
+    public function removeStagedImage(Episode $episode, string $upload): JsonResponse
+    {
+        return $this->removeStagedEntryImage($upload);
+    }
+
+    /**
      * Applies the signed-in user's changes to the episode, or keeps them for review.
      *
      * @param UpdateTitleFieldsRequest $request

@@ -87,7 +87,11 @@ class ContributionResource extends JsonResource
                     Character::class => 'characters',
                     default => 'anime',
                 },
-                'entryID' => $contribution->model_id === null ? null : (string) $contribution->model_id,
+                'entryID' => match (true) {
+                    $contribution->model_id === null => null,
+                    $contribution->relationLoaded('model') && ($contribution->model instanceof Episode || $contribution->model instanceof Season) => $contribution->model->public_id,
+                    default => (string) $contribution->model_id,
+                },
                 'changes' => $contribution->fieldChanges
                     ->map(fn (ContributionChange $change) => [
                         'id' => (string) $change->id,

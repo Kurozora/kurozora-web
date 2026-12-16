@@ -87,7 +87,7 @@ class ContributionsList extends Component
 
         return view('livewire.profile.contributions-list', [
             'contributions' => $contributions,
-            'formatter' => ContributionFormatter::forChanges($contributions->getCollection()->flatMap->fieldChanges->values()),
+            'formatter' => ContributionFormatter::forContributions($contributions->getCollection()),
             'pendingStatus' => ChangeStatus::Pending,
             'canWithdraw' => $this->user === null,
             'progress' => $this->user === null && $viewer !== null && !$viewer->can('edit-catalog') ? app(ContributionService::class)->contributorProgress($viewer) : null,

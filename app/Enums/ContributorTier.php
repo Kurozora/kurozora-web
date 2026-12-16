@@ -16,6 +16,20 @@ final class ContributorTier extends Enum
     const int Trusted     = 2;
 
     /**
+     * The number of uploaded images someone in the tier can hold before sending them.
+     *
+     * @return int
+     */
+    public function uploadCap(): int
+    {
+        return match ($this->value) {
+            self::Newcomer => 10,
+            self::Contributor => 20,
+            default => 30,
+        };
+    }
+
+    /**
      * The number of changes someone in the tier can have waiting for review at once.
      *
      * @return int|null

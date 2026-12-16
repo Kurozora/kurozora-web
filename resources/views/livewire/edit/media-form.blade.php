@@ -362,10 +362,7 @@
 
         <div class="group/change-bar relative flex flex-wrap items-center gap-3 pl-4 pr-4">
             @island(name: 'change-bar', always: true)
-            <p class="min-w-0 truncate" @if (!empty($this->changedKeys)) data-edit-has-changes @endif>
-                <span class="font-semibold">{{ trans_choice('{0} No changes|{1} 1 change|[2,*] :count changes', $this->changeCount) }}</span>
-                <span class="text-secondary">{{ implode(', ', $this->changedNames) }}</span>
-            </p>
+            <p class="font-semibold" @if (!empty($this->changedKeys)) data-edit-has-changes @endif>{{ trans_choice('{0} No changes|{1} 1 change|[2,*] :count changes', $this->changeCount) }}</p>
             @endisland
 
             <div class="flex items-center gap-4 ml-auto">

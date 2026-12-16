@@ -59,6 +59,9 @@ Route::prefix('/seasons')
                                 Route::post('/edit/images', [SeasonEditingController::class, 'stageImage'])
                                     ->name('.edit.images');
 
+                                Route::delete('/edit/images/{upload}', [SeasonEditingController::class, 'removeStagedImage'])
+                                    ->name('.edit.images.destroy');
+
                                 Route::post('/episodes', [SeasonEditingController::class, 'createEpisode'])
                                     ->name('.episodes.create');
                             });

@@ -42,7 +42,7 @@ class StaffContributorController extends Controller
         }
 
         $nextPageURL = str_replace($request->root(), '', $contributions->nextPageUrl() ?? '');
-        $formatter = ContributionFormatter::forChanges($contributions->getCollection()->flatMap->fieldChanges->values());
+        $formatter = ContributionFormatter::forContributions($contributions->getCollection());
 
         return JSONResult::success([
             'data' => $contributions->getCollection()
