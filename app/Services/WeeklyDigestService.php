@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\Status;
 use App\Enums\UserLibraryKind;
 use App\Enums\UserLibraryStatus;
 use App\Enums\WeeklyDigestSection;
@@ -397,7 +398,7 @@ class WeeklyDigestService
         }
 
         return Anime::whereHas('genres', fn ($query) => $query->whereKey($topGenreID))
-            ->whereHas('status', fn ($query) => $query->where('name', '=', 'Finished Airing'))
+            ->where('status_id', '=', Status::AnimeFinishedAiring)
             ->whereNotIn('id', $libraryAnimeIDs)
             ->with($this->lockupRelations($user))
             ->orderByDesc('rank_total')

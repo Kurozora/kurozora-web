@@ -4,11 +4,11 @@ namespace Database\Factories;
 
 use App\Enums\DayOfWeek;
 use App\Enums\SeasonOfYear;
+use App\Enums\Source;
+use App\Enums\Status;
+use App\Enums\TitleType;
 use App\Enums\TvRating;
 use App\Models\Game;
-use App\Models\MediaType;
-use App\Models\Source;
-use App\Models\Status;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -27,25 +27,6 @@ class GameFactory extends Factory
         $title = $this->faker->sentence;
         $publishedAt = Carbon::parse($this->faker->dateTime)->toDate();
 
-        $mediaType = MediaType::where('type', 'game')->inRandomOrder()->first();
-        if (empty($mediaType)) {
-            $mediaType = MediaType::factory()->create([
-                'type'  => 'game'
-            ]);
-        }
-
-        $source = Source::inRandomOrder()->first();
-        if (empty($source)) {
-            $source = Source::factory()->create();
-        }
-
-        $status = Status::where('type', 'game')->inRandomOrder()->first();
-        if (empty($status)) {
-            $status = Status::factory()->create([
-                'type'  => 'game'
-            ]);
-        }
-
         return [
             'slug'                  => str($title)->slug(),
             'original_title'        => $title,
@@ -59,9 +40,9 @@ class GameFactory extends Factory
             ],
             'synonym_titles'        => $this->faker->sentences(),
             'tv_rating_id'          => TvRating::getRandomValue(),
-            'media_type_id'         => $mediaType,
-            'source_id'             => $source,
-            'status_id'             => $status,
+            'media_type_id'         => array_rand(TitleType::names('game')),
+            'source_id'             => Source::getRandomValue(),
+            'status_id'             => array_rand(Status::names('game')),
             'duration'              => $this->faker->numberBetween(30, 60),
             'publication_day'       => DayOfWeek::getRandomValue(),
             'publication_season'    => SeasonOfYear::getRandomValue(),

@@ -8,6 +8,9 @@ use App\Enums\DayOfWeek;
 use App\Enums\LanguageSupportType;
 use App\Enums\MediaCollection;
 use App\Enums\SeasonOfYear;
+use App\Enums\Source;
+use App\Enums\Status;
+use App\Enums\TitleType;
 use App\Enums\TvRating;
 use App\Enums\UserLibraryStatus;
 use App\Scopes\TvRatingScope;
@@ -52,6 +55,7 @@ use Carbon\CarbonInterval;
 use Closure;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -870,13 +874,13 @@ class Anime extends KModel implements HasMedia, Sitemapable
     }
 
     /**
-     * The anime's adaptation source.
+     * The anime's airing status.
      *
-     * @return BelongsTo
+     * @return Attribute
      */
-    public function status(): BelongsTo
+    protected function status(): Attribute
     {
-        return $this->belongsTo(Status::class)->where('type', '=', 'anime');
+        return Attribute::get(fn () => ($status = Status::coerce((int) $this->status_id))?->type === 'anime' ? $status : null);
     }
 
     /**
@@ -892,21 +896,21 @@ class Anime extends KModel implements HasMedia, Sitemapable
     /**
      * The anime's media type.
      *
-     * @return BelongsTo
+     * @return Attribute
      */
-    public function mediaType(): BelongsTo
+    protected function mediaType(): Attribute
     {
-        return $this->belongsTo(MediaType::class);
+        return Attribute::get(fn () => TitleType::coerce((int) $this->media_type_id));
     }
 
     /**
      * The anime's adaptation source.
      *
-     * @return BelongsTo
+     * @return Attribute
      */
-    public function source(): BelongsTo
+    protected function source(): Attribute
     {
-        return $this->belongsTo(Source::class);
+        return Attribute::get(fn () => Source::coerce((int) $this->source_id));
     }
 
     /**
@@ -952,7 +956,7 @@ class Anime extends KModel implements HasMedia, Sitemapable
     protected function makeAllSearchableUsing(Builder $query): Builder
     {
         return $query->withoutGlobalScopes()
-            ->with(['genres', 'languages', 'mediaStat', 'mediaType', 'source', 'status', 'themes', 'translations', 'countryOfOrigin']);
+            ->with(['genres', 'languages', 'mediaStat', 'themes', 'translations', 'countryOfOrigin']);
     }
 
     /**
@@ -1102,18 +1106,18 @@ class Anime extends KModel implements HasMedia, Sitemapable
                 ->help(__('The original title, romanized.'))
                 ->rules(['required', 'string', 'max:280']),
             ContributionField::column('media_type_id', __('Media Type'), ContributionRisk::Medium)
-                ->namesFrom(MediaType::class)
+                ->displayUsing(fn (mixed $value) => TitleType::hasValue($value, false) ? TitleType::getName($value) : null)
                 ->placeholders([1])
                 ->help(__('The general type of the anime, like TV, Movie or Music.'))
-                ->rules(['required', 'integer', Rule::exists(MediaType::TABLE_NAME, 'id')->where('type', 'anime')]),
+                ->rules(['required', 'integer', Rule::in(array_keys(TitleType::names('anime')))]),
             ContributionField::column('source_id', __('Source'), ContributionRisk::Medium)
-                ->namesFrom(Source::class)
+                ->displayUsing(fn (mixed $value) => Source::hasValue($value, false) ? Source::getName($value) : null)
                 ->placeholders([1])
                 ->help(__('What it’s adapted from, like Manga, Game or Original. Choose Unknown when there’s none, which is common for older anime.'))
-                ->rules(['required', 'integer', Rule::exists(Source::TABLE_NAME, 'id')]),
+                ->rules(['required', 'integer', Rule::in(Source::getValues())]),
             ContributionField::column('status_id', __('Airing Status'), ContributionRisk::Medium)
-                ->namesFrom(Status::class)
-                ->rules(['required', 'integer', Rule::exists(Status::TABLE_NAME, 'id')->where('type', 'anime')]),
+                ->displayUsing(fn (mixed $value) => Status::hasValue($value, false) ? Status::getName($value) : null)
+                ->rules(['required', 'integer', Rule::in(array_keys(Status::names('anime')))]),
             ContributionField::column('country_id', __('Country of Origin'), ContributionRisk::Medium)
                 ->namesFrom(Country::class, 'code')
                 ->help(__('Where it comes from, like Japan, Korea, China or the US.'))
@@ -1304,19 +1308,19 @@ class Anime extends KModel implements HasMedia, Sitemapable
             'media_type_id' => [
                 'title' => __('Media Type'),
                 'type' => 'multiselect',
-                'options' => MediaType::where('type', 'anime')->pluck('name', 'id'),
+                'options' => TitleType::names('anime'),
                 'selected' => null,
             ],
             'source_id' => [
                 'title' => __('Source'),
                 'type' => 'multiselect',
-                'options' => Source::all()->pluck('name', 'id'),
+                'options' => Source::names(),
                 'selected' => null,
             ],
             'status_id' => [
                 'title' => __('Airing Status'),
                 'type' => 'multiselect',
-                'options' => Status::where('type', 'anime')->pluck('name', 'id'),
+                'options' => Status::names('anime'),
                 'selected' => null,
             ],
             'genres:id' => [

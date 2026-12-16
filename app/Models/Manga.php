@@ -8,6 +8,9 @@ use App\Enums\DayOfWeek;
 use App\Enums\LanguageSupportType;
 use App\Enums\MediaCollection;
 use App\Enums\SeasonOfYear;
+use App\Enums\Source;
+use App\Enums\Status;
+use App\Enums\TitleType;
 use App\Enums\TvRating;
 use App\Enums\UserLibraryStatus;
 use App\Support\BreadcrumbNode;
@@ -48,6 +51,7 @@ use Carbon\CarbonInterval;
 use Closure;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -178,17 +182,17 @@ class Manga extends KModel implements HasMedia, Sitemapable
                 ->help(__('The original title, romanized.'))
                 ->rules(['required', 'string', 'max:280']),
             ContributionField::column('media_type_id', __('Media Type'), ContributionRisk::Medium)
-                ->namesFrom(MediaType::class)
+                ->displayUsing(fn (mixed $value) => TitleType::hasValue($value, false) ? TitleType::getName($value) : null)
                 ->help(__('The general type of the manga, like Manga, Manhwa or One-shot.'))
-                ->rules(['required', 'integer', Rule::exists(MediaType::TABLE_NAME, 'id')->where('type', 'manga')]),
+                ->rules(['required', 'integer', Rule::in(array_keys(TitleType::names('manga')))]),
             ContributionField::column('source_id', __('Source'), ContributionRisk::Medium)
-                ->namesFrom(Source::class)
+                ->displayUsing(fn (mixed $value) => Source::hasValue($value, false) ? Source::getName($value) : null)
                 ->placeholders([1])
                 ->help(__('What it’s adapted from, like Light Novel, Game or Original. Choose Unknown when there’s none, which is common for older manga.'))
-                ->rules(['required', 'integer', Rule::exists(Source::TABLE_NAME, 'id')]),
+                ->rules(['required', 'integer', Rule::in(Source::getValues())]),
             ContributionField::column('status_id', __('Publishing Status'), ContributionRisk::Medium)
-                ->namesFrom(Status::class)
-                ->rules(['required', 'integer', Rule::exists(Status::TABLE_NAME, 'id')->where('type', 'manga')]),
+                ->displayUsing(fn (mixed $value) => Status::hasValue($value, false) ? Status::getName($value) : null)
+                ->rules(['required', 'integer', Rule::in(array_keys(Status::names('manga')))]),
             ContributionField::column('country_id', __('Country of Origin'), ContributionRisk::Medium)
                 ->namesFrom(Country::class, 'code')
                 ->help(__('Where it comes from, like Japan, Korea, China or the US.'))
@@ -592,19 +596,19 @@ class Manga extends KModel implements HasMedia, Sitemapable
             'media_type_id' => [
                 'title' => __('Media Type'),
                 'type' => 'multiselect',
-                'options' => MediaType::where('type', 'manga')->pluck('name', 'id'),
+                'options' => TitleType::names('manga'),
                 'selected' => null,
             ],
             'source_id' => [
                 'title' => __('Source'),
                 'type' => 'multiselect',
-                'options' => Source::all()->pluck('name', 'id'),
+                'options' => Source::names(),
                 'selected' => null,
             ],
             'status_id' => [
                 'title' => __('Publication Status'),
                 'type' => 'multiselect',
-                'options' => Status::where('type', 'manga')->pluck('name', 'id'),
+                'options' => Status::names('manga'),
                 'selected' => null,
             ],
             'genres:id' => [
@@ -872,22 +876,21 @@ class Manga extends KModel implements HasMedia, Sitemapable
     /**
      * The manga's adaptation source.
      *
-     * @return BelongsTo
+     * @return Attribute
      */
-    public function source(): BelongsTo
+    protected function source(): Attribute
     {
-        return $this->belongsTo(Source::class);
+        return Attribute::get(fn () => Source::coerce((int) $this->source_id));
     }
 
     /**
-     * The manga's adaptation source.
+     * The manga's publishing status.
      *
-     * @return BelongsTo
+     * @return Attribute
      */
-    public function status(): BelongsTo
+    protected function status(): Attribute
     {
-        return $this->belongsTo(Status::class)
-            ->where('type', 'manga');
+        return Attribute::get(fn () => ($status = Status::coerce((int) $this->status_id))?->type === 'manga' ? $status : null);
     }
 
     /**
@@ -903,12 +906,11 @@ class Manga extends KModel implements HasMedia, Sitemapable
     /**
      * The manga's media type.
      *
-     * @return BelongsTo
+     * @return Attribute
      */
-    public function mediaType(): BelongsTo
+    protected function mediaType(): Attribute
     {
-        return $this->belongsTo(MediaType::class)
-            ->where('type', '=', 'manga');
+        return Attribute::get(fn () => ($type = TitleType::coerce((int) $this->media_type_id))?->type === 'manga' ? $type : null);
     }
 
     /**
@@ -952,7 +954,7 @@ class Manga extends KModel implements HasMedia, Sitemapable
     protected function makeAllSearchableUsing(Builder $query): Builder
     {
         return $query->withoutGlobalScopes()
-            ->with(['genres', 'languages', 'mediaStat', 'mediaType', 'source', 'status', 'themes', 'translations', 'countryOfOrigin']);
+            ->with(['genres', 'languages', 'mediaStat', 'themes', 'translations', 'countryOfOrigin']);
     }
 
     /**

@@ -36,12 +36,10 @@ class MangaController extends Controller
             'genres',
             'media',
             'mediaStat',
-            'mediaType',
             'mediaLanguages.language',
             'textLanguages',
             'themes',
             'translation',
-            'status',
             'countryOfOrigin',
             'studios' => function (BelongsToMany $query) {
                 $query->withoutGlobalScopes()

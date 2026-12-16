@@ -40,10 +40,8 @@ class GameController extends Controller
             'mediaStat',
             'mediaLanguages.language',
             'subtitleLanguages',
-            'mediaType',
             'themes',
             'translation',
-            'status',
             'countryOfOrigin',
             'studios' => function (BelongsToMany $query) {
                 $query->withoutGlobalScopes()

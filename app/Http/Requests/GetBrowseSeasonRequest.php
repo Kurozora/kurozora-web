@@ -4,9 +4,10 @@ namespace App\Http\Requests;
 
 use App\Enums\BrowseSeasonKind;
 use App\Enums\SeasonOfYear;
-use App\Models\MediaType;
+use App\Enums\TitleType;
 use BenSampo\Enum\Rules\EnumValue;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class GetBrowseSeasonRequest extends FormRequest
 {
@@ -32,7 +33,7 @@ class GetBrowseSeasonRequest extends FormRequest
             'season' => ['bail', 'required', 'integer', new EnumValue(SeasonOfYear::class, false)],
             'kind' => ['bail', 'nullable', 'integer', new EnumValue(BrowseSeasonKind::class, false)],
             'mediaTypes' => ['bail', 'nullable', 'array'],
-            'mediaTypes.*' => ['bail', 'integer', 'exists:' . MediaType::TABLE_NAME . ',id'],
+            'mediaTypes.*' => ['bail', 'integer', Rule::in(TitleType::getValues())],
         ];
     }
 }

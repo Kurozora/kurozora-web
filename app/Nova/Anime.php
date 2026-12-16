@@ -5,6 +5,9 @@ namespace App\Nova;
 use App\Enums\DayOfWeek;
 use App\Enums\MediaCollection;
 use App\Enums\SeasonOfYear;
+use App\Enums\Source;
+use App\Enums\Status;
+use App\Enums\TitleType;
 use App\Enums\TvRating;
 use App\Nova\Actions\BulkUpdateAnime;
 use App\Nova\Actions\CreateAppStoreEvent;
@@ -85,10 +88,7 @@ class Anime extends Resource
      */
     public static $with = [
         'media',
-        'mediaType',
         'countryOfOrigin',
-        'status',
-        'source',
         'translation'
     ];
 
@@ -290,12 +290,16 @@ class Anime extends Resource
                 ->nullable()
                 ->translatable(),
 
-            BelongsTo::make('Source')
+            Select::make('Source', 'source_id')
+                ->options(Source::names())
+                ->displayUsingLabels()
                 ->sortable()
                 ->required()
                 ->help('The adaptation source of the anime. For example Manga, Game, Original, etc. If no source is available, especially for older anime, then choose Unknown.'),
 
-            BelongsTo::make('Media Type')
+            Select::make('Media Type', 'media_type_id')
+                ->options(TitleType::names('anime'))
+                ->displayUsingLabels()
                 ->sortable()
                 ->required()
                 ->help('The general type of the anime. For example TV, Movie, Music, etc.'),
@@ -312,7 +316,9 @@ class Anime extends Resource
                 ->required()
                 ->help('The country the anime originated from. For example Japan, Korea, China and the US.'),
 
-            BelongsTo::make('Status')
+            Select::make('Status', 'status_id')
+                ->options(Status::names('anime'))
+                ->displayUsingLabels()
                 ->sortable()
                 ->required()
                 ->help('The airing status of the anime such as.'),
@@ -425,7 +431,7 @@ class Anime extends Resource
      *
      * @return array
      */
-    public static function withContributableFieldsReadOnly(array $fields, string $modelClass = \App\Models\Anime::class, array $relationAttributes = ['source', 'mediaType', 'tv_rating_id', 'countryOfOrigin', 'status']): array
+    public static function withContributableFieldsReadOnly(array $fields, string $modelClass = \App\Models\Anime::class, array $relationAttributes = ['source_id', 'media_type_id', 'tv_rating_id', 'countryOfOrigin', 'status_id']): array
     {
         $attributes = collect($modelClass::contributionFields())
             ->pluck('attribute')

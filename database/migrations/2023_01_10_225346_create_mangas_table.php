@@ -1,11 +1,11 @@
 <?php
 
+use App\Enums\Source;
+use App\Enums\Status;
+use App\Enums\TitleType;
 use App\Enums\TvRating;
 use App\Models\Country;
 use App\Models\Manga;
-use App\Models\MediaType;
-use App\Models\Source;
-use App\Models\Status;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -58,6 +58,9 @@ return new class extends Migration
             // Set index key constraints
             $table->index(['deleted_at', 'tv_rating_id']);
             $table->index('tv_rating_id');
+            $table->index('media_type_id');
+            $table->index('source_id');
+            $table->index('status_id');
             $table->index(['deleted_at', 'rank_total']);
             $table->index(['deleted_at', 'view_count']);
             $table->index(['deleted_at', 'started_at']);
@@ -75,24 +78,12 @@ return new class extends Migration
                 ->on(Country::TABLE_NAME)
                 ->nullOnDelete()
                 ->cascadeOnUpdate();
-            $table->foreign('media_type_id')
-                ->references('id')
-                ->on(MediaType::TABLE_NAME)
-                ->nullOnDelete()
-                ->cascadeOnUpdate();
-            $table->foreign('source_id')
-                ->references('id')
-                ->on(Source::TABLE_NAME)
-                ->nullOnDelete()
-                ->cascadeOnUpdate();
-            $table->foreign('status_id')
-                ->references('id')
-                ->on(Status::TABLE_NAME)
-                ->nullOnDelete()
-                ->cascadeOnUpdate();
         });
 
         DB::statement('ALTER TABLE ' . Manga::TABLE_NAME . ' ADD CONSTRAINT mangas_tv_rating_id_check CHECK (tv_rating_id BETWEEN ' . TvRating::NotRated . ' AND ' . TvRating::R18 . ')');
+        DB::statement('ALTER TABLE ' . Manga::TABLE_NAME . ' ADD CONSTRAINT mangas_media_type_id_check CHECK (media_type_id IN (' . implode(', ', array_keys(TitleType::names('manga'))) . '))');
+        DB::statement('ALTER TABLE ' . Manga::TABLE_NAME . ' ADD CONSTRAINT mangas_source_id_check CHECK (source_id BETWEEN ' . Source::Unknown . ' AND ' . Source::Other . ')');
+        DB::statement('ALTER TABLE ' . Manga::TABLE_NAME . ' ADD CONSTRAINT mangas_status_id_check CHECK (status_id IN (' . implode(', ', array_keys(Status::names('manga'))) . '))');
     }
 
     /**

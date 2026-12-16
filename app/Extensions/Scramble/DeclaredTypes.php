@@ -41,7 +41,7 @@ class DeclaredTypes
      * @var array
      */
     public const RESOURCES = [
-        BrowseSeasonResource::class => 'array{type: class-string, mediaType: App\Models\MediaType, models: Illuminate\Support\Collection}',
+        BrowseSeasonResource::class => 'array{type: class-string, mediaType: App\Enums\TitleType, models: Illuminate\Support\Collection}',
         ScheduleResource::class => 'array{type: class-string, date: string, models: Illuminate\Support\Collection}',
         WeeklyDigestSectionResource::class => 'array{kind: string, title: string|null, subtitle: string|null, position: int, momentum?: '
             . self::MOMENTUM

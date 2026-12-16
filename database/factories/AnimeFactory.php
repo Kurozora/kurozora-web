@@ -4,11 +4,11 @@ namespace Database\Factories;
 
 use App\Enums\DayOfWeek;
 use App\Enums\SeasonOfYear;
+use App\Enums\Source;
+use App\Enums\Status;
+use App\Enums\TitleType;
 use App\Enums\TvRating;
 use App\Models\Anime;
-use App\Models\MediaType;
-use App\Models\Source;
-use App\Models\Status;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -35,25 +35,6 @@ class AnimeFactory extends Factory
         $startedAt = Carbon::parse($this->faker->dateTime)->toDate();
         $endedAt = Carbon::parse($startedAt)->addWeeks($totalEpisodes)->toDate();
 
-        $mediaType = MediaType::where('type', 'anime')->inRandomOrder()->first();
-        if (empty($mediaType)) {
-            $mediaType = MediaType::factory()->create([
-                'type'  => 'anime'
-            ]);
-        }
-
-        $source = Source::inRandomOrder()->first();
-        if (empty($source)) {
-            $source = Source::factory()->create();
-        }
-
-        $status = Status::where('type', 'anime')->inRandomOrder()->first();
-        if (empty($status)) {
-            $status = Status::factory()->create([
-                'type'  => 'anime'
-            ]);
-        }
-
         return [
             'slug'              => str($title)->slug(),
             'original_title'    => $title,
@@ -67,9 +48,9 @@ class AnimeFactory extends Factory
             ],
             'synonym_titles'    => $this->faker->sentences(),
             'tv_rating_id'      => TvRating::getRandomValue(),
-            'media_type_id'     => $mediaType,
-            'source_id'         => $source,
-            'status_id'         => $status,
+            'media_type_id'     => array_rand(TitleType::names('anime')),
+            'source_id'         => Source::getRandomValue(),
+            'status_id'         => array_rand(Status::names('anime')),
             'started_at'        => $startedAt,
             'ended_at'          => $endedAt,
             'duration'          => $this->faker->numberBetween(10, 25),

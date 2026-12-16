@@ -45,7 +45,6 @@ use App\Models\MediaStat;
 use App\Models\MediaStudio;
 use App\Models\MediaTag;
 use App\Models\MediaTheme;
-use App\Models\MediaType;
 use App\Models\Mention;
 use App\Models\Minigames\Kotodama\DailyPuzzle;
 use App\Models\Minigames\Kotodama\Word;
@@ -66,9 +65,7 @@ use App\Models\SongLyric;
 use App\Models\SongLyricLine;
 use App\Models\SongLyricWord;
 use App\Models\SongTranslation;
-use App\Models\Source;
 use App\Models\StaffRole;
-use App\Models\Status;
 use App\Models\StoreProduct;
 use App\Models\Studio;
 use App\Models\Tag;
@@ -567,7 +564,6 @@ class AppServiceProvider extends ServiceProvider
                 MediaStudio::class,
                 MediaTag::class,
                 MediaTheme::class,
-                MediaType::class,
                 Person::class,
                 Season::class,
                 SeasonTranslation::class,
@@ -585,8 +581,6 @@ class AppServiceProvider extends ServiceProvider
                 Genre::class,
                 Language::class,
                 Platform::class,
-                Source::class,
-                Status::class,
                 Tag::class,
                 Theme::class,
             ],

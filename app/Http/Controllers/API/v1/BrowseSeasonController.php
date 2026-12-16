@@ -11,10 +11,10 @@ use App\Http\Resources\BrowseSeasonResource;
 use App\Models\Anime;
 use App\Models\Game;
 use App\Models\Manga;
-use App\Models\MediaType;
 use BenSampo\Enum\Exceptions\InvalidEnumKeyException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 
 class BrowseSeasonController extends Controller
 {
@@ -50,7 +50,7 @@ class BrowseSeasonController extends Controller
             default => 'started_at'
         };
 
-        $items = $model::with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'mediaType', 'source', 'status', 'studios', 'themes', 'translation', 'countryOfOrigin'])
+        $items = $model::with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'studios', 'themes', 'translation', 'countryOfOrigin'])
             ->when($model === Anime::class, function ($query) {
                 $query->with(['latestAiredEpisode', 'nextEpisode']);
             })
@@ -81,20 +81,21 @@ class BrowseSeasonController extends Controller
             ->limit(200) // This is arbitrary to prevent huge payloads. Adjust as needed.
             ->get();
 
-        $orderedMediaTypeIds = MediaType::select(MediaType::TABLE_NAME . '.id')
-            ->join($model::TABLE_NAME, function ($join) use ($model, $seasonOfYearKey, $startedAtKey, $season, $year) {
-                $join->on($model::TABLE_NAME . '.media_type_id', '=', MediaType::TABLE_NAME . '.id')
-                    ->where([
-                        [$seasonOfYearKey, '=', $season],
-                        [$startedAtKey, '>=', $year . '-01-01'],
-                        [$startedAtKey, '<=', $year . '-12-31'],
-                    ]);
-            })
+        $orderedMediaTypeIds = DB::table($model::TABLE_NAME)
+            ->select('media_type_id')
+            ->where([
+                [$seasonOfYearKey, '=', $season],
+                [$startedAtKey, '>=', $year . '-01-01'],
+                [$startedAtKey, '<=', $year . '-12-31'],
+            ])
+            ->whereNotNull('media_type_id')
             ->when($mediaTypes !== [], function ($query) use ($mediaTypes) {
-                $query->whereIn(MediaType::TABLE_NAME . '.id', $mediaTypes);
+                $query->whereIn('media_type_id', $mediaTypes);
             })
-            ->groupBy(MediaType::TABLE_NAME . '.id', MediaType::TABLE_NAME . '.name', MediaType::TABLE_NAME . '.description')
-            ->pluck(MediaType::TABLE_NAME . '.id')
+            ->groupBy('media_type_id')
+            ->orderBy('media_type_id')
+            ->pluck('media_type_id')
+            ->map(fn (mixed $mediaTypeID) => (int) $mediaTypeID)
             ->toArray();
 
         // Group items by media type and order sections by the website's MediaType list.

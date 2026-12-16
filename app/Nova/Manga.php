@@ -5,6 +5,9 @@ namespace App\Nova;
 use App\Enums\DayOfWeek;
 use App\Enums\MediaCollection;
 use App\Enums\SeasonOfYear;
+use App\Enums\Source;
+use App\Enums\Status;
+use App\Enums\TitleType;
 use App\Enums\TvRating;
 use App\Nova\Actions\ScrapeManga;
 use App\Nova\Actions\ScrapeNewManga;
@@ -77,10 +80,7 @@ class Manga extends Resource
      */
     public static $with = [
         'media',
-        'mediaType',
         'countryOfOrigin',
-        'status',
-        'source',
         'translation'
     ];
 
@@ -252,12 +252,16 @@ class Manga extends Resource
                 ->hideFromIndex()
                 ->translatable(),
 
-            BelongsTo::make('Source')
+            Select::make('Source', 'source_id')
+                ->options(Source::names())
+                ->displayUsingLabels()
                 ->sortable()
                 ->help('The adaptation source of the manga. For example Light Novel, Game, Original, etc. If no source is available, especially for older anime, then choose Unknown.')
                 ->required(),
 
-            BelongsTo::make('Media Type')
+            Select::make('Media Type', 'media_type_id')
+                ->options(TitleType::names('manga'))
+                ->displayUsingLabels()
                 ->sortable()
                 ->help('The general type of the manga. For example Manga, Manhwa, One-shot, etc.')
                 ->required(),
@@ -274,7 +278,9 @@ class Manga extends Resource
                 ->required()
                 ->help('The country the manga originated from. For example Japan, Korea, China and the US.'),
 
-            BelongsTo::make('Status')
+            Select::make('Status', 'status_id')
+                ->options(Status::names('manga'))
+                ->displayUsingLabels()
                 ->sortable()
                 ->help('The publication status of the manga such as.')
                 ->required(),

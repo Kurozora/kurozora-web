@@ -5,6 +5,9 @@ namespace App\Nova;
 use App\Enums\DayOfWeek;
 use App\Enums\MediaCollection;
 use App\Enums\SeasonOfYear;
+use App\Enums\Source;
+use App\Enums\Status;
+use App\Enums\TitleType;
 use App\Enums\TvRating;
 use App\Nova\Actions\ScrapeGame;
 use App\Nova\Actions\ScrapeNewGame;
@@ -73,10 +76,7 @@ class Game extends Resource
      */
     public static $with = [
         'media',
-        'mediaType',
         'countryOfOrigin',
-        'status',
-        'source',
         'translation'
     ];
 
@@ -235,12 +235,16 @@ class Game extends Resource
                 ->nullable()
                 ->translatable(),
 
-            BelongsTo::make('Source')
+            Select::make('Source', 'source_id')
+                ->options(Source::names())
+                ->displayUsingLabels()
                 ->sortable()
                 ->required()
                 ->help('The adaptation source of the game. For example Light Novel, Game, Original, etc. If no source is available, especially for older anime, then choose Unknown.'),
 
-            BelongsTo::make('Media Type')
+            Select::make('Media Type', 'media_type_id')
+                ->options(TitleType::names('game'))
+                ->displayUsingLabels()
                 ->sortable()
                 ->required()
                 ->help('The general type of the game. For example DLC, Mod, etc.'),
@@ -257,7 +261,9 @@ class Game extends Resource
                 ->required()
                 ->help('The country the game originated from. For example Japan, Korea, China and the US.'),
 
-            BelongsTo::make('Status')
+            Select::make('Status', 'status_id')
+                ->options(Status::names('game'))
+                ->displayUsingLabels()
                 ->sortable()
                 ->required()
                 ->help('The publication status of the game such as.'),
@@ -329,7 +335,7 @@ class Game extends Resource
             MorphMany::make('Studios', 'mediaStudios', MediaStudio::class),
 
             MorphOne::make('Stats', 'mediaStat', MediaStat::class),
-        ], \App\Models\Game::class, ['source', 'mediaType', 'tv_rating_id', 'countryOfOrigin', 'status', 'parent']);
+        ], \App\Models\Game::class, ['source_id', 'media_type_id', 'tv_rating_id', 'countryOfOrigin', 'status_id', 'parent']);
     }
 
     /**

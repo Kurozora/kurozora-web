@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Web;
 
 use App\Enums\SeasonOfYear;
+use App\Enums\TitleType;
 use App\Enums\UserLibraryKind;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GetSearchIndexRequest;
-use App\Models\MediaType;
 use App\Support\SearchCriteria;
 use App\Traits\Controller\ResolvesKind;
 use BenSampo\Enum\Exceptions\InvalidEnumKeyException;
@@ -14,6 +14,7 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 
 class BrowseController extends Controller
 {
@@ -224,17 +225,19 @@ class BrowseController extends Controller
         };
         $dateColumn = $this->dateColumn($kind);
 
-        $mediaTypes = MediaType::select(MediaType::TABLE_NAME . '.*')
-            ->join($modelClass::TABLE_NAME, function ($join) use ($modelClass, $seasonColumn, $dateColumn, $seasonOfYear, $year) {
-                $join->on($modelClass::TABLE_NAME . '.media_type_id', '=', MediaType::TABLE_NAME . '.id')
-                    ->where([
-                        [$seasonColumn, '=', $seasonOfYear->value],
-                        [$dateColumn, '>=', $year . '-01-01'],
-                        [$dateColumn, '<=', $year . '-12-31'],
-                    ]);
-            })
-            ->groupBy('id', 'name', 'description')
-            ->get();
+        $mediaTypes = DB::table($modelClass::TABLE_NAME)
+            ->select('media_type_id')
+            ->where([
+                [$seasonColumn, '=', $seasonOfYear->value],
+                [$dateColumn, '>=', $year . '-01-01'],
+                [$dateColumn, '<=', $year . '-12-31'],
+            ])
+            ->whereNotNull('media_type_id')
+            ->groupBy('media_type_id')
+            ->orderBy('media_type_id')
+            ->pluck('media_type_id')
+            ->map(fn (mixed $mediaTypeID) => TitleType::coerce((int) $mediaTypeID))
+            ->filter();
 
         $copy = match ($kind) {
             UserLibraryKind::Anime => [

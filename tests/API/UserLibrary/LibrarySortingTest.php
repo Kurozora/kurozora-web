@@ -3,13 +3,13 @@
 namespace Tests\API\UserLibrary;
 
 use App\Enums\DayOfWeek;
+use App\Enums\Source;
+use App\Enums\Status;
+use App\Enums\TitleType;
 use App\Enums\TvRating;
 use App\Enums\UserLibraryStatus;
 use App\Models\Anime;
 use App\Models\MediaRating;
-use App\Models\MediaType;
-use App\Models\Source;
-use App\Models\Status;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use PHPUnit\Framework\Attributes\Test;
@@ -134,22 +134,6 @@ class LibrarySortingTest extends TestCase
      */
     private function addTestingAnimeToLibrary(User $user): void
     {
-        $mediaType = MediaType::factory()->create([
-            'type' => 'anime',
-            'name' => 'Rafaela Hegmann',
-            'description' => 'Aliquid placeat libero qui eos atque omnis.',
-        ]);
-        $source = Source::factory()->create([
-            'name' => 'Sherman Zieme PhD',
-            'description' => 'Provident labore et dolorem qui.',
-        ]);
-        $status = Status::factory()->create([
-            'type' => 'anime',
-            'name' => 'iusto minus',
-            'description' => 'Mollitia totam nulla ut tenetur saepe soluta dolor.',
-            'color' => '#b01b3a',
-        ]);
-
         // Add the first Anime
         $anime1 = Anime::factory()->create([
             'id' => 1,
@@ -164,9 +148,9 @@ class LibrarySortingTest extends TestCase
                 'Minima laboriosam minima praesentium nihil officia.'
             ],
             'tv_rating_id' => TvRating::AllAges,
-            'media_type_id' => $mediaType->id,
-            'source_id' => $source->id,
-            'status_id' => $status->id,
+            'media_type_id' => TitleType::AnimeTV,
+            'source_id' => Source::Manga,
+            'status_id' => Status::AnimeFinishedAiring,
             'started_at' => 67046400,
             'ended_at' => 73094400,
             'duration' => 1440,
@@ -202,9 +186,9 @@ class LibrarySortingTest extends TestCase
                 'Minima laboriosam minima praesentium nihil officia.'
             ],
             'tv_rating_id' => TvRating::AllAges,
-            'media_type_id' => $mediaType->id,
-            'source_id' => $source->id,
-            'status_id' => $status->id,
+            'media_type_id' => TitleType::AnimeTV,
+            'source_id' => Source::Manga,
+            'status_id' => Status::AnimeFinishedAiring,
             'started_at' => 67046400,
             'ended_at' => 73094400,
             'duration' => 1440,
