@@ -13,7 +13,6 @@ use App\Nova\Casting;
 use App\Nova\Character;
 use App\Nova\CharacterTranslation;
 use App\Nova\Comment;
-use App\Nova\Country;
 use App\Nova\Dashboards\Main;
 use App\Nova\Dashboards\UserInsights;
 use App\Nova\Editorial;
@@ -254,7 +253,6 @@ if (class_exists('Laravel\Nova\NovaApplicationServiceProvider')) {
                         __('Lookups'),
                         collect([
                             StaffRole::class,
-                            Country::class,
                             Language::class,
                         ])->map(fn($resource) => MenuItem::resource($resource))
                     )

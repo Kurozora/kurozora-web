@@ -4,6 +4,7 @@ namespace App\Console\Commands\Importers;
 
 use App\Enums\AstrologicalSign;
 use App\Enums\CastRole;
+use App\Enums\Country;
 use App\Enums\Importer;
 use App\Enums\LanguageSupportType;
 use App\Enums\MediaCollection;
@@ -2860,10 +2861,10 @@ class ImportVisualNovels extends Command
     protected function resolveCountry(string $language): string
     {
         return match ($language) {
-            'en' => 'us',
-            'zh', 'zh-Hans', 'zh-Hant' => 'cn',
-            'ko' => 'kr',
-            default => 'jp',
+            'en' => Country::UnitedStates,
+            'zh', 'zh-Hans', 'zh-Hant' => Country::China,
+            'ko' => Country::SouthKorea,
+            default => Country::Japan,
         };
     }
 

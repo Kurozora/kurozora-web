@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Casts\AsArrayObject;
 use App\Enums\ContributionRisk;
+use App\Enums\Country;
 use App\Enums\DayOfWeek;
 use App\Enums\LanguageSupportType;
 use App\Enums\MediaCollection;
@@ -204,9 +205,10 @@ class Game extends KModel implements HasMedia, Sitemapable
                 ->placeholders([12])
                 ->rules(['required', 'integer', Rule::in(array_keys(Status::names('game')))]),
             ContributionField::column('country_id', __('Country of Origin'), ContributionRisk::Medium)
-                ->namesFrom(Country::class, 'code')
+                ->namesFrom(Country::class)
+                ->displayUsing(fn (mixed $value) => Country::hasValue($value) ? Country::getName($value) : null)
                 ->help(__('Where it comes from, like Japan, Korea, China or the US.'))
-                ->rules(['nullable', 'string', Rule::exists(Country::TABLE_NAME, 'code')]),
+                ->rules(['nullable', 'string', Rule::in(Country::getValues())]),
             ContributionField::column('duration', __('Time to Beat'), ContributionRisk::Medium)
                 ->placeholders([0])
                 ->displayUsing($secondsDisplay)
@@ -858,11 +860,11 @@ class Game extends KModel implements HasMedia, Sitemapable
     /**
      * The game's country of origin.
      *
-     * @return BelongsTo
+     * @return Attribute
      */
-    public function countryOfOrigin(): BelongsTo
+    protected function countryOfOrigin(): Attribute
     {
-        return $this->belongsTo(Country::class, 'country_id', 'code');
+        return Attribute::get(fn () => Country::coerce($this->country_id));
     }
 
     /**
@@ -917,7 +919,7 @@ class Game extends KModel implements HasMedia, Sitemapable
     protected function makeAllSearchableUsing(Builder $query): Builder
     {
         return $query->withoutGlobalScopes()
-            ->with(['genres', 'languages', 'mediaStat', 'themes', 'translations', 'countryOfOrigin']);
+            ->with(['genres', 'languages', 'mediaStat', 'themes', 'translations']);
     }
 
     /**

@@ -15,7 +15,6 @@ use App\Models\Casting;
 use App\Models\Character;
 use App\Models\CharacterTranslation;
 use App\Models\Comment;
-use App\Models\Country;
 use App\Models\Editorial;
 use App\Models\Episode;
 use App\Models\EpisodeTranslation;
@@ -577,7 +576,6 @@ class AppServiceProvider extends ServiceProvider
                 Video::class,
             ],
             SharedListPolicy::class => [
-                Country::class,
                 Genre::class,
                 Language::class,
                 Platform::class,

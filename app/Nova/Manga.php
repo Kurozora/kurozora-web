@@ -2,6 +2,7 @@
 
 namespace App\Nova;
 
+use App\Enums\Country;
 use App\Enums\DayOfWeek;
 use App\Enums\MediaCollection;
 use App\Enums\SeasonOfYear;
@@ -22,7 +23,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Kiritokatklian\NovaAstrotranslatable\HandlesTranslatable;
 use Laravel\Nova\Fields\Avatar;
-use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\Boolean;
 use Laravel\Nova\Fields\Code;
 use Laravel\Nova\Fields\Date;
@@ -80,7 +80,6 @@ class Manga extends Resource
      */
     public static $with = [
         'media',
-        'countryOfOrigin',
         'translation'
     ];
 
@@ -273,7 +272,10 @@ class Manga extends Resource
                 ->help('The TV rating of the manga. For example NR, G, PG-12, etc.')
                 ->required(),
 
-            BelongsTo::make('Country of Origin', 'countryOfOrigin', Country::class)
+            Select::make('Country of Origin', 'country_id')
+                ->options(Country::names())
+                ->displayUsingLabels()
+                ->searchable()
                 ->sortable()
                 ->required()
                 ->help('The country the manga originated from. For example Japan, Korea, China and the US.'),

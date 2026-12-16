@@ -41,7 +41,6 @@ class AnimeController extends Controller
             'subtitleLanguages',
             'themes',
             'translation',
-            'countryOfOrigin',
             'latestAiredEpisode',
             'nextEpisode.translation',
             'studios' => function (BelongsToMany $query) {

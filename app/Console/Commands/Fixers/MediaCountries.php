@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\Fixers;
 
+use App\Enums\Country;
 use App\Enums\Importer;
 use App\Models\Anime;
 use App\Models\ImportRun;
@@ -36,14 +37,14 @@ class MediaCountries extends Command
      * @var string[]
      */
     protected const array TYPE_COUNTRIES = [
-        'manga' => 'jp',
-        'doujinshi' => 'jp',
-        'light novel' => 'jp',
-        'novel' => 'jp',
-        'one-shot' => 'jp',
-        'manhwa' => 'kr',
-        'manhua' => 'cn',
-        'oel' => 'us',
+        'manga' => Country::Japan,
+        'doujinshi' => Country::Japan,
+        'light novel' => Country::Japan,
+        'novel' => Country::Japan,
+        'one-shot' => Country::Japan,
+        'manhwa' => Country::SouthKorea,
+        'manhua' => Country::China,
+        'oel' => Country::UnitedStates,
     ];
 
     /**
@@ -52,14 +53,14 @@ class MediaCountries extends Command
      * @var string[]
      */
     protected const array TITLE_COUNTRIES = [
-        'x-jat' => 'jp',
-        'ja' => 'jp',
-        'x-zht' => 'cn',
-        'zh' => 'cn',
-        'zh-Hans' => 'cn',
-        'zh-Hant' => 'tw',
-        'x-kot' => 'kr',
-        'ko' => 'kr',
+        'x-jat' => Country::Japan,
+        'ja' => Country::Japan,
+        'x-zht' => Country::China,
+        'zh' => Country::China,
+        'zh-Hans' => Country::China,
+        'zh-Hant' => Country::Taiwan,
+        'x-kot' => Country::SouthKorea,
+        'ko' => Country::SouthKorea,
     ];
 
     /**

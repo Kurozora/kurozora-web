@@ -40,7 +40,6 @@ class MangaController extends Controller
             'textLanguages',
             'themes',
             'translation',
-            'countryOfOrigin',
             'studios' => function (BelongsToMany $query) {
                 $query->withoutGlobalScopes()
                     ->orderByRaw('CASE WHEN is_studio = true THEN 0 ELSE 1 END')

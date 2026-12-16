@@ -217,7 +217,7 @@
                     @if (!empty($game->countryOfOrigin))
                         <div id="countryBadge" class="grow px-12 border-l border-primary">
                             <a class="flex flex-col items-center no-external-icon" href="#country">
-                                <p class="font-bold">{{ strtoupper($game->countryOfOrigin->code) }}</p>
+                                <p class="font-bold">{{ strtoupper($game->countryOfOrigin->value) }}</p>
                                 <p class="text-tint">
                                     @svg('globe', 'fill-current', ['width' => '20'])
                                 </p>

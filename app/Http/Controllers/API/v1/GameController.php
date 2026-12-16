@@ -120,7 +120,7 @@ class GameController extends Controller
 
         $user = auth()->user();
 
-        $game->load(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'studios', 'themes', 'translation', 'countryOfOrigin'])
+        $game->load(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'studios', 'themes', 'translation'])
             ->withDistinctCount('supportedLanguages', 'languages.id')
             ->when($user, function ($query, $user) use ($game) {
                 $game->load(['mediaRatings' => function ($query) use ($user) {
@@ -162,7 +162,7 @@ class GameController extends Controller
                             $query->with([
                                 'related' => function ($query) use ($game) {
                                     $game->viewableViaParent($query)
-                                        ->with(['genres', 'languages', 'mediaLanguages.language', 'latestAiredEpisode', 'media', 'mediaStat', 'nextEpisode', 'studios', 'themes', 'translation', 'countryOfOrigin'])
+                                        ->with(['genres', 'languages', 'mediaLanguages.language', 'latestAiredEpisode', 'media', 'mediaStat', 'nextEpisode', 'studios', 'themes', 'translation'])
             ->withDistinctCount('supportedLanguages', 'languages.id');
                                 },
                             ])
@@ -174,7 +174,7 @@ class GameController extends Controller
                             $query->with([
                                 'related' => function ($query) use ($game) {
                                     $game->viewableViaParent($query)
-                                        ->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'studios', 'themes', 'translation', 'countryOfOrigin'])
+                                        ->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'studios', 'themes', 'translation'])
             ->withDistinctCount('supportedLanguages', 'languages.id');
                                 },
                             ])
@@ -186,7 +186,7 @@ class GameController extends Controller
                             $query->with([
                                 'related' => function ($query) use ($game) {
                                     $game->viewableViaParent($query)
-                                        ->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'studios', 'themes', 'translation', 'countryOfOrigin'])
+                                        ->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'studios', 'themes', 'translation'])
             ->withDistinctCount('supportedLanguages', 'languages.id');
                                 },
                             ])
@@ -238,7 +238,7 @@ class GameController extends Controller
         $data = $request->validated();
 
         $game = Game::whereIn('id', $data['ids'] ?? []);
-        $game->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'studios', 'themes', 'translation', 'countryOfOrigin'])
+        $game->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'studios', 'themes', 'translation'])
             ->withDistinctCount('supportedLanguages', 'languages.id')
             ->when(auth()->user(), function ($query, $user) use ($game) {
                 $game->with(['mediaRatings' => function ($query) use ($user) {
@@ -280,7 +280,7 @@ class GameController extends Controller
                             $query->with([
                                 'related' => function ($query) use ($game) {
                                     $game->viewableViaParent($query)
-                                        ->with(['genres', 'languages', 'mediaLanguages.language', 'latestAiredEpisode', 'media', 'mediaStat', 'nextEpisode', 'studios', 'themes', 'translation', 'countryOfOrigin'])
+                                        ->with(['genres', 'languages', 'mediaLanguages.language', 'latestAiredEpisode', 'media', 'mediaStat', 'nextEpisode', 'studios', 'themes', 'translation'])
             ->withDistinctCount('supportedLanguages', 'languages.id');
                                 },
                             ])
@@ -292,7 +292,7 @@ class GameController extends Controller
                             $query->with([
                                 'related' => function ($query) use ($game) {
                                     $game->viewableViaParent($query)
-                                        ->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'studios', 'themes', 'translation', 'countryOfOrigin'])
+                                        ->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'studios', 'themes', 'translation'])
             ->withDistinctCount('supportedLanguages', 'languages.id');
                                 },
                             ])
@@ -304,7 +304,7 @@ class GameController extends Controller
                             $query->with([
                                 'related' => function ($query) use ($game) {
                                     $game->viewableViaParent($query)
-                                        ->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'studios', 'themes', 'translation', 'countryOfOrigin'])
+                                        ->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'studios', 'themes', 'translation'])
             ->withDistinctCount('supportedLanguages', 'languages.id');
                                 },
                             ])
@@ -503,7 +503,7 @@ class GameController extends Controller
             ->with([
                 'related' => function ($query) use ($game) {
                     $game->viewableViaParent($query)
-                        ->with(['genres', 'languages', 'mediaLanguages.language', 'latestAiredEpisode', 'media', 'mediaStat', 'nextEpisode', 'studios', 'themes', 'translation', 'countryOfOrigin'])
+                        ->with(['genres', 'languages', 'mediaLanguages.language', 'latestAiredEpisode', 'media', 'mediaStat', 'nextEpisode', 'studios', 'themes', 'translation'])
             ->withDistinctCount('supportedLanguages', 'languages.id')
                         ->when(auth()->user(), function ($query, $user) {
                             $query->with(['mediaRatings' => function ($query) use ($user) {
@@ -553,7 +553,7 @@ class GameController extends Controller
             ->with([
                 'related' => function ($query) use ($game) {
                     $game->viewableViaParent($query)
-                        ->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'studios', 'themes', 'translation', 'countryOfOrigin'])
+                        ->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'studios', 'themes', 'translation'])
             ->withDistinctCount('supportedLanguages', 'languages.id')
                         ->when(auth()->user(), function ($query, $user) {
                             $query->with(['mediaRatings' => function ($query) use ($user) {
@@ -600,7 +600,7 @@ class GameController extends Controller
             ->with([
                 'related' => function ($query) use ($game) {
                     $game->viewableViaParent($query)
-                        ->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'studios', 'themes', 'translation', 'countryOfOrigin'])
+                        ->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'studios', 'themes', 'translation'])
             ->withDistinctCount('supportedLanguages', 'languages.id')
                         ->when(auth()->user(), function ($query, $user) {
                             $query->with(['mediaRatings' => function ($query) use ($user) {
@@ -663,7 +663,7 @@ class GameController extends Controller
         $includes = is_string($includeInput) ? explode(',', $includeInput) : (is_array($includeInput) ? $includeInput : []);
 
         if (in_array('shows', $includes)) {
-            $game->load(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'studios', 'themes', 'translation', 'countryOfOrigin'])
+            $game->load(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'studios', 'themes', 'translation'])
             ->withDistinctCount('supportedLanguages', 'languages.id')
                 ->when(auth()->user(), function ($query, $user) use ($game) {
                     $game->load(['mediaRatings' => function ($query) use ($user) {

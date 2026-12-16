@@ -135,7 +135,7 @@ class TitleDeletionController extends Controller
                 ->orWhere(fn ($query) => $query->where('status', '=', ContributionStatus::Applied)
                     ->whereHasMorph('model', $entryClasses, fn ($query) => $query->withoutGlobalScopes()->whereNotNull('deleted_at'))))
             ->with([...Contribution::authorEagerLoads(), 'fieldChanges', 'titleMerge', 'titleDuplicates', 'model' => fn (MorphTo $morphTo) => $morphTo->withoutGlobalScopes()->morphWith([
-                Anime::class => ['genres', 'mediaLanguages.language', 'media', 'mediaStat', 'studios', 'themes', 'translation', 'countryOfOrigin'],
+                Anime::class => ['genres', 'mediaLanguages.language', 'media', 'mediaStat', 'studios', 'themes', 'translation'],
                 Manga::class => ['translation'],
                 Game::class => ['translation'],
                 Character::class => ['translation'],

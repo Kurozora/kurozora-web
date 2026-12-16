@@ -1,10 +1,10 @@
 <?php
 
+use App\Enums\Country;
 use App\Enums\Source;
 use App\Enums\Status;
 use App\Enums\TitleType;
 use App\Enums\TvRating;
-use App\Models\Country;
 use App\Models\Game;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
@@ -58,6 +58,7 @@ return new class extends Migration
             $table->index('media_type_id');
             $table->index('source_id');
             $table->index('status_id');
+            $table->index('country_id');
             $table->index(['deleted_at', 'rank_total']);
             $table->index(['deleted_at', 'view_count']);
             $table->index(['deleted_at', 'published_at']);
@@ -69,11 +70,6 @@ return new class extends Migration
             $table->unique(['slug']);
 
             // Set foreign key constraints
-            $table->foreign('country_id')
-                ->references('code')
-                ->on(Country::TABLE_NAME)
-                ->nullOnDelete()
-                ->cascadeOnUpdate();
             $table->foreign('parent_id')
                 ->references('id')
                 ->on(Game::TABLE_NAME)
@@ -85,6 +81,7 @@ return new class extends Migration
         DB::statement('ALTER TABLE ' . Game::TABLE_NAME . ' ADD CONSTRAINT games_media_type_id_check CHECK (media_type_id IN (' . implode(', ', array_keys(TitleType::names('game'))) . '))');
         DB::statement('ALTER TABLE ' . Game::TABLE_NAME . ' ADD CONSTRAINT games_source_id_check CHECK (source_id BETWEEN ' . Source::Unknown . ' AND ' . Source::Other . ')');
         DB::statement('ALTER TABLE ' . Game::TABLE_NAME . ' ADD CONSTRAINT games_status_id_check CHECK (status_id IN (' . implode(', ', array_keys(Status::names('game'))) . '))');
+        DB::statement('ALTER TABLE ' . Game::TABLE_NAME . " ADD CONSTRAINT games_country_id_check CHECK (country_id IN ('" . implode("', '", Country::getValues()) . "'))");
     }
 
     /**
