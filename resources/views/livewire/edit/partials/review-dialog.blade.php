@@ -16,8 +16,8 @@
                                     <x-edit.thumbnail :url="$duplicate['image']" class="h-11 w-8" />
 
                                     <span class="flex flex-col min-w-0">
-                                        <span class="text-sm text-tint truncate">{{ $duplicate['label'] }}</span>
-                                        <span class="text-xs text-secondary truncate">{{ $duplicate['detail'] }}</span>
+                                        <span class="text-sm text-tint break-words">{{ $duplicate['label'] }}</span>
+                                        <span class="text-xs text-secondary break-words">{{ $duplicate['detail'] }}</span>
                                     </span>
                                 </a>
                             </li>

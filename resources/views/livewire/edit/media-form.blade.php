@@ -8,7 +8,7 @@
 
         <div class="flex-1 min-w-0">
             {{-- General --}}
-            <section class="flex flex-col gap-8 mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="general" @if ($section === 'general') data-selected @endif>
+            <section class="flex flex-col gap-8 mb-8 scroll-mt-26" data-edit-section-panel="general">
                 <div>
                     <h2 class="mb-3 pl-1 text-lg font-bold">{{ __('Title & Description') }}</h2>
 
@@ -152,7 +152,7 @@
             </section>
 
             {{-- Schedule --}}
-            <section class="mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="schedule" @if ($section === 'schedule') data-selected @endif>
+            <section class="mb-8 scroll-mt-26" data-edit-section-panel="schedule">
                 <h2 class="mb-3 pl-1 text-lg font-bold">{{ $this->sectionNames['schedule'] }}</h2>
 
                 <div class="bg-secondary rounded-xl">
@@ -177,7 +177,7 @@
             </section>
 
             {{-- Links --}}
-            <section class="mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="links" @if ($section === 'links') data-selected @endif>
+            <section class="mb-8 scroll-mt-26" data-edit-section-panel="links">
                 <h2 class="mb-3 pl-1 text-lg font-bold">{{ $this->sectionNames['links'] }}</h2>
 
                 <div class="bg-secondary rounded-xl">
@@ -205,8 +205,8 @@
                             @foreach ($values[$linksKey] as $index => $link)
                                 <div class="flex items-center gap-3 pt-2 pb-2 [&+&]:border-t [&+&]:border-primary" wire:key="link-{{ $index }}-{{ md5($link) }}">
                                     <div class="flex-1 min-w-0">
-                                        <p class="truncate">{{ $this->linkNames[$index] }}</p>
-                                        <p class="text-sm text-secondary truncate" title="{{ $link }}">{{ preg_replace('/^www\./', '', (string) parse_url($link, PHP_URL_HOST)) . rawurldecode((string) parse_url($link, PHP_URL_PATH)) }}</p>
+                                        <p class="break-words">{{ $this->linkNames[$index] }}</p>
+                                        <p class="text-sm text-secondary break-all">{{ preg_replace('/^www\./', '', (string) parse_url($link, PHP_URL_HOST)) . rawurldecode((string) parse_url($link, PHP_URL_PATH)) }}</p>
                                     </div>
 
                                     <button type="button" class="shrink-0 text-red-500 cursor-pointer" wire:click="removeLink({{ $index }})" title="{{ __('Remove') }}" aria-label="{{ __('Remove') }}">
@@ -231,7 +231,7 @@
             </section>
 
             {{-- Other Services --}}
-            <section class="mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="services" @if ($section === 'services') data-selected @endif>
+            <section class="mb-8 scroll-mt-26" data-edit-section-panel="services">
                 <h2 class="mb-3 pl-1 text-lg font-bold">{{ $this->sectionNames['services'] }}</h2>
 
                 <div class="bg-secondary rounded-xl">
@@ -261,7 +261,7 @@
             </section>
 
             @if (array_key_exists('seasons', $this->sectionNames))
-                <section class="mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="seasons" wire:key="section-seasons" @if ($section === 'seasons') data-selected @endif>
+                <section class="mb-8 scroll-mt-26" data-edit-section-panel="seasons" wire:key="section-seasons">
                     @island(name: 'seasons', always: true)
                     @include('livewire.edit.partials.children')
                     @endisland
@@ -269,22 +269,22 @@
             @endif
 
             @if (array_key_exists('gameplay', $this->sectionNames))
-                <section class="flex flex-col gap-8 mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="gameplay" wire:key="section-gameplay" @if ($section === 'gameplay') data-selected @endif>
-                    @island(name: 'platforms', lazy: true, always: true)
+                <section class="flex flex-col gap-8 mb-8 scroll-mt-26" data-edit-section-panel="gameplay" wire:key="section-gameplay">
+                    @island(name: 'platforms', defer: true, always: true)
                     @placeholder
                     <x-edit.loading-card :title="$this->fields['platforms']->name" />
                     @endplaceholder
                     <x-edit.row-list-section key="platforms" />
                     @endisland
 
-                    @island(name: 'game_modes', lazy: true, always: true)
+                    @island(name: 'game_modes', defer: true, always: true)
                     @placeholder
                     <x-edit.loading-card :title="$this->fields['game_modes']->name" />
                     @endplaceholder
                     <x-edit.row-list-section key="game_modes" />
                     @endisland
 
-                    @island(name: 'player_perspectives', lazy: true, always: true)
+                    @island(name: 'player_perspectives', defer: true, always: true)
                     @placeholder
                     <x-edit.loading-card :title="$this->fields['player_perspectives']->name" />
                     @endplaceholder
@@ -294,8 +294,8 @@
             @endif
 
             @if (array_key_exists('related', $this->sectionNames))
-                <section class="flex flex-col gap-8 mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="related" wire:key="section-related" @if ($section === 'related') data-selected @endif>
-                    @island(name: 'relations', lazy: true, always: true)
+                <section class="flex flex-col gap-8 mb-8 scroll-mt-26" data-edit-section-panel="related" wire:key="section-related">
+                    @island(name: 'relations', defer: true, always: true)
                     @placeholder
                     <x-edit.loading-card :title="$this->fields['relations']->name" />
                     @endplaceholder
@@ -305,15 +305,15 @@
             @endif
 
             @if (array_key_exists('people', $this->sectionNames))
-                <section class="flex flex-col gap-8 mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="people" wire:key="section-people" @if ($section === 'people') data-selected @endif>
-                    @island(name: 'cast', lazy: true, always: true)
+                <section class="flex flex-col gap-8 mb-8 scroll-mt-26" data-edit-section-panel="people" wire:key="section-people">
+                    @island(name: 'cast', defer: true, always: true)
                     @placeholder
                     <x-edit.loading-card :title="$this->fields['cast']->name" />
                     @endplaceholder
                     <x-edit.row-list-section key="cast" />
                     @endisland
 
-                    @island(name: 'staff', lazy: true, always: true)
+                    @island(name: 'staff', defer: true, always: true)
                     @placeholder
                     <x-edit.loading-card :title="$this->fields['staff']->name" />
                     @endplaceholder
@@ -323,8 +323,8 @@
             @endif
 
             @if (array_key_exists('songs', $this->sectionNames))
-                <section class="flex flex-col gap-8 mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="songs" wire:key="section-songs" @if ($section === 'songs') data-selected @endif>
-                    @island(name: 'songs', lazy: true, always: true)
+                <section class="flex flex-col gap-8 mb-8 scroll-mt-26" data-edit-section-panel="songs" wire:key="section-songs">
+                    @island(name: 'songs', defer: true, always: true)
                     @placeholder
                     <x-edit.loading-card :title="$this->fields['songs']->name" />
                     @endplaceholder
@@ -334,8 +334,8 @@
             @endif
 
             @if (array_key_exists('videos', $this->sectionNames))
-                <section class="flex flex-col gap-8 mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="videos" wire:key="section-videos" @if ($section === 'videos') data-selected @endif>
-                    @island(name: 'videos', lazy: true, always: true)
+                <section class="flex flex-col gap-8 mb-8 scroll-mt-26" data-edit-section-panel="videos" wire:key="section-videos">
+                    @island(name: 'videos', defer: true, always: true)
                     @placeholder
                     <x-edit.loading-card :title="$this->fields['videos']->name" />
                     @endplaceholder
@@ -345,8 +345,8 @@
             @endif
 
             @if (array_key_exists('images', $this->sectionNames))
-                <section class="flex flex-col gap-8 mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="images" wire:key="section-images" @if ($section === 'images') data-selected @endif>
-                    @island(name: 'images', lazy: true, always: true)
+                <section class="flex flex-col gap-8 mb-8 scroll-mt-26" data-edit-section-panel="images" wire:key="section-images">
+                    @island(name: 'images', defer: true, always: true)
                     @placeholder
                     <x-edit.loading-card :title="$this->sectionNames['images']" />
                     @endplaceholder

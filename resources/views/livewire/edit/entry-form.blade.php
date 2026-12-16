@@ -8,7 +8,7 @@
 
         <div class="flex-1 min-w-0">
             {{-- General --}}
-            <section class="flex flex-col gap-8 mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="general" @if ($section === 'general') data-selected @endif>
+            <section class="flex flex-col gap-8 mb-8 scroll-mt-26" data-edit-section-panel="general">
                 @include('livewire.edit.partials.translations')
 
                 <div>
@@ -25,7 +25,7 @@
             {{-- Columns in their own sections --}}
             @foreach (['schedule', 'services'] as $sectionKey)
                 @if (!empty($this::SECTIONS[$sectionKey] ?? []))
-                    <section class="mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="{{ $sectionKey }}" wire:key="section-{{ $sectionKey }}" @if ($section === $sectionKey) data-selected @endif>
+                    <section class="mb-8 scroll-mt-26" data-edit-section-panel="{{ $sectionKey }}" wire:key="section-{{ $sectionKey }}">
                         <h2 class="mb-3 pl-1 text-lg font-bold">{{ $this->sectionNames[$sectionKey] }}</h2>
 
                         <div class="bg-secondary rounded-xl">
@@ -39,7 +39,7 @@
 
             {{-- Children --}}
             @if (array_key_exists('children', $this->sectionNames))
-                <section class="mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="children" wire:key="section-children" @if ($section === 'children') data-selected @endif>
+                <section class="mb-8 scroll-mt-26" data-edit-section-panel="children" wire:key="section-children">
                     @island(name: 'children', always: true)
                     @include('livewire.edit.partials.children')
                     @endisland
@@ -48,8 +48,8 @@
 
             {{-- Images --}}
             @if (array_key_exists('images', $this->sectionNames))
-                <section class="flex flex-col gap-8 mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="images" wire:key="section-images" @if ($section === 'images') data-selected @endif>
-                    @island(name: 'images', lazy: true, always: true)
+                <section class="flex flex-col gap-8 mb-8 scroll-mt-26" data-edit-section-panel="images" wire:key="section-images">
+                    @island(name: 'images', defer: true, always: true)
                     @placeholder
                     <x-edit.loading-card :title="$this->sectionNames['images']" />
                     @endplaceholder

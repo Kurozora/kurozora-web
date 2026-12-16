@@ -42,8 +42,8 @@
                         <x-edit.thumbnail :url="$match['image']" class="w-8 h-11" />
 
                         <span class="flex flex-col flex-1 min-w-0">
-                            <span class="truncate">{{ $match['label'] }}</span>
-                            <span class="text-xs text-secondary truncate">{{ $match['detail'] }}</span>
+                            <span class="break-words">{{ $match['label'] }}</span>
+                            <span class="text-xs text-secondary break-words">{{ $match['detail'] }}</span>
                         </span>
 
                         <span class="flex items-center justify-center w-5 h-5 shrink-0 text-tint">
@@ -66,15 +66,15 @@
                     $pickedRow = \App\Support\EntryPresentation::pickerRow($title);
                 @endphp
 
-                <div class="flex items-center h-11 shrink-0 gap-3" wire:key="{{ $id }}-picked-{{ $title->getKey() }}">
+                <div class="flex items-center min-h-11 shrink-0 gap-3" wire:key="{{ $id }}-picked-{{ $title->getKey() }}">
                     <x-edit.thumbnail :url="$pickedRow['image']" class="w-8 h-11" />
 
                     <div class="flex flex-col flex-1 min-w-0">
-                        <p class="text-sm truncate">{{ $pickedRow['label'] }}</p>
-                        <p class="text-xs text-secondary truncate">{{ $pickedRow['detail'] }}</p>
+                        <p class="text-sm break-words">{{ $pickedRow['label'] }}</p>
+                        <p class="text-xs text-secondary break-words">{{ $pickedRow['detail'] }}</p>
                     </div>
 
-                    <button type="button" class="text-sm text-tint cursor-pointer hover:underline" wire:click="{{ $removeAction }}({{ $title->getKey() }})">{{ __('Remove') }}</button>
+                    <button type="button" class="shrink-0 text-sm text-tint cursor-pointer hover:underline" wire:click="{{ $removeAction }}({{ $title->getKey() }})">{{ __('Remove') }}</button>
                 </div>
             @endforeach
         @endif

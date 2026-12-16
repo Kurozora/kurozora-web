@@ -43,10 +43,10 @@
                         @endif
 
                         <div class="flex flex-col flex-1 min-w-0">
-                            <p @class(['text-sm', 'text-secondary line-through' => $row['state'] === 'removed'])>{{ $row['text'] }}</p>
+                            <p @class(['text-sm break-words', 'text-secondary line-through' => $row['state'] === 'removed'])>{{ $row['text'] }}</p>
 
                             @if (filled($row['detail']))
-                                <p class="text-xs text-secondary truncate">{{ $row['detail'] }}</p>
+                                <p class="text-xs text-secondary break-words">{{ $row['detail'] }}</p>
                             @endif
                         </div>
 

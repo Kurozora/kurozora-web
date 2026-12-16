@@ -8,7 +8,7 @@
 
         <div class="flex-1 min-w-0">
             {{-- General --}}
-            <section class="flex flex-col gap-8 mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="general" @if ($section === 'general') data-selected @endif>
+            <section class="flex flex-col gap-8 mb-8 scroll-mt-26" data-edit-section-panel="general">
                 @if (!empty($this->translatedAttributes()))
                     @include('livewire.edit.partials.translations', ['translationsHeading' => __('Name & Biography')])
                 @endif
@@ -81,7 +81,7 @@
             </section>
 
             {{-- Links --}}
-            <section class="flex flex-col gap-6 mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="links" @if ($section === 'links') data-selected @endif>
+            <section class="flex flex-col gap-6 mb-8 scroll-mt-26" data-edit-section-panel="links">
                 <div>
                     <h2 class="mb-3 pl-1 text-lg font-bold">{{ $this->sectionNames['links'] }}</h2>
 
@@ -102,8 +102,8 @@
                                 @foreach ($values[$key] as $index => $link)
                                     <div class="flex items-center gap-3 pt-2 pb-2 [&+&]:border-t [&+&]:border-primary" wire:key="{{ $key }}-{{ $index }}-{{ md5($link) }}">
                                         <div class="flex-1 min-w-0">
-                                            <p class="truncate">{{ $this->linkName($link) }}</p>
-                                            <p class="text-sm text-secondary truncate" title="{{ $link }}">{{ preg_replace('/^www\./', '', (string) parse_url($link, PHP_URL_HOST)) . rawurldecode((string) parse_url($link, PHP_URL_PATH)) }}</p>
+                                            <p class="break-words">{{ $this->linkName($link) }}</p>
+                                            <p class="text-sm text-secondary break-all">{{ preg_replace('/^www\./', '', (string) parse_url($link, PHP_URL_HOST)) . rawurldecode((string) parse_url($link, PHP_URL_PATH)) }}</p>
                                         </div>
 
                                         <button type="button" class="shrink-0 text-red-500 cursor-pointer" wire:click="removeListItem('{{ $key }}', {{ $index }})" title="{{ __('Remove') }}" aria-label="{{ __('Remove') }}">
@@ -129,7 +129,7 @@
             </section>
 
             {{-- Other Services --}}
-            <section class="mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="services" @if ($section === 'services') data-selected @endif>
+            <section class="mb-8 scroll-mt-26" data-edit-section-panel="services">
                 <h2 class="mb-3 pl-1 text-lg font-bold">{{ $this->sectionNames['services'] }}</h2>
 
                 <div class="bg-secondary rounded-xl">
@@ -152,8 +152,8 @@
             </section>
 
             @if (array_key_exists('images', $this->sectionNames))
-                <section class="flex flex-col gap-8 mb-8 lg:[&:not([data-selected])]:hidden" data-edit-section-panel="images" wire:key="section-images" @if ($section === 'images') data-selected @endif>
-                    @island(name: 'images', lazy: true, always: true)
+                <section class="flex flex-col gap-8 mb-8 scroll-mt-26" data-edit-section-panel="images" wire:key="section-images">
+                    @island(name: 'images', defer: true, always: true)
                     @placeholder
                     <x-edit.loading-card :title="$this->sectionNames['images']" />
                     @endplaceholder
