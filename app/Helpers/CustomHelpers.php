@@ -21,6 +21,20 @@ if (!function_exists('ios_app_url')) {
     }
 }
 
+if (!function_exists('title_text')) {
+    /**
+     * Get the page title with every closing title tag in it broken by a word joiner.
+     *
+     * @param mixed $title
+     *
+     * @return string
+     */
+    function title_text(mixed $title): string
+    {
+        return preg_replace('/<(?=\/title)/i', "<\u{2060}", trim((string) $title));
+    }
+}
+
 if (!function_exists('icu_locale')) {
     /**
      * Get the ICU locale matching the application's current locale.

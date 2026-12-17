@@ -5,7 +5,7 @@
     <cache_age>{{ $cache_age }}</cache_age>
     <provider_name>{{ $provider_name }}</provider_name>
     <provider_url>{{ $provider_url }}</provider_url>
-    <title>{!! $title !!}</title>
+    <title><![CDATA[{!! str_replace(']]>', ']]]]><![CDATA[>', (string) $title) !!}]]></title>
     @if (!empty($author_name))
         <author_name>{{ $author_name }}</author_name>
     @endif
