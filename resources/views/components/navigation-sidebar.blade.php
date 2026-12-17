@@ -285,6 +285,10 @@
                                     {{ __('Roles') }}
                                 </x-dropdown-link>
                             @endcan
+
+                            <x-dropdown-link href="{{ route('staff.index') }}" wire:navigate>
+                                {{ __('All Tools') }}
+                            </x-dropdown-link>
                         @endcan
 
                         @auth

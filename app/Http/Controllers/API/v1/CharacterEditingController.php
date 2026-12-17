@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\API\v1;
 
 use App\Http\Requests\LockFieldRequest;
+use App\Http\Requests\RefreshEntryRequest;
 use App\Http\Requests\RevertChangeRequest;
 use App\Http\Requests\StageTitleImageRequest;
 use App\Http\Requests\UpdateTitleFieldsRequest;
@@ -10,6 +11,7 @@ use App\Models\Character;
 use App\Models\ContributionChange;
 use App\Models\FieldLock;
 use App\Services\ContributionService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
 
@@ -107,6 +109,33 @@ class CharacterEditingController extends EntryEditingController
     public function revert(RevertChangeRequest $request, Character $character, ContributionChange $contributionChange, ContributionService $contributionService): JsonResponse
     {
         return $this->revertEntryChange($request, $character, $contributionChange, $contributionService);
+    }
+
+    /**
+     * Returns the sources the character can be refreshed from.
+     *
+     * @param Character $character
+     *
+     * @return JsonResponse
+     */
+    public function refreshSources(Character $character): JsonResponse
+    {
+        return $this->entryRefreshSources($character);
+    }
+
+    /**
+     * Refreshes the character from the picked sources.
+     *
+     * @param RefreshEntryRequest $request
+     * @param Character           $character
+     *
+     * @return JsonResponse
+     * @throws AuthorizationException
+     * @throws ValidationException
+     */
+    public function refresh(RefreshEntryRequest $request, Character $character): JsonResponse
+    {
+        return $this->refreshEntry($request, $character);
     }
 
     /**

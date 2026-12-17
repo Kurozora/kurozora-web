@@ -31,6 +31,10 @@
                         <x-simple-link href="{{ route('manga.history', $manga) }}" wire:navigate>{{ __('History') }}</x-simple-link>
                         <x-simple-link href="{{ route('manga.locks', $manga) }}" wire:navigate>{{ __('Locks') }}</x-simple-link>
 
+                        @if (!$manga->trashed())
+                            <button type="button" class="text-tint cursor-pointer hover:underline" x-on:click="$dispatch('start-entry-refresh')">{{ __('Refresh') }}</button>
+                        @endif
+
                         @can('administer')
                             @if (!$manga->trashed())
                                 <div
@@ -51,6 +55,12 @@
                 </div>
             </x-slot:actions>
         </x-back-link>
+
+        @can('edit-catalog')
+            @if (!$manga->trashed())
+                <livewire:edit.entry-refresh :entry="$manga" />
+            @endif
+        @endcan
 
         @can('administer')
             <livewire:edit.entry-deletion :entry="$manga" />

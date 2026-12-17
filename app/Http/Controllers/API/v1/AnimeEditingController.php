@@ -4,6 +4,7 @@ namespace App\Http\Controllers\API\v1;
 
 use App\Http\Requests\CreateEntryRequest;
 use App\Http\Requests\LockFieldRequest;
+use App\Http\Requests\RefreshEntryRequest;
 use App\Http\Requests\RevertChangeRequest;
 use App\Http\Requests\StageTitleImageRequest;
 use App\Http\Requests\UpdateTitleFieldsRequest;
@@ -12,6 +13,7 @@ use App\Models\ContributionChange;
 use App\Models\FieldLock;
 use App\Models\Season;
 use App\Services\ContributionService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
 
@@ -136,6 +138,33 @@ class AnimeEditingController extends EntryEditingController
     public function revert(RevertChangeRequest $request, Anime $anime, ContributionChange $contributionChange, ContributionService $contributionService): JsonResponse
     {
         return $this->revertEntryChange($request, $anime, $contributionChange, $contributionService);
+    }
+
+    /**
+     * Returns the sources the anime can be refreshed from.
+     *
+     * @param Anime $anime
+     *
+     * @return JsonResponse
+     */
+    public function refreshSources(Anime $anime): JsonResponse
+    {
+        return $this->entryRefreshSources($anime);
+    }
+
+    /**
+     * Refreshes the anime from the picked sources.
+     *
+     * @param RefreshEntryRequest $request
+     * @param Anime               $anime
+     *
+     * @return JsonResponse
+     * @throws AuthorizationException
+     * @throws ValidationException
+     */
+    public function refresh(RefreshEntryRequest $request, Anime $anime): JsonResponse
+    {
+        return $this->refreshEntry($request, $anime);
     }
 
     /**

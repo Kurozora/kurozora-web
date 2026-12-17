@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\API\v1;
 
 use App\Http\Requests\LockFieldRequest;
+use App\Http\Requests\RefreshEntryRequest;
 use App\Http\Requests\RevertChangeRequest;
 use App\Http\Requests\StageTitleImageRequest;
 use App\Http\Requests\UpdateTitleFieldsRequest;
@@ -10,6 +11,7 @@ use App\Models\ContributionChange;
 use App\Models\FieldLock;
 use App\Models\Manga;
 use App\Services\ContributionService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
 
@@ -107,6 +109,33 @@ class MangaEditingController extends EntryEditingController
     public function revert(RevertChangeRequest $request, Manga $manga, ContributionChange $contributionChange, ContributionService $contributionService): JsonResponse
     {
         return $this->revertEntryChange($request, $manga, $contributionChange, $contributionService);
+    }
+
+    /**
+     * Returns the sources the manga can be refreshed from.
+     *
+     * @param Manga $manga
+     *
+     * @return JsonResponse
+     */
+    public function refreshSources(Manga $manga): JsonResponse
+    {
+        return $this->entryRefreshSources($manga);
+    }
+
+    /**
+     * Refreshes the manga from the picked sources.
+     *
+     * @param RefreshEntryRequest $request
+     * @param Manga               $manga
+     *
+     * @return JsonResponse
+     * @throws AuthorizationException
+     * @throws ValidationException
+     */
+    public function refresh(RefreshEntryRequest $request, Manga $manga): JsonResponse
+    {
+        return $this->refreshEntry($request, $manga);
     }
 
     /**

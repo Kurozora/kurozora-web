@@ -31,6 +31,10 @@
                         <x-simple-link href="{{ route('games.history', $game) }}" wire:navigate>{{ __('History') }}</x-simple-link>
                         <x-simple-link href="{{ route('games.locks', $game) }}" wire:navigate>{{ __('Locks') }}</x-simple-link>
 
+                        @if (!$game->trashed())
+                            <button type="button" class="text-tint cursor-pointer hover:underline" x-on:click="$dispatch('start-entry-refresh')">{{ __('Refresh') }}</button>
+                        @endif
+
                         @can('administer')
                             @if (!$game->trashed())
                                 <div
@@ -51,6 +55,12 @@
                 </div>
             </x-slot:actions>
         </x-back-link>
+
+        @can('edit-catalog')
+            @if (!$game->trashed())
+                <livewire:edit.entry-refresh :entry="$game" />
+            @endif
+        @endcan
 
         @can('administer')
             <livewire:edit.entry-deletion :entry="$game" />

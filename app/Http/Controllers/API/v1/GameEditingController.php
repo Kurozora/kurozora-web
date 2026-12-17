@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\API\v1;
 
 use App\Http\Requests\LockFieldRequest;
+use App\Http\Requests\RefreshEntryRequest;
 use App\Http\Requests\RevertChangeRequest;
 use App\Http\Requests\StageTitleImageRequest;
 use App\Http\Requests\UpdateTitleFieldsRequest;
@@ -10,6 +11,7 @@ use App\Models\ContributionChange;
 use App\Models\FieldLock;
 use App\Models\Game;
 use App\Services\ContributionService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
 
@@ -107,6 +109,33 @@ class GameEditingController extends EntryEditingController
     public function revert(RevertChangeRequest $request, Game $game, ContributionChange $contributionChange, ContributionService $contributionService): JsonResponse
     {
         return $this->revertEntryChange($request, $game, $contributionChange, $contributionService);
+    }
+
+    /**
+     * Returns the sources the game can be refreshed from.
+     *
+     * @param Game $game
+     *
+     * @return JsonResponse
+     */
+    public function refreshSources(Game $game): JsonResponse
+    {
+        return $this->entryRefreshSources($game);
+    }
+
+    /**
+     * Refreshes the game from the picked sources.
+     *
+     * @param RefreshEntryRequest $request
+     * @param Game                $game
+     *
+     * @return JsonResponse
+     * @throws AuthorizationException
+     * @throws ValidationException
+     */
+    public function refresh(RefreshEntryRequest $request, Game $game): JsonResponse
+    {
+        return $this->refreshEntry($request, $game);
     }
 
     /**

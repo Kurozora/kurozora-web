@@ -32,6 +32,10 @@
                             <x-simple-link href="{{ $historyURL }}" wire:navigate>{{ __('History') }}</x-simple-link>
                             <x-simple-link href="{{ $locksURL }}" wire:navigate>{{ __('Locks') }}</x-simple-link>
 
+                            @if (!$entry->trashed() && app(\App\Services\CatalogRefreshService::class)->isRefreshable($entry))
+                                <button type="button" class="text-tint cursor-pointer hover:underline" x-on:click="$dispatch('start-entry-refresh')">{{ __('Refresh') }}</button>
+                            @endif
+
                             @can('administer')
                                 @if (!$entry->trashed())
                                     <div
@@ -61,6 +65,12 @@
                     <livewire:season.episode-tools :season="$entry" />
                 @endcan
             @endif
+
+            @can('edit-catalog')
+                @if (!$entry->trashed() && app(\App\Services\CatalogRefreshService::class)->isRefreshable($entry))
+                    <livewire:edit.entry-refresh :entry="$entry" />
+                @endif
+            @endcan
 
             @can('administer')
                 <livewire:edit.entry-deletion :entry="$entry" />

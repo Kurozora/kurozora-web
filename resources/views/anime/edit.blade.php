@@ -30,6 +30,7 @@
                     @can('edit-catalog')
                         <x-simple-link href="{{ route('anime.history', $anime) }}" wire:navigate>{{ __('History') }}</x-simple-link>
                         <x-simple-link href="{{ route('anime.locks', $anime) }}" wire:navigate>{{ __('Locks') }}</x-simple-link>
+                        <button type="button" class="text-tint cursor-pointer hover:underline" x-on:click="$dispatch('start-entry-refresh')">{{ __('Refresh') }}</button>
 
                         @can('administer')
                             <div
@@ -49,6 +50,10 @@
                 </div>
             </x-slot:actions>
         </x-back-link>
+
+        @can('edit-catalog')
+            <livewire:edit.entry-refresh :entry="$anime" />
+        @endcan
 
         @can('administer')
             <livewire:anime.title-deletion :anime="$anime" />

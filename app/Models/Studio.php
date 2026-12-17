@@ -3,12 +3,15 @@
 namespace App\Models;
 
 use App\Casts\AsArrayObject;
+use App\Enums\ContributionRisk;
 use App\Enums\MediaCollection;
 use App\Enums\StudioType;
 use App\Enums\TvRating;
 use App\Scopes\IgnoreListScope;
 use App\Scopes\TvRatingScope;
+use App\Support\ContributionField;
 use App\Traits\InteractsWithMediaExtension;
+use App\Traits\Model\Contributable;
 use App\Traits\Model\HasMediaRatings;
 use App\Traits\Model\HasMediaStat;
 use App\Traits\Model\HasSlug;
@@ -18,6 +21,7 @@ use App\Traits\Model\Noteable;
 use App\Traits\Model\RedirectsPreviousSlugs;
 use App\Traits\Model\TvRated;
 use App\Traits\SearchFilterable;
+use Closure;
 use DB;
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Database\Eloquent\Builder;
@@ -29,6 +33,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Collection as BaseCollection;
+use Illuminate\Validation\Rule;
 use Laravel\Scout\Searchable;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -38,7 +43,8 @@ use Spatie\Sluggable\SlugOptions;
 
 class Studio extends KModel implements HasMedia, Sitemapable
 {
-    use HasFactory,
+    use Contributable,
+        HasFactory,
         HasMediaRatings,
         HasMediaStat,
         HasSlug,
@@ -59,6 +65,78 @@ class Studio extends KModel implements HasMedia, Sitemapable
     // Table name
     const string TABLE_NAME = 'studios';
     protected $table = self::TABLE_NAME;
+
+    /**
+     * The fields people can contribute to.
+     *
+     * @return ContributionField[]
+     */
+    public static function contributionFields(): array
+    {
+        $date = ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'];
+
+        return [
+            ContributionField::column('japanese_name', __('Japanese Name'), ContributionRisk::Low)
+                ->help(__('The name in Japanese, when it has one.'))
+                ->rules(['nullable', 'string', 'max:255']),
+            ContributionField::column('alternative_names', __('Other Names'), ContributionRisk::Low)
+                ->help(__('Other names it’s known by, like former or short names.'))
+                ->rules(['nullable', 'array', 'max:100'], ['string', 'max:255']),
+            ContributionField::column('about', __('About'), ContributionRisk::Low)
+                ->help(__('A long description of the studio.'))
+                ->rules(['nullable', 'string', 'max:20000']),
+            ContributionField::column('address', __('Address'), ContributionRisk::Low)
+                ->help(__('Where its office is.'))
+                ->rules(['nullable', 'string', 'max:1000']),
+            ContributionField::column('name', __('Name'), ContributionRisk::Medium)
+                ->help(__('Romanized, like the name in credits.'))
+                ->rules(['required', 'string', 'max:255']),
+            ContributionField::column('type', __('Type'), ContributionRisk::Medium)
+                ->namesFrom(StudioType::class)
+                ->help(__('What it mostly works on.'))
+                ->rules(['required', 'integer', Rule::in(StudioType::getValues())]),
+            ContributionField::column('founded_at', __('Founded'), ContributionRisk::Medium)
+                ->rules($date),
+            ContributionField::column('defunct_at', __('Closed'), ContributionRisk::High)
+                ->help(__('When it closed, if it did.'))
+                ->rules([...$date, 'after_or_equal:founded_at']),
+            ContributionField::column('successor_id', __('Successor'), ContributionRisk::High)
+                ->displayUsing(fn (mixed $studioID) => $studioID === null ? null : Studio::withoutGlobalScopes()->whereKey($studioID)->value('name'))
+                ->help(__('The studio that carried on its work after it closed or merged.'))
+                ->rules(fn (Studio $studio) => [
+                    'nullable',
+                    'integer',
+                    Rule::exists(self::TABLE_NAME, 'id')->whereNull('deleted_at'),
+                    Rule::notIn(array_filter([$studio->id])),
+                ]),
+            ContributionField::column('slug', __('Slug'), ContributionRisk::High)
+                ->help(__('Lowercase letters, numbers and dashes.'))
+                ->rules(fn (Studio $studio) => [
+                    'required',
+                    'string',
+                    'max:255',
+                    'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
+                    Rule::unique(self::TABLE_NAME, 'slug')->ignore($studio->id),
+                    function (string $attribute, mixed $value, Closure $fail) use ($studio) {
+                        if (PreviousSlug::isTakenByAnother($studio, (string) $value)) {
+                            $fail(__('Another studio used this slug before.'));
+                        }
+                    },
+                ]),
+            ContributionField::column('website_urls', __('Websites'), ContributionRisk::High)
+                ->help(__('Its own websites.'))
+                ->rules(['nullable', 'array', 'max:50'], ['url:http,https', 'max:2048']),
+            ContributionField::column('social_urls', __('Social Accounts'), ContributionRisk::High)
+                ->help(__('Its accounts on X, Instagram and other social networks.'))
+                ->rules(['nullable', 'array', 'max:50'], ['url:http,https', 'max:2048']),
+            ContributionField::column('mal_id', __(':x ID', ['x' => 'MyAnimeList']), ContributionRisk::High)
+                ->help(__('Numbers only.'))
+                ->rules(fn (Studio $studio) => ['nullable', 'integer', 'min:1', 'max:2147483647', Rule::unique(self::TABLE_NAME, 'mal_id')->where('type', (int) $studio->type)->whereNull('deleted_at')->ignore($studio->id)]),
+            ContributionField::imageList(MediaCollection::Profile, __('Profile Picture'), ContributionRisk::High, true),
+            ContributionField::imageList(MediaCollection::Banner, __('Banner'), ContributionRisk::High, true),
+            ContributionField::imageList(MediaCollection::Logo, __('Logo'), ContributionRisk::High, true),
+        ];
+    }
 
     /**
      * Get the attributes that should be cast.

@@ -96,6 +96,9 @@ Route::prefix('/anime')
                         Route::get('/locks', [AnimeEditingController::class, 'locks'])
                             ->name('.locks');
 
+                        Route::get('/refresh', [AnimeEditingController::class, 'refreshSources'])
+                            ->name('.refresh.sources');
+
                         Route::get('/locks/fields', [AnimeEditingController::class, 'lockableFields'])
                             ->name('.locks.fields');
 
@@ -103,6 +106,9 @@ Route::prefix('/anime')
                             ->group(function () {
                                 Route::post('/history/{contributionChange}/revert', [AnimeEditingController::class, 'revert'])
                                     ->name('.history.revert');
+
+                                Route::post('/refresh', [AnimeEditingController::class, 'refresh'])
+                                    ->name('.refresh');
 
                                 Route::post('/locks', [AnimeEditingController::class, 'lock'])
                                     ->name('.locks.store');
