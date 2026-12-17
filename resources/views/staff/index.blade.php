@@ -54,6 +54,24 @@
                     </x-settings.section>
                 @endcan
 
+                @can('edit-catalog')
+                    <x-settings.section :title="__('App Content')">
+                        <x-settings.row :href="route('staff.content.index', 'editorials')" :title="\App\Livewire\Staff\ContentList::titleOf('editorials')" />
+
+                        @can('administer')
+                            @foreach (['explore-categories', 'achievements', 'app-themes', 'kotodama-words', 'kotodama-puzzles'] as $contentKind)
+                                <x-settings.row :href="route('staff.content.index', $contentKind)" :title="\App\Livewire\Staff\ContentList::titleOf($contentKind)" :separated="true" />
+                            @endforeach
+                        @endcan
+
+                        @can('manage-store')
+                            @foreach (['store-products', 'app-store-events'] as $contentKind)
+                                <x-settings.row :href="route('staff.content.index', $contentKind)" :title="\App\Livewire\Staff\ContentList::titleOf($contentKind)" :separated="true" />
+                            @endforeach
+                        @endcan
+                    </x-settings.section>
+                @endcan
+
                 <x-settings.section :title="__('People')">
                     <x-settings.row :href="route('staff.users.index')" :title="__('Accounts')" />
 
@@ -61,6 +79,12 @@
                         <x-settings.row :href="route('staff.roles')" :title="__('Roles')" :separated="true" />
                     @endcan
                 </x-settings.section>
+
+                @can('administer')
+                    <x-settings.section :title="__('Records')">
+                        <x-settings.row :href="route('staff.log')" :title="__('Staff Log')" />
+                    </x-settings.section>
+                @endcan
             </div>
         </div>
     </main>
