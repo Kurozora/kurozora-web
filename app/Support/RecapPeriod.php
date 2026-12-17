@@ -212,7 +212,6 @@ class RecapPeriod
 
         return $this->recapsCache = $this->user->recaps()
             ->with([
-                'recapItems.role',
                 'recapItems.model' => function (MorphTo $morphTo) {
                     $morphTo->constrain([
                         Anime::class => function (Builder $query) {

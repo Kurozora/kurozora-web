@@ -78,7 +78,6 @@ class ImportRunTracker
         'fix:person_name_qualifiers' => Importer::Fixer,
         'fix:person_names' => Importer::Fixer,
         'fix:season_mappings' => Importer::Fixer,
-        'fix:staff_roles' => Importer::Fixer,
         'fix:studio_tv_rating' => Importer::Fixer,
         'import:anime_episodes' => Importer::Fixer,
     ];

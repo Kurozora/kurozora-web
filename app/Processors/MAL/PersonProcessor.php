@@ -6,6 +6,7 @@ use App\Enums\AstrologicalSign;
 use App\Enums\Importer;
 use App\Enums\MediaCollection;
 use App\Enums\PersonRelationshipType;
+use App\Enums\StaffRole;
 use App\Events\BareBonesAnimeAdded;
 use App\Events\BareBonesCharacterAdded;
 use App\Events\BareBonesMangaAdded;
@@ -16,12 +17,13 @@ use App\Models\ImportRun;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\PersonRelationship;
-use App\Models\StaffRole;
+use App\Models\UnmappedImportValue;
 use App\Services\ContributionService;
 use App\Spiders\MAL\Models\PersonItem;
 use Carbon\Carbon;
 use DB;
 use Exception;
+use Illuminate\Support\Collection;
 use RoachPHP\ItemPipeline\ItemInterface;
 use RoachPHP\ItemPipeline\Processors\CustomItemProcessor;
 use Throwable;
@@ -39,6 +41,13 @@ class PersonProcessor extends CustomItemProcessor
         'threads.net', 'tiktok.com', 'tumblr.com', 'twitcasting.tv', 'twitter.com',
         'vk.com', 'weibo.cn', 'weibo.com', 'x.com', 'youtube.com',
     ];
+
+    /**
+     * The names of the current person that no enum case matches.
+     *
+     * @var array
+     */
+    private array $unmappedNames = [];
 
     /**
      * @return array<int, class-string<ItemInterface>>
@@ -156,6 +165,9 @@ class PersonProcessor extends CustomItemProcessor
         $this->addProfileImage($imageURL, $person);
 
         // Add anime staff
+        $this->unmappedNames = [
+            StaffRole::class => [],
+        ];
         $this->addAnimeStaff($animeStaff, $person);
 
         // Add anime characters
@@ -169,6 +181,8 @@ class PersonProcessor extends CustomItemProcessor
 
         // Mark as scraped so backfills can skip it within their retention window.
         $person->touch();
+
+        UnmappedImportValue::sync($person, Importer::MyAnimeList(), $this->unmappedNames);
 
         logger()->channel('stderr')->info('✅️ [MAL_ID:PERSON:' . $malID . '] Done processing person');
         return $item;
@@ -353,31 +367,7 @@ class PersonProcessor extends CustomItemProcessor
 
         $staffCollection = collect($staff);
         $person = clone $person;
-        $roles = $staffCollection->pluck('roles')->flatten()->unique();
-        $staffRoles = StaffRole::withoutGlobalScopes()
-            ->whereIn('name', $roles->toArray())
-            ->get();
-
-        // Add missing roles
-        if ($staffRoles->count() !== $roles->count()) {
-            $missingRoles = $roles->diff($staffRoles->pluck('name'));
-
-            if ($missingRoles->isNotEmpty()) {
-                logger()->channel('stderr')->error('🛠 [MAL_ID:PERSON:' . $person->mal_id . '] incorrect anime roles count');
-
-                DB::transaction(function () use ($staffRoles, $missingRoles) {
-                    $missingRoles->each(function ($missingRole) use ($staffRoles) {
-                        $staffRole = StaffRole::firstOrCreate([
-                            'name' => $missingRole
-                        ], [
-                            'description' => ''
-                        ]);
-
-                        $staffRoles->add($staffRole);
-                    });
-                });
-            }
-        }
+        $staffRoles = $this->staffRoles($staffCollection->pluck('roles')->flatten()->unique(), $person);
 
         // Add missing staff
         try {
@@ -399,11 +389,11 @@ class PersonProcessor extends CustomItemProcessor
                         event(new BareBonesAnimeAdded($anime));
                     }
 
-                    $roles = $staffRoles->whereIn('name', $staff['roles']);
+                    $roles = $staffRoles->only($staff['roles']);
 
                     app(ContributionService::class)->importListAdditions($anime, 'staff', $roles->map(fn (StaffRole $role) => [
                         'person_id' => $person->id,
-                        'staff_role_id' => $role->id,
+                        'staff_role_id' => $role->value,
                     ])->values()->all(), Importer::MyAnimeList);
                 });
             });
@@ -512,31 +502,7 @@ class PersonProcessor extends CustomItemProcessor
 
         $staffCollection = collect($mangas);
         $person = clone $person;
-        $roles = $staffCollection->pluck('roles')->flatten()->unique();
-        $staffRoles = StaffRole::withoutGlobalScopes()
-            ->whereIn('name', $roles->toArray())
-            ->get();
-
-        // Add missing roles
-        if ($staffRoles->count() !== $roles->count()) {
-            $missingRoles = $roles->diff($staffRoles->pluck('name'));
-
-            if ($missingRoles->isNotEmpty()) {
-                logger()->channel('stderr')->error('🛠 [MAL_ID:PERSON:' . $person->mal_id . '] incorrect manga roles count');
-
-                DB::transaction(function () use ($staffRoles, $missingRoles) {
-                    $missingRoles->each(function ($missingRole) use ($staffRoles) {
-                        $staffRole = StaffRole::firstOrCreate([
-                            'name' => $missingRole
-                        ], [
-                            'description' => ''
-                        ]);
-
-                        $staffRoles->add($staffRole);
-                    });
-                });
-            }
-        }
+        $staffRoles = $this->staffRoles($staffCollection->pluck('roles')->flatten()->unique(), $person);
 
         // Add missing staff
         try {
@@ -558,11 +524,11 @@ class PersonProcessor extends CustomItemProcessor
                         event(new BareBonesMangaAdded($manga));
                     }
 
-                    $roles = $staffRoles->whereIn('name', $staff['roles']);
+                    $roles = $staffRoles->only($staff['roles']);
 
                     app(ContributionService::class)->importListAdditions($manga, 'staff', $roles->map(fn (StaffRole $role) => [
                         'person_id' => $person->id,
-                        'staff_role_id' => $role->id,
+                        'staff_role_id' => $role->value,
                     ])->values()->all(), Importer::MyAnimeList);
                 });
             });
@@ -571,6 +537,27 @@ class PersonProcessor extends CustomItemProcessor
         } catch (Throwable $e) {
             logger()->channel('stderr')->error('❌ [MAL_ID:PERSON:' . $person->mal_id . '] Failed adding manga staff: ' . $e->getMessage());
         }
+    }
+
+    /**
+     * The staff roles with the given names.
+     *
+     * @param Collection $roleNames
+     * @param Person     $person
+     *
+     * @return Collection
+     */
+    private function staffRoles(Collection $roleNames, Person $person): Collection
+    {
+        $staffRoles = $roleNames->mapWithKeys(fn (string $roleName) => [$roleName => StaffRole::fromName($roleName)]);
+        $unmappedStaffRoles = $staffRoles->filter(fn (?StaffRole $staffRole) => $staffRole === null)->keys();
+
+        if ($unmappedStaffRoles->isNotEmpty()) {
+            logger()->channel('stderr')->warning('🧩 [MAL_ID:PERSON:' . $person->mal_id . '] Holding unmapped staff roles: ' . $unmappedStaffRoles->implode(', '));
+            array_push($this->unmappedNames[StaffRole::class], ...$unmappedStaffRoles->map(fn (string $roleName) => trim($roleName))->all());
+        }
+
+        return $staffRoles->filter();
     }
 
     /**

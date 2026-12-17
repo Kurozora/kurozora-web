@@ -2,6 +2,7 @@
 
 namespace App\Nova;
 
+use App\Enums\StaffRole;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -9,6 +10,7 @@ use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\Heading;
 use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Fields\MorphTo;
+use Laravel\Nova\Fields\Select;
 use Laravel\Nova\Http\Requests\NovaRequest;
 use Laravel\Nova\Nova;
 use Laravel\Nova\Query\Search\SearchableMorphToRelation;
@@ -90,7 +92,9 @@ class MediaStaff extends Resource
                 ->sortable()
                 ->required(),
 
-            BelongsTo::make('Staff Role')
+            Select::make('Staff Role', 'staff_role_id')
+                ->options(StaffRole::names())
+                ->displayUsingLabels()
                 ->searchable()
                 ->sortable(),
         ];
@@ -110,7 +114,7 @@ class MediaStaff extends Resource
         $modelType = Nova::modelInstanceForKey($request->post('model_type'))?->getMorphClass();
         $modelID = $request->post('model');
         $person = $request->post('person');
-        $staffRole = $request->post('staffRole');
+        $staffRole = $request->post('staff_role_id');
 
         $unique = Rule::unique(\App\Models\MediaStaff::TABLE_NAME, 'staff_role_id')->where(function ($query) use($modelType, $resourceID, $modelID, $person, $staffRole) {
             if ($resourceID) {
@@ -126,10 +130,10 @@ class MediaStaff extends Resource
                 ]);
         });
 
-        $uniqueValidator = Validator::make($request->only('staffRole'), [
-            'staffRole' => [$unique],
+        $uniqueValidator = Validator::make($request->only('staff_role_id'), [
+            'staff_role_id' => [$unique],
         ], [
-            'staffRole' => __('validation.unique')
+            'staff_role_id' => __('validation.unique')
         ]);
 
         $uniqueValidator->validate();

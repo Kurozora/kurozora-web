@@ -10,6 +10,7 @@ use App\Enums\MediaCollection;
 use App\Enums\MediaRelationType;
 use App\Enums\PlayerPerspective;
 use App\Enums\SongType;
+use App\Enums\StaffRole;
 use App\Enums\VideoType;
 use App\Models\Anime;
 use App\Models\Casting;
@@ -34,7 +35,6 @@ use App\Models\MediaTool;
 use App\Models\Person;
 use App\Models\Platform;
 use App\Models\Song;
-use App\Models\StaffRole;
 use App\Models\Studio;
 use App\Models\Tag;
 use App\Models\Theme;
@@ -193,7 +193,7 @@ final class MediaContributionFields
 
         return ContributionField::rows('staff', __('Staff'), ContributionRisk::Medium, MediaStaff::class, 'model', ['person_id', 'staff_role_id'])
             ->describeRowsUsing(function (array $entries) use ($withImages, $firstImage) {
-                $roleNames = StaffRole::whereKey(array_column($entries, 'staff_role_id'))->pluck('name', 'id');
+                $roleNames = StaffRole::names();
                 $people = Person::withoutGlobalScopes()
                     ->with($withImages(MediaCollection::Profile))
                     ->whereKey(array_column($entries, 'person_id'))
@@ -215,7 +215,7 @@ final class MediaContributionFields
             })
             ->rules(['nullable', 'array', 'max:500'], [
                 'person_id' => ['required', 'integer', Rule::exists(Person::TABLE_NAME, 'id')->whereNull('deleted_at')],
-                'staff_role_id' => ['required', 'integer', Rule::exists(StaffRole::TABLE_NAME, 'id')],
+                'staff_role_id' => ['required', 'integer', Rule::in(StaffRole::getValues())],
             ]);
     }
 

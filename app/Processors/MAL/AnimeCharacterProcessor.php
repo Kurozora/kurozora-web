@@ -7,10 +7,10 @@ use App\Events\BareBonesPersonAdded;
 use App\Models\Anime;
 use App\Enums\CastRole;
 use App\Enums\Importer;
+use App\Enums\StaffRole;
 use App\Models\Character;
 use App\Models\Language;
 use App\Models\Person;
-use App\Models\StaffRole;
 use App\Models\UnmappedImportValue;
 use App\Services\ContributionService;
 use App\Spiders\MAL\Models\AnimeCharacterItem;
@@ -51,6 +51,7 @@ final class AnimeCharacterProcessor extends CustomItemProcessor
         $staff = collect($item->get('staff'));
         $unmappedNames = [
             CastRole::class => [],
+            StaffRole::class => [],
         ];
 
 //        dd([
@@ -259,38 +260,24 @@ final class AnimeCharacterProcessor extends CustomItemProcessor
             }
 
             $staffEntries = [];
-            $staffChunk->each(function ($staff) use ($malID, $people, &$staffEntries) {
+            $staffChunk->each(function ($staff) use ($malID, $people, &$staffEntries, &$unmappedNames) {
                 $id = $staff['id'];
                 $person = $people->firstWhere('mal_id', '=', $id);
 
-                $roles = collect(explode(', ', $staff['role']));
-                $staffRoles = StaffRole::whereIn('name', $roles->toArray())
-                    ->get();
+                foreach (explode(', ', $staff['role']) as $roleName) {
+                    $staffRole = StaffRole::fromName($roleName);
 
-                if ($staffRoles->count() !== $roles->count()) {
-                    logger()->channel('stderr')->error('🛠 [MAL_ID:ANIME:' . $malID . '] incorrect roles count');
+                    if ($staffRole === null) {
+                        logger()->channel('stderr')->warning('🧩 [MAL_ID:ANIME:' . $malID . '] Holding unmapped staff role: ' . $roleName);
+                        $unmappedNames[StaffRole::class][] = trim($roleName);
+                        continue;
+                    }
 
-                    $missingRoles = $roles->diff($staffRoles->pluck('name'));
-
-                    DB::transaction(function () use ($staffRoles, $missingRoles) {
-                        $missingRoles->each(function ($missingRole) use ($staffRoles) {
-                            $staffRole = StaffRole::firstOrCreate([
-                                'name' => $missingRole
-                            ], [
-                                'description' => ''
-                            ]);
-
-                            $staffRoles->add($staffRole);
-                        });
-                    });
-                }
-
-                $staffRoles->each(function (StaffRole $role) use ($person, &$staffEntries) {
                     $staffEntries[] = [
                         'person_id' => $person->id,
-                        'staff_role_id' => $role->id,
+                        'staff_role_id' => $staffRole->value,
                     ];
-                });
+                }
             });
 
             app(ContributionService::class)->importListAdditions($anime, 'staff', $staffEntries, Importer::MyAnimeList);

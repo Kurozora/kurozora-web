@@ -4,6 +4,7 @@ namespace App\Processors\MAL;
 
 use App\Enums\CastRole;
 use App\Enums\Importer;
+use App\Enums\StaffRole;
 use App\Events\BareBonesCharacterAdded;
 use App\Events\BareBonesPersonAdded;
 use App\Models\Anime;
@@ -12,7 +13,6 @@ use App\Models\Episode;
 use App\Models\Language;
 use App\Models\Person;
 use App\Models\Season;
-use App\Models\StaffRole;
 use App\Models\UnmappedImportValue;
 use App\Services\ContributionService;
 use App\Spiders\MAL\Models\EpisodeCharacterItem;
@@ -71,9 +71,10 @@ final class EpisodeCharacterProcessor extends CustomItemProcessor
 
         $this->unmappedNames = [
             CastRole::class => [],
+            StaffRole::class => [],
         ];
         $this->addCast($episode, $cast, $logPrefix);
-        $this->addStaff($episode, $staff);
+        $this->addStaff($episode, $staff, $logPrefix);
         UnmappedImportValue::sync($episode, Importer::MyAnimeList(), $this->unmappedNames);
 
         logger()->channel('stderr')->info('✅️ ' . $logPrefix . ' Done processing episode');
@@ -208,10 +209,11 @@ final class EpisodeCharacterProcessor extends CustomItemProcessor
      *
      * @param Episode    $episode
      * @param Collection $staff
+     * @param string     $logPrefix
      *
      * @return void
      */
-    private function addStaff(Episode $episode, Collection $staff): void
+    private function addStaff(Episode $episode, Collection $staff, string $logPrefix): void
     {
         if ($staff->isEmpty()) {
             return;
@@ -220,8 +222,14 @@ final class EpisodeCharacterProcessor extends CustomItemProcessor
         $people = $this->people($staff);
         $staffRoles = $staff->flatMap(fn (array $member) => $this->staffRoleNames($member['role']))
             ->unique()
-            ->mapWithKeys(fn (string $name) => [$name => StaffRole::firstOrCreate(['name' => $name], ['description' => ''])]);
+            ->mapWithKeys(fn (string $name) => [$name => StaffRole::fromName($name)]);
+        $unmappedStaffRoles = $staffRoles->filter(fn (?StaffRole $staffRole) => $staffRole === null)->keys();
         $staffEntries = [];
+
+        if ($unmappedStaffRoles->isNotEmpty()) {
+            logger()->channel('stderr')->warning('🧩 ' . $logPrefix . ' Holding unmapped staff roles: ' . $unmappedStaffRoles->implode(', '));
+            $this->unmappedNames[StaffRole::class] = $unmappedStaffRoles->all();
+        }
 
         $staff->each(function (array $member) use ($people, $staffRoles, &$staffEntries) {
             $person = $people->get($member['id']);
@@ -231,9 +239,15 @@ final class EpisodeCharacterProcessor extends CustomItemProcessor
             }
 
             foreach ($this->staffRoleNames($member['role']) as $roleName) {
+                $staffRole = $staffRoles->get($roleName);
+
+                if ($staffRole === null) {
+                    continue;
+                }
+
                 $staffEntries[] = [
                     'person_id' => $person->id,
-                    'staff_role_id' => $staffRoles->get($roleName)->id,
+                    'staff_role_id' => $staffRole->value,
                 ];
             }
         });

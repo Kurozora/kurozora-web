@@ -37,7 +37,10 @@ class MediaStaffResource extends JsonResource
                 default => route('api.anime.staff', $this->resource->model, false),
             },
             'attributes' => [
-                'role' => $this->resource->staffRole->only(['name', 'description']),
+                'role' => [
+                    'name' => $this->resource->staffRole->name,
+                    'description' => $this->resource->staffRole->description,
+                ],
             ]
         ];
 

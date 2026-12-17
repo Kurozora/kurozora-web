@@ -68,7 +68,6 @@ use App\Nova\SongLyric;
 use App\Nova\SongLyricLine;
 use App\Nova\SongLyricWord;
 use App\Nova\SongTranslation;
-use App\Nova\StaffRole;
 use App\Nova\StoreProduct;
 use App\Nova\Studio;
 use App\Nova\Tag;
@@ -252,7 +251,6 @@ if (class_exists('Laravel\Nova\NovaApplicationServiceProvider')) {
                     MenuSection::make(
                         __('Lookups'),
                         collect([
-                            StaffRole::class,
                             Language::class,
                         ])->map(fn($resource) => MenuItem::resource($resource))
                     )

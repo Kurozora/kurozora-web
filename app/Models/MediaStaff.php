@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\StaffRole;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -39,13 +41,13 @@ class MediaStaff extends KModel implements Sitemapable
     }
 
     /**
-     * The staff role relationship of anime staff.
+     * The role of the media staff.
      *
-     * @return BelongsTo
+     * @return Attribute
      */
-    public function staffRole(): BelongsTo
+    protected function staffRole(): Attribute
     {
-        return $this->belongsTo(StaffRole::class);
+        return Attribute::get(fn () => StaffRole::coerce((int) $this->staff_role_id));
     }
 
     /**

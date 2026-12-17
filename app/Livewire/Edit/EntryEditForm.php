@@ -14,6 +14,7 @@ use App\Enums\MediaRelationType;
 use App\Enums\PlayerPerspective;
 use App\Enums\SeasonOfYear;
 use App\Enums\SongType;
+use App\Enums\StaffRole;
 use App\Enums\TvRating;
 use App\Enums\VideoType;
 use App\Exceptions\ContributionConflictException;
@@ -29,7 +30,6 @@ use App\Models\MediaPlatform;
 use App\Models\Person;
 use App\Models\Platform;
 use App\Models\Song;
-use App\Models\StaffRole;
 use App\Models\Studio;
 use App\Models\Tag;
 use App\Services\ContributionService;
@@ -2231,7 +2231,7 @@ abstract class EntryEditForm extends Component
             ],
             'staff' => [
                 'person_id' => ['kind' => 'search', 'label' => __('Person'), 'isRequired' => true],
-                'staff_role_id' => ['kind' => 'select', 'label' => __('Role'), 'options' => StaffRole::orderBy('name')->pluck('name', 'id')->all(), 'isRequired' => true],
+                'staff_role_id' => ['kind' => 'select', 'label' => __('Role'), 'options' => StaffRole::names(), 'isRequired' => true],
             ],
             'songs' => [
                 'song_id' => ['kind' => 'search', 'label' => __('Song'), 'isRequired' => true, 'isSquare' => true],

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Enums\StaffRole;
 use App\Enums\UserLibraryKind;
 use App\Http\Controllers\Controller;
 use App\Models\Anime;
@@ -23,7 +24,7 @@ class TitleStaffController extends Controller
      *
      * @var string[]
      */
-    protected const array META_STAFF_ROLES = ['Original Creator', 'Story & Art', 'Story', 'Art', 'Director', 'Series Composition', 'Character Design', 'Music'];
+    protected const array META_STAFF_ROLES = [StaffRole::OriginalCreator, StaffRole::StoryAndArt, StaffRole::Story, StaffRole::Art, StaffRole::Director, StaffRole::SeriesComposition, StaffRole::CharacterDesign, StaffRole::Music];
 
     /**
      * Show the staff of a title.
@@ -62,12 +63,10 @@ class TitleStaffController extends Controller
     protected function metaDescription(Anime|Manga|Game $title): string
     {
         $staffNames = $this->nameList($title->mediaStaff()
-            ->with(['person', 'staffRole'])
-            ->whereHas('staffRole', function ($query) {
-                $query->whereIn('name', self::META_STAFF_ROLES);
-            })
+            ->with(['person'])
+            ->whereIn('staff_role_id', self::META_STAFF_ROLES)
             ->get()
-            ->sortBy(fn (MediaStaff $mediaStaff) => array_search($mediaStaff->staffRole->name, self::META_STAFF_ROLES))
+            ->sortBy(fn (MediaStaff $mediaStaff) => array_search($mediaStaff->staff_role_id, self::META_STAFF_ROLES))
             ->unique('person_id')
             ->map(function (MediaStaff $mediaStaff) {
                 if ($mediaStaff->person === null) {

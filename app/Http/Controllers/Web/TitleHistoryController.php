@@ -21,7 +21,6 @@ use App\Models\Player;
 use App\Models\Provider;
 use App\Models\Season;
 use App\Models\Song;
-use App\Models\StaffRole;
 use App\Models\Studio;
 use App\Models\Tag;
 use App\Models\Theme;
@@ -168,18 +167,6 @@ class TitleHistoryController extends Controller
     public function franchise(Franchise $franchise): Application|Factory|View
     {
         return $this->history($franchise, route('franchises.edit', $franchise), $franchise->name);
-    }
-
-    /**
-     * Show the history of a staff role.
-     *
-     * @param StaffRole $staffRole
-     *
-     * @return Application|Factory|View
-     */
-    public function staffRole(StaffRole $staffRole): Application|Factory|View
-    {
-        return $this->history($staffRole, route('staff-roles.edit', $staffRole), $staffRole->name);
     }
 
     /**

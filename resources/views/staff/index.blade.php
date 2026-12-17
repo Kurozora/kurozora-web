@@ -44,7 +44,7 @@
 
                     @can('edit-catalog')
                         <x-settings.section :title="__('Lookups')">
-                            @foreach (['studios', 'songs', 'franchises', 'tags', 'genres', 'themes', 'staff-roles', 'languages', 'platforms'] as $lookupKind)
+                            @foreach (['studios', 'songs', 'franchises', 'tags', 'genres', 'themes', 'languages', 'platforms'] as $lookupKind)
                                 <x-settings.row :href="route('staff.lookups', $lookupKind)" :title="\App\Livewire\Staff\LookupList::titleOf($lookupKind)" :separated="!$loop->first" />
                             @endforeach
 

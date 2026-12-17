@@ -19,7 +19,6 @@ use App\Models\Player;
 use App\Models\Provider;
 use App\Models\Season;
 use App\Models\Song;
-use App\Models\StaffRole;
 use App\Models\Studio;
 use App\Models\Tag;
 use App\Models\Theme;
@@ -102,7 +101,6 @@ class ContributionResource extends JsonResource
                     Tag::class => 'tags',
                     Genre::class => 'genres',
                     Theme::class => 'themes',
-                    StaffRole::class => 'staff-roles',
                     Language::class => 'languages',
                     Platform::class => 'platforms',
                     Player::class => 'players',

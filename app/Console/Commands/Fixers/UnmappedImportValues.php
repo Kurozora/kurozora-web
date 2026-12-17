@@ -6,9 +6,11 @@ use App\Enums\Importer;
 use App\Jobs\FixAnimeDetails;
 use App\Jobs\FixEpisodeCharacters;
 use App\Jobs\FixMangaDetails;
+use App\Jobs\FixPersonDetails;
 use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\Manga;
+use App\Models\Person;
 use App\Models\UnmappedImportValue;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -94,9 +96,9 @@ class UnmappedImportValues extends Command
      *
      * @param UnmappedImportValue $unmappedImportValue
      *
-     * @return FixAnimeDetails|FixMangaDetails|FixEpisodeCharacters|null
+     * @return FixAnimeDetails|FixMangaDetails|FixEpisodeCharacters|FixPersonDetails|null
      */
-    private function importJob(UnmappedImportValue $unmappedImportValue): FixAnimeDetails|FixMangaDetails|FixEpisodeCharacters|null
+    private function importJob(UnmappedImportValue $unmappedImportValue): FixAnimeDetails|FixMangaDetails|FixEpisodeCharacters|FixPersonDetails|null
     {
         $model = $unmappedImportValue->model;
 
@@ -108,6 +110,7 @@ class UnmappedImportValues extends Command
             $model instanceof Anime && $model->mal_id !== null => new FixAnimeDetails((string) $model->mal_id),
             $model instanceof Manga && $model->mal_id !== null => new FixMangaDetails((string) $model->mal_id),
             $model instanceof Episode && $model->anime?->mal_id !== null => new FixEpisodeCharacters((string) $model->anime->mal_id),
+            $model instanceof Person && $model->mal_id !== null => new FixPersonDetails((string) $model->mal_id),
             default => null,
         };
     }

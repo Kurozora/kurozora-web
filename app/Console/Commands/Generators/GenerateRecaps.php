@@ -4,6 +4,7 @@ namespace App\Console\Commands\Generators;
 
 use App\Enums\CastRole;
 use App\Enums\RecapStatType;
+use App\Enums\StaffRole;
 use App\Enums\UserLibraryStatus;
 use App\Models\Anime;
 use App\Models\Casting;
@@ -25,7 +26,6 @@ use App\Models\Recap;
 use App\Models\RecapItem;
 use App\Models\RecapStat;
 use App\Models\Season;
-use App\Models\StaffRole;
 use App\Models\Studio;
 use App\Models\Theme;
 use App\Models\User;

@@ -206,7 +206,7 @@ class GameController extends Controller
                         break;
                     case 'staff':
                         $includeArray['mediaStaff'] = function ($query) {
-                            $query->with(['model', 'staffRole', 'person.media'])
+                            $query->with(['model', 'person.media'])
                                 ->limit(Game::MAXIMUM_RELATIONSHIPS_LIMIT);
                         };
                         break;
@@ -324,7 +324,7 @@ class GameController extends Controller
                         break;
                     case 'staff':
                         $includeArray['mediaStaff'] = function ($query) {
-                            $query->with(['model', 'staffRole', 'person.media'])
+                            $query->with(['model', 'person.media'])
                                 ->limit(Game::MAXIMUM_RELATIONSHIPS_LIMIT);
                         };
                         break;
@@ -715,7 +715,6 @@ class GameController extends Controller
                             }]);
                         });
                 },
-                'staffRole'
             ])
             ->cursorPaginate($data['limit'] ?? 25);
 

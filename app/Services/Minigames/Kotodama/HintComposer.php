@@ -178,7 +178,6 @@ class HintComposer
     protected static function personFacets(Word $word, Person $person): array
     {
         $resolveStaffCredits = self::memoize(fn (): Collection => $person->mediaStaff()
-            ->with('staffRole')
             ->limit(self::CREDIT_SAMPLE_LIMIT)
             ->get());
 
