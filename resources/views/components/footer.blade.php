@@ -214,6 +214,10 @@
                         <x-footer-link href="{{ route('misc.press-kit') }}" wire:navigate>{{ __('Press-Kit') }}</x-footer-link>
                     </li>
 
+                    <li class="mt-2">
+                        <x-footer-link href="{{ route('stats.index') }}" wire:navigate>{{ __(':x in Numbers', ['x' => config('app.name')]) }}</x-footer-link>
+                    </li>
+
                     @auth
                         <li class="mt-2">
                             <x-footer-link href="{{ route('compare.index') }}" wire:navigate>{{ __(':x vs. Other Services', ['x' => config('app.name')]) }}</x-footer-link>

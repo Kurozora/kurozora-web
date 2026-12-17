@@ -67,6 +67,10 @@ Route::prefix('/staff')
             ->middleware('can:administer')
             ->name('.log');
 
+        Route::view('/reconciliation', 'staff.reconciliation')
+            ->middleware('can:manage-store')
+            ->name('.reconciliation');
+
         Route::view('/review', 'staff.review')
             ->middleware('can:edit-catalog')
             ->name('.review');

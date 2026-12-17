@@ -68,6 +68,8 @@
                             @foreach (['store-products', 'app-store-events'] as $contentKind)
                                 <x-settings.row :href="route('staff.content.index', $contentKind)" :title="\App\Livewire\Staff\ContentList::titleOf($contentKind)" :separated="true" />
                             @endforeach
+
+                            <x-settings.row :href="route('staff.reconciliation')" :title="__('Purchase Reconciliation')" :separated="true" />
                         @endcan
                     </x-settings.section>
                 @endcan
