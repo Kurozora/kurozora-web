@@ -89,8 +89,6 @@ use Laravel\Nova\Menu\MenuItem;
 use Laravel\Nova\Menu\MenuSection;
 use Laravel\Nova\Nova;
 use Laravel\Nova\NovaApplicationServiceProvider;
-use Stepanenko3\LogsTool\LogsTool;
-use Stepanenko3\NovaCommandRunner\CommandRunnerTool;
 
 if (class_exists('Laravel\Nova\NovaApplicationServiceProvider')) {
     class NovaServiceProvider extends NovaApplicationServiceProvider
@@ -399,10 +397,15 @@ if (class_exists('Laravel\Nova\NovaApplicationServiceProvider')) {
         protected function gate(): void
         {
             Gate::define('viewNova', function (\App\Models\User $user) {
-                if (!$user->hasAnyUserRole()) {
-                    abort(redirect('https://discord.com/channels/449250093623934977/1021013118408724480/1021150221054521344'));
+                if ($user->isSuperAdmin()) {
+                    return true;
                 }
-                return true;
+
+                if ($user->can('use-staff-tools')) {
+                    abort(redirect()->route('staff.index'));
+                }
+
+                abort(redirect('https://discord.com/channels/449250093623934977/1021013118408724480/1021150221054521344'));
             });
         }
 
@@ -462,22 +465,7 @@ if (class_exists('Laravel\Nova\NovaApplicationServiceProvider')) {
          */
         public function tools(): array
         {
-            return [
-                (new CommandRunnerTool)
-                    ->canSee(function ($request) {
-                        return $request->user()?->isSuperAdmin() ?? false;
-                    }),
-                (new LogsTool)
-                    ->canSee(function ($request) {
-                        return $request->user()?->isSuperAdmin() ?? false;
-                    })
-                    ->canDownload(function ($request) {
-                        return $request->user()?->isSuperAdmin() ?? false;
-                    })
-                    ->canDelete(function ($request) {
-                        return $request->user()?->isSuperAdmin() ?? false;
-                    }),
-            ];
+            return [];
         }
 
         /**
