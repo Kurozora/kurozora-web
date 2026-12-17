@@ -13,6 +13,7 @@ use App\Models\Language;
 use App\Models\Person;
 use App\Models\Season;
 use App\Models\StaffRole;
+use App\Models\UnmappedImportValue;
 use App\Services\ContributionService;
 use App\Spiders\MAL\Models\EpisodeCharacterItem;
 use Illuminate\Support\Collection;
@@ -21,6 +22,13 @@ use RoachPHP\ItemPipeline\Processors\CustomItemProcessor;
 
 final class EpisodeCharacterProcessor extends CustomItemProcessor
 {
+    /**
+     * The names of the current episode that no enum case matches.
+     *
+     * @var array
+     */
+    private array $unmappedNames = [];
+
     /**
      * @return array<int, class-string<ItemInterface>>
      */
@@ -61,8 +69,12 @@ final class EpisodeCharacterProcessor extends CustomItemProcessor
 
         logger()->channel('stderr')->info('🔄 ' . $logPrefix . ' Processing ' . $cast->count() . ' characters and ' . $staff->count() . ' staff for episode ' . $episode->id);
 
+        $this->unmappedNames = [
+            CastRole::class => [],
+        ];
         $this->addCast($episode, $cast, $logPrefix);
         $this->addStaff($episode, $staff);
+        UnmappedImportValue::sync($episode, Importer::MyAnimeList(), $this->unmappedNames);
 
         logger()->channel('stderr')->info('✅️ ' . $logPrefix . ' Done processing episode');
         return $item;
@@ -141,13 +153,20 @@ final class EpisodeCharacterProcessor extends CustomItemProcessor
 
         $castRoles = $cast->map(fn (array $entry) => $this->castRoleName($entry['cast_role']))
             ->unique()
-            ->mapWithKeys(fn (string $name) => [$name => CastRole::fromName($name) ?? CastRole::SupportingCharacter()]);
+            ->mapWithKeys(fn (string $name) => [$name => CastRole::fromName($name)]);
+        $unmappedCastRoles = $castRoles->filter(fn (?CastRole $castRole) => $castRole === null)->keys();
         $castEntries = [];
+
+        if ($unmappedCastRoles->isNotEmpty()) {
+            logger()->channel('stderr')->warning('🧩 ' . $logPrefix . ' Holding unmapped cast roles: ' . $unmappedCastRoles->implode(', '));
+            $this->unmappedNames[CastRole::class] = $unmappedCastRoles->all();
+        }
 
         $cast->each(function (array $entry) use ($characters, $people, $languages, $castRoles, &$castEntries) {
             $character = $characters->get($entry['character']['id']);
+            $castRole = $castRoles->get($this->castRoleName($entry['cast_role']));
 
-            if (empty($character)) {
+            if (empty($character) || $castRole === null) {
                 return;
             }
 
@@ -175,8 +194,6 @@ final class EpisodeCharacterProcessor extends CustomItemProcessor
                     'language_id' => null,
                 ]);
             }
-
-            $castRole = $castRoles->get($this->castRoleName($entry['cast_role']));
 
             foreach ($performances as $performance) {
                 $castEntries[] = $performance + ['cast_role_id' => $castRole->value];

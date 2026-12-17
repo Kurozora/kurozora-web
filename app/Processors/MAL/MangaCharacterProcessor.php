@@ -7,6 +7,7 @@ use App\Enums\Importer;
 use App\Events\BareBonesCharacterAdded;
 use App\Models\Character;
 use App\Models\Manga;
+use App\Models\UnmappedImportValue;
 use App\Services\ContributionService;
 use App\Spiders\MAL\Models\MangaCharacterItem;
 use DB;
@@ -39,6 +40,9 @@ final class MangaCharacterProcessor extends CustomItemProcessor
         }
 
         $cast = collect($item->get('cast'));
+        $unmappedNames = [
+            CastRole::class => [],
+        ];
 
         foreach ($cast->chunk(100) as $castChunk) {
             logger()->channel('stderr')->debug('🛠 [MAL_ID:MANGA:' . $malID . '] Updating characters');
@@ -85,7 +89,7 @@ final class MangaCharacterProcessor extends CustomItemProcessor
             }
 
             $castEntries = [];
-            $castChunk->each(function ($newCast) use ($characters, &$castEntries) {
+            $castChunk->each(function ($newCast) use ($characters, $malID, &$castEntries, &$unmappedNames) {
                 $character = $characters->firstWhere('mal_id', '=', $newCast['character']['id']);
 
                 if (empty($character)) {
@@ -97,7 +101,13 @@ final class MangaCharacterProcessor extends CustomItemProcessor
                     'Supporting' => 'Supporting Character',
                     default => $newCast['cast_role']
                 };
-                $castRole = CastRole::fromName($castRoleName) ?? CastRole::SupportingCharacter();
+                $castRole = CastRole::fromName($castRoleName);
+
+                if ($castRole === null) {
+                    logger()->channel('stderr')->warning('🧩 [MAL_ID:MANGA:' . $malID . '] Holding unmapped cast role: ' . $castRoleName);
+                    $unmappedNames[CastRole::class][] = $castRoleName;
+                    return;
+                }
 
                 $castEntries[] = [
                     'character_id' => $character->id,
@@ -111,6 +121,8 @@ final class MangaCharacterProcessor extends CustomItemProcessor
 
             logger()->channel('stderr')->debug('✅️ [MAL_ID:MANGA:' . $malID . '] Done updating characters');
         }
+
+        UnmappedImportValue::sync($manga, Importer::MyAnimeList(), $unmappedNames);
 
         logger()->channel('stderr')->info('✅️ [MAL_ID:MANGA:' . $malID . '] Done processing characters');
         return $item;
