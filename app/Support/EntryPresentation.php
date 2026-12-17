@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Enums\MediaCollection;
+use App\Enums\StudioType;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
@@ -11,6 +12,7 @@ use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Media;
 use App\Models\Season;
+use App\Models\Studio;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -171,6 +173,11 @@ final class EntryPresentation
                 'detail' => __('Character'),
                 'image' => self::firstImage($entry, MediaCollection::Profile, 'person_poster'),
             ],
+            $entry instanceof Studio => [
+                'label' => (string) $entry->name,
+                'detail' => StudioType::getDescription((int) $entry->type),
+                'image' => self::firstImage($entry, MediaCollection::Profile, 'studio_profile'),
+            ],
             $entry instanceof Season => [
                 'label' => (string) $entry->title,
                 'detail' => __('Season :x', ['x' => $entry->number]),
@@ -315,6 +322,7 @@ final class EntryPresentation
         return match (true) {
             $entry instanceof Person => self::withImages(MediaCollection::Profile),
             $entry instanceof Character => ['translation', ...self::withImages(MediaCollection::Profile)],
+            $entry instanceof Studio => self::withImages(MediaCollection::Profile),
             $entry instanceof Episode => ['translation', ...self::withImages(MediaCollection::Banner)],
             default => ['translation', ...self::withImages(MediaCollection::Poster)],
         };
@@ -332,7 +340,7 @@ final class EntryPresentation
         return match (true) {
             $entry === null => null,
             $entry instanceof Person => $entry->full_name,
-            $entry instanceof Character => $entry->name,
+            $entry instanceof Character, $entry instanceof Studio => $entry->name,
             default => $entry->getAttribute('title'),
         };
     }
@@ -351,6 +359,7 @@ final class EntryPresentation
             $entry instanceof Game => 'game',
             $entry instanceof Person => 'person',
             $entry instanceof Character => 'character',
+            $entry instanceof Studio => 'studio',
             $entry instanceof Season => 'season',
             $entry instanceof Episode => 'episode',
             default => 'anime',

@@ -7,6 +7,7 @@ use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CreateEntryRequest;
 use App\Http\Requests\LockFieldRequest;
+use App\Http\Requests\RefreshEntryRequest;
 use App\Http\Requests\RevertChangeRequest;
 use App\Http\Requests\StageTitleImageRequest;
 use App\Http\Requests\UpdateTitleFieldsRequest;
@@ -32,12 +33,14 @@ use App\Models\Manga;
 use App\Models\Media;
 use App\Models\Person;
 use App\Models\Season;
+use App\Services\CatalogRefreshService;
 use App\Services\ContributionService;
 use App\Support\ContributionField;
 use App\Support\ContributionFormatter;
 use App\Support\Media\EditImageUploads;
 use App\Support\Media\ImageTransformingFileAdder;
 use App\Support\Media\ImageUploadTransformer;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
@@ -643,6 +646,46 @@ abstract class EntryEditingController extends Controller
             'textColor3' => $media->getCustomProperty('text_color_3'),
             'textColor4' => $media->getCustomProperty('text_color_4'),
         ];
+    }
+
+    /**
+     * Returns the sources the entry can be refreshed from.
+     *
+     * @param Model $entry
+     *
+     * @return JsonResponse
+     */
+    protected function entryRefreshSources(Model $entry): JsonResponse
+    {
+        return JSONResult::success([
+            'data' => collect(app(CatalogRefreshService::class)->sources($entry))
+                ->map(fn (array $source, string $key) => [
+                    'key' => $key,
+                    'name' => $source['name'],
+                    'detail' => $source['detail'],
+                    'missing' => $source['missing'],
+                ])
+                ->values(),
+        ]);
+    }
+
+    /**
+     * Refreshes the entry from the picked sources in the background.
+     *
+     * @param RefreshEntryRequest $request
+     * @param Model               $entry
+     *
+     * @return JsonResponse
+     * @throws AuthorizationException
+     * @throws ValidationException
+     */
+    protected function refreshEntry(RefreshEntryRequest $request, Model $entry): JsonResponse
+    {
+        app(CatalogRefreshService::class)->refresh($entry, $request->validated()['sources'], auth()->user());
+
+        return JSONResult::success([
+            'message' => __('It’s refreshing in the background. The changes show in History as they arrive.'),
+        ]);
     }
 
     /**

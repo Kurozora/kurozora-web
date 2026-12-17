@@ -409,6 +409,7 @@ class AppServiceProvider extends ServiceProvider
         Person::observe(ContributionObserver::class);
         Character::observe(ContributionObserver::class);
         CharacterTranslation::observe(ContributionTranslationObserver::class);
+        Studio::observe(ContributionObserver::class);
 
         // Register events
         Event::listen(SocialiteWasCalled::class, function (SocialiteWasCalled $event): void {
@@ -440,8 +441,17 @@ class AppServiceProvider extends ServiceProvider
             return app(CommunityReviewService::class)->canReview($user);
         });
 
+        Gate::define('use-staff-tools', function (User $user) {
+            return $user->can('edit-catalog') || $user->can('moderate');
+        });
+
         // Only the owner passes, through the bypass below.
         Gate::define('manage-roles', function (User $user) {
+            return false;
+        });
+
+        // Only the owner passes, through the bypass below.
+        Gate::define('run-imports', function (User $user) {
             return false;
         });
 

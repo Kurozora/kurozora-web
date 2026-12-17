@@ -59,6 +59,9 @@ Route::prefix('/people')
                         Route::get('/locks', [PersonEditingController::class, 'locks'])
                             ->name('.locks');
 
+                        Route::get('/refresh', [PersonEditingController::class, 'refreshSources'])
+                            ->name('.refresh.sources');
+
                         Route::get('/locks/fields', [PersonEditingController::class, 'lockableFields'])
                             ->name('.locks.fields');
 
@@ -66,6 +69,9 @@ Route::prefix('/people')
                             ->group(function () {
                                 Route::post('/history/{contributionChange}/revert', [PersonEditingController::class, 'revert'])
                                     ->name('.history.revert');
+
+                                Route::post('/refresh', [PersonEditingController::class, 'refresh'])
+                                    ->name('.refresh');
 
                                 Route::post('/locks', [PersonEditingController::class, 'lock'])
                                     ->name('.locks.store');

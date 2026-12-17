@@ -91,6 +91,9 @@ Route::prefix('/games')
                         Route::get('/locks', [GameEditingController::class, 'locks'])
                             ->name('.locks');
 
+                        Route::get('/refresh', [GameEditingController::class, 'refreshSources'])
+                            ->name('.refresh.sources');
+
                         Route::get('/locks/fields', [GameEditingController::class, 'lockableFields'])
                             ->name('.locks.fields');
 
@@ -98,6 +101,9 @@ Route::prefix('/games')
                             ->group(function () {
                                 Route::post('/history/{contributionChange}/revert', [GameEditingController::class, 'revert'])
                                     ->name('.history.revert');
+
+                                Route::post('/refresh', [GameEditingController::class, 'refresh'])
+                                    ->name('.refresh');
 
                                 Route::post('/locks', [GameEditingController::class, 'lock'])
                                     ->name('.locks.store');

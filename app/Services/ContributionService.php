@@ -836,6 +836,10 @@ class ContributionService
             throw new AuthorizationException(__('Confirm your email address to suggest changes.'));
         }
 
+        if (!$entity::isContributionEditableBy($author)) {
+            throw new AuthorizationException(__('You can’t do this.'));
+        }
+
         $changedValues = [];
 
         foreach ($values as $key => [$seenValue, $newValue]) {
@@ -1005,6 +1009,10 @@ class ContributionService
 
         if (!$author->can('edit-catalog') && !$author->canContribute()) {
             throw new AuthorizationException(__('Confirm your email address to suggest changes.'));
+        }
+
+        if (!$entity::isContributionEditableBy($author)) {
+            throw new AuthorizationException(__('You can’t do this.'));
         }
 
         $parent = $this->createParent($entity);

@@ -456,6 +456,8 @@ abstract class EntryEditForm extends Component
      */
     protected function mountEntry(Model $entry): void
     {
+        abort_unless($entry::isContributionEditableBy(auth()->user()), 403);
+
         $isTranslated = !empty($this->translatedAttributes($entry));
 
         if (!$entry->exists && $this->parentID === null) {

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\API\v1;
 
 use App\Http\Requests\LockFieldRequest;
+use App\Http\Requests\RefreshEntryRequest;
 use App\Http\Requests\RevertChangeRequest;
 use App\Http\Requests\StageTitleImageRequest;
 use App\Http\Requests\UpdateTitleFieldsRequest;
@@ -10,6 +11,7 @@ use App\Models\ContributionChange;
 use App\Models\FieldLock;
 use App\Models\Person;
 use App\Services\ContributionService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
 
@@ -107,6 +109,33 @@ class PersonEditingController extends EntryEditingController
     public function revert(RevertChangeRequest $request, Person $person, ContributionChange $contributionChange, ContributionService $contributionService): JsonResponse
     {
         return $this->revertEntryChange($request, $person, $contributionChange, $contributionService);
+    }
+
+    /**
+     * Returns the sources the person can be refreshed from.
+     *
+     * @param Person $person
+     *
+     * @return JsonResponse
+     */
+    public function refreshSources(Person $person): JsonResponse
+    {
+        return $this->entryRefreshSources($person);
+    }
+
+    /**
+     * Refreshes the person from the picked sources.
+     *
+     * @param RefreshEntryRequest $request
+     * @param Person              $person
+     *
+     * @return JsonResponse
+     * @throws AuthorizationException
+     * @throws ValidationException
+     */
+    public function refresh(RefreshEntryRequest $request, Person $person): JsonResponse
+    {
+        return $this->refreshEntry($request, $person);
     }
 
     /**

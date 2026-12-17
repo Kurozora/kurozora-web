@@ -45,6 +45,30 @@ trait Contributable
     }
 
     /**
+     * The gate someone needs to edit entries of the kind, beyond being able to contribute.
+     *
+     * @return string|null
+     */
+    public static function contributionEditGate(): ?string
+    {
+        return null;
+    }
+
+    /**
+     * Whether the user can edit entries of the kind.
+     *
+     * @param mixed $user
+     *
+     * @return bool
+     */
+    public static function isContributionEditableBy(mixed $user): bool
+    {
+        $gate = static::contributionEditGate();
+
+        return $user !== null && $user->can($gate ?? 'contribute');
+    }
+
+    /**
      * The column naming what a new entry belongs to.
      *
      * @return string|null

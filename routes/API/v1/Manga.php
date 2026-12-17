@@ -88,6 +88,9 @@ Route::prefix('/manga')
                         Route::get('/locks', [MangaEditingController::class, 'locks'])
                             ->name('.locks');
 
+                        Route::get('/refresh', [MangaEditingController::class, 'refreshSources'])
+                            ->name('.refresh.sources');
+
                         Route::get('/locks/fields', [MangaEditingController::class, 'lockableFields'])
                             ->name('.locks.fields');
 
@@ -95,6 +98,9 @@ Route::prefix('/manga')
                             ->group(function () {
                                 Route::post('/history/{contributionChange}/revert', [MangaEditingController::class, 'revert'])
                                     ->name('.history.revert');
+
+                                Route::post('/refresh', [MangaEditingController::class, 'refresh'])
+                                    ->name('.refresh');
 
                                 Route::post('/locks', [MangaEditingController::class, 'lock'])
                                     ->name('.locks.store');
