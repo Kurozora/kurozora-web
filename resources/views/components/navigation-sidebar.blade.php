@@ -260,19 +260,27 @@
                             </x-dropdown-link>
                         @endif
 
-                        @can('edit-catalog')
+                        @can('use-staff-tools')
                             {{-- Staff Pages --}}
                             <div class="block pl-2 pr-2 pt-4 pb-2 text-xs text-secondary font-semibold">
                                 {{ __('Staff') }}
                             </div>
 
-                            <x-dropdown-link href="{{ route('staff.review') }}" wire:navigate>
-                                {{ __('Review') }}
-                            </x-dropdown-link>
+                            @can('edit-catalog')
+                                <x-dropdown-link href="{{ route('staff.review') }}" wire:navigate>
+                                    {{ __('Review') }}
+                                </x-dropdown-link>
 
-                            <x-dropdown-link href="{{ route('staff.suggestions.index') }}" wire:navigate>
-                                {{ __('Suggestions') }}
-                            </x-dropdown-link>
+                                <x-dropdown-link href="{{ route('staff.suggestions.index') }}" wire:navigate>
+                                    {{ __('Suggestions') }}
+                                </x-dropdown-link>
+                            @endcan
+
+                            @can('moderate')
+                                <x-dropdown-link href="{{ route('staff.reports') }}" wire:navigate>
+                                    {{ __('Reported Content') }}
+                                </x-dropdown-link>
+                            @endcan
 
                             @can('administer')
                                 <x-dropdown-link href="{{ route('staff.deleted') }}" wire:navigate>

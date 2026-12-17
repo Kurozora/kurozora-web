@@ -447,6 +447,7 @@ class AppServiceProvider extends ServiceProvider
         UserWatchedEpisode::observe(UserStateObserver::class);
         FeedMessage::observe(UserStateObserver::class);
         Reaction::observe(UserStateObserver::class);
+        Comment::observe(ModerationObserver::class);
         FeedMessage::observe(ModerationObserver::class);
         MediaRating::observe(ModerationObserver::class);
         ParentalGuideEntry::observe(ModerationObserver::class);

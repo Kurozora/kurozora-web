@@ -30,6 +30,17 @@
                     </x-settings.section>
                 @endcan
 
+                @can('moderate')
+                    <x-settings.section :title="__('Moderation')">
+                        <x-settings.row :href="route('staff.reports')" :title="__('Reported Content')" />
+                        <x-settings.row :href="route('staff.appeals')" :title="__('Timeout Appeals')" :separated="true" />
+
+                        @foreach (array_keys(\App\Livewire\Staff\ModerationList::KINDS) as $moderationKind)
+                            <x-settings.row :href="route('staff.moderation', $moderationKind)" :title="\App\Livewire\Staff\ModerationList::titleOf($moderationKind)" :separated="true" />
+                        @endforeach
+                    </x-settings.section>
+                @endcan
+
                 @can('edit-catalog')
                     <x-settings.section :title="__('Lookups')">
                         @foreach (['studios', 'songs', 'franchises', 'tags', 'genres', 'themes', 'staff-roles', 'languages', 'platforms'] as $lookupKind)

@@ -24,6 +24,12 @@
             />
 
             <div class="flex flex-col gap-6">
+                @can('moderate')
+                    <div class="xl:safe-area-inset">
+                        <livewire:staff.user-timeout :user="$user" />
+                    </div>
+                @endcan
+
                 <div class="xl:safe-area-inset">
                     <livewire:staff.contributor-tools :user="$user" />
                 </div>
