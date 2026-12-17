@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\Web\Auth\ImpersonateController;
 use App\Http\Controllers\Web\StaffCatalogController;
+use App\Http\Controllers\Web\StaffContentController;
 use App\Http\Controllers\Web\StaffUserController;
+use App\Livewire\Staff\ContentList;
 use App\Livewire\Staff\LookupList;
 use App\Livewire\Staff\ModerationList;
 use App\Http\Controllers\Web\SuggestionController;
@@ -44,6 +46,26 @@ Route::prefix('/staff')
             ->whereIn('kind', array_keys(LookupList::KINDS))
             ->middleware('can:edit-catalog')
             ->name('.lookups');
+
+        Route::prefix('/content/{kind}')
+            ->whereIn('kind', array_keys(ContentList::KINDS))
+            ->middleware('can:use-staff-tools')
+            ->name('.content')
+            ->group(function () {
+                Route::get('/', [StaffContentController::class, 'index'])
+                    ->name('.index');
+
+                Route::get('/new', [StaffContentController::class, 'create'])
+                    ->name('.create');
+
+                Route::get('/{id}', [StaffContentController::class, 'edit'])
+                    ->whereNumber('id')
+                    ->name('.edit');
+            });
+
+        Route::view('/log', 'staff.log')
+            ->middleware('can:administer')
+            ->name('.log');
 
         Route::view('/review', 'staff.review')
             ->middleware('can:edit-catalog')

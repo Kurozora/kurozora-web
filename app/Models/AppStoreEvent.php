@@ -47,4 +47,18 @@ class AppStoreEvent extends KModel
     {
         return $this->belongsTo(User::class, 'created_by');
     }
+
+    /**
+     * The address of the event in App Store Connect.
+     *
+     * @return string|null
+     */
+    public function ascEventURL(): ?string
+    {
+        if (empty($this->asc_event_id)) {
+            return null;
+        }
+
+        return 'https://appstoreconnect.apple.com/apps/' . config('services.apple.connect.app_id') . '/appstore/appevents/' . $this->asc_event_id;
+    }
 }
