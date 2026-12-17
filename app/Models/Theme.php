@@ -2,8 +2,12 @@
 
 namespace App\Models;
 
+use App\Enums\ContributionRisk;
 use App\Enums\MediaCollection;
+use App\Support\ContributionField;
+use App\Support\LookupContributionFields;
 use App\Traits\InteractsWithMediaExtension;
+use App\Traits\Model\Contributable;
 use App\Traits\Model\HasSlug;
 use App\Traits\Model\TvRated;
 use Illuminate\Database\Eloquent\Builder;
@@ -20,7 +24,8 @@ use Spatie\Sluggable\SlugOptions;
 
 class Theme extends KModel implements HasMedia, Sitemapable
 {
-    use InteractsWithMedia,
+    use Contributable,
+        InteractsWithMedia,
         InteractsWithMediaExtension,
         HasFactory,
         HasSlug,
@@ -30,6 +35,36 @@ class Theme extends KModel implements HasMedia, Sitemapable
     // Table name
     const string TABLE_NAME = 'themes';
     protected $table = self::TABLE_NAME;
+
+    /**
+     * The fields staff can edit.
+     *
+     * @return ContributionField[]
+     */
+    public static function contributionFields(): array
+    {
+        return [
+            ContributionField::column('description', __('Description'), ContributionRisk::Low)
+                ->help(__('What titles with the theme have in common.'))
+                ->rules(['nullable', 'string', 'max:2000']),
+            LookupContributionFields::uniqueName(self::TABLE_NAME, true),
+            ...LookupContributionFields::palette(),
+            ...ContributionField::audienceFields(),
+            LookupContributionFields::slug(self::TABLE_NAME, __('Another theme used this slug before.')),
+            LookupContributionFields::malID(self::TABLE_NAME),
+            ContributionField::imageList(MediaCollection::Symbol, __('Symbol'), ContributionRisk::High, true),
+        ];
+    }
+
+    /**
+     * The gate someone needs to edit themes.
+     *
+     * @return string|null
+     */
+    public static function contributionEditGate(): ?string
+    {
+        return 'edit-catalog';
+    }
 
     /**
      * Get the attributes that should be cast.

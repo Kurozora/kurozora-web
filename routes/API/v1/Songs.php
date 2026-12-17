@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\API\v1\SongController;
+use App\Http\Controllers\API\v1\SongEditingController;
 
 Route::prefix('/songs')
     ->name('.songs')
@@ -12,6 +13,8 @@ Route::prefix('/songs')
 
         Route::prefix('{song}')
             ->group(function () {
+                Route::lookupEditing(SongEditingController::class);
+
                 Route::get('/', [SongController::class, 'view'])
                     ->middleware('auth.kurozora:optional')
                     ->name('.view');

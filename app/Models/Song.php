@@ -2,9 +2,13 @@
 
 namespace App\Models;
 
+use App\Enums\ContributionRisk;
 use App\Enums\MediaCollection;
+use App\Support\ContributionField;
+use App\Support\LookupContributionFields;
 use App\Traits\InteractsWithMediaExtension;
 use App\Traits\Model\Actionable;
+use App\Traits\Model\Contributable;
 use App\Traits\Model\HasMediaRatings;
 use App\Traits\Model\HasMediaStat;
 use App\Traits\Model\HasTranslations;
@@ -20,9 +24,8 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Collection as BaseCollection;
+use Illuminate\Validation\Rule;
 use Laravel\Scout\Searchable;
-use Spatie\Activitylog\LogOptions;
-use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\Sitemap\Contracts\Sitemapable;
@@ -33,6 +36,7 @@ use Spatie\Sluggable\SlugOptions;
 class Song extends KModel implements HasMedia, Sitemapable
 {
     use Actionable,
+        Contributable,
         HasFactory,
         HasMediaStat,
         HasSlug,
@@ -41,7 +45,6 @@ class Song extends KModel implements HasMedia, Sitemapable
         HasViews,
         InteractsWithMedia,
         InteractsWithMediaExtension,
-        LogsActivity,
         Noteable,
         Searchable,
         SearchFilterable,
@@ -80,14 +83,46 @@ class Song extends KModel implements HasMedia, Sitemapable
     }
 
     /**
-     * Get the activity options for activity log.
+     * The fields people can contribute to.
      *
-     * @return LogOptions
+     * @return ContributionField[]
      */
-    public function getActivitylogOptions(): LogOptions
+    public static function contributionFields(): array
     {
-        return LogOptions::defaults()
-            ->logAll();
+        $textID = fn (string $column, string $service, string $help) => ContributionField::column($column, __(':x ID', ['x' => $service]), ContributionRisk::High)
+            ->help($help)
+            ->rules(fn (Song $song) => ['nullable', 'string', 'max:255', Rule::unique(self::TABLE_NAME, $column)->whereNull('deleted_at')->ignore($song->id)]);
+        $integerID = fn (string $column, string $service, int $max) => ContributionField::column($column, __(':x ID', ['x' => $service]), ContributionRisk::High)
+            ->help(__('Numbers only.'))
+            ->rules(fn (Song $song) => ['nullable', 'integer', 'min:1', 'max:' . $max, Rule::unique(self::TABLE_NAME, $column)->whereNull('deleted_at')->ignore($song->id)]);
+
+        return [
+            ContributionField::column('copyright', __('Copyright'), ContributionRisk::Low)
+                ->help(__('The copyright line of the release.'))
+                ->rules(['nullable', 'string', 'max:255']),
+            ContributionField::translation('title', __('Title'), ContributionRisk::Medium)
+                ->rules(['nullable', 'string', 'max:280']),
+            ContributionField::translation('lyrics', __('Lyrics'), ContributionRisk::Medium)
+                ->help(__('The lyrics translated into the language.'))
+                ->rules(['nullable', 'string', 'max:20000']),
+            ContributionField::column('original_title', __('Original Title'), ContributionRisk::Medium)
+                ->help(__('The title in its own language.'))
+                ->rules(['required', 'string', 'max:255']),
+            ContributionField::column('artist', __('Artist'), ContributionRisk::Medium)
+                ->help(__('Who performs it, as the release credits them.'))
+                ->rules(['nullable', 'string', 'max:500']),
+            ContributionField::column('original_lyrics', __('Original Lyrics'), ContributionRisk::Medium)
+                ->help(__('The lyrics in their own language.'))
+                ->rules(['nullable', 'string', 'max:20000']),
+            LookupContributionFields::slug(self::TABLE_NAME, __('Another song used this slug before.')),
+            $integerID('am_id', 'Apple Music', PHP_INT_MAX),
+            $textID('amazon_id', 'Amazon Music', __('The letters and numbers after /albums/ or /tracks/.')),
+            $integerID('deezer_id', 'Deezer', 4294967295),
+            $integerID('mal_id', 'MyAnimeList', 4294967295),
+            $textID('spotify_id', 'Spotify', __('The letters and numbers after /track/.')),
+            $textID('youtube_id', 'YouTube', __('The letters and numbers after watch?v=.')),
+            ContributionField::imageList(MediaCollection::Artwork, __('Artwork'), ContributionRisk::High, true),
+        ];
     }
 
     /**

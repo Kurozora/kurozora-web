@@ -8,10 +8,21 @@ use App\Models\Character;
 use App\Models\Contribution;
 use App\Models\ContributionChange;
 use App\Models\Episode;
+use App\Models\Franchise;
 use App\Models\Game;
+use App\Models\Genre;
+use App\Models\Language;
 use App\Models\Manga;
 use App\Models\Person;
+use App\Models\Platform;
+use App\Models\Player;
+use App\Models\Provider;
 use App\Models\Season;
+use App\Models\Song;
+use App\Models\StaffRole;
+use App\Models\Studio;
+use App\Models\Tag;
+use App\Models\Theme;
 use App\Models\TitleDuplicate;
 use App\Support\ContributionFormatter;
 use App\Support\ContributionSourceClassifier;
@@ -85,6 +96,17 @@ class ContributionResource extends JsonResource
                     Episode::class => 'episodes',
                     Person::class => 'people',
                     Character::class => 'characters',
+                    Studio::class => 'studios',
+                    Song::class => 'songs',
+                    Franchise::class => 'franchises',
+                    Tag::class => 'tags',
+                    Genre::class => 'genres',
+                    Theme::class => 'themes',
+                    StaffRole::class => 'staff-roles',
+                    Language::class => 'languages',
+                    Platform::class => 'platforms',
+                    Player::class => 'players',
+                    Provider::class => 'providers',
                     default => 'anime',
                 },
                 'entryID' => match (true) {

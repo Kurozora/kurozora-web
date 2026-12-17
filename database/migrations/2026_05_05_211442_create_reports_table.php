@@ -20,18 +20,27 @@ return new class extends Migration {
             $table->unsignedBigInteger('user_id');
             $table->string('reason_key');
             $table->text('details')->nullable();
+            $table->unsignedTinyInteger('resolution')->nullable();
+            $table->unsignedBigInteger('resolved_by_id')->nullable();
+            $table->timestamp('resolved_at')->nullable();
             $table->timestamps();
         });
 
         Schema::table(Report::TABLE_NAME, function (Blueprint $table) {
             // Set index key constraints
             $table->index(['reportable_type', 'reportable_id', 'user_id']);
+            $table->index(['resolved_at', 'id']);
 
             // Set foreign key constraints
             $table->foreign('user_id')
                 ->references('id')
                 ->on(User::TABLE_NAME)
                 ->cascadeOnDelete()
+                ->cascadeOnUpdate();
+            $table->foreign('resolved_by_id')
+                ->references('id')
+                ->on(User::TABLE_NAME)
+                ->nullOnDelete()
                 ->cascadeOnUpdate();
         });
     }

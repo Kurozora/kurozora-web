@@ -30,6 +30,7 @@ use App\Models\Person;
 use App\Models\Platform;
 use App\Models\Song;
 use App\Models\StaffRole;
+use App\Models\Studio;
 use App\Models\Tag;
 use App\Services\ContributionService;
 use App\Support\ContributionField;
@@ -1818,6 +1819,9 @@ abstract class EntryEditForm extends Component
 
         $names = collect([
             $this->values['original_title'] ?? null,
+            $this->values['name'] ?? null,
+            $this->values['original_name'] ?? null,
+            $this->values['japanese_name'] ?? null,
             ...collect($this->values['translations'] ?? [])->flatMap(fn (array $translation) => [$translation['title'] ?? null, $translation['name'] ?? null])->all(),
             ...(array) ($this->values['synonym_titles'] ?? []),
             ...(array) ($this->values['alternative_names'] ?? []),
@@ -1851,8 +1855,10 @@ abstract class EntryEditForm extends Component
                     $query->whereHas('translations', fn ($query) => $query->whereIn($nameAttribute, $names));
                 }
 
-                if (array_key_exists('original_title', $this->fields())) {
-                    $query->orWhereIn('original_title', $names);
+                foreach (['original_title', 'name', 'original_name'] as $column) {
+                    if (array_key_exists($column, $this->fields())) {
+                        $query->orWhereIn($column, $names);
+                    }
                 }
             })
             ->limit(5)
@@ -1862,7 +1868,9 @@ abstract class EntryEditForm extends Component
                 $entry instanceof Manga => route('manga.details', $entry),
                 $entry instanceof Game => route('games.details', $entry),
                 $entry instanceof Person => route('people.details', $entry),
-                default => route('characters.details', $entry),
+                $entry instanceof Character => route('characters.details', $entry),
+                $entry instanceof Studio => route('studios.details', $entry),
+                default => null,
             }])
             ->all();
     }
@@ -2179,6 +2187,26 @@ abstract class EntryEditForm extends Component
      */
     #[Computed]
     abstract public function sectionNames(): array;
+
+    /**
+     * The heading of the long text fields.
+     *
+     * @return string
+     */
+    public function longTextHeading(): string
+    {
+        return __('Biography');
+    }
+
+    /**
+     * The heading of the translated name and text.
+     *
+     * @return string
+     */
+    public function translationsHeading(): string
+    {
+        return __('Name & Biography');
+    }
 
     /**
      * The inputs filling in a new row of each row list.
@@ -2664,10 +2692,11 @@ abstract class EntryEditForm extends Component
 
         return match ($sectionKey) {
             'general' => [
-                $this->translationCard(__('Name & Biography')),
+                $this->translationCard($this->translationsHeading()),
                 $this->card('names', empty(static::NAME_FIELDS) ? __('Other Names') : __('Name'), [...static::NAME_FIELDS, ...$nameLists]),
-                $this->card('biography', __('Biography'), static::LONG_TEXT_FIELDS),
+                $this->card('biography', $this->longTextHeading(), static::LONG_TEXT_FIELDS),
                 $this->card('details', __('Details'), $this->detailKeys()),
+                ...array_map(fn (string $key) => $this->card($key, $this->fields()[$key]->name, [$key]), array_values(array_intersect(static::ENTRY_FIELDS, $keys))),
             ],
             'links' => [
                 $this->card('slug', null, array_intersect(['slug'], $keys)),
@@ -2757,6 +2786,7 @@ abstract class EntryEditForm extends Component
         $fields = $this->fields();
         $choiceKeys = array_keys($this->options());
         $keySets = [
+            'color' => $this->colorKeys(),
             'switch' => $this->booleanKeys(),
             'date' => $this->dateKeys(),
             'dateTime' => $this->dateTimeKeys(),
@@ -3186,9 +3216,23 @@ abstract class EntryEditForm extends Component
     }
 
     /**
-     * The keys of the fields that hold a yes or no.
+     * The keys of the fields that hold a color.
      *
      * @return string[]
+     */
+    #[Computed]
+    public function colorKeys(): array
+    {
+        return collect(array_merge(...array_values(static::SECTIONS)))
+            ->filter(fn (string $key) => in_array('hex_color', $this->entry::contributionField($key)?->validationRules($this->entry, $key)[$key] ?? [], true))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The keys of the fields holding a yes or no.
+     *
+     * @return array
      */
     #[Computed]
     public function booleanKeys(): array

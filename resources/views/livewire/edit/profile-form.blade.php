@@ -10,7 +10,7 @@
             {{-- General --}}
             <section class="flex flex-col gap-8 mb-8 scroll-mt-26" data-edit-section-panel="general">
                 @if (!empty($this->translatedAttributes()))
-                    @include('livewire.edit.partials.translations', ['translationsHeading' => __('Name & Biography')])
+                    @include('livewire.edit.partials.translations', ['translationsHeading' => $this->translationsHeading()])
                 @endif
 
                 @php
@@ -53,12 +53,12 @@
 
                 @if (!empty($this::LONG_TEXT_FIELDS))
                     <div>
-                        <h2 class="mb-3 pl-1 text-lg font-bold">{{ __('Biography') }}</h2>
+                        <h2 class="mb-3 pl-1 text-lg font-bold">{{ $this->longTextHeading() }}</h2>
 
                         <div class="bg-secondary rounded-xl overflow-hidden">
                             @foreach ($this::LONG_TEXT_FIELDS as $key)
                                 <x-edit.row :field="$key" :for="'edit-' . $key" :label="$this->fields[$key]->name" :help="$this->fields[$key]->helpText()" :is-changed="in_array($key, $this->changedKeys, true)" :needs-review="in_array($key, $this->waitingKeys, true)" :is-stacked="true">
-                                    @if ($key === 'about')
+                                    @if ($key !== 'short_description')
                                         <textarea id="edit-{{ $key }}" class="w-full min-h-48 p-0 bg-transparent border-0 text-primary leading-relaxed shadow-none resize-y focus:ring-0 focus:outline-none placeholder:text-secondary" rows="10" placeholder="{{ $this->placeholders[$key] }}" wire:model.blur="values.{{ $key }}"></textarea>
                                     @else
                                         <x-edit.input id="edit-{{ $key }}" align="left" placeholder="{{ $this->placeholders[$key] }}" wire:model.blur="values.{{ $key }}" />
@@ -78,10 +78,34 @@
                         </div>
                     </div>
                 @endif
+
+                @if (in_array('successor_id', $this::SECTIONS['general'], true))
+                    <div>
+                        <h2 class="mb-3 pl-1 text-lg font-bold">{{ $this->fields['successor_id']->name }}</h2>
+
+                        <div class="bg-secondary rounded-xl">
+                            <x-edit.row field="successor_id" for="edit-successor_id" :label="$this->fields['successor_id']->name" :help="$this->fields['successor_id']->helpText()" :is-changed="in_array('successor_id', $this->changedKeys, true)" :needs-review="in_array('successor_id', $this->waitingKeys, true)" :is-stacked="true">
+                                <x-edit.title-picker
+                                    id="edit-successor_id"
+                                    model="searches.successor_id"
+                                    :matches="$this->successorMatches"
+                                    :picked="$this->pickedSuccessor"
+                                    :limit="1"
+                                    :placeholder="__('Search for the studio')"
+                                    :empty-text="__('No successor.')"
+                                    toggle-action="pickSuccessor"
+                                    remove-action="clearSuccessor"
+                                />
+                            </x-edit.row>
+                        </div>
+                    </div>
+                @endif
             </section>
 
             {{-- Links --}}
+            @if (array_key_exists('links', $this->sectionNames))
             <section class="flex flex-col gap-6 mb-8 scroll-mt-26" data-edit-section-panel="links">
+                @if (in_array('slug', $this::SECTIONS['links'] ?? [], true))
                 <div>
                     <h2 class="mb-3 pl-1 text-lg font-bold">{{ $this->sectionNames['links'] }}</h2>
 
@@ -94,6 +118,7 @@
                         </x-edit.row>
                     </div>
                 </div>
+                @endif
 
                 @foreach (array_filter($this::LIST_FIELDS, fn (string $key) => str_ends_with($key, '_urls')) as $key)
                     <div class="bg-secondary rounded-xl" wire:key="links-{{ $key }}">
@@ -127,8 +152,10 @@
                     </div>
                 @endforeach
             </section>
+            @endif
 
             {{-- Other Services --}}
+            @if (array_key_exists('services', $this->sectionNames))
             <section class="mb-8 scroll-mt-26" data-edit-section-panel="services">
                 <h2 class="mb-3 pl-1 text-lg font-bold">{{ $this->sectionNames['services'] }}</h2>
 
@@ -150,6 +177,7 @@
                     @endforeach
                 </div>
             </section>
+            @endif
 
             @if (array_key_exists('images', $this->sectionNames))
                 <section class="flex flex-col gap-8 mb-8 scroll-mt-26" data-edit-section-panel="images" wire:key="section-images">

@@ -1,10 +1,12 @@
 <?php
 
+use App\Http\Controllers\Web\EntryEditController;
 use App\Http\Controllers\Web\ReviewController;
 use App\Http\Controllers\Web\SectionController;
 use App\Http\Controllers\Web\SongController;
 use App\Http\Controllers\Web\SongLyricsController;
-use App\Models\Song;
+use App\Http\Controllers\Web\TitleHistoryController;
+use App\Http\Controllers\Web\TitleLockController;
 
 Route::prefix('/songs')
     ->name('songs')
@@ -28,11 +30,19 @@ Route::prefix('/songs')
                 Route::get('/lyrics', [SongLyricsController::class, 'show'])
                     ->name('.lyrics');
 
-                Route::get('/edit', function (Song $song) {
-                    return redirect(Nova::path() . '/resources/'. \App\Nova\Song::uriKey() . '/' . $song->id);
-                })
-                    ->middleware('auth')
+                Route::get('/edit', [EntryEditController::class, 'song'])
+                    ->middleware(['auth', 'can:contribute'])
+                    ->withTrashed()
                     ->name('.edit');
+
+                Route::get('/history', [TitleHistoryController::class, 'song'])
+                    ->middleware(['auth', 'can:edit-catalog'])
+                    ->withTrashed()
+                    ->name('.history');
+
+                Route::get('/locks', [TitleLockController::class, 'song'])
+                    ->middleware(['auth', 'can:edit-catalog'])
+                    ->name('.locks');
 
                 Route::get('/reviews', [ReviewController::class, 'song'])
                     ->name('.reviews');

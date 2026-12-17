@@ -131,7 +131,7 @@ class Studio extends KModel implements HasMedia, Sitemapable
                 ->rules(['nullable', 'array', 'max:50'], ['url:http,https', 'max:2048']),
             ContributionField::column('mal_id', __(':x ID', ['x' => 'MyAnimeList']), ContributionRisk::High)
                 ->help(__('Numbers only.'))
-                ->rules(fn (Studio $studio) => ['nullable', 'integer', 'min:1', 'max:2147483647', Rule::unique(self::TABLE_NAME, 'mal_id')->where('type', (int) $studio->type)->whereNull('deleted_at')->ignore($studio->id)]),
+                ->rules(fn (Studio $studio) => ['nullable', 'integer', 'min:1', 'max:2147483647', Rule::unique(self::TABLE_NAME, 'mal_id')->where('type', (int) ($studio->getAttributes()['type'] ?? StudioType::Anime))->whereNull('deleted_at')->ignore($studio->id)]),
             ContributionField::imageList(MediaCollection::Profile, __('Profile Picture'), ContributionRisk::High, true),
             ContributionField::imageList(MediaCollection::Banner, __('Banner'), ContributionRisk::High, true),
             ContributionField::imageList(MediaCollection::Logo, __('Logo'), ContributionRisk::High, true),

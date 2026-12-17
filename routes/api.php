@@ -44,6 +44,7 @@ Route::prefix('/v1')
         require 'API/v1/MyAnimeList.php';
         require 'API/v1/ParentalGuide.php';
         require 'API/v1/People.php';
+        require 'API/v1/Platforms.php';
         require 'API/v1/Players.php';
         require 'API/v1/Providers.php';
         require 'API/v1/Reviews.php';
@@ -52,6 +53,7 @@ Route::prefix('/v1')
         require 'API/v1/Seasons.php';
         require 'API/v1/Songs.php';
         require 'API/v1/Staff.php';
+        require 'API/v1/Staff Roles.php';
         require 'API/v1/Stickers.php';
         require 'API/v1/Studios.php';
         require 'API/v1/Store.php';

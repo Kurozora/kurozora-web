@@ -108,6 +108,19 @@ class HistoryController extends Controller
      *
      * @return JsonResponse
      */
+    public function entry(GetPaginatedRequest $request, Model $entry): JsonResponse
+    {
+        return $this->history($request, $entry);
+    }
+
+    /**
+     * Returns the applied changes of an entry, newest first.
+     *
+     * @param GetPaginatedRequest $request
+     * @param Model               $entry
+     *
+     * @return JsonResponse
+     */
     private function history(GetPaginatedRequest $request, Model $entry): JsonResponse
     {
         $data = $request->validated();

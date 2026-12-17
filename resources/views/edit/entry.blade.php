@@ -1,3 +1,7 @@
+@php
+    $isTrashed = method_exists($entry, 'trashed') && $entry->trashed();
+@endphp
+
 <x-base-layout>
     <x-slot:title>
         {{ $pageTitle }}
@@ -32,12 +36,12 @@
                             <x-simple-link href="{{ $historyURL }}" wire:navigate>{{ __('History') }}</x-simple-link>
                             <x-simple-link href="{{ $locksURL }}" wire:navigate>{{ __('Locks') }}</x-simple-link>
 
-                            @if (!$entry->trashed() && app(\App\Services\CatalogRefreshService::class)->isRefreshable($entry))
+                            @if (!$isTrashed && app(\App\Services\CatalogRefreshService::class)->isRefreshable($entry))
                                 <button type="button" class="text-tint cursor-pointer hover:underline" x-on:click="$dispatch('start-entry-refresh')">{{ __('Refresh') }}</button>
                             @endif
 
                             @can('administer')
-                                @if (!$entry->trashed())
+                                @if (!$isTrashed && \App\Support\EntryPresentation::isRemovable($entry))
                                     <div
                                         class="flex gap-4"
                                         @if ($isRemovalPending) style="display: none;" @endif
@@ -59,7 +63,7 @@
         </x-back-link>
 
         @if ($entry->exists)
-            @if ($entry instanceof \App\Models\Season && !$entry->trashed())
+            @if ($entry instanceof \App\Models\Season && !$isTrashed)
                 @can('edit-catalog')
                     <livewire:season.episode-renumbering :season="$entry" />
                     <livewire:season.episode-tools :season="$entry" />
@@ -67,21 +71,23 @@
             @endif
 
             @can('edit-catalog')
-                @if (!$entry->trashed() && app(\App\Services\CatalogRefreshService::class)->isRefreshable($entry))
+                @if (!$isTrashed && app(\App\Services\CatalogRefreshService::class)->isRefreshable($entry))
                     <livewire:edit.entry-refresh :entry="$entry" />
                 @endif
             @endcan
 
             @can('administer')
-                <livewire:edit.entry-deletion :entry="$entry" />
+                @if (\App\Support\EntryPresentation::isRemovable($entry))
+                    <livewire:edit.entry-deletion :entry="$entry" />
 
-                @if (!$entry->trashed())
-                    <livewire:edit.entry-merging :entry="$entry" />
+                    @if (!$isTrashed)
+                        <livewire:edit.entry-merging :entry="$entry" />
+                    @endif
                 @endif
             @endcan
         @endif
 
-        @if ($entry->exists && $entry->trashed())
+        @if ($entry->exists && $isTrashed)
             @cannot('administer')
                 <div class="xl:safe-area-inset">
                     <p class="mb-6 ml-4 mr-4 pt-3 pb-3 pl-4 pr-4 bg-secondary text-sm rounded-xl">{{ __('This was deleted and is hidden everywhere.') }}</p>
@@ -99,6 +105,34 @@
                     <livewire:person.edit-form :person="$entry" />
                 @elseif ($entry instanceof \App\Models\Character)
                     <livewire:character.edit-form :character="$entry" />
+                @elseif ($entry instanceof \App\Models\Studio)
+                    <livewire:studio.edit-form :studio="$entry" />
+                @elseif ($entry instanceof \App\Models\Genre)
+                    <livewire:genre.edit-form :genre="$entry" />
+                @elseif ($entry instanceof \App\Models\Theme)
+                    <livewire:theme.edit-form :theme="$entry" />
+                @elseif ($entry instanceof \App\Models\Tag)
+                    <livewire:tag.edit-form :tag="$entry" />
+                @elseif ($entry instanceof \App\Models\Franchise)
+                    <livewire:franchise.edit-form :franchise="$entry" />
+                @elseif ($entry instanceof \App\Models\StaffRole)
+                    <livewire:staff-role.edit-form :staff-role="$entry" />
+                @elseif ($entry instanceof \App\Models\Language)
+                    <livewire:language.edit-form :language="$entry" />
+                @elseif ($entry instanceof \App\Models\Player)
+                    <livewire:player.edit-form :player="$entry" />
+                @elseif ($entry instanceof \App\Models\Provider)
+                    <livewire:provider.edit-form :provider="$entry" />
+                @elseif ($entry instanceof \App\Models\Platform)
+                    <livewire:platform.edit-form :platform="$entry" />
+                @elseif ($entry instanceof \App\Models\Song)
+                    @if ($entry->exists)
+                        @can('edit-catalog')
+                            <livewire:song.synced-lyrics :song="$entry" />
+                        @endcan
+                    @endif
+
+                    <livewire:song.edit-form :song="$entry" />
                 @elseif ($entry instanceof \App\Models\Season)
                     @if ($entry->exists)
                         <livewire:season.edit-form :season="$entry" />

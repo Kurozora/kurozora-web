@@ -34,6 +34,10 @@ use BenSampo\Enum\Enum;
  * @method static StaffActionKind CancelMerge()
  * @method static StaffActionKind MergeTitle()
  * @method static StaffActionKind UndoMerge()
+ * @method static StaffActionKind ImportLyrics()
+ * @method static StaffActionKind ShowLyrics()
+ * @method static StaffActionKind HideLyrics()
+ * @method static StaffActionKind DeleteLyrics()
  */
 final class StaffActionKind extends Enum
 {
@@ -66,4 +70,8 @@ final class StaffActionKind extends Enum
     const int CancelMerge              = 26;
     const int MergeTitle               = 27;
     const int UndoMerge                = 28;
+    const int ImportLyrics             = 29;
+    const int ShowLyrics               = 30;
+    const int HideLyrics               = 31;
+    const int DeleteLyrics             = 32;
 }

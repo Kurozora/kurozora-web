@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\Web\EntryEditController;
 use App\Http\Controllers\Web\PlatformController;
 use App\Http\Controllers\Web\SectionController;
-use App\Models\Platform;
+use App\Http\Controllers\Web\TitleHistoryController;
+use App\Http\Controllers\Web\TitleLockController;
 
 Route::prefix('/platforms')
     ->name('platforms')
@@ -23,11 +25,19 @@ Route::prefix('/platforms')
                     ->middleware('auth')
                     ->name('.section');
 
-                Route::get('/edit', function (Platform $platform) {
-                    return redirect(Nova::path() . '/resources/'. \App\Nova\Platform::uriKey() . '/' . $platform->id);
-                })
-                    ->middleware('auth')
+                Route::get('/edit', [EntryEditController::class, 'platform'])
+                    ->middleware(['auth', 'can:edit-catalog'])
+                    ->withTrashed()
                     ->name('.edit');
+
+                Route::get('/history', [TitleHistoryController::class, 'platform'])
+                    ->middleware(['auth', 'can:edit-catalog'])
+                    ->withTrashed()
+                    ->name('.history');
+
+                Route::get('/locks', [TitleLockController::class, 'platform'])
+                    ->middleware(['auth', 'can:edit-catalog'])
+                    ->name('.locks');
 
 //                Route::get('/anime', PlatformAnime::class)
 //                    ->name('.anime');

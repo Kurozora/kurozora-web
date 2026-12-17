@@ -9,7 +9,18 @@ use App\Models\Episode;
 use App\Models\Game;
 use App\Models\Manga;
 use App\Models\Person;
+use App\Models\Franchise;
+use App\Models\Genre;
+use App\Models\Language;
+use App\Models\Platform;
+use App\Models\Player;
+use App\Models\Provider;
 use App\Models\Season;
+use App\Models\Song;
+use App\Models\StaffRole;
+use App\Models\Studio;
+use App\Models\Tag;
+use App\Models\Theme;
 use App\Services\ContributionService;
 use App\Services\TitleMergeService;
 use Illuminate\Contracts\Foundation\Application;
@@ -114,6 +125,140 @@ class EntryEditController extends Controller
     }
 
     /**
+     * Show the page that suggests a new studio.
+     *
+     * @return Application|Factory|View
+     */
+    public function createStudio(): Application|Factory|View
+    {
+        return $this->newEntryPage(new Studio, __('New Studio'), route('studios.index'), __('Studios'));
+    }
+
+    /**
+     * Show the page that adds a new genre.
+     *
+     * @return Application|Factory|View
+     */
+    public function createGenre(): Application|Factory|View
+    {
+        return $this->newEntryPage(new Genre, __('New Genre'), route('genres.index'), __('Genres'));
+    }
+
+    /**
+     * Show the page that adds a new theme.
+     *
+     * @return Application|Factory|View
+     */
+    public function createTheme(): Application|Factory|View
+    {
+        return $this->newEntryPage(new Theme, __('New Theme'), route('themes.index'), __('Themes'));
+    }
+
+    /**
+     * Show the page that suggests a new song.
+     *
+     * @return Application|Factory|View
+     */
+    public function createSong(): Application|Factory|View
+    {
+        return $this->newEntryPage(new Song, __('New Song'), route('songs.index'), __('Songs'));
+    }
+
+    /**
+     * Show the page that suggests a new tag.
+     *
+     * @return Application|Factory|View
+     */
+    public function createTag(): Application|Factory|View
+    {
+        return $this->newEntryPage(new Tag, __('New Tag'), route('staff.lookups', 'tags'), __('Tags'));
+    }
+
+    /**
+     * Show the page that suggests a new franchise.
+     *
+     * @return Application|Factory|View
+     */
+    public function createFranchise(): Application|Factory|View
+    {
+        return $this->newEntryPage(new Franchise, __('New Franchise'), route('staff.lookups', 'franchises'), __('Franchises'));
+    }
+
+    /**
+     * Show the page that adds a new staff role.
+     *
+     * @return Application|Factory|View
+     */
+    public function createStaffRole(): Application|Factory|View
+    {
+        return $this->newEntryPage(new StaffRole, __('New Staff Role'), route('staff.lookups', 'staff-roles'), __('Staff Roles'));
+    }
+
+    /**
+     * Show the page that adds a new language.
+     *
+     * @return Application|Factory|View
+     */
+    public function createLanguage(): Application|Factory|View
+    {
+        return $this->newEntryPage(new Language, __('New Language'), route('staff.lookups', 'languages'), __('Languages'));
+    }
+
+    /**
+     * Show the page that adds a new platform.
+     *
+     * @return Application|Factory|View
+     */
+    public function createPlatform(): Application|Factory|View
+    {
+        return $this->newEntryPage(new Platform, __('New Platform'), route('platforms.index'), __('Platforms'));
+    }
+
+    /**
+     * Show the page that adds a new player.
+     *
+     * @return Application|Factory|View
+     */
+    public function createPlayer(): Application|Factory|View
+    {
+        return $this->newEntryPage(new Player, __('New Player'), route('staff.lookups', 'players'), __('Players'));
+    }
+
+    /**
+     * Show the page that adds a new provider.
+     *
+     * @return Application|Factory|View
+     */
+    public function createProvider(): Application|Factory|View
+    {
+        return $this->newEntryPage(new Provider, __('New Provider'), route('staff.lookups', 'providers'), __('Providers'));
+    }
+
+    /**
+     * The edit page of a lookup.
+     *
+     * @param Model  $entry
+     * @param string $name
+     * @param string $backURL
+     * @param string $historyURL
+     * @param string $locksURL
+     *
+     * @return Application|Factory|View
+     */
+    private function lookupPage(Model $entry, string $name, string $backURL, string $historyURL, string $locksURL): Application|Factory|View
+    {
+        return view('edit.entry', [
+            'entry' => $entry,
+            'pageTitle' => __('Edit :x', ['x' => $name]),
+            'backURL' => $backURL,
+            'backLabel' => $name,
+            'historyURL' => $historyURL,
+            'locksURL' => $locksURL,
+            'isRemovalPending' => false,
+        ]);
+    }
+
+    /**
      * The page that suggests a new entry with nothing above it.
      *
      * @param Model  $entry
@@ -202,6 +347,153 @@ class EntryEditController extends Controller
             'locksURL' => route('characters.locks', $character),
             'isRemovalPending' => auth()->user()->can('administer') && ($contributionService->pendingDelete($character) !== null || app(TitleMergeService::class)->pendingMerge($character) !== null),
         ]);
+    }
+
+    /**
+     * Show the edit page of a studio.
+     *
+     * @param Studio              $studio
+     * @param ContributionService $contributionService
+     *
+     * @return Application|Factory|View
+     */
+    public function studio(Studio $studio, ContributionService $contributionService): Application|Factory|View
+    {
+        return view('edit.entry', [
+            'entry' => $studio,
+            'pageTitle' => __('Edit :x', ['x' => $studio->name]),
+            'backURL' => route('studios.details', $studio),
+            'backLabel' => $studio->name,
+            'historyURL' => route('studios.history', $studio),
+            'locksURL' => route('studios.locks', $studio),
+            'isRemovalPending' => false,
+        ]);
+    }
+
+    /**
+     * Show the edit page of a genre.
+     *
+     * @param Genre $genre
+     *
+     * @return Application|Factory|View
+     */
+    public function genre(Genre $genre): Application|Factory|View
+    {
+        return $this->lookupPage($genre, $genre->name, route('genres.details', $genre), route('genres.history', $genre), route('genres.locks', $genre));
+    }
+
+    /**
+     * Show the edit page of a theme.
+     *
+     * @param Theme $theme
+     *
+     * @return Application|Factory|View
+     */
+    public function theme(Theme $theme): Application|Factory|View
+    {
+        return $this->lookupPage($theme, $theme->name, route('themes.details', $theme), route('themes.history', $theme), route('themes.locks', $theme));
+    }
+
+    /**
+     * Show the edit page of a tag.
+     *
+     * @param Tag $tag
+     *
+     * @return Application|Factory|View
+     */
+    public function tag(Tag $tag): Application|Factory|View
+    {
+        return $this->lookupPage($tag, $tag->name, route('staff.lookups', 'tags'), route('tags.history', $tag), route('tags.locks', $tag));
+    }
+
+    /**
+     * Show the edit page of a franchise.
+     *
+     * @param Franchise $franchise
+     *
+     * @return Application|Factory|View
+     */
+    public function franchise(Franchise $franchise): Application|Factory|View
+    {
+        return $this->lookupPage($franchise, $franchise->name, route('staff.lookups', 'franchises'), route('franchises.history', $franchise), route('franchises.locks', $franchise));
+    }
+
+    /**
+     * Show the edit page of a staff role.
+     *
+     * @param StaffRole $staffRole
+     *
+     * @return Application|Factory|View
+     */
+    public function staffRole(StaffRole $staffRole): Application|Factory|View
+    {
+        return $this->lookupPage($staffRole, $staffRole->name, route('staff.lookups', 'staff-roles'), route('staff-roles.history', $staffRole), route('staff-roles.locks', $staffRole));
+    }
+
+    /**
+     * Show the edit page of a language.
+     *
+     * @param Language $language
+     *
+     * @return Application|Factory|View
+     */
+    public function language(Language $language): Application|Factory|View
+    {
+        return $this->lookupPage($language, $language->name, route('staff.lookups', 'languages'), route('languages.history', $language), route('languages.locks', $language));
+    }
+
+    /**
+     * Show the edit page of a player.
+     *
+     * @param Player $player
+     *
+     * @return Application|Factory|View
+     */
+    public function player(Player $player): Application|Factory|View
+    {
+        return $this->lookupPage($player, $player->original_name, route('staff.lookups', 'players'), route('players.history', $player), route('players.locks', $player));
+    }
+
+    /**
+     * Show the edit page of a provider, public or not.
+     *
+     * @param string $providerSlug
+     *
+     * @return Application|Factory|View
+     */
+    public function provider(string $providerSlug): Application|Factory|View
+    {
+        $provider = Provider::withoutGlobalScopes()->where('slug', '=', $providerSlug)->firstOrFail();
+
+        return $this->lookupPage($provider, $provider->original_name, route('staff.lookups', 'providers'), route('providers.history', $provider), route('providers.locks', $provider));
+    }
+
+    /**
+     * Show the edit page of a song.
+     *
+     * @param Song $song
+     *
+     * @return Application|Factory|View
+     */
+    public function song(Song $song): Application|Factory|View
+    {
+        $song->loadMissing('translation');
+
+        return $this->lookupPage($song, $song->title ?? $song->original_title, route('songs.details', $song), route('songs.history', $song), route('songs.locks', $song));
+    }
+
+    /**
+     * Show the edit page of a platform.
+     *
+     * @param Platform $platform
+     *
+     * @return Application|Factory|View
+     */
+    public function platform(Platform $platform): Application|Factory|View
+    {
+        $platform->loadMissing('translation');
+
+        return $this->lookupPage($platform, $platform->name, route('platforms.details', $platform), route('platforms.history', $platform), route('platforms.locks', $platform));
     }
 
     /**

@@ -3,9 +3,13 @@
 namespace App\Models;
 
 use App\Casts\AsArrayObject;
+use App\Enums\ContributionRisk;
 use App\Enums\MediaCollection;
 use App\Enums\PlatformType;
+use App\Support\ContributionField;
+use App\Support\LookupContributionFields;
 use App\Traits\InteractsWithMediaExtension;
+use App\Traits\Model\Contributable;
 use App\Traits\Model\HasSlug;
 use App\Traits\Model\HasTranslations;
 use App\Traits\Model\HasViews;
@@ -13,9 +17,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Validation\Rule;
 use Laravel\Scout\Searchable;
-use Spatie\Activitylog\LogOptions;
-use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\Sitemap\Contracts\Sitemapable;
@@ -24,13 +27,13 @@ use Spatie\Sluggable\SlugOptions;
 
 class Platform extends KModel implements HasMedia, Sitemapable
 {
-    use HasFactory,
+    use Contributable,
+        HasFactory,
         HasSlug,
         HasTranslations,
         HasViews,
         InteractsWithMedia,
         InteractsWithMediaExtension,
-        LogsActivity,
         Searchable,
         SoftDeletes;
 
@@ -79,14 +82,51 @@ class Platform extends KModel implements HasMedia, Sitemapable
     }
 
     /**
-     * Get the activity options for activity log.
+     * The fields staff can edit.
      *
-     * @return LogOptions
+     * @return ContributionField[]
      */
-    public function getActivitylogOptions(): LogOptions
+    public static function contributionFields(): array
     {
-        return LogOptions::defaults()
-            ->logAll();
+        $date = ['nullable', 'date_format:Y-m-d'];
+
+        return [
+            ContributionField::translation('about', __('About'), ContributionRisk::Low)
+                ->rules(['nullable', 'string', 'max:20000']),
+            ContributionField::translation('tagline', __('Tagline'), ContributionRisk::Low)
+                ->rules(['nullable', 'string', 'max:255']),
+            ContributionField::column('alternative_names', __('Other Names'), ContributionRisk::Low)
+                ->help(__('Other names it’s known by, like regional names.'))
+                ->rules(['nullable', 'array', 'max:100'], ['string', 'max:255']),
+            ContributionField::translation('name', __('Name'), ContributionRisk::Medium)
+                ->rules(['required', 'string', 'max:255']),
+            LookupContributionFields::uniqueName(self::TABLE_NAME, true, 'original_name')
+                ->help(__('The name its maker gave it.')),
+            ContributionField::column('type', __('Type'), ContributionRisk::Medium)
+                ->namesFrom(PlatformType::class)
+                ->rules(['required', 'integer', Rule::in(PlatformType::getValues())]),
+            ContributionField::column('generation', __('Generation'), ContributionRisk::Medium)
+                ->help(__('The console generation it belongs to, or 0.'))
+                ->rules(['required', 'integer', 'min:0', 'max:255']),
+            ContributionField::column('started_at', __('Released'), ContributionRisk::Medium)
+                ->rules($date),
+            ContributionField::column('ended_at', __('Discontinued'), ContributionRisk::Medium)
+                ->rules([...$date, 'after_or_equal:started_at']),
+            LookupContributionFields::slug(self::TABLE_NAME, __('Another platform used this slug before.')),
+            ContributionField::imageList(MediaCollection::Poster, __('Poster'), ContributionRisk::High, true),
+            ContributionField::imageList(MediaCollection::Banner, __('Banner'), ContributionRisk::High, true),
+            ContributionField::imageList(MediaCollection::Logo, __('Logo'), ContributionRisk::High, true),
+        ];
+    }
+
+    /**
+     * The gate someone needs to edit platforms.
+     *
+     * @return string|null
+     */
+    public static function contributionEditGate(): ?string
+    {
+        return 'edit-catalog';
     }
 
     /**
