@@ -4,26 +4,45 @@ namespace App\Http\Controllers\Web\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use Auth;
+use App\Services\ImpersonationService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Laravel\Nova\Contracts\ImpersonatesUsers;
 
 class ImpersonateController extends Controller
 {
     /**
+     * Sign the owner in as the user.
+     *
+     * @param User                 $user
+     * @param ImpersonationService $impersonationService
+     *
+     * @return RedirectResponse
+     * @throws AuthorizationException
+     */
+    public function startImpersonating(User $user, ImpersonationService $impersonationService): RedirectResponse
+    {
+        $impersonationService->start(auth()->user(), $user);
+
+        return to_route('home');
+    }
+
+    /**
      * Stop impersonating a user.
      *
-     * @param Request $request
-     * @param ImpersonatesUsers $impersonator
+     * @param ImpersonationService $impersonationService
+     *
      * @return RedirectResponse
      */
-    function stopImpersonating(Request $request, ImpersonatesUsers $impersonator): RedirectResponse
+    public function stopImpersonating(ImpersonationService $impersonationService): RedirectResponse
     {
-        if ($impersonator->impersonating($request)) {
-            $impersonator->stopImpersonating($request, Auth::guard(), User::class);
+        $impersonatedUser = auth()->user();
+
+        if (!$impersonationService->isImpersonating()) {
+            return to_route('home');
         }
 
-        return to_route('nova.pages.home');
+        $impersonationService->stop();
+
+        return $impersonatedUser === null ? to_route('home') : to_route('staff.users.show', $impersonatedUser);
     }
 }

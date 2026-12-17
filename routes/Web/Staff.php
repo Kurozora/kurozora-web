@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Web\Auth\ImpersonateController;
 use App\Http\Controllers\Web\StaffCatalogController;
 use App\Http\Controllers\Web\StaffUserController;
 use App\Livewire\Staff\LookupList;
@@ -50,6 +51,14 @@ Route::prefix('/staff')
 
         Route::get('/users/{user}', [StaffUserController::class, 'show'])
             ->name('.users.show');
+
+        Route::post('/users/{user}/impersonate', [ImpersonateController::class, 'startImpersonating'])
+            ->middleware('can:impersonate')
+            ->name('.users.impersonate');
+
+        Route::view('/users', 'staff.users')
+            ->middleware('can:use-staff-tools')
+            ->name('.users.index');
 
         Route::get('/suggestions', [SuggestionController::class, 'index'])
             ->middleware('can:edit-catalog')

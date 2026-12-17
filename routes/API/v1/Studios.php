@@ -15,6 +15,16 @@ Route::prefix('/studios')
             ->group(function () {
                 Route::lookupEditing(StudioEditingController::class);
 
+                Route::middleware(['auth.kurozora', 'can:edit-catalog'])
+                    ->group(function () {
+                        Route::get('/refresh', [StudioEditingController::class, 'refreshSources'])
+                            ->name('.refresh.sources');
+
+                        Route::post('/refresh', [StudioEditingController::class, 'refresh'])
+                            ->middleware('user.not-timed-out')
+                            ->name('.refresh');
+                    });
+
                 Route::get('/', [StudioController::class, 'details'])
                     ->middleware('auth.kurozora:optional')
                     ->name('.details');

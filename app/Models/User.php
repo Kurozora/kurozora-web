@@ -64,8 +64,6 @@ use Laravel\Sanctum\HasApiTokens;
 use Laravel\Scout\Searchable;
 use Markdown;
 use NotificationChannels\WebPush\HasPushSubscriptions;
-use Spatie\Activitylog\LogOptions;
-use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\IcalendarGenerator\Components\Alert;
 use Spatie\IcalendarGenerator\Components\Calendar;
 use Spatie\IcalendarGenerator\Components\Event;
@@ -100,7 +98,6 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
         Impersonatable,
         InteractsWithMedia,
         InteractsWithMediaExtension,
-        LogsActivity,
         MediaRater,
         Noter,
         Notifiable,
@@ -367,17 +364,6 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     public static function defaultUsername(): string
     {
         return str()->random(8);
-    }
-
-    /**
-     * Get the activity options for activity log.
-     *
-     * @return LogOptions
-     */
-    public function getActivitylogOptions(): LogOptions
-    {
-        return LogOptions::defaults()
-            ->logAll();
     }
 
     /**
