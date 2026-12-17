@@ -40,7 +40,7 @@
                         :matches="$this->matches"
                         :picked="new \Illuminate\Database\Eloquent\Collection(array_filter([$this->keeper]))"
                         :limit="1"
-                        :placeholder="__('Case Closed')"
+                        :placeholder="__('Search for the anime to keep')"
                         :empty-text="__('Search for the title that stays.')"
                         toggle-action="pickKeeper"
                         remove-action="clearKeeper"
@@ -66,7 +66,7 @@
                 <div>
                     <label class="block text-sm font-semibold mb-2" for="merge-note">{{ __('Note') }}</label>
 
-                    <x-textarea id="merge-note" rows="3" maxlength="1000" placeholder="{{ __('Same anime as the entry that has a MAL ID.') }}" wire:model="note" />
+                    <x-textarea id="merge-note" rows="3" maxlength="1000" placeholder="{{ __('Why are they the same?') }}" wire:model="note" />
 
                     <x-input-error for="note" class="mt-1" />
                 </div>

@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Enums\MediaCollection;
+use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
@@ -219,6 +220,50 @@ final class EntryPresentation
             ->get()
             ->mapWithKeys(fn (Model $sibling) => [$sibling->getKey() => self::pickerRow($sibling)])
             ->all();
+    }
+
+    /**
+     * The episodes an episode can link to as its previous or next one.
+     *
+     * @param Episode $episode
+     * @param string  $search
+     * @param int     $limit
+     *
+     * @return array Each episode's name, detail line and picture by ID.
+     */
+    public static function episodeLinkMatches(Episode $episode, string $search, int $limit): array
+    {
+        $matches = self::siblingMatches($episode, $search, $limit);
+        $search = trim($search);
+
+        if (mb_strlen($search) < 2 || ctype_digit($search)) {
+            return $matches;
+        }
+
+        $animeID = $episode->season()->withoutGlobalScopes()->value('anime_id');
+        $otherAnime = self::whereNameMatches(Anime::query(), $search, ['original_title'], ['title'])
+            ->with('translation')
+            ->whereKeyNot($animeID)
+            ->limit(3)
+            ->get();
+
+        // Another anime's first and last episodes, where a prequel ends and a sequel starts.
+        foreach ($otherAnime as $anime) {
+            $episodes = Episode::withoutGlobalScopes()
+                ->with(['translation', ...self::withImages(MediaCollection::Banner)])
+                ->whereIn('season_id', Season::withoutGlobalScopes()->where('anime_id', '=', $anime->id)->whereNull('deleted_at')->select('id'))
+                ->whereNull('deleted_at');
+
+            foreach (array_filter([(clone $episodes)->orderBy('number_total')->first(), (clone $episodes)->orderByDesc('number_total')->first()]) as $linkedEpisode) {
+                $matches[$linkedEpisode->id] = [
+                    'label' => (string) $linkedEpisode->title,
+                    'detail' => __(':x · Episode :y', ['x' => $anime->title, 'y' => $linkedEpisode->number_total]),
+                    'image' => self::firstImage($linkedEpisode, MediaCollection::Banner, 'episode_banner'),
+                ];
+            }
+        }
+
+        return array_slice($matches, 0, $limit, true);
     }
 
     /**

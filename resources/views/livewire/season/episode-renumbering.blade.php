@@ -46,7 +46,7 @@
                 <div>
                     <label class="block text-sm font-semibold mb-2" for="renumber-note">{{ __('Note') }}</label>
 
-                    <x-textarea id="renumber-note" rows="2" maxlength="1000" placeholder="{{ __('Episodes 13 and 14 were swapped.') }}" wire:model="note" />
+                    <x-textarea id="renumber-note" rows="2" maxlength="1000" placeholder="{{ __('Why do the numbers change?') }}" wire:model="note" />
 
                     <x-input-error for="note" class="mt-1" />
                 </div>

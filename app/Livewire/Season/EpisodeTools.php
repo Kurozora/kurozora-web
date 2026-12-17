@@ -4,10 +4,12 @@ namespace App\Livewire\Season;
 
 use App\Enums\EpisodeFillerKind;
 use App\Enums\TvRating;
+use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\Season;
 use App\Services\EpisodeToolsService;
 use App\Support\ContributionFormatter;
+use App\Support\EntryPresentation;
 use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Foundation\Application;
@@ -60,6 +62,13 @@ class EpisodeTools extends Component
     public array $options = [];
 
     /**
+     * The search for the anime the move tools move to.
+     *
+     * @var string $animeSearch
+     */
+    public string $animeSearch = '';
+
+    /**
      * Why the tool is used.
      *
      * @var string $note
@@ -95,6 +104,7 @@ class EpisodeTools extends Component
             EpisodeToolsService::PREMIERE => __('Mark Premiere and Finale'),
             EpisodeToolsService::COPY => __('Set for Every Episode'),
             EpisodeToolsService::MOVE => __('Move to Another Season'),
+            EpisodeToolsService::MOVE_SEASON => __('Move Season to Another Anime'),
             EpisodeToolsService::LINKS => __('Rebuild Previous and Next Links'),
             EpisodeToolsService::TVDB => __('Fill Missing Text from TVDB'),
         ];
@@ -114,7 +124,8 @@ class EpisodeTools extends Component
             EpisodeToolsService::FILLER => __('Marks a range of episodes as filler, canon, or a mix.'),
             EpisodeToolsService::PREMIERE => __('Marks the first episode as the premiere and the last as the finale, and unmarks the rest.'),
             EpisodeToolsService::COPY => __('Gives every episode of the season the same value.'),
-            EpisodeToolsService::MOVE => __('Moves a range of episodes to another season, or to a new season right after this one. Later episodes move up to close the gap.'),
+            EpisodeToolsService::MOVE => __('Moves a range of episodes to another season of any anime, or to a new season. Later episodes move up to close the gap.'),
+            EpisodeToolsService::MOVE_SEASON => __('Moves this season and its episodes to another anime. Later seasons of this anime move up to close the gap.'),
             EpisodeToolsService::LINKS => __('Links each episode to the one before and after it, in overall order.'),
             default => __('Fills titles and synopses the episodes lack from TVDB in the background. Text the episodes already have stays.'),
         };
@@ -123,17 +134,26 @@ class EpisodeTools extends Component
     /**
      * The inputs of the tool's options.
      *
-     * @return array Each input's key, name, kind, placeholder and choices.
+     * @return array Each input's key, name, kind, placeholder, choices and search field.
      */
     public function optionFields(): array
     {
-        $number = fn (string $key, string $name, string $placeholder) => ['key' => $key, 'name' => $name, 'kind' => 'number', 'placeholder' => $placeholder, 'choices' => null];
+        $number = fn (string $key, string $name, string $placeholder) => ['key' => $key, 'name' => $name, 'kind' => 'number', 'placeholder' => $placeholder, 'choices' => null, 'source' => null];
         $choice = fn (string $key, string $name, array $choices) => [
             'key' => $key,
             'name' => $name,
             'kind' => 'choice',
             'placeholder' => null,
             'choices' => collect($choices)->map(fn (string $choiceName, int|string $value) => ['value' => (string) $value, 'name' => $choiceName])->values()->all(),
+            'source' => null,
+        ];
+        $anime = fn (string $placeholder) => [
+            'key' => 'anime',
+            'name' => __('Anime'),
+            'kind' => 'search',
+            'placeholder' => $placeholder,
+            'choices' => $this->pickedAnime === null ? [] : [['value' => (string) $this->pickedAnime->id, 'name' => $this->pickedAnime->title]],
+            'source' => 'anime_id',
         ];
 
         return match ($this->tool) {
@@ -160,9 +180,14 @@ class EpisodeTools extends Component
                 },
             ],
             EpisodeToolsService::MOVE => [
+                $anime(__('Search for the anime to move them to')),
                 $number('from_number', __('From Episode'), '13'),
                 $number('to_number', __('To Episode'), '24'),
                 $choice('target', __('Season'), $this->targetSeasons()),
+            ],
+            EpisodeToolsService::MOVE_SEASON => [
+                $anime(__('Search for the anime to move it to')),
+                $number('number', __('Season Number'), (string) $this->nextSeasonNumber),
             ],
             default => [],
         };
@@ -178,13 +203,52 @@ class EpisodeTools extends Component
     {
         return [EpisodeToolsService::NEW_SEASON => __('New Season')] + Season::withoutGlobalScopes()
             ->with('translation')
-            ->where('anime_id', '=', $this->season->anime_id)
+            ->where('anime_id', '=', $this->pickedAnime?->id ?? $this->season->anime_id)
             ->whereKeyNot($this->season->id)
             ->whereNull('deleted_at')
             ->orderBy('number')
             ->get()
             ->mapWithKeys(fn (Season $season) => [$season->id => $season->title])
             ->all();
+    }
+
+    /**
+     * The anime the move tools move to.
+     *
+     * @return Anime|null
+     */
+    #[Computed]
+    public function pickedAnime(): ?Anime
+    {
+        $animeID = array_key_exists('anime', $this->options)
+            ? (int) $this->options['anime']
+            : ($this->tool === EpisodeToolsService::MOVE ? $this->season->anime_id : 0);
+
+        return $animeID > 0 ? Anime::withoutGlobalScopes()->with('translation')->whereNull('deleted_at')->find($animeID) : null;
+    }
+
+    /**
+     * The anime matching the search.
+     *
+     * @return array
+     */
+    #[Computed]
+    public function animeMatches(): array
+    {
+        return $this->animeSearch === $this->pickedAnime?->title ? [] : EntryPresentation::titleMatches(Anime::class, $this->animeSearch, [], 8);
+    }
+
+    /**
+     * The number a season moved to the picked anime takes by default.
+     *
+     * @return int
+     */
+    #[Computed]
+    public function nextSeasonNumber(): int
+    {
+        $animeID = $this->pickedAnime?->id;
+
+        return $animeID === null || $animeID === $this->season->anime_id ? 1 : (int) Season::withoutGlobalScopes()->where('anime_id', '=', $animeID)->max('number') + 1;
     }
 
     /**
@@ -241,14 +305,18 @@ class EpisodeTools extends Component
         $rows = collect();
 
         if ($plan['newSeason'] !== null) {
-            $rows->push(['key' => 'new-season', 'title' => $plan['newSeason']['translations.en.title'], 'detail' => __('Added')]);
+            $rows->push([
+                'key' => 'new-season',
+                'title' => $plan['newSeason']['translations.en.title'],
+                'detail' => $plan['newSeasonAnimeID'] === $this->season->anime_id ? __('Added') : __('Added to :x', ['x' => $this->pickedAnime?->title]),
+            ]);
         }
 
         foreach ($plan['seasonChanges'] as $seasonChange) {
             $rows->push([
                 'key' => 'season-' . $seasonChange['season']->id,
                 'title' => $seasonChange['season']->title,
-                'detail' => __('Becomes season :x', ['x' => $seasonChange['values']['number'][1]]),
+                'detail' => $this->seasonChangeDetail($seasonChange['values']),
             ]);
         }
 
@@ -307,11 +375,15 @@ class EpisodeTools extends Component
             return __('Nothing changes');
         }
 
+        $movedCount = count(array_filter($plan['changes'], fn (array $change) => array_key_exists('season_id', $change['values'])));
+
         if ($plan['newSeason'] !== null) {
-            return trans_choice('{1} 1 episode moves to a new season|[2,*] :count episodes move to a new season', count(array_filter($plan['changes'], fn (array $change) => array_key_exists('season_id', $change['values']))));
+            return trans_choice('{1} 1 episode moves to a new season|[2,*] :count episodes move to a new season', $movedCount);
         }
 
         return match ($this->tool) {
+            EpisodeToolsService::MOVE => trans_choice('{1} 1 episode moves|[2,*] :count episodes move', $movedCount),
+            EpisodeToolsService::MOVE_SEASON => trans_choice('{0} The season moves with no episodes|{1} The season moves with its 1 episode|[2,*] The season moves with its :count episodes', Episode::withoutGlobalScopes()->where('season_id', '=', $this->season->id)->whereNull('deleted_at')->count()),
             EpisodeToolsService::ADD => trans_choice('{0} No episodes are added|{1} 1 episode is added|[2,*] :count episodes are added', count($plan['creates'])),
             EpisodeToolsService::LINKS => trans_choice('{0} Every link is right|{1} 1 episode gets new links|[2,*] :count episodes get new links', count($plan['linkChanges'])),
             EpisodeToolsService::TVDB => trans_choice('{0} No episodes are missing text|{1} 1 episode is missing text|[2,*] :count episodes are missing text', count($plan['missing'])),
@@ -329,7 +401,7 @@ class EpisodeTools extends Component
     {
         $plan = $this->plan;
 
-        return empty($plan['blockers']) && (!empty($plan['changes']) || !empty($plan['creates']) || !empty($plan['missing']) || !empty($plan['linkChanges']));
+        return empty($plan['blockers']) && (!empty($plan['changes']) || !empty($plan['creates']) || !empty($plan['seasonChanges']) || !empty($plan['missing']) || !empty($plan['linkChanges']));
     }
 
     /**
@@ -356,11 +428,12 @@ class EpisodeTools extends Component
         $this->options = $this->defaultOptions();
         $this->note = '';
         $this->forgetPlan();
+        $this->animeSearch = (string) $this->pickedAnime?->title;
         $this->isUsingTools = true;
     }
 
     /**
-     * Keep the tool to one that exists.
+     * Keep the tool to one that exists, and the anime to one it can move to.
      *
      * @return void
      */
@@ -370,8 +443,45 @@ class EpisodeTools extends Component
             $this->tool = EpisodeToolsService::ADD;
         }
 
+        $animeID = (int) ($this->options['anime'] ?? 0);
+
+        if ($this->tool === EpisodeToolsService::MOVE_SEASON && $animeID === $this->season->anime_id) {
+            $this->options['anime'] = 0;
+        } else if ($this->tool === EpisodeToolsService::MOVE && $animeID === 0) {
+            $this->options['anime'] = $this->season->anime_id;
+        }
+
         $this->resetErrorBag();
         $this->forgetPlan();
+        $this->animeSearch = (string) $this->pickedAnime?->title;
+    }
+
+    /**
+     * Forget the picked anime while another is searched for.
+     *
+     * @return void
+     */
+    public function updatedAnimeSearch(): void
+    {
+        $this->options['anime'] = 0;
+        $this->options['target'] = EpisodeToolsService::NEW_SEASON;
+        $this->forgetPlan();
+    }
+
+    /**
+     * Move to the anime.
+     *
+     * @param int $animeID
+     *
+     * @return void
+     */
+    public function pickAnime(int $animeID): void
+    {
+        $this->options['anime'] = $animeID;
+        $this->options['target'] = EpisodeToolsService::NEW_SEASON;
+        $this->options['number'] = '';
+        $this->forgetPlan();
+        $this->animeSearch = (string) $this->pickedAnime?->title;
     }
 
     /**
@@ -415,6 +525,7 @@ class EpisodeTools extends Component
         session()->flash('success', match ($this->tool) {
             EpisodeToolsService::TVDB => __('TVDB is filling the missing text. It shows in the episodes’ history as it arrives.'),
             EpisodeToolsService::LINKS => trans_choice('{1} 1 episode got new links.|[2,*] :count episodes got new links.', $count),
+            EpisodeToolsService::MOVE_SEASON => __('The season was moved.'),
             default => trans_choice('{1} 1 episode was changed.|[2,*] :count episodes were changed.', $count),
         });
         $this->redirect(route('seasons.edit', [$this->season, 'section' => 'children']), navigate: true);
@@ -428,6 +539,23 @@ class EpisodeTools extends Component
     public function render(): Application|Factory|View
     {
         return view('livewire.season.episode-tools');
+    }
+
+    /**
+     * The options the chosen tool starts with.
+     *
+     * @return array
+     */
+    public function startingOptions(): array
+    {
+        $options = $this->defaultOptions();
+        $options['value'] = $this->currentValues()[$this->options['field'] ?? $options['field']] ?? '';
+
+        if ($this->tool === EpisodeToolsService::MOVE_SEASON) {
+            $options['anime'] = '';
+        }
+
+        return $options;
     }
 
     /**
@@ -450,7 +578,9 @@ class EpisodeTools extends Component
             'filler_kind' => EpisodeFillerKind::Filler,
             'field' => 'duration',
             'value' => $this->currentValues()['duration'],
+            'anime' => $this->season->anime_id,
             'target' => EpisodeToolsService::NEW_SEASON,
+            'number' => '',
         ];
     }
 
@@ -508,10 +638,33 @@ class EpisodeTools extends Component
         return collect($values)
             ->map(fn (array $value, string $key) => match ($key) {
                 'number' => __('Episode :x to :y', ['x' => $value[0], 'y' => $value[1]]),
+                'number_total' => __('Overall :x to :y', ['x' => $value[0], 'y' => $value[1]]),
                 'is_premiere' => $value[1] ? __('Premiere') : __('Not the premiere'),
                 'is_finale' => $value[1] ? __('Finale') : __('Not the finale'),
                 default => $formatter->fieldValue($key, $value[1]) ?? (string) $value[1],
             })
+            ->implode(' · ');
+    }
+
+    /**
+     * The change of a season in words.
+     *
+     * @param array $values
+     *
+     * @return string
+     */
+    private function seasonChangeDetail(array $values): string
+    {
+        return collect([
+            isset($values['anime_id']) ? __('Moves to :x', ['x' => $this->pickedAnime?->title]) : null,
+            isset($values['number']) ? __('Becomes season :x', ['x' => $values['number'][1]]) : null,
+            match (true) {
+                array_key_exists('tvdb_season', $values) => __('Stops following TVDB'),
+                array_key_exists('tvdb_episode_offset', $values) => __('Follows TVDB from episode :x', ['x' => $values['tvdb_episode_offset'][1] + 1]),
+                default => null,
+            },
+        ])
+            ->filter()
             ->implode(' · ');
     }
 
@@ -534,6 +687,6 @@ class EpisodeTools extends Component
      */
     private function forgetPlan(): void
     {
-        unset($this->plan, $this->previewRows, $this->summary, $this->canApply, $this->description, $this->takesNote);
+        unset($this->plan, $this->previewRows, $this->summary, $this->canApply, $this->description, $this->takesNote, $this->pickedAnime, $this->targetSeasons, $this->animeMatches, $this->nextSeasonNumber);
     }
 }

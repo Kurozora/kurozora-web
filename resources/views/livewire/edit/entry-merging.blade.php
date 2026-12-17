@@ -63,7 +63,7 @@
                         :matches="$this->matches"
                         :picked="new \Illuminate\Database\Eloquent\Collection(array_filter([$this->keeper]))"
                         :limit="1"
-                        :placeholder="match ($kind) { 'game' => __('Persona 5'), 'manga' => __('Case Closed'), 'person' => __('Aoyama, Gosho'), 'character' => __('Conan Edogawa'), 'season' => __('Season 2'), default => __('12') }"
+                        :placeholder="match ($kind) { 'game' => __('Search for the game to keep'), 'manga' => __('Search for the manga to keep'), 'person' => __('Search for the person to keep'), 'character' => __('Search for the character to keep'), 'season' => __('Search for the season to keep'), default => __('Search for the episode to keep') }"
                         :empty-text="match ($kind) { 'manga', 'game' => __('Search for the title that stays.'), 'person' => __('Search for the person that stays.'), 'character' => __('Search for the character that stays.'), 'season' => __('Search for the season that stays.'), default => __('Search by number or title for the episode that stays.') }"
                         toggle-action="pickKeeper"
                         remove-action="clearKeeper"
@@ -89,7 +89,7 @@
                 <div>
                     <label class="block text-sm font-semibold mb-2" for="entry-merge-note">{{ __('Note') }}</label>
 
-                    <x-textarea id="entry-merge-note" rows="3" maxlength="1000" placeholder="{{ match ($kind) { 'game' => __('Same game as the entry that has an IGDB ID.'), 'manga' => __('Same manga as the entry that has a MAL ID.'), 'person' => __('Same person as the entry that has a MAL ID.'), 'character' => __('Same character as the entry that has a MAL ID.'), 'season' => __('TVDB split this season in two.'), default => __('TVDB lists this episode twice.') } }}" wire:model="note" />
+                    <x-textarea id="entry-merge-note" rows="3" maxlength="1000" placeholder="{{ __('Why are they the same?') }}" wire:model="note" />
 
                     <x-input-error for="note" class="mt-1" />
                 </div>

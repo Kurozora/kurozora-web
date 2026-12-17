@@ -28,6 +28,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection as BaseCollection;
 use Laravel\Scout\Searchable;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -290,6 +291,17 @@ class Studio extends KModel implements HasMedia, Sitemapable
     {
         return $query->withoutGlobalScopes()
             ->with(['mediaStat']);
+    }
+
+    /**
+     * Modify the collection of models being made searchable.
+     *
+     * @param BaseCollection $models
+     * @return BaseCollection
+     */
+    public function makeSearchableUsing(BaseCollection $models): BaseCollection
+    {
+        return Collection::make($models)->loadMissing(['mediaStat']);
     }
 
     /**

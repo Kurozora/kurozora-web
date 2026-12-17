@@ -15,11 +15,35 @@
                     <h2 class="mb-3 pl-1 text-lg font-bold">{{ __('Details') }}</h2>
 
                     <div class="bg-secondary rounded-xl">
-                        @foreach ($this::SECTIONS['general'] as $key)
+                        @foreach (array_diff($this::SECTIONS['general'], $this::ENTRY_FIELDS) as $key)
                             @include('livewire.edit.partials.field-row', ['key' => $key])
                         @endforeach
                     </div>
                 </div>
+
+                @if (in_array('previous_episode_id', $this::SECTIONS['general'], true))
+                    <div>
+                        <h2 class="mb-3 pl-1 text-lg font-bold">{{ __('Previous & Next Episodes') }}</h2>
+
+                        <div class="bg-secondary rounded-xl">
+                            @foreach (['previous_episode_id' => ['pickPreviousEpisode', 'clearPreviousEpisode', __('Search for the previous episode'), __('No previous episode.')], 'next_episode_id' => ['pickNextEpisode', 'clearNextEpisode', __('Search for the next episode'), __('No next episode.')]] as $key => [$pickAction, $clearAction, $placeholder, $emptyText])
+                                <x-edit.row :field="$key" :for="'edit-' . $key" :label="$this->fields[$key]->name" :help="$this->fields[$key]->helpText()" :is-changed="in_array($key, $this->changedKeys, true)" :needs-review="in_array($key, $this->waitingKeys, true)" :is-stacked="true" wire:key="link-{{ $key }}">
+                                    <x-edit.title-picker
+                                        :id="'edit-' . $key"
+                                        :model="'searches.' . $key"
+                                        :matches="$this->linkMatches[$key]"
+                                        :picked="$this->linkedEpisodes[$key]"
+                                        :limit="1"
+                                        :placeholder="$placeholder"
+                                        :empty-text="$emptyText"
+                                        :toggle-action="$pickAction"
+                                        :remove-action="$clearAction"
+                                    />
+                                </x-edit.row>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
             </section>
 
             {{-- Columns in their own sections --}}
@@ -42,6 +66,35 @@
                 <section class="mb-8 scroll-mt-26" data-edit-section-panel="children" wire:key="section-children">
                     @island(name: 'children', always: true)
                     @include('livewire.edit.partials.children')
+                    @endisland
+                </section>
+            @endif
+
+            @if (array_key_exists('people', $this->sectionNames))
+                <section class="flex flex-col gap-8 mb-8 scroll-mt-26" data-edit-section-panel="people" wire:key="section-people">
+                    @island(name: 'cast', defer: true, always: true)
+                    @placeholder
+                    <x-edit.loading-card :title="$this->fields['cast']->name" />
+                    @endplaceholder
+                    <x-edit.row-list-section key="cast" />
+                    @endisland
+
+                    @island(name: 'staff', defer: true, always: true)
+                    @placeholder
+                    <x-edit.loading-card :title="$this->fields['staff']->name" />
+                    @endplaceholder
+                    <x-edit.row-list-section key="staff" />
+                    @endisland
+                </section>
+            @endif
+
+            @if (array_key_exists('videos', $this->sectionNames))
+                <section class="flex flex-col gap-8 mb-8 scroll-mt-26" data-edit-section-panel="videos" wire:key="section-videos">
+                    @island(name: 'videos', defer: true, always: true)
+                    @placeholder
+                    <x-edit.loading-card :title="$this->fields['videos']->name" />
+                    @endplaceholder
+                    <x-edit.row-list-section key="videos" />
                     @endisland
                 </section>
             @endif

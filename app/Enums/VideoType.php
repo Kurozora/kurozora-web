@@ -18,4 +18,14 @@ final class VideoType extends Enum
     const int PromotionalVideo  = 2;
     const int Teaser            = 3;
     const int Trailer           = 4;
+
+    /**
+     * The types of official promotional videos.
+     *
+     * @return int[]
+     */
+    public static function officialValues(): array
+    {
+        return [self::CommercialMessage, self::PromotionalVideo, self::Teaser, self::Trailer];
+    }
 }

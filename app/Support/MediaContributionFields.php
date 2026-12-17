@@ -424,11 +424,11 @@ final class MediaContributionFields
                     'language' => $languageNames[$entry['language_id']] ?? __('Unknown language'),
                 ]), $entries);
             })
-            ->help(__('Paste a YouTube link.'))
+            ->help(__('Paste the YouTube link of an official trailer, teaser, PV or commercial.'))
             ->rules(['nullable', 'array', 'max:20'], [
                 'source' => ['required', Rule::in([YouTubeEmbed::class])],
                 'code' => ['required', 'string', 'regex:/^[A-Za-z0-9_-]{11}$/'],
-                'type' => ['required', 'integer', Rule::in(VideoType::getValues())],
+                'type' => ['required', 'integer', Rule::in(VideoType::officialValues())],
                 'language_id' => ['nullable', 'integer', Rule::exists(Language::TABLE_NAME, 'id')],
                 'is_sub' => ['nullable', 'boolean'],
                 'is_dub' => ['nullable', 'boolean'],

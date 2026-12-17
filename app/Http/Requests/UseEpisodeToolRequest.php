@@ -25,6 +25,8 @@ class UseEpisodeToolRequest extends FormRequest
             'options.field' => ['bail', 'nullable', 'string', 'max:50'],
             'options.value' => ['bail', 'nullable', 'integer'],
             'options.target' => ['bail', 'nullable', 'string', 'max:20'],
+            'options.anime' => ['bail', 'nullable', 'integer'],
+            'options.number' => ['bail', 'nullable', 'integer'],
         ] + ($this->isMethod('GET') ? [] : [
             'note' => ['bail', 'nullable', 'string', 'max:1000'],
         ]);

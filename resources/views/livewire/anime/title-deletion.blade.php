@@ -63,7 +63,7 @@
                         :picked="$this->keepers"
                         :limit="\App\Services\ContributionService::DELETE_DUPLICATE_LIMIT"
                         :is-disabled="$reason !== \App\Enums\TitleDeletionReason::Duplicate"
-                        :placeholder="__('Case Closed')"
+                        :placeholder="__('Search for the anime it duplicates')"
                         :empty-text="$reason === \App\Enums\TitleDeletionReason::Duplicate ? __('Add the titles this anime duplicates.') : __('Only a duplicate names other titles.')"
                         toggle-action="toggleKeeper"
                         remove-action="removeKeeper"
@@ -77,7 +77,7 @@
                 <div>
                     <label class="block text-sm font-semibold mb-2" for="delete-note">{{ __('Note') }}</label>
 
-                    <x-textarea id="delete-note" rows="3" maxlength="1000" placeholder="{{ $reason === \App\Enums\TitleDeletionReason::Duplicate ? __('The seasons already have their own entries.') : __('Not an anime.') }}" wire:model="note" />
+                    <x-textarea id="delete-note" rows="3" maxlength="1000" placeholder="{{ $reason === \App\Enums\TitleDeletionReason::Duplicate ? __('What makes it a duplicate?') : __('Why should it be deleted?') }}" wire:model="note" />
 
                     <x-input-error for="note" class="mt-1" />
                 </div>

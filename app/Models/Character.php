@@ -23,12 +23,14 @@ use App\Traits\SearchFilterable;
 use Carbon\Carbon;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection as BaseCollection;
 use Illuminate\Validation\Rule;
 use Laravel\Scout\Searchable;
 use Spatie\MediaLibrary\HasMedia;
@@ -356,6 +358,17 @@ class Character extends KModel implements HasMedia, Sitemapable
     {
         return $query->withoutGlobalScopes()
             ->with(['mediaStat', 'translations']);
+    }
+
+    /**
+     * Modify the collection of models being made searchable.
+     *
+     * @param BaseCollection $models
+     * @return BaseCollection
+     */
+    public function makeSearchableUsing(BaseCollection $models): BaseCollection
+    {
+        return EloquentCollection::make($models)->loadMissing(['mediaStat', 'translations']);
     }
 
     /**

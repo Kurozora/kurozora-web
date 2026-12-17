@@ -147,9 +147,11 @@ class EpisodeMaterializationService
             ]);
         }
 
-        $anime->updateQuietly([
-            'season_count' => 1,
-        ]);
+        if ($anime->season_count < 1) {
+            $anime->updateQuietly([
+                'season_count' => 1,
+            ]);
+        }
 
         return count($episodes);
     }

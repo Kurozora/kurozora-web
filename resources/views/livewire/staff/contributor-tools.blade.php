@@ -123,7 +123,7 @@
                 <div>
                     <label class="block text-sm font-semibold mb-2" for="tools-note">{{ __('Note') }}</label>
 
-                    <x-textarea id="tools-note" rows="3" maxlength="1000" placeholder="{{ __('Vandalized titles across several anime.') }}" wire:model="note" />
+                    <x-textarea id="tools-note" rows="3" maxlength="1000" placeholder="{{ __('What did this person do?') }}" wire:model="note" />
 
                     <x-input-error for="note" class="mt-1" />
                 </div>

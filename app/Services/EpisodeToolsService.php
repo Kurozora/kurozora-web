@@ -68,6 +68,13 @@ class EpisodeToolsService
     const string MOVE = 'move';
 
     /**
+     * Moves the season to another anime.
+     *
+     * @var string
+     */
+    const string MOVE_SEASON = 'move_season';
+
+    /**
      * Fills missing titles and synopses from TVDB.
      *
      * @var string
@@ -79,14 +86,14 @@ class EpisodeToolsService
      *
      * @var string[]
      */
-    const array TOOLS = [self::ADD, self::SHIFT, self::FILLER, self::PREMIERE, self::COPY, self::LINKS, self::MOVE, self::TVDB];
+    const array TOOLS = [self::ADD, self::SHIFT, self::FILLER, self::PREMIERE, self::COPY, self::LINKS, self::MOVE, self::MOVE_SEASON, self::TVDB];
 
     /**
      * The tools whose changes show in the episodes' history.
      *
      * @var string[]
      */
-    const array RECORDED_TOOLS = [self::ADD, self::SHIFT, self::FILLER, self::PREMIERE, self::COPY, self::MOVE];
+    const array RECORDED_TOOLS = [self::ADD, self::SHIFT, self::FILLER, self::PREMIERE, self::COPY, self::LINKS, self::MOVE, self::MOVE_SEASON];
 
     /**
      * The fields the copy tool gives every episode.
@@ -126,9 +133,11 @@ class EpisodeToolsService
             'creates' => [],
             'seasonChanges' => [],
             'newSeason' => null,
+            'newSeasonAnimeID' => $season->anime_id,
             'missing' => [],
             'linkChanges' => [],
-            'rebuildsLinks' => in_array($tool, [self::ADD, self::MOVE], true),
+            'rebuildsLinks' => in_array($tool, [self::ADD, self::MOVE, self::MOVE_SEASON], true),
+            'linkedAnimeIDs' => [],
         ];
 
         return match ($tool) {
@@ -139,6 +148,7 @@ class EpisodeToolsService
             self::COPY => $this->copyPlan($season, $options) + $plan,
             self::LINKS => ['linkChanges' => $this->linkChanges($season)] + $plan,
             self::MOVE => $this->movePlan($season, $options) + $plan,
+            self::MOVE_SEASON => $this->moveSeasonPlan($season, $options) + $plan,
             self::TVDB => $this->tvdbPlan($season) + $plan,
             default => throw new InvalidArgumentException('Unknown tool ' . $tool . '.'),
         };
@@ -186,13 +196,16 @@ class EpisodeToolsService
             }
 
             if ($tool === self::LINKS) {
-                $this->saveLinks($plan['linkChanges']);
+                $this->saveLinks($plan['linkChanges'], $editor, (string) $note);
 
                 return count($plan['linkChanges']);
             }
 
             $contributionService = app(ContributionService::class);
-            $this->park(Season::class, collect($plan['seasonChanges'])->pluck('season'));
+            $severedLinks = $this->severedLinks($season, $tool, $plan);
+            $this->park(Season::class, collect($plan['seasonChanges'])
+                ->filter(fn (array $seasonChange) => array_key_exists('number', $seasonChange['values']))
+                ->pluck('season'));
 
             foreach ($plan['seasonChanges'] as $seasonChange) {
                 $contributionService->applyAsEditor($seasonChange['season'], $seasonChange['values'], $editor, $note);
@@ -201,7 +214,7 @@ class EpisodeToolsService
             $newSeasonID = null;
 
             if ($plan['newSeason'] !== null) {
-                $newSeason = (new Season)->setAttribute('anime_id', $season->anime_id);
+                $newSeason = (new Season)->setAttribute('anime_id', $plan['newSeasonAnimeID']);
                 $contributionService->createAsEditor($newSeason, array_map(fn (mixed $value) => [null, $value], $plan['newSeason']), $editor, $note);
                 $newSeasonID = $newSeason->id;
             }
@@ -226,7 +239,20 @@ class EpisodeToolsService
             }
 
             if ($plan['rebuildsLinks']) {
-                $this->saveLinks($this->linkChanges($season));
+                $this->saveLinks($this->linkChanges($season, $severedLinks), $editor, (string) $note);
+
+                foreach ($plan['linkedAnimeIDs'] as $animeID) {
+                    $linkedSeason = Season::withoutGlobalScopes()
+                        ->where('anime_id', '=', $animeID)
+                        ->whereNull('deleted_at')
+                        ->orderByRaw('tvdb_season IS NULL')
+                        ->orderBy('number')
+                        ->first();
+
+                    if ($linkedSeason !== null) {
+                        $this->saveLinks($this->linkChanges($linkedSeason, $severedLinks), $editor, (string) $note);
+                    }
+                }
             }
 
             return count($plan['changes']) + count($plan['creates']);
@@ -237,10 +263,11 @@ class EpisodeToolsService
      * The previous and next links of the anime's episodes that differ from their order.
      *
      * @param Season $season
+     * @param array  $severedLinks The linked episode IDs that stop linking.
      *
      * @return array The new previous and next episode IDs keyed by episode ID.
      */
-    public function linkChanges(Season $season): array
+    public function linkChanges(Season $season, array $severedLinks = []): array
     {
         $season = Season::withoutGlobalScopes()->findOrFail($season->id);
         $tvdbID = Anime::withoutGlobalScopes()->whereKey($season->anime_id)->value('tvdb_id');
@@ -274,7 +301,7 @@ class EpisodeToolsService
 
             // Links to a sequel or prequel outside the anime stay.
             foreach ($links as $key => $link) {
-                if ($link === null && $currentLinks[$key] !== null && !$episodeIDs->has($currentLinks[$key])) {
+                if ($link === null && $currentLinks[$key] !== null && !$episodeIDs->has($currentLinks[$key]) && !in_array($currentLinks[$key], $severedLinks[$episode->id] ?? [], true)) {
                     $links[$key] = $currentLinks[$key];
                 }
             }
@@ -443,7 +470,7 @@ class EpisodeToolsService
     }
 
     /**
-     * The seasons and numbers moving a range of episodes would give.
+     * The seasons, numbers and TVDB mappings moving a range of episodes would give.
      *
      * @param Season $season
      * @param array  $options
@@ -455,84 +482,346 @@ class EpisodeToolsService
         $seasonEpisodes = $this->liveEpisodes($season);
         $moving = $this->inRange($season, $options)->values();
         $target = (string) ($options['target'] ?? '');
+        $targetAnime = $this->targetAnime($season, $options);
 
         if ($moving->isEmpty()) {
             return ['blockers' => [__('No episodes are in that range.')]];
         }
 
+        if ($targetAnime === null) {
+            return ['blockers' => [__('Pick the anime to move them to.')]];
+        }
+
+        $isOtherAnime = $targetAnime->id !== $season->anime_id;
+        $isSameSeries = !$isOtherAnime || $this->isSameTVDBSeries($season->anime_id, $targetAnime);
         $firstNumber = $moving->first()->number;
         $span = $moving->last()->number - $firstNumber + 1;
-        $isMappedToTVDB = $season->tvdb_season !== null;
-        $changes = [];
+        $isHead = $moving->first()->id === $seasonEpisodes->first()->id;
+        $isTail = $moving->last()->id === $seasonEpisodes->last()->id;
+        $isMapped = $season->tvdb_season !== null;
+        $firstTVDBNumber = (int) $season->tvdb_episode_offset + $firstNumber;
+        $episodeValues = [];
+        $seasonChanges = [];
+        $newSeason = null;
+        $targetSeason = null;
 
         if ($target === self::NEW_SEASON) {
-            if ($isMappedToTVDB && $moving->last()->id !== $seasonEpisodes->last()->id) {
-                return ['blockers' => [__('This season is mapped to TVDB, so only its last episodes can become a new season.')]];
-            }
-
-            $newNumber = $season->number + 1;
-            $laterSeasons = Season::withoutGlobalScopes()
+            $newNumber = $isOtherAnime
+                ? (int) Season::withoutGlobalScopes()->where('anime_id', '=', $targetAnime->id)->max('number') + 1
+                : $season->number + 1;
+            $laterSeasons = $isOtherAnime ? collect() : Season::withoutGlobalScopes()
                 ->with('translations')
                 ->where('anime_id', '=', $season->anime_id)
                 ->where('number', '>', $season->number)
                 ->orderBy('number')
                 ->get();
-            $seasonChanges = $laterSeasons->contains('number', $newNumber)
-                ? $laterSeasons->map(fn (Season $laterSeason) => $this->seasonNumberChange($laterSeason, $laterSeason->number + 1))->all()
-                : [];
+
+            if ($laterSeasons->contains('number', $newNumber)) {
+                foreach ($laterSeasons as $laterSeason) {
+                    $seasonChanges[] = $this->seasonNumberChange($laterSeason, $laterSeason->number + 1);
+                }
+            }
+
+            $takesMapping = $isMapped && $isSameSeries && ($isHead || $isTail);
+            $newSeason = array_filter([
+                'number' => $newNumber,
+                'tv_rating_id' => $season->tv_rating_id,
+                'is_nsfw' => (bool) $season->is_nsfw,
+                'tvdb_season' => $takesMapping ? $season->tvdb_season : null,
+                'tvdb_episode_offset' => $takesMapping ? $firstTVDBNumber - 1 : null,
+                'translations.en.title' => 'Season ' . $newNumber,
+                'translations.ja.title' => 'シーズン' . $newNumber,
+            ], fn (mixed $value) => $value !== null);
 
             foreach ($moving as $episode) {
-                $changes[] = $this->change($episode, ['season_id' => null, 'number' => $episode->number - $firstNumber + 1]);
+                $episodeValues[$episode->id] = [$episode, ['season_id' => null, 'number' => $episode->number - $firstNumber + 1]];
+            }
+        } else {
+            $targetSeason = Season::withoutGlobalScopes()->whereNull('deleted_at')->find((int) $target);
+
+            if ($targetSeason === null || $targetSeason->anime_id !== $targetAnime->id || $targetSeason->id === $season->id) {
+                return ['blockers' => [__('Pick another season, or a new one.')]];
             }
 
-            foreach ($seasonEpisodes->where('number', '>', $moving->last()->number) as $episode) {
-                $changes[] = $this->change($episode, ['number' => $episode->number - $span]);
+            $targetEpisodes = $this->liveEpisodes($targetSeason);
+            $isBefore = !$isOtherAnime && $targetEpisodes->isNotEmpty() && $moving->max('number_total') < $targetEpisodes->min('number_total');
+            $lastTargetNumber = (int) Episode::withoutGlobalScopes()->where('season_id', '=', $targetSeason->id)->max('number');
+            $firstNewNumber = $isBefore ? 1 : $lastTargetNumber + 1;
+
+            foreach ($moving as $episode) {
+                $episodeValues[$episode->id] = [$episode, ['season_id' => $targetSeason->id, 'number' => $firstNewNumber + $episode->number - $firstNumber]];
             }
 
-            return [
-                'newSeason' => array_filter([
-                    'number' => $newNumber,
-                    'tv_rating_id' => $season->tv_rating_id,
-                    'is_nsfw' => (bool) $season->is_nsfw,
-                    'tvdb_season' => $season->tvdb_season,
-                    'tvdb_episode_offset' => $isMappedToTVDB ? (int) $season->tvdb_episode_offset + $firstNumber - 1 : null,
-                    'translations.en.title' => 'Season ' . $newNumber,
-                    'translations.ja.title' => 'シーズン' . $newNumber,
-                ], fn (mixed $value) => $value !== null),
-                'seasonChanges' => $seasonChanges,
-                'changes' => array_values(array_filter($changes)),
-            ];
-        }
+            if ($isBefore) {
+                foreach ($targetEpisodes as $episode) {
+                    $episodeValues[$episode->id] = [$episode, ['number' => $episode->number + $span]];
+                }
+            }
 
-        $targetSeason = Season::withoutGlobalScopes()->whereNull('deleted_at')->find((int) $target);
-
-        if ($targetSeason === null || $targetSeason->anime_id !== $season->anime_id || $targetSeason->id === $season->id) {
-            return ['blockers' => [__('Pick another season of this anime, or a new one.')]];
-        }
-
-        if ($isMappedToTVDB || $targetSeason->tvdb_season !== null) {
-            return ['blockers' => [__('Seasons mapped to TVDB get their episodes from TVDB, so episodes can’t move into or out of them.')]];
-        }
-
-        $targetEpisodes = $this->liveEpisodes($targetSeason);
-        $isBefore = $targetEpisodes->isNotEmpty() && $moving->max('number_total') < $targetEpisodes->min('number_total');
-        $firstNewNumber = $isBefore ? 1 : (int) Episode::withoutGlobalScopes()->where('season_id', '=', $targetSeason->id)->max('number') + 1;
-
-        foreach ($moving as $episode) {
-            $changes[] = $this->change($episode, ['season_id' => $targetSeason->id, 'number' => $firstNewNumber + $episode->number - $firstNumber]);
-        }
-
-        if ($isBefore) {
-            foreach ($targetEpisodes as $episode) {
-                $changes[] = $this->change($episode, ['number' => $episode->number + $span]);
+            if ($targetSeason->tvdb_season !== null) {
+                $targetOffset = (int) $targetSeason->tvdb_episode_offset;
+                $newTargetOffset = $isBefore ? $targetOffset - $span : $targetOffset;
+                $isLinedUp = $isMapped
+                    && $isSameSeries
+                    && (int) $targetSeason->tvdb_season === (int) $season->tvdb_season
+                    && ($isBefore ? $newTargetOffset === $firstTVDBNumber - 1 : $targetOffset + $lastTargetNumber === $firstTVDBNumber - 1);
+                $seasonChanges[] = $this->mappingChange($targetSeason, $isLinedUp ? $newTargetOffset : null);
             }
         }
 
         foreach ($seasonEpisodes->where('number', '>', $moving->last()->number) as $episode) {
-            $changes[] = $this->change($episode, ['number' => $episode->number - $span]);
+            $episodeValues[$episode->id] = [$episode, ['number' => $episode->number - $span]];
         }
 
-        return ['changes' => array_values(array_filter($changes))];
+        // A mapped season keeps its TVDB mapping only while its episodes still line up with TVDB.
+        if ($isMapped) {
+            $seasonChanges[] = $this->mappingChange($season, match (true) {
+                $isTail && !$isHead => (int) $season->tvdb_episode_offset,
+                $isHead && !$isTail => (int) $season->tvdb_episode_offset + $span,
+                default => null,
+            });
+        }
+
+        if ($isOtherAnime) {
+            $firstTotal = (int) $moving->min('number_total');
+            $totalSpan = (int) $moving->max('number_total') - $firstTotal + 1;
+            $targetAnimeEpisodes = $this->animeEpisodes($targetAnime->id);
+            $baseTotal = (int) ($targetSeason === null
+                ? $targetAnimeEpisodes->max('number_total')
+                : $targetAnimeEpisodes
+                    ->filter(fn (Episode $episode) => $episode->season_id === $targetSeason->id || $episode->season_number < $targetSeason->number)
+                    ->max('number_total'));
+
+            foreach ($moving as $episode) {
+                $episodeValues[$episode->id][1]['number_total'] = $baseTotal + $episode->number_total - $firstTotal + 1;
+            }
+
+            foreach ($targetAnimeEpisodes->where('number_total', '>', $baseTotal) as $episode) {
+                $episodeValues[$episode->id] = [$episode, ['number_total' => $episode->number_total + $totalSpan]];
+            }
+
+            foreach ($this->animeEpisodes($season->anime_id)->where('number_total', '>', $moving->max('number_total')) as $episode) {
+                $episodeValues[$episode->id] ??= [$episode, []];
+                $episodeValues[$episode->id][1]['number_total'] = $episode->number_total - $totalSpan;
+            }
+        }
+
+        return [
+            'newSeason' => $newSeason,
+            'newSeasonAnimeID' => $targetAnime->id,
+            'seasonChanges' => array_values(array_filter($seasonChanges)),
+            'changes' => $this->changes($episodeValues),
+            'linkedAnimeIDs' => $isOtherAnime ? [$targetAnime->id] : [],
+        ];
+    }
+
+    /**
+     * The anime, numbers and TVDB mapping moving the season to another anime would give.
+     *
+     * @param Season $season
+     * @param array  $options
+     *
+     * @return array
+     */
+    private function moveSeasonPlan(Season $season, array $options): array
+    {
+        $targetAnime = $this->targetAnime($season, $options);
+
+        if ($targetAnime === null || $targetAnime->id === $season->anime_id) {
+            return ['blockers' => [__('Pick the anime to move the season to.')]];
+        }
+
+        $targetSeasons = Season::withoutGlobalScopes()
+            ->with('translations')
+            ->where('anime_id', '=', $targetAnime->id)
+            ->orderBy('number')
+            ->get();
+        $number = (int) ($options['number'] ?? 0);
+        $number = $number > 0 ? $number : (int) $targetSeasons->max('number') + 1;
+        $movedValues = $number === $season->number ? [] : $this->seasonNumberChange($season, $number)['values'];
+        $movedValues = ['anime_id' => [$season->anime_id, $targetAnime->id]] + $movedValues;
+
+        if ($season->tvdb_season !== null && !$this->isSameTVDBSeries($season->anime_id, $targetAnime)) {
+            $movedValues += $this->mappingChange($season, null)['values'];
+        }
+
+        $seasonChanges = [['season' => $season, 'values' => $movedValues]];
+
+        if ($targetSeasons->contains('number', $number)) {
+            foreach ($targetSeasons->where('number', '>=', $number) as $laterSeason) {
+                $seasonChanges[] = $this->seasonNumberChange($laterSeason, $laterSeason->number + 1);
+            }
+        }
+
+        $sourceLaterSeasons = Season::withoutGlobalScopes()
+            ->with('translations')
+            ->where('anime_id', '=', $season->anime_id)
+            ->where('number', '>', $season->number)
+            ->orderBy('number')
+            ->get();
+
+        foreach ($sourceLaterSeasons as $laterSeason) {
+            $seasonChanges[] = $this->seasonNumberChange($laterSeason, $laterSeason->number - 1);
+        }
+
+        $moving = $this->liveEpisodes($season);
+        $episodeValues = [];
+
+        if ($moving->isNotEmpty()) {
+            $firstTotal = (int) $moving->min('number_total');
+            $totalSpan = (int) $moving->max('number_total') - $firstTotal + 1;
+            $targetAnimeEpisodes = $this->animeEpisodes($targetAnime->id);
+            $baseTotal = (int) $targetAnimeEpisodes->where('season_number', '<', $number)->max('number_total');
+
+            foreach ($moving as $episode) {
+                $episodeValues[$episode->id] = [$episode, ['number_total' => $baseTotal + $episode->number_total - $firstTotal + 1]];
+            }
+
+            foreach ($targetAnimeEpisodes->where('season_number', '>=', $number) as $episode) {
+                $episodeValues[$episode->id] = [$episode, ['number_total' => $episode->number_total + $totalSpan]];
+            }
+
+            foreach ($this->animeEpisodes($season->anime_id)->where('season_number', '>', $season->number) as $episode) {
+                $episodeValues[$episode->id] = [$episode, ['number_total' => $episode->number_total - $totalSpan]];
+            }
+        }
+
+        return [
+            'seasonChanges' => $seasonChanges,
+            'changes' => $this->changes($episodeValues),
+            'linkedAnimeIDs' => [$season->anime_id],
+        ];
+    }
+
+    /**
+     * The anime the move tools move to.
+     *
+     * @param Season $season
+     * @param array  $options
+     *
+     * @return Anime|null
+     */
+    private function targetAnime(Season $season, array $options): ?Anime
+    {
+        $animeID = array_key_exists('anime', $options) ? (int) $options['anime'] : $season->anime_id;
+
+        return $animeID > 0 ? Anime::withoutGlobalScopes()->whereNull('deleted_at')->find($animeID) : null;
+    }
+
+    /**
+     * Whether the anime takes its episodes from the same TVDB series as the other one.
+     *
+     * @param int   $animeID
+     * @param Anime $otherAnime
+     *
+     * @return bool
+     */
+    private function isSameTVDBSeries(int $animeID, Anime $otherAnime): bool
+    {
+        $tvdbID = Anime::withoutGlobalScopes()->whereKey($animeID)->value('tvdb_id');
+
+        return filled($tvdbID) && (int) $tvdbID === (int) $otherAnime->tvdb_id;
+    }
+
+    /**
+     * A season's change to a new TVDB episode offset, or to no TVDB mapping.
+     *
+     * @param Season   $season
+     * @param int|null $offset
+     *
+     * @return array|null
+     */
+    private function mappingChange(Season $season, ?int $offset): ?array
+    {
+        if ($offset === null) {
+            return ['season' => $season, 'values' => [
+                'tvdb_season' => [$season->tvdb_season, null],
+                'tvdb_episode_offset' => [$season->tvdb_episode_offset, null],
+            ]];
+        }
+
+        if ($offset === (int) $season->tvdb_episode_offset) {
+            return null;
+        }
+
+        return ['season' => $season, 'values' => ['tvdb_episode_offset' => [$season->tvdb_episode_offset, $offset]]];
+    }
+
+    /**
+     * The live episodes of the anime's live seasons, with their season's number.
+     *
+     * @param int $animeID
+     *
+     * @return Collection
+     */
+    private function animeEpisodes(int $animeID): Collection
+    {
+        return Episode::withoutGlobalScopes()
+            ->with('translations')
+            ->join(Season::TABLE_NAME, Season::TABLE_NAME . '.id', '=', Episode::TABLE_NAME . '.season_id')
+            ->where(Season::TABLE_NAME . '.anime_id', '=', $animeID)
+            ->whereNull(Season::TABLE_NAME . '.deleted_at')
+            ->whereNull(Episode::TABLE_NAME . '.deleted_at')
+            ->get([Episode::TABLE_NAME . '.*', Season::TABLE_NAME . '.number AS season_number']);
+    }
+
+    /**
+     * The links between the episodes a move takes and the episodes they leave behind.
+     *
+     * @param Season $season
+     * @param string $tool
+     * @param array  $plan
+     *
+     * @return array The linked episode IDs keyed by episode ID.
+     */
+    private function severedLinks(Season $season, string $tool, array $plan): array
+    {
+        $isMoved = match ($tool) {
+            self::MOVE => collect($plan['changes'])
+                ->filter(fn (array $change) => array_key_exists('season_id', $change['values']))
+                ->mapWithKeys(fn (array $change) => [$change['episode']->id => true]),
+            self::MOVE_SEASON => Episode::withoutGlobalScopes()
+                ->where('season_id', '=', $season->id)
+                ->whereNull('deleted_at')
+                ->pluck('id')
+                ->flip(),
+            default => collect(),
+        };
+
+        if ($isMoved->isEmpty()) {
+            return [];
+        }
+
+        $episodes = Episode::withoutGlobalScopes()
+            ->join(Season::TABLE_NAME, Season::TABLE_NAME . '.id', '=', Episode::TABLE_NAME . '.season_id')
+            ->where(Season::TABLE_NAME . '.anime_id', '=', $season->anime_id)
+            ->whereNull(Season::TABLE_NAME . '.deleted_at')
+            ->whereNull(Episode::TABLE_NAME . '.deleted_at')
+            ->get([Episode::TABLE_NAME . '.id', Episode::TABLE_NAME . '.previous_episode_id', Episode::TABLE_NAME . '.next_episode_id']);
+        $episodeIDs = $episodes->pluck('id')->flip();
+        $severedLinks = [];
+
+        foreach ($episodes as $episode) {
+            foreach ([$episode->previous_episode_id, $episode->next_episode_id] as $linkedID) {
+                if ($linkedID !== null && $episodeIDs->has($linkedID) && $isMoved->has($episode->id) !== $isMoved->has($linkedID)) {
+                    $severedLinks[$episode->id][] = (int) $linkedID;
+                }
+            }
+        }
+
+        return $severedLinks;
+    }
+
+    /**
+     * The changes of the episodes to their new values.
+     *
+     * @param array $episodeValues Each episode with its new values.
+     *
+     * @return array
+     */
+    private function changes(array $episodeValues): array
+    {
+        return array_values(array_filter(array_map(fn (array $entry) => $this->change($entry[0], $entry[1]), $episodeValues)));
     }
 
     /**
@@ -612,16 +901,31 @@ class EpisodeToolsService
     }
 
     /**
-     * Save new previous and next links.
+     * Save new previous and next links in the episodes' history.
      *
-     * @param array $linkChanges
+     * @param array  $linkChanges
+     * @param User   $editor
+     * @param string $note
      *
      * @return void
      */
-    private function saveLinks(array $linkChanges): void
+    private function saveLinks(array $linkChanges, User $editor, string $note): void
     {
-        foreach ($linkChanges as $episodeID => $links) {
-            Episode::withoutGlobalScopes()->whereKey($episodeID)->update($links);
+        if (empty($linkChanges)) {
+            return;
+        }
+
+        $contributionService = app(ContributionService::class);
+
+        foreach (Episode::withoutGlobalScopes()->whereKey(array_keys($linkChanges))->get() as $episode) {
+            $values = collect($linkChanges[$episode->id])
+                ->map(fn (?int $episodeID, string $key) => [$episode->getAttribute($key) === null ? null : (int) $episode->getAttribute($key), $episodeID])
+                ->filter(fn (array $value) => $value[0] !== $value[1])
+                ->all();
+
+            if (!empty($values)) {
+                $contributionService->applyAsEditor($episode, $values, $editor, $note);
+            }
         }
     }
 

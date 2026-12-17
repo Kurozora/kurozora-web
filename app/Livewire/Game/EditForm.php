@@ -8,7 +8,6 @@ use App\Enums\MediaCollection;
 use App\Enums\SeasonOfYear;
 use App\Enums\Source;
 use App\Enums\Status;
-use App\Enums\StudioType;
 use App\Enums\TitleType;
 use App\Livewire\Anime\EditForm as AnimeEditForm;
 use App\Livewire\Edit\EntryEditForm;
@@ -28,7 +27,7 @@ class EditForm extends EntryEditForm
      * @var array
      */
     const array SECTIONS = [
-        'general' => ['original_title', 'synonym_titles', 'media_type_id', 'source_id', 'status_id', 'country_id', 'tv_rating_id', 'edition_count', 'duration', 'time_to_beat_hastily', 'time_to_beat_completely', 'is_nsfw', 'copyright', 'parent_id', 'genres', 'themes', 'tags', 'developers', 'publishers', 'audio_languages', 'subtitle_languages', 'interface_languages', 'franchises', 'tools'],
+        'general' => ['original_title', 'synonym_titles', 'media_type_id', 'source_id', 'status_id', 'country_id', 'tv_rating_id', 'edition_count', 'duration', 'time_to_beat_hastily', 'time_to_beat_completely', 'is_nsfw', 'copyright', 'parent_id', 'genres', 'themes', 'tags', 'developers', 'publishers', 'studios', 'producers', 'licensors', 'audio_languages', 'subtitle_languages', 'interface_languages', 'text_languages', 'franchises', 'tools'],
         'schedule' => ['published_at', 'publication_day', 'publication_season'],
         'links' => ['slug', 'video_url', 'website_urls'],
         'services' => ['igdb_id', 'igdb_slug', 'vndb_id'],
@@ -73,7 +72,7 @@ class EditForm extends EntryEditForm
      *
      * @var string[]
      */
-    const array RELATION_FIELDS = ['genres', 'themes', 'tags', 'developers', 'publishers', 'audio_languages', 'subtitle_languages', 'interface_languages', 'franchises', 'tools'];
+    const array RELATION_FIELDS = ['genres', 'themes', 'tags', 'developers', 'publishers', 'studios', 'producers', 'licensors', 'audio_languages', 'subtitle_languages', 'interface_languages', 'text_languages', 'franchises', 'tools'];
 
     /**
      * The relation lists in each card of the General section.
@@ -82,8 +81,8 @@ class EditForm extends EntryEditForm
      */
     const array RELATION_CARDS = [
         'genres' => ['genres', 'themes', 'tags'],
-        'companies' => ['developers', 'publishers'],
-        'languages' => ['audio_languages', 'subtitle_languages', 'interface_languages'],
+        'companies' => ['developers', 'publishers', 'studios', 'producers', 'licensors'],
+        'languages' => ['audio_languages', 'subtitle_languages', 'interface_languages', 'text_languages'],
         'franchises' => ['franchises', 'tools'],
     ];
 
@@ -107,13 +106,6 @@ class EditForm extends EntryEditForm
      * @var string
      */
     const string LINKS_FIELD = 'website_urls';
-
-    /**
-     * The kind of studios the studio lists hold.
-     *
-     * @var int
-     */
-    const int STUDIO_TYPE = StudioType::Game;
 
     /**
      * The address each ID on another service follows in a link.
@@ -181,9 +173,13 @@ class EditForm extends EntryEditForm
             'tags' => __('Another tag'),
             'developers' => __('Another developer'),
             'publishers' => __('Another publisher'),
+            'studios' => __('Another studio'),
+            'producers' => __('Another producer'),
+            'licensors' => __('Another licensor'),
             'audio_languages' => __('Another language'),
             'subtitle_languages' => __('Another language'),
             'interface_languages' => __('Another language'),
+            'text_languages' => __('Another language'),
             'franchises' => __('Another franchise'),
             'tools' => __('Another engine'),
         ];

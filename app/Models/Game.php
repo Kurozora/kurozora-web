@@ -58,11 +58,13 @@ use Closure;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection as BaseCollection;
 use Illuminate\Validation\Rule;
 use Laravel\Scout\Searchable;
 use Spatie\MediaLibrary\HasMedia;
@@ -301,9 +303,13 @@ class Game extends KModel implements HasMedia, Sitemapable
             MediaContributionFields::tags(),
             MediaContributionFields::studios('developers', __('Developers'), 'is_developer', __('The companies that make it.')),
             MediaContributionFields::studios('publishers', __('Publishers'), 'is_publisher', __('The companies that publish it.')),
+            MediaContributionFields::studios('studios', __('Studios'), 'is_studio', __('The studios that make it.')),
+            MediaContributionFields::studios('producers', __('Producers'), 'is_producer', __('The companies that produce it.')),
+            MediaContributionFields::studios('licensors', __('Licensors'), 'is_licensor', __('The companies that license it.')),
             MediaContributionFields::languages('audio_languages', __('Audio Languages'), LanguageSupportType::Audio, __('The languages you can hear it in.')),
             MediaContributionFields::languages('subtitle_languages', __('Subtitle Languages'), LanguageSupportType::Subtitles, __('The languages of its subtitles.')),
-            MediaContributionFields::languages('interface_languages', __('Interface Languages'), LanguageSupportType::Interface, __('The languages of its menus and text.')),
+            MediaContributionFields::languages('interface_languages', __('Interface Languages'), LanguageSupportType::Interface, __('The languages of its menus.')),
+            MediaContributionFields::languages('text_languages', __('Text Languages'), LanguageSupportType::Text, __('The languages its text comes in.')),
             MediaContributionFields::franchises(),
             MediaContributionFields::tools(),
             MediaContributionFields::platforms(),
@@ -920,6 +926,17 @@ class Game extends KModel implements HasMedia, Sitemapable
     {
         return $query->withoutGlobalScopes()
             ->with(['genres', 'languages', 'mediaStat', 'themes', 'translations']);
+    }
+
+    /**
+     * Modify the collection of models being made searchable.
+     *
+     * @param BaseCollection $models
+     * @return BaseCollection
+     */
+    public function makeSearchableUsing(BaseCollection $models): BaseCollection
+    {
+        return EloquentCollection::make($models)->loadMissing(['genres', 'languages', 'mediaStat', 'themes', 'translations']);
     }
 
     /**
