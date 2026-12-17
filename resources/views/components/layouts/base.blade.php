@@ -22,7 +22,7 @@
         @if (empty($title))
             <title>{{ config('app.name') }}</title>
         @else
-            <title>{{ $title }} — {{ config('app.name') }}</title>
+            <title>{!! title_text($title) !!} — {{ config('app.name') }}</title>
         @endif
 
         @if (empty($description))
