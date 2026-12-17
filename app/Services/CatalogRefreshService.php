@@ -10,6 +10,7 @@ use App\Models\Game;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Season;
+use App\Models\Studio;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
@@ -34,7 +35,7 @@ class CatalogRefreshService
      */
     public function isRefreshable(Model $entry): bool
     {
-        return $entry instanceof Anime || $entry instanceof Manga || $entry instanceof Game || $entry instanceof Person || $entry instanceof Character;
+        return $entry instanceof Anime || $entry instanceof Manga || $entry instanceof Game || $entry instanceof Person || $entry instanceof Character || $entry instanceof Studio;
     }
 
     /**
@@ -73,6 +74,9 @@ class CatalogRefreshService
             ],
             $entry instanceof Character => [
                 'mal' => $source(__('MyAnimeList'), __('Details and images.'), $malMissing, 'scrape:mal_character', ['malID' => (string) $entry->mal_id]),
+            ],
+            $entry instanceof Studio => [
+                'banner' => $source(__('Banner From Titles'), __('A banner made from the posters of the studio’s best rated titles, for a studio without one.'), $this->missingStudioBanner($entry), 'generate:studio_banner', ['studioID' => (string) $entry->id]),
             ],
             default => [],
         };
@@ -157,6 +161,18 @@ class CatalogRefreshService
         }
 
         return $anime->media()->where('collection_name', '=', MediaCollection::Banner)->exists() ? __('It already has a banner.') : null;
+    }
+
+    /**
+     * Why the studio's banner can't be made from its titles.
+     *
+     * @param Studio $studio
+     *
+     * @return string|null
+     */
+    private function missingStudioBanner(Studio $studio): ?string
+    {
+        return $studio->media()->where('collection_name', '=', MediaCollection::Banner)->exists() ? __('It already has a banner.') : null;
     }
 
     /**

@@ -54,11 +54,13 @@
                     </x-settings.section>
                 @endcan
 
-                @can('manage-roles')
-                    <x-settings.section :title="__('People')">
-                        <x-settings.row :href="route('staff.roles')" :title="__('Roles')" />
-                    </x-settings.section>
-                @endcan
+                <x-settings.section :title="__('People')">
+                    <x-settings.row :href="route('staff.users.index')" :title="__('Accounts')" />
+
+                    @can('manage-roles')
+                        <x-settings.row :href="route('staff.roles')" :title="__('Roles')" :separated="true" />
+                    @endcan
+                </x-settings.section>
             </div>
         </div>
     </main>

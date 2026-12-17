@@ -314,7 +314,7 @@
 
                         {{-- Authentication --}}
                         @auth
-                            @if (session()->has('nova_impersonated_by'))
+                            @if (app(\App\Services\ImpersonationService::class)->isImpersonating())
                                 <form method="POST" action="{{ route('impersonation.stop') }}">
                                     @method('DELETE')
                                     @csrf

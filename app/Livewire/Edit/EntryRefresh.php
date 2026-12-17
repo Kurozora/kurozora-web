@@ -6,6 +6,7 @@ use App\Models\Anime;
 use App\Models\Game;
 use App\Models\Manga;
 use App\Models\Person;
+use App\Models\Studio;
 use App\Services\CatalogRefreshService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Foundation\Application;
@@ -118,6 +119,7 @@ class EntryRefresh extends Component
             $this->entry instanceof Manga => route('manga.edit', $this->entry),
             $this->entry instanceof Game => route('games.edit', $this->entry),
             $this->entry instanceof Person => route('people.edit', $this->entry),
+            $this->entry instanceof Studio => route('studios.edit', $this->entry),
             default => route('characters.edit', $this->entry),
         };
     }

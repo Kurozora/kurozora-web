@@ -41,6 +41,17 @@ use BenSampo\Enum\Enum;
  * @method static StaffActionKind DismissReport()
  * @method static StaffActionKind DeleteComment()
  * @method static StaffActionKind AnswerAppeal()
+ * @method static StaffActionKind ImpersonateUser()
+ * @method static StaffActionKind UpdateUser()
+ * @method static StaffActionKind SendPasswordReset()
+ * @method static StaffActionKind GrantAchievement()
+ * @method static StaffActionKind RevokeAchievement()
+ * @method static StaffActionKind RemoveUserImage()
+ * @method static StaffActionKind CreateContent()
+ * @method static StaffActionKind UpdateContent()
+ * @method static StaffActionKind DeleteContent()
+ * @method static StaffActionKind ReorderContent()
+ * @method static StaffActionKind CreateAppStoreEvent()
  */
 final class StaffActionKind extends Enum
 {
@@ -80,4 +91,15 @@ final class StaffActionKind extends Enum
     const int DismissReport            = 33;
     const int DeleteComment            = 34;
     const int AnswerAppeal             = 35;
+    const int ImpersonateUser          = 36;
+    const int UpdateUser               = 37;
+    const int SendPasswordReset        = 38;
+    const int GrantAchievement         = 39;
+    const int RevokeAchievement        = 40;
+    const int RemoveUserImage          = 41;
+    const int CreateContent            = 42;
+    const int UpdateContent            = 43;
+    const int DeleteContent            = 44;
+    const int ReorderContent           = 45;
+    const int CreateAppStoreEvent      = 46;
 }

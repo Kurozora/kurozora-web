@@ -528,6 +528,11 @@ class AppServiceProvider extends ServiceProvider
             return false;
         });
 
+        // Only the owner passes, through the bypass below.
+        Gate::define('impersonate', function (User $user) {
+            return false;
+        });
+
         Gate::before(function (User $user, $ability) {
             return $user->isSuperAdmin() ? true : null;
         });
