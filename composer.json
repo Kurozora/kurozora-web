@@ -106,8 +106,6 @@
         "laravel/nova": "*",
         "outl1ne/nova-color-field": "dev-master",
         "outl1ne/nova-sortable": "^4.0",
-        "stepanenko3/nova-command-runner": "^4.5",
-        "stepanenko3/nova-logs-tool": "^2.3",
         "timothyasp/nova-color-field": "^2.0"
     },
     "repositories": [
