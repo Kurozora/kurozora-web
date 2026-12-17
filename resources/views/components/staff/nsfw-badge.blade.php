@@ -1,0 +1,1 @@
+<span {{ $attributes->merge(['class' => 'inline-flex shrink-0 pt-0.5 pb-0.5 pl-1.5 pr-1.5 bg-red-500 text-[10px] font-bold leading-none text-white rounded-sm']) }} title="{{ __('Rated above your preferred TV rating') }}">{{ __('NSFW') }}</span>

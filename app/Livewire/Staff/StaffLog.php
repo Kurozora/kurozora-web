@@ -150,7 +150,7 @@ class StaffLog extends Component
         $kind = Str::headline(class_basename((string) $staffAction->subject_type));
 
         if (!$subject instanceof Model) {
-            return ['name' => __(':x #:y', ['x' => $kind, 'y' => $staffAction->subject_id]), 'url' => null, 'image' => null, 'imageShape' => 'square'];
+            return ['name' => __(':x #:y', ['x' => $kind, 'y' => $staffAction->subject_id]), 'url' => null, 'image' => null, 'imageShape' => 'square', 'isNSFW' => false];
         }
 
         $name = $subject->getAttribute('username')
@@ -179,6 +179,7 @@ class StaffLog extends Component
                 $isTitle => 'poster',
                 default => 'square',
             },
+            'isNSFW' => EntryPresentation::isAboveViewerTvRating($subject),
         ];
     }
 

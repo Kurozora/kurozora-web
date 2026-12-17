@@ -92,10 +92,16 @@
 
     @if ($card['context'] !== null)
         <a class="flex items-center gap-3 pt-2 pb-2 pl-2 pr-3 bg-tertiary rounded-lg hover:opacity-90" href="{{ $card['context']['url'] }}" wire:navigate>
-            <x-edit.thumbnail :url="$card['context']['image']" :shape="$card['context']['shape'] ?? 'poster'" />
+            <x-edit.thumbnail :url="$card['context']['image']" :shape="$card['context']['shape'] ?? 'poster'" :is-blurred="$card['context']['isNSFW'] ?? false" />
 
             <span class="flex flex-col flex-1 min-w-0">
-                <span class="text-sm break-words">{{ $card['context']['label'] }}</span>
+                <span class="flex flex-wrap items-center gap-x-2 text-sm break-words">
+                    {{ $card['context']['label'] }}
+
+                    @if ($card['context']['isNSFW'] ?? false)
+                        <x-staff.nsfw-badge />
+                    @endif
+                </span>
                 <span class="text-xs text-secondary break-words">{{ $card['context']['detail'] }}</span>
             </span>
 

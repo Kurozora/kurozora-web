@@ -25,13 +25,21 @@
 
                         @if ($subject['url'] === null)
                             <div class="flex items-center gap-2 text-sm">
-                                <x-staff.table-image :image="$subject['image']" :shape="$subject['imageShape']" symbol="list_bullet" />
+                                <x-staff.table-image :image="$subject['image']" :shape="$subject['imageShape']" symbol="list_bullet" :is-blurred="$subject['isNSFW']" />
                                 <span class="break-words">{{ $subject['name'] }}</span>
+
+                                @if ($subject['isNSFW'])
+                                    <x-staff.nsfw-badge />
+                                @endif
                             </div>
                         @else
                             <a class="flex items-center gap-2 text-sm hover:underline" href="{{ $subject['url'] }}" wire:navigate>
-                                <x-staff.table-image :image="$subject['image']" :shape="$subject['imageShape']" symbol="list_bullet" />
+                                <x-staff.table-image :image="$subject['image']" :shape="$subject['imageShape']" symbol="list_bullet" :is-blurred="$subject['isNSFW']" />
                                 <span class="break-words">{{ $subject['name'] }}</span>
+
+                                @if ($subject['isNSFW'])
+                                    <x-staff.nsfw-badge />
+                                @endif
                             </a>
                         @endif
 

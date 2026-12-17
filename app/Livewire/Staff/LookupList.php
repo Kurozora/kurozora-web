@@ -295,6 +295,7 @@ class LookupList extends Component
             'isDetailRepeated' => $this->kind !== 'tags',
             'image' => $image,
             'imageShape' => $shape,
+            'isNSFW' => EntryPresentation::isAboveViewerTvRating($lookup),
             'symbol' => $symbol,
             'cells' => $cells,
         ];

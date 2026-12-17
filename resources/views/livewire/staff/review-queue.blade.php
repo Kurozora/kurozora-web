@@ -14,14 +14,20 @@
 
                         <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
                             <div class="flex items-center flex-1 gap-3 min-w-64">
-                                <x-edit.thumbnail :url="$entryRow['image'] ?? asset('images/placeholders/anime_poster.webp')" :shape="$entryRow['shape'] ?? 'poster'" />
+                                <x-edit.thumbnail :url="$entryRow['image'] ?? asset('images/placeholders/anime_poster.webp')" :shape="$entryRow['shape'] ?? 'poster'" :is-blurred="$entryRow['isNSFW'] ?? false" />
 
                                 <div class="flex flex-col min-w-0">
-                                    @if ($formatter->titleUrl($contribution) !== null)
-                                        <a class="font-semibold break-words hover:underline" href="{{ $formatter->titleUrl($contribution) }}" wire:navigate>{{ $formatter->entryName($contribution) }}</a>
-                                    @else
-                                        <p class="font-semibold break-words">{{ $formatter->entryName($contribution) }}</p>
-                                    @endif
+                                    <div class="flex flex-wrap items-center gap-x-2">
+                                        @if ($formatter->titleUrl($contribution) !== null)
+                                            <a class="font-semibold break-words hover:underline" href="{{ $formatter->titleUrl($contribution) }}" wire:navigate>{{ $formatter->entryName($contribution) }}</a>
+                                        @else
+                                            <p class="font-semibold break-words">{{ $formatter->entryName($contribution) }}</p>
+                                        @endif
+
+                                        @if ($entryRow['isNSFW'] ?? false)
+                                            <x-staff.nsfw-badge />
+                                        @endif
+                                    </div>
 
                                     @if (filled($entryRow['detail'] ?? null))
                                         <p class="text-xs text-secondary break-words">{{ $entryRow['detail'] }}</p>

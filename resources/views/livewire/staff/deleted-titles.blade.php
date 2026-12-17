@@ -10,7 +10,7 @@
             <div class="pl-4 pr-4">
                 @foreach ($this->waitingDeletes as $contribution)
                     <article class="flex items-center gap-3 pt-3 pb-3 border-b border-primary" wire:key="waiting-{{ $contribution->id }}">
-                        <x-edit.thumbnail :url="\App\Support\EntryPresentation::firstImage($contribution->model, \App\Enums\MediaCollection::Poster, 'anime_poster')" class="w-10 h-14" />
+                        <x-edit.thumbnail :url="\App\Support\EntryPresentation::firstImage($contribution->model, \App\Enums\MediaCollection::Poster, 'anime_poster')" class="w-10 h-14" :is-blurred="\App\Support\EntryPresentation::isAboveViewerTvRating($contribution->model)" />
 
                         <div class="flex flex-col flex-1 min-w-0 gap-1">
                             <div class="flex flex-wrap items-baseline gap-x-2">
@@ -18,6 +18,10 @@
                                     <x-simple-link class="text-sm font-semibold" href="{{ route('anime.edit', $contribution->model) }}" wire:navigate>{{ $contribution->model->title }}</x-simple-link>
                                 @else
                                     <p class="text-sm font-semibold">{{ __('Unknown Title') }}</p>
+                                @endif
+
+                                @if (\App\Support\EntryPresentation::isAboveViewerTvRating($contribution->model))
+                                    <x-staff.nsfw-badge />
                                 @endif
 
                                 <span class="text-sm text-secondary">
@@ -56,11 +60,15 @@
             <div class="pl-4 pr-4">
                 @foreach ($this->deletedTitles as $anime)
                     <article class="flex items-center gap-3 pt-3 pb-3 border-b border-primary" wire:key="deleted-{{ $anime->id }}">
-                        <x-edit.thumbnail :url="\App\Support\EntryPresentation::firstImage($anime, \App\Enums\MediaCollection::Poster, 'anime_poster')" class="w-10 h-14" />
+                        <x-edit.thumbnail :url="\App\Support\EntryPresentation::firstImage($anime, \App\Enums\MediaCollection::Poster, 'anime_poster')" class="w-10 h-14" :is-blurred="\App\Support\EntryPresentation::isAboveViewerTvRating($anime)" />
 
                         <div class="flex flex-col flex-1 min-w-0 gap-1">
                             <div class="flex flex-wrap items-baseline gap-x-2">
                                 <p class="text-sm font-semibold">{{ $anime->title }}</p>
+
+                                @if (\App\Support\EntryPresentation::isAboveViewerTvRating($anime))
+                                    <x-staff.nsfw-badge />
+                                @endif
 
                                 <time class="text-sm text-secondary" datetime="{{ $anime->deleted_at->toIso8601String() }}" title="{{ $anime->deleted_at->toDayDateTimeString() }}">
                                     {{ $anime->titleMerge !== null

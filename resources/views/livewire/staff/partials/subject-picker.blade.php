@@ -23,7 +23,7 @@
                         wire:click="{{ $pickAction }}{{ $matchID }})"
                         x-on:click="isOpen = false"
                     >
-                        <x-edit.thumbnail :url="$match['image']" :shape="$match['shape'] ?? 'poster'" />
+                        <x-edit.thumbnail :url="$match['image']" :shape="$match['shape'] ?? 'poster'" :is-blurred="$match['isNSFW'] ?? false" />
 
                         <span class="flex flex-col flex-1 min-w-0">
                             <span class="break-words">{{ $match['label'] }}</span>
@@ -38,7 +38,7 @@
     <div class="flex flex-col gap-2 h-15 mt-2 pt-2 pb-2 pl-3 pr-3 bg-tertiary rounded-lg overflow-y-auto">
         @forelse ($pickedRows as $pickedRow)
             <div class="flex items-center min-h-11 shrink-0 gap-3" wire:key="{{ $pickerID }}-picked-{{ $pickedRow['id'] }}">
-                <x-edit.thumbnail :url="$pickedRow['image']" :shape="$pickedRow['shape'] ?? 'poster'" />
+                <x-edit.thumbnail :url="$pickedRow['image']" :shape="$pickedRow['shape'] ?? 'poster'" :is-blurred="$pickedRow['isNSFW'] ?? false" />
 
                 <div class="flex flex-col flex-1 min-w-0">
                     <p class="text-sm break-words">{{ $pickedRow['label'] }}</p>

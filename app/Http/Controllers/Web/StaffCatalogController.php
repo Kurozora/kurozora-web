@@ -90,6 +90,7 @@ class StaffCatalogController extends Controller
                 'isDetailRepeated' => true,
                 'image' => EntryPresentation::firstImage($title, MediaCollection::Poster, 'anime_poster'),
                 'imageShape' => 'poster',
+                'isNSFW' => EntryPresentation::isAboveViewerTvRating($title),
                 'cells' => [
                     'status' => $title->status?->name ?? __('Unknown'),
                     'count' => Number::format((int) $title->episode_count),

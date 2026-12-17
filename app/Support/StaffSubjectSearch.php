@@ -167,7 +167,13 @@ final class StaffSubjectSearch
      */
     public static function row(Model $subject): array
     {
-        return match (true) {
+        $nsfwSource = match (true) {
+            $subject instanceof MediaSong => $subject->model,
+            $subject instanceof Word => $subject->subject,
+            default => $subject,
+        };
+
+        return ['isNSFW' => EntryPresentation::isAboveViewerTvRating($nsfwSource), ...match (true) {
             $subject instanceof Song => [
                 'label' => (string) $subject->title,
                 'detail' => (string) ($subject->artist ?: __('Song')),
@@ -199,6 +205,6 @@ final class StaffSubjectSearch
                 'shape' => 'square',
             ],
             default => EntryPresentation::pickerRow($subject),
-        };
+        }];
     }
 }

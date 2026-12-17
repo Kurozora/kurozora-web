@@ -33,7 +33,7 @@
                             wire:click="addItem({{ $matchID }})"
                             x-on:click="isOpen = false"
                         >
-                            <x-edit.thumbnail :url="$match['image']" :shape="$match['shape'] ?? 'poster'" />
+                            <x-edit.thumbnail :url="$match['image']" :shape="$match['shape'] ?? 'poster'" :is-blurred="$match['isNSFW'] ?? false" />
 
                             <span class="flex flex-col flex-1 min-w-0">
                                 <span class="break-words">{{ $match['label'] }}</span>
@@ -60,7 +60,7 @@
                                 @svg('line_3_horizontal', 'fill-current', ['width' => 14])
                             </span>
 
-                            <x-edit.thumbnail :url="$itemRow['image']" :shape="$itemRow['shape'] ?? 'poster'" />
+                            <x-edit.thumbnail :url="$itemRow['image']" :shape="$itemRow['shape'] ?? 'poster'" :is-blurred="$itemRow['isNSFW'] ?? false" />
 
                             <div class="flex flex-col flex-1 min-w-0">
                                 <p class="text-sm break-words">{{ $itemRow['label'] }}</p>
