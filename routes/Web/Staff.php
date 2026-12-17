@@ -3,6 +3,7 @@
 use App\Http\Controllers\Web\StaffCatalogController;
 use App\Http\Controllers\Web\StaffUserController;
 use App\Livewire\Staff\LookupList;
+use App\Livewire\Staff\ModerationList;
 use App\Http\Controllers\Web\SuggestionController;
 
 Route::prefix('/staff')
@@ -24,6 +25,19 @@ Route::prefix('/staff')
         Route::view('/tv-ratings', 'staff.tv-ratings')
             ->middleware('can:edit-catalog')
             ->name('.tv-ratings');
+
+        Route::view('/reports', 'staff.reports')
+            ->middleware('can:moderate')
+            ->name('.reports');
+
+        Route::view('/appeals', 'staff.appeals')
+            ->middleware('can:moderate')
+            ->name('.appeals');
+
+        Route::get('/moderation/{kind}', [StaffCatalogController::class, 'moderation'])
+            ->whereIn('kind', array_keys(ModerationList::KINDS))
+            ->middleware('can:moderate')
+            ->name('.moderation');
 
         Route::get('/lookups/{kind}', [StaffCatalogController::class, 'lookups'])
             ->whereIn('kind', array_keys(LookupList::KINDS))

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Livewire\Staff\LookupList;
+use App\Livewire\Staff\ModerationList;
 use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\Season;
@@ -32,6 +33,21 @@ class StaffCatalogController extends Controller
         return view('staff.lookups', [
             'kind' => $kind,
             'title' => LookupList::titleOf($kind),
+        ]);
+    }
+
+    /**
+     * Show the newest content of a kind for moderation.
+     *
+     * @param string $kind
+     *
+     * @return Application|Factory|View
+     */
+    public function moderation(string $kind): Application|Factory|View
+    {
+        return view('staff.moderation', [
+            'kind' => $kind,
+            'title' => ModerationList::titleOf($kind),
         ]);
     }
 

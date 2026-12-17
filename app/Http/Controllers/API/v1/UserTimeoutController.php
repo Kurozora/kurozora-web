@@ -7,10 +7,8 @@ use App\Http\Requests\Moderation\IssueTimeoutRequest;
 use App\Http\Resources\TimeoutResource;
 use App\Models\User;
 use App\Services\TimeoutService;
-use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -56,26 +54,7 @@ class UserTimeoutController
      */
     public function destroy(Request $request, User $user): JsonResponse
     {
-        $issuer = $request->user();
-
-        $revoked = DB::transaction(function () use ($user, $issuer) {
-            $activeTimeout = $user->timeouts()
-                ->active()
-                ->lockForUpdate()
-                ->latest('id')
-                ->first();
-
-            if ($activeTimeout === null) {
-                return false;
-            }
-
-            $activeTimeout->update([
-                'revoked_at' => Carbon::now(),
-                'revoked_by_id' => $issuer->id,
-            ]);
-
-            return true;
-        });
+        $revoked = app(TimeoutService::class)->revoke($user, $request->user());
 
         if (!$revoked) {
             throw new NotFoundHttpException('No active timeout was found for this user.');

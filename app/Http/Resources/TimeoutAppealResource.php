@@ -29,6 +29,8 @@ class TimeoutAppealResource extends JsonResource
             'type' => 'timeout-appeals',
             'attributes' => [
                 'message' => $this->resource->message,
+                'response' => $this->resource->response,
+                'respondedAt' => $this->resource->responded_at?->timestamp,
                 'createdAt' => $this->resource->created_at->timestamp,
                 'updatedAt' => $this->resource->updated_at->timestamp,
             ],

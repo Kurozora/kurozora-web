@@ -38,6 +38,9 @@ use BenSampo\Enum\Enum;
  * @method static StaffActionKind ShowLyrics()
  * @method static StaffActionKind HideLyrics()
  * @method static StaffActionKind DeleteLyrics()
+ * @method static StaffActionKind DismissReport()
+ * @method static StaffActionKind DeleteComment()
+ * @method static StaffActionKind AnswerAppeal()
  */
 final class StaffActionKind extends Enum
 {
@@ -74,4 +77,7 @@ final class StaffActionKind extends Enum
     const int ShowLyrics               = 30;
     const int HideLyrics               = 31;
     const int DeleteLyrics             = 32;
+    const int DismissReport            = 33;
+    const int DeleteComment            = 34;
+    const int AnswerAppeal             = 35;
 }
