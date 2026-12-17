@@ -33,7 +33,7 @@ use App\Models\Tool;
 use App\Models\User;
 use App\Models\UserLibrary;
 use App\Scopes\IgnoreListScope;
-use Exception;
+use App\Support\ScheduleFilter;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\Pagination\Paginator;
@@ -44,29 +44,6 @@ use Uri;
 
 class SearchController extends Controller
 {
-    /**
-     * The weekday filters read in the requester's timezone.
-     */
-    private const array SCHEDULE_DAY_FIELDS = ['air_day', 'publication_day'];
-
-    /**
-     * The part of day filters and the attribute each one reads.
-     */
-    private const array DAY_PART_FIELDS = [
-        'air_time_part' => 'air_time_minutes',
-        'publication_time_part' => 'publication_time_minutes',
-    ];
-
-    /**
-     * The start and end hour of every part of the day.
-     */
-    private const array DAY_PARTS = [
-        0 => [23, 6],
-        1 => [6, 12],
-        2 => [12, 18],
-        3 => [18, 23],
-    ];
-
     /**
      * Retrieves search results of the given type.
      *
@@ -280,9 +257,9 @@ class SearchController extends Controller
                 continue;
             }
 
-            $expression = match (true) {
-                in_array($key, self::SCHEDULE_DAY_FIELDS, true) => $this->scheduleDayExpression($key, $value),
-                array_key_exists($key, self::DAY_PART_FIELDS) => $this->dayPartExpression($key, $value),
+            $expression = match ($key) {
+                'air_day', 'publication_day' => $this->scheduleDayExpression($key, $value, $searchFilters),
+                'air_time_part', 'publication_time_part' => $this->dayPartExpression($this->indexedField($key), $value),
                 default => $this->attributeExpression($key, $value),
             };
 
@@ -305,7 +282,11 @@ class SearchController extends Controller
      */
     private function indexedField(string $key): string
     {
-        return self::DAY_PART_FIELDS[$key] ?? $key;
+        return match ($key) {
+            'air_time_part' => 'air_time_minutes',
+            'publication_time_part' => 'publication_time_minutes',
+            default => $key,
+        };
     }
 
     /**
@@ -356,167 +337,46 @@ class SearchController extends Controller
      *
      * @param string $field
      * @param mixed  $value
+     * @param array  $searchFilters
      *
      * @return string|null
      */
-    private function scheduleDayExpression(string $field, mixed $value): ?string
+    private function scheduleDayExpression(string $field, mixed $value, array $searchFilters): ?string
     {
-        $timeField = $field === 'air_day' ? 'air_time_minutes' : 'publication_time_minutes';
-        $shift = $this->minutesBehindJapan();
         $clauses = [];
 
         foreach (['include' => false, 'exclude' => true] as $bucket => $negated) {
-            $days = $this->bucketValues($value, $bucket);
+            $expression = ScheduleFilter::days($field, $this->bucketValues($value, $bucket), $searchFilters);
 
-            if (empty($days)) {
-                continue;
+            if ($expression !== null) {
+                $clauses[] = ($negated ? 'NOT ' : '') . $expression;
             }
-
-            $parts = array_map(function ($day) use ($field, $timeField, $shift) {
-                return $this->localDayExpression($field, $timeField, (int) $day, $shift);
-            }, $days);
-
-            $clauses[] = ($negated ? 'NOT ' : '') . '(' . implode(' OR ', $parts) . ')';
         }
 
         return empty($clauses) ? null : '(' . implode(' AND ', $clauses) . ')';
-    }
-
-    /**
-     * Compiles a single weekday into a Japanese broadcast window.
-     *
-     * @param string $dayField
-     * @param string $timeField
-     * @param int    $localDay
-     * @param int    $shift
-     *
-     * @return string
-     */
-    private function localDayExpression(string $dayField, string $timeField, int $localDay, int $shift): string
-    {
-        $start = ((($localDay * 1440) + $shift) % 10080 + 10080) % 10080;
-        $day = intdiv($start, 1440);
-        $offset = $start % 1440;
-
-        if ($offset === 0) {
-            return sprintf('%s = %d', $dayField, $day);
-        }
-
-        return sprintf(
-            '((%s = %d AND %s >= %d) OR (%s = %d AND %s < %d))',
-            $dayField,
-            $day,
-            $timeField,
-            $offset,
-            $dayField,
-            ($day + 1) % 7,
-            $timeField,
-            $offset
-        );
     }
 
     /**
      * Compiles a part of day filter read in the requester's timezone.
      *
-     * @param string $field
+     * @param string $timeField
      * @param mixed  $value
      *
      * @return string|null
      */
-    private function dayPartExpression(string $field, mixed $value): ?string
+    private function dayPartExpression(string $timeField, mixed $value): ?string
     {
-        $timeField = self::DAY_PART_FIELDS[$field];
-        $shift = $this->minutesBehindJapan();
         $clauses = [];
 
         foreach (['include' => false, 'exclude' => true] as $bucket => $negated) {
-            $parts = $this->bucketValues($value, $bucket);
+            $expression = ScheduleFilter::dayParts($timeField, $this->bucketValues($value, $bucket));
 
-            if (empty($parts)) {
-                continue;
+            if ($expression !== null) {
+                $clauses[] = ($negated ? 'NOT ' : '') . $expression;
             }
-
-            $ranges = [];
-
-            foreach ($parts as $part) {
-                foreach ($this->dayPartRanges((int) $part, $shift) as $range) {
-                    $ranges[] = sprintf('(%s >= %d AND %s < %d)', $timeField, $range[0], $timeField, $range[1]);
-                }
-            }
-
-            if (empty($ranges)) {
-                continue;
-            }
-
-            $clauses[] = ($negated ? 'NOT ' : '') . '(' . implode(' OR ', $ranges) . ')';
         }
 
         return empty($clauses) ? null : '(' . implode(' AND ', $clauses) . ')';
-    }
-
-    /**
-     * Returns the Japanese minute ranges a part of day covers.
-     *
-     * @param int $part
-     * @param int $shift
-     *
-     * @return array
-     */
-    private function dayPartRanges(int $part, int $shift): array
-    {
-        $bounds = self::DAY_PARTS[$part] ?? null;
-
-        if ($bounds === null) {
-            return [];
-        }
-
-        [$startHour, $endHour] = $bounds;
-        $localRanges = $startHour > $endHour
-            ? [[$startHour * 60, 1440], [0, $endHour * 60]]
-            : [[$startHour * 60, $endHour * 60]];
-
-        $ranges = [];
-
-        foreach ($localRanges as [$start, $end]) {
-            $shiftedStart = (($start + $shift) % 1440 + 1440) % 1440;
-            $shiftedEnd = (($end + $shift) % 1440 + 1440) % 1440;
-
-            if ($shiftedEnd === 0) {
-                $shiftedEnd = 1440;
-            }
-
-            if ($shiftedStart < $shiftedEnd) {
-                $ranges[] = [$shiftedStart, $shiftedEnd];
-                continue;
-            }
-
-            $ranges[] = [$shiftedStart, 1440];
-
-            if ($shiftedEnd > 0 && $shiftedEnd < 1440) {
-                $ranges[] = [0, $shiftedEnd];
-            }
-        }
-
-        return array_values(array_filter($ranges, fn ($range) => $range[0] < $range[1]));
-    }
-
-    /**
-     * Returns the minutes Japan runs ahead of the requester.
-     *
-     * @return int
-     */
-    private function minutesBehindJapan(): int
-    {
-        $timezone = request()?->attributes->get('formatTimezone', 'UTC') ?? 'UTC';
-        $now = now();
-
-        try {
-            $userOffset = $now->copy()->setTimezone($timezone)->utcOffset();
-        } catch (Exception $exception) {
-            $userOffset = 0;
-        }
-
-        return $now->copy()->setTimezone('Asia/Tokyo')->utcOffset() - $userOffset;
     }
 
     /**

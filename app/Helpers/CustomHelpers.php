@@ -809,14 +809,13 @@ if (!function_exists('minutes_past_midnight')) {
             return null;
         }
 
-        $hours = filter_var($parts[0], FILTER_VALIDATE_INT);
-        $minutes = filter_var($parts[1], FILTER_VALIDATE_INT);
+        [$hours, $minutes] = $parts;
 
-        if ($hours === false || $minutes === false) {
+        if (!ctype_digit($hours) || !ctype_digit($minutes)) {
             return null;
         }
 
-        return ($hours * 60) + $minutes;
+        return ((int) $hours * 60) + (int) $minutes;
     }
 }
 

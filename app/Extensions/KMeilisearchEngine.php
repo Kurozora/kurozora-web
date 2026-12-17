@@ -2,6 +2,7 @@
 
 namespace App\Extensions;
 
+use App\Support\ScheduleFilter;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Collection as BaseCollection;
 use Laravel\Scout\Builder;
@@ -119,6 +120,14 @@ class KMeilisearchEngine extends MeilisearchEngine
                 $value = $operation;
             }
 
+            if ($operator === '=' && ($key === 'air_time' || $key === 'publication_time')) {
+                $expression = ScheduleFilter::time($key, (string) $value);
+
+                if ($expression !== null) {
+                    return $expression;
+                }
+            }
+
             if (is_bool($value)) {
                 return sprintf('%s%s%s', $key, $operator, $value ? 'true' : 'false');
             }
@@ -136,6 +145,16 @@ class KMeilisearchEngine extends MeilisearchEngine
         foreach ($whereInOperators as $property => $operator) {
             if (property_exists($builder, $property)) {
                 foreach ($builder->{$property} as $key => $values) {
+                    if ($key === 'air_day' || $key === 'publication_day') {
+                        $expression = ScheduleFilter::days($key, (array) $values, $builder->model::searchFilters());
+
+                        if ($expression !== null) {
+                            $filters->push(($operator === 'NOT IN' ? 'NOT ' : '') . $expression);
+                        }
+
+                        continue;
+                    }
+
                     $filters->push(sprintf('%s %s [%s]', $key, $operator, collect($values)->map(function ($value) {
                         if (is_bool($value)) {
                             return sprintf('%s', $value ? 'true' : 'false');
