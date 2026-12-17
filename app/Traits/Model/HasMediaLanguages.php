@@ -6,10 +6,12 @@ use App\Enums\Language;
 use App\Enums\LanguageSupportType;
 use App\Models\MediaLanguage;
 use App\Support\SoftDeleteCascade;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 trait HasMediaLanguages
 {
@@ -31,6 +33,16 @@ trait HasMediaLanguages
     public function mediaLanguages(): MorphMany
     {
         return $this->morphMany(MediaLanguage::class, 'model');
+    }
+
+    /**
+     * Load the number of distinct languages the model supports.
+     *
+     * @return static
+     */
+    public function loadSupportedLanguagesCount(): static
+    {
+        return $this->loadCount(['mediaLanguages as supported_languages_count' => fn (Builder $query) => $query->select(DB::raw('count(distinct language_id)'))]);
     }
 
     /**

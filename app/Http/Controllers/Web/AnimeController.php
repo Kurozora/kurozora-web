@@ -11,10 +11,8 @@ use App\Models\UserLibrary;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class AnimeController extends Controller
 {
@@ -47,7 +45,7 @@ class AnimeController extends Controller
                     ->limit(1);
             },
         ])
-            ->loadCount(['mediaLanguages as supported_languages_count' => fn (Builder $query) => $query->select(DB::raw('count(distinct language_id)'))])
+            ->loadSupportedLanguagesCount()
             ->when($user, function ($query, $user) use ($anime) {
                 return $anime->loadMissing(['mediaRatings' => function ($query) use ($user) {
                     $query->where('user_id', '=', $user->id);
