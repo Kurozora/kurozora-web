@@ -1,4 +1,4 @@
-@props(['image' => null, 'shape' => 'square', 'symbol' => 'list_bullet', 'label' => ''])
+@props(['image' => null, 'shape' => 'square', 'symbol' => 'list_bullet', 'label' => '', 'isBlurred' => false])
 
 @php
     $frameClasses = match ($shape) {
@@ -18,7 +18,7 @@
 <span class="flex items-center justify-center w-10 shrink-0">
     @if ($image)
         <span class="relative overflow-hidden bg-tertiary {{ $frameClasses }}">
-            <img class="w-full h-full object-cover" src="{{ $image }}" alt="" loading="lazy">
+            <img @class(['w-full h-full object-cover', 'blur-sm scale-125' => $isBlurred]) src="{{ $image }}" alt="" loading="lazy">
 
             <span class="absolute inset-0 border border-solid border-black/20 {{ $cornerClass }}"></span>
         </span>

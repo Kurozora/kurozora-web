@@ -41,10 +41,16 @@
                 <div class="flex flex-col gap-8 pl-4 pr-4">
                     @if ($anime !== null)
                         <a class="flex items-center gap-3 pt-3 pb-3 pl-4 pr-4 bg-secondary rounded-xl hover:bg-tertiary" href="{{ route('anime.details', $anime) }}" wire:navigate>
-                            <x-edit.thumbnail :url="\App\Support\EntryPresentation::firstImage($anime, \App\Enums\MediaCollection::Poster, 'anime_poster')" class="w-12 h-16" />
+                            <x-edit.thumbnail :url="\App\Support\EntryPresentation::firstImage($anime, \App\Enums\MediaCollection::Poster, 'anime_poster')" class="w-12 h-16" :is-blurred="\App\Support\EntryPresentation::isAboveViewerTvRating($anime)" />
 
                             <span class="flex flex-col flex-1 min-w-0">
-                                <span class="font-semibold break-words">{{ $anime->title }}</span>
+                                <span class="flex flex-wrap items-center gap-x-2 font-semibold break-words">
+                                    {{ $anime->title }}
+
+                                    @if (\App\Support\EntryPresentation::isAboveViewerTvRating($anime))
+                                        <x-staff.nsfw-badge />
+                                    @endif
+                                </span>
                                 <span class="text-sm text-secondary">{{ \App\Support\EntryPresentation::titleDetail($anime) }}</span>
                             </span>
 

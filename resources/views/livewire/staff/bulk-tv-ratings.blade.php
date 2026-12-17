@@ -64,10 +64,20 @@
                             wire:model.live="pickedIDs"
                         />
 
-                        <x-edit.thumbnail :url="\App\Support\EntryPresentation::firstImage($title, \App\Enums\MediaCollection::Poster, 'anime_poster')" class="w-8 h-11" />
+                        @php
+                            $isNSFW = \App\Support\EntryPresentation::isAboveViewerTvRating($title);
+                        @endphp
+
+                        <x-edit.thumbnail :url="\App\Support\EntryPresentation::firstImage($title, \App\Enums\MediaCollection::Poster, 'anime_poster')" class="w-8 h-11" :is-blurred="$isNSFW" />
 
                         <span class="flex flex-col flex-1 min-w-0">
-                            <span class="break-words">{{ $title->title }}</span>
+                            <span class="flex flex-wrap items-center gap-x-2 break-words">
+                                {{ $title->title }}
+
+                                @if ($isNSFW)
+                                    <x-staff.nsfw-badge />
+                                @endif
+                            </span>
                             <span class="text-secondary">{{ collect([$yearOf($title), $this->tvRatings[$title->tv_rating_id] ?? null])->filter()->implode(' · ') }}</span>
                         </span>
                     </label>

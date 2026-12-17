@@ -372,6 +372,7 @@ class ContentList extends Component
             ->map(fn (array $subject) => [
                 'image' => $rows[$subject[0] . ':' . $subject[1]]['image'] ?? null,
                 'shape' => $rows[$subject[0] . ':' . $subject[1]]['shape'] ?? 'poster',
+                'isNSFW' => $rows[$subject[0] . ':' . $subject[1]]['isNSFW'] ?? false,
             ])
             ->all();
     }
@@ -470,6 +471,10 @@ class ContentList extends Component
             'isDetailRepeated' => in_array($this->kind, ['explore-categories', 'editorials', 'app-themes', 'kotodama-puzzles'], true),
             'image' => $image,
             'imageShape' => $shape,
+            'isNSFW' => match (true) {
+                $record instanceof Editorial, $record instanceof AppStoreEvent => EntryPresentation::isAboveViewerTvRating($record->model),
+                default => $subjectImages[$record->id]['isNSFW'] ?? false,
+            },
             'symbol' => $symbol,
             'cells' => $cells,
         ];

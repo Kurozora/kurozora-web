@@ -30,10 +30,16 @@
                 @endif
 
                 <a @class(['flex flex-1 items-center gap-3 min-w-0 min-h-16 pt-2 pb-2 pr-4', 'pl-4' => $sortMethod === null]) href="{{ $row['url'] }}" draggable="false" wire:navigate>
-                    <x-staff.table-image :image="$row['image'] ?? null" :shape="$row['imageShape'] ?? 'square'" :symbol="$row['symbol'] ?? 'list_bullet'" :label="$row['label']" />
+                    <x-staff.table-image :image="$row['image'] ?? null" :shape="$row['imageShape'] ?? 'square'" :symbol="$row['symbol'] ?? 'list_bullet'" :label="$row['label']" :is-blurred="$row['isNSFW'] ?? false" />
 
                     <span class="flex flex-col flex-1 min-w-0">
-                        <span class="break-words">{{ $row['label'] }}</span>
+                        <span class="flex flex-wrap items-center gap-x-2 break-words">
+                            {{ $row['label'] }}
+
+                            @if ($row['isNSFW'] ?? false)
+                                <x-staff.nsfw-badge />
+                            @endif
+                        </span>
 
                         @if (filled($row['detail'] ?? null))
                             <span @class(['text-xs text-secondary break-words', 'md:hidden' => !empty($columns) && ($row['isDetailRepeated'] ?? false)])>{{ $row['detail'] }}</span>

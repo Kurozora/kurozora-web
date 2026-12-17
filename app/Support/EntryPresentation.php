@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Enums\MediaCollection;
+use App\Enums\TvRating;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
@@ -28,6 +29,27 @@ final class EntryPresentation
         "CONCAT_WS(' ', first_name, last_name)",
         "CONCAT_WS('', family_name, given_name)",
     ];
+
+    /**
+     * Whether an entry's TV rating is above the one the viewer prefers.
+     *
+     * @param Model|null $entry
+     *
+     * @return bool
+     */
+    public static function isAboveViewerTvRating(?Model $entry): bool
+    {
+        $preferredTvRating = request()->tvRating();
+
+        if ($entry === null || $preferredTvRating <= 0 || $preferredTvRating >= TvRating::R18 || !method_exists($entry, 'getTvRatingColumn')) {
+            return false;
+        }
+
+        $entryTvRating = $entry->getAttributes()[$entry->getTvRatingColumn()] ?? null;
+
+        return $entryTvRating !== null && (int) $entryTvRating > $preferredTvRating;
+    }
+
     /**
      * The eager loads that bring a record's images of the collection.
      *
@@ -106,6 +128,7 @@ final class EntryPresentation
                 'detail' => self::titleDetail($title),
                 'image' => self::firstImage($title, MediaCollection::Poster, 'anime_poster'),
                 'shape' => 'poster',
+                'isNSFW' => self::isAboveViewerTvRating($title),
             ]])
             ->all();
     }
@@ -162,7 +185,7 @@ final class EntryPresentation
      */
     public static function pickerRow(Model $entry): array
     {
-        return match (true) {
+        return ['isNSFW' => self::isAboveViewerTvRating($entry), ...match (true) {
             $entry instanceof Person => [
                 'label' => (string) $entry->full_name,
                 'detail' => trim($entry->family_name . $entry->given_name) ?: __('Person'),
@@ -199,7 +222,7 @@ final class EntryPresentation
                 'image' => self::firstImage($entry, MediaCollection::Poster, 'anime_poster'),
                 'shape' => 'poster',
             ],
-        };
+        }];
     }
 
     /**
