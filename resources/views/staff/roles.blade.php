@@ -16,14 +16,8 @@
     </x-slot:scripts>
 
     <main>
-        <div class="pt-4 pb-6">
-            <section class="mb-4 xl:safe-area-inset">
-                <div class="flex flex-col gap-1 pl-4 pr-4">
-                    <h1 class="text-2xl font-bold">{{ __('Roles') }}</h1>
-
-                    <p class="text-sm text-secondary">{{ __('Roles lapse after 180 days without a staff action, and work only with a second factor.') }}</p>
-                </div>
-            </section>
+        <div class="pb-6">
+            <x-back-link :url="route('staff.index')" :label="__('Staff')" :title="__('Roles')" />
 
             <div class="xl:safe-area-inset">
                 <livewire:staff.roles-form />
