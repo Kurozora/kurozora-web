@@ -2,8 +2,10 @@
 
 namespace App\Livewire\Staff;
 
+use App\Enums\MediaCollection;
 use App\Enums\UserRole;
 use App\Models\User;
+use App\Support\EntryPresentation;
 use App\Traits\Web\Auth\ConfirmsIdentity;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
@@ -20,7 +22,21 @@ class RolesForm extends Component
     use ConfirmsIdentity;
 
     /**
-     * The user whose roles are being changed or reinstated.
+     * The most accounts the search suggests.
+     *
+     * @var int
+     */
+    const int SEARCH_LIMIT = 8;
+
+    /**
+     * The search for an account.
+     *
+     * @var string $search
+     */
+    public string $search = '';
+
+    /**
+     * The account whose roles are being changed.
      *
      * @var int|null $userID
      */
@@ -28,33 +44,18 @@ class RolesForm extends Component
     public ?int $userID = null;
 
     /**
-     * The roles chosen for the user.
+     * The roles picked for the account.
      *
      * @var array $roles
      */
     public array $roles = [];
 
     /**
-     * The username of an account to give roles to.
+     * Whether the account's roles stay suspended.
      *
-     * @var string $username
+     * @var bool $isSuspended
      */
-    public string $username = '';
-
-    /**
-     * Whether the owner is confirming a change.
-     *
-     * @var bool $isConfirming
-     */
-    public bool $isConfirming = false;
-
-    /**
-     * Whether the change being confirmed reinstates suspended roles.
-     *
-     * @var bool $isReinstating
-     */
-    #[Locked]
-    public bool $isReinstating = false;
+    public bool $isSuspended = false;
 
     /**
      * The owner's current password.
@@ -64,102 +65,43 @@ class RolesForm extends Component
     public string $password = '';
 
     /**
-     * Open the roles of the account with the username.
+     * Whether the roles were just saved.
      *
-     * @return void
-     * @throws ValidationException
+     * @var bool $isSaved
      */
-    public function findUser(): void
+    public bool $isSaved = false;
+
+    /**
+     * The accounts matching the search.
+     *
+     * @return Collection
+     */
+    #[Computed]
+    public function matches(): Collection
     {
-        $this->authorizeOwner();
+        $search = trim($this->search);
 
-        $user = User::where('username', '=', trim($this->username))->first();
-
-        if ($user === null || $user->isSuperAdmin()) {
-            throw ValidationException::withMessages([
-                'username' => [__('No account other than yours has this username.')],
-            ]);
+        if (mb_strlen($search) < 2) {
+            return new Collection;
         }
 
-        $this->username = '';
-        $this->editRoles($user->id);
+        return EntryPresentation::whereNameMatches(User::query(), ltrim($search, '@'), ['username', 'slug'])
+            ->with(EntryPresentation::withImages(MediaCollection::Profile))
+            ->limit(self::SEARCH_LIMIT)
+            ->get()
+            ->reject(fn (User $user) => $user->isSuperAdmin())
+            ->values();
     }
 
     /**
-     * Open the roles of a user for changing.
+     * The account whose roles are being changed.
      *
-     * @param int $userID
-     *
-     * @return void
+     * @return User|null
      */
-    public function editRoles(int $userID): void
+    #[Computed]
+    public function member(): ?User
     {
-        $user = $this->staffMember($userID);
-
-        $this->userID = $user->id;
-        $this->roles = array_map(fn (UserRole $role) => (string) $role->value, $user->role_flags?->getFlags() ?? []);
-        $this->openConfirmation(false);
-    }
-
-    /**
-     * Ask the owner to confirm reinstating a user's suspended roles.
-     *
-     * @param int $userID
-     *
-     * @return void
-     */
-    public function confirmReinstatement(int $userID): void
-    {
-        $this->userID = $this->staffMember($userID)->id;
-        $this->openConfirmation(true);
-    }
-
-    /**
-     * Apply the change once the owner confirmed it's them.
-     *
-     * @return void
-     * @throws ValidationException
-     */
-    public function confirmChange(): void
-    {
-        $user = $this->staffMember($this->userID);
-
-        if (!$this->isReinstating) {
-            Validator::make(['roles' => $this->roles], [
-                'roles' => ['array'],
-                'roles.*' => ['in:' . implode(',', array_keys($this->grantableRoles))],
-            ])->validate();
-        }
-
-        $this->ensureIdentityIsConfirmed($this->password);
-
-        if ($this->isReinstating) {
-            if ($user->roles_suspended_at !== null) {
-                $user->reinstateRoles(auth()->user());
-            }
-        } else {
-            $user->changeRoles(array_reduce($this->roles, fn (int $roleFlags, string $role) => $roleFlags | (int) $role, 0), auth()->user());
-        }
-
-        $this->password = '';
-        $this->isConfirming = false;
-        unset($this->staff, $this->states);
-    }
-
-    /**
-     * Open the confirmation for changing or reinstating roles.
-     *
-     * @param bool $isReinstating
-     *
-     * @return void
-     */
-    private function openConfirmation(bool $isReinstating): void
-    {
-        $this->isReinstating = $isReinstating;
-        $this->password = '';
-        $this->resetErrorBag();
-        $this->dispatch('confirming-roles');
-        $this->isConfirming = true;
+        return $this->userID === null ? null : User::with(EntryPresentation::withImages(MediaCollection::Profile))->find($this->userID);
     }
 
     /**
@@ -172,6 +114,7 @@ class RolesForm extends Component
     {
         return User::where('role_flags', '<>', UserRole::None)
             ->orWhereNotNull('roles_suspended_at')
+            ->with(EntryPresentation::withImages(MediaCollection::Profile))
             ->orderBy('username')
             ->get();
     }
@@ -184,15 +127,9 @@ class RolesForm extends Component
     #[Computed]
     public function states(): array
     {
-        $isGracePeriod = now()->lt(User::STAFF_SECOND_FACTOR_REQUIRED_FROM);
-
-        return $this->staff->mapWithKeys(fn (User $user) => [$user->id => match (true) {
-            $user->roles_suspended_at !== null => __('Suspended since :x', ['x' => $user->roles_suspended_at->toFormattedDateString()]),
-            $user->isSuperAdmin() => __('Owner'),
-            $user->hasStaffSecondFactor() => __('Active'),
-            $isGracePeriod => __('Needs a second factor by :x', ['x' => now()->parse(User::STAFF_SECOND_FACTOR_REQUIRED_FROM)->toFormattedDateString()]),
-            default => __('No second factor, so the roles are off'),
-        }])->all();
+        return collect([...$this->staff, ...$this->matches, ...array_filter([$this->member])])
+            ->mapWithKeys(fn (User $user) => [$user->id => $this->stateOf($user)])
+            ->all();
     }
 
     /**
@@ -208,6 +145,173 @@ class RolesForm extends Component
             UserRole::Editor => UserRole::getDescription(UserRole::Editor),
             UserRole::Admin => UserRole::getDescription(UserRole::Admin),
         ];
+    }
+
+    /**
+     * The number of changes to the account's roles.
+     *
+     * @return int
+     */
+    #[Computed]
+    public function changeCount(): int
+    {
+        if ($this->member === null) {
+            return 0;
+        }
+
+        $changedRoles = count(array_diff($this->roles, $this->currentRoles($this->member))) + count(array_diff($this->currentRoles($this->member), $this->roles));
+        $isReinstated = $this->member->roles_suspended_at !== null && !$this->isSuspended;
+
+        return $changedRoles + ($isReinstated ? 1 : 0);
+    }
+
+    /**
+     * Pick the account whose roles to change.
+     *
+     * @param int $userID
+     *
+     * @return void
+     */
+    public function pick(int $userID): void
+    {
+        $user = $this->staffMember($userID);
+
+        $this->userID = $user->id;
+        $this->roles = $this->currentRoles($user);
+        $this->isSuspended = $user->roles_suspended_at !== null;
+        $this->search = '';
+        $this->password = '';
+        $this->isSaved = false;
+        $this->resetErrorBag();
+        unset($this->member, $this->changeCount);
+        $this->dispatch('picked-member');
+    }
+
+    /**
+     * Put the account's roles back to how they are.
+     *
+     * @return void
+     */
+    public function discard(): void
+    {
+        if ($this->member !== null) {
+            $this->pick($this->member->id);
+        }
+    }
+
+    /**
+     * Save the account's roles once the owner confirmed it's them.
+     *
+     * @return void
+     * @throws ValidationException
+     */
+    public function confirmChange(): void
+    {
+        $user = $this->staffMember($this->userID);
+
+        if ($this->changeCount === 0) {
+            return;
+        }
+
+        Validator::make(['roles' => $this->roles], [
+            'roles' => ['array'],
+            'roles.*' => ['in:' . implode(',', array_keys($this->grantableRoles))],
+        ])->validate();
+
+        $this->ensureIdentityIsConfirmed($this->password);
+
+        $roleFlags = array_reduce($this->roles, fn (int $roleFlags, string $role) => $roleFlags | (int) $role, 0);
+
+        if ($roleFlags !== $this->flagsOf($user)) {
+            $user->changeRoles($roleFlags, auth()->user());
+        }
+
+        if ($user->roles_suspended_at !== null && !$this->isSuspended) {
+            $user->reinstateRoles(auth()->user());
+        }
+
+        unset($this->staff, $this->states);
+        $this->pick($user->id);
+        $this->isSaved = true;
+    }
+
+    /**
+     * Forget the last save once the roles change again.
+     *
+     * @param string $property
+     *
+     * @return void
+     */
+    public function updated(string $property): void
+    {
+        if (in_array(strtok($property, '.'), ['roles', 'isSuspended'], true)) {
+            $this->isSaved = false;
+        }
+    }
+
+    /**
+     * Render the component.
+     *
+     * @return Application|Factory|View
+     */
+    public function render(): Application|Factory|View
+    {
+        $this->authorizeOwner();
+
+        return view('livewire.staff.roles-form');
+    }
+
+    /**
+     * The roles an account holds, as values.
+     *
+     * @param User $user
+     *
+     * @return array
+     */
+    private function currentRoles(User $user): array
+    {
+        return collect($user->role_flags?->getFlags() ?? [])
+            ->map(fn (UserRole $role) => (string) $role->value)
+            ->filter(fn (string $role) => array_key_exists((int) $role, $this->grantableRoles))
+            ->sort()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The grantable role flags an account holds.
+     *
+     * @param User $user
+     *
+     * @return int
+     */
+    private function flagsOf(User $user): int
+    {
+        return array_reduce($this->currentRoles($user), fn (int $roleFlags, string $role) => $roleFlags | (int) $role, 0);
+    }
+
+    /**
+     * Whether an account's roles are in effect.
+     *
+     * @param User $user
+     *
+     * @return string
+     */
+    private function stateOf(User $user): string
+    {
+        $roleNames = collect($user->role_flags?->getFlags() ?? [])
+            ->filter(fn (UserRole $role) => array_key_exists($role->value, $this->grantableRoles))
+            ->map(fn (UserRole $role) => $role->description)
+            ->join(', ');
+
+        return match (true) {
+            $user->isSuperAdmin() => __('Owner'),
+            $roleNames === '' => __('No roles'),
+            $user->roles_suspended_at !== null => __(':x, suspended since :y', ['x' => $roleNames, 'y' => $user->roles_suspended_at->toFormattedDateString()]),
+            $user->hasStaffSecondFactor() => $roleNames,
+            now()->lt(User::STAFF_SECOND_FACTOR_REQUIRED_FROM) => __(':x, needs a second factor by :y', ['x' => $roleNames, 'y' => now()->parse(User::STAFF_SECOND_FACTOR_REQUIRED_FROM)->toFormattedDateString()]),
+            default => __(':x, off without a second factor', ['x' => $roleNames]),
+        };
     }
 
     /**
@@ -235,15 +339,5 @@ class RolesForm extends Component
     private function authorizeOwner(): void
     {
         abort_unless(auth()->user()?->can('manage-roles'), 403);
-    }
-
-    /**
-     * Render the component.
-     *
-     * @return Application|Factory|View
-     */
-    public function render(): Application|Factory|View
-    {
-        return view('livewire.staff.roles-form');
     }
 }
