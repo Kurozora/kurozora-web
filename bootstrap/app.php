@@ -226,7 +226,7 @@ return Application::configure(basePath: dirname(__DIR__))
                         return JSONResult::error([$apiError]);
                     }
                     // Custom render for model not found
-                    else if ($e instanceof ModelNotFoundException) {
+                    else if ($e instanceof ModelNotFoundException || $e->getPrevious() instanceof ModelNotFoundException) {
                         // Log some info to catch the issue in production
                         logger()->debug($e->getMessage(), [
                             'user' => auth()->user()?->username,
