@@ -2,13 +2,13 @@
 
 namespace App\Traits\Model;
 
+use App\Enums\Language;
 use App\Enums\LanguageSupportType;
-use App\Models\Language;
 use App\Models\MediaLanguage;
 use App\Support\SoftDeleteCascade;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
-use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Support\Collection;
 
 trait HasMediaLanguages
@@ -34,56 +34,43 @@ trait HasMediaLanguages
     }
 
     /**
-     * Get every language the model supports.
-     *
-     * @return MorphToMany
-     */
-    public function supportedLanguages(): MorphToMany
-    {
-        return $this->morphToMany(Language::class, 'model', MediaLanguage::class)
-            ->wherePivotNull('deleted_at')
-            ->distinct()
-            ->orderBy('languages.name');
-    }
-
-    /**
      * Get the languages the model is voiced in.
      *
-     * @return MorphToMany
+     * @return Attribute
      */
-    public function audioLanguages(): MorphToMany
+    protected function audioLanguages(): Attribute
     {
-        return $this->languagesSupporting(LanguageSupportType::Audio());
+        return Attribute::get(fn () => $this->languagesSupporting(LanguageSupportType::Audio()));
     }
 
     /**
      * Get the languages the model is subtitled in.
      *
-     * @return MorphToMany
+     * @return Attribute
      */
-    public function subtitleLanguages(): MorphToMany
+    protected function subtitleLanguages(): Attribute
     {
-        return $this->languagesSupporting(LanguageSupportType::Subtitles());
+        return Attribute::get(fn () => $this->languagesSupporting(LanguageSupportType::Subtitles()));
     }
 
     /**
      * Get the languages the model's interface is translated into.
      *
-     * @return MorphToMany
+     * @return Attribute
      */
-    public function interfaceLanguages(): MorphToMany
+    protected function interfaceLanguages(): Attribute
     {
-        return $this->languagesSupporting(LanguageSupportType::Interface());
+        return Attribute::get(fn () => $this->languagesSupporting(LanguageSupportType::Interface()));
     }
 
     /**
      * Get the languages the model's text is published in.
      *
-     * @return MorphToMany
+     * @return Attribute
      */
-    public function textLanguages(): MorphToMany
+    protected function textLanguages(): Attribute
     {
-        return $this->languagesSupporting(LanguageSupportType::Text());
+        return Attribute::get(fn () => $this->languagesSupporting(LanguageSupportType::Text()));
     }
 
     /**
@@ -103,11 +90,7 @@ trait HasMediaLanguages
      */
     public function primaryLanguage(): ?Language
     {
-        $languages = $this->mediaLanguages
-            ->pluck('language')
-            ->filter()
-            ->unique('id')
-            ->sortBy('name');
+        $languages = $this->sortedLanguages($this->mediaLanguages->pluck('language'));
 
         return $languages->firstWhere('code', '=', icu_locale())
             ?? $languages->firstWhere('code', '=', $this->originLanguage())
@@ -128,7 +111,7 @@ trait HasMediaLanguages
         }
 
         return $this->mediaLanguages
-            ->where('language_id', '=', $primary->id)
+            ->where('language_id', '=', $primary->value)
             ->pluck('type')
             ->map(fn (LanguageSupportType $type) => $type->value)
             ->unique()
@@ -136,20 +119,32 @@ trait HasMediaLanguages
             ->values();
     }
 
-
     /**
      * Get the languages the model supports for the given support type.
      *
      * @param LanguageSupportType $type
-     * @return MorphToMany
+     * @return Collection
      */
-    protected function languagesSupporting(LanguageSupportType $type): MorphToMany
+    protected function languagesSupporting(LanguageSupportType $type): Collection
     {
-        return $this->morphToMany(Language::class, 'model', MediaLanguage::class)
-            ->wherePivotNull('deleted_at')
-            ->wherePivot('type', '=', $type->value)
-            ->withPivot('type')
-            ->withTimestamps()
-            ->orderBy('languages.name');
+        return $this->sortedLanguages($this->mediaLanguages
+            ->filter(fn (MediaLanguage $mediaLanguage) => $mediaLanguage->type->is($type))
+            ->pluck('language'));
+    }
+
+    /**
+     * The distinct languages in alphabetical order.
+     *
+     * @param Collection $languages
+     * @return Collection
+     */
+    private function sortedLanguages(Collection $languages): Collection
+    {
+        $positions = array_flip(array_keys(Language::names()));
+
+        return $languages->filter()
+            ->unique(fn (Language $language) => $language->value)
+            ->sortBy(fn (Language $language) => $positions[$language->value])
+            ->values();
     }
 }

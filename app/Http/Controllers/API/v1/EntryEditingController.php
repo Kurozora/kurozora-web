@@ -23,7 +23,6 @@ use App\Livewire\Manga\EditForm as MangaEditForm;
 use App\Livewire\Person\EditForm as PersonEditForm;
 use App\Livewire\Franchise\EditForm as FranchiseEditForm;
 use App\Livewire\Genre\EditForm as GenreEditForm;
-use App\Livewire\Language\EditForm as LanguageEditForm;
 use App\Livewire\Platform\EditForm as PlatformEditForm;
 use App\Livewire\Player\EditForm as PlayerEditForm;
 use App\Livewire\Provider\EditForm as ProviderEditForm;
@@ -41,7 +40,6 @@ use App\Models\FieldLock;
 use App\Models\Franchise;
 use App\Models\Game;
 use App\Models\Genre;
-use App\Models\Language;
 use App\Models\Manga;
 use App\Models\Media;
 use App\Models\Person;
@@ -60,6 +58,7 @@ use App\Support\ContributionFormatter;
 use App\Support\Media\EditImageUploads;
 use App\Support\Media\ImageTransformingFileAdder;
 use App\Support\Media\ImageUploadTransformer;
+use BenSampo\Enum\Enum;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -104,7 +103,6 @@ abstract class EntryEditingController extends Controller
         Theme::class => ThemeEditForm::class,
         Tag::class => TagEditForm::class,
         Franchise::class => FranchiseEditForm::class,
-        Language::class => LanguageEditForm::class,
         Platform::class => PlatformEditForm::class,
         Player::class => PlayerEditForm::class,
         Provider::class => ProviderEditForm::class,
@@ -609,6 +607,14 @@ abstract class EntryEditingController extends Controller
     {
         if ($modelClass === null || empty($keys)) {
             return [];
+        }
+
+        if (is_subclass_of($modelClass, Enum::class)) {
+            return collect($keys)
+                ->filter(fn (int $key) => $modelClass::hasValue($key))
+                ->map(fn (int $key) => ['value' => $key, 'name' => $modelClass::getDescription($key)])
+                ->values()
+                ->all();
         }
 
         return $modelClass::withoutGlobalScopes()

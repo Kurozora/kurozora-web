@@ -2,9 +2,9 @@
 
 namespace App\Livewire\Components;
 
+use App\Enums\Language;
 use App\Models\Anime;
 use App\Models\Game;
-use App\Models\Language;
 use App\Models\Manga;
 use App\Models\Season;
 use App\Traits\Livewire\WithScrollPagination;
@@ -46,23 +46,23 @@ class TitleList extends Component
     public string $list;
 
     /**
-     * The language the cast is shown in.
+     * The ISO 639-1 code of the language the cast is shown in.
      *
-     * @var Language|null $castLanguage
+     * @var string|null $castLanguage
      */
     #[Locked]
-    public ?Language $castLanguage = null;
+    public ?string $castLanguage = null;
 
     /**
      * Prepare the component.
      *
      * @param Anime|Manga|Game $title
      * @param string           $list
-     * @param Language|null    $castLanguage
+     * @param string|null      $castLanguage
      *
      * @return void
      */
-    public function mount(Anime|Manga|Game $title, string $list, ?Language $castLanguage = null): void
+    public function mount(Anime|Manga|Game $title, string $list, ?string $castLanguage = null): void
     {
         $this->title = $title;
         $this->list = $list;
@@ -95,7 +95,7 @@ class TitleList extends Component
 
         $entries = $query->simplePaginate(self::PER_PAGE)
             ->withPath(Livewire::originalUrl())
-            ->appends(array_filter(['language' => $this->castLanguage?->code]));
+            ->appends(array_filter(['language' => $this->castLanguage]));
 
         if ($this->list === 'seasons') {
             $entries->each(fn (Season $season) => $season->setRelation('anime', $this->title));
@@ -146,7 +146,7 @@ class TitleList extends Component
                 ]);
         }
 
-        return $this->title->castIn($this->castLanguage)
+        return $this->title->castIn(Language::fromCode($this->castLanguage))
             ->with([
                 'person' => function ($query) {
                     $query->with(['media']);
@@ -154,7 +154,7 @@ class TitleList extends Component
                 'character' => function ($query) {
                     $query->with(['media', 'translation']);
                 },
-                'language',
+                'casting',
             ]);
     }
 

@@ -11,7 +11,6 @@ use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Franchise;
 use App\Models\Genre;
-use App\Models\Language;
 use App\Models\Platform;
 use App\Models\Player;
 use App\Models\Provider;
@@ -181,16 +180,6 @@ class EntryEditController extends Controller
     public function createFranchise(): Application|Factory|View
     {
         return $this->newEntryPage(new Franchise, __('New Franchise'), route('staff.lookups', 'franchises'), __('Franchises'));
-    }
-
-    /**
-     * Show the page that adds a new language.
-     *
-     * @return Application|Factory|View
-     */
-    public function createLanguage(): Application|Factory|View
-    {
-        return $this->newEntryPage(new Language, __('New Language'), route('staff.lookups', 'languages'), __('Languages'));
     }
 
     /**
@@ -405,18 +394,6 @@ class EntryEditController extends Controller
     public function franchise(Franchise $franchise): Application|Factory|View
     {
         return $this->lookupPage($franchise, $franchise->name, route('staff.lookups', 'franchises'), route('franchises.history', $franchise), route('franchises.locks', $franchise));
-    }
-
-    /**
-     * Show the edit page of a language.
-     *
-     * @param Language $language
-     *
-     * @return Application|Factory|View
-     */
-    public function language(Language $language): Application|Factory|View
-    {
-        return $this->lookupPage($language, $language->name, route('staff.lookups', 'languages'), route('languages.history', $language), route('languages.locks', $language));
     }
 
     /**

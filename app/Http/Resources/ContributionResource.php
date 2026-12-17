@@ -11,7 +11,6 @@ use App\Models\Episode;
 use App\Models\Franchise;
 use App\Models\Game;
 use App\Models\Genre;
-use App\Models\Language;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Platform;
@@ -101,7 +100,6 @@ class ContributionResource extends JsonResource
                     Tag::class => 'tags',
                     Genre::class => 'genres',
                     Theme::class => 'themes',
-                    Language::class => 'languages',
                     Platform::class => 'platforms',
                     Player::class => 'players',
                     Provider::class => 'providers',

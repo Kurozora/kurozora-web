@@ -2,8 +2,9 @@
 
 namespace App\Http\Requests;
 
-use App\Models\Language;
+use App\Enums\Language;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class GetCastRequest extends FormRequest
 {
@@ -26,7 +27,7 @@ class GetCastRequest extends FormRequest
     {
         return [
             'limit' => ['bail', 'integer', 'min:1', 'max:100'],
-            'language' => ['bail', 'string', 'exists:' . Language::TABLE_NAME . ',code'],
+            'language' => ['bail', 'string', Rule::in(Language::codes())],
         ];
     }
 }

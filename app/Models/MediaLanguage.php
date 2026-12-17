@@ -2,8 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\Language;
 use App\Enums\LanguageSupportType;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Relations\MorphPivot;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -48,10 +49,10 @@ class MediaLanguage extends MorphPivot
     /**
      * The language belonging to the media language.
      *
-     * @return BelongsTo
+     * @return Attribute
      */
-    public function language(): BelongsTo
+    protected function language(): Attribute
     {
-        return $this->belongsTo(Language::class);
+        return Attribute::get(fn () => Language::coerce((int) $this->language_id));
     }
 }

@@ -70,7 +70,6 @@ class MediaCast extends Resource
         'model.translations',
         'casting.character.translations',
         'casting.person',
-        'casting.language',
     ];
 
     /**

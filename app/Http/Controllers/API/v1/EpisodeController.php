@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\API\v1;
 
+use App\Enums\Language;
 use App\Enums\ViewingSource;
 use App\Events\ModelViewed;
 use App\Helpers\JSONResult;
@@ -19,7 +20,6 @@ use App\Http\Resources\MediaStaffResource;
 use App\Http\Resources\ShowCastResourceIdentity;
 use App\Models\Anime;
 use App\Models\Episode;
-use App\Models\Language;
 use App\Models\MediaRating;
 use App\Scopes\PublicScope;
 use App\Services\EpisodeViewingService;
@@ -207,7 +207,7 @@ class EpisodeController extends Controller
     public function cast(GetCastRequest $request, Episode $episode): JsonResponse
     {
         $data = $request->validated();
-        $language = isset($data['language']) ? Language::firstWhere('code', '=', $data['language']) : null;
+        $language = Language::fromCode($data['language'] ?? null);
 
         $cast = $episode->castIn($language)
             ->cursorPaginate($data['limit'] ?? 25)
@@ -231,7 +231,7 @@ class EpisodeController extends Controller
     public function castLanguages(Episode $episode): JsonResponse
     {
         return JSONResult::success([
-            'data' => LanguageResource::collection($episode->castLanguages()->get()),
+            'data' => LanguageResource::collection($episode->castLanguages()),
         ]);
     }
 

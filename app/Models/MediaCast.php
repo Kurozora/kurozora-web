@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\CastRole;
+use App\Enums\Language;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -60,13 +61,13 @@ class MediaCast extends KModel
     }
 
     /**
-     * Returns the language relationship of the media cast.
+     * The language the media cast is voiced in.
      *
-     * @return HasOneThrough
+     * @return Attribute
      */
-    public function language(): HasOneThrough
+    protected function language(): Attribute
     {
-        return $this->hasOneThrough(Language::class, Casting::class, 'id', 'id', 'casting_id', 'language_id');
+        return Attribute::get(fn () => Language::coerce((int) $this->casting?->language_id));
     }
 
     /**

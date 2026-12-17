@@ -7,9 +7,9 @@ use App\Events\BareBonesPersonAdded;
 use App\Models\Anime;
 use App\Enums\CastRole;
 use App\Enums\Importer;
+use App\Enums\Language;
 use App\Enums\StaffRole;
 use App\Models\Character;
-use App\Models\Language;
 use App\Models\Person;
 use App\Models\UnmappedImportValue;
 use App\Services\ContributionService;
@@ -51,6 +51,7 @@ final class AnimeCharacterProcessor extends CustomItemProcessor
         $staff = collect($item->get('staff'));
         $unmappedNames = [
             CastRole::class => [],
+            Language::class => [],
             StaffRole::class => [],
         ];
 
@@ -149,18 +150,15 @@ final class AnimeCharacterProcessor extends CustomItemProcessor
                 }
             }
 
-            $languageNames = $actors->pluck('language')->transform(function ($language) {
-                return match ($language) {
-                    'Portuguese (BR)' => 'Portuguese',
-                    default => $language
-                };
-            })->unique();
-            $languages = Language::whereIn('name', $languageNames->toArray())
-                ->get();
+            $languages = $actors->pluck('language')
+                ->filter()
+                ->unique()
+                ->mapWithKeys(fn (string $languageName) => [$languageName => Language::fromName($languageName)]);
+            $unmappedLanguages = $languages->filter(fn (?Language $language) => $language === null)->keys();
 
-            if ($languages->count() !== $languageNames->count()) {
-                $missingLanguages = $languageNames->diff($languages->pluck('name'));
-                logger()->channel('stderr')->error('🛠 [MAL_ID:ANIME:' . $malID . '] Unmapped cast languages: ' . $missingLanguages->implode(', '));
+            if ($unmappedLanguages->isNotEmpty()) {
+                logger()->channel('stderr')->warning('🧩 [MAL_ID:ANIME:' . $malID . '] Holding unmapped cast languages: ' . $unmappedLanguages->implode(', '));
+                array_push($unmappedNames[Language::class], ...$unmappedLanguages->all());
             }
 
             $castEntries = [];
@@ -200,12 +198,7 @@ final class AnimeCharacterProcessor extends CustomItemProcessor
                             $missingIDs->each(function ($missingID) use ($newCast, $actors, $languages, $castRole, $character, &$castEntries) {
                                 $actor = $actors->firstWhere('id', '=', $missingID);
                                 $newCastActor = collect($newCast['actors'])->firstWhere('id', '=', $actor->mal_id);
-                                $newCastLanguage = $newCastActor['language'] ?? 'not array';
-                                $languageName = match ($newCastLanguage) {
-                                    'Portuguese (BR)' => 'Portuguese',
-                                    default => $newCastLanguage
-                                };
-                                $language = $languages->firstWhere('name', '=', $languageName);
+                                $language = $languages->get($newCastActor['language'] ?? '');
 
                                 if (empty($language)) {
                                     return;
@@ -214,7 +207,7 @@ final class AnimeCharacterProcessor extends CustomItemProcessor
                                 $castEntries[] = [
                                     'character_id' => $character->id,
                                     'person_id' => $missingID,
-                                    'language_id' => $language->id,
+                                    'language_id' => $language->value,
                                     'cast_role_id' => $castRole->value,
                                 ];
                             });

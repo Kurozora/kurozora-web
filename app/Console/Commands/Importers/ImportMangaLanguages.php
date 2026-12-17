@@ -2,8 +2,8 @@
 
 namespace App\Console\Commands\Importers;
 
+use App\Enums\Language;
 use App\Enums\LanguageSupportType;
-use App\Models\Language;
 use App\Models\Manga;
 use App\Models\MediaLanguage;
 use Illuminate\Console\Command;
@@ -51,14 +51,14 @@ class ImportMangaLanguages extends Command
             $this->warn('Dry run. Nothing will be written.');
         }
 
-        $languageIDs = Language::withoutGlobalScopes()->pluck('id', 'code');
+        $languageIDs = collect(Language::codes())->flip();
         $morphClass = (new Manga)->getMorphClass();
         $written = 0;
         $counts = ['origin' => 0, 'translation' => 0, 'unmapped' => 0];
 
         Manga::withoutGlobalScopes()
             ->whereNull('deleted_at')
-            ->with('languages')
+            ->with('translations')
             ->select(['id', 'country_id'])
             ->orderBy('id')
             ->chunkById(self::CHUNK_SIZE, function ($mangas) use (&$written, &$counts, $morphClass, $languageIDs, $isDryRun) {
@@ -76,12 +76,12 @@ class ImportMangaLanguages extends Command
                     }
 
                     // A localized title means the manga is published in that language.
-                    foreach ($manga->languages->unique('id') as $language) {
+                    foreach ($manga->translationLanguages as $language) {
                         if ($language->code === $originCode) {
                             continue;
                         }
 
-                        $rows[] = ['model_id' => $manga->id, 'model_type' => $morphClass, 'language_id' => $language->id, 'type' => LanguageSupportType::Text];
+                        $rows[] = ['model_id' => $manga->id, 'model_type' => $morphClass, 'language_id' => $language->value, 'type' => LanguageSupportType::Text];
                         $counts['translation']++;
                     }
                 }

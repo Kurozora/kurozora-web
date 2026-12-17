@@ -161,7 +161,7 @@ class SongController extends Controller
             switch ($include) {
                 case 'shows':
                     $includeArray['anime'] = function ($query) {
-                        $query->with(['genres', 'languages', 'mediaLanguages.language', 'latestAiredEpisode', 'media', 'mediaStat', 'nextEpisode', 'studios', 'themes', 'translation'])
+                        $query->with(['genres', 'mediaLanguages', 'latestAiredEpisode', 'media', 'mediaStat', 'nextEpisode', 'studios', 'themes', 'translation'])
                             ->when(auth()->user(), function ($query, $user) {
                                 $query->with(['mediaRatings' => function ($query) use ($user) {
                                     $query->where([
@@ -202,7 +202,7 @@ class SongController extends Controller
 
         // Get the anime
         $animes = $song->anime()
-            ->with(['genres', 'languages', 'mediaLanguages.language', 'latestAiredEpisode', 'media', 'mediaStat', 'nextEpisode', 'studios', 'themes', 'translation'])
+            ->with(['genres', 'mediaLanguages', 'latestAiredEpisode', 'media', 'mediaStat', 'nextEpisode', 'studios', 'themes', 'translation'])
             ->when(auth()->user(), function ($query, $user) {
                 $query->with(['mediaRatings' => function ($query) use ($user) {
                     $query->where([
@@ -245,7 +245,7 @@ class SongController extends Controller
 
         // Get the games
         $games = $song->games()
-            ->with(['genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'studios', 'themes', 'translation'])
+            ->with(['genres', 'mediaLanguages', 'media', 'mediaStat', 'studios', 'themes', 'translation'])
             ->when(auth()->user(), function ($query, $user) {
                 $query->with(['mediaRatings' => function ($query) use ($user) {
                     $query->where([

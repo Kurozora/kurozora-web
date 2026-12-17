@@ -115,8 +115,6 @@
                     <livewire:tag.edit-form :tag="$entry" />
                 @elseif ($entry instanceof \App\Models\Franchise)
                     <livewire:franchise.edit-form :franchise="$entry" />
-                @elseif ($entry instanceof \App\Models\Language)
-                    <livewire:language.edit-form :language="$entry" />
                 @elseif ($entry instanceof \App\Models\Player)
                     <livewire:player.edit-form :player="$entry" />
                 @elseif ($entry instanceof \App\Models\Provider)

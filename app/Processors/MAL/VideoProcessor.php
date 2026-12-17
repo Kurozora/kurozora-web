@@ -2,10 +2,10 @@
 
 namespace App\Processors\MAL;
 
+use App\Enums\Language;
 use App\Enums\VideoSource;
 use App\Enums\VideoType;
 use App\Models\Anime;
-use App\Models\Language;
 use App\Models\Video;
 use App\Spiders\MAL\Models\VideoItem;
 use RoachPHP\ItemPipeline\ItemInterface;
@@ -40,14 +40,6 @@ final class VideoProcessor extends CustomItemProcessor
             return $item;
         }
 
-        // Promotional videos carry no per-video language on MAL; default to Japanese.
-        $language = Language::firstWhere('code', '=', 'ja');
-
-        if (empty($language)) {
-            logger()->channel('stderr')->error('❌ [MAL_ID:ANIME:' . $malID . '] Missing Japanese language; skipping videos.');
-            return $item;
-        }
-
         logger()->channel('stderr')->info('🎬 [MAL_ID:ANIME:' . $malID . '] Processing videos');
 
         foreach ($videos as $video) {
@@ -57,7 +49,7 @@ final class VideoProcessor extends CustomItemProcessor
                 'code' => $video['code'],
             ], [
                 'source' => VideoSource::YouTube,
-                'language_id' => $language->id,
+                'language_id' => Language::Japanese,
                 'type' => $this->getVideoType($video['title'] ?? ''),
                 'is_sub' => false,
                 'is_dub' => false,

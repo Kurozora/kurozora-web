@@ -1,10 +1,11 @@
 <?php
 
+use App\Enums\Language;
 use App\Enums\VideoType;
-use App\Models\Language;
 use App\Models\Video;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -36,14 +37,10 @@ return new class extends Migration
             // Set index key constraints
             $table->index(['deleted_at', 'order']);
             $table->index(['deleted_at', 'published_at']);
-
-            // Set foreign key constraints
-            $table->foreign('language_id')
-                ->references('id')
-                ->on(Language::TABLE_NAME)
-                ->cascadeOnDelete()
-                ->cascadeOnUpdate();
+            $table->index('language_id');
         });
+
+        DB::statement('ALTER TABLE ' . Video::TABLE_NAME . ' ADD CONSTRAINT videos_language_id_check CHECK (language_id BETWEEN ' . Language::Abkhazian . ' AND ' . Language::Zulu . ')');
     }
 
     /**

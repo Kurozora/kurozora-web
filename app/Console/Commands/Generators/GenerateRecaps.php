@@ -3,6 +3,7 @@
 namespace App\Console\Commands\Generators;
 
 use App\Enums\CastRole;
+use App\Enums\Language;
 use App\Enums\RecapStatType;
 use App\Enums\StaffRole;
 use App\Enums\UserLibraryStatus;
@@ -12,7 +13,6 @@ use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
 use App\Models\Genre;
-use App\Models\Language;
 use App\Models\Manga;
 use App\Models\MediaCast;
 use App\Models\MediaGenre;
@@ -199,7 +199,7 @@ class GenerateRecaps extends Command
             ->endOfMonth()
             ->endOfDay()
             ->toDateTimeString();
-        $this->japaneseLanguageID = Language::where('code', '=', 'ja')->value('id');
+        $this->japaneseLanguageID = Language::Japanese;
         $this->releaseYearCounts = $this->recapMonth === 0 ? $this->loadReleaseYearCounts() : [];
 
         $processedCount = 0;

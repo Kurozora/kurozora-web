@@ -10,7 +10,7 @@
 
     $rows = $languageGroups
         ->flatMap(fn ($languages, $label) => $languages->map(fn ($language) => ['language' => $language, 'label' => $label]))
-        ->groupBy(fn ($row) => $row['language']->id)
+        ->groupBy(fn ($row) => $row['language']->value)
         ->map(fn ($grouped) => [
             'language' => $grouped->first()['language'],
             'labels' => $grouped->pluck('label')->unique()->values(),

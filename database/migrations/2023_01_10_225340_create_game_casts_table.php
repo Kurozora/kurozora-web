@@ -1,8 +1,8 @@
 <?php
 
+use App\Enums\Language;
 use App\Models\Character;
 use App\Models\Game;
-use App\Models\Language;
 use App\Models\Person;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
@@ -56,12 +56,10 @@ return new class extends Migration
                 ->on(Game::TABLE_NAME)
                 ->cascadeOnDelete()
                 ->cascadeOnUpdate();
-            $table->foreign('language_id')
-                ->references('id')
-                ->on(Language::TABLE_NAME)
-                ->nullOnDelete()
-                ->cascadeOnUpdate();
+            $table->index('language_id');
         });
+
+        DB::statement('ALTER TABLE game_casts ADD CONSTRAINT game_casts_language_id_check CHECK (language_id BETWEEN ' . Language::Abkhazian . ' AND ' . Language::Zulu . ')');
     }
 
     /**

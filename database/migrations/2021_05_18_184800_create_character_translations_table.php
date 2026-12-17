@@ -1,10 +1,11 @@
 <?php
 
+use App\Enums\Language;
 use App\Models\Character;
 use App\Models\CharacterTranslation;
-use App\Models\Language;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -30,6 +31,7 @@ return new class extends Migration
         Schema::table(CharacterTranslation::TABLE_NAME, function (Blueprint $table) {
             // Set index key constraints
             $table->index(['character_id', 'locale', 'deleted_at']);
+            $table->index('locale');
 
             // Set unique key constraints
             $table->unique(['character_id', 'locale']);
@@ -40,12 +42,9 @@ return new class extends Migration
                 ->on(Character::TABLE_NAME)
                 ->cascadeOnDelete()
                 ->cascadeOnUpdate();
-            $table->foreign('locale')
-                ->references('code')
-                ->on(Language::TABLE_NAME)
-                ->cascadeOnDelete()
-                ->cascadeOnUpdate();
         });
+
+        DB::statement('ALTER TABLE ' . CharacterTranslation::TABLE_NAME . " ADD CONSTRAINT character_translations_locale_check CHECK (locale IN ('" . implode("', '", Language::codes()) . "'))");
     }
 
     /**

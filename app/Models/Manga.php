@@ -6,6 +6,7 @@ use App\Casts\AsArrayObject;
 use App\Enums\ContributionRisk;
 use App\Enums\Country;
 use App\Enums\DayOfWeek;
+use App\Enums\Language;
 use App\Enums\LanguageSupportType;
 use App\Enums\MediaCollection;
 use App\Enums\SeasonOfYear;
@@ -926,13 +927,17 @@ class Manga extends KModel implements HasMedia, Sitemapable
     }
 
     /**
-     * The languages of this Manga
+     * The languages the manga is translated into.
      *
-     * @return HasManyThrough
+     * @return Attribute
      */
-    public function languages(): HasManyThrough
+    protected function translationLanguages(): Attribute
     {
-        return $this->hasManyThrough(Language::class, MangaTranslation::class, 'manga_id', 'code', 'id', 'locale');
+        return Attribute::get(fn () => $this->translations
+            ->map(fn (MangaTranslation $translation) => $translation->language)
+            ->filter()
+            ->unique(fn (Language $language) => $language->value)
+            ->values());
     }
 
     /**
@@ -966,7 +971,7 @@ class Manga extends KModel implements HasMedia, Sitemapable
     protected function makeAllSearchableUsing(Builder $query): Builder
     {
         return $query->withoutGlobalScopes()
-            ->with(['genres', 'languages', 'mediaStat', 'themes', 'translations']);
+            ->with(['genres', 'mediaStat', 'themes', 'translations']);
     }
 
     /**
@@ -977,7 +982,7 @@ class Manga extends KModel implements HasMedia, Sitemapable
      */
     public function makeSearchableUsing(BaseCollection $models): BaseCollection
     {
-        return EloquentCollection::make($models)->loadMissing(['genres', 'languages', 'mediaStat', 'themes', 'translations']);
+        return EloquentCollection::make($models)->loadMissing(['genres', 'mediaStat', 'themes', 'translations']);
     }
 
     /**
@@ -990,10 +995,8 @@ class Manga extends KModel implements HasMedia, Sitemapable
         $manga = $this->toArray();
         unset($manga['media'], $manga['external_urls']);
         $manga['letter'] = str_index($this->original_title);
-        $manga['languages'] = $this->languages
-            ->map(function ($item) {
-                return $item->toSearchableArray();
-            });
+        $manga['languages'] = $this->translationLanguages
+            ->map(fn (Language $language) => $language->toSearchableArray());
         $manga['media_stat'] = $this->mediaStat?->toSearchableArray();
         $manga['translations'] = $this->translations
             ->select(['locale', 'title', 'synopsis', 'tagline']);

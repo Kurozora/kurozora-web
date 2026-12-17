@@ -2,16 +2,16 @@
 
 namespace App\Traits\Model;
 
+use App\Enums\Language;
 use App\Models\Casting;
 use App\Models\Character;
-use App\Models\Language;
 use App\Models\MediaCast;
 use App\Support\SoftDeleteCascade;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 trait HasMediaCasts
@@ -55,9 +55,8 @@ trait HasMediaCasts
      */
     public function castIn(?Language $language): MorphMany
     {
-        $originLanguageID = Language::where('code', '=', $this->originLanguage())
-            ->value('id');
-        $languageID = $language?->id ?? $this->castLanguages()->value(Language::TABLE_NAME . '.id');
+        $originLanguageID = Language::fromCode($this->originLanguage())?->value;
+        $languageID = $language?->value ?? $this->castLanguages()->first()?->value;
 
         $characterLanguage = DB::table(Casting::TABLE_NAME . ' as sibling_castings')
             ->join(MediaCast::TABLE_NAME . ' as sibling_media_casts', 'sibling_media_casts.casting_id', '=', 'sibling_castings.id')
@@ -79,18 +78,22 @@ trait HasMediaCasts
     /**
      * Get the languages the model's cast is voiced in, original language first.
      *
-     * @return Builder
+     * @return Collection
      */
-    public function castLanguages(): Builder
+    public function castLanguages(): Collection
     {
-        $castLanguageIDs = $this->mediaCasts()
+        $positions = array_flip(array_keys(Language::names()));
+        $originLanguage = $this->originLanguage();
+
+        return $this->mediaCasts()
             ->join(Casting::TABLE_NAME, Casting::TABLE_NAME . '.id', '=', MediaCast::TABLE_NAME . '.casting_id')
             ->whereNotNull(Casting::TABLE_NAME . '.language_id')
-            ->select(Casting::TABLE_NAME . '.language_id');
-
-        return Language::whereIn(Language::TABLE_NAME . '.id', $castLanguageIDs)
-            ->orderByRaw(Language::TABLE_NAME . '.code = ? desc', [$this->originLanguage()])
-            ->orderBy(Language::TABLE_NAME . '.name');
+            ->distinct()
+            ->pluck(Casting::TABLE_NAME . '.language_id')
+            ->map(fn (int|string $languageID) => Language::coerce((int) $languageID))
+            ->filter()
+            ->sortBy(fn (Language $language) => [$language->code !== $originLanguage, $positions[$language->value]])
+            ->values();
     }
 
     /**

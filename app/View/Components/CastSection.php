@@ -118,7 +118,7 @@ class CastSection extends Component
                 'character' => function ($query) {
                     $query->with(['media', 'translation']);
                 },
-                'language',
+                'casting',
             ],
         };
 

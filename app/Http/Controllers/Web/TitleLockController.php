@@ -12,7 +12,6 @@ use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Franchise;
 use App\Models\Genre;
-use App\Models\Language;
 use App\Models\Platform;
 use App\Models\Player;
 use App\Models\Provider;
@@ -147,18 +146,6 @@ class TitleLockController extends Controller
     public function franchise(Franchise $franchise): Application|Factory|View
     {
         return $this->locks($franchise, route('franchises.edit', $franchise), $franchise->name);
-    }
-
-    /**
-     * Show the locks on a language.
-     *
-     * @param Language $language
-     *
-     * @return Application|Factory|View
-     */
-    public function language(Language $language): Application|Factory|View
-    {
-        return $this->locks($language, route('languages.edit', $language), $language->name);
     }
 
     /**

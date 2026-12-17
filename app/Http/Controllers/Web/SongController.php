@@ -66,8 +66,7 @@ class SongController extends Controller
         ])));
 
         $song->load(['media', 'translations' => function ($query) use ($locales) {
-            $query->with('language')
-                ->whereIn('locale', $locales);
+            $query->whereIn('locale', $locales);
         }])
             ->when($user, function ($query, $user) use ($song) {
                 return $song->loadMissing(['mediaRatings' => function ($query) use ($user) {
