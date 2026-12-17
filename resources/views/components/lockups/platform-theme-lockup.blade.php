@@ -10,11 +10,11 @@
         <div class="flex gap-2">
             <x-theme-get-button :theme-id="$theme->id" :name="$theme->name" :slot-name="$slotName" :embed="$embed" :embed-theme-id="$embedThemeId" />
 
-            @if (auth()->user()?->isSuperAdmin())
-                <x-nova-link :href="route('theme-store.edit', $theme)">
+            @can('administer')
+                <x-circle-link href="{{ route('staff.content.edit', ['app-themes', $theme->id]) }}" rel="nofollow" title="{{ __('Edit') }}">
                     @svg('pencil', 'fill-current', ['width' => '44'])
-                </x-nova-link>
-            @endif
+                </x-circle-link>
+            @endcan
         </div>
     </div>
 

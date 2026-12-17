@@ -14,7 +14,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Laravel\Nova\Actions\ActionEvent;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Suspends the roles of staff who haven't taken a staff action in a while.
@@ -85,7 +85,8 @@ class SuspendInactiveStaffRoles implements ShouldQueue, ShouldBeUniqueUntilProce
                 ->where('subject_id', '=', $user->id)
                 ->whereIn('action', [StaffActionKind::GrantRole, StaffActionKind::ReinstateRoles])
                 ->max('created_at'),
-            ActionEvent::where('user_id', '=', $user->id)
+            DB::table('action_events')
+                ->where('user_id', '=', $user->id)
                 ->max('created_at'),
             Contribution::where('user_id', '=', $user->id)
                 ->max('created_at'),
