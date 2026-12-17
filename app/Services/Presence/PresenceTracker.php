@@ -118,6 +118,25 @@ class PresenceTracker
     }
 
     /**
+     * Returns the signed-in and guest counts of the website and the apps.
+     *
+     * @return array<string, array<string, int>>
+     */
+    public function counts(): array
+    {
+        return [
+            'web' => [
+                'signed_in' => $this->count(self::BUCKET_WEB_USERS),
+                'guests' => $this->count(self::BUCKET_WEB_GUESTS),
+            ],
+            'api' => [
+                'signed_in' => $this->count(self::BUCKET_API_USERS),
+                'guests' => $this->count(self::BUCKET_API_GUESTS),
+            ],
+        ];
+    }
+
+    /**
      * Returns whether the user is currently online via any source.
      *
      * @param int $userID
