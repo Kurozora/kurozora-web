@@ -2,7 +2,7 @@
 
 namespace App\Http\Resources;
 
-use App\Models\RatingCategory;
+use App\Enums\RatingCategory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -25,7 +25,7 @@ class RatingCategoryResourceIdentity extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id' => (string) $this->resource->id,
+            'id' => (string) $this->resource->value,
             'type' => 'rating-categories',
             'href' => '',
         ];

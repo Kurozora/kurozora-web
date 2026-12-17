@@ -30,7 +30,7 @@
                         wire:key="review-box-detailed-{{ md5(json_encode($scores)) }}"
                         x-data="{
                             scores: @js($scores),
-                            weights: @js($this->categories->mapWithKeys(fn ($ratingCategory) => [(string) $ratingCategory->id => $ratingCategory->weight])->toArray()),
+                            weights: @js($this->categories->mapWithKeys(fn ($ratingCategory) => [(string) $ratingCategory->value => $ratingCategory->weight])->toArray()),
                             get average() {
                                 let weightedSum = 0
                                 let totalWeight = 0
@@ -45,7 +45,7 @@
                     >
                         @foreach ($this->categories as $ratingCategory)
                             @php
-                                $categoryKey = (string) $ratingCategory->id;
+                                $categoryKey = (string) $ratingCategory->value;
                             @endphp
 
                             <div class="flex flex-col gap-2">

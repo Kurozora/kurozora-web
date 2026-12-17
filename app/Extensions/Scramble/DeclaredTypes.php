@@ -15,7 +15,6 @@ use App\Models\Game;
 use App\Models\Manga;
 use App\Models\Minigames\Kotodama\UserStats;
 use App\Models\Minigames\Kotodama\Word;
-use App\Models\RatingCategory;
 use App\Models\RecapItem;
 use App\Models\SongLyric;
 use App\Models\Studio;
@@ -104,9 +103,6 @@ class DeclaredTypes
         ],
         NewEpisodes::class => [
             'episodes' => 'list<array{episodeID: string, number: int}>',
-        ],
-        RatingCategory::class => [
-            'user_review' => 'string|null',
         ],
         RecapItem::class => [
             'role' => 'App\Enums\StaffRole|null',

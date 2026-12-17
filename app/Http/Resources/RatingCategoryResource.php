@@ -2,7 +2,8 @@
 
 namespace App\Http\Resources;
 
-use App\Models\RatingCategory;
+use App\Enums\RatingCategory;
+use App\Models\RatingCategoryScore;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -14,6 +15,26 @@ class RatingCategoryResource extends JsonResource
      * @var RatingCategory $resource
      */
     public $resource;
+
+    /**
+     * The authenticated user's score in the category.
+     *
+     * @var RatingCategoryScore|null $categoryScore
+     */
+    protected ?RatingCategoryScore $categoryScore;
+
+    /**
+     * Create a new resource instance.
+     *
+     * @param RatingCategory           $resource
+     * @param RatingCategoryScore|null $categoryScore
+     */
+    public function __construct(RatingCategory $resource, ?RatingCategoryScore $categoryScore = null)
+    {
+        parent::__construct($resource);
+
+        $this->categoryScore = $categoryScore;
+    }
 
     /**
      * Transform the resource into an array.
@@ -31,10 +52,10 @@ class RatingCategoryResource extends JsonResource
                 'slug' => $this->resource->slug,
                 'name' => $this->resource->name,
                 'description' => $this->resource->description,
-                'weight' => (float) $this->resource->weight,
-                'displayOrder' => (int) $this->resource->display_order,
-                'score' => $this->resource->user_score !== null ? (float) $this->resource->user_score : null,
-                'review' => $this->resource->user_review,
+                'weight' => $this->resource->weight,
+                'displayOrder' => $this->resource->displayOrder,
+                'score' => $this->categoryScore?->score !== null ? (float) $this->categoryScore->score : null,
+                'review' => $this->categoryScore?->review,
             ],
         ]);
     }
