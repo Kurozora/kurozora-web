@@ -178,7 +178,7 @@ class AnimeController extends Controller
         ModelViewed::dispatch($anime, $request->ip());
 
         $anime->load(['genres', 'mediaLanguages', 'media', 'mediaStat', 'studios', 'themes', 'translation'])
-            ->withDistinctCount('mediaLanguages as supported_languages_count', 'language_id')
+            ->loadSupportedLanguagesCount()
             ->when(auth()->user(), function ($query, $user) use ($anime) {
                 $anime->load(['mediaRatings' => function ($query) use ($user) {
                     $query->where([
@@ -736,7 +736,7 @@ class AnimeController extends Controller
 
         if (in_array('shows', $includes)) {
             $anime->load(['genres', 'mediaLanguages', 'latestAiredEpisode', 'media', 'mediaStat', 'nextEpisode', 'studios', 'themes', 'translation'])
-            ->withDistinctCount('mediaLanguages as supported_languages_count', 'language_id')
+                ->loadSupportedLanguagesCount()
                 ->when(auth()->user(), function ($query, $user) use ($anime) {
                     $anime->load(['mediaRatings' => function ($query) use ($user) {
                         $query->where([

@@ -121,7 +121,7 @@ class GameController extends Controller
         $user = auth()->user();
 
         $game->load(['genres', 'mediaLanguages', 'media', 'mediaStat', 'studios', 'themes', 'translation'])
-            ->withDistinctCount('mediaLanguages as supported_languages_count', 'language_id')
+            ->loadSupportedLanguagesCount()
             ->when($user, function ($query, $user) use ($game) {
                 $game->load(['mediaRatings' => function ($query) use ($user) {
                     $query->where([
@@ -664,7 +664,7 @@ class GameController extends Controller
 
         if (in_array('shows', $includes)) {
             $game->load(['genres', 'mediaLanguages', 'media', 'mediaStat', 'studios', 'themes', 'translation'])
-            ->withDistinctCount('mediaLanguages as supported_languages_count', 'language_id')
+                ->loadSupportedLanguagesCount()
                 ->when(auth()->user(), function ($query, $user) use ($game) {
                     $game->load(['mediaRatings' => function ($query) use ($user) {
                         $query->where([
