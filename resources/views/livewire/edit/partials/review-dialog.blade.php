@@ -11,15 +11,15 @@
 
                     <ul class="flex flex-col gap-2 mt-2 mb-0 ml-0">
                         @foreach ($this->possibleDuplicates as $duplicate)
-                            <li class="list-none" wire:key="duplicate-{{ md5($duplicate['url']) }}">
-                                <a class="flex items-center gap-3" href="{{ $duplicate['url'] }}" target="_blank">
+                            <li class="list-none" wire:key="duplicate-{{ md5($duplicate['label'] . $duplicate['url']) }}">
+                                <{{ $duplicate['url'] === null ? 'span' : 'a' }} class="flex items-center gap-3" @if ($duplicate['url'] !== null) href="{{ $duplicate['url'] }}" target="_blank" @endif>
                                     <x-edit.thumbnail :url="$duplicate['image']" class="h-11 w-8" />
 
                                     <span class="flex flex-col min-w-0">
-                                        <span class="text-sm text-tint break-words">{{ $duplicate['label'] }}</span>
+                                        <span @class(['text-sm break-words', 'text-tint' => $duplicate['url'] !== null])>{{ $duplicate['label'] }}</span>
                                         <span class="text-xs text-secondary break-words">{{ $duplicate['detail'] }}</span>
                                     </span>
-                                </a>
+                                </{{ $duplicate['url'] === null ? 'span' : 'a' }}>
                             </li>
                         @endforeach
                     </ul>

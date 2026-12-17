@@ -14,8 +14,12 @@ use App\Models\Game;
 use App\Models\GameTranslation;
 use App\Models\Manga;
 use App\Models\MangaTranslation;
+use App\Models\Platform;
+use App\Models\PlatformTranslation;
 use App\Models\Season;
 use App\Models\SeasonTranslation;
+use App\Models\Song;
+use App\Models\SongTranslation;
 use App\Services\ContributionService;
 use Illuminate\Database\Eloquent\Model;
 use WeakMap;
@@ -34,6 +38,8 @@ class ContributionTranslationObserver
         MangaTranslation::class => Manga::class,
         GameTranslation::class => Game::class,
         CharacterTranslation::class => Character::class,
+        PlatformTranslation::class => Platform::class,
+        SongTranslation::class => Song::class,
     ];
 
     /**

@@ -7,7 +7,18 @@ use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Game;
 use App\Models\Manga;
+use App\Models\Franchise;
+use App\Models\Genre;
+use App\Models\Language;
 use App\Models\Person;
+use App\Models\Platform;
+use App\Models\Player;
+use App\Models\Provider;
+use App\Models\Song;
+use App\Models\StaffRole;
+use App\Models\Studio;
+use App\Models\Tag;
+use App\Models\Theme;
 use App\Services\ContributionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
@@ -25,6 +36,17 @@ class NewEntryController extends EntryEditingController
         'games' => Game::class,
         'people' => Person::class,
         'characters' => Character::class,
+        'studios' => Studio::class,
+        'genres' => Genre::class,
+        'themes' => Theme::class,
+        'songs' => Song::class,
+        'tags' => Tag::class,
+        'franchises' => Franchise::class,
+        'staff-roles' => StaffRole::class,
+        'languages' => Language::class,
+        'platforms' => Platform::class,
+        'players' => Player::class,
+        'providers' => Provider::class,
     ];
 
     /**
@@ -37,6 +59,7 @@ class NewEntryController extends EntryEditingController
     public function show(string $kind): JsonResponse
     {
         $entryClass = self::ENTRIES[$kind];
+        abort_unless($entryClass::isContributionEditableBy(auth()->user()), 403);
 
         return $this->editEntry(new $entryClass);
     }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\API\v1\FranchiseController;
+use App\Http\Controllers\API\v1\FranchiseEditingController;
 
 Route::prefix('/franchises')
     ->name('.franchises')
@@ -16,4 +17,11 @@ Route::prefix('/franchises')
                     ->middleware('auth.kurozora:optional')
                     ->name('.details');
             });
+    });
+
+Route::prefix('/franchises/{franchise}')
+    ->name('.franchises')
+    ->middleware('cache.headers:private;no_cache;etag')
+    ->group(function () {
+        Route::lookupEditing(FranchiseEditingController::class);
     });

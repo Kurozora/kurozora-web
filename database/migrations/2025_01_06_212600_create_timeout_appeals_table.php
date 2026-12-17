@@ -2,6 +2,7 @@
 
 use App\Models\Timeout;
 use App\Models\TimeoutAppeal;
+use App\Models\User;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -19,6 +20,9 @@ return new class extends Migration
             $table->id();
             $table->unsignedBigInteger('timeout_id');
             $table->text('message');
+            $table->text('response')->nullable();
+            $table->unsignedBigInteger('responded_by_id')->nullable();
+            $table->timestamp('responded_at')->nullable();
             $table->timestamps();
         });
 
@@ -31,6 +35,11 @@ return new class extends Migration
                 ->references('id')
                 ->on(Timeout::TABLE_NAME)
                 ->cascadeOnDelete()
+                ->cascadeOnUpdate();
+            $table->foreign('responded_by_id')
+                ->references('id')
+                ->on(User::TABLE_NAME)
+                ->nullOnDelete()
                 ->cascadeOnUpdate();
         });
     }

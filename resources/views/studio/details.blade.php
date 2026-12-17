@@ -67,9 +67,17 @@
                     <div class="flex gap-2">
                         <p class="text-3xl font-bold">{{ $studio->name }}</p>
 
-                        <x-nova-link :href="route('studios.edit', $studio)">
-                            @svg('pencil', 'fill-current', ['width' => '44'])
-                        </x-nova-link>
+                        @can('contribute')
+                            <x-circle-link href="{{ route('studios.edit', $studio) }}" rel="nofollow" :title="__('Edit')" wire:navigate>
+                                @svg('pencil', 'fill-current', ['width' => '44'])
+                            </x-circle-link>
+                        @endcan
+
+                        @can('edit-catalog')
+                            <x-circle-link href="{{ route('studios.history', $studio) }}" rel="nofollow" :title="__('History')" wire:navigate>
+                                @svg('list_bullet_rectangle', 'fill-current', ['width' => '44'])
+                            </x-circle-link>
+                        @endcan
                     </div>
 
                     @if (!empty($studio->founded_at))

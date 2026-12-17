@@ -61,4 +61,34 @@ class TimeoutService
 
         return $timeout;
     }
+
+    /**
+     * End the user's active timeout.
+     *
+     * @param User $user
+     * @param User $revoker
+     *
+     * @return bool Whether the user had a timeout to end.
+     */
+    public function revoke(User $user, User $revoker): bool
+    {
+        return DB::transaction(function () use ($user, $revoker) {
+            $activeTimeout = $user->timeouts()
+                ->active()
+                ->lockForUpdate()
+                ->latest('id')
+                ->first();
+
+            if ($activeTimeout === null) {
+                return false;
+            }
+
+            $activeTimeout->update([
+                'revoked_at' => Carbon::now(),
+                'revoked_by_id' => $revoker->id,
+            ]);
+
+            return true;
+        });
+    }
 }

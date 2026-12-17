@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\API\v1\ThemeController;
+use App\Http\Controllers\API\v1\ThemeEditingController;
 
 Route::prefix('/themes')
     ->name('.themes')
@@ -16,4 +17,11 @@ Route::prefix('/themes')
                     ->middleware('auth.kurozora:optional')
                     ->name('.details');
             });
+    });
+
+Route::prefix('/themes/{theme}')
+    ->name('.themes')
+    ->middleware('cache.headers:private;no_cache;etag')
+    ->group(function () {
+        Route::lookupEditing(ThemeEditingController::class);
     });

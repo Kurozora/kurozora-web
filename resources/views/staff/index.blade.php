@@ -30,6 +30,19 @@
                     </x-settings.section>
                 @endcan
 
+                @can('edit-catalog')
+                    <x-settings.section :title="__('Lookups')">
+                        @foreach (['studios', 'songs', 'franchises', 'tags', 'genres', 'themes', 'staff-roles', 'languages', 'platforms'] as $lookupKind)
+                            <x-settings.row :href="route('staff.lookups', $lookupKind)" :title="\App\Livewire\Staff\LookupList::titleOf($lookupKind)" :separated="!$loop->first" />
+                        @endforeach
+
+                        @can('manage-providers')
+                            <x-settings.row :href="route('staff.lookups', 'players')" :title="__('Players')" :separated="true" />
+                            <x-settings.row :href="route('staff.lookups', 'providers')" :title="__('Providers')" :separated="true" />
+                        @endcan
+                    </x-settings.section>
+                @endcan
+
                 @can('manage-roles')
                     <x-settings.section :title="__('People')">
                         <x-settings.row :href="route('staff.roles')" :title="__('Roles')" />

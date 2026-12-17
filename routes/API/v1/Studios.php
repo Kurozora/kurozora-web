@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\API\v1\StudioController;
+use App\Http\Controllers\API\v1\StudioEditingController;
 
 Route::prefix('/studios')
     ->name('.studios')
@@ -12,6 +13,8 @@ Route::prefix('/studios')
 
         Route::prefix('{studio}')
             ->group(function () {
+                Route::lookupEditing(StudioEditingController::class);
+
                 Route::get('/', [StudioController::class, 'details'])
                     ->middleware('auth.kurozora:optional')
                     ->name('.details');

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\API\v1\GenreController;
+use App\Http\Controllers\API\v1\GenreEditingController;
 
 Route::prefix('/genres')
     ->name('.genres')
@@ -16,4 +17,11 @@ Route::prefix('/genres')
                     ->middleware('auth.kurozora:optional')
                     ->name('.details');
             });
+    });
+
+Route::prefix('/genres/{genre}')
+    ->name('.genres')
+    ->middleware('cache.headers:private;no_cache;etag')
+    ->group(function () {
+        Route::lookupEditing(GenreEditingController::class);
     });

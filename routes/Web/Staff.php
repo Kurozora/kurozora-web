@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Web\StaffCatalogController;
 use App\Http\Controllers\Web\StaffUserController;
+use App\Livewire\Staff\LookupList;
 use App\Http\Controllers\Web\SuggestionController;
 
 Route::prefix('/staff')
@@ -23,6 +24,11 @@ Route::prefix('/staff')
         Route::view('/tv-ratings', 'staff.tv-ratings')
             ->middleware('can:edit-catalog')
             ->name('.tv-ratings');
+
+        Route::get('/lookups/{kind}', [StaffCatalogController::class, 'lookups'])
+            ->whereIn('kind', array_keys(LookupList::KINDS))
+            ->middleware('can:edit-catalog')
+            ->name('.lookups');
 
         Route::view('/review', 'staff.review')
             ->middleware('can:edit-catalog')

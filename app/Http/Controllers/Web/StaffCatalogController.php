@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Livewire\Staff\LookupList;
 use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\Season;
@@ -18,6 +19,21 @@ class StaffCatalogController extends Controller
      * @var int
      */
     const int EPISODE_COUNTS_PER_PAGE = 100;
+
+    /**
+     * Show the lookups of a kind.
+     *
+     * @param string $kind
+     *
+     * @return Application|Factory|View
+     */
+    public function lookups(string $kind): Application|Factory|View
+    {
+        return view('staff.lookups', [
+            'kind' => $kind,
+            'title' => LookupList::titleOf($kind),
+        ]);
+    }
 
     /**
      * Show the anime whose episode count differs from the episodes on Kurozora.

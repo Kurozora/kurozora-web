@@ -2,21 +2,44 @@
 
 namespace App\Models;
 
+use App\Enums\ContributionRisk;
+use App\Support\ContributionField;
+use App\Support\LookupContributionFields;
+use App\Traits\Model\Contributable;
 use App\Traits\Model\HasSlug;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Validation\Rule;
 use Laravel\Scout\Searchable;
 use Spatie\Sluggable\SlugOptions;
 
 class Franchise extends KModel
 {
-    use HasSlug,
+    use Contributable,
+        HasSlug,
         Searchable,
         SoftDeletes;
 
     // Table name
     const string TABLE_NAME = 'franchises';
     protected $table = self::TABLE_NAME;
+
+    /**
+     * The fields people can contribute to.
+     *
+     * @return ContributionField[]
+     */
+    public static function contributionFields(): array
+    {
+        return [
+            LookupContributionFields::uniqueName(self::TABLE_NAME, true)
+                ->help(__('The name the franchise goes by, like the name of its first title.')),
+            LookupContributionFields::slug(self::TABLE_NAME, __('Another franchise used this slug before.')),
+            ContributionField::column('igdb_id', __(':x ID', ['x' => 'IGDB']), ContributionRisk::High)
+                ->help(__('Numbers only.'))
+                ->rules(fn (Franchise $franchise) => ['nullable', 'integer', 'min:1', 'max:2147483647', Rule::unique(self::TABLE_NAME, 'igdb_id')->whereNull('deleted_at')->ignore($franchise->id)]),
+        ];
+    }
 
     /**
      * Get the options for generating the slug.

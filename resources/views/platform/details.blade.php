@@ -45,9 +45,15 @@
                     <div class="flex gap-2">
                         <p class="text-3xl font-bold">{{ $platform->name }}</p>
 
-                        <x-nova-link :href="route('platforms.edit', $platform)">
-                            @svg('pencil', 'fill-current', ['width' => '44'])
-                        </x-nova-link>
+                        @can('edit-catalog')
+                            <x-circle-link href="{{ route('platforms.edit', $platform) }}" rel="nofollow" :title="__('Edit')" wire:navigate>
+                                @svg('pencil', 'fill-current', ['width' => '44'])
+                            </x-circle-link>
+
+                            <x-circle-link href="{{ route('platforms.history', $platform) }}" rel="nofollow" :title="__('History')" wire:navigate>
+                                @svg('list_bullet_rectangle', 'fill-current', ['width' => '44'])
+                            </x-circle-link>
+                        @endcan
                     </div>
 
                     @if (!empty($platform->started_at))

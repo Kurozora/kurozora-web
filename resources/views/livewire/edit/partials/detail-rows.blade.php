@@ -11,6 +11,13 @@
                 @endforeach
             </x-edit.select>
         </x-edit.row>
+    @elseif (in_array($key, $this->colorKeys, true))
+        <x-edit.row :field="$key" :for="'edit-' . $key" :label="$this->fields[$key]->name" :help="$this->fields[$key]->helpText()" :is-changed="in_array($key, $this->changedKeys, true)" :needs-review="in_array($key, $this->waitingKeys, true)">
+            <div class="flex items-center gap-2">
+                <span class="w-20 text-right text-secondary uppercase">{{ $values[$key] }}</span>
+                <input id="edit-{{ $key }}" type="color" class="shrink-0 w-8 h-8 p-0 bg-transparent border-0 rounded-md cursor-pointer" wire:model.change="values.{{ $key }}">
+            </div>
+        </x-edit.row>
     @elseif (in_array($key, $this->booleanKeys, true))
         <x-edit.row :field="$key" :for="'edit-' . $key" :label="$this->fields[$key]->name" :help="$this->fields[$key]->helpText()" :is-changed="in_array($key, $this->changedKeys, true)" :needs-review="in_array($key, $this->waitingKeys, true)">
             <input id="edit-{{ $key }}" type="checkbox" class="form-checkbox shrink-0 w-4 h-4 text-tint rounded-sm shadow-xs cursor-pointer focus:border-tint focus:ring-tint" wire:model.live="values.{{ $key }}">

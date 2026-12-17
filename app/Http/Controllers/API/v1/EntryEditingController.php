@@ -21,18 +21,40 @@ use App\Livewire\Episode\EditForm as EpisodeEditForm;
 use App\Livewire\Game\EditForm as GameEditForm;
 use App\Livewire\Manga\EditForm as MangaEditForm;
 use App\Livewire\Person\EditForm as PersonEditForm;
+use App\Livewire\Franchise\EditForm as FranchiseEditForm;
+use App\Livewire\Genre\EditForm as GenreEditForm;
+use App\Livewire\Language\EditForm as LanguageEditForm;
+use App\Livewire\Platform\EditForm as PlatformEditForm;
+use App\Livewire\Player\EditForm as PlayerEditForm;
+use App\Livewire\Provider\EditForm as ProviderEditForm;
 use App\Livewire\Season\EditForm as SeasonEditForm;
+use App\Livewire\Song\EditForm as SongEditForm;
+use App\Livewire\StaffRole\EditForm as StaffRoleEditForm;
+use App\Livewire\Studio\EditForm as StudioEditForm;
+use App\Livewire\Tag\EditForm as TagEditForm;
+use App\Livewire\Theme\EditForm as ThemeEditForm;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Contribution;
 use App\Models\ContributionChange;
 use App\Models\Episode;
 use App\Models\FieldLock;
+use App\Models\Franchise;
 use App\Models\Game;
+use App\Models\Genre;
+use App\Models\Language;
 use App\Models\Manga;
 use App\Models\Media;
 use App\Models\Person;
+use App\Models\Platform;
+use App\Models\Player;
+use App\Models\Provider;
 use App\Models\Season;
+use App\Models\Song;
+use App\Models\StaffRole;
+use App\Models\Studio;
+use App\Models\Tag;
+use App\Models\Theme;
 use App\Services\CatalogRefreshService;
 use App\Services\ContributionService;
 use App\Support\ContributionField;
@@ -79,6 +101,17 @@ abstract class EntryEditingController extends Controller
         Episode::class => EpisodeEditForm::class,
         Person::class => PersonEditForm::class,
         Character::class => CharacterEditForm::class,
+        Studio::class => StudioEditForm::class,
+        Genre::class => GenreEditForm::class,
+        Theme::class => ThemeEditForm::class,
+        Tag::class => TagEditForm::class,
+        Franchise::class => FranchiseEditForm::class,
+        StaffRole::class => StaffRoleEditForm::class,
+        Language::class => LanguageEditForm::class,
+        Platform::class => PlatformEditForm::class,
+        Player::class => PlayerEditForm::class,
+        Provider::class => ProviderEditForm::class,
+        Song::class => SongEditForm::class,
     ];
 
     /**
@@ -168,10 +201,12 @@ abstract class EntryEditingController extends Controller
         $contributorLocks = $contributionService->contributorLocks($entry);
         $user = auth()->user();
 
-        $images = $entry->media()
-            ->whereIn('collection_name', $this->imageCollections($entry))
-            ->get()
-            ->keyBy('uuid');
+        $images = method_exists($entry, 'media')
+            ? $entry->media()
+                ->whereIn('collection_name', $this->imageCollections($entry))
+                ->get()
+                ->keyBy('uuid')
+            : collect();
         $fieldFacts = $this->editForm($entry)->fieldFacts();
         $factKeys = array_keys($fieldFacts);
         $factKey = fn (string $key) => preg_replace('/^translations\.[^.]+\./', 'translations.*.', $key);

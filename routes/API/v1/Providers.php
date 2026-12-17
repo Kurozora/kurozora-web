@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\API\v1\ProviderController;
+use App\Http\Controllers\API\v1\ProviderEditingController;
 
 Route::prefix('/providers')
     ->name('.providers')
@@ -8,4 +9,9 @@ Route::prefix('/providers')
     ->group(function () {
         Route::get('/', [ProviderController::class, 'index'])
             ->name('.index');
+
+        Route::prefix('{provider}')
+            ->group(function () {
+                Route::lookupEditing(ProviderEditingController::class);
+            });
     });

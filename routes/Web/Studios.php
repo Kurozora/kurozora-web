@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Controllers\Web\EntryEditController;
 use App\Http\Controllers\Web\ReviewController;
 use App\Http\Controllers\Web\SectionController;
 use App\Http\Controllers\Web\StudioController;
-use App\Models\Studio;
+use App\Http\Controllers\Web\TitleHistoryController;
+use App\Http\Controllers\Web\TitleLockController;
 
 Route::prefix('/studios')
     ->name('studios')
@@ -24,11 +26,19 @@ Route::prefix('/studios')
                     ->middleware('auth')
                     ->name('.section');
 
-                Route::get('/edit', function (Studio $studio) {
-                    return redirect(Nova::path() . '/resources/'. \App\Nova\Studio::uriKey() . '/' . $studio->id);
-                })
-                    ->middleware('auth')
+                Route::get('/edit', [EntryEditController::class, 'studio'])
+                    ->middleware(['auth', 'can:contribute'])
+                    ->withTrashed()
                     ->name('.edit');
+
+                Route::get('/history', [TitleHistoryController::class, 'studio'])
+                    ->middleware(['auth', 'can:edit-catalog'])
+                    ->withTrashed()
+                    ->name('.history');
+
+                Route::get('/locks', [TitleLockController::class, 'studio'])
+                    ->middleware(['auth', 'can:edit-catalog'])
+                    ->name('.locks');
 
                 Route::get('/anime', [StudioController::class, 'anime'])
                     ->name('.anime');

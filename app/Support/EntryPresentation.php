@@ -3,7 +3,6 @@
 namespace App\Support;
 
 use App\Enums\MediaCollection;
-use App\Enums\StudioType;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
@@ -175,7 +174,7 @@ final class EntryPresentation
             ],
             $entry instanceof Studio => [
                 'label' => (string) $entry->name,
-                'detail' => StudioType::getDescription((int) $entry->type),
+                'detail' => (string) $entry->type?->description,
                 'image' => self::firstImage($entry, MediaCollection::Profile, 'studio_profile'),
             ],
             $entry instanceof Season => [
@@ -340,9 +339,21 @@ final class EntryPresentation
         return match (true) {
             $entry === null => null,
             $entry instanceof Person => $entry->full_name,
-            $entry instanceof Character, $entry instanceof Studio => $entry->name,
-            default => $entry->getAttribute('title'),
+            $entry instanceof Character => $entry->name,
+            default => $entry->getAttribute('title') ?? $entry->getAttribute('name') ?? $entry->getAttribute('original_name'),
         };
+    }
+
+    /**
+     * Whether staff can delete and merge entries of the entry's kind.
+     *
+     * @param Model $entry
+     *
+     * @return bool
+     */
+    public static function isRemovable(Model $entry): bool
+    {
+        return $entry instanceof Anime || $entry instanceof Manga || $entry instanceof Game || $entry instanceof Person || $entry instanceof Character || $entry instanceof Season || $entry instanceof Episode;
     }
 
     /**

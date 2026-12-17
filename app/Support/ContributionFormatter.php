@@ -12,12 +12,22 @@ use App\Models\Character;
 use App\Models\Contribution;
 use App\Models\ContributionChange;
 use App\Models\Episode;
+use App\Models\Franchise;
 use App\Models\Game;
+use App\Models\Genre;
 use App\Models\Language;
 use App\Models\Manga;
 use App\Models\Media;
 use App\Models\Person;
+use App\Models\Platform;
+use App\Models\Player;
+use App\Models\Provider;
 use App\Models\Season;
+use App\Models\Song;
+use App\Models\StaffRole;
+use App\Models\Studio;
+use App\Models\Tag;
+use App\Models\Theme;
 use BenSampo\Enum\Enum;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
@@ -387,6 +397,11 @@ final class ContributionFormatter
             $title instanceof Character => route('characters.details', $title),
             $title instanceof Season => route('seasons.episodes', $title),
             $title instanceof Episode => route('episodes.details', $title),
+            $title instanceof Studio => route('studios.details', $title),
+            $title instanceof Song => route('songs.details', $title),
+            $title instanceof Genre => route('genres.details', $title),
+            $title instanceof Theme => route('themes.details', $title),
+            $title instanceof Platform => route('platforms.details', $title),
             default => null,
         };
     }
@@ -414,15 +429,26 @@ final class ContributionFormatter
 
         if ($entry === null && $contribution->model_id === null) {
             $values = $contribution->fieldChanges()
-                ->whereIn('field', ['original_title', 'translations.en.title', 'translations.en.name', 'first_name', 'last_name'])
+                ->whereIn('field', ['original_title', 'translations.en.title', 'translations.en.name', 'first_name', 'last_name', 'name', 'original_name'])
                 ->pluck('new_value', 'field');
-            $name = $values['translations.en.title'] ?? $values['original_title'] ?? $values['translations.en.name'] ?? trim(($values['last_name'] ?? '') . ', ' . ($values['first_name'] ?? ''), ', ');
+            $name = $values['translations.en.title'] ?? $values['original_title'] ?? $values['translations.en.name'] ?? $values['name'] ?? $values['original_name'] ?? trim(($values['last_name'] ?? '') . ', ' . ($values['first_name'] ?? ''), ', ');
 
             return match (Relation::getMorphedModel($contribution->model_type) ?? $contribution->model_type) {
                 Manga::class => __('New manga: :x', ['x' => $name]),
                 Game::class => __('New game: :x', ['x' => $name]),
                 Person::class => __('New person: :x', ['x' => $name]),
                 Character::class => __('New character: :x', ['x' => $name]),
+                Studio::class => __('New studio: :x', ['x' => $name]),
+                Song::class => __('New song: :x', ['x' => $name]),
+                Franchise::class => __('New franchise: :x', ['x' => $name]),
+                Tag::class => __('New tag: :x', ['x' => $name]),
+                Genre::class => __('New genre: :x', ['x' => $name]),
+                Theme::class => __('New theme: :x', ['x' => $name]),
+                StaffRole::class => __('New staff role: :x', ['x' => $name]),
+                Language::class => __('New language: :x', ['x' => $name]),
+                Platform::class => __('New platform: :x', ['x' => $name]),
+                Player::class => __('New player: :x', ['x' => $name]),
+                Provider::class => __('New provider: :x', ['x' => $name]),
                 default => __('New anime: :x', ['x' => $name]),
             };
         }

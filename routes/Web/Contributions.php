@@ -28,5 +28,45 @@ Route::prefix('/contributions')
 
                 Route::get('/characters', [EntryEditController::class, 'createCharacter'])
                     ->name('.characters');
+
+                Route::get('/studios', [EntryEditController::class, 'createStudio'])
+                    ->name('.studios');
+
+                Route::get('/genres', [EntryEditController::class, 'createGenre'])
+                    ->middleware('can:edit-catalog')
+                    ->name('.genres');
+
+                Route::get('/themes', [EntryEditController::class, 'createTheme'])
+                    ->middleware('can:edit-catalog')
+                    ->name('.themes');
+
+                Route::get('/songs', [EntryEditController::class, 'createSong'])
+                    ->name('.songs');
+
+                Route::get('/tags', [EntryEditController::class, 'createTag'])
+                    ->name('.tags');
+
+                Route::get('/franchises', [EntryEditController::class, 'createFranchise'])
+                    ->name('.franchises');
+
+                Route::get('/staff-roles', [EntryEditController::class, 'createStaffRole'])
+                    ->middleware('can:edit-catalog')
+                    ->name('.staff-roles');
+
+                Route::get('/languages', [EntryEditController::class, 'createLanguage'])
+                    ->middleware('can:edit-catalog')
+                    ->name('.languages');
+
+                Route::get('/platforms', [EntryEditController::class, 'createPlatform'])
+                    ->middleware('can:edit-catalog')
+                    ->name('.platforms');
+
+                Route::get('/players', [EntryEditController::class, 'createPlayer'])
+                    ->middleware('can:manage-providers')
+                    ->name('.players');
+
+                Route::get('/providers', [EntryEditController::class, 'createProvider'])
+                    ->middleware('can:manage-providers')
+                    ->name('.providers');
             });
     });

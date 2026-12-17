@@ -52,6 +52,7 @@ use App\Models\Passkey;
 use App\Models\Person;
 use App\Models\PersonalAccessToken;
 use App\Models\Platform;
+use App\Models\PlatformTranslation;
 use App\Models\Player;
 use App\Models\Provider;
 use App\Models\ReconciliationRow;
@@ -125,6 +126,7 @@ use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Octane\Events\RequestReceived;
 use Laravel\Passkeys\Passkeys;
@@ -155,6 +157,59 @@ class AppServiceProvider extends ServiceProvider
         Carbon::macro('inUserTimezone', function (): CarbonInterface {
             /** @var Carbon $this */
             return $this->setTimezone(request()?->attributes->get('formatTimezone', 'UTC'));
+        });
+
+        // The API edit, history and lock routes of a catalog lookup.
+        Route::macro('lookupEditing', function (string $controller): void {
+            $modelClass = $controller::MODEL;
+            $editGate = $modelClass::contributionEditGate() ?? 'contribute';
+
+            Route::middleware(['auth.kurozora', 'can:' . $editGate])
+                ->group(function () use ($controller) {
+                    Route::get('/edit', [$controller, 'edit'])
+                        ->name('.edit');
+
+                    Route::get('/edit/search', [$controller, 'search'])
+                        ->name('.edit.search');
+
+                    Route::get('/edit/row', [$controller, 'describeRow'])
+                        ->name('.edit.row');
+
+                    Route::post('/edit', [$controller, 'update'])
+                        ->middleware('user.not-timed-out')
+                        ->name('.update');
+
+                    Route::post('/edit/images', [$controller, 'stageImage'])
+                        ->middleware('user.not-timed-out')
+                        ->name('.edit.images');
+
+                    Route::delete('/edit/images/{upload}', [$controller, 'removeStagedImage'])
+                        ->name('.edit.images.destroy');
+                });
+
+            Route::middleware(['auth.kurozora', 'can:edit-catalog'])
+                ->group(function () use ($controller) {
+                    Route::get('/history', [$controller, 'history'])
+                        ->name('.history');
+
+                    Route::get('/locks', [$controller, 'locks'])
+                        ->name('.locks');
+
+                    Route::get('/locks/fields', [$controller, 'lockableFields'])
+                        ->name('.locks.fields');
+
+                    Route::middleware('user.not-timed-out')
+                        ->group(function () use ($controller) {
+                            Route::post('/history/{contributionChange}/revert', [$controller, 'revert'])
+                                ->name('.history.revert');
+
+                            Route::post('/locks', [$controller, 'lock'])
+                                ->name('.locks.store');
+
+                            Route::post('/locks/{fieldLock}/release', [$controller, 'releaseLock'])
+                                ->name('.locks.release');
+                        });
+                });
         });
 
         // Returns the requesting user's preferred TV rating, or 4 by default.
@@ -410,6 +465,18 @@ class AppServiceProvider extends ServiceProvider
         Character::observe(ContributionObserver::class);
         CharacterTranslation::observe(ContributionTranslationObserver::class);
         Studio::observe(ContributionObserver::class);
+        Genre::observe(ContributionObserver::class);
+        Theme::observe(ContributionObserver::class);
+        Tag::observe(ContributionObserver::class);
+        Franchise::observe(ContributionObserver::class);
+        StaffRole::observe(ContributionObserver::class);
+        Language::observe(ContributionObserver::class);
+        Player::observe(ContributionObserver::class);
+        Provider::observe(ContributionObserver::class);
+        Platform::observe(ContributionObserver::class);
+        PlatformTranslation::observe(ContributionTranslationObserver::class);
+        Song::observe(ContributionObserver::class);
+        SongTranslation::observe(ContributionTranslationObserver::class);
 
         // Register events
         Event::listen(SocialiteWasCalled::class, function (SocialiteWasCalled $event): void {
@@ -452,6 +519,11 @@ class AppServiceProvider extends ServiceProvider
 
         // Only the owner passes, through the bypass below.
         Gate::define('run-imports', function (User $user) {
+            return false;
+        });
+
+        // Only the owner passes, through the bypass below.
+        Gate::define('manage-providers', function (User $user) {
             return false;
         });
 
