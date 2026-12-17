@@ -3,10 +3,10 @@
         <h2 class="flex-1 min-w-0 font-semibold">{{ __('Account') }}</h2>
 
         @can('impersonate')
-            @if (!$user->isSuperAdmin() && $user->id !== auth()->id())
+            @if ($user->canBeImpersonated() && $user->id !== auth()->id())
                 <form method="POST" action="{{ route('staff.users.impersonate', $user) }}">
                     @csrf
-                    <button type="submit" class="text-sm text-tint cursor-pointer hover:underline">{{ __('Sign In as :x', ['x' => $user->username]) }}</button>
+                    <button type="submit" class="text-sm text-tint cursor-pointer hover:underline">{{ __('Impersonate') }}</button>
                 </form>
             @endif
         @endcan

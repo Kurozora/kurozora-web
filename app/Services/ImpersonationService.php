@@ -45,7 +45,7 @@ class ImpersonationService
      */
     public function start(User $owner, User $user): void
     {
-        if (!$owner->isSuperAdmin() || $user->is($owner) || $user->isSuperAdmin() || $this->isImpersonating()) {
+        if (!$owner->canImpersonate() || !$user->canBeImpersonated() || $user->is($owner) || $this->isImpersonating()) {
             throw new AuthorizationException(__('You can’t do this.'));
         }
 
