@@ -27,7 +27,6 @@ use App\Models\Game;
 use App\Models\GameTranslation;
 use App\Models\Genre;
 use App\Models\Hashtag;
-use App\Models\Language;
 use App\Models\LinkPreview;
 use App\Models\Manga;
 use App\Models\MangaTranslation;
@@ -469,7 +468,6 @@ class AppServiceProvider extends ServiceProvider
         Theme::observe(ContributionObserver::class);
         Tag::observe(ContributionObserver::class);
         Franchise::observe(ContributionObserver::class);
-        Language::observe(ContributionObserver::class);
         Player::observe(ContributionObserver::class);
         Provider::observe(ContributionObserver::class);
         Platform::observe(ContributionObserver::class);
@@ -667,7 +665,6 @@ class AppServiceProvider extends ServiceProvider
             ],
             SharedListPolicy::class => [
                 Genre::class,
-                Language::class,
                 Platform::class,
                 Tag::class,
                 Theme::class,

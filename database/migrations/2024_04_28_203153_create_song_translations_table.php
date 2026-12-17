@@ -1,10 +1,11 @@
 <?php
 
-use App\Models\Language;
+use App\Enums\Language;
 use App\Models\Song;
 use App\Models\SongTranslation;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -29,6 +30,7 @@ return new class extends Migration
         Schema::table(SongTranslation::TABLE_NAME, function (Blueprint $table) {
             // Set index key constraints
             $table->index(['song_id', 'locale', 'deleted_at']);
+            $table->index('locale');
 
             // Set unique key constraints
             $table->unique(['song_id', 'locale']);
@@ -39,12 +41,9 @@ return new class extends Migration
                 ->on(Song::TABLE_NAME)
                 ->cascadeOnDelete()
                 ->cascadeOnUpdate();
-            $table->foreign('locale')
-                ->references('code')
-                ->on(Language::TABLE_NAME)
-                ->cascadeOnDelete()
-                ->cascadeOnUpdate();
         });
+
+        DB::statement('ALTER TABLE ' . SongTranslation::TABLE_NAME . " ADD CONSTRAINT song_translations_locale_check CHECK (locale IN ('" . implode("', '", Language::codes()) . "'))");
     }
 
     /**

@@ -68,7 +68,7 @@
                 @endif
             </x-back-link>
 
-            <livewire:components.title-list :title="$parent" list="cast" :cast-language="$castLanguage" />
+            <livewire:components.title-list :title="$parent" list="cast" :cast-language="$castLanguage?->code" />
         </div>
     </main>
 </x-base-layout>

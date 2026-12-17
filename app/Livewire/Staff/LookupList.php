@@ -5,7 +5,6 @@ namespace App\Livewire\Staff;
 use App\Enums\MediaCollection;
 use App\Models\Franchise;
 use App\Models\Genre;
-use App\Models\Language;
 use App\Models\Platform;
 use App\Models\Player;
 use App\Models\Provider;
@@ -42,7 +41,6 @@ class LookupList extends Component
         'tags' => Tag::class,
         'genres' => Genre::class,
         'themes' => Theme::class,
-        'languages' => Language::class,
         'platforms' => Platform::class,
         'players' => Player::class,
         'providers' => Provider::class,
@@ -144,7 +142,6 @@ class LookupList extends Component
             'songs' => ['artist' => __('Artist'), 'titles' => __('Titles'), 'lyrics' => __('Lyrics')],
             'franchises', 'tags' => ['titles' => __('Titles')],
             'genres', 'themes' => ['titles' => __('Titles'), 'nsfw' => __('NSFW')],
-            'languages' => ['code' => __('Code'), 'titles' => __('Titles')],
             'platforms' => ['type' => __('Type'), 'generation' => __('Generation'), 'titles' => __('Games')],
             'players' => ['website' => __('Website')],
             default => ['website' => __('Website'), 'public' => __('Public')],
@@ -178,7 +175,6 @@ class LookupList extends Component
             'tags' => __('Tags'),
             'genres' => __('Genres'),
             'themes' => __('Themes'),
-            'languages' => __('Languages'),
             'platforms' => __('Platforms'),
             'players' => __('Players'),
             default => __('Providers'),
@@ -200,7 +196,6 @@ class LookupList extends Component
             'tags' => route('contributions.create.tags'),
             'genres' => route('contributions.create.genres'),
             'themes' => route('contributions.create.themes'),
-            'languages' => route('contributions.create.languages'),
             'platforms' => route('contributions.create.platforms'),
             'players' => route('contributions.create.players'),
             default => route('contributions.create.providers'),
@@ -237,7 +232,6 @@ class LookupList extends Component
             'genres', 'themes' => $query->with(EntryPresentation::withImages(MediaCollection::Symbol))->withCount($titleCounts),
             'franchises' => $query->withCount($titleCounts),
             'tags' => $query->withCount('mediaTags'),
-            'languages' => $query->withCount('mediaLanguages'),
             'platforms' => $query->with(EntryPresentation::withImages(MediaCollection::Logo))->withCount(['games' => $unscoped]),
             default => $query->with(EntryPresentation::withImages(MediaCollection::Logo)),
         };
@@ -277,7 +271,6 @@ class LookupList extends Component
                 trans_choice('{0} No titles|{1} 1 title|[2,*] :count titles', $titles()),
             ],
             'tags' => [null, 'square', 'list_bullet', ['titles' => $count((int) $lookup->media_tags_count)], (string) $lookup->description],
-            'languages' => [null, 'square', 'globe', ['code' => (string) $lookup->code, 'titles' => $count((int) $lookup->media_languages_count)], (string) $lookup->code],
             'platforms' => [
                 $lookup->relationLoaded('media') && $lookup->getRelation('media')->isNotEmpty() ? EntryPresentation::firstImage($lookup, MediaCollection::Logo, 'empty') : null,
                 'square',
@@ -323,7 +316,6 @@ class LookupList extends Component
             'tags' => route('tags.edit', $lookup),
             'genres' => route('genres.edit', $lookup),
             'themes' => route('themes.edit', $lookup),
-            'languages' => route('languages.edit', $lookup),
             'platforms' => route('platforms.edit', $lookup),
             'players' => route('players.edit', $lookup),
             default => route('providers.edit', $lookup),

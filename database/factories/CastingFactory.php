@@ -2,9 +2,9 @@
 
 namespace Database\Factories;
 
+use App\Enums\Language;
 use App\Models\Casting;
 use App\Models\Character;
-use App\Models\Language;
 use App\Models\Person;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -26,7 +26,6 @@ class CastingFactory extends Factory
     {
         $character = Character::inRandomOrder(mt_rand(1, 999))->first();
         $person = Person::inRandomOrder(mt_rand(1, 999))->first();
-        $language = Language::inRandomOrder()->first();
 
         if ($character == null) {
             $character = Character::factory()->create();
@@ -34,16 +33,11 @@ class CastingFactory extends Factory
         if ($person == null) {
             $person = Person::factory()->create();
         }
-        if ($language == null) {
-            $language = Language::factory([
-                'id' => 73 // japanese
-            ])->create();
-        }
 
         return [
             'character_id'  => $character->id,
             'person_id'     => $person->id,
-            'language_id'   => $language->id,
+            'language_id'   => Language::Japanese,
         ];
     }
 }

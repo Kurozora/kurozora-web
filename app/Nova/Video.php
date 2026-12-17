@@ -2,10 +2,10 @@
 
 namespace App\Nova;
 
+use App\Enums\Language;
 use App\Enums\VideoSource;
 use App\Enums\VideoType;
 use Illuminate\Http\Request;
-use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\Boolean;
 use Laravel\Nova\Fields\Heading;
 use Laravel\Nova\Fields\ID;
@@ -65,8 +65,10 @@ class Video extends Resource
                 ->searchable()
                 ->sortable(),
 
-            BelongsTo::make('Audio Language', 'language', Language::class)
-                ->default(73) // Japanese
+            Select::make('Audio Language', 'language_id')
+                ->options(Language::names())
+                ->displayUsingLabels()
+                ->default(Language::Japanese)
                 ->required()
                 ->sortable()
                 ->help('The language of the audio. Used for grouping videos in different languages.'),

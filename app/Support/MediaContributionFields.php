@@ -6,6 +6,7 @@ use App\Embeds\YouTubeEmbed;
 use App\Enums\CastRole;
 use App\Enums\ContributionRisk;
 use App\Enums\GameMode;
+use App\Enums\Language;
 use App\Enums\MediaCollection;
 use App\Enums\MediaRelationType;
 use App\Enums\PlayerPerspective;
@@ -17,7 +18,6 @@ use App\Models\Casting;
 use App\Models\Character;
 use App\Models\Franchise;
 use App\Models\Genre;
-use App\Models\Language;
 use App\Models\MediaCast;
 use App\Models\MediaFranchise;
 use App\Models\MediaGameMode;
@@ -135,7 +135,7 @@ final class MediaContributionFields
         return ContributionField::relation($key, $name, ContributionRisk::Medium, Language::class, MediaLanguage::class, 'language_id', 'model')
             ->pivotWhere(['type' => $supportType])
             ->help($help)
-            ->rules(['nullable', 'array', 'max:30'], ['integer', Rule::exists(Language::TABLE_NAME, 'id')]);
+            ->rules(['nullable', 'array', 'max:30'], ['integer', Rule::in(Language::getValues())]);
     }
 
     /**
@@ -241,7 +241,7 @@ final class MediaContributionFields
                     ->whereKey(array_filter(array_column($entries, 'person_id')))
                     ->get(['id', 'first_name', 'last_name'])
                     ->keyBy('id');
-                $languageNames = Language::whereKey(array_filter(array_column($entries, 'language_id')))->pluck('name', 'id');
+                $languageNames = Language::names();
                 $roleNames = CastRole::names();
 
                 return array_map(function (array $entry) use ($characters, $people, $languageNames, $roleNames, $firstImage) {
@@ -266,7 +266,7 @@ final class MediaContributionFields
             ->rules(['nullable', 'array', 'max:200'], [
                 'character_id' => ['required', 'integer', Rule::exists(Character::TABLE_NAME, 'id')->whereNull('deleted_at')],
                 'person_id' => ['nullable', 'integer', Rule::exists(Person::TABLE_NAME, 'id')->whereNull('deleted_at')],
-                'language_id' => ['nullable', 'integer', Rule::exists(Language::TABLE_NAME, 'id')],
+                'language_id' => ['nullable', 'integer', Rule::in(Language::getValues())],
                 'cast_role_id' => ['required', 'integer', Rule::in(CastRole::getValues())],
             ]);
     }
@@ -416,7 +416,7 @@ final class MediaContributionFields
                 return $row;
             })
             ->describeRowsUsing(function (array $entries) {
-                $languageNames = Language::whereKey(array_filter(array_column($entries, 'language_id')))->pluck('name', 'id');
+                $languageNames = Language::names();
 
                 return array_map(fn (array $entry) => __(':type: :link (:language)', [
                     'type' => VideoType::hasValue($entry['type']) ? VideoType::getDescription($entry['type']) : __('Video'),
@@ -429,7 +429,7 @@ final class MediaContributionFields
                 'source' => ['required', Rule::in([YouTubeEmbed::class])],
                 'code' => ['required', 'string', 'regex:/^[A-Za-z0-9_-]{11}$/'],
                 'type' => ['required', 'integer', Rule::in(VideoType::officialValues())],
-                'language_id' => ['nullable', 'integer', Rule::exists(Language::TABLE_NAME, 'id')],
+                'language_id' => ['nullable', 'integer', Rule::in(Language::getValues())],
                 'is_sub' => ['nullable', 'boolean'],
                 'is_dub' => ['nullable', 'boolean'],
                 'order' => ['nullable', 'integer', 'min:0', 'max:1000'],

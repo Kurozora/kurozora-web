@@ -2,11 +2,11 @@
 
 namespace App\Console\Commands\Importers;
 
+use App\Enums\Language;
 use App\Enums\LanguageSupportType;
 use App\Enums\LockScope;
 use App\Models\Anime;
 use App\Models\FieldLock;
-use App\Models\Language;
 use App\Models\MediaLanguage;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -70,7 +70,7 @@ class ImportAnimeLanguages extends Command
             return Command::FAILURE;
         }
 
-        $languageIDs = Language::withoutGlobalScopes()->pluck('id', 'code');
+        $languageIDs = collect(Language::codes())->flip();
         $englishID = $languageIDs->get('en');
 
         if (empty($englishID)) {
@@ -97,7 +97,7 @@ class ImportAnimeLanguages extends Command
 
         Anime::withoutGlobalScopes()
             ->whereNull('deleted_at')
-            ->with('languages')
+            ->with('translations')
             ->select(['id', 'mal_id', 'country_id'])
             ->orderBy('id')
             ->chunkById(self::CHUNK_SIZE, function ($anime) use (&$written, &$counts, $dubbed, $morphClass, $languageIDs, $englishID, $isDryRun, $lockedAudio, $lockedSubtitles) {
@@ -127,12 +127,12 @@ class ImportAnimeLanguages extends Command
                     }
 
                     // A localized title means the entry is followable in that language.
-                    foreach ($entry->languages->unique('id') as $language) {
+                    foreach ($entry->translationLanguages as $language) {
                         if ($language->code === $originCode) {
                             continue;
                         }
 
-                        $rows[] = ['model_id' => $entry->id, 'model_type' => $morphClass, 'language_id' => $language->id, 'type' => LanguageSupportType::Subtitles];
+                        $rows[] = ['model_id' => $entry->id, 'model_type' => $morphClass, 'language_id' => $language->value, 'type' => LanguageSupportType::Subtitles];
                         $counts['subtitle']++;
                     }
                 }

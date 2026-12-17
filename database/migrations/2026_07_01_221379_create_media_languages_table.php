@@ -1,9 +1,10 @@
 <?php
 
-use App\Models\Language;
+use App\Enums\Language;
 use App\Models\MediaLanguage;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -27,14 +28,10 @@ return new class extends Migration
         Schema::table(MediaLanguage::TABLE_NAME, function (Blueprint $table) {
             // Set unique key constraints
             $table->unique(['model_type', 'model_id', 'language_id', 'type'], 'media_language_unique');
-
-            // Set foreign key constraints
-            $table->foreign('language_id')
-                ->references('id')
-                ->on(Language::TABLE_NAME)
-                ->cascadeOnDelete()
-                ->cascadeOnUpdate();
+            $table->index('language_id');
         });
+
+        DB::statement('ALTER TABLE ' . MediaLanguage::TABLE_NAME . ' ADD CONSTRAINT media_languages_language_id_check CHECK (language_id BETWEEN ' . Language::Abkhazian . ' AND ' . Language::Zulu . ')');
     }
 
     /**

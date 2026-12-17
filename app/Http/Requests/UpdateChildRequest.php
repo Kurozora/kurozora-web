@@ -2,11 +2,12 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\Language;
 use App\Enums\RatingStyle;
-use App\Models\Language;
 use App\Rules\ValidateTVRating;
 use BenSampo\Enum\Rules\EnumValue;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateChildRequest extends FormRequest
 {
@@ -28,7 +29,7 @@ class UpdateChildRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'preferredLanguage' => ['bail', 'string', 'exists:' . Language::TABLE_NAME . ',code'],
+            'preferredLanguage' => ['bail', 'string', Rule::in(Language::codes())],
             'preferredTVRating' => ['bail', new ValidateTVRating],
             'preferredTimezone' => ['bail', 'timezone:all'],
             'ratingStyle' => ['bail', 'integer', new EnumValue(RatingStyle::class, false)],

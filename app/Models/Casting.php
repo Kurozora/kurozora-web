@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\Language;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -35,13 +37,13 @@ class Casting extends KModel
     }
 
     /**
-     * Returns the language relationship of the casting.
+     * The language the casting is voiced in.
      *
-     * @return BelongsTo
+     * @return Attribute
      */
-    public function language(): BelongsTo
+    protected function language(): Attribute
     {
-        return $this->belongsTo(Language::class);
+        return Attribute::get(fn () => Language::coerce((int) $this->language_id));
     }
 
     /**

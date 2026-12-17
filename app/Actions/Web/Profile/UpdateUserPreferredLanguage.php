@@ -3,9 +3,10 @@
 namespace App\Actions\Web\Profile;
 
 use App\Contracts\Web\Profile\UpdatesUserPreferredLanguage;
-use App\Models\Language;
+use App\Enums\Language;
 use App\Models\User;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class UpdateUserPreferredLanguage implements UpdatesUserPreferredLanguage
@@ -22,7 +23,7 @@ class UpdateUserPreferredLanguage implements UpdatesUserPreferredLanguage
     public function update(User $user, array $input): void
     {
         Validator::make($input, [
-            'language' => ['required', 'string', 'exists:' . Language::TABLE_NAME . ',code'],
+            'language' => ['required', 'string', Rule::in(Language::codes())],
         ])->validateWithBag('updatePreferredLanguage');
 
         $user->update([

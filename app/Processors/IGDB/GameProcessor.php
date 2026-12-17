@@ -4,6 +4,7 @@ namespace App\Processors\IGDB;
 
 use App\Enums\GameMode;
 use App\Enums\Importer;
+use App\Enums\Language;
 use App\Enums\LanguageSupportType;
 use App\Enums\MediaCollection;
 use App\Enums\MediaRelationType;
@@ -20,7 +21,6 @@ use App\Models\Franchise;
 use App\Models\Game;
 use App\Models\Genre;
 use App\Models\ImportRun;
-use App\Models\Language;
 use App\Models\Platform;
 use App\Models\Studio;
 use App\Models\Tag;
@@ -346,12 +346,7 @@ class GameProcessor extends CustomItemProcessor
 
         $subtag = strtolower(Str::before($identifier, '-'));
 
-        $language = Language::withoutGlobalScopes()
-            ->where('code', '=', $subtag)
-            ->orWhere('iso_639_3', '=', $subtag)
-            ->first();
-
-        return $language?->code ?: null;
+        return (Language::fromCode($subtag) ?? Language::fromIso6393($subtag))?->code;
     }
 
     /**
@@ -862,7 +857,7 @@ class GameProcessor extends CustomItemProcessor
             $type = $this->resolveLanguageSupportType($support['languageSupportType']['name'] ?? null);
 
             if (!empty($language) && $type !== null) {
-                $languageKeys[$type][] = $language->id;
+                $languageKeys[$type][] = $language->value;
             }
         }
 
@@ -882,17 +877,9 @@ class GameProcessor extends CustomItemProcessor
      */
     protected function resolveLanguage(array $language): ?Language
     {
-        if (!empty($language['name'])) {
-            $match = Language::withoutGlobalScopes()->where('name', '=', $language['name'])->first();
+        $match = empty($language['name']) ? null : Language::fromName($language['name']);
 
-            if (!empty($match)) {
-                return $match;
-            }
-        }
-
-        $code = Str::of($language['locale'] ?? '')->before('-')->lower()->value();
-
-        return empty($code) ? null : Language::withoutGlobalScopes()->where('code', '=', $code)->first();
+        return $match ?? Language::fromCode(Str::of($language['locale'] ?? '')->before('-')->lower()->value());
     }
 
     /**
@@ -1024,7 +1011,7 @@ class GameProcessor extends CustomItemProcessor
      */
     protected function syncVideos(Game $game, array $videos): void
     {
-        $languageID = Language::withoutGlobalScopes()->where('code', '=', 'en')->value('id');
+        $languageID = Language::English;
         $entries = [];
 
         foreach (array_values($videos) as $order => $video) {

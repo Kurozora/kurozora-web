@@ -27,7 +27,6 @@ use App\Nova\Game;
 use App\Nova\GameTranslation;
 use App\Nova\Genre;
 use App\Nova\Hashtag;
-use App\Nova\Language;
 use App\Nova\LinkPreview;
 use App\Nova\Manga;
 use App\Nova\MangaTranslation;
@@ -247,15 +246,6 @@ if (class_exists('Laravel\Nova\NovaApplicationServiceProvider')) {
                     )
                         ->collapsable()
                         ->icon('squares-2x2'),
-
-                    MenuSection::make(
-                        __('Lookups'),
-                        collect([
-                            Language::class,
-                        ])->map(fn($resource) => MenuItem::resource($resource))
-                    )
-                        ->collapsable()
-                        ->icon('squares-plus'),
 
                     MenuSection::make(
                         __('Platforms & Streaming'),

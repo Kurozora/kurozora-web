@@ -2,6 +2,7 @@
 
 namespace App\Nova;
 
+use App\Enums\Language;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -9,6 +10,7 @@ use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\HasMany;
 use Laravel\Nova\Fields\Heading;
 use Laravel\Nova\Fields\ID;
+use Laravel\Nova\Fields\Select;
 use Laravel\Nova\Http\Requests\NovaRequest;
 use Validator;
 
@@ -52,7 +54,6 @@ class Casting extends Resource
     public static $with = [
         'character.translations',
         'person',
-        'language',
     ];
 
     /**
@@ -82,7 +83,9 @@ class Casting extends Resource
                 ->nullable()
                 ->help('The voice actor. Leave empty for manga, or when unknown.'),
 
-            BelongsTo::make('Language')
+            Select::make('Language', 'language_id')
+                ->options(Language::names())
+                ->displayUsingLabels()
                 ->sortable()
                 ->nullable()
                 ->help('Usually Japanese or English. Leave empty for manga, or when unknown.'),
@@ -122,7 +125,7 @@ class Casting extends Resource
         $resourceID = $request->resourceId;
         $character = $request->post('character');
         $person = $request->post('person');
-        $language = $request->post('language');
+        $language = $request->post('language_id');
 
         $unique = Rule::unique(\App\Models\Casting::TABLE_NAME, 'character_id')->where(function ($query) use ($resourceID, $character, $person, $language) {
             if ($resourceID) {

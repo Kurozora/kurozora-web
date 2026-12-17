@@ -116,7 +116,7 @@ class LibraryController extends Controller
             })
             ->sortViaRequest($request)
             ->with([
-                'genres', 'languages', 'mediaLanguages.language', 'media', 'mediaStat', 'studios', 'themes', 'translation', 'mediaRatings' => function ($query) use ($user) {
+                'genres', 'mediaLanguages', 'media', 'mediaStat', 'studios', 'themes', 'translation', 'mediaRatings' => function ($query) use ($user) {
                     $query->where([
                         ['user_id', '=', $user->id],
                     ]);

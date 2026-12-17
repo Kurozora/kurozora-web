@@ -97,7 +97,7 @@ class GameCastController extends Controller
                 $query->with(['media', 'translation', 'mediaStat'])
                     ->when(auth()->user(), $withUserRatings);
             },
-            'language',
+            'casting',
         ];
     }
 }

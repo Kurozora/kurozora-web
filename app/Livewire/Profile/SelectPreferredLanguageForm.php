@@ -3,7 +3,7 @@
 namespace App\Livewire\Profile;
 
 use App\Contracts\Web\Profile\UpdatesUserPreferredLanguage;
-use App\Models\Language;
+use App\Enums\Language;
 use App\Models\User;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
@@ -84,7 +84,9 @@ class SelectPreferredLanguageForm extends Component
             return collect();
         }
 
-        return Language::all();
+        return collect(Language::names())
+            ->keys()
+            ->map(fn (int $value) => Language::fromValue($value));
     }
 
     /**
@@ -94,8 +96,7 @@ class SelectPreferredLanguageForm extends Component
      */
     public function getSelectedLanguageNameProperty(): string
     {
-        return $this->languages->firstWhere('code', $this->state['language'])?->name
-            ?? Language::where('code', $this->state['language'])->value('name')
+        return Language::fromCode($this->state['language'])?->name
             ?? $this->state['language'];
     }
 

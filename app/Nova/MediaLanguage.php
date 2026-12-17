@@ -2,11 +2,11 @@
 
 namespace App\Nova;
 
+use App\Enums\Language;
 use App\Enums\LanguageSupportType;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\Heading;
 use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Fields\MorphTo;
@@ -46,7 +46,6 @@ class MediaLanguage extends Resource
      */
     public static $with = [
         'model',
-        'language',
     ];
 
     /**
@@ -55,7 +54,7 @@ class MediaLanguage extends Resource
      * @var array
      */
     public static $search = [
-        'id', 'model.original_title', 'language.name'
+        'id', 'model.original_title'
     ];
 
     /**
@@ -86,7 +85,9 @@ class MediaLanguage extends Resource
                 ->exceptOnForms()
                 ->sortable(),
 
-            BelongsTo::make('Language')
+            Select::make('Language', 'language_id')
+                ->options(Language::names())
+                ->displayUsingLabels()
                 ->searchable()
                 ->sortable()
                 ->required(),
@@ -115,7 +116,7 @@ class MediaLanguage extends Resource
         $resourceID = $request->resourceId;
         $modelType = Nova::modelInstanceForKey($request->post('model_type'))->getMorphClass();
         $model = $request->post('model');
-        $language = $request->post('language');
+        $language = $request->post('language_id');
         $type = $request->post('type');
 
         $unique = Rule::unique(\App\Models\MediaLanguage::TABLE_NAME, 'language_id')->where(function ($query) use ($resourceID, $modelType, $model, $language, $type) {
@@ -131,10 +132,10 @@ class MediaLanguage extends Resource
             ]);
         });
 
-        $uniqueValidator = Validator::make($request->only('language'), [
-            'language' => [$unique],
+        $uniqueValidator = Validator::make($request->only('language_id'), [
+            'language_id' => [$unique],
         ], [
-            'language' => __('validation.unique')
+            'language_id' => __('validation.unique')
         ]);
 
         $uniqueValidator->validate();

@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests;
 
-use App\Models\Language;
+use App\Enums\Language;
 use App\Models\User;
 use App\Rules\ValidateBannerImage;
 use App\Rules\ValidateEmail;
@@ -40,7 +40,7 @@ class UpdateProfileRequest extends FormRequest
             'profileImage' => ['bail', new ValidateProfileImage],
             'bannerImage' => ['bail', new ValidateBannerImage],
             'biography' => ['bail', new ValidateUserBiography],
-            'preferredLanguage' => ['bail', 'string', 'exists:' . Language::TABLE_NAME . ',code'],
+            'preferredLanguage' => ['bail', 'string', Rule::in(Language::codes())],
             'preferredTVRating' => ['bail', new ValidateTVRating],
             'preferredTimezone' => ['bail', 'timezone:all'],
         ];

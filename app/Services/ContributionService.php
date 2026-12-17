@@ -34,6 +34,7 @@ use App\Support\Media\ImageTransformingFileAdder;
 use App\Support\OwnerAlert;
 use App\Support\StaffRateLimit;
 use Astrotomic\Translatable\Locales;
+use BenSampo\Enum\Enum;
 use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -1393,6 +1394,11 @@ class ContributionService
         }
 
         $relatedModel = $field->relatedModel();
+
+        if (is_subclass_of($relatedModel, Enum::class)) {
+            return $relatedModel::fromName($entry)?->value;
+        }
+
         $key = $relatedModel::withoutGlobalScopes()
             ->whereNull('deleted_at')
             ->where('name', '=', $entry)
@@ -1530,6 +1536,11 @@ class ContributionService
 
         if ($entryKey === null) {
             $relatedModel = $field->relatedModel();
+
+            if (is_subclass_of($relatedModel, Enum::class)) {
+                throw new InvalidArgumentException('No ' . class_basename($relatedModel) . ' is named ' . $entry . '.');
+            }
+
             $removedEntry = $relatedModel::onlyTrashed()
                 ->where('name', '=', $entry)
                 ->first();

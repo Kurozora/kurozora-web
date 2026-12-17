@@ -6,6 +6,7 @@ use App\Enums\AstrologicalSign;
 use App\Enums\CastRole;
 use App\Enums\Country;
 use App\Enums\Importer;
+use App\Enums\Language;
 use App\Enums\LanguageSupportType;
 use App\Enums\MediaCollection;
 use App\Enums\MediaRelationType;
@@ -21,7 +22,6 @@ use App\Models\Casting;
 use App\Models\Character;
 use App\Models\Game;
 use App\Models\Genre;
-use App\Models\Language;
 use App\Models\MediaCast;
 use App\Models\MediaGenre;
 use App\Models\MediaLanguage;
@@ -2667,13 +2667,7 @@ class ImportVisualNovels extends Command
      */
     protected function languageID(string $language): ?int
     {
-        $locale = $this->resolveLocale($language);
-
-        if ($locale === null) {
-            return null;
-        }
-
-        return $this->cachedID('language', $locale, fn () => Language::on(self::CONNECTION)->withoutGlobalScopes()->where('code', '=', $locale)->value('id'));
+        return Language::fromCode($this->resolveLocale($language))?->value;
     }
 
     /**

@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\Language;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -26,10 +28,10 @@ class EpisodeTranslation extends KModel
     /**
      * The language the translations belongs to.
      *
-     * @return BelongsTo
+     * @return Attribute
      */
-    public function language(): BelongsTo
+    protected function language(): Attribute
     {
-        return $this->belongsTo(Language::class, 'locale', 'code');
+        return Attribute::get(fn () => Language::fromCode($this->locale));
     }
 }

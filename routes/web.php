@@ -87,7 +87,6 @@ require 'Web/IMDB.php';
 require 'Web/Journal.php';
 require 'Web/Kitsu.php';
 require 'Web/Kurozora+.php';
-require 'Web/Languages.php';
 require 'Web/Leaderboards.php';
 require 'Web/Library.php';
 require 'Web/LiveChart.php';

@@ -7,6 +7,7 @@ use App\Enums\ChangeStatus;
 use App\Enums\ContributionFieldLocation;
 use App\Enums\ContributionSourceKind;
 use App\Enums\ContributionKind;
+use App\Enums\Language;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Contribution;
@@ -15,7 +16,6 @@ use App\Models\Episode;
 use App\Models\Franchise;
 use App\Models\Game;
 use App\Models\Genre;
-use App\Models\Language;
 use App\Models\Manga;
 use App\Models\Media;
 use App\Models\Person;
@@ -134,8 +134,9 @@ final class ContributionFormatter
         }
 
         if (!empty($locales)) {
-            $this->languageNames = Language::whereIn('code', array_unique($locales))
-                ->pluck('name', 'code')
+            $this->languageNames = collect(array_unique($locales))
+                ->mapWithKeys(fn (string $locale) => [$locale => Language::fromCode($locale)?->name])
+                ->filter()
                 ->all();
         }
 
@@ -443,7 +444,6 @@ final class ContributionFormatter
                 Tag::class => __('New tag: :x', ['x' => $name]),
                 Genre::class => __('New genre: :x', ['x' => $name]),
                 Theme::class => __('New theme: :x', ['x' => $name]),
-                Language::class => __('New language: :x', ['x' => $name]),
                 Platform::class => __('New platform: :x', ['x' => $name]),
                 Player::class => __('New player: :x', ['x' => $name]),
                 Provider::class => __('New provider: :x', ['x' => $name]),
@@ -600,7 +600,8 @@ final class ContributionFormatter
 
         return match (true) {
             $displayedValue !== null => $displayedValue,
-            $namedBy !== null && is_subclass_of($namedBy, Enum::class) => $namedBy::hasValue($value, false) ? $namedBy::getDescription((int) $value) : (string) $value,
+            $namedBy !== null && is_subclass_of($namedBy, Enum::class) && is_array($value) => implode(', ', array_map(fn (mixed $item) => $namedBy::hasValue($item, false) ? $namedBy::getDescription($item) : (string) $item, array_filter($value, 'is_scalar'))),
+            $namedBy !== null && is_subclass_of($namedBy, Enum::class) =>$namedBy::hasValue($value, false) ? $namedBy::getDescription((int) $value) : (string) $value,
             $namedBy !== null && is_array($value) => implode(', ', array_map(fn (mixed $item) => $this->names[$namedBy][$item] ?? (string) $item, array_filter($value, 'is_scalar'))),
             $namedBy !== null => $this->names[$namedBy][$value] ?? (string) $value,
             is_bool($value) => $value ? __('Yes') : __('No'),

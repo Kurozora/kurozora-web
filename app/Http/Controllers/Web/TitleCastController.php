@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Enums\Language;
 use App\Enums\UserLibraryKind;
 use App\Http\Controllers\Controller;
 use App\Models\Anime;
 use App\Models\Casting;
 use App\Models\Character;
 use App\Models\Game;
-use App\Models\Language;
 use App\Models\Manga;
 use App\Models\MediaCast;
 use App\Traits\Controller\ResolvesTitle;
@@ -37,7 +37,7 @@ class TitleCastController extends Controller
         $title = $this->title($request, $anime, $manga, $game)
             ->loadMissing(['media', 'translation']);
 
-        $castLanguages = $kind === UserLibraryKind::Manga ? collect() : $title->castLanguages()->get();
+        $castLanguages = $kind === UserLibraryKind::Manga ? collect() : $title->castLanguages();
         $castLanguage = $castLanguages->firstWhere('code', '=', $request->string('language')->toString()) ?? $castLanguages->first();
 
         return view('title.cast', $this->titleViewData($kind, $title) + [
@@ -86,8 +86,7 @@ class TitleCastController extends Controller
                 : __('The characters of :x include :y. See every character on :app.', ['x' => $title->title, 'y' => $characterNames, 'app' => config('app.name')]);
         }
 
-        $originLanguageID = Language::where('code', '=', origin_language($title->country_id))
-            ->value('id');
+        $originLanguageID = Language::fromCode(origin_language($title->country_id))?->value;
         $castNames = $this->nameList($title->cast()
             ->join(Casting::TABLE_NAME, Casting::TABLE_NAME . '.id', '=', MediaCast::TABLE_NAME . '.casting_id')
             ->select(MediaCast::TABLE_NAME . '.*')

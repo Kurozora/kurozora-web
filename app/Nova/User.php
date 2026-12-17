@@ -2,6 +2,7 @@
 
 namespace App\Nova;
 
+use App\Enums\Language;
 use App\Enums\MediaCollection;
 use App\Enums\UserRole as UserRoleEnum;
 use App\Models\StaffAction;
@@ -270,7 +271,10 @@ class User extends Resource
                 ->hideFromIndex()
                 ->canSee($canSeePrivateFields),
 
-            BelongsTo::make('Language')
+            Select::make('Language', 'language_id')
+                ->options(Language::namesByCode())
+                ->displayUsingLabels()
+                ->nullable()
                 ->canSee($canSeePrivateFields),
 
             Boolean::make('Is Developer')

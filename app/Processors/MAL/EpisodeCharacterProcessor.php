@@ -4,13 +4,13 @@ namespace App\Processors\MAL;
 
 use App\Enums\CastRole;
 use App\Enums\Importer;
+use App\Enums\Language;
 use App\Enums\StaffRole;
 use App\Events\BareBonesCharacterAdded;
 use App\Events\BareBonesPersonAdded;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
-use App\Models\Language;
 use App\Models\Person;
 use App\Models\Season;
 use App\Models\UnmappedImportValue;
@@ -71,6 +71,7 @@ final class EpisodeCharacterProcessor extends CustomItemProcessor
 
         $this->unmappedNames = [
             CastRole::class => [],
+            Language::class => [],
             StaffRole::class => [],
         ];
         $this->addCast($episode, $cast, $logPrefix);
@@ -140,16 +141,15 @@ final class EpisodeCharacterProcessor extends CustomItemProcessor
         $characters = $this->characters($cast);
         $actors = $cast->pluck('actors')->collapse();
         $people = $this->people($actors);
-        $languageNames = $actors->pluck('language')
-            ->map(fn (string $language) => $this->languageName($language))
-            ->unique();
-        $languages = Language::whereIn('name', $languageNames->all())
-            ->get()
-            ->keyBy('name');
-        $missingLanguages = $languageNames->diff($languages->keys());
+        $languages = $actors->pluck('language')
+            ->filter()
+            ->unique()
+            ->mapWithKeys(fn (string $languageName) => [$languageName => Language::fromName($languageName)]);
+        $unmappedLanguages = $languages->filter(fn (?Language $language) => $language === null)->keys();
 
-        if ($missingLanguages->isNotEmpty()) {
-            logger()->channel('stderr')->error('🛠 ' . $logPrefix . ' Unmapped cast languages: ' . $missingLanguages->implode(', '));
+        if ($unmappedLanguages->isNotEmpty()) {
+            logger()->channel('stderr')->warning('🧩 ' . $logPrefix . ' Holding unmapped cast languages: ' . $unmappedLanguages->implode(', '));
+            $this->unmappedNames[Language::class] = $unmappedLanguages->all();
         }
 
         $castRoles = $cast->map(fn (array $entry) => $this->castRoleName($entry['cast_role']))
@@ -174,7 +174,7 @@ final class EpisodeCharacterProcessor extends CustomItemProcessor
             $performances = collect($entry['actors'])
                 ->map(function (array $actor) use ($character, $people, $languages) {
                     $person = $people->get($actor['id']);
-                    $language = $languages->get($this->languageName($actor['language']));
+                    $language = $languages->get($actor['language'] ?? '');
 
                     if (empty($person) || empty($language)) {
                         return null;
@@ -183,7 +183,7 @@ final class EpisodeCharacterProcessor extends CustomItemProcessor
                     return [
                         'character_id' => $character->id,
                         'person_id' => $person->id,
-                        'language_id' => $language->id,
+                        'language_id' => $language->value,
                     ];
                 })
                 ->filter();
@@ -335,21 +335,6 @@ final class EpisodeCharacterProcessor extends CustomItemProcessor
             'Main' => 'Protagonist',
             '', 'Supporting' => 'Supporting Character',
             default => $role
-        };
-    }
-
-    /**
-     * Get the Kurozora name of a MAL language.
-     *
-     * @param string $language
-     *
-     * @return string
-     */
-    private function languageName(string $language): string
-    {
-        return match ($language) {
-            'Portuguese (BR)' => 'Portuguese',
-            default => $language
         };
     }
 

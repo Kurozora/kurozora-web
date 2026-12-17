@@ -1,9 +1,10 @@
 <?php
 
-use App\Models\Language;
+use App\Enums\Language;
 use App\Models\User;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -85,12 +86,9 @@ return new class extends Migration
                 ->on('love_reacters')
                 ->nullOnDelete()
                 ->cascadeOnUpdate();
-            $table->foreign('language_id')
-                ->references('code')
-                ->on(Language::TABLE_NAME)
-                ->nullOnDelete()
-                ->cascadeOnUpdate();
         });
+
+        DB::statement('ALTER TABLE ' . User::TABLE_NAME . " ADD CONSTRAINT users_language_id_check CHECK (language_id IN ('" . implode("', '", Language::codes()) . "'))");
     }
 
     /**

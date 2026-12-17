@@ -9,6 +9,7 @@ use App\Enums\ContributionRisk;
 use App\Enums\ContributionStatus;
 use App\Enums\DayOfWeek;
 use App\Enums\GameMode;
+use App\Enums\Language;
 use App\Enums\MediaCollection;
 use App\Enums\MediaRelationType;
 use App\Enums\PlayerPerspective;
@@ -23,7 +24,6 @@ use App\Models\Casting;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
-use App\Models\Language;
 use App\Models\Manga;
 use App\Models\MediaCast;
 use App\Models\MediaPlatform;
@@ -37,6 +37,7 @@ use App\Support\ContributionField;
 use App\Support\ContributionFormatter;
 use App\Support\EntryPresentation;
 use Astrotomic\Translatable\Locales;
+use BenSampo\Enum\Enum;
 use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Foundation\Application;
@@ -2216,7 +2217,7 @@ abstract class EntryEditForm extends Component
     #[Computed]
     public function rowInputs(): array
     {
-        $languages = Language::orderBy('name')->pluck('name', 'id')->all();
+        $languages = Language::names();
 
         return [
             'relations' => [
@@ -2941,8 +2942,7 @@ abstract class EntryEditForm extends Component
     {
         $locales = app(Locales::class);
 
-        return Language::orderBy('name')
-            ->pluck('name', 'code')
+        return collect(Language::namesByCode())
             ->filter(fn (string $name, string $code) => $locales->has($code))
             ->all();
     }
@@ -2974,10 +2974,14 @@ abstract class EntryEditForm extends Component
             $entries = [...(array) ($this->seenValues[$key] ?? []), ...(array) ($this->values[$key] ?? [])];
             $entryKeys = array_values(array_unique(array_filter($entries, fn (mixed $entry) => is_int($entry))));
             $relatedModel = $this->entry::contributionField($key)->relatedModel();
-            $listNames[$key] = empty($entryKeys) ? [] : $relatedModel::withoutGlobalScopes()
-                ->whereKey($entryKeys)
-                ->pluck('name', 'id')
-                ->all();
+            $listNames[$key] = match (true) {
+                empty($entryKeys) => [],
+                is_subclass_of($relatedModel, Enum::class) => array_intersect_key($relatedModel::names(), array_flip($entryKeys)),
+                default => $relatedModel::withoutGlobalScopes()
+                    ->whereKey($entryKeys)
+                    ->pluck('name', 'id')
+                    ->all(),
+            };
 
             foreach ($entries as $entry) {
                 if (is_string($entry)) {
@@ -3008,17 +3012,41 @@ abstract class EntryEditForm extends Component
             }
 
             $relatedModel = $this->entry::contributionField($key)->relatedModel();
-            $listMatches[$key] = $relatedModel::query()
-                ->where('name', 'like', '%' . addcslashes($search, '%_\\') . '%')
-                ->whereKeyNot(array_values(array_filter($this->values[$key], fn (mixed $entry) => is_int($entry))))
-                ->orderByRaw('name = ? DESC, name LIKE ? DESC', [$search, addcslashes($search, '%_\\') . '%'])
-                ->orderBy('name')
-                ->limit(static::SEARCH_LIMIT)
-                ->pluck('name', 'id')
-                ->all();
+            $chosenKeys = array_values(array_filter($this->values[$key], fn (mixed $entry) => is_int($entry)));
+            $listMatches[$key] = is_subclass_of($relatedModel, Enum::class)
+                ? $this->enumMatches($relatedModel, $search, $chosenKeys)
+                : $relatedModel::query()
+                    ->where('name', 'like', '%' . addcslashes($search, '%_\\') . '%')
+                    ->whereKeyNot($chosenKeys)
+                    ->orderByRaw('name = ? DESC, name LIKE ? DESC', [$search, addcslashes($search, '%_\\') . '%'])
+                    ->orderBy('name')
+                    ->limit(static::SEARCH_LIMIT)
+                    ->pluck('name', 'id')
+                    ->all();
         }
 
         return $listMatches;
+    }
+
+    /**
+     * The enum members whose names contain the search, best matches first.
+     *
+     * @param string $enumClass
+     * @param string $search
+     * @param int[]  $exceptValues
+     *
+     * @return array
+     */
+    private function enumMatches(string $enumClass, string $search, array $exceptValues): array
+    {
+        $needle = mb_strtolower($search);
+
+        return collect($enumClass::names())
+            ->except($exceptValues)
+            ->filter(fn (string $name) => str_contains(mb_strtolower($name), $needle))
+            ->sortBy(fn (string $name) => [mb_strtolower($name) !== $needle, !str_starts_with(mb_strtolower($name), $needle)])
+            ->take(static::SEARCH_LIMIT)
+            ->all();
     }
 
     /**

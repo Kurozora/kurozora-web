@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ContributorTier;
+use App\Enums\Language;
 use App\Enums\MediaCollection;
 use App\Enums\StaffActionKind;
 use App\Enums\UserLibraryStatus;
@@ -45,6 +46,7 @@ use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids as HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Prunable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -630,11 +632,11 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     /**
      * Returns the language the user has.
      *
-     * @return BelongsTo
+     * @return Attribute
      */
-    public function language(): BelongsTo
+    protected function language(): Attribute
     {
-        return $this->belongsTo(Language::class, 'language_id', 'code');
+        return Attribute::get(fn () => Language::fromCode($this->language_id));
     }
 
     /**

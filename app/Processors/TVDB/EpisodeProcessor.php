@@ -3,10 +3,10 @@
 namespace App\Processors\TVDB;
 
 use App\Enums\Importer;
+use App\Enums\Language;
 use App\Enums\MediaCollection;
 use App\Models\Anime;
 use App\Models\Episode;
-use App\Models\Language;
 use App\Models\Season;
 use App\Services\ContributionService;
 use Carbon\Carbon;
@@ -338,9 +338,7 @@ class EpisodeProcessor implements ItemProcessorInterface
                 default => $translation['code']
             };
 
-            if ($language = Language::where('iso_639_3', '=', $code)
-                ->orWhere('code', '=', $code)
-                ->first()) {
+            if ($language = Language::fromIso6393($code) ?? Language::fromCode($code)) {
                 $title = empty($translation['title'])
                     ? ('Episode ' . $number)
                     : $translation['title'];

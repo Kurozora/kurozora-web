@@ -2,10 +2,11 @@
 
 namespace App\Models;
 
+use App\Enums\Language;
 use App\Enums\VideoSource;
 use App\Enums\VideoType;
 use App\Traits\Model\HasViews;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -59,13 +60,13 @@ class Video extends KModel
     }
 
     /**
-     * Returns the language relationship of the video.
+     * The language spoken in the video.
      *
-     * @return BelongsTo
+     * @return Attribute
      */
-    public function language(): BelongsTo
+    protected function language(): Attribute
     {
-        return $this->belongsTo(Language::class);
+        return Attribute::get(fn () => Language::coerce((int) $this->language_id));
     }
 
     /**

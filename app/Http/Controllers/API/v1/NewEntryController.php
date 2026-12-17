@@ -9,7 +9,6 @@ use App\Models\Game;
 use App\Models\Manga;
 use App\Models\Franchise;
 use App\Models\Genre;
-use App\Models\Language;
 use App\Models\Person;
 use App\Models\Platform;
 use App\Models\Player;
@@ -41,7 +40,6 @@ class NewEntryController extends EntryEditingController
         'songs' => Song::class,
         'tags' => Tag::class,
         'franchises' => Franchise::class,
-        'languages' => Language::class,
         'platforms' => Platform::class,
         'players' => Player::class,
         'providers' => Provider::class,

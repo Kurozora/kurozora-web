@@ -6,6 +6,7 @@ use App\Casts\AsArrayObject;
 use App\Enums\ContributionRisk;
 use App\Enums\Country;
 use App\Enums\DayOfWeek;
+use App\Enums\Language;
 use App\Enums\LanguageSupportType;
 use App\Enums\MediaCollection;
 use App\Enums\SeasonOfYear;
@@ -895,13 +896,17 @@ class Game extends KModel implements HasMedia, Sitemapable
     }
 
     /**
-     * The languages of this game
+     * The languages the game is translated into.
      *
-     * @return HasManyThrough
+     * @return Attribute
      */
-    public function languages(): HasManyThrough
+    protected function translationLanguages(): Attribute
     {
-        return $this->hasManyThrough(Language::class, GameTranslation::class, 'game_id', 'code', 'id', 'locale');
+        return Attribute::get(fn () => $this->translations
+            ->map(fn (GameTranslation $translation) => $translation->language)
+            ->filter()
+            ->unique(fn (Language $language) => $language->value)
+            ->values());
     }
 
     /**
@@ -925,7 +930,7 @@ class Game extends KModel implements HasMedia, Sitemapable
     protected function makeAllSearchableUsing(Builder $query): Builder
     {
         return $query->withoutGlobalScopes()
-            ->with(['genres', 'languages', 'mediaStat', 'themes', 'translations']);
+            ->with(['genres', 'mediaStat', 'themes', 'translations']);
     }
 
     /**
@@ -936,7 +941,7 @@ class Game extends KModel implements HasMedia, Sitemapable
      */
     public function makeSearchableUsing(BaseCollection $models): BaseCollection
     {
-        return EloquentCollection::make($models)->loadMissing(['genres', 'languages', 'mediaStat', 'themes', 'translations']);
+        return EloquentCollection::make($models)->loadMissing(['genres', 'mediaStat', 'themes', 'translations']);
     }
 
     /**
@@ -949,10 +954,8 @@ class Game extends KModel implements HasMedia, Sitemapable
         $game = $this->toArray();
         unset($game['media']);
         $game['letter'] = str_index($this->original_title);
-        $game['languages'] = $this->languages
-            ->map(function ($item) {
-                return $item->toSearchableArray();
-            });
+        $game['languages'] = $this->translationLanguages
+            ->map(fn (Language $language) => $language->toSearchableArray());
         $game['media_stat'] = $this->mediaStat?->toSearchableArray();
         $game['translations'] = $this->translations
             ->select(['locale', 'title', 'synopsis', 'tagline']);

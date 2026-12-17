@@ -33,13 +33,10 @@ class GameController extends Controller
         $user = $request->user();
 
         $game->loadMissing([
-            'audioLanguages',
             'genres',
-            'interfaceLanguages',
             'media',
             'mediaStat',
-            'mediaLanguages.language',
-            'subtitleLanguages',
+            'mediaLanguages',
             'themes',
             'translation',
             'studios' => function (BelongsToMany $query) {
@@ -48,7 +45,7 @@ class GameController extends Controller
                     ->limit(1);
             },
         ])
-            ->loadCount(['supportedLanguages as supported_languages_count' => fn (Builder $query) => $query->select(DB::raw('count(distinct languages.id)'))])
+            ->loadCount(['mediaLanguages as supported_languages_count' => fn (Builder $query) => $query->select(DB::raw('count(distinct language_id)'))])
             ->when($user, function ($query, $user) use ($game) {
                 return $game->loadMissing(['mediaRatings' => function ($query) use ($user) {
                     $query->where('user_id', '=', $user->id);
