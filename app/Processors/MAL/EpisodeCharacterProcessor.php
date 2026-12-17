@@ -3,18 +3,17 @@
 namespace App\Processors\MAL;
 
 use App\Enums\CastRole;
+use App\Enums\Importer;
 use App\Events\BareBonesCharacterAdded;
 use App\Events\BareBonesPersonAdded;
 use App\Models\Anime;
-use App\Models\Casting;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Language;
-use App\Models\MediaCast;
-use App\Models\MediaStaff;
 use App\Models\Person;
 use App\Models\Season;
 use App\Models\StaffRole;
+use App\Services\ContributionService;
 use App\Spiders\MAL\Models\EpisodeCharacterItem;
 use Illuminate\Support\Collection;
 use RoachPHP\ItemPipeline\ItemInterface;
@@ -143,9 +142,9 @@ final class EpisodeCharacterProcessor extends CustomItemProcessor
         $castRoles = $cast->map(fn (array $entry) => $this->castRoleName($entry['cast_role']))
             ->unique()
             ->mapWithKeys(fn (string $name) => [$name => CastRole::fromName($name) ?? CastRole::SupportingCharacter()]);
-        $morphClass = $episode->getMorphClass();
+        $castEntries = [];
 
-        $cast->each(function (array $entry) use ($episode, $characters, $people, $languages, $castRoles, $morphClass) {
+        $cast->each(function (array $entry) use ($characters, $people, $languages, $castRoles, &$castEntries) {
             $character = $characters->get($entry['character']['id']);
 
             if (empty($character)) {
@@ -179,17 +178,12 @@ final class EpisodeCharacterProcessor extends CustomItemProcessor
 
             $castRole = $castRoles->get($this->castRoleName($entry['cast_role']));
 
-            $performances->each(function (array $performance) use ($episode, $castRole, $morphClass) {
-                $casting = Casting::firstOrCreate($performance);
-
-                MediaCast::withTrashed()->firstOrCreate([
-                    'model_type' => $morphClass,
-                    'model_id' => $episode->id,
-                    'casting_id' => $casting->id,
-                    'cast_role_id' => $castRole->value,
-                ]);
-            });
+            foreach ($performances as $performance) {
+                $castEntries[] = $performance + ['cast_role_id' => $castRole->value];
+            }
         });
+
+        app(ContributionService::class)->importListAdditions($episode, 'cast', $castEntries, Importer::MyAnimeList);
     }
 
     /**
@@ -210,9 +204,9 @@ final class EpisodeCharacterProcessor extends CustomItemProcessor
         $staffRoles = $staff->flatMap(fn (array $member) => $this->staffRoleNames($member['role']))
             ->unique()
             ->mapWithKeys(fn (string $name) => [$name => StaffRole::firstOrCreate(['name' => $name], ['description' => ''])]);
-        $morphClass = $episode->getMorphClass();
+        $staffEntries = [];
 
-        $staff->each(function (array $member) use ($episode, $people, $staffRoles, $morphClass) {
+        $staff->each(function (array $member) use ($people, $staffRoles, &$staffEntries) {
             $person = $people->get($member['id']);
 
             if (empty($person)) {
@@ -220,14 +214,14 @@ final class EpisodeCharacterProcessor extends CustomItemProcessor
             }
 
             foreach ($this->staffRoleNames($member['role']) as $roleName) {
-                MediaStaff::firstOrCreate([
-                    'model_type' => $morphClass,
-                    'model_id' => $episode->id,
+                $staffEntries[] = [
                     'person_id' => $person->id,
                     'staff_role_id' => $staffRoles->get($roleName)->id,
-                ]);
+                ];
             }
         });
+
+        app(ContributionService::class)->importListAdditions($episode, 'staff', $staffEntries, Importer::MyAnimeList);
     }
 
     /**

@@ -194,6 +194,7 @@ class SeasonEditingController extends EntryEditingController
         $episodeTools->season = $season;
         $episodeTools->tool = in_array($tool, EpisodeToolsService::TOOLS, true) ? $tool : EpisodeToolsService::ADD;
         $episodeTools->options = $request->validated()['options'] ?? [];
+        $startingOptions = $episodeTools->startingOptions();
 
         return JSONResult::success([
             'data' => [
@@ -202,7 +203,9 @@ class SeasonEditingController extends EntryEditingController
                     ->values(),
                 'tool' => $episodeTools->tool,
                 'description' => $episodeTools->description(),
-                'fields' => $episodeTools->optionFields(),
+                'fields' => collect($episodeTools->optionFields())
+                    ->map(fn (array $field) => $field + ['value' => blank($startingOptions[$field['key']] ?? null) ? null : (string) $startingOptions[$field['key']]])
+                    ->values(),
                 'summary' => $episodeTools->summary(),
                 'rows' => $episodeTools->previewRows()
                     ->map(fn (array $row) => ['title' => (string) $row['title'], 'detail' => $row['detail']])

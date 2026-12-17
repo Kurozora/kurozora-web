@@ -8,7 +8,6 @@ use App\Enums\MediaCollection;
 use App\Enums\SeasonOfYear;
 use App\Enums\Source;
 use App\Enums\Status;
-use App\Enums\StudioType;
 use App\Enums\TitleType;
 use App\Livewire\Anime\EditForm as AnimeEditForm;
 use App\Livewire\Edit\EntryEditForm;
@@ -26,12 +25,13 @@ class EditForm extends EntryEditForm
      * @var array
      */
     const array SECTIONS = [
-        'general' => ['original_title', 'synonym_titles', 'media_type_id', 'source_id', 'status_id', 'country_id', 'tv_rating_id', 'volume_count', 'chapter_count', 'page_count', 'duration', 'is_nsfw', 'copyright', 'genres', 'themes', 'tags', 'publishers', 'languages'],
+        'general' => ['original_title', 'synonym_titles', 'media_type_id', 'source_id', 'status_id', 'country_id', 'tv_rating_id', 'volume_count', 'chapter_count', 'page_count', 'duration', 'is_nsfw', 'copyright', 'genres', 'themes', 'tags', 'publishers', 'studios', 'producers', 'licensors', 'developers', 'languages', 'audio_languages', 'subtitle_languages', 'interface_languages', 'franchises'],
         'schedule' => ['started_at', 'ended_at', 'publication_time', 'publication_day', 'publication_season'],
         'links' => ['slug', 'external_urls'],
         'services' => ['mal_id', 'anidb_id', 'anilist_id', 'animeplanet_id', 'animeplanet_slug', 'anisearch_id', 'kitsu_id'],
         'related' => ['relations'],
         'people' => ['cast', 'staff'],
+        'videos' => ['videos'],
         'images' => ['media.poster', 'media.banner', 'media.logo', 'media.poster_order', 'media.banner_order', 'media.logo_order'],
     ];
 
@@ -54,7 +54,7 @@ class EditForm extends EntryEditForm
      *
      * @var string[]
      */
-    const array ROW_FIELDS = ['relations', 'cast', 'staff'];
+    const array ROW_FIELDS = ['relations', 'cast', 'staff', 'videos'];
 
     /**
      * The fields edited as a list of items.
@@ -68,7 +68,7 @@ class EditForm extends EntryEditForm
      *
      * @var string[]
      */
-    const array RELATION_FIELDS = ['genres', 'themes', 'tags', 'publishers', 'languages'];
+    const array RELATION_FIELDS = ['genres', 'themes', 'tags', 'publishers', 'studios', 'producers', 'licensors', 'developers', 'languages', 'audio_languages', 'subtitle_languages', 'interface_languages', 'franchises'];
 
     /**
      * The relation lists in each card of the General section.
@@ -77,7 +77,9 @@ class EditForm extends EntryEditForm
      */
     const array RELATION_CARDS = [
         'genres' => ['genres', 'themes', 'tags'],
-        'publishing' => ['publishers', 'languages'],
+        'companies' => ['publishers', 'studios', 'producers', 'licensors', 'developers'],
+        'languages' => ['languages', 'audio_languages', 'subtitle_languages', 'interface_languages'],
+        'franchise' => ['franchises'],
     ];
 
     /**
@@ -86,13 +88,6 @@ class EditForm extends EntryEditForm
      * @var string[]
      */
     const array DATE_DERIVED_FIELDS = ['publication_season', 'publication_day'];
-
-    /**
-     * The kind of studios the studio lists hold.
-     *
-     * @var int
-     */
-    const int STUDIO_TYPE = StudioType::Manga;
 
     /**
      * The address each ID on another service follows in a link.
@@ -142,6 +137,7 @@ class EditForm extends EntryEditForm
         ] + ($this->entry->exists ? [
             'related' => __('Related Titles'),
             'people' => __('Cast & Staff'),
+            'videos' => __('Videos'),
             'images' => __('Images'),
         ] : []);
     }
@@ -158,7 +154,15 @@ class EditForm extends EntryEditForm
             'themes' => __('Another theme'),
             'tags' => __('Another tag'),
             'publishers' => __('Another publisher'),
+            'studios' => __('Another studio'),
+            'producers' => __('Another producer'),
+            'licensors' => __('Another licensor'),
+            'developers' => __('Another developer'),
             'languages' => __('Another language'),
+            'audio_languages' => __('Another language'),
+            'subtitle_languages' => __('Another language'),
+            'interface_languages' => __('Another language'),
+            'franchises' => __('Another franchise'),
         ];
     }
 

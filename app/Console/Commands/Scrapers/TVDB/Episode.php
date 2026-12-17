@@ -2,11 +2,12 @@
 
 namespace App\Console\Commands\Scrapers\TVDB;
 
+use App\Enums\Importer;
 use App\Models\Anime;
 use App\Models\Season;
 use App\Processors\TVDB\EpisodeProcessor;
+use App\Services\ContributionService;
 use App\Spiders\TVDB\EpisodeSpider;
-use DB;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 use Laravel\Telescope\Telescope;
@@ -219,56 +220,46 @@ class Episode extends Command
             if ($dryRun) {
                 foreach ($animeIDs as $animeID) {
                     $this->line('🧪 [DRY-RUN] anime ' . $animeID
-                        . ': would set season_count=' . ($seasonCountByAnime[$animeID] ?? 0)
-                        . ', episode_count=' . ($episodeCountByAnime[$animeID] ?? 0));
+                        . ': would raise season_count to at least ' . ($seasonCountByAnime[$animeID] ?? 0)
+                        . ' and episode_count to at least ' . ($episodeCountByAnime[$animeID] ?? 0));
                 }
                 $chainMode = $rebuildChain ? 'REBUILD (overwrite)' : 'NULL-fill (preserve existing)';
                 $this->line('🧪 [DRY-RUN] tvdb ' . $tvdbID . ': would ' . $chainMode . ' ' . $franchiseEpisodes->count() . ' franchise episodes across ' . count($animeIDs) . ' anime (next/previous_episode_id)');
                 continue;
             }
 
-            $seasonCases = '';
-            $episodeCases = '';
-            foreach ($animeIDs as $animeID) {
-                $seasonCases .= ' WHEN ' . $animeID . ' THEN ' . (int) ($seasonCountByAnime[$animeID] ?? 0);
-                $episodeCases .= ' WHEN ' . $animeID . ' THEN ' . (int) ($episodeCountByAnime[$animeID] ?? 0);
+            // The mapped seasons only raise the counts.
+            $countReports = Anime::withoutGlobalScopes()
+                ->whereKey($animeIDs)
+                ->get()
+                ->map(fn (Anime $anime) => [$anime, array_filter([
+                    'season_count' => (int) ($seasonCountByAnime[$anime->id] ?? 0),
+                    'episode_count' => (int) ($episodeCountByAnime[$anime->id] ?? 0),
+                ], fn (int $count, string $key) => $count > (int) $anime->getAttribute($key), ARRAY_FILTER_USE_BOTH)])
+                ->filter(fn (array $report) => !empty($report[1]))
+                ->values()
+                ->all();
+            app(ContributionService::class)->importMany($countReports, Importer::TheTVDB);
+
+            $chainedEpisodes = \App\Models\Episode::withoutGlobalScopes()
+                ->whereKey($franchiseEpisodes->pluck('id')->all())
+                ->get()
+                ->keyBy('id');
+            $linkReports = [];
+
+            foreach ($franchiseEpisodes->values() as $index => $row) {
+                $episode = $chainedEpisodes->get($row->id);
+                $links = array_filter([
+                    'previous_episode_id' => $franchiseEpisodes->values()->get($index - 1)?->id,
+                    'next_episode_id' => $franchiseEpisodes->values()->get($index + 1)?->id,
+                ], fn (?int $linkedID, string $key) => $linkedID !== null && ($rebuildChain || $episode?->getAttribute($key) === null), ARRAY_FILTER_USE_BOTH);
+
+                if ($episode !== null && !empty($links)) {
+                    $linkReports[] = [$episode, $links];
+                }
             }
-            Anime::withoutGlobalScopes()
-                ->whereIn('id', $animeIDs)
-                ->update([
-                    'season_count' => DB::raw('CASE id' . $seasonCases . ' END'),
-                    'episode_count' => DB::raw('CASE id' . $episodeCases . ' END'),
-                ]);
 
-            $episodeIDs = [];
-            $nextCases = '';
-            $previousCases = '';
-            $totalEpisodes = $franchiseEpisodes->count();
-
-            foreach ($franchiseEpisodes as $key => $episode) {
-                $nextEpisode = $key !== $totalEpisodes - 1 ? (int) $franchiseEpisodes[$key + 1]->id : null;
-                $previousEpisode = $key !== 0 ? (int) $franchiseEpisodes[$key - 1]->id : null;
-
-                $episodeIDs[] = (int) $episode->id;
-                $nextCases .= ' WHEN ' . (int) $episode->id . ' THEN ' . ($nextEpisode === null ? 'NULL' : $nextEpisode);
-                $previousCases .= ' WHEN ' . (int) $episode->id . ' THEN ' . ($previousEpisode === null ? 'NULL' : $previousEpisode);
-            }
-
-            if (!empty($episodeIDs)) {
-                $nextExpression = $rebuildChain
-                    ? 'CASE id' . $nextCases . ' END'
-                    : 'COALESCE(next_episode_id, CASE id' . $nextCases . ' END)';
-                $previousExpression = $rebuildChain
-                    ? 'CASE id' . $previousCases . ' END'
-                    : 'COALESCE(previous_episode_id, CASE id' . $previousCases . ' END)';
-
-                \App\Models\Episode::withoutGlobalScopes()
-                    ->whereIn('id', $episodeIDs)
-                    ->update([
-                        'next_episode_id' => DB::raw($nextExpression),
-                        'previous_episode_id' => DB::raw($previousExpression),
-                    ]);
-            }
+            app(ContributionService::class)->importMany($linkReports, Importer::TheTVDB);
         }
 
         Pulse::startRecording();

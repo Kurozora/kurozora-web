@@ -7,6 +7,7 @@ use App\Enums\EpisodeFillerKind;
 use App\Enums\MediaCollection;
 use App\Support\BreadcrumbNode;
 use App\Support\ContributionField;
+use App\Support\MediaContributionFields;
 use App\Traits\InteractsWithMediaExtension;
 use App\Traits\Model\Actionable;
 use App\Traits\Model\Contributable;
@@ -27,6 +28,7 @@ use Carbon\CarbonInterval;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -34,6 +36,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection as BaseCollection;
 use Illuminate\Validation\Rule;
 use Laravel\Scout\Searchable;
 use Spatie\MediaLibrary\HasMedia;
@@ -288,17 +291,69 @@ class Episode extends KModel implements HasMedia, Sitemapable
                 ->displayUsing(fn (mixed $seasonID) => is_numeric($seasonID)
                     ? (Season::withoutGlobalScopes()->with('translation')->find($seasonID)?->title ?? (string) $seasonID)
                     : (string) $seasonID)
-                ->rules(fn (Episode $episode) => [
+                ->rules([
                     'required',
                     'integer',
-                    Rule::exists(Season::TABLE_NAME, 'id')
-                        ->where('anime_id', $episode->season()->withoutGlobalScopes()->value('anime_id'))
-                        ->whereNull('deleted_at'),
+                    Rule::exists(Season::TABLE_NAME, 'id')->whereNull('deleted_at'),
                 ]),
+            ContributionField::column('previous_episode_id', __('Previous Episode'), ContributionRisk::Medium)
+                ->displayUsing(fn (mixed $episodeID) => self::linkedEpisodeName($episodeID))
+                ->help(__('The episode watched before this one, even in another anime.'))
+                ->rules(fn (Episode $episode) => self::linkedEpisodeRules($episode)),
+            ContributionField::column('next_episode_id', __('Next Episode'), ContributionRisk::Medium)
+                ->displayUsing(fn (mixed $episodeID) => self::linkedEpisodeName($episodeID))
+                ->help(__('The episode watched after this one, even in another anime.'))
+                ->rules(fn (Episode $episode) => self::linkedEpisodeRules($episode)),
             ContributionField::column('is_verified', __('Verified'), ContributionRisk::High)
                 ->help(__('Its details were checked and are correct.'))
                 ->rules(['required', 'boolean']),
+            MediaContributionFields::staff(),
+            MediaContributionFields::cast(),
+            MediaContributionFields::videos(),
             ContributionField::imageList(MediaCollection::Banner, __('Banner'), ContributionRisk::High, true),
+        ];
+    }
+
+    /**
+     * The name of an episode another one links to.
+     *
+     * @param mixed $episodeID
+     *
+     * @return string
+     */
+    private static function linkedEpisodeName(mixed $episodeID): string
+    {
+        if (!is_numeric($episodeID)) {
+            return (string) $episodeID;
+        }
+
+        $episode = self::withoutGlobalScopes()
+            ->with([
+                'translation',
+                'season' => fn ($query) => $query->withoutGlobalScopes(),
+                'season.anime' => fn ($query) => $query->withoutGlobalScopes()->with('translation'),
+            ])
+            ->find($episodeID);
+
+        return $episode === null
+            ? (string) $episodeID
+            : __(':x · Episode :y', ['x' => $episode->season?->anime?->title, 'y' => $episode->number_total]);
+    }
+
+    /**
+     * The rules of an episode's link to another episode.
+     *
+     * @param Episode $episode
+     *
+     * @return array
+     */
+    private static function linkedEpisodeRules(Episode $episode): array
+    {
+        return [
+            'nullable',
+            'integer',
+            Rule::exists(self::TABLE_NAME, 'id')->whereNull('deleted_at'),
+            Rule::notIn(array_filter([$episode->id])),
         ];
     }
 
@@ -492,6 +547,17 @@ class Episode extends KModel implements HasMedia, Sitemapable
     {
         return $query->withoutGlobalScopes()
             ->with(['mediaStat', 'translations']);
+    }
+
+    /**
+     * Modify the collection of models being made searchable.
+     *
+     * @param BaseCollection $models
+     * @return BaseCollection
+     */
+    public function makeSearchableUsing(BaseCollection $models): BaseCollection
+    {
+        return EloquentCollection::make($models)->loadMissing(['mediaStat', 'translations']);
     }
 
     /**

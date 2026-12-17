@@ -13,11 +13,13 @@ use App\Traits\Model\HasViews;
 use App\Traits\Model\Noteable;
 use App\Traits\SearchFilterable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection as BaseCollection;
 use Laravel\Scout\Searchable;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
@@ -157,6 +159,17 @@ class Song extends KModel implements HasMedia, Sitemapable
     {
         return $query->withoutGlobalScopes()
             ->with(['translations', 'mediaStat']);
+    }
+
+    /**
+     * Modify the collection of models being made searchable.
+     *
+     * @param BaseCollection $models
+     * @return BaseCollection
+     */
+    public function makeSearchableUsing(BaseCollection $models): BaseCollection
+    {
+        return EloquentCollection::make($models)->loadMissing(['translations', 'mediaStat']);
     }
 
     /**

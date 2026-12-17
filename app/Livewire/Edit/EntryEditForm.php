@@ -14,13 +14,13 @@ use App\Enums\MediaRelationType;
 use App\Enums\PlayerPerspective;
 use App\Enums\SeasonOfYear;
 use App\Enums\SongType;
-use App\Enums\StudioType;
 use App\Enums\TvRating;
 use App\Enums\VideoType;
 use App\Exceptions\ContributionConflictException;
 use App\Models\Anime;
 use App\Models\Casting;
 use App\Models\Character;
+use App\Models\Episode;
 use App\Models\Game;
 use App\Models\Language;
 use App\Models\Manga;
@@ -30,7 +30,6 @@ use App\Models\Person;
 use App\Models\Platform;
 use App\Models\Song;
 use App\Models\StaffRole;
-use App\Models\Studio;
 use App\Models\Tag;
 use App\Services\ContributionService;
 use App\Support\ContributionField;
@@ -47,6 +46,7 @@ use Illuminate\Database\Eloquent\Model;
 use App\Models\Media;
 use App\Support\Media\EditImageUploads;
 use App\Support\Media\ImageTransformingFileAdder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Js;
 use Illuminate\Support\Number;
@@ -170,11 +170,11 @@ abstract class EntryEditForm extends Component
     const string LINKS_FIELD = 'external_urls';
 
     /**
-     * The kind of studios the studio lists hold.
+     * The fields that hold one entry picked by search.
      *
-     * @var int
+     * @var string[]
      */
-    const int STUDIO_TYPE = StudioType::Anime;
+    const array ENTRY_FIELDS = ['parent_id'];
 
     /**
      * The address each ID on another service follows in a link.
@@ -463,7 +463,7 @@ abstract class EntryEditForm extends Component
         }
 
         $this->entry = $isTranslated ? $entry->load('translations') : $entry;
-        $this->searches = array_fill_keys(static::RELATION_FIELDS, '');
+        $this->searches = array_fill_keys([...static::RELATION_FIELDS, ...static::ENTRY_FIELDS], '');
         $seenValues = [];
 
         foreach ($entry::contributionFields() as $field) {
@@ -2223,7 +2223,7 @@ abstract class EntryEditForm extends Component
             ],
             'videos' => [
                 'url' => ['kind' => 'text', 'label' => __('YouTube Link'), 'isRequired' => true],
-                'type' => ['kind' => 'select', 'label' => __('Type'), 'options' => VideoType::asSelectArray(), 'isRequired' => true],
+                'type' => ['kind' => 'select', 'label' => __('Type'), 'options' => Arr::only(VideoType::asSelectArray(), VideoType::officialValues()), 'isRequired' => true],
                 'language_id' => ['kind' => 'select', 'label' => __('Language'), 'options' => $languages],
                 'is_sub' => ['kind' => 'checkbox', 'label' => __('Subtitled')],
                 'is_dub' => ['kind' => 'checkbox', 'label' => __('Dubbed')],
@@ -2372,14 +2372,15 @@ abstract class EntryEditForm extends Component
     private function characterRecords(EloquentCollection $characters): array
     {
         [, $firstImage] = EntryPresentation::callables();
+        $titleModel = $this->entry instanceof Episode ? new Anime : $this->entry;
         $firstTitleIDs = MediaCast::query()
             ->join(Casting::TABLE_NAME, Casting::TABLE_NAME . '.id', '=', MediaCast::TABLE_NAME . '.casting_id')
             ->whereIn(Casting::TABLE_NAME . '.character_id', $characters->modelKeys())
-            ->where(MediaCast::TABLE_NAME . '.model_type', '=', $this->entry->getMorphClass())
+            ->where(MediaCast::TABLE_NAME . '.model_type', '=', $titleModel->getMorphClass())
             ->groupBy(Casting::TABLE_NAME . '.character_id')
             ->selectRaw(Casting::TABLE_NAME . '.character_id, MIN(' . MediaCast::TABLE_NAME . '.model_id) AS model_id')
             ->pluck('model_id', 'character_id');
-        $titles = $this->entry->newQueryWithoutScopes()
+        $titles = $titleModel->newQueryWithoutScopes()
             ->with('translation')
             ->whereKey($firstTitleIDs->values())
             ->get()
@@ -2439,11 +2440,10 @@ abstract class EntryEditForm extends Component
     {
         return [
             'genres' => __('Genres & Tags'),
-            'studios' => __('Studios'),
             'languages' => __('Languages'),
-            'publishing' => __('Publishers & Languages'),
             'companies' => __('Companies'),
             'franchises' => __('Franchises & Engines'),
+            'franchise' => __('Franchises'),
         ];
     }
 
@@ -2584,7 +2584,8 @@ abstract class EntryEditForm extends Component
         $records = match (true) {
             $column !== null => $this->searchRecords($column, $search),
             in_array($key, ['duplicate_of', 'keeper_id'], true) => EntryPresentation::entryMatches($this->entry, $search, static::SEARCH_LIMIT),
-            $key === 'parent_id' => EntryPresentation::titleMatches($this->entry::class, $search, [$this->entry->getKey()], static::SEARCH_LIMIT),
+            in_array($key, static::ENTRY_FIELDS, true) => $this->entryFieldMatches($key, $search),
+            $key === 'anime_id' => EntryPresentation::titleMatches(Anime::class, $search, [], static::SEARCH_LIMIT),
             in_array($key, static::RELATION_FIELDS, true) => (function () use ($key, $search) {
                 $this->searches[$key] = $search;
                 $this->values[$key] = [];
@@ -2603,6 +2604,19 @@ abstract class EntryEditForm extends Component
             ])
             ->values()
             ->all();
+    }
+
+    /**
+     * The entries a field holding one entry can pick.
+     *
+     * @param string $key
+     * @param string $search
+     *
+     * @return array Each entry's name, detail line and picture by ID.
+     */
+    protected function entryFieldMatches(string $key, string $search): array
+    {
+        return EntryPresentation::titleMatches($this->entry::class, $search, [$this->entry->getKey()], static::SEARCH_LIMIT);
     }
 
     /**
@@ -2678,6 +2692,7 @@ abstract class EntryEditForm extends Component
                 $this->translationCard(__('Title & Description')),
                 $this->card('details', __('Details'), $keys),
             ],
+            'people', 'videos' => array_map(fn (string $key) => $this->card($key, $this->fields()[$key]->name, [$key]), $keys),
             'images' => $this->imageCards($keys),
             default => [$this->card($sectionKey, null, $keys)],
         };
@@ -2757,7 +2772,7 @@ abstract class EntryEditForm extends Component
                 $field->isRowList() => 'rows',
                 in_array($key, static::RELATION_FIELDS, true) => 'relations',
                 in_array($key, static::LIST_FIELDS, true) => 'list',
-                $key === 'parent_id' => 'entry',
+                in_array($key, static::ENTRY_FIELDS, true) => 'entry',
                 in_array($key, $choiceKeys, true) => 'choice',
                 default => collect($keySets)->search(fn (array $keySet) => in_array($key, $keySet, true))
                     ?: (in_array($key, static::LONG_TEXT_FIELDS, true) || in_array($field->attribute, ['synopsis', 'about'], true) ? 'longText' : 'text'),
@@ -2776,7 +2791,7 @@ abstract class EntryEditForm extends Component
      */
     protected function fieldSource(string $key): ?string
     {
-        if ($key === 'parent_id') {
+        if (in_array($key, static::ENTRY_FIELDS, true)) {
             return str(class_basename($this->entry))->plural()->camel()->value();
         }
 
@@ -2962,7 +2977,6 @@ abstract class EntryEditForm extends Component
 
             $relatedModel = $this->entry::contributionField($key)->relatedModel();
             $listMatches[$key] = $relatedModel::query()
-                ->when($relatedModel === Studio::class, fn ($query) => $query->where('type', '=', static::STUDIO_TYPE))
                 ->where('name', 'like', '%' . addcslashes($search, '%_\\') . '%')
                 ->whereKeyNot(array_values(array_filter($this->values[$key], fn (mixed $entry) => is_int($entry))))
                 ->orderByRaw('name = ? DESC, name LIKE ? DESC', [$search, addcslashes($search, '%_\\') . '%'])
@@ -3247,7 +3261,7 @@ abstract class EntryEditForm extends Component
     #[Computed]
     public function detailKeys(): array
     {
-        return array_values(array_diff(static::SECTIONS['general'] ?? [], ['original_title', 'parent_id'], static::RELATION_FIELDS, static::LIST_FIELDS, static::NAME_FIELDS, static::LONG_TEXT_FIELDS));
+        return array_values(array_diff(static::SECTIONS['general'] ?? [], ['original_title'], static::ENTRY_FIELDS, static::RELATION_FIELDS, static::LIST_FIELDS, static::NAME_FIELDS, static::LONG_TEXT_FIELDS));
     }
 
     /**

@@ -145,7 +145,7 @@
                 <div>
                     <label class="block text-sm font-semibold mb-2" for="restore-note">{{ __('Note') }}</label>
 
-                    <x-textarea id="restore-note" rows="3" maxlength="1000" placeholder="{{ __('Deleted by mistake.') }}" wire:model="note" />
+                    <x-textarea id="restore-note" rows="3" maxlength="1000" placeholder="{{ __('Why should it come back?') }}" wire:model="note" />
 
                     <x-input-error for="note" class="mt-1" />
                 </div>

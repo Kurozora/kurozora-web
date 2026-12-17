@@ -84,7 +84,7 @@
                         :picked="$this->keepers"
                         :limit="\App\Services\ContributionService::DELETE_DUPLICATE_LIMIT"
                         :is-disabled="$reason !== \App\Enums\TitleDeletionReason::Duplicate"
-                        :placeholder="match ($kind) { 'manga' => __('Case Closed'), 'game' => __('Persona 5'), 'person' => __('Aoyama, Gosho'), 'character' => __('Conan Edogawa'), 'season' => __('Season 2'), default => __('12') }"
+                        :placeholder="match ($kind) { 'manga' => __('Search for the manga it duplicates'), 'game' => __('Search for the game it duplicates'), 'person' => __('Search for the person it duplicates'), 'character' => __('Search for the character it duplicates'), 'season' => __('Search for the season it duplicates'), default => __('Search for the episode it duplicates') }"
                         :empty-text="!$isDuplicate ? __('Only a duplicate names other entries.') : match ($kind) { 'manga' => __('Add the titles this manga duplicates.'), 'game' => __('Add the titles this game duplicates.'), 'person' => __('Add the people this person duplicates.'), 'character' => __('Add the characters this character duplicates.'), 'season' => __('Add the seasons this season duplicates.'), default => __('Add the episodes this episode duplicates.') }"
                         toggle-action="toggleKeeper"
                         remove-action="removeKeeper"
@@ -102,13 +102,7 @@
                 <div>
                     <label class="block text-sm font-semibold mb-2" for="entry-delete-note">{{ __('Note') }}</label>
 
-                    <x-textarea id="entry-delete-note" rows="3" maxlength="1000" placeholder="{{ match ($kind) {
-                        'manga' => $isDuplicate ? __('Same manga as the entry that has a MAL ID.') : __('Not a manga.'),
-                        'game' => $isDuplicate ? __('Same game as the entry that has an IGDB ID.') : __('Not a game.'),
-                        'person' => $isDuplicate ? __('Same person as the entry that has a MAL ID.') : __('Not a real person.'),
-                        'character' => $isDuplicate ? __('Same character as the entry that has a MAL ID.') : __('Not a character from any title.'),
-                        default => $isDuplicate ? __('TVDB lists this episode twice.') : __('This episode never aired.'),
-                    } }}" wire:model="note" />
+                    <x-textarea id="entry-delete-note" rows="3" maxlength="1000" placeholder="{{ $isDuplicate ? __('What makes it a duplicate?') : __('Why should it be deleted?') }}" wire:model="note" />
 
                     <x-input-error for="note" class="mt-1" />
                 </div>
@@ -164,7 +158,7 @@
                 <div>
                     <label class="block text-sm font-semibold mb-2" for="entry-restore-note">{{ __('Note') }}</label>
 
-                    <x-textarea id="entry-restore-note" rows="3" maxlength="1000" placeholder="{{ __('Deleted by mistake.') }}" wire:model="note" />
+                    <x-textarea id="entry-restore-note" rows="3" maxlength="1000" placeholder="{{ __('Why should it come back?') }}" wire:model="note" />
 
                     <x-input-error for="note" class="mt-1" />
                 </div>

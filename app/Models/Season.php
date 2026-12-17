@@ -288,6 +288,15 @@ class Season extends KModel implements HasMedia, Sitemapable
                     'max:2147483647',
                     Rule::unique(self::TABLE_NAME, 'number')->where('anime_id', $season->anime_id)->ignore($season->id),
                 ]),
+            ContributionField::column('anime_id', __('Anime'), ContributionRisk::High)
+                ->displayUsing(fn (mixed $animeID) => is_numeric($animeID)
+                    ? (Anime::withoutGlobalScopes()->with('translation')->find($animeID)?->title ?? (string) $animeID)
+                    : (string) $animeID)
+                ->rules([
+                    'required',
+                    'integer',
+                    Rule::exists(Anime::TABLE_NAME, 'id')->whereNull('deleted_at'),
+                ]),
             ContributionField::column('tvdb_season', __('TVDB Season'), ContributionRisk::High)
                 ->help(__('The TVDB season this season takes its episodes from. TVDB season 0 holds the specials.'))
                 ->rules(['nullable', 'integer', 'min:0', 'max:127']),

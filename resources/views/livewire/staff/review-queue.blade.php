@@ -90,7 +90,7 @@
                 <div>
                     <label class="block text-sm font-semibold mb-2" for="review-reject-note">{{ __('Reason') }}</label>
 
-                    <x-textarea id="review-reject-note" rows="3" maxlength="1000" placeholder="{{ __('The official website lists 24 episodes.') }}" wire:model.live.debounce.250ms="note" />
+                    <x-textarea id="review-reject-note" rows="3" maxlength="1000" placeholder="{{ __('What’s wrong with it?') }}" wire:model.live.debounce.250ms="note" />
 
                     <x-input-error for="note" class="mt-1" />
                 </div>

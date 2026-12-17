@@ -7,10 +7,12 @@ use App\Enums\MediaCollection;
 use App\Livewire\Edit\EntryEditForm;
 use App\Models\Episode;
 use App\Models\Season;
+use App\Support\EntryPresentation;
 use Carbon\Carbon;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Livewire\Attributes\Computed;
 
@@ -22,10 +24,26 @@ class EditForm extends EntryEditForm
      * @var array
      */
     const array SECTIONS = [
-        'general' => ['number', 'number_total', 'duration', 'filler_kind', 'is_special', 'is_premiere', 'is_finale', 'tv_rating_id', 'is_nsfw', 'is_verified'],
+        'general' => ['number', 'number_total', 'duration', 'filler_kind', 'is_special', 'is_premiere', 'is_finale', 'tv_rating_id', 'is_nsfw', 'is_verified', 'previous_episode_id', 'next_episode_id'],
         'schedule' => ['started_at', 'ended_at'],
+        'people' => ['cast', 'staff'],
+        'videos' => ['videos'],
         'images' => ['media.banner'],
     ];
+
+    /**
+     * The fields edited one row at a time.
+     *
+     * @var string[]
+     */
+    const array ROW_FIELDS = ['cast', 'staff', 'videos'];
+
+    /**
+     * The fields that hold one entry picked by search.
+     *
+     * @var string[]
+     */
+    const array ENTRY_FIELDS = ['previous_episode_id', 'next_episode_id'];
 
     /**
      * The image collections edited on the form.
@@ -110,6 +128,8 @@ class EditForm extends EntryEditForm
             'general' => __('General'),
             'schedule' => __('Schedule'),
         ] + ($this->entry->exists ? [
+            'people' => __('Cast & Staff'),
+            'videos' => __('Videos'),
             'images' => __('Images'),
         ] : []);
     }
@@ -126,6 +146,131 @@ class EditForm extends EntryEditForm
             'filler_kind' => EpisodeFillerKind::asSelectArray(),
             'tv_rating_id' => $this->tvRatingOptions(),
         ];
+    }
+
+    /**
+     * The episodes matching the search of each link.
+     *
+     * @return array Each link's matches by field.
+     */
+    #[Computed]
+    public function linkMatches(): array
+    {
+        return collect(static::ENTRY_FIELDS)
+            ->mapWithKeys(fn (string $key) => [$key => $this->entryFieldMatches($key, $this->searches[$key] ?? '')])
+            ->all();
+    }
+
+    /**
+     * The episode each link points to.
+     *
+     * @return array Each link's episode by field.
+     */
+    #[Computed]
+    public function linkedEpisodes(): array
+    {
+        return collect(static::ENTRY_FIELDS)
+            ->mapWithKeys(fn (string $key) => [$key => (int) ($this->values[$key] ?? 0) === 0
+                ? new EloquentCollection
+                : Episode::withoutGlobalScopes()->with(['translation', ...EntryPresentation::withImages(MediaCollection::Banner)])->whereKey((int) $this->values[$key])->get()])
+            ->all();
+    }
+
+    /**
+     * Link the previous episode.
+     *
+     * @param int $episodeID
+     *
+     * @return void
+     */
+    public function pickPreviousEpisode(int $episodeID): void
+    {
+        $this->pickLink('previous_episode_id', $episodeID);
+    }
+
+    /**
+     * Link the next episode.
+     *
+     * @param int $episodeID
+     *
+     * @return void
+     */
+    public function pickNextEpisode(int $episodeID): void
+    {
+        $this->pickLink('next_episode_id', $episodeID);
+    }
+
+    /**
+     * Remove the link to the previous episode.
+     *
+     * @return void
+     */
+    public function clearPreviousEpisode(): void
+    {
+        $this->pickLink('previous_episode_id', null);
+    }
+
+    /**
+     * Remove the link to the next episode.
+     *
+     * @return void
+     */
+    public function clearNextEpisode(): void
+    {
+        $this->pickLink('next_episode_id', null);
+    }
+
+    /**
+     * The episodes a link can point to.
+     *
+     * @param string $key
+     * @param string $search
+     *
+     * @return array Each episode's name, detail line and picture by ID.
+     */
+    protected function entryFieldMatches(string $key, string $search): array
+    {
+        return EntryPresentation::episodeLinkMatches($this->entry, $search, static::SEARCH_LIMIT);
+    }
+
+    /**
+     * The cards of a section on the episode form.
+     *
+     * @param string $sectionKey
+     *
+     * @return array
+     */
+    protected function entryCards(string $sectionKey): array
+    {
+        if ($sectionKey !== 'general') {
+            return parent::entryCards($sectionKey);
+        }
+
+        return [
+            $this->translationCard(__('Title & Description')),
+            $this->card('details', __('Details'), array_values(array_diff(static::SECTIONS['general'], static::ENTRY_FIELDS))),
+            $this->card('links', __('Previous & Next Episodes'), static::ENTRY_FIELDS),
+        ];
+    }
+
+    /**
+     * Point a link at an episode, or at none.
+     *
+     * @param string   $key
+     * @param int|null $episodeID
+     *
+     * @return void
+     */
+    private function pickLink(string $key, ?int $episodeID): void
+    {
+        if ($episodeID !== null && !array_key_exists($episodeID, $this->linkMatches[$key] ?? [])) {
+            return;
+        }
+
+        $this->values[$key] = $episodeID ?? '';
+        $this->searches[$key] = '';
+        unset($this->linkMatches, $this->linkedEpisodes);
+        $this->updatedValues($this->values[$key], $key);
     }
 
     /**

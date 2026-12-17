@@ -57,6 +57,7 @@ use Closure;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -65,6 +66,7 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection as BaseCollection;
 use Illuminate\Validation\Rule;
 use Laravel\Scout\Searchable;
 use Spatie\MediaLibrary\HasMedia;
@@ -960,6 +962,17 @@ class Anime extends KModel implements HasMedia, Sitemapable
     }
 
     /**
+     * Modify the collection of models being made searchable.
+     *
+     * @param BaseCollection $models
+     * @return BaseCollection
+     */
+    public function makeSearchableUsing(BaseCollection $models): BaseCollection
+    {
+        return EloquentCollection::make($models)->loadMissing(['genres', 'languages', 'mediaStat', 'themes', 'translations']);
+    }
+
+    /**
      * Get the indexable data array for the model.
      *
      * @return array
@@ -1164,6 +1177,10 @@ class Anime extends KModel implements HasMedia, Sitemapable
                 ->help(__('The date it last aired in Japan.'))
                 ->rules(['nullable', 'date_format:Y-m-d']),
             ...ContributionField::audienceFields(),
+            ContributionField::column('season_count', __('Season Count'), ContributionRisk::High)
+                ->placeholders([0])
+                ->help(__('The total number of seasons.'))
+                ->rules(['required', 'integer', 'min:0', 'max:2147483647']),
             ContributionField::column('episode_count', __('Episode Count'), ContributionRisk::High)
                 ->placeholders([0])
                 ->help(__('The total number of episodes.'))
@@ -1232,8 +1249,13 @@ class Anime extends KModel implements HasMedia, Sitemapable
             MediaContributionFields::studios('studios', __('Studios'), 'is_studio', __('The studios that animated it.')),
             MediaContributionFields::studios('producers', __('Producers'), 'is_producer', __('The companies that produced it, usually its sponsors.')),
             MediaContributionFields::studios('licensors', __('Licensors'), 'is_licensor', __('The companies that license it.')),
+            MediaContributionFields::studios('publishers', __('Publishers'), 'is_publisher', __('The companies that publish it.')),
+            MediaContributionFields::studios('developers', __('Developers'), 'is_developer', __('The companies that develop it.')),
             MediaContributionFields::languages('audio_languages', __('Audio Languages'), LanguageSupportType::Audio, __('The languages you can watch it in.')),
             MediaContributionFields::languages('subtitle_languages', __('Subtitle Languages'), LanguageSupportType::Subtitles, __('The languages its subtitles come in.')),
+            MediaContributionFields::languages('interface_languages', __('Interface Languages'), LanguageSupportType::Interface, __('The languages of its menus.')),
+            MediaContributionFields::languages('text_languages', __('Text Languages'), LanguageSupportType::Text, __('The languages its text comes in.')),
+            MediaContributionFields::franchises(),
             MediaContributionFields::relatedTitles(),
             MediaContributionFields::staff(),
             MediaContributionFields::cast(),
