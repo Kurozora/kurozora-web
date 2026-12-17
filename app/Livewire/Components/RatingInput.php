@@ -2,9 +2,9 @@
 
 namespace App\Livewire\Components;
 
+use App\Enums\RatingCategory;
 use App\Enums\RatingStyle;
 use App\Models\MediaRating;
-use App\Models\RatingCategory;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\View\View;
@@ -130,8 +130,7 @@ class RatingInput extends Component
      */
     public function getHasDetailedCategoriesProperty(): bool
     {
-        return RatingCategory::where('model_type', '=', $this->modelType)
-            ->exists();
+        return RatingCategory::forModelType($this->modelType)->isNotEmpty();
     }
 
     /**

@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\RatingCategory;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class RatingCategoryScore extends KModel
@@ -39,10 +41,10 @@ class RatingCategoryScore extends KModel
     /**
      * Returns the rating category being scored.
      *
-     * @return BelongsTo
+     * @return Attribute
      */
-    public function ratingCategory(): BelongsTo
+    protected function ratingCategory(): Attribute
     {
-        return $this->belongsTo(RatingCategory::class);
+        return Attribute::get(fn () => RatingCategory::coerce((int) $this->rating_category_id));
     }
 }

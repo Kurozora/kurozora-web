@@ -3,18 +3,18 @@
 namespace App\Traits\Model;
 
 use App\Enums\ParentalGuideReaction;
+use App\Enums\RatingCategory;
 use App\Models\Anime;
 use App\Models\MediaRating;
-use App\Models\RatingCategory;
 use App\Models\RatingCategoryScore;
 use App\Scopes\MorphTvRatingScope;
 use App\Support\LowEffortReviewDetector;
 use App\Support\UserLibraryTouch;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Collection;
 
 trait MediaRater
 {
@@ -295,13 +295,9 @@ trait MediaRater
      */
     protected function scoredCategoriesFor(string $morphClass, array $categoryScores): Collection
     {
-        if (empty($categoryScores)) {
-            return new Collection();
-        }
-
         return RatingCategory::forModelType($morphClass)
-            ->whereIn('id', array_keys($categoryScores))
-            ->get();
+            ->filter(fn (RatingCategory $ratingCategory) => array_key_exists($ratingCategory->value, $categoryScores))
+            ->values();
     }
 
     /**
@@ -318,7 +314,7 @@ trait MediaRater
         $totalWeight = 0.0;
 
         foreach ($ratingCategories as $ratingCategory) {
-            $score = (float) $categoryScores[$ratingCategory->id];
+            $score = (float) $categoryScores[$ratingCategory->value];
             $score = max(RatingCategoryScore::MIN_SCORE_VALUE, min(RatingCategoryScore::MAX_SCORE_VALUE, $score));
 
             $weightedSum += $score * $ratingCategory->weight;
@@ -347,7 +343,7 @@ trait MediaRater
         $parts = [];
 
         foreach ($ratingCategories as $ratingCategory) {
-            $review = strip_tags(trim((string) ($categoryReviews[$ratingCategory->id] ?? '')));
+            $review = strip_tags(trim((string) ($categoryReviews[$ratingCategory->value] ?? '')));
 
             if ($review !== '') {
                 $parts[] = $ratingCategory->name . ': ' . $review;
@@ -370,13 +366,13 @@ trait MediaRater
     protected function storeCategoryScores(MediaRating $mediaRating, Collection $ratingCategories, array $categoryScores, array $categoryReviews): void
     {
         foreach ($ratingCategories as $ratingCategory) {
-            $score = (float) $categoryScores[$ratingCategory->id];
+            $score = (float) $categoryScores[$ratingCategory->value];
             $score = max(RatingCategoryScore::MIN_SCORE_VALUE, min(RatingCategoryScore::MAX_SCORE_VALUE, $score));
-            $review = strip_tags(trim((string) ($categoryReviews[$ratingCategory->id] ?? '')));
+            $review = strip_tags(trim((string) ($categoryReviews[$ratingCategory->value] ?? '')));
 
             RatingCategoryScore::updateOrCreate([
                 'rating_id' => $mediaRating->id,
-                'rating_category_id' => $ratingCategory->id,
+                'rating_category_id' => $ratingCategory->value,
             ], [
                 'score' => $score,
                 'review' => $review === '' ? null : $review,

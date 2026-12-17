@@ -2,10 +2,10 @@
 
 namespace App\Livewire\Components;
 
+use App\Enums\RatingCategory;
 use App\Enums\RatingStyle;
 use App\Enums\ReviewRecommendation;
 use App\Models\MediaRating;
-use App\Models\RatingCategory;
 use App\Models\RatingCategoryScore;
 use App\Support\LowEffortReviewDetector;
 use App\Support\UserLibraryTouch;
@@ -205,7 +205,7 @@ class ReviewBox extends Component
         $this->isSpoiler = (bool) $mediaRating?->is_spoiler;
         $this->recommendation = $mediaRating?->recommendation?->value;
         $this->isDetailed = ($user->settings?->rating_style ?? RatingStyle::Standard())->is(RatingStyle::Detailed)
-            && RatingCategory::where('model_type', '=', $this->modelType)->exists();
+            && RatingCategory::forModelType($this->modelType)->isNotEmpty();
 
         if ($this->isDetailed) {
             $this->loadCategoryScores($mediaRating);
@@ -232,8 +232,8 @@ class ReviewBox extends Component
             : RatingCategoryScore::MAX_SCORE_VALUE / 2;
 
         foreach ($this->categories as $ratingCategory) {
-            $this->scores[(string) $ratingCategory->id] = (float) ($existingScores[$ratingCategory->id] ?? $defaultScore);
-            $this->categoryReviews[(string) $ratingCategory->id] = (string) ($existingReviews[$ratingCategory->id] ?? '');
+            $this->scores[(string) $ratingCategory->value] = (float) ($existingScores[$ratingCategory->value] ?? $defaultScore);
+            $this->categoryReviews[(string) $ratingCategory->value] = (string) ($existingReviews[$ratingCategory->value] ?? '');
         }
     }
 
@@ -383,8 +383,7 @@ class ReviewBox extends Component
             return collect();
         }
 
-        return RatingCategory::forModelType($this->modelType)
-            ->get();
+        return RatingCategory::forModelType($this->modelType);
     }
 
     /**

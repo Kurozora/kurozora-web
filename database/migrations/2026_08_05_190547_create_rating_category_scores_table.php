@@ -1,10 +1,11 @@
 <?php
 
+use App\Enums\RatingCategory;
 use App\Models\MediaRating;
-use App\Models\RatingCategory;
 use App\Models\RatingCategoryScore;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -35,12 +36,9 @@ return new class extends Migration
                 ->on(MediaRating::TABLE_NAME)
                 ->cascadeOnDelete()
                 ->cascadeOnUpdate();
-            $table->foreign('rating_category_id')
-                ->references('id')
-                ->on(RatingCategory::TABLE_NAME)
-                ->cascadeOnDelete()
-                ->cascadeOnUpdate();
         });
+
+        DB::statement('ALTER TABLE ' . RatingCategoryScore::TABLE_NAME . ' ADD CONSTRAINT rating_category_scores_rating_category_id_check CHECK (rating_category_id BETWEEN ' . RatingCategory::AnimeStory . ' AND ' . RatingCategory::GameEnjoyment . ')');
     }
 
     /**

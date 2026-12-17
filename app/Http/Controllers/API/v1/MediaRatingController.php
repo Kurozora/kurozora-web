@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\API\v1;
 
 use App\Enums\ParentalGuideReaction;
+use App\Enums\RatingCategory;
 use App\Enums\ReviewKind;
 use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
@@ -25,7 +26,6 @@ use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\MediaRating;
 use App\Models\MediaRatingRevision;
-use App\Models\RatingCategory;
 use App\Models\Report;
 use App\Models\User;
 use App\Traits\Controller\WithStateVersionETag;
@@ -359,36 +359,28 @@ class MediaRatingController extends Controller
         $reviewKind = ReviewKind::fromValue((int) $data['kind']);
         $morphClass = $reviewKind->getMorphClass();
 
-        $ratingCategories = RatingCategory::forModelType($morphClass)
-            ->get();
-
-        $this->attachUserScores($ratingCategories, $morphClass, $data['id'] ?? null);
+        $categoryScores = $this->userCategoryScores($morphClass, $data['id'] ?? null);
 
         return JSONResult::success([
-            'data' => RatingCategoryResource::collection($ratingCategories),
+            'data' => RatingCategory::forModelType($morphClass)
+                ->map(fn (RatingCategory $ratingCategory) => new RatingCategoryResource($ratingCategory, $categoryScores->get($ratingCategory->value))),
         ]);
     }
 
     /**
-     * Attaches the authenticated user's score and review to each rating category.
+     * The authenticated user's category scores of the model.
      *
-     * @param Collection  $ratingCategories
      * @param string      $morphClass
      * @param null|string $modelID
      *
-     * @return void
+     * @return Collection
      */
-    private function attachUserScores(Collection $ratingCategories, string $morphClass, ?string $modelID): void
+    private function userCategoryScores(string $morphClass, ?string $modelID): Collection
     {
-        $ratingCategories->each(function (RatingCategory $ratingCategory) {
-            $ratingCategory->user_score = null;
-            $ratingCategory->user_review = null;
-        });
-
         $user = auth()->user();
 
-        if ($user === null || $modelID === null || $ratingCategories->isEmpty()) {
-            return;
+        if ($user === null || $modelID === null) {
+            return new Collection();
         }
 
         $modelKey = $morphClass === Episode::class
@@ -398,7 +390,7 @@ class MediaRatingController extends Controller
             : $modelID;
 
         if ($modelKey === null) {
-            return;
+            return new Collection();
         }
 
         $mediaRating = $user->mediaRatings()
@@ -407,17 +399,6 @@ class MediaRatingController extends Controller
             ->with('categoryScores')
             ->first();
 
-        if ($mediaRating === null) {
-            return;
-        }
-
-        $categoryScores = $mediaRating->categoryScores
-            ->keyBy('rating_category_id');
-
-        $ratingCategories->each(function (RatingCategory $ratingCategory) use ($categoryScores) {
-            $categoryScore = $categoryScores->get($ratingCategory->id);
-            $ratingCategory->user_score = $categoryScore?->score;
-            $ratingCategory->user_review = $categoryScore?->review;
-        });
+        return $mediaRating?->categoryScores->keyBy('rating_category_id') ?? new Collection();
     }
 }
