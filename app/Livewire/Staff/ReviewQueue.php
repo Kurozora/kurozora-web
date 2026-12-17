@@ -3,6 +3,7 @@
 namespace App\Livewire\Staff;
 
 use App\Enums\ChangeStatus;
+use App\Enums\MediaCollection;
 use App\Exceptions\ContributionConflictException;
 use App\Models\Contribution;
 use App\Models\ContributionChange;
@@ -11,6 +12,8 @@ use App\Services\CommunityReviewService;
 use App\Services\ContributionService;
 use App\Support\ContributionFormatter;
 use App\Support\ContributionSourceClassifier;
+use App\Support\EntryPresentation;
+use App\Support\StaffSubjectSearch;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
@@ -271,7 +274,7 @@ class ReviewQueue extends Component
             ->whereNull(Contribution::TABLE_NAME . '.import_run_id')
             ->where(Contribution::TABLE_NAME . '.user_id', '!=', auth()->id())
             ->with([
-                'user',
+                'user' => fn ($query) => $query->with(EntryPresentation::withImages(MediaCollection::Profile)),
                 'fieldChanges' => function ($query) {
                     $query->where('status', '=', ChangeStatus::Pending);
                 },
@@ -291,6 +294,12 @@ class ReviewQueue extends Component
 
         return view('livewire.staff.review-queue', [
             'contributions' => $contributions,
+            'entryRows' => StaffSubjectSearch::rows($contributions->getCollection()
+                ->filter(fn (Contribution $contribution) => $contribution->model_id !== null && class_exists(Relation::getMorphedModel($contribution->model_type) ?? $contribution->model_type))
+                ->map(fn (Contribution $contribution) => [Relation::getMorphedModel($contribution->model_type) ?? $contribution->model_type, (int) $contribution->model_id])
+                ->unique(fn (array $pair) => implode(':', $pair))
+                ->values()
+                ->all()),
             'formatter' => $formatter,
             'authorRecords' => $contributionService->authorRecords($contributions->getCollection()->pluck('user_id')->unique()->values()->all()),
             'voteSummaries' => app(CommunityReviewService::class)->voteSummaries($changes->pluck('id')->all()),

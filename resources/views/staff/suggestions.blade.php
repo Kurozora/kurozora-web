@@ -13,9 +13,9 @@
 
     <main>
         <div class="pb-6">
-            <x-page-header :title="__('Suggestions')">
+            <x-back-link :url="route('staff.index')" :label="__('Staff')" :title="__('Suggestions')">
                 <p class="text-sm text-secondary">{{ __('An importer reported a new value for a field people changed. Accepting applies the value and keeps the field locked against importers.') }}</p>
-            </x-page-header>
+            </x-back-link>
 
             <section data-paginated="suggestions" data-paginated-refresh-on="suggestions-updated">
                 @if ($contributions->isNotEmpty())

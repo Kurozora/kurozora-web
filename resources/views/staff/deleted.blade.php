@@ -17,7 +17,7 @@
 
     <main>
         <div class="pb-6">
-            <x-page-header :title="__('Deleted Titles')" />
+            <x-back-link :url="route('staff.index')" :label="__('Staff')" :title="__('Deleted Titles')" />
 
             <livewire:staff.deleted-titles />
         </div>

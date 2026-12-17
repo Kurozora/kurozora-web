@@ -105,6 +105,7 @@ final class EntryPresentation
                 'label' => $title->title,
                 'detail' => self::titleDetail($title),
                 'image' => self::firstImage($title, MediaCollection::Poster, 'anime_poster'),
+                'shape' => 'poster',
             ]])
             ->all();
     }
@@ -166,31 +167,37 @@ final class EntryPresentation
                 'label' => (string) $entry->full_name,
                 'detail' => trim($entry->family_name . $entry->given_name) ?: __('Person'),
                 'image' => self::firstImage($entry, MediaCollection::Profile, 'person_poster'),
+                'shape' => 'circle',
             ],
             $entry instanceof Character => [
                 'label' => (string) $entry->name,
                 'detail' => __('Character'),
                 'image' => self::firstImage($entry, MediaCollection::Profile, 'person_poster'),
+                'shape' => 'circle',
             ],
             $entry instanceof Studio => [
                 'label' => (string) $entry->name,
                 'detail' => (string) $entry->type?->description,
                 'image' => self::firstImage($entry, MediaCollection::Profile, 'studio_profile'),
+                'shape' => 'circle',
             ],
             $entry instanceof Season => [
                 'label' => (string) $entry->title,
                 'detail' => __('Season :x', ['x' => $entry->number]),
                 'image' => self::firstImage($entry, MediaCollection::Poster, 'anime_poster'),
+                'shape' => 'poster',
             ],
             $entry instanceof Episode => [
                 'label' => (string) $entry->title,
                 'detail' => __('Episode :x · :y', ['x' => $entry->number_total, 'y' => $entry->started_at?->inUserTimezone()->isoFormat('ll') ?? __('Not aired yet')]),
                 'image' => self::firstImage($entry, MediaCollection::Banner, 'episode_banner'),
+                'shape' => 'banner',
             ],
             default => [
                 'label' => (string) $entry->getAttribute('title'),
                 'detail' => self::titleDetail($entry),
                 'image' => self::firstImage($entry, MediaCollection::Poster, 'anime_poster'),
+                'shape' => 'poster',
             ],
         };
     }

@@ -2,37 +2,61 @@
 
 namespace App\Livewire\Staff;
 
+use App\Enums\MediaCollection;
 use App\Enums\StaffActionKind;
 use App\Models\StaffAction;
 use App\Models\TimeoutAppeal;
 use App\Services\TimeoutService;
+use App\Support\EntryPresentation;
 use Illuminate\Contracts\Foundation\Application;
-use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Url;
 use Livewire\Component;
-use Livewire\WithPagination;
 
 class TimeoutAppeals extends Component
 {
-    use WithPagination;
-
     /**
-     * The most appeals a page lists.
+     * The appeals the list loads at a time.
      *
      * @var int
      */
-    const int PER_PAGE = 20;
+    const int PAGE_SIZE = 30;
 
     /**
-     * The replies being written.
+     * Whether the list shows the waiting or the answered appeals.
      *
-     * @var array $responses
+     * @var string $status
      */
-    public array $responses = [];
+    #[Url]
+    public string $status = 'waiting';
+
+    /**
+     * The ID of the appeal shown.
+     *
+     * @var int|null $appealID
+     */
+    #[Url(as: 'appeal')]
+    public ?int $appealID = null;
+
+    /**
+     * The most appeals the list shows.
+     *
+     * @var int $limit
+     */
+    public int $limit = self::PAGE_SIZE;
+
+    /**
+     * The reply to the appeal shown.
+     *
+     * @var string $response
+     */
+    public string $response = '';
 
     /**
      * Prepare the component.
@@ -42,49 +66,140 @@ class TimeoutAppeals extends Component
     public function mount(): void
     {
         abort_unless(auth()->user()?->can('moderate'), 403);
+
+        if ($this->appealID === null) {
+            $this->appealID = $this->query()->value('id');
+        }
     }
 
     /**
-     * The appeals with the unanswered ones first.
+     * Show the first appeal of the other list.
      *
-     * @return Paginator
+     * @return void
+     */
+    public function updatedStatus(): void
+    {
+        $this->limit = self::PAGE_SIZE;
+        $this->appealID = $this->query()->value('id');
+        $this->response = '';
+        $this->resetErrorBag();
+    }
+
+    /**
+     * The appeals of the list.
+     *
+     * @return Collection
      */
     #[Computed]
-    public function appeals(): Paginator
+    public function appeals(): Collection
     {
-        return TimeoutAppeal::with([
+        return $this->query()
+            ->with(['timeout' => fn ($query) => $query->with(['user' => fn ($query) => $query->select(['id', 'username', 'slug'])->with(EntryPresentation::withImages(MediaCollection::Profile))])])
+            ->limit($this->limit + 1)
+            ->get();
+    }
+
+    /**
+     * The number of appeals waiting for a reply.
+     *
+     * @return int
+     */
+    #[Computed]
+    public function waitingCount(): int
+    {
+        return TimeoutAppeal::whereNull('responded_at')->count();
+    }
+
+    /**
+     * The appeal shown.
+     *
+     * @return TimeoutAppeal|null
+     */
+    #[Computed]
+    public function appeal(): ?TimeoutAppeal
+    {
+        return $this->appealID === null ? null : TimeoutAppeal::with([
             'respondedBy:id,username',
-            'timeout' => fn ($query) => $query->with(['user:id,username,slug', 'issuedBy:id,username']),
-        ])
-            ->orderByRaw('responded_at IS NOT NULL')
-            ->orderByDesc('id')
-            ->simplePaginate(self::PER_PAGE);
+            'timeout' => fn ($query) => $query->with([
+                'user' => fn ($query) => $query->select(['id', 'username', 'slug'])->with(EntryPresentation::withImages(MediaCollection::Profile)),
+                'issuedBy:id,username',
+            ]),
+        ])->find($this->appealID);
     }
 
     /**
-     * Answer the appeal and end the timeout.
+     * Show an appeal.
      *
-     * @param int            $appealID
+     * @param int $appealID
+     *
+     * @return void
+     */
+    public function select(int $appealID): void
+    {
+        $this->appealID = $appealID;
+        $this->response = '';
+        $this->resetErrorBag();
+        unset($this->appeal);
+    }
+
+    /**
+     * Load more appeals into the list.
+     *
+     * @return void
+     */
+    public function loadMore(): void
+    {
+        $this->limit += self::PAGE_SIZE;
+        unset($this->appeals);
+    }
+
+    /**
+     * Reply and end the timeout.
+     *
      * @param TimeoutService $timeoutService
      *
      * @return void
      */
-    public function revoke(int $appealID, TimeoutService $timeoutService): void
+    public function revoke(TimeoutService $timeoutService): void
     {
-        $this->answer($appealID, true, $timeoutService);
+        $this->answer(true, $timeoutService);
     }
 
     /**
-     * Answer the appeal and keep the timeout.
+     * Reply and keep the timeout.
      *
-     * @param int            $appealID
      * @param TimeoutService $timeoutService
      *
      * @return void
      */
-    public function keep(int $appealID, TimeoutService $timeoutService): void
+    public function keep(TimeoutService $timeoutService): void
     {
-        $this->answer($appealID, false, $timeoutService);
+        $this->answer(false, $timeoutService);
+    }
+
+    /**
+     * Delete an answered appeal.
+     *
+     * @return void
+     */
+    public function delete(): void
+    {
+        $staffMember = auth()->user();
+        abort_unless($staffMember?->can('moderate'), 403);
+
+        $appeal = TimeoutAppeal::whereNotNull('responded_at')->findOrFail($this->appealID);
+
+        DB::transaction(function () use ($appeal, $staffMember) {
+            StaffAction::record(StaffActionKind::DeleteAppeal, $appeal, $staffMember, [
+                'user_id' => (int) $appeal->timeout?->user_id,
+                'message' => $appeal->message,
+                'response' => $appeal->response,
+            ]);
+            $appeal->delete();
+        });
+
+        unset($this->appeals, $this->appeal);
+        $this->appealID = $this->query()->value('id');
     }
 
     /**
@@ -98,21 +213,32 @@ class TimeoutAppeals extends Component
     }
 
     /**
-     * Save the reply to an appeal.
+     * The query of the list's appeals, newest first.
      *
-     * @param int            $appealID
+     * @return Builder
+     */
+    private function query(): Builder
+    {
+        return TimeoutAppeal::query()
+            ->when($this->status === 'answered', fn ($query) => $query->whereNotNull('responded_at'), fn ($query) => $query->whereNull('responded_at'))
+            ->orderByDesc('id');
+    }
+
+    /**
+     * Reply to the appeal shown and keep or end its timeout.
+     *
      * @param bool           $isRevoking
      * @param TimeoutService $timeoutService
      *
      * @return void
      */
-    private function answer(int $appealID, bool $isRevoking, TimeoutService $timeoutService): void
+    private function answer(bool $isRevoking, TimeoutService $timeoutService): void
     {
         $staffMember = auth()->user();
         abort_unless($staffMember?->can('moderate'), 403);
 
         $this->resetErrorBag();
-        $response = trim((string) ($this->responses[$appealID] ?? ''));
+        $response = trim($this->response);
         $validator = Validator::make(['response' => $response], [
             'response' => ['required', 'string', 'max:2000'],
         ], [
@@ -120,14 +246,14 @@ class TimeoutAppeals extends Component
         ]);
 
         if ($validator->fails()) {
-            $this->addError('responses.' . $appealID, $validator->errors()->first());
+            $this->addError('response', $validator->errors()->first());
             return;
         }
 
-        $appeal = TimeoutAppeal::with('timeout.user')->whereNull('responded_at')->findOrFail($appealID);
+        $appeal = TimeoutAppeal::with('timeout.user')->whereNull('responded_at')->findOrFail($this->appealID);
 
         if ($appeal->timeout?->user_id === $staffMember->id) {
-            $this->addError('responses.' . $appealID, __('Another staff member has to answer your own appeal.'));
+            $this->addError('response', __('Another staff member has to answer your own appeal.'));
             return;
         }
 
@@ -142,6 +268,8 @@ class TimeoutAppeals extends Component
             StaffAction::record(StaffActionKind::AnswerAppeal, $appeal, $staffMember, ['user_id' => (int) $appeal->timeout?->user_id, 'revoked' => $wasRevoked]);
         });
 
-        unset($this->responses[$appealID], $this->appeals);
+        $this->response = '';
+        unset($this->appeals, $this->appeal, $this->waitingCount);
+        $this->appealID = $this->query()->value('id');
     }
 }

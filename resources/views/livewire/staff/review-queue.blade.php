@@ -1,24 +1,45 @@
 <div>
-    <x-input-error for="queue" class="mb-2 pl-4 pr-4 xl:safe-area-inset" />
+    <div class="xl:safe-area-inset">
+        <x-input-error for="queue" class="mb-2 pl-4 pr-4" />
+    </div>
 
     @if ($contributions->isNotEmpty())
         <section class="xl:safe-area-inset">
             <div class="pl-4 pr-4">
                 @foreach ($contributions as $contribution)
                     <article class="pt-4 pb-4 border-b border-primary" wire:key="contribution-{{ $contribution->id }}">
-                        <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                            @if ($formatter->titleUrl($contribution) !== null)
-                                <x-simple-link class="text-sm font-semibold" href="{{ $formatter->titleUrl($contribution) }}" wire:navigate>{{ $formatter->entryName($contribution) }}</x-simple-link>
-                            @else
-                                <p class="text-sm font-semibold">{{ $formatter->entryName($contribution) }}</p>
-                            @endif
+                        @php
+                            $entryRow = $entryRows[(\Illuminate\Database\Eloquent\Relations\Relation::getMorphedModel($contribution->model_type) ?? $contribution->model_type) . ':' . $contribution->model_id] ?? null;
+                        @endphp
 
-                            <x-simple-link class="text-sm" href="{{ route('staff.users.show', $contribution->user) }}" wire:navigate>{{ $contribution->user->username }}</x-simple-link>
+                        <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
+                            <div class="flex items-center flex-1 gap-3 min-w-64">
+                                <x-edit.thumbnail :url="$entryRow['image'] ?? asset('images/placeholders/anime_poster.webp')" :shape="$entryRow['shape'] ?? 'poster'" />
 
-                            <time class="text-sm text-secondary" datetime="{{ $contribution->created_at->toIso8601String() }}" title="{{ $contribution->created_at->toDayDateTimeString() }}">{{ $contribution->created_at->diffForHumans() }}</time>
+                                <div class="flex flex-col min-w-0">
+                                    @if ($formatter->titleUrl($contribution) !== null)
+                                        <a class="font-semibold break-words hover:underline" href="{{ $formatter->titleUrl($contribution) }}" wire:navigate>{{ $formatter->entryName($contribution) }}</a>
+                                    @else
+                                        <p class="font-semibold break-words">{{ $formatter->entryName($contribution) }}</p>
+                                    @endif
+
+                                    @if (filled($entryRow['detail'] ?? null))
+                                        <p class="text-xs text-secondary break-words">{{ $entryRow['detail'] }}</p>
+                                    @endif
+                                </div>
+                            </div>
+
+                            <a class="flex items-center gap-2 shrink-0" href="{{ route('staff.users.show', $contribution->user) }}" wire:navigate>
+                                <x-user.avatar class="w-8 h-8" :user="$contribution->user" />
+
+                                <span class="flex flex-col">
+                                    <span class="text-sm hover:underline">{{ $contribution->user->username }}</span>
+                                    <time class="text-xs text-secondary" datetime="{{ $contribution->created_at->toIso8601String() }}" title="{{ $contribution->created_at->toDayDateTimeString() }}">{{ $contribution->created_at->diffForHumans() }}</time>
+                                </span>
+                            </a>
                         </div>
 
-                        <p class="flex flex-wrap gap-x-3 mt-1 text-xs text-secondary">
+                        <p class="flex flex-wrap gap-x-3 mt-2 text-xs text-secondary">
                             <span>{{ $contribution->user->effectiveContributorTier()->description }}</span>
                             <span>{{ trans_choice('{0} No accepted changes|{1} :count accepted change|[2,*] :count accepted changes', $authorRecords[$contribution->user_id]['accepted'] ?? 0) }}</span>
                             <span>{{ trans_choice('{0} None rejected or reverted|{1} :count rejected or reverted|[2,*] :count rejected or reverted', $authorRecords[$contribution->user_id]['bad'] ?? 0) }}</span>

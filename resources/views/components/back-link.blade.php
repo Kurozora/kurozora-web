@@ -11,8 +11,8 @@
 @if ($url && $label)
     <x-page-header {{ $attributes }} :title="$title">
         <x-slot:navigation>
-            <a href="{{ $url }}" wire:navigate class="text-secondary text-sm hover:underline">
-                ← {{ $label }}
+            <a href="{{ $url }}" wire:navigate class="text-secondary text-sm hover:underline" data-back-link>
+                ← <span data-back-link-label>{{ $label }}</span>
             </a>
         </x-slot:navigation>
 

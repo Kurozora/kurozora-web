@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Staff;
 
+use App\Enums\MediaCollection;
 use App\Enums\StaffActionKind;
 use App\Models\Anime;
 use App\Models\Character;
@@ -13,12 +14,15 @@ use App\Models\Season;
 use App\Models\Song;
 use App\Models\StaffAction;
 use App\Models\User;
+use App\Support\EntryPresentation;
+use App\Support\StaffSubjectSearch;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -104,11 +108,18 @@ class StaffLog extends Component
 
         return StaffAction::query()
             ->with([
-                'user:id,username,slug',
-                'subject' => fn (MorphTo $morphTo) => $morphTo->withoutGlobalScopes()->morphWith(array_fill_keys(self::TRANSLATED_SUBJECTS, ['translation'])),
+                'user' => fn ($query) => $query->select(['id', 'username', 'slug'])->with(EntryPresentation::withImages(MediaCollection::Profile)),
+                'subject' => fn (MorphTo $morphTo) => $morphTo->withoutGlobalScopes()->morphWith([
+                    ...array_fill_keys(self::TRANSLATED_SUBJECTS, ['translation']),
+                    Anime::class => ['translation', ...EntryPresentation::withImages(MediaCollection::Poster)],
+                    Manga::class => ['translation', ...EntryPresentation::withImages(MediaCollection::Poster)],
+                    Game::class => ['translation', ...EntryPresentation::withImages(MediaCollection::Poster)],
+                    Character::class => ['translation', ...EntryPresentation::withImages(MediaCollection::Profile)],
+                    User::class => EntryPresentation::withImages(MediaCollection::Profile),
+                ]),
             ])
             ->when(ctype_digit($this->action), fn ($query) => $query->where('action', '=', (int) $this->action))
-            ->when($username !== '', fn ($query) => $query->whereIn('user_id', User::where('username', '=', $username)->select('id')))
+            ->when($username !== '', fn ($query) => $query->whereIn('user_id', User::where('username', 'like', '%' . addcslashes(ltrim($username, '@'), '%_\\') . '%')->orWhere('slug', 'like', '%' . addcslashes(ltrim($username, '@'), '%_\\') . '%')->select('id')))
             ->orderByDesc('id')
             ->simplePaginate(self::PER_PAGE);
     }
@@ -136,10 +147,10 @@ class StaffLog extends Component
     private function subject(StaffAction $staffAction): array
     {
         $subject = $staffAction->subject;
-        $kind = class_basename((string) $staffAction->subject_type);
+        $kind = Str::headline(class_basename((string) $staffAction->subject_type));
 
         if (!$subject instanceof Model) {
-            return ['name' => __(':x #:y', ['x' => $kind, 'y' => $staffAction->subject_id]), 'url' => null];
+            return ['name' => __(':x #:y', ['x' => $kind, 'y' => $staffAction->subject_id]), 'url' => null, 'image' => null, 'imageShape' => 'square'];
         }
 
         $name = $subject->getAttribute('username')
@@ -148,13 +159,25 @@ class StaffLog extends Component
             ?? $subject->getAttribute('reference_name')
             ?? $subject->getAttribute('answer');
         $contentKind = array_search($subject::class, ContentList::KINDS, true);
+        $isTitle = $subject instanceof Anime || $subject instanceof Manga || $subject instanceof Game;
 
         return [
             'name' => is_string($name) && $name !== '' ? __(':x: :y', ['x' => $kind, 'y' => $name]) : __(':x #:y', ['x' => $kind, 'y' => $subject->getKey()]),
             'url' => match (true) {
                 $subject instanceof User => route('staff.users.show', $subject),
                 $contentKind !== false => route('staff.content.edit', [$contentKind, $subject->getKey()]),
+                default => StaffSubjectSearch::detailsURL($subject),
+            },
+            'image' => match (true) {
+                $subject instanceof User => $subject->getFirstMediaUrl(MediaCollection::Profile) ?: asset('images/placeholders/user_profile.webp'),
+                $isTitle => EntryPresentation::firstImage($subject, MediaCollection::Poster, 'anime_poster'),
+                $subject instanceof Character => EntryPresentation::firstImage($subject, MediaCollection::Profile, 'person_poster'),
                 default => null,
+            },
+            'imageShape' => match (true) {
+                $subject instanceof User, $subject instanceof Character => 'circle',
+                $isTitle => 'poster',
+                default => 'square',
             },
         ];
     }

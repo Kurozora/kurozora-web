@@ -4,9 +4,36 @@ namespace App\Observers;
 
 use App\Models\MediaRating;
 use App\Models\MediaRatingRevision;
+use Closure;
 
 class MediaRatingObserver
 {
+    /**
+     * The reviews whose text a moderator is changing, by ID.
+     *
+     * @var array<int, true> $moderatedReviewIDs
+     */
+    private static array $moderatedReviewIDs = [];
+
+    /**
+     * Runs a moderator's change to a review's text.
+     *
+     * @param MediaRating $mediaRating
+     * @param Closure     $change
+     *
+     * @return void
+     */
+    public static function moderating(MediaRating $mediaRating, Closure $change): void
+    {
+        self::$moderatedReviewIDs[$mediaRating->getKey()] = true;
+
+        try {
+            $change();
+        } finally {
+            unset(self::$moderatedReviewIDs[$mediaRating->getKey()]);
+        }
+    }
+
     /**
      * Archives the superseded version of a rewritten review.
      *
@@ -30,7 +57,7 @@ class MediaRatingObserver
             return;
         }
 
-        if ($superseded === $replacement) {
+        if ($superseded === $replacement || isset(self::$moderatedReviewIDs[$mediaRating->getKey()])) {
             return;
         }
 

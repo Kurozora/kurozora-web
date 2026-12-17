@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Enums\MediaCollection;
 use App\Http\Controllers\Controller;
 use App\Livewire\Staff\ContentList;
 use App\Models\AppStoreEvent;
+use App\Support\EntryPresentation;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -66,7 +68,7 @@ class StaffContentController extends Controller
 
         if ($record instanceof AppStoreEvent) {
             return view('staff.app-store-event', [
-                'appStoreEvent' => $record->load(['model', 'creator']),
+                'appStoreEvent' => $record->load(['model' => fn ($morphTo) => $morphTo->withoutGlobalScopes()->with(['translation', ...EntryPresentation::withImages(MediaCollection::Poster)]), 'creator']),
             ]);
         }
 

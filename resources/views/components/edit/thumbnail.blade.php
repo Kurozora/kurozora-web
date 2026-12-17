@@ -1,9 +1,20 @@
-@props(['url' => null, 'musicId' => null])
+@props(['url' => null, 'musicId' => null, 'shape' => null])
 
-<span {{ $attributes->merge(['class' => 'relative shrink-0 overflow-hidden bg-tertiary rounded-sm']) }} @if (filled($musicId)) data-music-detail data-am-id="{{ $musicId }}" @endif>
+@php
+    $shapeClasses = match ($shape) {
+        'poster' => 'w-8 h-11 rounded-sm',
+        'circle' => 'w-11 h-11 rounded-full',
+        'square' => 'w-11 h-11 rounded-sm',
+        'banner' => 'w-20 h-11 rounded-sm',
+        default => 'rounded-sm',
+    };
+    $cornerClass = $shape === 'circle' ? 'rounded-full' : 'rounded-sm';
+@endphp
+
+<span {{ $attributes->merge(['class' => 'relative shrink-0 overflow-hidden bg-tertiary ' . $shapeClasses]) }} @if (filled($musicId)) data-music-detail data-am-id="{{ $musicId }}" @endif>
     @if ($url !== null)
         <img class="w-full h-full object-cover" src="{{ $url }}" alt="" loading="lazy" @if (filled($musicId)) data-music-artwork @endif>
     @endif
 
-    <span class="absolute inset-0 border border-solid border-black/20 rounded-sm"></span>
+    <span class="absolute inset-0 border border-solid border-black/20 {{ $cornerClass }}"></span>
 </span>

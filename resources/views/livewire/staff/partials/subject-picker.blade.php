@@ -4,16 +4,13 @@
     x-on:keydown.escape.stop="isOpen = false"
 >
     <div class="relative">
-        <x-input
+        <x-search-field
             id="{{ $pickerID }}"
-            class="w-full disabled:text-secondary disabled:cursor-default"
-            type="search"
-            autocomplete="off"
-            placeholder="{{ $placeholder }}"
-            wire:model.live.debounce.250ms="{{ $searchModel }}"
+            :model="$searchModel"
+            :placeholder="$placeholder"
+            :disabled="$isDisabled"
             x-on:focus="isOpen = true"
             x-on:input="isOpen = true"
-            :disabled="$isDisabled"
         />
 
         @if (!empty($matches) && !$isDisabled)
@@ -26,7 +23,7 @@
                         wire:click="{{ $pickAction }}{{ $matchID }})"
                         x-on:click="isOpen = false"
                     >
-                        <x-edit.thumbnail :url="$match['image']" class="w-8 h-11" />
+                        <x-edit.thumbnail :url="$match['image']" :shape="$match['shape'] ?? 'poster'" />
 
                         <span class="flex flex-col flex-1 min-w-0">
                             <span class="break-words">{{ $match['label'] }}</span>
@@ -41,7 +38,7 @@
     <div class="flex flex-col gap-2 h-15 mt-2 pt-2 pb-2 pl-3 pr-3 bg-tertiary rounded-lg overflow-y-auto">
         @forelse ($pickedRows as $pickedRow)
             <div class="flex items-center min-h-11 shrink-0 gap-3" wire:key="{{ $pickerID }}-picked-{{ $pickedRow['id'] }}">
-                <x-edit.thumbnail :url="$pickedRow['image']" class="w-8 h-11" />
+                <x-edit.thumbnail :url="$pickedRow['image']" :shape="$pickedRow['shape'] ?? 'poster'" />
 
                 <div class="flex flex-col flex-1 min-w-0">
                     <p class="text-sm break-words">{{ $pickedRow['label'] }}</p>

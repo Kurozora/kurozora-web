@@ -160,6 +160,35 @@ class MediaRating extends KModel implements ReactableContract
     }
 
     /**
+     * Make the review its title's community pick, or take the pick away.
+     *
+     * @param bool $isElevated
+     * @param User $staffMember
+     *
+     * @return void
+     */
+    public function setElevated(bool $isElevated, User $staffMember): void
+    {
+        if ($isElevated) {
+            static::withoutGlobalScopes()
+                ->where('model_type', '=', $this->model_type)
+                ->where('model_id', '=', $this->model_id)
+                ->where('is_elevated', '=', true)
+                ->update([
+                    'is_elevated' => false,
+                    'elevated_at' => null,
+                    'elevated_by_user_id' => null,
+                ]);
+        }
+
+        $this->update([
+            'is_elevated' => $isElevated,
+            'elevated_at' => $isElevated ? now() : null,
+            'elevated_by_user_id' => $isElevated ? $staffMember->id : null,
+        ]);
+    }
+
+    /**
      * Returns the per-category scores of the media rating.
      *
      * @return HasMany

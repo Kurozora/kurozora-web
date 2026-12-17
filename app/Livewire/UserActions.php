@@ -1000,24 +1000,7 @@ class UserActions extends Component
         }
 
         $elevated = !$mediaRating->is_elevated;
-
-        if ($elevated) {
-            MediaRating::withoutGlobalScopes()
-                ->where('model_type', '=', $mediaRating->model_type)
-                ->where('model_id', '=', $mediaRating->model_id)
-                ->where('is_elevated', '=', true)
-                ->update([
-                    'is_elevated' => false,
-                    'elevated_at' => null,
-                    'elevated_by_user_id' => null,
-                ]);
-        }
-
-        $mediaRating->update([
-            'is_elevated' => $elevated,
-            'elevated_at' => $elevated ? now() : null,
-            'elevated_by_user_id' => $elevated ? $user->id : null,
-        ]);
+        $mediaRating->setElevated($elevated, $user);
 
         $this->dispatch('review-elevated', id: $mediaRating->id, elevated: $elevated);
     }

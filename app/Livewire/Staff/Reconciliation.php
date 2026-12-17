@@ -2,13 +2,16 @@
 
 namespace App\Livewire\Staff;
 
+use App\Enums\MediaCollection;
 use App\Enums\StaffActionKind;
 use App\Models\ReconciliationRow;
 use App\Models\ReconciliationRun;
 use App\Models\ReconciliationUserImpact;
 use App\Models\StaffAction;
+use App\Models\StoreProduct;
 use App\Models\User;
 use App\Services\ReconciliationImpactService;
+use App\Support\EntryPresentation;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Contracts\View\Factory;
@@ -111,7 +114,31 @@ class Reconciliation extends Component
     #[Computed]
     public function impactUsers(): Collection
     {
-        return User::whereIn('uuid', $this->impacts->pluck('user_id'))->get(['id', 'uuid', 'username', 'slug'])->keyBy('uuid');
+        return User::whereIn('uuid', $this->impacts->pluck('user_id'))->with(EntryPresentation::withImages(MediaCollection::Profile))->get(['id', 'uuid', 'username', 'slug'])->keyBy('uuid');
+    }
+
+    /**
+     * The accounts of the people in the rows on the page by UUID.
+     *
+     * @return Collection
+     */
+    #[Computed]
+    public function rowUsers(): Collection
+    {
+        $userIDs = collect($this->rows?->items() ?? [])->pluck('user_id')->filter()->unique();
+
+        return User::whereIn('uuid', $userIDs)->with(EntryPresentation::withImages(MediaCollection::Profile))->get(['id', 'uuid', 'username', 'slug'])->keyBy('uuid');
+    }
+
+    /**
+     * The names of the store products by product ID.
+     *
+     * @return array
+     */
+    #[Computed]
+    public function productNames(): array
+    {
+        return StoreProduct::pluck('name', 'product_id')->all();
     }
 
     /**
@@ -129,7 +156,7 @@ class Reconciliation extends Component
         return ReconciliationRow::where('reconciliation_run_id', '=', $this->run->id)
             ->where('status', '=', $this->rowStatus)
             ->orderBy('id')
-            ->simplePaginate(self::PER_PAGE, ['id', 'source', 'user_id', 'original_transaction_id', 'transaction_id', 'product_id', 'notification_uuid', 'status']);
+            ->simplePaginate(self::PER_PAGE, ['id', 'source', 'user_id', 'original_transaction_id', 'transaction_id', 'product_id', 'notification_uuid', 'status', 'payload']);
     }
 
     /**

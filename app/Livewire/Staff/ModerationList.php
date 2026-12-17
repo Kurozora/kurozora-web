@@ -6,11 +6,15 @@ use App\Models\Comment;
 use App\Models\FeedMessage;
 use App\Models\MediaRating;
 use App\Models\ParentalGuideEntry;
+use App\Models\Report;
+use App\Support\ModeratedItemCards;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -21,7 +25,7 @@ class ModerationList extends Component
     use WithPagination;
 
     /**
-     * The kinds of content the page lists.
+     * The kinds of content moderators look after.
      *
      * @var array
      */
@@ -48,7 +52,7 @@ class ModerationList extends Component
     public string $kind;
 
     /**
-     * The search in the text.
+     * The search through the text.
      *
      * @var string $search
      */
@@ -80,7 +84,7 @@ class ModerationList extends Component
     }
 
     /**
-     * The newest items matching the search.
+     * The items matching the search, newest first.
      *
      * @return Paginator
      */
@@ -88,16 +92,84 @@ class ModerationList extends Component
     public function items(): Paginator
     {
         $modelClass = self::KINDS[$this->kind];
-        $column = $this->textColumn();
+        /** @var Model $model */
+        $model = new $modelClass;
+        $column = ModeratedItemCards::textColumn($modelClass);
         $search = trim($this->search);
 
-        return $modelClass::withoutGlobalScopes()
-            ->with('user:id,username,slug')
-            ->when(method_exists($modelClass, 'bootSoftDeletes'), fn ($query) => $query->whereNull('deleted_at'))
+        return ModeratedItemCards::whereWithinTvRating($modelClass::withoutGlobalScopes(), $modelClass)
+            ->select($model->qualifyColumn('*'))
+            ->selectSub(
+                DB::table(Report::TABLE_NAME)
+                    ->selectRaw('COUNT(*)')
+                    ->where('reportable_type', '=', $model->getMorphClass())
+                    ->whereColumn('reportable_id', $model->qualifyColumn('id'))
+                    ->whereNull('resolved_at'),
+                'open_reports_count'
+            )
+            ->with(ModeratedItemCards::eagerLoads($modelClass))
+            ->when(method_exists($modelClass, 'bootSoftDeletes'), fn ($query) => $query->whereNull($model->qualifyColumn('deleted_at')))
             ->when($this->kind === 'reviews', fn ($query) => $query->whereNotNull('description')->where('description', '<>', ''))
             ->when($search !== '', fn ($query) => $query->where($column, 'like', '%' . addcslashes($search, '%_\\') . '%'))
-            ->orderByDesc('id')
+            ->orderByDesc($model->qualifyColumn('id'))
             ->simplePaginate(self::PER_PAGE);
+    }
+
+    /**
+     * The flags moderators can turn on and off for the kind, with their names.
+     *
+     * @return array
+     */
+    #[Computed]
+    public function flags(): array
+    {
+        return ModeratedItemCards::flagsFor(self::KINDS[$this->kind]);
+    }
+
+    /**
+     * Turn a flag of an item on or off.
+     *
+     * @param int    $itemID
+     * @param string $flag
+     *
+     * @return void
+     */
+    public function toggleFlag(int $itemID, string $flag): void
+    {
+        abort_unless(auth()->user()?->can('moderate'), 403);
+        abort_unless(array_key_exists($flag, $this->flags), 404);
+
+        $modelClass = self::KINDS[$this->kind];
+        $item = $modelClass::withoutGlobalScopes()->findOrFail($itemID);
+
+        if ($item instanceof MediaRating && $flag === 'is_elevated') {
+            $item->setElevated(!$item->is_elevated, auth()->user());
+        } else {
+            $item->update([$flag => !$item->getAttribute($flag)]);
+        }
+
+        unset($this->items);
+    }
+
+    /**
+     * Replace the text of an item.
+     *
+     * @param int    $itemID
+     * @param string $text
+     *
+     * @return bool
+     *
+     * @throws ValidationException
+     */
+    public function saveText(int $itemID, string $text): bool
+    {
+        abort_unless(auth()->user()?->can('moderate'), 403);
+
+        $modelClass = self::KINDS[$this->kind];
+        ModeratedItemCards::replaceText($modelClass::withoutGlobalScopes()->findOrFail($itemID), $text, auth()->user());
+        unset($this->items);
+
+        return true;
     }
 
     /**
@@ -141,21 +213,7 @@ class ModerationList extends Component
     public function render(): Application|Factory|View
     {
         return view('livewire.staff.moderation-list', [
-            'textOf' => fn (Model $item) => (string) $item->getAttribute($this->textColumn()),
+            'cards' => array_values(ModeratedItemCards::make(collect($this->items->items()))),
         ]);
-    }
-
-    /**
-     * The column holding an item's text.
-     *
-     * @return string
-     */
-    private function textColumn(): string
-    {
-        return match ($this->kind) {
-            'reviews' => 'description',
-            'parental-guide' => 'reason',
-            default => 'content',
-        };
     }
 }

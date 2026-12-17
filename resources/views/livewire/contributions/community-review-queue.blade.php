@@ -1,5 +1,7 @@
 <div>
-    <x-input-error for="queue" class="mb-2 pl-4 pr-4 xl:safe-area-inset" />
+    <div class="xl:safe-area-inset">
+        <x-input-error for="queue" class="mb-2 pl-4 pr-4" />
+    </div>
 
     @if ($changes->isNotEmpty())
         <section class="xl:safe-area-inset">

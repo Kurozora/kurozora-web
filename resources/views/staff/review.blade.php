@@ -13,7 +13,7 @@
 
     <main>
         <div class="pb-6">
-            <x-page-header :title="__('Review')" />
+            <x-back-link :url="route('staff.index')" :label="__('Staff')" :title="__('Review')" />
 
             <livewire:staff.review-queue />
         </div>
