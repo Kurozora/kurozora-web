@@ -5,12 +5,14 @@ namespace App\Support;
 use App\Enums\MediaCollection;
 use App\Models\Anime;
 use App\Models\Character;
+use App\Models\Episode;
 use App\Models\Game;
 use App\Models\Genre;
 use App\Models\Manga;
 use App\Models\MediaSong;
 use App\Models\Minigames\Kotodama\Word;
 use App\Models\Person;
+use App\Models\Season;
 use App\Models\Song;
 use App\Models\Studio;
 use App\Models\Theme;
@@ -78,7 +80,7 @@ final class StaffSubjectSearch
                 ->with(['song.translation', 'song.media', 'model.translation'])
                 ->limit(self::LIMIT)
                 ->get(),
-            Genre::class, Theme::class => $modelClass::query()->where('name', 'like', $like)->orderBy('name')->limit(self::LIMIT)->get(),
+            Genre::class, Theme::class => $modelClass::query()->where('name', 'like', $like)->with(EntryPresentation::withImages(MediaCollection::Symbol))->orderBy('name')->limit(self::LIMIT)->get(),
             Word::class => Word::query()->where('answer', 'like', mb_strtolower(addcslashes($search, '%_\\')) . '%')->with('subject')->orderBy('answer')->limit(self::LIMIT)->get(),
             default => collect(),
         };
@@ -105,8 +107,32 @@ final class StaffSubjectSearch
                 ->with(self::eagerLoads($modelClass))
                 ->whereKey($pairs->pluck(1)->all())
                 ->get()
-                ->mapWithKeys(fn (Model $subject) => [$modelClass . ':' . $subject->getKey() => self::row($subject)]))
+                ->mapWithKeys(fn (Model $subject) => [$modelClass . ':' . $subject->getKey() => [...self::row($subject), 'url' => self::detailsURL($subject)]]))
             ->all();
+    }
+
+    /**
+     * The address of a subject's page.
+     *
+     * @param Model $subject
+     *
+     * @return string|null
+     */
+    public static function detailsURL(Model $subject): ?string
+    {
+        return match (true) {
+            $subject instanceof Anime => route('anime.details', $subject),
+            $subject instanceof Manga => route('manga.details', $subject),
+            $subject instanceof Game => route('games.details', $subject),
+            $subject instanceof Character => route('characters.details', $subject),
+            $subject instanceof Person => route('people.details', $subject),
+            $subject instanceof Studio => route('studios.details', $subject),
+            $subject instanceof Song => route('songs.details', $subject),
+            $subject instanceof Episode => route('episodes.details', $subject),
+            $subject instanceof Genre => route('genres.details', $subject),
+            $subject instanceof Theme => route('themes.details', $subject),
+            default => null,
+        };
     }
 
     /**
@@ -125,6 +151,9 @@ final class StaffSubjectSearch
             Song::class => ['translation', ...EntryPresentation::withImages(MediaCollection::Artwork)],
             MediaSong::class => ['song.translation', 'song.media', 'model.translation'],
             Word::class => ['subject'],
+            Episode::class => ['translation', 'season.anime.translation', ...EntryPresentation::withImages(MediaCollection::Banner)],
+            Season::class => ['translation', ...EntryPresentation::withImages(MediaCollection::Poster)],
+            Genre::class, Theme::class => EntryPresentation::withImages(MediaCollection::Symbol),
             default => [],
         };
     }
@@ -143,21 +172,31 @@ final class StaffSubjectSearch
                 'label' => (string) $subject->title,
                 'detail' => (string) ($subject->artist ?: __('Song')),
                 'image' => EntryPresentation::firstImage($subject, MediaCollection::Artwork, 'music_album'),
+                'shape' => 'square',
             ],
             $subject instanceof MediaSong => [
                 'label' => (string) $subject->song?->title,
                 'detail' => __(':x · :y', ['x' => (string) $subject->type?->description, 'y' => (string) $subject->model?->title]),
                 'image' => EntryPresentation::firstImage($subject->song, MediaCollection::Artwork, 'music_album'),
+                'shape' => 'square',
             ],
             $subject instanceof Genre, $subject instanceof Theme => [
                 'label' => (string) $subject->name,
                 'detail' => self::kindName($subject::class),
-                'image' => asset('images/placeholders/empty.webp'),
+                'image' => EntryPresentation::firstImage($subject, MediaCollection::Symbol, 'empty'),
+                'shape' => 'square',
+            ],
+            $subject instanceof Episode => [
+                'label' => (string) $subject->title,
+                'detail' => __(':x · Episode :y', ['x' => (string) $subject->season?->anime?->title, 'y' => $subject->number_total]),
+                'image' => EntryPresentation::firstImage($subject, MediaCollection::Banner, 'episode_banner'),
+                'shape' => 'banner',
             ],
             $subject instanceof Word => [
                 'label' => mb_strtoupper((string) $subject->answer),
                 'detail' => $subject->subject === null ? (string) $subject->difficulty?->description : __(':x · :y', ['x' => (string) $subject->difficulty?->description, 'y' => (string) ($subject->subject->getAttribute('title') ?? $subject->subject->getAttribute('name') ?? $subject->subject->getAttribute('full_name'))]),
                 'image' => asset('images/placeholders/empty.webp'),
+                'shape' => 'square',
             ],
             default => EntryPresentation::pickerRow($subject),
         };

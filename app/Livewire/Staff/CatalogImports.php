@@ -2,8 +2,10 @@
 
 namespace App\Livewire\Staff;
 
+use App\Enums\MediaCollection;
 use App\Models\ImportRun;
 use App\Services\CatalogImportService;
+use App\Support\EntryPresentation;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
@@ -80,7 +82,7 @@ class CatalogImports extends Component
     #[Computed]
     public function recentRuns(): Collection
     {
-        return ImportRun::with('startedBy:id,username')
+        return ImportRun::with(['startedBy' => fn ($query) => $query->select(['id', 'username', 'slug'])->with(EntryPresentation::withImages(MediaCollection::Profile))])
             ->orderByDesc('id')
             ->limit(self::RECENT_LIMIT)
             ->get();

@@ -2,7 +2,10 @@
 
 namespace App\Livewire\Staff;
 
+use App\Enums\MediaCollection;
+use App\Enums\UserRole;
 use App\Models\User;
+use App\Support\EntryPresentation;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Contracts\View\Factory;
@@ -23,7 +26,7 @@ class UserList extends Component
     const int PER_PAGE = 50;
 
     /**
-     * The search by username, or by email for admins.
+     * The search by name, or by email for admins.
      *
      * @var string $search
      */
@@ -57,34 +60,57 @@ class UserList extends Component
     }
 
     /**
-     * The accounts matching the filters, newest first.
+     * Whether the person can see email addresses.
      *
-     * @return Paginator|null
+     * @return bool
      */
     #[Computed]
-    public function users(): ?Paginator
+    public function canSeeEmail(): bool
     {
-        $search = trim($this->search);
-        $canSeePrivate = auth()->user()?->can('administer') ?? false;
-        $isUnconfirmedOnly = $this->isUnconfirmedOnly && $canSeePrivate;
+        return auth()->user()?->can('administer') ?? false;
+    }
 
-        if (mb_strlen($search) < 2 && !$isUnconfirmedOnly) {
-            return null;
-        }
-
+    /**
+     * The accounts matching the filters, newest first.
+     *
+     * @return Paginator
+     */
+    #[Computed]
+    public function users(): Paginator
+    {
+        $search = ltrim(trim($this->search), '@');
         $like = '%' . addcslashes($search, '%_\\') . '%';
 
         return User::query()
-            ->when($search !== '', fn ($query) => $query->where(function ($query) use ($like, $canSeePrivate) {
-                $query->where('username', 'like', $like);
+            ->with(EntryPresentation::withImages(MediaCollection::Profile))
+            ->when($search !== '', fn ($query) => $query->where(function ($query) use ($like) {
+                $query->where('username', 'like', $like)
+                    ->orWhere('slug', 'like', $like);
 
-                if ($canSeePrivate) {
+                if ($this->canSeeEmail) {
                     $query->orWhere('email', 'like', $like);
                 }
             }))
-            ->when($isUnconfirmedOnly, fn ($query) => $query->whereNull('email_verified_at'))
+            ->when($this->isUnconfirmedOnly && $this->canSeeEmail, fn ($query) => $query->whereNull('email_verified_at'))
             ->orderByDesc('id')
-            ->simplePaginate(self::PER_PAGE, ['id', 'username', 'slug', 'email_verified_at', 'created_at']);
+            ->simplePaginate(self::PER_PAGE);
+    }
+
+    /**
+     * The names of the columns.
+     *
+     * @return array
+     */
+    #[Computed]
+    public function columns(): array
+    {
+        return [
+            'roles' => __('Roles'),
+            'pro' => __('Pro'),
+            'plus' => __('Kurozora+'),
+            ...($this->canSeeEmail ? ['confirmed' => __('Confirmed')] : []),
+            'joined' => __('Joined'),
+        ];
     }
 
     /**
@@ -94,6 +120,25 @@ class UserList extends Component
      */
     public function render(): Application|Factory|View
     {
-        return view('livewire.staff.user-list');
+        return view('livewire.staff.user-list', [
+            'rows' => collect($this->users->items())->map(fn (User $user) => [
+                'key' => $user->id,
+                'url' => route('staff.users.show', $user),
+                'label' => (string) $user->username,
+                'detail' => $this->canSeeEmail ? '@' . $user->slug . ' · ' . $user->email : '@' . $user->slug,
+                'image' => $user->getFirstMediaUrl(MediaCollection::Profile) ?: asset('images/placeholders/user_profile.webp'),
+                'imageShape' => 'circle',
+                'cells' => [
+                    'roles' => collect($user->role_flags?->getFlags() ?? [])
+                        ->reject(fn (UserRole $role) => $role->value === UserRole::None)
+                        ->map(fn (UserRole $role) => $role->description)
+                        ->join(', '),
+                    'pro' => (bool) $user->is_pro,
+                    'plus' => (bool) $user->is_subscribed,
+                    'confirmed' => $user->email_verified_at !== null,
+                    'joined' => (string) $user->created_at?->isoFormat('ll'),
+                ],
+            ])->all(),
+        ]);
     }
 }

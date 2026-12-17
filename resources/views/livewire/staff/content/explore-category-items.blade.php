@@ -16,13 +16,9 @@
             x-on:click.outside="isOpen = false"
             x-on:keydown.escape.stop="isOpen = false"
         >
-            <x-input
-                class="w-full"
-                type="search"
-                autocomplete="off"
-                placeholder="{{ __('Search for an entry to add') }}"
-                aria-label="{{ __('Search for an entry to add') }}"
-                wire:model.live.debounce.250ms="itemSearch"
+            <x-search-field
+                model="itemSearch"
+                :placeholder="__('Search for an entry to add')"
                 x-on:focus="isOpen = true"
                 x-on:input="isOpen = true"
             />
@@ -37,7 +33,7 @@
                             wire:click="addItem({{ $matchID }})"
                             x-on:click="isOpen = false"
                         >
-                            <x-edit.thumbnail :url="$match['image']" class="w-8 h-11" />
+                            <x-edit.thumbnail :url="$match['image']" :shape="$match['shape'] ?? 'poster'" />
 
                             <span class="flex flex-col flex-1 min-w-0">
                                 <span class="break-words">{{ $match['label'] }}</span>
@@ -56,7 +52,7 @@
                 <ol class="flex flex-col" wire:sort="sortItems">
                     @foreach ($items as $item)
                         @php
-                            $itemRow = $this->itemRows[$item['type'] . ':' . $item['modelID']] ?? ['label' => __('Missing entry'), 'detail' => \App\Support\StaffSubjectSearch::kindName($item['type']), 'image' => asset('images/placeholders/empty.webp')];
+                            $itemRow = $this->itemRows[$item['type'] . ':' . $item['modelID']] ?? ['label' => __('Missing entry'), 'detail' => \App\Support\StaffSubjectSearch::kindName($item['type']), 'image' => asset('images/placeholders/empty.webp'), 'shape' => 'square'];
                         @endphp
 
                         <li class="flex items-center min-h-14 gap-3 pt-1.5 pb-1.5 bg-secondary cursor-grab" wire:key="explore-item-{{ $item['key'] }}" wire:sort:item="{{ $item['key'] }}">
@@ -64,7 +60,7 @@
                                 @svg('line_3_horizontal', 'fill-current', ['width' => 14])
                             </span>
 
-                            <x-edit.thumbnail :url="$itemRow['image']" class="w-8 h-11" />
+                            <x-edit.thumbnail :url="$itemRow['image']" :shape="$itemRow['shape'] ?? 'poster'" />
 
                             <div class="flex flex-col flex-1 min-w-0">
                                 <p class="text-sm break-words">{{ $itemRow['label'] }}</p>

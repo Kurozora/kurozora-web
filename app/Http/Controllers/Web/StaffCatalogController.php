@@ -2,15 +2,18 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Enums\MediaCollection;
 use App\Http\Controllers\Controller;
 use App\Livewire\Staff\LookupList;
 use App\Livewire\Staff\ModerationList;
 use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\Season;
+use App\Support\EntryPresentation;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Number;
 
 class StaffCatalogController extends Controller
 {
@@ -59,7 +62,7 @@ class StaffCatalogController extends Controller
     public function episodeCounts(): Application|Factory|View
     {
         $anime = Anime::withoutGlobalScopes()
-            ->with('translation')
+            ->with(['translation', ...EntryPresentation::withImages(MediaCollection::Poster)])
             ->select([Anime::TABLE_NAME . '.id', Anime::TABLE_NAME . '.slug', Anime::TABLE_NAME . '.original_title', Anime::TABLE_NAME . '.episode_count', Anime::TABLE_NAME . '.status_id'])
             ->selectRaw('COUNT(' . Episode::TABLE_NAME . '.id) AS live_episode_count')
             ->join(Season::TABLE_NAME, function ($join) {
@@ -79,6 +82,21 @@ class StaffCatalogController extends Controller
 
         return view('staff.episode-counts', [
             'anime' => $anime,
+            'rows' => collect($anime->items())->map(fn (Anime $title) => [
+                'key' => $title->id,
+                'url' => route('anime.edit', $title),
+                'label' => (string) $title->title,
+                'detail' => __(':x · counts :y, has :z', ['x' => $title->status?->name ?? __('Unknown'), 'y' => $title->episode_count, 'z' => $title->live_episode_count]),
+                'isDetailRepeated' => true,
+                'image' => EntryPresentation::firstImage($title, MediaCollection::Poster, 'anime_poster'),
+                'imageShape' => 'poster',
+                'cells' => [
+                    'status' => $title->status?->name ?? __('Unknown'),
+                    'count' => Number::format((int) $title->episode_count),
+                    'live' => Number::format((int) $title->live_episode_count),
+                    'difference' => Number::format((int) $title->live_episode_count - (int) $title->episode_count),
+                ],
+            ])->all(),
         ]);
     }
 }

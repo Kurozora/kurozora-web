@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Staff;
 
+use App\Enums\MediaCollection;
 use App\Enums\TvRating;
 use App\Models\Anime;
 use App\Models\Game;
@@ -143,7 +144,7 @@ class BulkTvRatings extends Component
         $model = new $modelClass;
         $search = trim($this->search);
         $query = $modelClass::withoutGlobalScopes()
-            ->with('translation')
+            ->with(['translation', ...EntryPresentation::withImages(MediaCollection::Poster)])
             ->select($model->qualifyColumn('*'))
             ->whereNull($model->qualifyColumn('deleted_at'));
 

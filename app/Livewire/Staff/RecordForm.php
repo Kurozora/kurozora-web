@@ -38,6 +38,13 @@ abstract class RecordForm extends Component
     public mixed $pickedImages = null;
 
     /**
+     * The IDs of the record's images in the order picked.
+     *
+     * @var int[] $imageOrder
+     */
+    public array $imageOrder = [];
+
+    /**
      * The IDs of the images picked to remove.
      *
      * @var int[] $removedImageIDs
@@ -168,7 +175,7 @@ abstract class RecordForm extends Component
     #[Computed]
     public function changeCount(): int
     {
-        return count($this->changedKeys) + count($this->newImages) + count($this->removedImageIDs) + $this->extraChangeCount();
+        return count($this->changedKeys) + count($this->newImages) + count($this->removedImageIDs) + ($this->isImageOrderChanged ? 1 : 0) + $this->extraChangeCount();
     }
 
     /**
@@ -320,9 +327,61 @@ abstract class RecordForm extends Component
             return collect();
         }
 
-        return $this->record->getMedia($this->imageCollection())
-            ->reject(fn (Media $media) => in_array($media->id, $this->removedImageIDs, true))
+        $images = $this->record->getMedia($this->imageCollection())
+            ->reject(fn (Media $media) => in_array($media->id, $this->removedImageIDs, true));
+
+        if (empty($this->imageOrder)) {
+            return $images->values();
+        }
+
+        return $images
+            ->sortBy(fn (Media $media) => array_search($media->id, $this->imageOrder, true))
             ->values();
+    }
+
+    /**
+     * Move one of the record's images to a new position.
+     *
+     * @param string $key
+     * @param int    $position
+     *
+     * @return void
+     */
+    public function sortImages(string $key, int $position): void
+    {
+        $order = $this->images->pluck('id')->map(fn (mixed $id) => (int) $id)->all();
+        $index = array_search((int) $key, $order, true);
+
+        if ($index === false) {
+            return;
+        }
+
+        array_splice($order, $index, 1);
+        array_splice($order, max(0, min($position, count($order))), 0, [(int) $key]);
+        $this->imageOrder = $order;
+        unset($this->images, $this->changeCount);
+    }
+
+    /**
+     * Whether the record's images were put in a new order.
+     *
+     * @return bool
+     */
+    #[Computed]
+    public function isImageOrderChanged(): bool
+    {
+        if (empty($this->imageOrder) || $this->record === null || $this->imageCollection() === null) {
+            return false;
+        }
+
+        $savedOrder = $this->record->getMedia($this->imageCollection())
+            ->reject(fn (Media $media) => in_array($media->id, $this->removedImageIDs, true))
+            ->pluck('id')
+            ->map(fn (mixed $id) => (int) $id)
+            ->values()
+            ->all();
+
+        return $savedOrder !== $this->images->pluck('id')->map(fn (mixed $id) => (int) $id)->all();
     }
 
     /**
@@ -406,6 +465,7 @@ abstract class RecordForm extends Component
         $this->values = $this->startingValues;
         $this->newImages = [];
         $this->removedImageIDs = [];
+        $this->imageOrder = [];
         $this->resetErrorBag();
         unset($this->images, $this->canAddImages);
     }
@@ -577,11 +637,13 @@ abstract class RecordForm extends Component
     private function saveImages(Model $record): array
     {
         $collection = $this->imageCollection();
+        $isReordered = $this->isImageOrderChanged;
 
-        if ($collection === null || (empty($this->removedImageIDs) && empty($this->newImages))) {
+        if ($collection === null || (empty($this->removedImageIDs) && empty($this->newImages) && !$isReordered)) {
             return [];
         }
 
+        $keptOrder = $this->images->pluck('id')->map(fn (mixed $id) => (int) $id)->all();
         $removedImages = $record->media()
             ->where('collection_name', '=', $collection)
             ->whereKey($this->removedImageIDs)
@@ -593,10 +655,15 @@ abstract class RecordForm extends Component
                 ->usingFileName($upload->getClientOriginalName())
                 ->toMediaCollection($collection));
 
+        if ($isReordered) {
+            Media::setNewOrder([...$keptOrder, ...$addedImages->pluck('id')->all()]);
+        }
+
         return [
             'images' => [
                 'removed' => $removedImages->pluck('file_name')->all(),
                 'added' => $addedImages->pluck('file_name')->all(),
+                'reordered' => $isReordered,
             ],
         ];
     }

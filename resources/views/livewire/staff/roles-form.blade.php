@@ -5,13 +5,9 @@
         x-on:click.outside="isOpen = false"
         x-on:keydown.escape.stop="isOpen = false"
     >
-        <x-input
-            class="w-full"
-            type="search"
-            autocomplete="off"
-            placeholder="{{ __('Search for someone by name') }}"
-            aria-label="{{ __('Search for someone by name') }}"
-            wire:model.live.debounce.250ms="search"
+        <x-search-field
+            model="search"
+            :placeholder="__('Search for someone by name')"
             x-on:focus="isOpen = true"
             x-on:input="isOpen = true"
         />

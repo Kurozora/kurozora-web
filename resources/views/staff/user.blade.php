@@ -1,10 +1,10 @@
 <x-base-layout>
     <x-slot:title>
-        {{ __(':x Contributions', ['x' => $user->username]) }}
+        {{ $user->username }}
     </x-slot:title>
 
     <x-slot:description>
-        {{ __(':x Contributions', ['x' => $user->username]) }}
+        {{ $user->username }}
     </x-slot:description>
 
     <x-slot:meta>
@@ -18,9 +18,9 @@
     <main>
         <div class="pb-6">
             <x-back-link
-                :url="route('profile.details', $user)"
-                :label="$user->username"
-                :title="__('Contributions')"
+                :url="route('staff.users.index')"
+                :label="__('Accounts')"
+                :title="$user->username"
             />
 
             <div class="flex flex-col gap-6">

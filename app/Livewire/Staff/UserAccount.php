@@ -8,6 +8,7 @@ use App\Models\Achievement;
 use App\Models\StaffAction;
 use App\Models\User;
 use App\Rules\ValidateUserBiography;
+use App\Support\EntryPresentation;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -43,11 +44,26 @@ class UserAccount extends Component
     public array $values = [];
 
     /**
-     * The achievement picked to grant.
+     * The values the account fields started with.
      *
-     * @var string $achievementID
+     * @var array $startingValues
      */
-    public string $achievementID = '';
+    #[Locked]
+    public array $startingValues = [];
+
+    /**
+     * Whether the changes were just saved.
+     *
+     * @var bool $isSaved
+     */
+    public bool $isSaved = false;
+
+    /**
+     * The message about the password reset link.
+     *
+     * @var string|null $passwordResetStatus
+     */
+    public ?string $passwordResetStatus = null;
 
     /**
      * Prepare the component.
@@ -78,7 +94,34 @@ class UserAccount extends Component
             'is_developer' => __('Developer'),
             'is_staff' => __('Staff Badge'),
             'is_pro' => __('Pro'),
-            'is_subscribed' => __('Subscribed'),
+            'is_subscribed' => __('Kurozora+'),
+        ];
+    }
+
+    /**
+     * The keys of the fields whose value changed.
+     *
+     * @return array
+     */
+    #[Computed]
+    public function changedKeys(): array
+    {
+        return array_keys(array_filter($this->values, fn (mixed $value, string $key) => $value !== ($this->startingValues[$key] ?? null), ARRAY_FILTER_USE_BOTH));
+    }
+
+    /**
+     * The user's profile picture and banner.
+     *
+     * @return array
+     */
+    #[Computed]
+    public function images(): array
+    {
+        $this->user->loadMissing('media');
+
+        return [
+            MediaCollection::Profile => $this->user->getFirstMediaUrl(MediaCollection::Profile) ?: null,
+            MediaCollection::Banner => $this->user->getFirstMediaUrl(MediaCollection::Banner) ?: null,
         ];
     }
 
@@ -90,7 +133,7 @@ class UserAccount extends Component
     #[Computed]
     public function achievements(): Collection
     {
-        return $this->user->achievements()->orderBy('name')->get();
+        return $this->user->achievements()->with(EntryPresentation::withImages(MediaCollection::Symbol))->orderBy('name')->get();
     }
 
     /**
@@ -101,7 +144,7 @@ class UserAccount extends Component
     #[Computed]
     public function grantableAchievements(): Collection
     {
-        return Achievement::whereKeyNot($this->achievements->modelKeys())->orderBy('name')->get(['id', 'name']);
+        return Achievement::whereKeyNot($this->achievements->modelKeys())->with(EntryPresentation::withImages(MediaCollection::Symbol))->orderBy('name')->get();
     }
 
     /**
@@ -113,9 +156,45 @@ class UserAccount extends Component
     public function family(): array
     {
         return [
-            'parent' => $this->user->parent()->first(['id', 'username', 'slug']),
-            'children' => $this->user->children()->get(['id', 'username', 'slug']),
+            'parent' => $this->user->parent()->with(EntryPresentation::withImages(MediaCollection::Profile))->first(['id', 'username', 'slug']),
+            'children' => $this->user->children()->with(EntryPresentation::withImages(MediaCollection::Profile))->get(['id', 'username', 'slug']),
         ];
+    }
+
+    /**
+     * Forget the last save once a field changes again.
+     *
+     * @return void
+     */
+    public function updatedValues(): void
+    {
+        $this->isSaved = false;
+    }
+
+    /**
+     * Put a field back to the value it started with.
+     *
+     * @param string $key
+     *
+     * @return void
+     */
+    public function undo(string $key): void
+    {
+        if (array_key_exists($key, $this->startingValues)) {
+            $this->values[$key] = $this->startingValues[$key];
+            $this->resetErrorBag('values.' . $key);
+        }
+    }
+
+    /**
+     * Put every field back to the value it started with.
+     *
+     * @return void
+     */
+    public function discard(): void
+    {
+        $this->values = $this->startingValues;
+        $this->resetErrorBag();
     }
 
     /**
@@ -126,6 +205,10 @@ class UserAccount extends Component
     public function save(): void
     {
         abort_unless(auth()->user()?->can('administer'), 403);
+
+        if (empty($this->changedKeys)) {
+            return;
+        }
 
         $this->resetErrorBag();
         $data = $this->validate([
@@ -152,8 +235,7 @@ class UserAccount extends Component
         }
 
         $this->fillValues();
-        session()->flash('success', __('The account was saved.'));
-        $this->redirectRoute('staff.users.show', $this->user, navigate: true);
+        $this->isSaved = true;
     }
 
     /**
@@ -168,13 +250,12 @@ class UserAccount extends Component
         $status = Password::broker()->sendResetLink(['email' => $this->user->email]);
 
         if ($status !== Password::RESET_LINK_SENT) {
-            $this->addError('password', __($status));
+            $this->passwordResetStatus = __($status);
             return;
         }
 
         StaffAction::record(StaffActionKind::SendPasswordReset, $this->user, auth()->user());
-        session()->flash('success', __('A password reset link is on its way to them.'));
-        $this->redirectRoute('staff.users.show', $this->user, navigate: true);
+        $this->passwordResetStatus = __('Sent. The link works for an hour.');
     }
 
     /**
@@ -191,27 +272,24 @@ class UserAccount extends Component
 
         $this->user->clearMediaCollection($collection);
         StaffAction::record(StaffActionKind::RemoveUserImage, $this->user, auth()->user(), ['collection' => $collection]);
+        $this->user->unsetRelation('media');
+        unset($this->images);
     }
 
     /**
-     * Grant the picked achievement.
+     * Grant an achievement.
+     *
+     * @param int $achievementID
      *
      * @return void
      */
-    public function grantAchievement(): void
+    public function grantAchievement(int $achievementID): void
     {
         abort_unless(auth()->user()?->can('administer'), 403);
 
-        $achievement = Achievement::find((int) $this->achievementID);
-
-        if ($achievement === null) {
-            $this->addError('achievementID', __('Pick an achievement.'));
-            return;
-        }
-
+        $achievement = Achievement::findOrFail($achievementID);
         $this->user->achievements()->syncWithoutDetaching([$achievement->id]);
         StaffAction::record(StaffActionKind::GrantAchievement, $this->user, auth()->user(), ['achievement_id' => $achievement->id]);
-        $this->achievementID = '';
         unset($this->achievements, $this->grantableAchievements);
     }
 
@@ -257,5 +335,6 @@ class UserAccount extends Component
             'subscribed_at' => $this->user->subscribed_at?->format('Y-m-d') ?? '',
             ...collect(self::FLAGS)->mapWithKeys(fn (string $flag) => [$flag => (bool) $this->user->getAttribute($flag)])->all(),
         ];
+        $this->startingValues = $this->values;
     }
 }

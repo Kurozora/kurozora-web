@@ -8,6 +8,7 @@ import './subscription-sheet'
 import './nav-notification'
 import './navigation'
 import './page-header'
+import './back-navigation'
 import './search'
 import './minigames/kotodama'
 

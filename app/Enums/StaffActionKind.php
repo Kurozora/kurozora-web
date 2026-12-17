@@ -53,6 +53,9 @@ use BenSampo\Enum\Enum;
  * @method static StaffActionKind ReorderContent()
  * @method static StaffActionKind CreateAppStoreEvent()
  * @method static StaffActionKind ApplyReconciliationImpact()
+ * @method static StaffActionKind ChangeContentFlag()
+ * @method static StaffActionKind DeleteAppeal()
+ * @method static StaffActionKind EditUserText()
  */
 final class StaffActionKind extends Enum
 {
@@ -104,4 +107,7 @@ final class StaffActionKind extends Enum
     const int ReorderContent           = 45;
     const int CreateAppStoreEvent      = 46;
     const int ApplyReconciliationImpact = 47;
+    const int ChangeContentFlag        = 48;
+    const int DeleteAppeal             = 49;
+    const int EditUserText             = 50;
 }

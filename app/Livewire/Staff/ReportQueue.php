@@ -2,22 +2,23 @@
 
 namespace App\Livewire\Staff;
 
+use App\Enums\MediaCollection;
 use App\Enums\ParentalGuideReportReason;
 use App\Enums\ReportReason;
 use App\Enums\ReportResolution;
 use App\Enums\StaffActionKind;
-use App\Models\FeedMessage;
-use App\Models\MediaRating;
-use App\Models\ParentalGuideEntry;
 use App\Models\Report;
 use App\Models\StaffAction;
+use App\Support\EntryPresentation;
+use App\Support\ModeratedItemCards;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -27,14 +28,14 @@ class ReportQueue extends Component
     use WithPagination;
 
     /**
-     * The most reports a page lists.
+     * The most reported items a page lists.
      *
      * @var int
      */
-    const int PER_PAGE = 25;
+    const int PER_PAGE = 15;
 
     /**
-     * Whether the page lists the resolved reports.
+     * Whether the page lists resolved reports.
      *
      * @var bool $isShowingResolved
      */
@@ -61,70 +62,162 @@ class ReportQueue extends Component
     }
 
     /**
-     * The reports of the list.
+     * The reported items, most recently reported first.
      *
      * @return Paginator
      */
     #[Computed]
-    public function reports(): Paginator
+    public function groups(): Paginator
     {
-        return Report::with([
-            'user:id,username,slug',
-            'resolvedBy:id,username',
-            'reportable' => fn (MorphTo $morphTo) => $morphTo->withoutGlobalScopes()->morphWith([
-                MediaRating::class => ['user:id,username,slug', 'model' => fn ($query) => $query->withoutGlobalScopes()],
-                FeedMessage::class => ['user:id,username,slug'],
-                ParentalGuideEntry::class => ['user:id,username,slug'],
-            ]),
-        ])
-            ->when($this->isShowingResolved, fn ($query) => $query->whereNotNull('resolved_at')->orderByDesc('resolved_at'), fn ($query) => $query->whereNull('resolved_at'))
-            ->orderByDesc('id')
+        return Report::query()
+            ->select(['reportable_type', 'reportable_id'])
+            ->selectRaw('MAX(id) as latest_report_id, COUNT(*) as reports_count')
+            ->when($this->isShowingResolved, fn ($query) => $query->whereNotNull('resolved_at'), fn ($query) => $query->whereNull('resolved_at'))
+            ->groupBy(['reportable_type', 'reportable_id'])
+            ->orderByDesc('latest_report_id')
             ->simplePaginate(self::PER_PAGE);
     }
 
     /**
-     * Close the report and keep what it reported.
+     * The reports of the items on the page, with their reporters.
      *
-     * @param int $reportID
-     *
-     * @return void
+     * @return Collection
      */
-    public function dismiss(int $reportID): void
+    #[Computed]
+    public function reports(): Collection
     {
-        abort_unless(auth()->user()?->can('moderate'), 403);
+        $groups = collect($this->groups->items());
 
-        $report = Report::whereNull('resolved_at')->findOrFail($reportID);
-        $this->resolve(collect([$report]), ReportResolution::Dismissed);
-        StaffAction::record(StaffActionKind::DismissReport, $report, auth()->user(), ['reportable_type' => $report->reportable_type, 'reportable_id' => (int) $report->reportable_id]);
-        unset($this->reports);
+        if ($groups->isEmpty()) {
+            return new Collection;
+        }
+
+        return Report::query()
+            ->with([
+                'user' => fn ($query) => $query->select(['id', 'username', 'slug'])->with(EntryPresentation::withImages(MediaCollection::Profile)),
+                'resolvedBy:id,username',
+            ])
+            ->where(function ($query) use ($groups) {
+                foreach ($groups as $group) {
+                    $query->orWhere(fn ($query) => $query->where('reportable_type', '=', $group->reportable_type)->where('reportable_id', '=', $group->reportable_id));
+                }
+            })
+            ->when($this->isShowingResolved, fn ($query) => $query->whereNotNull('resolved_at'), fn ($query) => $query->whereNull('resolved_at'))
+            ->orderByDesc('id')
+            ->get();
     }
 
     /**
-     * Remove what the report is about and close every open report of it.
+     * The reported items on the page as cards.
      *
-     * @param int $reportID
+     * @return array
+     */
+    #[Computed]
+    public function cards(): array
+    {
+        $items = collect($this->groups->items())
+            ->groupBy('reportable_type')
+            ->flatMap(function ($groups, string $modelClass) {
+                if (!class_exists($modelClass)) {
+                    return [];
+                }
+
+                return $modelClass::withoutGlobalScopes()
+                    ->with(ModeratedItemCards::eagerLoads($modelClass))
+                    ->whereKey($groups->pluck('reportable_id')->all())
+                    ->get();
+            });
+
+        return ModeratedItemCards::make($items);
+    }
+
+    /**
+     * Keep a reported item and close its open reports.
+     *
+     * @param string $reportableType
+     * @param int    $reportableID
      *
      * @return void
      */
-    public function remove(int $reportID): void
+    public function dismiss(string $reportableType, int $reportableID): void
     {
         abort_unless(auth()->user()?->can('moderate'), 403);
 
-        $report = Report::whereNull('resolved_at')->findOrFail($reportID);
+        $reports = $this->openReportsOf($reportableType, $reportableID);
+        abort_if($reports->isEmpty(), 404);
 
-        DB::transaction(function () use ($report) {
-            $reportable = $report->reportable()->withoutGlobalScopes()->first();
-            $reportable?->delete();
-            $this->resolve(
-                Report::whereNull('resolved_at')
-                    ->where('reportable_type', '=', $report->reportable_type)
-                    ->where('reportable_id', '=', $report->reportable_id)
-                    ->get(),
-                ReportResolution::Removed
-            );
+        DB::transaction(function () use ($reports, $reportableType, $reportableID) {
+            $this->resolve($reports, ReportResolution::Dismissed);
+            StaffAction::record(StaffActionKind::DismissReport, $reports->first(), auth()->user(), ['reportable_type' => $reportableType, 'reportable_id' => $reportableID, 'reports' => $reports->count()]);
         });
 
-        unset($this->reports);
+        $this->forgetPage();
+    }
+
+    /**
+     * Replace the text of a reported item.
+     *
+     * @param string $reportableType
+     * @param int    $reportableID
+     * @param string $text
+     *
+     * @return bool
+     *
+     * @throws ValidationException
+     */
+    public function saveText(string $reportableType, int $reportableID, string $text): bool
+    {
+        abort_unless(auth()->user()?->can('moderate'), 403);
+
+        $reports = $this->openReportsOf($reportableType, $reportableID);
+        abort_if($reports->isEmpty(), 404);
+
+        $item = $reports->first()->reportable()->withoutGlobalScopes()->first();
+        abort_if($item === null, 404);
+
+        ModeratedItemCards::replaceText($item, $text, auth()->user());
+        $this->forgetPage();
+
+        return true;
+    }
+
+    /**
+     * Delete a reported item and close its open reports.
+     *
+     * @param string $reportableType
+     * @param int    $reportableID
+     *
+     * @return void
+     */
+    public function remove(string $reportableType, int $reportableID): void
+    {
+        abort_unless(auth()->user()?->can('moderate'), 403);
+
+        $reports = $this->openReportsOf($reportableType, $reportableID);
+        abort_if($reports->isEmpty(), 404);
+
+        DB::transaction(function () use ($reports) {
+            $reports->first()->reportable()->withoutGlobalScopes()->first()?->delete();
+            $this->resolve($reports, ReportResolution::Removed);
+        });
+
+        $this->forgetPage();
+    }
+
+    /**
+     * The name of a report's reason.
+     *
+     * @param Report $report
+     *
+     * @return string
+     */
+    public function reasonOf(Report $report): string
+    {
+        return match (true) {
+            ReportReason::hasValue($report->reason_key) => ReportReason::getDescription($report->reason_key),
+            ParentalGuideReportReason::hasValue($report->reason_key) => ParentalGuideReportReason::getDescription($report->reason_key),
+            default => (string) $report->reason_key,
+        };
     }
 
     /**
@@ -135,28 +228,38 @@ class ReportQueue extends Component
     public function render(): Application|Factory|View
     {
         return view('livewire.staff.report-queue', [
-            'reasonOf' => fn (Report $report) => match (true) {
-                ReportReason::hasValue($report->reason_key) => ReportReason::getDescription($report->reason_key),
-                ParentalGuideReportReason::hasValue($report->reason_key) => ParentalGuideReportReason::getDescription($report->reason_key),
-                default => (string) $report->reason_key,
-            },
-            'kindOf' => fn (?Model $reportable) => match (true) {
-                $reportable instanceof MediaRating => __('Review'),
-                $reportable instanceof FeedMessage => __('Feed Message'),
-                $reportable instanceof ParentalGuideEntry => __('Parental Guide Entry'),
-                default => __('Removed'),
-            },
-            'textOf' => fn (?Model $reportable) => match (true) {
-                $reportable instanceof MediaRating => (string) $reportable->description,
-                $reportable instanceof FeedMessage => (string) $reportable->content,
-                $reportable instanceof ParentalGuideEntry => (string) $reportable->reason,
-                default => '',
-            },
+            'reportsOf' => fn (Model $group) => $this->reports->where('reportable_type', '=', $group->reportable_type)->where('reportable_id', '=', $group->reportable_id)->values(),
         ]);
     }
 
     /**
-     * Mark the reports resolved.
+     * The open reports of an item.
+     *
+     * @param string $reportableType
+     * @param int    $reportableID
+     *
+     * @return Collection
+     */
+    private function openReportsOf(string $reportableType, int $reportableID): Collection
+    {
+        return Report::whereNull('resolved_at')
+            ->where('reportable_type', '=', $reportableType)
+            ->where('reportable_id', '=', $reportableID)
+            ->get();
+    }
+
+    /**
+     * Forget the page's lists after a change.
+     *
+     * @return void
+     */
+    private function forgetPage(): void
+    {
+        unset($this->groups, $this->reports, $this->cards);
+    }
+
+    /**
+     * Close the reports with a resolution.
      *
      * @param iterable $reports
      * @param int      $resolution
