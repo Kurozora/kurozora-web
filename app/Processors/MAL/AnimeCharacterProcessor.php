@@ -11,6 +11,7 @@ use App\Models\Character;
 use App\Models\Language;
 use App\Models\Person;
 use App\Models\StaffRole;
+use App\Models\UnmappedImportValue;
 use App\Services\ContributionService;
 use App\Spiders\MAL\Models\AnimeCharacterItem;
 use DB;
@@ -48,6 +49,9 @@ final class AnimeCharacterProcessor extends CustomItemProcessor
         $animeCast = $anime->mediaCasts;
         $cast = collect($item->get('cast'));
         $staff = collect($item->get('staff'));
+        $unmappedNames = [
+            CastRole::class => [],
+        ];
 
 //        dd([
 //            'id' => $id,
@@ -159,7 +163,7 @@ final class AnimeCharacterProcessor extends CustomItemProcessor
             }
 
             $castEntries = [];
-            $castChunk->each(function ($newCast) use ($anime, $languages, $malID, $characters, $people, $animeCast, &$castEntries) {
+            $castChunk->each(function ($newCast) use ($anime, $languages, $malID, $characters, $people, $animeCast, &$castEntries, &$unmappedNames) {
                 $characterID = $newCast['character']['id'];
                 $character = $characters->firstWhere('mal_id', '=', $characterID);
 
@@ -183,7 +187,13 @@ final class AnimeCharacterProcessor extends CustomItemProcessor
                             'Supporting' => 'Supporting Character',
                             default => $newCast['cast_role']
                         };
-                        $castRole = CastRole::fromName($castRoleName) ?? CastRole::SupportingCharacter();
+                        $castRole = CastRole::fromName($castRoleName);
+
+                        if ($castRole === null) {
+                            logger()->channel('stderr')->warning('🧩 [MAL_ID:ANIME:' . $malID . '] Holding unmapped cast role: ' . $castRoleName);
+                            $unmappedNames[CastRole::class][] = $castRoleName;
+                            return;
+                        }
 
                         DB::transaction(function () use ($newCast, $actors, $languages, $castRole, $character, $missingIDs, &$castEntries) {
                             $missingIDs->each(function ($missingID) use ($newCast, $actors, $languages, $castRole, $character, &$castEntries) {
@@ -287,6 +297,8 @@ final class AnimeCharacterProcessor extends CustomItemProcessor
 
             logger()->channel('stderr')->debug('✅️ [MAL_ID:ANIME:' . $malID . '] Done updating staff');
         }
+
+        UnmappedImportValue::sync($anime, Importer::MyAnimeList(), $unmappedNames);
 
         logger()->channel('stderr')->info('✅️ [MAL_ID:ANIME:' . $malID . '] Done processing characters');
         return $item;

@@ -22,6 +22,7 @@ use App\Models\Person;
 use App\Models\StaffRole;
 use App\Models\Studio;
 use App\Models\Theme;
+use App\Models\UnmappedImportValue;
 use App\Services\ContributionService;
 use App\Spiders\MAL\Models\MangaItem;
 use Carbon\Carbon;
@@ -31,7 +32,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Stringable;
 use RoachPHP\ItemPipeline\ItemInterface;
 use RoachPHP\ItemPipeline\Processors\CustomItemProcessor;
-use UnexpectedValueException;
 
 class MangaProcessor extends CustomItemProcessor
 {
@@ -41,6 +41,13 @@ class MangaProcessor extends CustomItemProcessor
      * @var ItemInterface|null
      */
     private ?ItemInterface $item = null;
+
+    /**
+     * The names of the current item that no enum case matches.
+     *
+     * @var array
+     */
+    private array $unmappedNames = [];
 
     /**
      * The publication types mapped to their country of origin.
@@ -120,6 +127,12 @@ class MangaProcessor extends CustomItemProcessor
     {
         $malID = $item->get('id');
         $this->item = $item;
+        $this->unmappedNames = [
+            MediaRelationType::class => [],
+            Source::class => [],
+            Status::class => [],
+            TitleType::class => [],
+        ];
 
         logger()->channel('stderr')->info('🔄 [MAL_ID:MANGA:' . $malID . '] Processing ' . $malID);
 
@@ -322,6 +335,8 @@ class MangaProcessor extends CustomItemProcessor
         $this->addRelations($relations, $manga);
         logger()->channel('stderr')->debug('✅️ [MAL_ID:MANGA:' . $malID . '] Done adding relations');
 
+        UnmappedImportValue::sync($manga, Importer::MyAnimeList(), $this->unmappedNames);
+
         logger()->channel('stderr')->info('✅️ [MAL_ID:MANGA:' . $malID . '] Done processing manga');
         return $item;
     }
@@ -446,7 +461,8 @@ class MangaProcessor extends CustomItemProcessor
         $mediaType = TitleType::fromName($value, 'manga');
 
         if ($mediaType === null) {
-            logger()->channel('stderr')->error('🛠 Unmapped manga media type: ' . $value);
+            logger()->channel('stderr')->warning('🧩 Holding unmapped manga media type: ' . $value);
+            $this->unmappedNames[TitleType::class][] = $value;
         }
 
         return $mediaType?->value;
@@ -477,19 +493,25 @@ class MangaProcessor extends CustomItemProcessor
      * Get the status.
      *
      * @param string $value
-     * @return int
+     * @return int|null
      */
-    private function getStatus(string $value): int
+    private function getStatus(string $value): ?int
     {
+        $value = trim($value);
         $value = match (strtolower($value)) {
             'not yet published' => 'Not Published Yet',
             'publishing' => 'Currently Publishing',
             'finished' => 'Finished Publishing',
             default => $value
         };
+        $status = Status::fromName($value, 'manga');
 
-        return Status::fromName(ucwords(trim($value)), 'manga')?->value
-            ?? throw new UnexpectedValueException('Unmapped manga status: ' . $value);
+        if ($status === null) {
+            logger()->channel('stderr')->warning('🧩 Holding unmapped manga status: ' . $value);
+            $this->unmappedNames[Status::class][] = $value;
+        }
+
+        return $status?->value;
     }
 
     /**
@@ -509,7 +531,8 @@ class MangaProcessor extends CustomItemProcessor
         $source = Source::fromName($value);
 
         if ($source === null) {
-            logger()->channel('stderr')->error('🛠 Unmapped manga source: ' . $value);
+            logger()->channel('stderr')->warning('🧩 Holding unmapped manga source: ' . $value);
+            $this->unmappedNames[Source::class][] = $value;
         }
 
         return $source?->value;
@@ -768,6 +791,8 @@ class MangaProcessor extends CustomItemProcessor
             $relationType = MediaRelationType::fromName($relationTypeKey);
 
             if ($relationType === null) {
+                logger()->channel('stderr')->warning('🧩 Holding unmapped manga relation: ' . $relationTypeKey);
+                $this->unmappedNames[MediaRelationType::class][] = $relationTypeKey;
                 continue;
             }
 

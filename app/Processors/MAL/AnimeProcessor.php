@@ -22,6 +22,7 @@ use App\Models\Manga;
 use App\Models\Song;
 use App\Models\Studio;
 use App\Models\Theme;
+use App\Models\UnmappedImportValue;
 use App\Services\ContributionService;
 use App\Spiders\MAL\Models\AnimeItem;
 use Carbon\Carbon;
@@ -31,7 +32,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Stringable;
 use RoachPHP\ItemPipeline\ItemInterface;
 use RoachPHP\ItemPipeline\Processors\CustomItemProcessor;
-use UnexpectedValueException;
 
 class AnimeProcessor extends CustomItemProcessor
 {
@@ -41,6 +41,13 @@ class AnimeProcessor extends CustomItemProcessor
      * @var ItemInterface|null
      */
     private ?ItemInterface $item = null;
+
+    /**
+     * The names of the current item that no enum case matches.
+     *
+     * @var array
+     */
+    private array $unmappedNames = [];
 
     /**
      * @return array<int, class-string<ItemInterface>>
@@ -92,6 +99,12 @@ class AnimeProcessor extends CustomItemProcessor
     {
         $malID = $item->get('id');
         $this->item = $item;
+        $this->unmappedNames = [
+            MediaRelationType::class => [],
+            Source::class => [],
+            Status::class => [],
+            TitleType::class => [],
+        ];
 
         logger()->channel('stderr')->info('🔄 [MAL_ID:ANIME:' . $malID . '] Processing ' . $malID);
 
@@ -306,6 +319,8 @@ class AnimeProcessor extends CustomItemProcessor
         $this->addSongs(SongType::Ending(), $endingSongs, $anime);
         logger()->channel('stderr')->debug('✅️ [MAL_ID:ANIME:' . $malID . '] Done adding songs');
 
+        UnmappedImportValue::sync($anime, Importer::MyAnimeList(), $this->unmappedNames);
+
         logger()->channel('stderr')->info('✅️ [MAL_ID:ANIME:' . $malID . '] Done processing anime');
         return $item;
     }
@@ -408,7 +423,8 @@ class AnimeProcessor extends CustomItemProcessor
         $mediaType = TitleType::fromName($value, 'anime');
 
         if ($mediaType === null) {
-            logger()->channel('stderr')->error('🛠 Unmapped anime media type: ' . $value);
+            logger()->channel('stderr')->warning('🧩 Holding unmapped anime media type: ' . $value);
+            $this->unmappedNames[TitleType::class][] = $value;
         }
 
         return $mediaType?->value;
@@ -419,16 +435,24 @@ class AnimeProcessor extends CustomItemProcessor
      *
      * @param string $value
      *
-     * @return int
+     * @return int|null
      */
-    private function getStatus(string $value): int
+    private function getStatus(string $value): ?int
     {
+        $value = trim($value);
+
         if (strtolower($value) === 'not yet aired') {
             $value = 'Not Airing Yet';
         }
 
-        return Status::fromName(ucwords(trim($value)), 'anime')?->value
-            ?? throw new UnexpectedValueException('Unmapped anime status: ' . $value);
+        $status = Status::fromName($value, 'anime');
+
+        if ($status === null) {
+            logger()->channel('stderr')->warning('🧩 Holding unmapped anime status: ' . $value);
+            $this->unmappedNames[Status::class][] = $value;
+        }
+
+        return $status?->value;
     }
 
     /**
@@ -449,7 +473,8 @@ class AnimeProcessor extends CustomItemProcessor
         $source = Source::fromName($value);
 
         if ($source === null) {
-            logger()->channel('stderr')->error('🛠 Unmapped anime source: ' . $value);
+            logger()->channel('stderr')->warning('🧩 Holding unmapped anime source: ' . $value);
+            $this->unmappedNames[Source::class][] = $value;
         }
 
         return $source?->value;
@@ -850,6 +875,8 @@ class AnimeProcessor extends CustomItemProcessor
             $relationType = MediaRelationType::fromName($relationTypeKey);
 
             if ($relationType === null) {
+                logger()->channel('stderr')->warning('🧩 Holding unmapped anime relation: ' . $relationTypeKey);
+                $this->unmappedNames[MediaRelationType::class][] = $relationTypeKey;
                 continue;
             }
 

@@ -86,6 +86,13 @@ Schedule::command('fix:manga_details')
     ->onOneServer();
 
 /**********************************************/
+// Import held titles again once their unmapped values have an enum case every hour
+Schedule::command('fix:unmapped_import_values')
+    ->hourly()
+    ->name('Fix unmapped import values')
+    ->onOneServer();
+
+/**********************************************/
 // Discover and refresh anime-related games weekly
 Schedule::command('scrape:igdb_anime_games --cache')
     ->weekly()
