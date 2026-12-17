@@ -257,7 +257,6 @@ class EpisodeController extends Controller
                             }]);
                         });
                 },
-                'staffRole',
             ])
             ->cursorPaginate($data['limit'] ?? 25);
 

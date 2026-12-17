@@ -7,6 +7,7 @@ use App\Enums\Importer;
 use App\Enums\MediaCollection;
 use App\Enums\MediaRelationType;
 use App\Enums\Source;
+use App\Enums\StaffRole;
 use App\Enums\Status;
 use App\Enums\StudioType;
 use App\Enums\TitleType;
@@ -19,7 +20,6 @@ use App\Models\Genre;
 use App\Models\ImportRun;
 use App\Models\Manga;
 use App\Models\Person;
-use App\Models\StaffRole;
 use App\Models\Studio;
 use App\Models\Theme;
 use App\Models\UnmappedImportValue;
@@ -130,6 +130,7 @@ class MangaProcessor extends CustomItemProcessor
         $this->unmappedNames = [
             MediaRelationType::class => [],
             Source::class => [],
+            StaffRole::class => [],
             Status::class => [],
             TitleType::class => [],
         ];
@@ -756,14 +757,17 @@ class MangaProcessor extends CustomItemProcessor
                 logger()->critical('Author: ' . $firstName . ' ' . $lastName);
             }
 
-            $staffRole = StaffRole::withoutGlobalScopes()
-                ->firstOrCreate([
-                    'name' => $malAuthor['role']
-                ]);
+            $staffRole = StaffRole::fromName($malAuthor['role']);
+
+            if ($staffRole === null) {
+                logger()->channel('stderr')->warning('🧩 Holding unmapped manga staff role: ' . $malAuthor['role']);
+                $this->unmappedNames[StaffRole::class][] = trim($malAuthor['role']);
+                continue;
+            }
 
             $staffEntries[] = [
                 'person_id' => $person->id,
-                'staff_role_id' => $staffRole->id,
+                'staff_role_id' => $staffRole->value,
             ];
         }
 

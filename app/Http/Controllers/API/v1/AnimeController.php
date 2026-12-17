@@ -272,7 +272,7 @@ class AnimeController extends Controller
                         break;
                     case 'staff':
                         $includeArray['mediaStaff'] = function ($query) {
-                            $query->with(['model', 'staffRole', 'person.media'])
+                            $query->with(['model', 'person.media'])
                                 ->limit(Anime::MAXIMUM_RELATIONSHIPS_LIMIT);
                         };
                         break;
@@ -399,7 +399,7 @@ class AnimeController extends Controller
                         break;
                     case 'staff':
                         $includeArray['mediaStaff'] = function ($query) {
-                            $query->with(['model', 'staffRole', 'person.media'])
+                            $query->with(['model', 'person.media'])
                                 ->limit(Anime::MAXIMUM_RELATIONSHIPS_LIMIT);
                         };
                         break;
@@ -790,7 +790,6 @@ class AnimeController extends Controller
                             }]);
                         });
                 },
-                'staffRole',
             ])
             ->cursorPaginate($data['limit'] ?? 25);
 

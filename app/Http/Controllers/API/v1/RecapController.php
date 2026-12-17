@@ -106,7 +106,6 @@ class RecapController extends Controller
     {
         $recaps = auth()->user()->recaps()
             ->with([
-                'recapItems.role',
                 'recapItems.model' => function (MorphTo $morphTo) {
                     $morphTo->withoutGlobalScopes()
                         ->constrain([

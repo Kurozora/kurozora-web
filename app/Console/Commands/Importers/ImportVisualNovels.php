@@ -11,6 +11,7 @@ use App\Enums\MediaCollection;
 use App\Enums\MediaRelationType;
 use App\Enums\PersonRelationshipType;
 use App\Enums\Source;
+use App\Enums\StaffRole;
 use App\Enums\Status;
 use App\Enums\StudioType;
 use App\Enums\TitleType;
@@ -33,7 +34,6 @@ use App\Models\MediaTheme;
 use App\Models\Person;
 use App\Models\PersonRelationship;
 use App\Models\Platform;
-use App\Models\StaffRole;
 use App\Models\Studio;
 use App\Models\Tag;
 use App\Models\Theme;
@@ -269,19 +269,19 @@ class ImportVisualNovels extends Command
     /**
      * VNDB credit types mapped to Kurozora staff roles.
      *
-     * @var string[]
+     * @var int[]
      */
     protected const array STAFF_ROLES = [
-        'scenario' => 'Script',
-        'chardesign' => 'Character Design',
-        'art' => 'Art',
-        'music' => 'Music',
-        'songs' => 'Theme Song Performance',
-        'director' => 'Director',
-        'editor' => 'Editor',
-        'translator' => 'Translator',
-        'qa' => 'Quality Assurance',
-        'staff' => 'Other',
+        'scenario' => StaffRole::Script,
+        'chardesign' => StaffRole::CharacterDesign,
+        'art' => StaffRole::Art,
+        'music' => StaffRole::Music,
+        'songs' => StaffRole::ThemeSongPerformance,
+        'director' => StaffRole::Director,
+        'editor' => StaffRole::Editor,
+        'translator' => StaffRole::Translator,
+        'qa' => StaffRole::QualityAssurance,
+        'staff' => StaffRole::Other,
     ];
 
     /**
@@ -2028,9 +2028,9 @@ class ImportVisualNovels extends Command
         foreach ($credits as [$aliasID, $role]) {
             $staffID = $this->staffAliases[$aliasID] ?? null;
             $personID = $staffID === null ? null : $this->resolvePerson($staffID);
-            $staffRoleID = $this->staffRoleID(self::STAFF_ROLES[$role]);
+            $staffRoleID = self::STAFF_ROLES[$role];
 
-            if ($personID === null || $staffRoleID === null) {
+            if ($personID === null) {
                 continue;
             }
 
@@ -2657,17 +2657,6 @@ class ImportVisualNovels extends Command
         }
 
         return $ids;
-    }
-
-    /**
-     * Resolve a staff role id by name.
-     *
-     * @param string $name
-     * @return int|null
-     */
-    protected function staffRoleID(string $name): ?int
-    {
-        return $this->cachedID('staffRole', $name, fn () => StaffRole::on(self::CONNECTION)->withoutGlobalScopes()->where('name', '=', $name)->value('id'));
     }
 
     /**

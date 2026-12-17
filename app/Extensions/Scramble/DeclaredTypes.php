@@ -109,7 +109,7 @@ class DeclaredTypes
             'user_review' => 'string|null',
         ],
         RecapItem::class => [
-            'role' => 'App\Models\StaffRole|null',
+            'role' => 'App\Enums\StaffRole|null',
         ],
         SongLyric::class => [
             'agents' => 'list<array{key: string, type: string}>|null',

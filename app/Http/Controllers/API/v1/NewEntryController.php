@@ -15,7 +15,6 @@ use App\Models\Platform;
 use App\Models\Player;
 use App\Models\Provider;
 use App\Models\Song;
-use App\Models\StaffRole;
 use App\Models\Studio;
 use App\Models\Tag;
 use App\Models\Theme;
@@ -42,7 +41,6 @@ class NewEntryController extends EntryEditingController
         'songs' => Song::class,
         'tags' => Tag::class,
         'franchises' => Franchise::class,
-        'staff-roles' => StaffRole::class,
         'languages' => Language::class,
         'platforms' => Platform::class,
         'players' => Player::class,

@@ -84,7 +84,6 @@ class TitleList extends Component
                     'person' => function ($query) {
                         $query->with(['media']);
                     },
-                    'staffRole',
                 ]),
             'studios' => $this->title->studios()
                 ->with('media'),

@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\StaffRole;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Spatie\EloquentSortable\Sortable;
@@ -75,10 +77,10 @@ class RecapItem extends KModel implements Sortable
     /**
      * The role the item's model holds in its related model.
      *
-     * @return MorphTo
+     * @return Attribute
      */
-    public function role(): MorphTo
+    protected function role(): Attribute
     {
-        return $this->morphTo();
+        return Attribute::get(fn () => $this->role_type === null ? null : StaffRole::coerce((int) $this->role_id));
     }
 }

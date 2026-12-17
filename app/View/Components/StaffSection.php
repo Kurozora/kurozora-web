@@ -110,7 +110,6 @@ class StaffSection extends Component
                 'person' => function ($query) {
                     $query->with(['media']);
                 },
-                'staffRole'
             ])
             ->unless($this->model instanceof Episode, function ($query) {
                 $query->limit($this->maximumLimit());

@@ -1,10 +1,11 @@
 <?php
 
+use App\Enums\StaffRole;
 use App\Models\MediaStaff;
 use App\Models\Person;
-use App\Models\StaffRole;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -35,12 +36,9 @@ return new class extends Migration
                 ->on(Person::TABLE_NAME)
                 ->cascadeOnDelete()
                 ->cascadeOnUpdate();
-            $table->foreign('staff_role_id')
-                ->references('id')
-                ->on(StaffRole::TABLE_NAME)
-                ->nullOnDelete()
-                ->cascadeOnUpdate();
         });
+
+        DB::statement('ALTER TABLE ' . MediaStaff::TABLE_NAME . ' ADD CONSTRAINT media_staff_staff_role_id_check CHECK (staff_role_id BETWEEN ' . StaffRole::Other . ' AND ' . StaffRole::Translator . ')');
     }
 
     /**

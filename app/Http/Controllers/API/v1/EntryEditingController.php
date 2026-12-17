@@ -29,7 +29,6 @@ use App\Livewire\Player\EditForm as PlayerEditForm;
 use App\Livewire\Provider\EditForm as ProviderEditForm;
 use App\Livewire\Season\EditForm as SeasonEditForm;
 use App\Livewire\Song\EditForm as SongEditForm;
-use App\Livewire\StaffRole\EditForm as StaffRoleEditForm;
 use App\Livewire\Studio\EditForm as StudioEditForm;
 use App\Livewire\Tag\EditForm as TagEditForm;
 use App\Livewire\Theme\EditForm as ThemeEditForm;
@@ -51,7 +50,6 @@ use App\Models\Player;
 use App\Models\Provider;
 use App\Models\Season;
 use App\Models\Song;
-use App\Models\StaffRole;
 use App\Models\Studio;
 use App\Models\Tag;
 use App\Models\Theme;
@@ -106,7 +104,6 @@ abstract class EntryEditingController extends Controller
         Theme::class => ThemeEditForm::class,
         Tag::class => TagEditForm::class,
         Franchise::class => FranchiseEditForm::class,
-        StaffRole::class => StaffRoleEditForm::class,
         Language::class => LanguageEditForm::class,
         Platform::class => PlatformEditForm::class,
         Player::class => PlayerEditForm::class,

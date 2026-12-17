@@ -17,7 +17,6 @@ use App\Models\Player;
 use App\Models\Provider;
 use App\Models\Season;
 use App\Models\Song;
-use App\Models\StaffRole;
 use App\Models\Studio;
 use App\Models\Tag;
 use App\Models\Theme;
@@ -182,16 +181,6 @@ class EntryEditController extends Controller
     public function createFranchise(): Application|Factory|View
     {
         return $this->newEntryPage(new Franchise, __('New Franchise'), route('staff.lookups', 'franchises'), __('Franchises'));
-    }
-
-    /**
-     * Show the page that adds a new staff role.
-     *
-     * @return Application|Factory|View
-     */
-    public function createStaffRole(): Application|Factory|View
-    {
-        return $this->newEntryPage(new StaffRole, __('New Staff Role'), route('staff.lookups', 'staff-roles'), __('Staff Roles'));
     }
 
     /**
@@ -416,18 +405,6 @@ class EntryEditController extends Controller
     public function franchise(Franchise $franchise): Application|Factory|View
     {
         return $this->lookupPage($franchise, $franchise->name, route('staff.lookups', 'franchises'), route('franchises.history', $franchise), route('franchises.locks', $franchise));
-    }
-
-    /**
-     * Show the edit page of a staff role.
-     *
-     * @param StaffRole $staffRole
-     *
-     * @return Application|Factory|View
-     */
-    public function staffRole(StaffRole $staffRole): Application|Factory|View
-    {
-        return $this->lookupPage($staffRole, $staffRole->name, route('staff.lookups', 'staff-roles'), route('staff-roles.history', $staffRole), route('staff-roles.locks', $staffRole));
     }
 
     /**

@@ -18,7 +18,6 @@ use App\Models\Player;
 use App\Models\Provider;
 use App\Models\Season;
 use App\Models\Song;
-use App\Models\StaffRole;
 use App\Models\Studio;
 use App\Models\Tag;
 use App\Models\Theme;
@@ -148,18 +147,6 @@ class TitleLockController extends Controller
     public function franchise(Franchise $franchise): Application|Factory|View
     {
         return $this->locks($franchise, route('franchises.edit', $franchise), $franchise->name);
-    }
-
-    /**
-     * Show the locks on a staff role.
-     *
-     * @param StaffRole $staffRole
-     *
-     * @return Application|Factory|View
-     */
-    public function staffRole(StaffRole $staffRole): Application|Factory|View
-    {
-        return $this->locks($staffRole, route('staff-roles.edit', $staffRole), $staffRole->name);
     }
 
     /**

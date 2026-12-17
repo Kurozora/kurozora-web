@@ -49,10 +49,6 @@ Route::prefix('/contributions')
                 Route::get('/franchises', [EntryEditController::class, 'createFranchise'])
                     ->name('.franchises');
 
-                Route::get('/staff-roles', [EntryEditController::class, 'createStaffRole'])
-                    ->middleware('can:edit-catalog')
-                    ->name('.staff-roles');
-
                 Route::get('/languages', [EntryEditController::class, 'createLanguage'])
                     ->middleware('can:edit-catalog')
                     ->name('.languages');

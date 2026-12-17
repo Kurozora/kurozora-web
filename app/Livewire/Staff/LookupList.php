@@ -10,7 +10,6 @@ use App\Models\Platform;
 use App\Models\Player;
 use App\Models\Provider;
 use App\Models\Song;
-use App\Models\StaffRole;
 use App\Models\Studio;
 use App\Models\Tag;
 use App\Models\Theme;
@@ -21,7 +20,6 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Number;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
@@ -44,7 +42,6 @@ class LookupList extends Component
         'tags' => Tag::class,
         'genres' => Genre::class,
         'themes' => Theme::class,
-        'staff-roles' => StaffRole::class,
         'languages' => Language::class,
         'platforms' => Platform::class,
         'players' => Player::class,
@@ -147,7 +144,6 @@ class LookupList extends Component
             'songs' => ['artist' => __('Artist'), 'titles' => __('Titles'), 'lyrics' => __('Lyrics')],
             'franchises', 'tags' => ['titles' => __('Titles')],
             'genres', 'themes' => ['titles' => __('Titles'), 'nsfw' => __('NSFW')],
-            'staff-roles' => ['credits' => __('Credits')],
             'languages' => ['code' => __('Code'), 'titles' => __('Titles')],
             'platforms' => ['type' => __('Type'), 'generation' => __('Generation'), 'titles' => __('Games')],
             'players' => ['website' => __('Website')],
@@ -182,7 +178,6 @@ class LookupList extends Component
             'tags' => __('Tags'),
             'genres' => __('Genres'),
             'themes' => __('Themes'),
-            'staff-roles' => __('Staff Roles'),
             'languages' => __('Languages'),
             'platforms' => __('Platforms'),
             'players' => __('Players'),
@@ -205,7 +200,6 @@ class LookupList extends Component
             'tags' => route('contributions.create.tags'),
             'genres' => route('contributions.create.genres'),
             'themes' => route('contributions.create.themes'),
-            'staff-roles' => route('contributions.create.staff-roles'),
             'languages' => route('contributions.create.languages'),
             'platforms' => route('contributions.create.platforms'),
             'players' => route('contributions.create.players'),
@@ -243,7 +237,6 @@ class LookupList extends Component
             'genres', 'themes' => $query->with(EntryPresentation::withImages(MediaCollection::Symbol))->withCount($titleCounts),
             'franchises' => $query->withCount($titleCounts),
             'tags' => $query->withCount('mediaTags'),
-            'staff-roles' => $query->select('staff_roles.*')->selectSub(DB::table('media_staff')->selectRaw('COUNT(*)')->whereColumn('media_staff.staff_role_id', 'staff_roles.id'), 'credits_count'),
             'languages' => $query->withCount('mediaLanguages'),
             'platforms' => $query->with(EntryPresentation::withImages(MediaCollection::Logo))->withCount(['games' => $unscoped]),
             default => $query->with(EntryPresentation::withImages(MediaCollection::Logo)),
@@ -284,7 +277,6 @@ class LookupList extends Component
                 trans_choice('{0} No titles|{1} 1 title|[2,*] :count titles', $titles()),
             ],
             'tags' => [null, 'square', 'list_bullet', ['titles' => $count((int) $lookup->media_tags_count)], (string) $lookup->description],
-            'staff-roles' => [null, 'square', 'person_badge_key_fill', ['credits' => $count((int) $lookup->credits_count)], (string) $lookup->description],
             'languages' => [null, 'square', 'globe', ['code' => (string) $lookup->code, 'titles' => $count((int) $lookup->media_languages_count)], (string) $lookup->code],
             'platforms' => [
                 $lookup->relationLoaded('media') && $lookup->getRelation('media')->isNotEmpty() ? EntryPresentation::firstImage($lookup, MediaCollection::Logo, 'empty') : null,
@@ -307,7 +299,7 @@ class LookupList extends Component
             'url' => $this->editURL($lookup),
             'label' => (string) $lookup->getAttribute($this->nameColumn()),
             'detail' => $detail,
-            'isDetailRepeated' => !in_array($this->kind, ['tags', 'staff-roles'], true),
+            'isDetailRepeated' => $this->kind !== 'tags',
             'image' => $image,
             'imageShape' => $shape,
             'symbol' => $symbol,
@@ -331,7 +323,6 @@ class LookupList extends Component
             'tags' => route('tags.edit', $lookup),
             'genres' => route('genres.edit', $lookup),
             'themes' => route('themes.edit', $lookup),
-            'staff-roles' => route('staff-roles.edit', $lookup),
             'languages' => route('languages.edit', $lookup),
             'platforms' => route('platforms.edit', $lookup),
             'players' => route('players.edit', $lookup),

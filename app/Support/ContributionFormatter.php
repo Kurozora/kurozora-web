@@ -24,7 +24,6 @@ use App\Models\Player;
 use App\Models\Provider;
 use App\Models\Season;
 use App\Models\Song;
-use App\Models\StaffRole;
 use App\Models\Studio;
 use App\Models\Tag;
 use App\Models\Theme;
@@ -444,7 +443,6 @@ final class ContributionFormatter
                 Tag::class => __('New tag: :x', ['x' => $name]),
                 Genre::class => __('New genre: :x', ['x' => $name]),
                 Theme::class => __('New theme: :x', ['x' => $name]),
-                StaffRole::class => __('New staff role: :x', ['x' => $name]),
                 Language::class => __('New language: :x', ['x' => $name]),
                 Platform::class => __('New platform: :x', ['x' => $name]),
                 Player::class => __('New player: :x', ['x' => $name]),

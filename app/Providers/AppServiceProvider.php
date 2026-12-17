@@ -65,7 +65,6 @@ use App\Models\SongLyric;
 use App\Models\SongLyricLine;
 use App\Models\SongLyricWord;
 use App\Models\SongTranslation;
-use App\Models\StaffRole;
 use App\Models\StoreProduct;
 use App\Models\Studio;
 use App\Models\Tag;
@@ -470,7 +469,6 @@ class AppServiceProvider extends ServiceProvider
         Theme::observe(ContributionObserver::class);
         Tag::observe(ContributionObserver::class);
         Franchise::observe(ContributionObserver::class);
-        StaffRole::observe(ContributionObserver::class);
         Language::observe(ContributionObserver::class);
         Player::observe(ContributionObserver::class);
         Provider::observe(ContributionObserver::class);
@@ -664,7 +662,6 @@ class AppServiceProvider extends ServiceProvider
                 SongLyricLine::class,
                 SongLyricWord::class,
                 SongTranslation::class,
-                StaffRole::class,
                 Studio::class,
                 Video::class,
             ],

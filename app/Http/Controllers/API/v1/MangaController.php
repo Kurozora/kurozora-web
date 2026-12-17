@@ -189,7 +189,7 @@ class MangaController extends Controller
                         break;
                     case 'staff':
                         $includeArray['mediaStaff'] = function ($query) {
-                            $query->with(['model', 'staffRole', 'person.media'])
+                            $query->with(['model', 'person.media'])
                                 ->limit(Manga::MAXIMUM_RELATIONSHIPS_LIMIT);
                         };
                         break;
@@ -296,7 +296,7 @@ class MangaController extends Controller
                         break;
                     case 'staff':
                         $includeArray['mediaStaff'] = function ($query) {
-                            $query->with(['model', 'staffRole', 'person.media'])
+                            $query->with(['model', 'person.media'])
                                 ->limit(Manga::MAXIMUM_RELATIONSHIPS_LIMIT);
                         };
                         break;
@@ -628,7 +628,6 @@ class MangaController extends Controller
                             }]);
                         });
                 },
-                'staffRole'
             ])
             ->cursorPaginate($data['limit'] ?? 25);
 

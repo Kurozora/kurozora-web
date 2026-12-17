@@ -15,7 +15,6 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             LanguageSeeder::class,
-            StaffRoleSeeder::class,
             GenreSeeder::class,
             ThemeSeeder::class,
             TagSeeder::class,
