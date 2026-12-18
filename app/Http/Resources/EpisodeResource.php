@@ -33,6 +33,8 @@ class EpisodeResource extends JsonResource
         $relationships = [];
         $relationships = array_merge($relationships, $this->getShowRelationship());
         $relationships = array_merge($relationships, $this->getSeasonRelationship());
+        $relationships = array_merge($relationships, $this->getPreviousEpisodesRelationship());
+        $relationships = array_merge($relationships, $this->getNextEpisodesRelationship());
 
         $resource = array_merge($resource, ['relationships' => $relationships]);
 
@@ -63,6 +65,34 @@ class EpisodeResource extends JsonResource
         return [
             'seasons' => [
                 'data' => SeasonResourceIdentity::collection([$this->resource->season])
+            ]
+        ];
+    }
+
+    /**
+     * Returns the previous episodes relationship for the resource.
+     *
+     * @return array
+     */
+    protected function getPreviousEpisodesRelationship(): array
+    {
+        return [
+            'previousEpisodes' => [
+                'data' => EpisodeResourceIdentity::collection(array_filter([$this->resource->previousEpisode]))
+            ]
+        ];
+    }
+
+    /**
+     * Returns the next episodes relationship for the resource.
+     *
+     * @return array
+     */
+    protected function getNextEpisodesRelationship(): array
+    {
+        return [
+            'nextEpisodes' => [
+                'data' => EpisodeResourceIdentity::collection(array_filter([$this->resource->nextEpisode]))
             ]
         ];
     }
