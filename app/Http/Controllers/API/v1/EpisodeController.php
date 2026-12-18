@@ -114,6 +114,14 @@ class EpisodeController extends Controller
         $includeArray['season'] = function ($query) {
             $query->with(['media']);
         };
+        $includeArray['previousEpisode'] = function ($query) {
+            $query->withoutGlobalScopes()
+                ->with(['translation']);
+        };
+        $includeArray['nextEpisode'] = function ($query) {
+            $query->withoutGlobalScopes()
+                ->with(['translation']);
+        };
 
         $episode->loadMissing($includeArray);
 
@@ -186,6 +194,14 @@ class EpisodeController extends Controller
         };
         $includeArray['season'] = function ($query) {
             $query->with(['media']);
+        };
+        $includeArray['previousEpisode'] = function ($query) {
+            $query->withoutGlobalScopes()
+                ->with(['translation']);
+        };
+        $includeArray['nextEpisode'] = function ($query) {
+            $query->withoutGlobalScopes()
+                ->with(['translation']);
         };
 
         $episode->with($includeArray);
@@ -302,6 +318,14 @@ class EpisodeController extends Controller
                                 'media',
                                 'translation'
                             ]);
+                    },
+                    'previousEpisode' => function ($query) {
+                        $query->withoutGlobalScopes()
+                            ->with(['translation']);
+                    },
+                    'nextEpisode' => function ($query) {
+                        $query->withoutGlobalScopes()
+                            ->with(['translation']);
                     },
                     'translation',
                     'videos',

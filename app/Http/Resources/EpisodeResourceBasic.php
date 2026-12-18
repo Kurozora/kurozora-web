@@ -55,11 +55,11 @@ class EpisodeResourceBasic extends JsonResource
                 'title' => $this->resource->title,
                 'synopsis' => $this->resource->synopsis,
                 'tvRating' => ['name' => $this->resource->tvRating->name, 'description' => $this->resource->tvRating->description],
+                'previousEpisodeTitle' => $this->resource->previousEpisode?->title,
+                'nextEpisodeTitle' => $this->resource->nextEpisode?->title,
                 'duration' => $this->resource->duration_string,
                 'stats' => MediaStatsResource::make($this->resource->mediaStat),
                 'videos' => VideoResource::collection($this->resource->videos),
-                // Deprecated: simulated from the kind until `is_filler` is dropped after 1.15.0.
-                'isFiller' => $this->resource->filler_kind->isFiller(),
                 'fillerKind' => $this->resource->filler_kind->value,
                 'isNsfw' => $this->resource->is_nsfw,
                 'isPremiere' => $this->resource->is_premiere,
