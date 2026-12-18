@@ -13,6 +13,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\AddToLibraryRequest;
 use App\Http\Requests\ClearUserLibraryRequest;
 use App\Http\Requests\DeleteFromLibraryRequest;
+use App\Http\Requests\GetLibraryIndexRequest;
 use App\Http\Requests\GetLibraryRequest;
 use App\Http\Requests\GetLibrarySyncRequest;
 use App\Http\Requests\LibraryImportRequest;
@@ -211,6 +212,110 @@ class LibraryController extends Controller
     }
 
     /**
+     * Returns the complete index of a user's library for one kind.
+     *
+     * @param GetLibraryIndexRequest $request
+     * @param User $user
+     *
+     * @return JsonResponse
+     * @throws AuthorizationException
+     */
+    public function libraryIndex(GetLibraryIndexRequest $request, User $user): JsonResponse
+    {
+        $viewer = auth()->user();
+
+        if ($viewer !== null && !$viewer->canInteractWith($user)) {
+            throw new AuthorizationException(__('You are not allowed to engage with this user.'));
+        }
+
+        $kind = (int) $request->validated('kind');
+        $morphClass = match ($kind) {
+            UserLibraryKind::Manga => Manga::class,
+            UserLibraryKind::Game => Game::class,
+            default => Anime::class,
+        };
+
+        $fingerprint = [
+            'route' => 'library.index',
+            'kind' => $kind,
+            'viewerId' => auth()->id(),
+            'tvRating' => $request->tvRating(),
+            'locale' => app()->getLocale(),
+        ];
+        $notModified = $this->returnIfNotModified($request, $user, $fingerprint);
+        if ($notModified !== null) {
+            return $notModified;
+        }
+        $etag = $this->stateVersionETag($user, $fingerprint);
+
+        $isOwner = auth()->id() === $user->id;
+        $table = $morphClass::TABLE_NAME;
+        $libraryTable = UserLibrary::TABLE_NAME;
+
+        $trackables = $morphClass::withoutGlobalScopes([IgnoreListScope::class])
+            ->with(['translation', 'media', 'genres', 'mediaStat', 'studios'])
+            ->when($morphClass === Anime::class, function ($query) {
+                $query->with(['latestAiredEpisode', 'nextEpisode']);
+            })
+            ->whereIn($table . '.id', function ($sub) use ($libraryTable, $morphClass, $user, $isOwner) {
+                $sub->select('trackable_id')
+                    ->from($libraryTable)
+                    ->where('user_id', '=', $user->id)
+                    ->where('trackable_type', '=', $morphClass)
+                    ->whereNull('deleted_at')
+                    ->when(!$isOwner, function ($query) {
+                        $query->where('is_hidden', '=', false);
+                    });
+            })
+            ->lazy(500);
+
+        $trackableRows = [];
+        $visibleIDs = [];
+
+        foreach ($trackables as $trackable) {
+            $trackableRows[] = $this->buildTrackableRow($trackable, $morphClass);
+            $visibleIDs[$trackable->id] = true;
+        }
+
+        $entries = $this->libraryEntryRowsQuery($user)
+            ->where($libraryTable . '.trackable_type', '=', $morphClass)
+            ->when(!$isOwner, function ($query) use ($libraryTable) {
+                $query->where($libraryTable . '.is_hidden', '=', false);
+            })
+            ->orderByDesc($libraryTable . '.updated_at')
+            ->orderByDesc($libraryTable . '.id')
+            ->lazy(500);
+
+        $entryRows = [];
+        $emittedIDs = [];
+
+        foreach ($entries as $entry) {
+            if (!isset($visibleIDs[$entry->trackable_id]) || isset($emittedIDs[$entry->trackable_id])) {
+                continue;
+            }
+            $emittedIDs[$entry->trackable_id] = true;
+
+            $row = $this->buildEntryRow($entry);
+
+            if (!$isOwner) {
+                $row['isReminded'] = false;
+                $row['remindedAt'] = null;
+            }
+
+            $entryRows[] = $row;
+        }
+
+        return JSONResult::success([
+            'data' => [
+                'relationships' => [
+                    'entries' => $entryRows,
+                    'trackables' => $trackableRows,
+                ],
+            ],
+        ])->withHeaders($this->stateVersionHeaders($etag, $user));
+    }
+
+    /**
      * Returns the user-state delta over `user_libraries`.
      *
      * @param User $user
@@ -223,42 +328,9 @@ class LibraryController extends Controller
     private function syncEntries(User $user, array $since, int $limit, int $syncTime): array
     {
         $libraryTable = UserLibrary::TABLE_NAME;
-        $ratingsTable = MediaRating::TABLE_NAME;
-        $favoritesTable = UserFavorite::TABLE_NAME;
-        $remindersTable = UserReminder::TABLE_NAME;
 
-        // Only `user_libraries` soft-deletes.
-        $query = UserLibrary::leftJoin($ratingsTable, function ($join) use ($ratingsTable, $libraryTable) {
-            $join->on($ratingsTable . '.user_id', '=', $libraryTable . '.user_id')
-                ->on($ratingsTable . '.model_id', '=', $libraryTable . '.trackable_id')
-                ->on($ratingsTable . '.model_type', '=', $libraryTable . '.trackable_type');
-        })
-            ->leftJoin($favoritesTable, function ($join) use ($favoritesTable, $libraryTable) {
-                $join->on($favoritesTable . '.user_id', '=', $libraryTable . '.user_id')
-                    ->on($favoritesTable . '.favorable_id', '=', $libraryTable . '.trackable_id')
-                    ->on($favoritesTable . '.favorable_type', '=', $libraryTable . '.trackable_type');
-            })
-            ->leftJoin($remindersTable, function ($join) use ($remindersTable, $libraryTable) {
-                $join->on($remindersTable . '.user_id', '=', $libraryTable . '.user_id')
-                    ->on($remindersTable . '.remindable_id', '=', $libraryTable . '.trackable_id')
-                    ->on($remindersTable . '.remindable_type', '=', $libraryTable . '.trackable_type');
-            })
-            ->where($libraryTable . '.user_id', '=', $user->id)
-            ->whereIn($libraryTable . '.trackable_type', array_values(UserLibraryKind::syncStreams()))
-            ->select([
-                $libraryTable . '.*',
-                $ratingsTable . '.id as rating_id',
-                $ratingsTable . '.rating as rating_score',
-                $ratingsTable . '.description as rating_description',
-                $ratingsTable . '.is_spoiler as rating_is_spoiler',
-                $ratingsTable . '.recommendation as rating_recommendation',
-                $ratingsTable . '.created_at as rating_created_at',
-                $ratingsTable . '.updated_at as rating_updated_at',
-                $favoritesTable . '.id as favorite_id',
-                $favoritesTable . '.created_at as favorited_at',
-                $remindersTable . '.id as reminder_id',
-                $remindersTable . '.created_at as reminded_at',
-            ]);
+        $query = $this->libraryEntryRowsQuery($user)
+            ->whereIn($libraryTable . '.trackable_type', array_values(UserLibraryKind::syncStreams()));
 
         $cursor = $this->applyCursor($query, $libraryTable, $since, true);
 
@@ -301,6 +373,53 @@ class LibraryController extends Controller
             'rows' => $rows,
             'referencedIDs' => $referencedIDs,
         ];
+    }
+
+    /**
+     * Returns the query of a user's library rows joined with their rating, favorite and reminder.
+     *
+     * @param User $user
+     *
+     * @return Builder
+     */
+    private function libraryEntryRowsQuery(User $user): Builder
+    {
+        $libraryTable = UserLibrary::TABLE_NAME;
+        $ratingsTable = MediaRating::TABLE_NAME;
+        $favoritesTable = UserFavorite::TABLE_NAME;
+        $remindersTable = UserReminder::TABLE_NAME;
+
+        // Only `user_libraries` soft-deletes.
+        return UserLibrary::leftJoin($ratingsTable, function ($join) use ($ratingsTable, $libraryTable) {
+            $join->on($ratingsTable . '.user_id', '=', $libraryTable . '.user_id')
+                ->on($ratingsTable . '.model_id', '=', $libraryTable . '.trackable_id')
+                ->on($ratingsTable . '.model_type', '=', $libraryTable . '.trackable_type');
+        })
+            ->leftJoin($favoritesTable, function ($join) use ($favoritesTable, $libraryTable) {
+                $join->on($favoritesTable . '.user_id', '=', $libraryTable . '.user_id')
+                    ->on($favoritesTable . '.favorable_id', '=', $libraryTable . '.trackable_id')
+                    ->on($favoritesTable . '.favorable_type', '=', $libraryTable . '.trackable_type');
+            })
+            ->leftJoin($remindersTable, function ($join) use ($remindersTable, $libraryTable) {
+                $join->on($remindersTable . '.user_id', '=', $libraryTable . '.user_id')
+                    ->on($remindersTable . '.remindable_id', '=', $libraryTable . '.trackable_id')
+                    ->on($remindersTable . '.remindable_type', '=', $libraryTable . '.trackable_type');
+            })
+            ->where($libraryTable . '.user_id', '=', $user->id)
+            ->select([
+                $libraryTable . '.*',
+                $ratingsTable . '.id as rating_id',
+                $ratingsTable . '.rating as rating_score',
+                $ratingsTable . '.description as rating_description',
+                $ratingsTable . '.is_spoiler as rating_is_spoiler',
+                $ratingsTable . '.recommendation as rating_recommendation',
+                $ratingsTable . '.created_at as rating_created_at',
+                $ratingsTable . '.updated_at as rating_updated_at',
+                $favoritesTable . '.id as favorite_id',
+                $favoritesTable . '.created_at as favorited_at',
+                $remindersTable . '.id as reminder_id',
+                $remindersTable . '.created_at as reminded_at',
+            ]);
     }
 
     /**
@@ -370,6 +489,18 @@ class LibraryController extends Controller
             ],
             'rows' => $models->map(fn ($model) => $this->buildTrackableRow($model, $morphClass))->all(),
         ];
+    }
+
+    /**
+     * Returns the query of the given trackable model without its global scopes.
+     *
+     * @param string $morphClass
+     *
+     * @return Builder
+     */
+    private function trackableQuery(string $morphClass): Builder
+    {
+        return $morphClass::withoutGlobalScopes();
     }
 
     /**
@@ -497,18 +628,6 @@ class LibraryController extends Controller
         }
 
         return $incoming + ['syncedAt' => $syncTime];
-    }
-
-    /**
-     * Returns the query of the given trackable model without its global scopes.
-     *
-     * @param string $morphClass
-     *
-     * @return Builder
-     */
-    private function trackableQuery(string $morphClass): Builder
-    {
-        return $morphClass::withoutGlobalScopes();
     }
 
     /**
