@@ -9,6 +9,13 @@ use Symfony\Component\HttpFoundation\Response;
 trait WithCatalogCacheHeaders
 {
     /**
+     * The response version included in every catalog ETag.
+     *
+     * @var int
+     */
+    protected const int CATALOG_ETAG_VERSION = 2;
+
+    /**
      * Returns a 304 `JsonResponse` when the client's `If-None-Match` matches the catalog ETag.
      *
      * @param Request $request
@@ -58,6 +65,7 @@ trait WithCatalogCacheHeaders
      */
     protected function catalogETag(array $fingerprint): string
     {
+        $fingerprint['version'] = self::CATALOG_ETAG_VERSION;
         ksort($fingerprint);
 
         return '"' . sha1(json_encode($fingerprint)) . '"';
