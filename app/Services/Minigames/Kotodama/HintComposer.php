@@ -538,7 +538,7 @@ class HintComposer
      */
     protected static function monthName(int $month): string
     {
-        return now()->month($month)->translatedFormat('F');
+        return now()->startOfMonth()->month($month)->translatedFormat('F');
     }
 
     /**
