@@ -24,7 +24,8 @@ return new class extends Migration
             $table->id();
             $table->unsignedInteger('anidb_id')->unique()->nullable();
             $table->unsignedInteger('anilist_id')->unique()->nullable();
-            $table->string('animeplanet_id')->nullable();
+            $table->string('animeplanet_slug')->nullable();
+            $table->unsignedInteger('animeplanet_id')->unique()->nullable();
             $table->unsignedInteger('anisearch_id')->nullable();
             $table->string('filler_id')->nullable();
             $table->string('imdb_id')->nullable();

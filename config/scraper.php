@@ -73,6 +73,14 @@ return [
             'game' => 'https://www.igdb.com/games/:x',
             'image' => 'https://images.igdb.com/igdb/image/upload/t_1080p/:x.jpg',
         ],
+
+        'animeplanet' => [
+            'base' => 'https://www.anime-planet.com',
+            'anime' => 'https://www.anime-planet.com/anime/:x',
+            'anime_all' => 'https://www.anime-planet.com/anime/all',
+            'manga' => 'https://www.anime-planet.com/manga/:x',
+            'manga_all' => 'https://www.anime-planet.com/manga/all',
+        ],
     ],
 
     /*
@@ -98,6 +106,12 @@ return [
             'decay_seconds' => env('SCRAPER_IGDB_DECAY_SECONDS', 60),
             'max_wait_seconds' => env('SCRAPER_IGDB_MAX_WAIT_SECONDS', 300),
         ],
+        'animeplanet' => [
+            'key' => 'scraper:animeplanet',
+            'max_attempts' => env('SCRAPER_ANIMEPLANET_MAX_ATTEMPTS', 30),
+            'decay_seconds' => env('SCRAPER_ANIMEPLANET_DECAY_SECONDS', 60),
+            'max_wait_seconds' => env('SCRAPER_ANIMEPLANET_MAX_WAIT_SECONDS', 300),
+        ],
     ],
 
     /*
@@ -105,9 +119,7 @@ return [
     | curl-impersonate
     |--------------------------------------------------------------------------
     |
-    | IGDB's game pages sit behind a Cloudflare fingerprint challenge that PHP's
-    | native TLS stack cannot pass. The IGDB spider shells out to curl-impersonate
-    | so requests carry a genuine browser TLS/HTTP2 fingerprint.
+    | Spiders behind a TLS fingerprint challenge send requests through curl-impersonate.
     |
     */
 

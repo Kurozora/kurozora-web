@@ -11,7 +11,7 @@ Route::prefix('/{anime_planet_url}')
         Route::prefix('/anime')
             ->name('.anime')
             ->group(function () {
-                Route::prefix('{anime:animeplanet_id}')
+                Route::prefix('{anime:animeplanet_slug}')
                     ->name('.details')
                     ->group(function () {
                         Route::get('/', [AnimeController::class, 'show'])
@@ -25,7 +25,7 @@ Route::prefix('/{anime_planet_url}')
         Route::prefix('/manga')
             ->name('.manga')
             ->group(function () {
-                Route::prefix('{manga:animeplanet_id}')
+                Route::prefix('{manga:animeplanet_slug}')
                     ->name('.details')
                     ->group(function () {
                         Route::get('/', [MangaController::class, 'show'])
