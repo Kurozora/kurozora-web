@@ -122,12 +122,6 @@
                 @elseif ($entry instanceof \App\Models\Platform)
                     <livewire:platform.edit-form :platform="$entry" />
                 @elseif ($entry instanceof \App\Models\Song)
-                    @if ($entry->exists)
-                        @can('edit-catalog')
-                            <livewire:song.synced-lyrics :song="$entry" />
-                        @endcan
-                    @endif
-
                     <livewire:song.edit-form :song="$entry" />
                 @elseif ($entry instanceof \App\Models\Season)
                     @if ($entry->exists)

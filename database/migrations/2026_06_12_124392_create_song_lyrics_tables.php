@@ -36,9 +36,6 @@ return new class extends Migration
             // Set index key constraints
             $table->index(['song_id', 'status', 'deleted_at']);
 
-            // Set unique key constraints
-            $table->unique(['song_id', 'source', 'language']);
-
             // Set foreign key constraints
             $table->foreign('song_id')
                 ->references('id')

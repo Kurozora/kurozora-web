@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\ChangeOperation;
+use App\Enums\Language;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -58,5 +60,96 @@ class SongLyric extends KModel
     {
         return $this->hasMany(SongLyricLine::class)
             ->orderBy('position');
+    }
+
+    /**
+     * The summary of lyrics as people read it.
+     *
+     * @param string      $language
+     * @param string      $timing
+     * @param string|null $source
+     * @param int         $lineCount
+     *
+     * @return string
+     */
+    public static function summaryOf(string $language, string $timing, ?string $source, int $lineCount): string
+    {
+        return collect([
+            Language::fromCode(explode('-', $language)[0])?->name ?? strtoupper($language),
+            match ($timing) {
+                'word' => __('Word by word'),
+                'line' => __('Line by line'),
+                default => __('Not synced'),
+            },
+            match ($source) {
+                'apple' => 'Apple Music',
+                'lrclib' => 'LRCLIB',
+                default => __('Submitted'),
+            },
+            trans_choice('{1} 1 line|[2,*] :count lines', $lineCount),
+        ])->implode(' · ');
+    }
+
+    /**
+     * The summary and text of each of the lyrics with the IDs, in order.
+     *
+     * @param int[] $lyricIDs
+     *
+     * @return string[]
+     */
+    public static function presentations(array $lyricIDs): array
+    {
+        $lyrics = self::withTrashed()
+            ->whereKey($lyricIDs)
+            ->with(['lines' => fn ($query) => $query->where('kind', '=', 'original')->select(['id', 'song_lyric_id', 'position', 'text'])])
+            ->get()
+            ->keyBy('id');
+
+        return array_map(function (int $lyricID) use ($lyrics) {
+            $lyric = $lyrics->get($lyricID);
+
+            if ($lyric === null) {
+                return __('Lyrics that are no longer kept');
+            }
+
+            return self::summaryOf($lyric->language, $lyric->timing, $lyric->source, $lyric->lines->count())
+                . "\n\n" . $lyric->lines->pluck('text')->implode("\n");
+        }, $lyricIDs);
+    }
+
+    /**
+     * Shows or hides the song's lyrics for a contribution and returns them as applied.
+     *
+     * @param Song  $song
+     * @param int   $operation
+     * @param array $entry
+     *
+     * @return array
+     */
+    public static function applyContributionEntry(Song $song, int $operation, array $entry): array
+    {
+        $lyric = self::withTrashed()
+            ->where('song_id', '=', $song->id)
+            ->find((int) ($entry['song_lyric_id'] ?? 0));
+
+        if ($lyric === null) {
+            return $entry;
+        }
+
+        if ($operation === ChangeOperation::Add) {
+            if ($lyric->trashed()) {
+                $lyric->restore();
+            }
+
+            $lyric->status = 'approved';
+        } else if ($operation === ChangeOperation::Remove) {
+            $lyric->status = 'rejected';
+        }
+
+        if ($lyric->isDirty()) {
+            $lyric->save();
+        }
+
+        return ['song_lyric_id' => $lyric->id];
     }
 }

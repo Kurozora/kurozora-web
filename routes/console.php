@@ -37,6 +37,13 @@ Schedule::command('delete:stale_staged_images')
     ->onOneServer();
 
 /**********************************************/
+// Delete synced lyrics staged for changes that no longer wait for review every hour
+Schedule::command('delete:stale_staged_lyrics')
+    ->hourly()
+    ->name('Delete stale staged lyrics')
+    ->onOneServer();
+
+/**********************************************/
 // Delete uploaded images that weren't sent within an hour every five minutes
 Schedule::command('delete:stale_image_uploads')
     ->everyFiveMinutes()

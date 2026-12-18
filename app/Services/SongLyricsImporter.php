@@ -1,0 +1,735 @@
+<?php
+
+namespace App\Services;
+
+use App\Exceptions\LyricsImportException;
+use App\Models\Song;
+use App\Models\SongLyric;
+use App\Models\SongLyricLine;
+use App\Models\SongLyricWord;
+use App\Models\User;
+use DOMDocument;
+use DOMElement;
+use DOMText;
+use DOMXPath;
+use Generator;
+use Illuminate\Support\Facades\DB;
+
+class SongLyricsImporter
+{
+    private const string NS_TT = 'http://www.w3.org/ns/ttml';
+    private const string NS_TTM = 'http://www.w3.org/ns/ttml#metadata';
+    private const string NS_TTP = 'http://www.w3.org/ns/ttml#parameter';
+    private const string NS_ITUNES = 'http://music.apple.com/lyric-ttml-internal';
+    private const string NS_XML = 'http://www.w3.org/XML/1998/namespace';
+
+    /**
+     * The largest file, in kilobytes, that can be imported.
+     *
+     * @var int
+     */
+    const int MAX_FILE_SIZE = 1024;
+
+    /**
+     * The most lines a file can hold across its lyrics, translations and pronunciations.
+     *
+     * @var int
+     */
+    const int MAX_LINES = 1500;
+
+    /**
+     * The most timed words a file can hold.
+     *
+     * @var int
+     */
+    const int MAX_WORDS = 15000;
+
+    /**
+     * The most singers a file can name.
+     *
+     * @var int
+     */
+    const int MAX_AGENTS = 50;
+
+    /**
+     * The longest line, in characters.
+     *
+     * @var int
+     */
+    const int MAX_LINE_LENGTH = 1000;
+
+    /**
+     * The longest timed word, in characters.
+     *
+     * @var int
+     */
+    const int MAX_WORD_LENGTH = 200;
+
+    /**
+     * The latest time, in milliseconds, a file can use.
+     *
+     * @var int
+     */
+    const int MAX_TIME_MS = 86400000;
+
+    /**
+     * The ways lyrics can be synced.
+     *
+     * @var string[]
+     */
+    const array TIMINGS = ['word', 'line', 'none'];
+
+    /**
+     * The kinds of singers a file can name.
+     *
+     * @var string[]
+     */
+    const array AGENT_TYPES = ['person', 'character', 'group', 'organization', 'other'];
+
+    /**
+     * The span roles holding a line's translation and pronunciation.
+     *
+     * @var array
+     */
+    const array TRACK_ROLES = ['x-translation' => 'translation', 'x-roman' => 'transliteration'];
+
+    /**
+     * The frames per second of the file being parsed.
+     *
+     * @var int
+     */
+    private int $frameRate = 30;
+
+    /**
+     * The ticks per second of the file being parsed.
+     *
+     * @var int
+     */
+    private int $tickRate = 1;
+
+    /**
+     * Returns the lyrics in the given TTML document.
+     *
+     * @param string      $contents
+     * @param string|null $language
+     *
+     * @return array
+     * @throws LyricsImportException
+     */
+    public function parse(string $contents, ?string $language = null): array
+    {
+        if (strlen($contents) > self::MAX_FILE_SIZE * 1024) {
+            throw new LyricsImportException(__('The file must not be larger than :max kilobytes.', ['max' => self::MAX_FILE_SIZE]));
+        }
+
+        $contents = preg_replace('/^\xEF\xBB\xBF/', '', $contents);
+
+        if (!$this->isPlainUTF8Document($contents)) {
+            throw new LyricsImportException(__('The file isn’t a TTML lyrics file.'));
+        }
+
+        $usesInternalErrors = libxml_use_internal_errors(true);
+        $document = new DOMDocument();
+        $isLoaded = $document->loadXML($contents, LIBXML_NONET);
+        libxml_clear_errors();
+        libxml_use_internal_errors($usesInternalErrors);
+        $root = $document->documentElement;
+
+        if (!$isLoaded || $document->doctype !== null || $root?->namespaceURI !== self::NS_TT || $root->localName !== 'tt') {
+            throw new LyricsImportException(__('The file isn’t a TTML lyrics file.'));
+        }
+
+        $xpath = new DOMXPath($document);
+        $xpath->registerNamespace('tt', self::NS_TT);
+        $xpath->registerNamespace('ttm', self::NS_TTM);
+        $xpath->registerNamespace('itunes', self::NS_ITUNES);
+
+        $body = $this->firstElement($xpath, '//tt:body');
+        $language = $this->languageTag($language)
+            ?? $this->languageTag($root->getAttributeNS(self::NS_XML, 'lang'))
+            ?? $this->languageTag($body?->getAttributeNS(self::NS_XML, 'lang'))
+            ?? throw new LyricsImportException(__('The file doesn’t say which language the lyrics are in.'));
+        $this->frameRate = $this->rate($root->getAttributeNS(self::NS_TTP, 'frameRate')) ?? 30;
+        $this->tickRate = $this->rate($root->getAttributeNS(self::NS_TTP, 'tickRate')) ?? $this->rate($root->getAttributeNS(self::NS_TTP, 'frameRate')) ?? 1;
+        $declaredTiming = strtolower($root->getAttributeNS(self::NS_ITUNES, 'timing'));
+
+        if ($declaredTiming !== '' && !in_array($declaredTiming, self::TIMINGS, true)) {
+            throw new LyricsImportException(__('The file’s timing must be word, line, or none.'));
+        }
+
+        $wordCount = 0;
+        $lines = [];
+        $trackLines = [];
+        $positions = [];
+
+        foreach ($body === null ? [] : $this->paragraphs($body) as [$paragraph, $division]) {
+            $this->ensureRoomForLine($lines, $trackLines);
+            $lineKey = $paragraph->getAttributeNS(self::NS_ITUNES, 'key') ?: 'L' . (count($positions) + 1);
+
+            if ($this->identifier($lineKey) === null || isset($positions[$lineKey])) {
+                throw new LyricsImportException(__('The file has a line key that isn’t valid.'));
+            }
+
+            $positions[$lineKey] = count($positions) + 1;
+            $lines[] = [
+                'kind' => 'original',
+                'language' => $language,
+                'line_key' => $lineKey,
+                'position' => $positions[$lineKey],
+                'begin_ms' => $this->milliseconds($paragraph->getAttribute('begin')),
+                'end_ms' => $this->milliseconds($paragraph->getAttribute('end')),
+                'agent' => $this->identifier($paragraph->getAttributeNS(self::NS_TTM, 'agent') ?: $division?->getAttributeNS(self::NS_TTM, 'agent')),
+                'song_part' => $this->songPart($division?->getAttributeNS(self::NS_ITUNES, 'songPart') ?: $division?->getAttributeNS(self::NS_ITUNES, 'song-part')),
+                'text' => $this->lineText($this->visibleText($paragraph)),
+                'words' => $this->words($paragraph, $wordCount),
+            ];
+
+            foreach ($this->inlineTracks($paragraph, $language) as [$kind, $trackLanguage, $text]) {
+                if ($text !== '') {
+                    $this->addTrackLine($lines, $trackLines, $kind, $trackLanguage, $lineKey, $positions[$lineKey], $text);
+                }
+            }
+        }
+
+        if (empty($lines)) {
+            throw new LyricsImportException(__('The file has no lyrics.'));
+        }
+
+        foreach (['translation', 'transliteration'] as $kind) {
+            foreach ($xpath->query('//itunes:' . $kind) as $track) {
+                $trackLanguage = $this->languageTag($track->getAttributeNS(self::NS_XML, 'lang'))
+                    ?? throw new LyricsImportException(__('A translation or pronunciation in the file doesn’t say which language it’s in.'));
+
+                foreach ($xpath->query('itunes:text', $track) as $text) {
+                    $lineKey = $text->getAttribute('for');
+
+                    if (isset($positions[$lineKey])) {
+                        $words = $kind === 'transliteration' ? $this->words($text, $wordCount) : [];
+                        $this->addTrackLine($lines, $trackLines, $kind, $trackLanguage, $lineKey, $positions[$lineKey], $this->visibleText($text), $words);
+                    }
+                }
+            }
+        }
+
+        $hasTimedWords = collect($lines)->contains(fn (array $line) => !empty($line['words']));
+        $hasTimedLines = collect($lines)->contains(fn (array $line) => $line['begin_ms'] !== null);
+
+        return [
+            'language' => $language,
+            'timing' => $declaredTiming ?: ($hasTimedWords ? 'word' : ($hasTimedLines ? 'line' : 'none')),
+            'leading_silence_ms' => $this->milliseconds($this->firstElement($xpath, '//itunes:iTunesMetadata')?->getAttribute('leadingSilence'), true),
+            'lyric_offset_ms' => $this->milliseconds($this->firstElement($xpath, '//itunes:audio')?->getAttribute('lyricOffset'), true),
+            'duration_ms' => $this->milliseconds($body?->getAttribute('dur')),
+            'agents' => $this->agents($xpath),
+            'lines' => array_merge($lines, array_values($trackLines)),
+        ];
+    }
+
+    /**
+     * Saves the lyrics from Apple Music as the song's shown lyrics in their language.
+     *
+     * @param Song  $song
+     * @param array $lyrics
+     *
+     * @return SongLyric
+     */
+    public function import(Song $song, array $lyrics): SongLyric
+    {
+        return DB::transaction(function () use ($song, $lyrics) {
+            $lyric = SongLyric::withTrashed()
+                ->where('song_id', '=', $song->id)
+                ->where('source', '=', 'apple')
+                ->where('language', '=', $lyrics['language'])
+                ->lockForUpdate()
+                ->first();
+
+            if ($lyric === null) {
+                $lyric = SongLyric::create($this->attributes($lyrics, 'approved') + [
+                    'song_id' => $song->id,
+                    'source' => 'apple',
+                    'language' => $lyrics['language'],
+                ]);
+            } else {
+                $lineIDs = SongLyricLine::where('song_lyric_id', '=', $lyric->id)->pluck('id');
+                SongLyricWord::whereIn('song_lyric_line_id', $lineIDs)->delete();
+                SongLyricLine::whereIn('id', $lineIDs)->delete();
+
+                if ($lyric->trashed()) {
+                    $lyric->restore();
+                }
+
+                $lyric->update($this->attributes($lyrics, 'approved'));
+            }
+
+            $this->insertLines($lyric, $lyrics['lines']);
+
+            return $lyric;
+        });
+    }
+
+    /**
+     * Saves the lyrics someone uploaded as a hidden copy their contribution shows once it applies.
+     *
+     * @param Song  $song
+     * @param array $lyrics
+     * @param User  $author
+     *
+     * @return SongLyric
+     */
+    public function stage(Song $song, array $lyrics, User $author): SongLyric
+    {
+        return DB::transaction(function () use ($song, $lyrics, $author) {
+            $lyric = SongLyric::create($this->attributes($lyrics, 'pending') + [
+                'song_id' => $song->id,
+                'source' => 'user',
+                'language' => $lyrics['language'],
+                'submitted_by' => $author->id,
+            ]);
+            $this->insertLines($lyric, $lyrics['lines']);
+
+            return $lyric;
+        });
+    }
+
+    /**
+     * The lyrics' own columns.
+     *
+     * @param array  $lyrics
+     * @param string $status
+     *
+     * @return array
+     */
+    private function attributes(array $lyrics, string $status): array
+    {
+        return [
+            'timing' => $lyrics['timing'],
+            'leading_silence_ms' => $lyrics['leading_silence_ms'],
+            'lyric_offset_ms' => $lyrics['lyric_offset_ms'],
+            'duration_ms' => $lyrics['duration_ms'],
+            'agents' => $lyrics['agents'],
+            'status' => $status,
+        ];
+    }
+
+    /**
+     * Saves the lines and their words for the lyrics.
+     *
+     * @param SongLyric $lyric
+     * @param array     $lines
+     *
+     * @return void
+     */
+    private function insertLines(SongLyric $lyric, array $lines): void
+    {
+        $words = [];
+        $now = now();
+
+        foreach ($lines as $line) {
+            $lineID = $lyric->lines()->create(array_diff_key($line, ['words' => true]))->id;
+
+            foreach ($line['words'] as $position => $word) {
+                $words[] = $word + [
+                    'song_lyric_line_id' => $lineID,
+                    'position' => $position,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+            }
+        }
+
+        foreach (array_chunk($words, 1000) as $chunk) {
+            SongLyricWord::insert($chunk);
+        }
+    }
+
+    /**
+     * Returns each paragraph under the element with the division it sits in.
+     *
+     * @param DOMElement      $parent
+     * @param DOMElement|null $division
+     *
+     * @return Generator
+     */
+    private function paragraphs(DOMElement $parent, ?DOMElement $division = null): Generator
+    {
+        foreach ($parent->childNodes as $node) {
+            if (!$node instanceof DOMElement || $node->namespaceURI !== self::NS_TT) {
+                continue;
+            }
+
+            if ($node->localName === 'p') {
+                yield [$node, $division];
+            } else if ($node->localName === 'div') {
+                yield from $this->paragraphs($node, $node);
+            }
+        }
+    }
+
+    /**
+     * Returns the timed words in a paragraph or pronunciation line.
+     *
+     * @param DOMElement $container
+     * @param int        $wordCount
+     * @param bool       $isBackground
+     *
+     * @return array
+     * @throws LyricsImportException
+     */
+    private function words(DOMElement $container, int &$wordCount, bool $isBackground = false): array
+    {
+        $words = [];
+
+        foreach ($container->childNodes as $node) {
+            if ($this->isSpan($node)) {
+                $role = $node->getAttributeNS(self::NS_TTM, 'role');
+
+                if ($role === 'x-bg') {
+                    array_push($words, ...$this->words($node, $wordCount, true));
+                    continue;
+                }
+
+                if (isset(self::TRACK_ROLES[$role])) {
+                    continue;
+                }
+
+                if (++$wordCount > self::MAX_WORDS) {
+                    throw new LyricsImportException(__('The file has more than :max timed words.', ['max' => self::MAX_WORDS]));
+                }
+
+                if (mb_strlen($node->textContent) > self::MAX_WORD_LENGTH) {
+                    throw new LyricsImportException(__('A word in the file is longer than :max characters.', ['max' => self::MAX_WORD_LENGTH]));
+                }
+
+                $words[] = [
+                    'begin_ms' => $this->milliseconds($node->getAttribute('begin')) ?? 0,
+                    'end_ms' => $this->milliseconds($node->getAttribute('end')) ?? 0,
+                    'text' => $node->textContent,
+                    'is_background' => $isBackground,
+                    'trailing_space' => false,
+                ];
+            } else if ($node instanceof DOMText && $node->wholeText !== '' && trim($node->wholeText) === '' && !empty($words)) {
+                $words[count($words) - 1]['trailing_space'] = true;
+            }
+        }
+
+        return $words;
+    }
+
+    /**
+     * Returns the translations and pronunciations written inside a paragraph.
+     *
+     * @param DOMElement $paragraph
+     * @param string     $language
+     *
+     * @return array
+     */
+    private function inlineTracks(DOMElement $paragraph, string $language): array
+    {
+        $texts = [];
+        $containers = [$paragraph];
+
+        while ($container = array_shift($containers)) {
+            foreach ($container->childNodes as $node) {
+                if (!$this->isSpan($node)) {
+                    continue;
+                }
+
+                $role = $node->getAttributeNS(self::NS_TTM, 'role');
+
+                if ($role === 'x-bg') {
+                    $containers[] = $node;
+                } else if (isset(self::TRACK_ROLES[$role])) {
+                    $kind = self::TRACK_ROLES[$role];
+                    $trackLanguage = $this->languageTag($node->getAttributeNS(self::NS_XML, 'lang'))
+                        ?? ($kind === 'translation' ? 'und' : explode('-', $language)[0] . '-Latn');
+                    $texts[$kind . '|' . $trackLanguage][] = trim($this->visibleText($node));
+                }
+            }
+        }
+
+        return collect($texts)
+            ->map(fn (array $pieces, string $track) => [...explode('|', $track), implode(' ', array_filter($pieces, 'strlen'))])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Adds a translation or pronunciation line unless the track already has one for the line.
+     *
+     * @param array  $lines
+     * @param array  $trackLines
+     * @param string $kind
+     * @param string $language
+     * @param string $lineKey
+     * @param int    $position
+     * @param string $text
+     * @param array  $words
+     *
+     * @return void
+     * @throws LyricsImportException
+     */
+    private function addTrackLine(array $lines, array &$trackLines, string $kind, string $language, string $lineKey, int $position, string $text, array $words = []): void
+    {
+        $trackKey = $kind . '|' . $language . '|' . $lineKey;
+
+        if (isset($trackLines[$trackKey])) {
+            return;
+        }
+
+        $this->ensureRoomForLine($lines, $trackLines);
+        $trackLines[$trackKey] = [
+            'kind' => $kind,
+            'language' => $language,
+            'line_key' => $lineKey,
+            'position' => $position,
+            'begin_ms' => null,
+            'end_ms' => null,
+            'agent' => null,
+            'song_part' => null,
+            'text' => $this->lineText($text),
+            'words' => $words,
+        ];
+    }
+
+    /**
+     * Returns the text of the element without its translations and pronunciations.
+     *
+     * @param DOMElement $element
+     *
+     * @return string
+     */
+    private function visibleText(DOMElement $element): string
+    {
+        $text = '';
+
+        foreach ($element->childNodes as $node) {
+            if ($node instanceof DOMText) {
+                $text .= $node->data;
+            } else if ($node instanceof DOMElement && !($this->isSpan($node) && isset(self::TRACK_ROLES[$node->getAttributeNS(self::NS_TTM, 'role')]))) {
+                $text .= $this->visibleText($node);
+            }
+        }
+
+        return $text;
+    }
+
+    /**
+     * Whether the node is a TTML span.
+     *
+     * @param mixed $node
+     *
+     * @return bool
+     */
+    private function isSpan(mixed $node): bool
+    {
+        return $node instanceof DOMElement && $node->localName === 'span' && $node->namespaceURI === self::NS_TT;
+    }
+
+    /**
+     * Returns the singers the file names.
+     *
+     * @param DOMXPath $xpath
+     *
+     * @return array
+     * @throws LyricsImportException
+     */
+    private function agents(DOMXPath $xpath): array
+    {
+        $agents = [];
+
+        foreach ($xpath->query('//ttm:agent') as $agent) {
+            $key = $this->identifier($agent->getAttributeNS(self::NS_XML, 'id'));
+
+            if ($key === null) {
+                continue;
+            }
+
+            if (count($agents) >= self::MAX_AGENTS) {
+                throw new LyricsImportException(__('The file names more than :max singers.', ['max' => self::MAX_AGENTS]));
+            }
+
+            $agents[] = [
+                'key' => $key,
+                'type' => in_array($agent->getAttribute('type'), self::AGENT_TYPES, true) ? $agent->getAttribute('type') : 'person',
+            ];
+        }
+
+        return $agents;
+    }
+
+    /**
+     * Whether the document is UTF-8 text without a document type.
+     *
+     * @param string $contents
+     *
+     * @return bool
+     */
+    private function isPlainUTF8Document(string $contents): bool
+    {
+        if (trim($contents) === '' || str_contains($contents, "\0") || !mb_check_encoding($contents, 'UTF-8')) {
+            return false;
+        }
+
+        if (stripos($contents, '<!DOCTYPE') !== false || stripos($contents, '<!ENTITY') !== false) {
+            return false;
+        }
+
+        if (!str_starts_with($contents, '<?xml')) {
+            return true;
+        }
+
+        $declaration = strtolower((string) strstr($contents, '?>', true));
+        $declaresUTF8 = preg_match('/encoding\s*=\s*["\x27]utf-8["\x27]/', $declaration) === 1;
+
+        return $declaresUTF8 || !str_contains($declaration, 'encoding');
+    }
+
+    /**
+     * Ensures one more line fits in the file's limit.
+     *
+     * @param array $lines
+     * @param array $trackLines
+     *
+     * @return void
+     * @throws LyricsImportException
+     */
+    private function ensureRoomForLine(array $lines, array $trackLines): void
+    {
+        if (count($lines) + count($trackLines) >= self::MAX_LINES) {
+            throw new LyricsImportException(__('The file has more than :max lines.', ['max' => self::MAX_LINES]));
+        }
+    }
+
+    /**
+     * Returns the line's text once it's known to fit.
+     *
+     * @param string $text
+     *
+     * @return string
+     * @throws LyricsImportException
+     */
+    private function lineText(string $text): string
+    {
+        if (mb_strlen($text) > self::MAX_LINE_LENGTH) {
+            throw new LyricsImportException(__('A line in the file is longer than :max characters.', ['max' => self::MAX_LINE_LENGTH]));
+        }
+
+        return $text;
+    }
+
+    /**
+     * Returns the language tag when it's well formed.
+     *
+     * @param string|null $value
+     *
+     * @return string|null
+     */
+    private function languageTag(?string $value): ?string
+    {
+        return preg_match('/^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,3}$/', (string) $value) && strlen($value) <= 16 ? $value : null;
+    }
+
+    /**
+     * Returns the line or singer key when it's well formed.
+     *
+     * @param string|null $value
+     *
+     * @return string|null
+     */
+    private function identifier(?string $value): ?string
+    {
+        return preg_match('/^[A-Za-z0-9_.-]{1,16}$/', (string) $value) ? $value : null;
+    }
+
+    /**
+     * Returns the song part when it's well formed.
+     *
+     * @param string|null $value
+     *
+     * @return string|null
+     */
+    private function songPart(?string $value): ?string
+    {
+        return preg_match('/^[A-Za-z0-9 _-]{1,32}$/', (string) $value) ? $value : null;
+    }
+
+    /**
+     * Returns the frame or tick rate when it's a whole number in range.
+     *
+     * @param string|null $value
+     *
+     * @return int|null
+     */
+    private function rate(?string $value): ?int
+    {
+        return preg_match('/^[1-9]\d{0,8}$/', trim((string) $value)) ? (int) $value : null;
+    }
+
+    /**
+     * Converts a TTML time to milliseconds.
+     *
+     * @param string|null $value
+     * @param bool        $isSigned
+     *
+     * @return int|null
+     * @throws LyricsImportException
+     */
+    private function milliseconds(?string $value, bool $isSigned = false): ?int
+    {
+        $value = trim((string) $value);
+
+        if ($value === '') {
+            return null;
+        }
+
+        $sign = $isSigned && str_starts_with($value, '-') ? -1 : 1;
+        $value = $sign === -1 ? substr($value, 1) : $value;
+
+        if (preg_match('/^(\d{1,9}(?:\.\d{1,9})?)(h|ms|m|s|f|t)$/', $value, $matches)) {
+            $seconds = (float) $matches[1] * match ($matches[2]) {
+                'h' => 3600,
+                'm' => 60,
+                's' => 1,
+                'ms' => 0.001,
+                'f' => 1 / $this->frameRate,
+                't' => 1 / $this->tickRate,
+            };
+        } else if (preg_match('/^\d{1,6}(?::\d{1,6}){0,3}(?:\.\d{1,9})?$/', $value)) {
+            $parts = explode(':', $value);
+            $frames = count($parts) === 4 ? (float) array_pop($parts) : 0.0;
+            $seconds = $frames / $this->frameRate;
+            $wholeSeconds = 0.0;
+
+            foreach ($parts as $part) {
+                $wholeSeconds = $wholeSeconds * 60 + (float) $part;
+            }
+
+            $seconds += $wholeSeconds;
+        } else {
+            throw new LyricsImportException(__('The file has a time that isn’t valid.'));
+        }
+
+        $milliseconds = (int) round($seconds * 1000);
+
+        if ($milliseconds > self::MAX_TIME_MS) {
+            throw new LyricsImportException(__('The file has a time that isn’t valid.'));
+        }
+
+        return $sign * $milliseconds;
+    }
+
+    /**
+     * Returns the first element the query finds.
+     *
+     * @param DOMXPath $xpath
+     * @param string   $query
+     *
+     * @return DOMElement|null
+     */
+    private function firstElement(DOMXPath $xpath, string $query): ?DOMElement
+    {
+        $element = $xpath->query($query)->item(0);
+
+        return $element instanceof DOMElement ? $element : null;
+    }
+}

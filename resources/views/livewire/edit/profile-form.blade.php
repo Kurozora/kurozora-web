@@ -102,6 +102,13 @@
                 @endif
             </section>
 
+            {{-- Synced Lyrics --}}
+            @if (array_key_exists('synced_lyrics', $this->sectionNames))
+                <section class="mb-8 scroll-mt-26" data-edit-section-panel="synced_lyrics">
+                    @include('livewire.edit.partials.synced-lyrics')
+                </section>
+            @endif
+
             {{-- Links --}}
             @if (array_key_exists('links', $this->sectionNames))
             <section class="flex flex-col gap-6 mb-8 scroll-mt-26" data-edit-section-panel="links">
