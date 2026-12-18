@@ -15,6 +15,8 @@ use BenSampo\Enum\Enum;
  * @method static Importer VNDB()
  * @method static Importer YouTube()
  * @method static Importer Fixer()
+ * @method static Importer MangaBaka()
+ * @method static Importer Wikidata()
  */
 final class Importer extends Enum
 {
@@ -28,6 +30,8 @@ final class Importer extends Enum
     const int VNDB                 = 7;
     const int YouTube              = 8;
     const int Fixer                = 9;
+    const int MangaBaka            = 10;
+    const int Wikidata             = 11;
 
     /**
      * The name of the importer.
@@ -49,6 +53,8 @@ final class Importer extends Enum
             self::VNDB => 'VNDB',
             self::YouTube => 'YouTube',
             self::Fixer => __('Automatic Fix'),
+            self::MangaBaka => 'MangaBaka',
+            self::Wikidata => 'Wikidata',
             default => parent::getDescription($value),
         };
     }

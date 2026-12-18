@@ -62,6 +62,8 @@ class ImportRunTracker
         'import:anime_season_ids' => Importer::AnimeLists,
         'import:anime_offline_ids' => Importer::AnimeOfflineDatabase,
         'scrape:animeplanet_ids' => Importer::AnimePlanet,
+        'import:mangabaka_animeplanet_slugs' => Importer::MangaBaka,
+        'import:wikidata_animeplanet_slugs' => Importer::Wikidata,
         'scrape:anime_filler' => Importer::AnimeFillerList,
         'import:games' => Importer::IGDB,
         'scrape:igdb_anime_games' => Importer::IGDB,
