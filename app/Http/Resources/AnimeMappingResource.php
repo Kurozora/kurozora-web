@@ -30,6 +30,7 @@ class AnimeMappingResource extends JsonResource
             'anilist' => $this->resource->anilist_id,
             'kitsu' => $this->resource->kitsu_id,
             'anidb' => $this->resource->anidb_id,
+            // TODO: Drop this cast once the next forced update ships.
             'anime_planet' => $this->resource->animeplanet_id !== null ? (string) $this->resource->animeplanet_id : null,
             'anisearch' => $this->resource->anisearch_id,
             'livechart' => $this->resource->livechart_id,

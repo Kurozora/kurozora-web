@@ -31,6 +31,7 @@ class AnimeResourceBasic extends JsonResource
             'attributes'    => [
                 'anidbID'               => $this->resource->anidb_id,
                 'anilistID'             => $this->resource->anilist_id,
+                // TODO: Drop this cast once the next forced update ships.
                 'animePlanetID'         => $this->resource->animeplanet_id !== null ? (string) $this->resource->animeplanet_id : null,
                 'animePlanetSlug'       => $this->resource->animeplanet_slug,
                 'anisearchID'           => $this->resource->anisearch_id,
