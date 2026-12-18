@@ -109,7 +109,19 @@ class Episode extends KModel implements HasMedia, Sitemapable
      */
     public function ratingRestrictionFor(User $user): ?string
     {
-        return $user->hasWatched($this)
+        return $this->ratingRestriction(hasWatched: $user->hasWatched($this));
+    }
+
+    /**
+     * Returns the reason the episode may not be rated, given whether the user watched it.
+     *
+     * @param bool $hasWatched
+     *
+     * @return null|string
+     */
+    public function ratingRestriction(bool $hasWatched): ?string
+    {
+        return $hasWatched
             ? null
             : __('Please watch ":x" first.', ['x' => $this->title]);
     }

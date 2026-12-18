@@ -234,6 +234,7 @@ class ReviewController extends Controller
                 ->published()
                 ->first(),
             'reviewBoxID' => str()->random(20),
+            'ratingRestriction' => $user === null ? null : $reviewable->ratingRestrictionFor($user),
         ]);
     }
 }

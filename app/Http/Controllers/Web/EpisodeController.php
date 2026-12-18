@@ -107,6 +107,7 @@ class EpisodeController extends Controller
             'defaultSource' => $videos->keys()->first(),
             'timestamp' => $request->integer('t'),
             'reviewBoxID' => str()->random(20),
+            'ratingRestriction' => $user === null ? null : $episode->ratingRestriction(hasWatched: $episode->viewingsCount > 0),
             'schema' => $episode->toSchemaOrg(),
             'suggestedRefreshUrl' => route('episodes.section', [$episode, 'suggested-episodes'], false),
             'pageTitle' => $this->pageTitle($episode, $anime, $videos->isNotEmpty()),

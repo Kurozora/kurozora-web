@@ -124,7 +124,7 @@
                     <div class="flex justify-between items-center">
                         <p class="">{{ __('Click to Rate:') }}</p>
 
-                        <livewire:components.rating-input :model-id="$person->id" :model-type="$person->getMorphClass()" :rating="$userRating->first()?->rating" :star-size="'md'" :review-box-id="$reviewBoxID" />
+                        <livewire:components.rating-input :model-id="$person->id" :model-type="$person->getMorphClass()" :rating="$userRating->first()?->rating" :star-size="'md'" :review-box-id="$reviewBoxID" :has-review="filled($userRating->first()?->description)" />
                     </div>
 
                     <div class="flex justify-between">

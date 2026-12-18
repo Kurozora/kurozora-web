@@ -1,4 +1,11 @@
-<div>
+<div
+    x-data="ratingDialogs"
+    x-on:library-updated.window="forgetRestriction($event.detail)"
+    x-on:episode-watched.window="forgetRestriction($event.detail)"
+    x-on:review-deleted.window="$wire.hasLoadedReview = false"
+    x-on:rating-style-changed.window="$wire.hasLoadedReview = false"
+    x-on:show-review-box.window="showReviewBox($event.detail)"
+>
     <x-dialog-modal :max-width="$isDetailed ? 'lg' : 'md'" :sticky-header="true" model="showPopup">
         <x-slot:title>
             <span class="flex justify-between items-center gap-2">
@@ -78,7 +85,7 @@
                     <div class="flex items-center">
                         <p class="">{{ __('Click to Rate:') }}</p>
 
-                        <livewire:components.rating-input :model-id="$modelID" :model-type="$modelType" :rating="$rating" :star-size="'md'" />
+                        <livewire:components.rating-input :model-id="$modelID" :model-type="$modelType" :rating="$rating" :star-size="'md'" :has-review="filled($reviewText)" />
                     </div>
 
                     <div class="flex flex-col gap-2">
