@@ -20,18 +20,10 @@ class UsersPerPlan extends Partition
      */
     public function calculate(NovaRequest $request): mixed
     {
-        $counts = User::leftJoin(UserReceipt::TABLE_NAME, User::TABLE_NAME . '.uuid', '=', UserReceipt::TABLE_NAME . '.user_id')
-            ->select([User::TABLE_NAME . '.uuid', UserReceipt::TABLE_NAME . '.product_id'])
-            ->get()
-            ->groupBy('product_id')
-            ->map(fn($group) => $group->count())
-            ->mapWithKeys(function ($count, $key) {
-                return [$this->formatKeyName($key) => $count];
-            })
-            ->toArray();
+        $query = User::leftJoin(UserReceipt::TABLE_NAME, User::TABLE_NAME . '.uuid', '=', UserReceipt::TABLE_NAME . '.user_id');
 
-
-        return $this->result($counts);
+        return $this->count($request, $query, UserReceipt::TABLE_NAME . '.product_id')
+            ->label(fn(?string $productID) => $this->formatKeyName($productID ?? ''));
     }
 
     /**
