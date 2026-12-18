@@ -156,6 +156,10 @@ trait Contributable
             return $this->translate($locale, false)?->getAttribute($field->attribute);
         }
 
+        if ($field->valueResolver() !== null) {
+            return $field->normalize(($field->valueResolver())($this));
+        }
+
         if ($field->mediaCollection() !== null) {
             $images = $this->media()
                 ->where('collection_name', '=', $field->mediaCollection())

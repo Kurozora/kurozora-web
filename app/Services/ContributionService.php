@@ -1524,6 +1524,10 @@ class ContributionService
      */
     private function applyListEntry(Model $entity, ContributionField $field, int $operation, int|string|array $entry): int|string|array
     {
+        if ($field->entryApplier() !== null) {
+            return ($field->entryApplier())($entity, $operation, $field->normalizeEntry($entry) ?? (array) $entry);
+        }
+
         if ($field->isImageList()) {
             return $this->applyImageEntry($entity, $field, $operation, (array) $entry);
         }

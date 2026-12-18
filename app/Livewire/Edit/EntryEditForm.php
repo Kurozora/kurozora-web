@@ -88,6 +88,13 @@ abstract class EntryEditForm extends Component
     const array IMAGE_FIELDS = [];
 
     /**
+     * The fields holding uploaded synced lyrics.
+     *
+     * @var string[]
+     */
+    const array LYRICS_FIELDS = [];
+
+    /**
      * The most images uploaded to one collection at a time.
      *
      * @var int
@@ -519,6 +526,7 @@ abstract class EntryEditForm extends Component
             'note' => $this->note,
             'sourceURL' => $this->sourceURL,
             'locale' => $this->locale,
+            ...$this->lyricsDraft(),
         ]);
     }
 
@@ -550,6 +558,8 @@ abstract class EntryEditForm extends Component
                 }
             }
         }
+
+        $this->restoreLyricsDraft($draft);
     }
 
     /**
@@ -731,6 +741,13 @@ abstract class EntryEditForm extends Component
             return;
         }
 
+        if (in_array($key, static::LYRICS_FIELDS, true)) {
+            $this->forgetLyricsChanges();
+            $this->closeReviewIfUnchanged();
+            $this->refreshSummary();
+            return;
+        }
+
         if (!in_array($key, $this->keys(), true)) {
             return;
         }
@@ -766,6 +783,7 @@ abstract class EntryEditForm extends Component
         $this->imageEdits = [];
         $this->imageOrders = [];
         $this->cancelImageEdit();
+        $this->forgetLyricsChanges();
         $this->resetErrorBag();
         $this->isReviewing = false;
     }
@@ -1296,7 +1314,7 @@ abstract class EntryEditForm extends Component
      *
      * @return void
      */
-    private function refreshSummary(): void
+    protected function refreshSummary(): void
     {
         unset($this->changedKeys, $this->sectionStates, $this->changeCount);
 
@@ -1645,11 +1663,67 @@ abstract class EntryEditForm extends Component
     }
 
     /**
+     * The changed synced lyrics with the entries seen and the entries they're getting.
+     *
+     * @param array $stagedRecords The lyrics staged on the entry.
+     * @param bool  $isStaging
+     *
+     * @return array
+     */
+    protected function lyricsChangedValues(array &$stagedRecords = [], bool $isStaging = false): array
+    {
+        return [];
+    }
+
+    /**
+     * Each synced lyrics change as the review lists it.
+     *
+     * @param ContributionService $contributionService
+     * @param EloquentCollection  $contributorLocks
+     *
+     * @return array
+     */
+    protected function lyricsReviewChanges(ContributionService $contributionService, EloquentCollection $contributorLocks): array
+    {
+        return [];
+    }
+
+    /**
+     * Drop the synced lyrics changes and their uploads.
+     *
+     * @return void
+     */
+    protected function forgetLyricsChanges(): void
+    {
+    }
+
+    /**
+     * The synced lyrics changes kept in the draft.
+     *
+     * @return array
+     */
+    protected function lyricsDraft(): array
+    {
+        return [];
+    }
+
+    /**
+     * Put back the synced lyrics changes kept in the draft.
+     *
+     * @param array $draft
+     *
+     * @return void
+     */
+    protected function restoreLyricsDraft(array $draft): void
+    {
+    }
+
+    /**
      * Close the review once nothing is left to review.
      *
      * @return void
      */
-    private function closeReviewIfUnchanged(): void
+    protected function closeReviewIfUnchanged(): void
     {
         if (empty($this->changedValues())) {
             $this->isReviewing = false;
@@ -1704,7 +1778,7 @@ abstract class EntryEditForm extends Component
         }
 
         try {
-            $contributionService->validateChangedValues($this->entry, array_diff_key($changedValues, array_flip(static::IMAGE_FIELDS)));
+            $contributionService->validateChangedValues($this->entry, array_diff_key($changedValues, array_flip([...static::IMAGE_FIELDS, ...static::LYRICS_FIELDS])));
         } catch (ValidationException $exception) {
             $this->showErrors($exception);
         }
@@ -1735,15 +1809,21 @@ abstract class EntryEditForm extends Component
         ], ['sourceURL' => __('source')])->validate();
 
         $stagedMedia = [];
+        $stagedRecords = [];
         $isSubmitted = false;
 
         try {
-            $changedValues = [...array_diff_key($this->changedValues(), array_flip(static::IMAGE_FIELDS)), ...$this->imageChangedValues($stagedMedia, true)];
+            $changedValues = [
+                ...array_diff_key($this->changedValues(), array_flip([...static::IMAGE_FIELDS, ...static::LYRICS_FIELDS])),
+                ...$this->imageChangedValues($stagedMedia, true),
+                ...$this->lyricsChangedValues($stagedRecords, true),
+            ];
             $contribution = $this->entry->exists
                 ? $contributionService->submit($this->entry, $changedValues, $user, trim($this->note) ?: null, trim($this->sourceURL) ?: null)
                 : $contributionService->submitCreate($this->entry, $changedValues, $user, trim($this->note) ?: null, trim($this->sourceURL) ?: null);
             $isSubmitted = true;
             $this->releaseUploads(array_merge(...array_values($this->imageUploads)));
+            $this->forgetLyricsChanges();
         } catch (ValidationException $exception) {
             if (array_key_exists('sourceURL', $exception->errors())) {
                 throw $exception;
@@ -1771,6 +1851,10 @@ abstract class EntryEditForm extends Component
             if (!$isSubmitted) {
                 foreach ($stagedMedia as $media) {
                     $media->delete();
+                }
+
+                foreach ($stagedRecords as $record) {
+                    $record->forceDelete();
                 }
             }
         }
@@ -1963,7 +2047,7 @@ abstract class EntryEditForm extends Component
     #[Computed]
     public function reviewChanges(): array
     {
-        $changedValues = array_diff_key($this->changedValues(), array_flip([...static::ROW_FIELDS, ...static::IMAGE_FIELDS]));
+        $changedValues = array_diff_key($this->changedValues(), array_flip([...static::ROW_FIELDS, ...static::IMAGE_FIELDS, ...static::LYRICS_FIELDS]));
         $listValues = array_intersect_key($changedValues, array_flip(static::RELATION_FIELDS));
         $changedValues = array_diff_key($changedValues, $listValues);
         $formatter = ContributionFormatter::forFields($this->entry, array_map(
@@ -2108,6 +2192,8 @@ abstract class EntryEditForm extends Component
             }
         }
 
+        array_push($reviewChanges, ...$this->lyricsReviewChanges($contributionService, $contributorLocks));
+
         // A new entry goes live or waits as a whole.
         if (!$this->entry->exists && $user !== null && !empty($reviewChanges)) {
             $risk = max(ContributionRisk::Medium, ...array_column($reviewChanges, 'risk'));
@@ -2159,7 +2245,7 @@ abstract class EntryEditForm extends Component
 
         $contributionService = app(ContributionService::class);
         $contributorLocks = $contributionService->contributorLocks($this->entry);
-        $keys = [...$this->keys(), ...static::ROW_FIELDS, ...static::IMAGE_FIELDS];
+        $keys = [...$this->keys(), ...static::ROW_FIELDS, ...static::IMAGE_FIELDS, ...static::LYRICS_FIELDS];
         $waitingKeys = array_values(array_filter($keys, fn (string $key) => !$contributionService->goesLive($key, $this->entry::contributionField($key)->risk, $user, $contributorLocks)));
 
         return count($waitingKeys) === count($keys) ? [] : $waitingKeys;
@@ -2549,6 +2635,7 @@ abstract class EntryEditForm extends Component
                 'livewire.edit.profile-form' => $this->profileCards($sectionKey),
                 default => $this->entryCards($sectionKey),
             };
+            $cards = array_map(fn (array $card) => ['fields' => array_values(array_diff($card['fields'], static::LYRICS_FIELDS))] + $card, $cards);
             $cards = array_values(array_filter($cards, fn (array $card) => !empty($card['fields'])));
 
             if (!empty($cards)) {
@@ -3112,7 +3199,7 @@ abstract class EntryEditForm extends Component
             }
         }
 
-        return [...$changedValues, ...$this->imageChangedValues()];
+        return [...$changedValues, ...$this->imageChangedValues(), ...$this->lyricsChangedValues()];
     }
 
     /**
@@ -3131,6 +3218,10 @@ abstract class EntryEditForm extends Component
 
         if (in_array($key, static::IMAGE_FIELDS, true) && !str_ends_with($key, '_order')) {
             return count(array_unique([...array_column((array) $value[0], 'uuid'), ...array_column((array) $value[1], 'uuid')]));
+        }
+
+        if (in_array($key, static::LYRICS_FIELDS, true)) {
+            return count((array) $value[0]) + count((array) $value[1]);
         }
 
         if (!in_array($key, static::RELATION_FIELDS, true)) {
@@ -3215,7 +3306,7 @@ abstract class EntryEditForm extends Component
      */
     private function keys(): array
     {
-        $keys = array_values(array_diff(array_merge(...array_values(static::SECTIONS)), static::ROW_FIELDS, static::IMAGE_FIELDS));
+        $keys = array_values(array_diff(array_merge(...array_values(static::SECTIONS)), static::ROW_FIELDS, static::IMAGE_FIELDS, static::LYRICS_FIELDS));
 
         foreach (array_keys($this->seenValues['translations'] ?? []) as $locale) {
             foreach ($this->translatedAttributes() as $attribute) {

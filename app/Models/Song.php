@@ -16,6 +16,7 @@ use App\Traits\Model\HasTvRatedRelations;
 use App\Traits\Model\HasViews;
 use App\Traits\Model\Noteable;
 use App\Traits\SearchFilterable;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -122,6 +123,26 @@ class Song extends KModel implements HasMedia, Sitemapable
             $textID('spotify_id', 'Spotify', __('The letters and numbers after /track/.')),
             $textID('youtube_id', 'YouTube', __('The letters and numbers after watch?v=.')),
             ContributionField::imageList(MediaCollection::Artwork, __('Artwork'), ContributionRisk::High, true),
+            ContributionField::records(
+                'synced_lyrics',
+                __('Synced Lyrics'),
+                ContributionRisk::Medium,
+                'song_lyric_id',
+                fn (Song $song) => SongLyric::where('song_id', '=', $song->id)
+                    ->where('status', '=', 'approved')
+                    ->pluck('id')
+                    ->map(fn (int $id) => ['song_lyric_id' => $id])
+                    ->all(),
+                fn (Song $song, int $operation, array $entry) => SongLyric::applyContributionEntry($song, $operation, $entry),
+            )
+                ->describeRowsUsing(fn (array $entries) => SongLyric::presentations(array_map('intval', array_column($entries, 'song_lyric_id'))))
+                ->rules(fn (Song $song) => ['nullable', 'array', function (string $attribute, mixed $value, Closure $fail) use ($song) {
+                    $lyricIDs = array_values(array_unique(array_map(fn (mixed $entry) => (int) ($entry['song_lyric_id'] ?? 0), (array) $value)));
+
+                    if (SongLyric::withTrashed()->where('song_id', '=', $song->id)->whereKey($lyricIDs)->count() !== count($lyricIDs)) {
+                        $fail(__('The synced lyrics must belong to the song.'));
+                    }
+                }]),
         ];
     }
 

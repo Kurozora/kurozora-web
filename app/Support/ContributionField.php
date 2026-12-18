@@ -232,6 +232,20 @@ final class ContributionField
     private bool $isSingleImage = false;
 
     /**
+     * Returns the entries a record list holds on an entity.
+     *
+     * @var Closure|null $valueResolver
+     */
+    private ?Closure $valueResolver = null;
+
+    /**
+     * Applies an operation on one entry of a record list.
+     *
+     * @var Closure|null $entryApplier
+     */
+    private ?Closure $entryApplier = null;
+
+    /**
      * Build a field.
      *
      * @param string $key
@@ -397,6 +411,48 @@ final class ContributionField
         $field->detailColumns = $detailColumns;
 
         return $field;
+    }
+
+    /**
+     * A list of records the model owns, read and changed through the given closures.
+     *
+     * @param string  $key
+     * @param string  $name
+     * @param int     $risk
+     * @param string  $identityColumn
+     * @param Closure $resolver Returns the entity's entries.
+     * @param Closure $applier  Applies an operation on one entry and returns it.
+     *
+     * @return self
+     */
+    public static function records(string $key, string $name, int $risk, string $identityColumn, Closure $resolver, Closure $applier): self
+    {
+        $field = new self($key, $key, $name, ContributionFieldLocation::Relation, $risk);
+        $field->identityColumns = [$identityColumn];
+        $field->valueResolver = $resolver;
+        $field->entryApplier = $applier;
+
+        return $field;
+    }
+
+    /**
+     * The closure returning a record list's entries.
+     *
+     * @return Closure|null
+     */
+    public function valueResolver(): ?Closure
+    {
+        return $this->valueResolver;
+    }
+
+    /**
+     * The closure applying an operation on a record list's entry.
+     *
+     * @return Closure|null
+     */
+    public function entryApplier(): ?Closure
+    {
+        return $this->entryApplier;
     }
 
     /**
