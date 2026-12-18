@@ -78,6 +78,7 @@ class GameController extends Controller
                 ? UserLibraryStatus::fromSlug($request->string('add_to_library')->toString())
                 : null,
             'reviewBoxID' => str()->random(20),
+            'ratingRestriction' => $user === null ? null : $game->ratingRestriction(isTracking: $game->library->isNotEmpty()),
             'bannerUrl' => $game->getFirstMediaFullUrl(MediaCollection::Banner())
                 ?? $game->getFirstMediaFullUrl(MediaCollection::Poster())
                 ?? asset('images/placeholders/anime_banner.webp'),

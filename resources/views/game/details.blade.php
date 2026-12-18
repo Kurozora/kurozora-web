@@ -313,7 +313,7 @@
                         <div class="flex justify-between items-center">
                             <p class="">{{ __('Click to Rate:') }}</p>
 
-                            <livewire:components.rating-input :model-id="$game->id" :model-type="$game->getMorphClass()" :rating="$userRating->first()?->rating" :star-size="'md'" :review-box-id="$reviewBoxID" />
+                            <livewire:components.rating-input :model-id="$game->id" :model-type="$game->getMorphClass()" :rating="$userRating->first()?->rating" :star-size="'md'" :review-box-id="$reviewBoxID" :rating-restriction="$ratingRestriction" :has-review="filled($userRating->first()?->description)" />
                         </div>
 
                         <div class="flex justify-between">
@@ -490,7 +490,7 @@
 
         <x-reviews.report-modal />
 
-        <livewire:components.review-box :review-box-id="$reviewBoxID" :model-id="$game->id" :model-type="$game->getMorphClass()" :user-rating="$userRating?->first()" />
+        <livewire:components.review-box :review-box-id="$reviewBoxID" :model-id="$game->id" :model-type="$game->getMorphClass()" :user-rating="$userRating?->first()" :rating-restriction="$ratingRestriction" />
 
         @if (!empty($game->video_url))
             <x-dialog-modal id="trailer-video" maxWidth="md">

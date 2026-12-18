@@ -85,6 +85,7 @@ class AnimeController extends Controller
                 ? UserLibraryStatus::fromSlug($request->string('add_to_library')->toString())
                 : null,
             'reviewBoxID' => str()->random(20),
+            'ratingRestriction' => $user === null ? null : $anime->ratingRestriction(isTracking: $anime->library->isNotEmpty()),
             'bannerUrl' => $anime->getFirstMediaFullUrl(MediaCollection::Banner())
                 ?? $anime->getFirstMediaFullUrl(MediaCollection::Poster())
                 ?? asset('images/placeholders/anime_banner.webp'),

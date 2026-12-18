@@ -317,7 +317,7 @@
                         <div class="flex justify-between items-center">
                             <p class="">{{ __('Click to Rate:') }}</p>
 
-                            <livewire:components.rating-input :model-id="$manga->id" :model-type="$manga->getMorphClass()" :rating="$userRating->first()?->rating" :star-size="'md'" :review-box-id="$reviewBoxID" />
+                            <livewire:components.rating-input :model-id="$manga->id" :model-type="$manga->getMorphClass()" :rating="$userRating->first()?->rating" :star-size="'md'" :review-box-id="$reviewBoxID" :rating-restriction="$ratingRestriction" :has-review="filled($userRating->first()?->description)" />
                         </div>
 
                         <div class="flex justify-between">
@@ -512,7 +512,7 @@
 
         <x-reviews.report-modal />
 
-        <livewire:components.review-box :review-box-id="$reviewBoxID" :model-id="$manga->id" :model-type="$manga->getMorphClass()" :user-rating="$userRating?->first()" />
+        <livewire:components.review-box :review-box-id="$reviewBoxID" :model-id="$manga->id" :model-type="$manga->getMorphClass()" :user-rating="$userRating?->first()" :rating-restriction="$ratingRestriction" />
 
         @if ($addToLibraryStatus !== null)
             <x-dialog-modal id="add-to-library" maxWidth="md" :open="true">

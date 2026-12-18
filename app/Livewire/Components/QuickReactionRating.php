@@ -3,6 +3,7 @@
 namespace App\Livewire\Components;
 
 use App\Enums\EmojiScore;
+use App\Models\MediaRating;
 use App\Support\UserLibraryTouch;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
@@ -63,6 +64,13 @@ class QuickReactionRating extends Component
     public bool $showingRatingRestriction = false;
 
     /**
+     * Whether the user's rating has a written review.
+     *
+     * @var bool $hasReview
+     */
+    public bool $hasReview = false;
+
+    /**
      * The component's listeners.
      *
      * @return array
@@ -91,15 +99,19 @@ class QuickReactionRating extends Component
      * @param null|string $modelType
      * @param null|float  $rating
      * @param bool        $disabled
+     * @param null|string $ratingRestriction
+     * @param bool        $hasReview
      *
      * @return void
      */
-    public function mount(?string $modelId = null, ?string $modelType = null, ?float $rating = null, bool $disabled = false): void
+    public function mount(?string $modelId = null, ?string $modelType = null, ?float $rating = null, bool $disabled = false, ?string $ratingRestriction = null, bool $hasReview = false): void
     {
         $this->modelID = $modelId;
         $this->modelType = $modelType;
         $this->emojiScore = EmojiScore::fromRating($rating)?->value;
         $this->disabled = $disabled;
+        $this->ratingRestriction = $ratingRestriction;
+        $this->hasReview = $hasReview;
     }
 
     /**
@@ -131,8 +143,9 @@ class QuickReactionRating extends Component
                 ['model_type', '=', $this->modelType],
             ])->first();
 
-            // Removing the rating also deletes the review, so ask for confirmation first.
+            // Removing the rating also deletes the review.
             if (filled($mediaRating?->description)) {
+                $this->hasReview = true;
                 $this->confirmingRemoval = true;
                 return;
             }
@@ -141,6 +154,8 @@ class QuickReactionRating extends Component
             $mediaRating?->delete();
 
             $this->emojiScore = null;
+            $this->hasReview = false;
+            $this->confirmingRemoval = false;
 
             UserLibraryTouch::touch($user->id, $this->modelType, [$this->modelID]);
 
@@ -170,6 +185,8 @@ class QuickReactionRating extends Component
             ]);
 
         $this->emojiScore = $emojiScore->value;
+        $this->ratingRestriction = null;
+        $this->showingRatingRestriction = false;
 
         UserLibraryTouch::touch($user->id, $this->modelType, [$this->modelID]);
 
@@ -198,6 +215,7 @@ class QuickReactionRating extends Component
         ])->first()?->delete();
 
         $this->emojiScore = null;
+        $this->hasReview = false;
         $this->confirmingRemoval = false;
 
         UserLibraryTouch::touch($user->id, $this->modelType, [$this->modelID]);
@@ -223,6 +241,11 @@ class QuickReactionRating extends Component
             $modelType == $this->modelType
         ) {
             $this->emojiScore = EmojiScore::fromRating($rating)?->value;
+
+            // Removing the rating also deleted the review.
+            if ($rating === null || $rating < MediaRating::MIN_RATING_VALUE) {
+                $this->hasReview = false;
+            }
         }
     }
 

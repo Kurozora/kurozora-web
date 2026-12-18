@@ -6,6 +6,8 @@
                 :model-type="$modelType"
                 :rating="$rating"
                 :disabled="$disabled"
+                :rating-restriction="$ratingRestriction"
+                :has-review="$hasReview"
                 :key="'quick-reaction-rating-' . $modelID . '-' . $modelType"
             />
             @break
@@ -32,6 +34,8 @@
                 :star-size="$starSize"
                 :disabled="$disabled"
                 :allows-remove="!$disabled"
+                :rating-restriction="$ratingRestriction"
+                :has-review="$hasReview"
                 :key="'star-rating-' . $modelID . '-' . $modelType"
             />
 

@@ -224,9 +224,21 @@ class Anime extends KModel implements HasMedia, Sitemapable
      */
     public function ratingRestrictionFor(User $user): ?string
     {
-        return $user->hasNotTracked($this)
-            ? __('Please add ":x" to your library first.', ['x' => $this->title])
-            : null;
+        return $this->ratingRestriction(isTracking: $user->hasTracked($this));
+    }
+
+    /**
+     * Returns the reason the anime may not be rated, given whether the user tracks it.
+     *
+     * @param bool $isTracking
+     *
+     * @return null|string
+     */
+    public function ratingRestriction(bool $isTracking): ?string
+    {
+        return $isTracking
+            ? null
+            : __('Please add ":x" to your library first.', ['x' => $this->title]);
     }
 
     /**

@@ -52,6 +52,7 @@ class SelectPreferredRatingStyleForm extends Component
         $updater->update($this->user, $this->state);
 
         $this->dispatch('saved');
+        $this->dispatch('rating-style-changed');
     }
 
     /**

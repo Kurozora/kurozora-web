@@ -77,6 +77,13 @@ class StarRating extends Component
     public bool $showingRatingRestriction = false;
 
     /**
+     * Whether the user's rating has a written review.
+     *
+     * @var bool $hasReview
+     */
+    public bool $hasReview = false;
+
+    /**
      * The component's listeners.
      *
      * @return array
@@ -107,10 +114,12 @@ class StarRating extends Component
      * @param string      $starSize
      * @param bool        $disabled
      * @param bool        $allowsRemove
+     * @param null|string $ratingRestriction
+     * @param bool        $hasReview
      *
      * @return void
      */
-    function mount(?string $modelId = null, ?string $modelType = null, ?float $rating = null, string $starSize = 'md', bool $disabled = false, bool $allowsRemove = false): void
+    function mount(?string $modelId = null, ?string $modelType = null, ?float $rating = null, string $starSize = 'md', bool $disabled = false, bool $allowsRemove = false, ?string $ratingRestriction = null, bool $hasReview = false): void
     {
         $this->modelID = $modelId;
         $this->modelType = $modelType;
@@ -122,6 +131,8 @@ class StarRating extends Component
         };
         $this->disabled = $disabled;
         $this->allowsRemove = $allowsRemove;
+        $this->ratingRestriction = $ratingRestriction;
+        $this->hasReview = $hasReview;
     }
 
     /**
@@ -147,12 +158,16 @@ class StarRating extends Component
             // Removing the rating also deletes the review.
             if (filled($mediaRating?->description)) {
                 $this->rating = $mediaRating->rating;
+                $this->hasReview = true;
                 $this->confirmingRemoval = true;
                 return;
             }
 
             // Delete through the model so observers fire.
             $mediaRating?->delete();
+
+            $this->hasReview = false;
+            $this->confirmingRemoval = false;
         } else {
             if ($this->rating < MediaRating::MIN_RATING_VALUE || $this->rating > MediaRating::MAX_RATING_VALUE) {
                 return;
@@ -184,6 +199,9 @@ class StarRating extends Component
                     'rating' => $this->rating,
                 ]);
 
+            $this->ratingRestriction = null;
+            $this->showingRatingRestriction = false;
+
             $this->dispatch('present-notice', kind: 'rated');
         }
 
@@ -213,6 +231,7 @@ class StarRating extends Component
         ])->first()?->delete();
 
         $this->rating = -1;
+        $this->hasReview = false;
         $this->confirmingRemoval = false;
 
         UserLibraryTouch::touch($user->id, $this->modelType, [$this->modelID]);
@@ -238,6 +257,11 @@ class StarRating extends Component
             $modelType == $this->modelType
         ) {
             $this->rating = $rating;
+
+            // Removing the rating also deleted the review.
+            if ($rating === null || $rating < MediaRating::MIN_RATING_VALUE) {
+                $this->hasReview = false;
+            }
         }
     }
 

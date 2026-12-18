@@ -78,6 +78,7 @@ class MangaController extends Controller
                 ? UserLibraryStatus::fromSlug($request->string('add_to_library')->toString())
                 : null,
             'reviewBoxID' => str()->random(20),
+            'ratingRestriction' => $user === null ? null : $manga->ratingRestriction(isTracking: $manga->library->isNotEmpty()),
             'bannerUrl' => $manga->getFirstMediaFullUrl(MediaCollection::Banner())
                 ?? $manga->getFirstMediaFullUrl(MediaCollection::Poster())
                 ?? asset('images/placeholders/anime_banner.webp'),

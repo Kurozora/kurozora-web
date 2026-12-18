@@ -125,28 +125,45 @@ class ReviewBox extends Component
     public bool $showingRatingRestriction = false;
 
     /**
+     * Whether the form holds the user's saved review.
+     *
+     * @var bool $hasLoadedReview
+     */
+    public bool $hasLoadedReview = false;
+
+    /**
      * The component's listeners.
      *
-     * @var array
+     * @return array
      */
-    protected $listeners = [
-        'show-review-box' => 'handleShowReviewBox',
-    ];
+    protected function getListeners(): array
+    {
+        return [
+            'show-review-box' => 'handleShowReviewBox',
+            'star-rating-updated-' . $this->modelID . '-' . $this->modelType => 'handleRatingUpdate',
+        ];
+    }
 
     /**
      * @param string           $reviewBoxId
      * @param string           $modelId
      * @param string           $modelType
      * @param null|MediaRating $userRating
+     * @param null|string      $ratingRestriction
      *
      * @return void
      */
-    public function mount(string $reviewBoxId, string $modelId, string $modelType, $userRating): void
+    public function mount(string $reviewBoxId, string $modelId, string $modelType, $userRating, ?string $ratingRestriction = null): void
     {
         $this->reviewBoxID = $reviewBoxId;
         $this->modelID = $modelId;
         $this->modelType = $modelType;
         $this->rating = $userRating?->rating;
+        $this->ratingRestriction = $ratingRestriction;
+
+        if (auth()->check()) {
+            $this->loadReview($userRating);
+        }
     }
 
     /**
@@ -196,6 +213,25 @@ class ReviewBox extends Component
             ->with('categoryScores')
             ->first();
 
+        $this->loadReview($mediaRating);
+
+        $this->ratingRestriction = null;
+        $this->showingRatingRestriction = false;
+        $this->showPopup = true;
+    }
+
+    /**
+     * Fills the form with the authenticated user's saved review.
+     *
+     * @param null|MediaRating $mediaRating
+     *
+     * @return void
+     */
+    protected function loadReview(?MediaRating $mediaRating): void
+    {
+        $user = auth()->user();
+        $user->loadMissing('settings');
+
         $this->rating = $mediaRating?->rating;
         $this->reviewText = $mediaRating?->description ?? '';
         $this->noteText = $user->notes()
@@ -208,10 +244,35 @@ class ReviewBox extends Component
             && RatingCategory::forModelType($this->modelType)->isNotEmpty();
 
         if ($this->isDetailed) {
-            $this->loadCategoryScores($mediaRating);
+            $this->loadCategoryScores($mediaRating?->loadMissing('categoryScores'));
         }
 
-        $this->showPopup = true;
+        $this->hasLoadedReview = true;
+    }
+
+    /**
+     * Handles the event emitted when updating the rating.
+     *
+     * @param $id
+     * @param $modelID
+     * @param $modelType
+     * @param $rating
+     *
+     * @return void
+     */
+    public function handleRatingUpdate($id, $modelID, $modelType, $rating): void
+    {
+        if ($this->getID() == $id || $modelID != $this->modelID || $modelType != $this->modelType) {
+            return;
+        }
+
+        // Removing the rating also deleted the review.
+        if ($rating === null || $rating < MediaRating::MIN_RATING_VALUE) {
+            $this->clearReview();
+            return;
+        }
+
+        $this->rating = $rating;
     }
 
     /**
@@ -293,7 +354,7 @@ class ReviewBox extends Component
 
         $this->showPopup = false;
 
-        $this->dispatch('review-submitted');
+        $this->dispatch('review-submitted', type: $this->modelType, id: $this->modelID, hasReview: $reviewText !== null);
         $this->dispatch('present-notice', kind: 'rated');
     }
 
@@ -334,7 +395,7 @@ class ReviewBox extends Component
 
         $this->showPopup = false;
 
-        $this->dispatch('review-submitted');
+        $this->dispatch('review-submitted', type: $this->modelType, id: $this->modelID, hasReview: filled($mediaRating?->description));
         $this->dispatch('star-rating-updated-' . $this->modelID . '-' . $this->modelType, id: $this->getID(), modelID: $this->modelID, modelType: $this->modelType, rating: $this->rating);
 
         if ($mediaRating !== null) {
@@ -355,21 +416,35 @@ class ReviewBox extends Component
             ['model_type', '=', $this->modelType],
         ])->first()?->delete();
 
-        // The note outlives the rating, so it is left where it is.
-        $this->rating = null;
-        $this->reviewText = '';
-        $this->isSpoiler = false;
-        $this->recommendation = null;
-        $this->scores = [];
-        $this->categoryReviews = [];
+        $this->clearReview();
         $this->confirmingRemoval = false;
 
         UserLibraryTouch::touch(auth()->id(), $this->modelType, [$this->modelID]);
 
         $this->showPopup = false;
 
-        $this->dispatch('review-submitted');
+        $this->dispatch('review-submitted', type: $this->modelType, id: $this->modelID, hasReview: false);
         $this->dispatch('star-rating-updated-' . $this->modelID . '-' . $this->modelType, id: $this->getID(), modelID: $this->modelID, modelType: $this->modelType, rating: null);
+    }
+
+    /**
+     * Empties the form after the rating and its review were removed.
+     *
+     * @return void
+     */
+    protected function clearReview(): void
+    {
+        // The note outlives the rating.
+        $this->rating = null;
+        $this->reviewText = '';
+        $this->isSpoiler = false;
+        $this->recommendation = null;
+        $this->scores = [];
+        $this->categoryReviews = [];
+
+        if ($this->isDetailed) {
+            $this->loadCategoryScores(null);
+        }
     }
 
     /**

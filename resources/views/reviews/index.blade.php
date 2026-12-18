@@ -89,7 +89,7 @@
                             <p class="">{{ __('Click to Rate:') }}</p>
 
                             <div wire:ignore>
-                                <livewire:components.rating-input :model-id="$reviewable->id" :model-type="$reviewable->getMorphClass()" :rating="$userRating?->rating" :star-size="'md'" :review-box-id="$reviewBoxID" />
+                                <livewire:components.rating-input :model-id="$reviewable->id" :model-type="$reviewable->getMorphClass()" :rating="$userRating?->rating" :star-size="'md'" :review-box-id="$reviewBoxID" :rating-restriction="$ratingRestriction" :has-review="filled($userRating?->description)" />
                             </div>
                         </div>
 
@@ -119,7 +119,7 @@
         <x-reviews.report-modal />
 
         <div wire:ignore>
-            <livewire:components.review-box :review-box-id="$reviewBoxID" :model-id="$reviewable->id" :model-type="$reviewable->getMorphClass()" :user-rating="$userRating" />
+            <livewire:components.review-box :review-box-id="$reviewBoxID" :model-id="$reviewable->id" :model-type="$reviewable->getMorphClass()" :user-rating="$userRating" :rating-restriction="$ratingRestriction" />
         </div>
     </main>
 </x-base-layout>

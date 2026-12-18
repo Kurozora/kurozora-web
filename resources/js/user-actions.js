@@ -231,6 +231,51 @@ document.addEventListener('alpine:init', () => {
         },
     }))
 
+    // Opens rating dialogs from what the page already knows, without waiting for the server.
+    Alpine.data('ratingDialogs', () => ({
+        matches({ type, id }) {
+            return (type ?? this.$wire.modelType) === this.$wire.modelType && String(id) === String(this.$wire.modelID)
+        },
+
+        presentRestriction() {
+            if (!this.$wire.ratingRestriction) {
+                return false
+            }
+
+            this.$wire.showingRatingRestriction = true
+
+            return true
+        },
+
+        confirmRemoval() {
+            if (this.$wire.hasReview) {
+                this.$wire.confirmingRemoval = true
+            }
+        },
+
+        showReviewBox({ id }) {
+            if (id !== this.$wire.reviewBoxID || this.presentRestriction()) {
+                return
+            }
+
+            if (this.$wire.hasLoadedReview) {
+                this.$wire.showPopup = true
+            }
+        },
+
+        forgetRestriction(detail) {
+            if (this.matches(detail)) {
+                this.$wire.ratingRestriction = null
+            }
+        },
+
+        learnReview(detail) {
+            if (this.matches(detail)) {
+                this.$wire.hasReview = detail.hasReview
+            }
+        },
+    }))
+
     Alpine.store('episodeSeasonRanges', {})
 
     Alpine.data('episodeShareDialog', () => ({

@@ -57,6 +57,20 @@ class RatingInput extends Component
     public ?string $reviewBoxID = null;
 
     /**
+     * The reason the model may not be rated.
+     *
+     * @var string|null $ratingRestriction
+     */
+    public ?string $ratingRestriction = null;
+
+    /**
+     * Whether the user's rating has a written review.
+     *
+     * @var bool $hasReview
+     */
+    public bool $hasReview = false;
+
+    /**
      * Whether the prompt to elaborate on the rating is shown.
      *
      * @var bool $showElaboratePrompt
@@ -84,10 +98,12 @@ class RatingInput extends Component
      * @param string      $starSize
      * @param bool        $disabled
      * @param null|string $reviewBoxId
+     * @param null|string $ratingRestriction
+     * @param bool        $hasReview
      *
      * @return void
      */
-    public function mount(?string $modelId = null, ?string $modelType = null, ?float $rating = null, string $starSize = 'md', bool $disabled = false, ?string $reviewBoxId = null): void
+    public function mount(?string $modelId = null, ?string $modelType = null, ?float $rating = null, string $starSize = 'md', bool $disabled = false, ?string $reviewBoxId = null, ?string $ratingRestriction = null, bool $hasReview = false): void
     {
         $this->modelID = $modelId;
         $this->modelType = $modelType;
@@ -95,6 +111,8 @@ class RatingInput extends Component
         $this->starSize = $starSize;
         $this->disabled = $disabled;
         $this->reviewBoxID = $reviewBoxId;
+        $this->ratingRestriction = $ratingRestriction;
+        $this->hasReview = $hasReview;
     }
 
     /**
@@ -180,6 +198,7 @@ class RatingInput extends Component
 
         $this->showElaboratePrompt = false;
 
+        $this->dispatch('rating-style-changed');
         $this->dispatch('show-review-box', id: $this->reviewBoxID);
     }
 
