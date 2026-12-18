@@ -33,8 +33,14 @@ class PersonResourceBasic extends JsonResource
                 'fullGivenName' => $this->resource->full_given_name,
                 'alternativeNames' => $this->resource->alternative_names,
                 'age' => $this->resource->age_string,
-                'birthdate' => $this->resource->birthdate?->timestamp,
-                'deceasedDate' => $this->resource->deceased_date?->timestamp,
+                'birthdate' => $this->resource->birthdate?->toDate()?->timestamp, // Deprecated in favor of `birthYear`, `birthMonth` and `birthDay`.
+                'birthYear' => $this->resource->birthdate?->year,
+                'birthMonth' => $this->resource->birthdate?->month,
+                'birthDay' => $this->resource->birthdate?->day,
+                'deceasedDate' => $this->resource->deceased_date?->toDate()?->timestamp, // Deprecated in favor of `deceasedYear`, `deceasedMonth` and `deceasedDay`.
+                'deceasedYear' => $this->resource->deceased_date?->year,
+                'deceasedMonth' => $this->resource->deceased_date?->month,
+                'deceasedDay' => $this->resource->deceased_date?->day,
                 'about' => $this->resource->about,
                 'shortDescription' => $this->resource->short_description,
                 'websiteURLs' => $this->resource->website_urls,

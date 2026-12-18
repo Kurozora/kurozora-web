@@ -3,6 +3,8 @@
 namespace Database\Factories;
 
 use App\Models\Person;
+use App\Support\PartialDate;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 class PersonFactory extends Factory
@@ -33,7 +35,7 @@ class PersonFactory extends Factory
             'given_name'        => $this->faker->randomElement([$jpFaker->firstName($genderString), null]),
             'family_name'       => $this->faker->randomElement([$jpFaker->lastName, null]),
             'alternative_names' => $this->faker->randomElement([$this->faker->words(mt_rand(0, 3)), null]),
-            'birthdate'         => $this->faker->randomElement([$this->faker->date(), null]),
+            'birthdate'         => $this->faker->randomElement([PartialDate::fromDate(Carbon::parse($this->faker->date())), null]),
             'about'             => $this->faker->randomElement([$this->faker->realText(), null]),
             'website_urls'      => $this->faker->randomElement([[$this->faker->url], null]),
             'created_at'        => now(),

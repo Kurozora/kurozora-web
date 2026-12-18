@@ -2,7 +2,6 @@
 
 namespace App\Processors\MAL;
 
-use App\Enums\AstrologicalSign;
 use App\Enums\Importer;
 use App\Enums\MediaCollection;
 use App\Enums\PersonRelationshipType;
@@ -20,6 +19,7 @@ use App\Models\PersonRelationship;
 use App\Models\UnmappedImportValue;
 use App\Services\ContributionService;
 use App\Spiders\MAL\Models\PersonItem;
+use App\Support\PartialDate;
 use Carbon\Carbon;
 use DB;
 use Exception;
@@ -40,6 +40,16 @@ class PersonProcessor extends CustomItemProcessor
         'mixi.jp', 'nicovideo.jp', 'nijie.info', 'pixiv.net', 'soundcloud.com',
         'threads.net', 'tiktok.com', 'tumblr.com', 'twitcasting.tv', 'twitter.com',
         'vk.com', 'weibo.cn', 'weibo.com', 'x.com', 'youtube.com',
+    ];
+
+    /**
+     * The first three letters of each English month name mapped to its number.
+     *
+     * @var int[]
+     */
+    private const array MONTH_PREFIXES = [
+        'jan' => 1, 'feb' => 2, 'mar' => 3, 'apr' => 4, 'may' => 5, 'jun' => 6,
+        'jul' => 7, 'aug' => 8, 'sep' => 9, 'oct' => 10, 'nov' => 11, 'dec' => 12,
     ];
 
     /**
@@ -73,13 +83,13 @@ class PersonProcessor extends CustomItemProcessor
         $japaneseName = $this->getName($item->get('japaneseName'));
         $alternativeNames = $this->getAlternativeNames($item->get('alternativeNames'), $person);
         $about = $this->getAbout($item->get('about'));
-        $birthdate = $this->getBirthday($item->get('birthday'));
+        $birthdate = $this->getPartialDate($item->get('birthday'));
         $websites = $item->get('websites') ?? [];
         $animeCharacters = $item->get('animeCharacters') ?? [];
         $animeStaff = $item->get('animeStaff') ?? [];
         $mangas = $item->get('mangas') ?? [];
         $marriages = $item->get('marriages') ?? [];
-        $deceasedDate = $this->parseDate($item->get('deceasedDate'));
+        $deceasedDate = $this->getPartialDate($item->get('deceasedDate'));
 
         if (empty($person) && empty($name[0])) {
             logger()->channel('stderr')->error('❌ [MAL_ID:PERSON:' . $malID . '] Missing person name; skipping . ');
@@ -96,7 +106,6 @@ class PersonProcessor extends CustomItemProcessor
             }
 
             logger()->channel('stderr')->debug('🖨 [MAL_ID:PERSON:' . $malID . '] Creating person');
-            $astrologicalSign = $this->getAstrologicalSign($birthdate);
             $newWebsites = $this->getWebsites($websites, null);
 
             $person = Person::withoutGlobalScopes()
@@ -108,9 +117,8 @@ class PersonProcessor extends CustomItemProcessor
                     'family_name' => $japaneseName[1] ?? null,
                     'alternative_names' => $alternativeNames,
                     'about' => $about,
-                    'birthdate' => $birthdate?->toDateString(),
-                    'deceased_date' => $deceasedDate?->toDateString(),
-                    'astrological_sign' => $astrologicalSign?->value,
+                    'birthdate' => $birthdate,
+                    'deceased_date' => $deceasedDate,
                     'website_urls' => $newWebsites['website'],
                     'social_urls' => $newWebsites['social'],
                 ]);
@@ -129,11 +137,11 @@ class PersonProcessor extends CustomItemProcessor
                 ->values()
                 ->all();
             $newWebsites = $this->getWebsites($websites, $person);
-            $newBirthdate = empty($birthdate) ? $person->birthdate : $birthdate;
-            $newDeceasedDate = empty($deceasedDate) ? $person->deceased_date : $deceasedDate;
+            $newBirthdate = $this->mergeDate($person->birthdate, $birthdate);
+            $newDeceasedDate = $this->mergeDate($person->deceased_date, $deceasedDate);
 
             // A value MAL doesn't have keeps the current one.
-            $result = app(ContributionService::class)->import($person, array_filter([
+            $result = app(ContributionService::class)->import($person, array_merge(array_filter([
                 'mal_id' => $malID,
                 'first_name' => $newFirstName,
                 'last_name' => $newLastName,
@@ -141,11 +149,9 @@ class PersonProcessor extends CustomItemProcessor
                 'family_name' => $newFamilyName,
                 'alternative_names' => $newAlternativeNames ?: null,
                 'about' => blank($about) ? null : $about,
-                'birthdate' => $newBirthdate?->toDateString(),
-                'deceased_date' => $newDeceasedDate?->toDateString(),
                 'website_urls' => $newWebsites['website'] ?: null,
                 'social_urls' => $newWebsites['social'] ?: null,
-            ], fn ($value) => $value !== null), Importer::MyAnimeList);
+            ], fn ($value) => $value !== null), $this->dateParts('birth', $newBirthdate), $this->dateParts('deceased', $newDeceasedDate)), Importer::MyAnimeList);
 
             if ($isDryRun) {
                 foreach (ContributionService::dryRunLines($result) as $line) {
@@ -279,22 +285,6 @@ class PersonProcessor extends CustomItemProcessor
     }
 
     /**
-     * Get the astrological sign of the person.
-     *
-     * @param null|Carbon $birthdate
-     *
-     * @return null|AstrologicalSign
-     */
-    private function getAstrologicalSign(?Carbon $birthdate): ?AstrologicalSign
-    {
-        if (empty($birthdate)) {
-            return null;
-        }
-
-        return AstrologicalSign::getFromDate($birthdate);
-    }
-
-    /**
      * The 'about' string of the person.
      *
      * @param string|null $about
@@ -313,42 +303,86 @@ class PersonProcessor extends CustomItemProcessor
     }
 
     /**
-     * The birthday string of the person.
+     * Parse a date that may leave out its day, its month or its year.
      *
-     * @param string|null $birthday
+     * @param string|null $value
      *
-     * @return ?Carbon
+     * @return PartialDate|null
      */
-    private function getBirthday(?string $birthday): ?Carbon
+    private function getPartialDate(?string $value): ?PartialDate
     {
-        $str = empty(trim($birthday)) ? null : $birthday;
+        $value = trim(preg_replace('/\s+/', ' ', (string) $value));
+        $patterns = [
+            '/^([a-z]+)\.? (\d{1,2}),? (\d{4})$/i' => ['month' => 1, 'day' => 2, 'year' => 3],
+            '/^([a-z]+)\.? (\d{1,2})$/i' => ['month' => 1, 'day' => 2],
+            '/^([a-z]+)\.? (\d{4})$/i' => ['month' => 1, 'year' => 2],
+            '/^(\d{4})$/' => ['year' => 1],
+        ];
 
-        try {
-            $date = Carbon::createFromFormat('M d, Y', $str);
-            if ($date) {
-                return $date;
+        foreach ($patterns as $pattern => $groups) {
+            if (!preg_match($pattern, $value, $matches)) {
+                continue;
             }
-        } catch (Exception $exception) {
-            try {
-                $date = Carbon::createFromFormat('M Y', $str);
-                if ($date) {
-                    $date->day(1);
-                    return $date;
-                }
-            } catch (Exception $exception) {
-                try {
-                    $date = Carbon::createFromFormat('Y', $str);
-                    if ($date) {
-                        $date->month(1)
-                            ->day(1);
-                        return $date;
-                    }
-                } catch (Exception $exception) {
-                }
+
+            $month = isset($groups['month']) ? self::MONTH_PREFIXES[strtolower(substr($matches[$groups['month']], 0, 3))] ?? null : null;
+
+            if (isset($groups['month']) && $month === null) {
+                return null;
             }
+
+            $year = isset($groups['year']) ? (int) $matches[$groups['year']] : null;
+            $day = isset($groups['day']) ? (int) $matches[$groups['day']] : null;
+
+            return $day === null || checkdate($month, $day, $year ?? PartialDate::LEAP_YEAR) ? new PartialDate($year, $month, $day) : null;
         }
 
         return null;
+    }
+
+    /**
+     * Merge a date from MyAnimeList into the stored one.
+     *
+     * @param PartialDate|null $stored
+     * @param PartialDate|null $imported
+     *
+     * @return PartialDate|null
+     */
+    private function mergeDate(?PartialDate $stored, ?PartialDate $imported): ?PartialDate
+    {
+        if ($stored === null || $imported === null) {
+            return $imported ?? $stored;
+        }
+
+        if (!$stored->isCompatibleWith($imported)) {
+            return $imported;
+        }
+
+        $hasFilledDay = $imported->day === null && $stored->day === 1;
+        $hasFilledMonth = $imported->month === null && $stored->month === 1 && $stored->day === 1;
+        $isFilledIn = $imported->year !== null && ($imported->month === null ? $hasFilledMonth : $hasFilledDay);
+
+        return $isFilledIn ? $imported : $imported->completedWith($stored);
+    }
+
+    /**
+     * The year, month and day columns of a date under the given prefix.
+     *
+     * @param string           $prefix
+     * @param PartialDate|null $date
+     *
+     * @return array
+     */
+    private function dateParts(string $prefix, ?PartialDate $date): array
+    {
+        if ($date === null) {
+            return [];
+        }
+
+        return [
+            $prefix . '_year' => $date->year,
+            $prefix . '_month' => $date->month,
+            $prefix . '_day' => $date->day,
+        ];
     }
 
     /**

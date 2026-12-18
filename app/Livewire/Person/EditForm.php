@@ -6,6 +6,8 @@ use App\Enums\MediaCollection;
 use App\Livewire\Anime\EditForm as AnimeEditForm;
 use App\Livewire\Edit\EntryEditForm;
 use App\Models\Person;
+use App\Support\PartialDate;
+use Carbon\Carbon;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -19,7 +21,7 @@ class EditForm extends EntryEditForm
      * @var array
      */
     const array SECTIONS = [
-        'general' => ['first_name', 'last_name', 'given_name', 'family_name', 'alternative_names', 'short_description', 'about', 'birthdate', 'birth_place', 'deceased_date'],
+        'general' => ['first_name', 'last_name', 'given_name', 'family_name', 'alternative_names', 'short_description', 'about', 'birth_year', 'birth_month', 'birth_day', 'birth_place', 'deceased_year', 'deceased_month', 'deceased_day'],
         'links' => ['slug', 'website_urls', 'social_urls', 'external_urls'],
         'services' => ['mal_id', 'anidb_id', 'anison_id', 'bgmtv_id', 'discogs_id', 'egs_id', 'imdb_id', 'mbrainz_id', 'mobygames_id', 'vgmdb_id', 'vndb_id', 'wikidata_id'],
         'images' => ['media.profile', 'media.profile_order'],
@@ -122,7 +124,12 @@ class EditForm extends EntryEditForm
     #[Computed]
     public function options(): array
     {
-        return [];
+        $months = collect(range(1, 12))->mapWithKeys(fn (int $month) => [$month => Carbon::create(PartialDate::LEAP_YEAR, $month)->translatedFormat('F')])->all();
+
+        return [
+            'birth_month' => $months,
+            'deceased_month' => $months,
+        ];
     }
 
     /**

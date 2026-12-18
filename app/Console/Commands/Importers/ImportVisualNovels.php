@@ -38,6 +38,7 @@ use App\Models\Studio;
 use App\Models\Tag;
 use App\Models\Theme;
 use App\Services\ContributionService;
+use App\Support\PartialDate;
 use Carbon\Carbon;
 use Exception;
 use Generator;
@@ -2246,9 +2247,8 @@ class ImportVisualNovels extends Command
             'family_name' => $names['family'],
             'alternative_names' => $alternativeNames,
             'about' => $data['about'],
-            'birthdate' => $birthdate?->toDateString(),
+            'birthdate' => PartialDate::fromDate($birthdate),
             'birth_place' => $data['birthPlace'],
-            'astrological_sign' => $birthdate === null ? null : AstrologicalSign::getFromDate($birthdate)?->value,
             'website_urls' => array_values(array_unique(array_merge(
                 $data['urls']['website'] ?? [],
                 $data['studios'],
@@ -2296,10 +2296,18 @@ class ImportVisualNovels extends Command
             $incoming[] = $data['realName'];
         }
 
+        $storedBirthdate = $person->birthdate;
+        $importedBirthdate = PartialDate::fromDate($birthdate);
+        $filledBirthdate = $importedBirthdate !== null && ($storedBirthdate === null || $storedBirthdate->isCompatibleWith($importedBirthdate))
+            ? ($storedBirthdate?->completedWith($importedBirthdate) ?? $importedBirthdate)
+            : null;
+
         // Only blanks are filled and lists only grow.
         app(ContributionService::class)->import($person, array_filter([
             ...$attributes,
-            'birthdate' => $person->birthdate === null ? $birthdate?->toDateString() : null,
+            'birth_year' => $storedBirthdate?->year === null ? $filledBirthdate?->year : null,
+            'birth_month' => $storedBirthdate?->month === null ? $filledBirthdate?->month : null,
+            'birth_day' => $storedBirthdate?->day === null ? $filledBirthdate?->day : null,
             'birth_place' => $person->birth_place === null ? $data['birthPlace'] : null,
             'about' => $person->about === null ? $data['about'] : null,
             'website_urls' => $this->mergeUrls($person->website_urls, array_merge($data['urls']['website'] ?? [], $data['studios'])) ?: null,
@@ -2357,7 +2365,7 @@ class ImportVisualNovels extends Command
 
         $candidates = Person::on(self::CONNECTION)->withoutGlobalScopes()
             ->whereKey($matches)
-            ->get(['id', 'birthdate', 'website_urls', 'social_urls', 'external_urls']);
+            ->get(['id', 'birth_year', 'birth_month', 'birth_day', 'website_urls', 'social_urls', 'external_urls']);
 
         $best = 0;
         $scored = [];
@@ -2365,7 +2373,7 @@ class ImportVisualNovels extends Command
         foreach ($candidates as $candidate) {
             $score = 0;
 
-            if ($birthdate !== null && $candidate->birthdate?->isSameDay($birthdate)) {
+            if ($birthdate !== null && $candidate->birthdate?->toDate()?->isSameDay($birthdate)) {
                 $score += 2;
             }
 

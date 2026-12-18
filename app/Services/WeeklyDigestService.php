@@ -329,14 +329,13 @@ class WeeklyDigestService
         // so each query returns only the handful of upcoming birthdays instead of every
         // connected person id.
         $birthdayFilter = function ($query) use ($days) {
-            $query->whereNotNull(Person::TABLE_NAME . '.birthdate')
-                ->where(function ($dayGroup) use ($days) {
-                    foreach ($days as $day) {
-                        $dayGroup->orWhere(fn ($dayQuery) => $dayQuery
-                            ->whereMonth(Person::TABLE_NAME . '.birthdate', $day->month)
-                            ->whereDay(Person::TABLE_NAME . '.birthdate', $day->day));
-                    }
-                });
+            $query->where(function ($dayGroup) use ($days) {
+                foreach ($days as $day) {
+                    $dayGroup->orWhere(fn ($dayQuery) => $dayQuery
+                        ->where(Person::TABLE_NAME . '.birth_month', '=', $day->month)
+                        ->where(Person::TABLE_NAME . '.birth_day', '=', $day->day));
+                }
+            });
         };
 
         $staffIDs = Person::query()

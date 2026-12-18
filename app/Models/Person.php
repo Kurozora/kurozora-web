@@ -3,11 +3,14 @@
 namespace App\Models;
 
 use App\Casts\AsArrayObject;
+use App\Casts\AsPartialDate;
 use App\Enums\AstrologicalSign;
 use App\Enums\ContributionRisk;
 use App\Enums\MediaCollection;
+use App\Rules\ValidatePartialDate;
 use App\Scopes\BornTodayScope;
 use App\Support\ContributionField;
+use App\Support\PartialDate;
 use App\Traits\InteractsWithMediaExtension;
 use App\Traits\Model\Contributable;
 use App\Traits\Model\HasMediaRatings;
@@ -18,6 +21,7 @@ use App\Traits\Model\HasViews;
 use App\Traits\Model\Noteable;
 use App\Traits\Model\RedirectsPreviousSlugs;
 use App\Traits\SearchFilterable;
+use Carbon\Carbon;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -71,8 +75,8 @@ class Person extends KModel implements HasMedia, Sitemapable
     {
         return [
             'alternative_names' => AsArrayObject::class,
-            'birthdate'         => 'date',
-            'deceased_date'     => 'date',
+            'birthdate'         => AsPartialDate::class . ':birth',
+            'deceased_date'     => AsPartialDate::class . ':deceased',
             'external_urls'     => AsArrayObject::class,
             'social_urls'       => AsArrayObject::class,
             'website_urls'      => AsArrayObject::class,
@@ -117,10 +121,20 @@ class Person extends KModel implements HasMedia, Sitemapable
             ContributionField::column('given_name', __('Given Name'), ContributionRisk::Medium)
                 ->help(__('In their own language, like 剛昌.'))
                 ->rules(['nullable', 'string', 'max:255']),
-            ContributionField::column('birthdate', __('Birthday'), ContributionRisk::Medium)
-                ->rules(['nullable', 'date_format:Y-m-d', 'before_or_equal:today']),
-            ContributionField::column('deceased_date', __('Date of Death'), ContributionRisk::High)
-                ->rules(['nullable', 'date_format:Y-m-d', 'before_or_equal:today']),
+            ContributionField::column('birth_year', __('Birth Year'), ContributionRisk::Medium)
+                ->rules(fn (Person $person) => ['nullable', 'integer', 'min:1', 'max:' . now()->year, new ValidatePartialDate($person, 'birth')]),
+            ContributionField::column('birth_month', __('Birth Month'), ContributionRisk::Medium)
+                ->displayUsing(fn (mixed $month) => self::monthName($month))
+                ->rules(fn (Person $person) => ['nullable', 'integer', 'min:1', 'max:12', new ValidatePartialDate($person, 'birth')]),
+            ContributionField::column('birth_day', __('Birth Day'), ContributionRisk::Medium)
+                ->rules(fn (Person $person) => ['nullable', 'integer', 'min:1', 'max:31', new ValidatePartialDate($person, 'birth')]),
+            ContributionField::column('deceased_year', __('Death Year'), ContributionRisk::High)
+                ->rules(fn (Person $person) => ['nullable', 'integer', 'min:1', 'max:' . now()->year, new ValidatePartialDate($person, 'deceased')]),
+            ContributionField::column('deceased_month', __('Death Month'), ContributionRisk::High)
+                ->displayUsing(fn (mixed $month) => self::monthName($month))
+                ->rules(fn (Person $person) => ['nullable', 'integer', 'min:1', 'max:12', new ValidatePartialDate($person, 'deceased')]),
+            ContributionField::column('deceased_day', __('Death Day'), ContributionRisk::High)
+                ->rules(fn (Person $person) => ['nullable', 'integer', 'min:1', 'max:31', new ValidatePartialDate($person, 'deceased')]),
             ContributionField::column('slug', __('Slug'), ContributionRisk::High)
                 ->help(__('Lowercase letters, numbers and dashes.'))
                 ->rules(fn (Person $person) => [
@@ -195,8 +209,8 @@ class Person extends KModel implements HasMedia, Sitemapable
         parent::boot();
 
         static::saving(function (Person $person) {
-            if ($person->isDirty('birthdate')) {
-                $person->astrological_sign = $person->birthdate === null ? null : AstrologicalSign::getFromDate($person->birthdate)?->value;
+            if ($person->isDirty(['birth_month', 'birth_day'])) {
+                $person->astrological_sign = self::astrologicalSignOf($person->birth_month, $person->birth_day)?->value;
             }
         });
 
@@ -341,9 +355,9 @@ class Person extends KModel implements HasMedia, Sitemapable
         $person['letter'] = str_index($this->full_name);
         $person['full_name'] = $this->full_name;
         $person['full_given_name'] = $this->full_given_name;
-        $person['birth_month'] = $this->birthdate?->month;
-        $person['birthdate'] = $this->birthdate?->timestamp;
-        $person['deceased_date'] = $this->deceased_date?->timestamp;
+        $person['birth_month'] = $this->birth_month;
+        $person['birthdate'] = $this->birthdate?->toDate()?->timestamp;
+        $person['deceased_date'] = $this->deceased_date?->toDate()?->timestamp;
         $person['created_at'] = $this->created_at?->timestamp;
         $person['updated_at'] = $this->updated_at?->timestamp;
         return $person;
@@ -416,19 +430,44 @@ class Person extends KModel implements HasMedia, Sitemapable
      */
     public function getAgeStringAttribute(): ?string
     {
-        $birthdate = $this->birthdate;
+        $age = $this->birthdate?->age($this->deceased_date);
 
-        if (empty($birthdate)) {
+        if ($age === null) {
             return null;
         }
 
-        if (empty($this->deceased_date)) {
-            $age = $birthdate->age;
-        } else {
-            $age = (int) $birthdate->diffInYears($this->deceased_date);
+        return trans_choice('{1} :x year old|[2,*] :x years old', $age, ['x' => $age]);
+    }
+
+    /**
+     * The astrological sign of a birthday.
+     *
+     * @param int|string|null $month
+     * @param int|string|null $day
+     *
+     * @return AstrologicalSign|null
+     */
+    public static function astrologicalSignOf(int|string|null $month, int|string|null $day): ?AstrologicalSign
+    {
+        if ($month === null || $month === '' || $day === null || $day === '') {
+            return null;
         }
 
-        return trans_choice('{1} :x year old|[2,*] :x years old', $age, ['x' => $age]);
+        return AstrologicalSign::getFromDate(Carbon::create(PartialDate::LEAP_YEAR, (int) $month, (int) $day));
+    }
+
+    /**
+     * The name of the given month in the current language.
+     *
+     * @param mixed $month
+     *
+     * @return string
+     */
+    protected static function monthName(mixed $month): string
+    {
+        return is_numeric($month) && $month >= 1 && $month <= 12
+            ? Carbon::create(PartialDate::LEAP_YEAR, (int) $month)->translatedFormat('F')
+            : (string) $month;
     }
 
     /**

@@ -40,9 +40,13 @@ return new class extends Migration
             $table->json('website_urls')->nullable();
             $table->json('social_urls')->nullable();
             $table->json('external_urls')->nullable();
-            $table->date('birthdate')->nullable();
+            $table->unsignedSmallInteger('birth_year')->nullable();
+            $table->unsignedTinyInteger('birth_month')->nullable();
+            $table->unsignedTinyInteger('birth_day')->nullable();
             $table->string('birth_place')->nullable();
-            $table->date('deceased_date')->nullable();
+            $table->unsignedSmallInteger('deceased_year')->nullable();
+            $table->unsignedTinyInteger('deceased_month')->nullable();
+            $table->unsignedTinyInteger('deceased_day')->nullable();
             $table->unsignedInteger('rank_total')->default(0);
             $table->integer('view_count')->default(0);
             $table->timestamps();
@@ -52,7 +56,7 @@ return new class extends Migration
         Schema::table(Person::TABLE_NAME, function (Blueprint $table) {
             // Set index key constraints
             $table->index(['deleted_at', 'rank_total']);
-            $table->index(['deleted_at', 'birthdate']);
+            $table->index(['deleted_at', 'birth_month', 'birth_day']);
             $table->index(['anidb_id']);
             $table->index(['anison_id']);
             $table->index(['bgmtv_id']);

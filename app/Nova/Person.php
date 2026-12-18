@@ -8,7 +8,6 @@ use Ebess\AdvancedNovaMediaLibrary\Fields\Images;
 use Illuminate\Http\Request;
 use Laravel\Nova\Fields\Avatar;
 use Laravel\Nova\Fields\Code;
-use Laravel\Nova\Fields\Date;
 use Laravel\Nova\Fields\HasMany;
 use Laravel\Nova\Fields\Heading;
 use Laravel\Nova\Fields\ID;
@@ -159,15 +158,45 @@ class Person extends Resource
                 ->rules(['json'])
                 ->nullable(),
 
-            Date::make('Birthdate')
-                ->rules(['nullable', 'date'])
+            Number::make('Birth Year')
+                ->min(1)
+                ->rules('nullable', 'integer', 'min:1')
                 ->nullable()
                 ->sortable(),
 
-            Date::make('Deceased date')
-                ->rules(['nullable', 'date'])
+            Number::make('Birth Month')
+                ->min(1)
+                ->max(12)
+                ->rules('nullable', 'integer', 'min:1', 'max:12')
+                ->nullable()
+                ->hideFromIndex(),
+
+            Number::make('Birth Day')
+                ->min(1)
+                ->max(31)
+                ->rules('nullable', 'integer', 'min:1', 'max:31')
+                ->nullable()
+                ->hideFromIndex(),
+
+            Number::make('Death Year', 'deceased_year')
+                ->min(1)
+                ->rules('nullable', 'integer', 'min:1')
                 ->nullable()
                 ->sortable(),
+
+            Number::make('Death Month', 'deceased_month')
+                ->min(1)
+                ->max(12)
+                ->rules('nullable', 'integer', 'min:1', 'max:12')
+                ->nullable()
+                ->hideFromIndex(),
+
+            Number::make('Death Day', 'deceased_day')
+                ->min(1)
+                ->max(31)
+                ->rules('nullable', 'integer', 'min:1', 'max:31')
+                ->nullable()
+                ->hideFromIndex(),
 
             Select::make('Astrological Sign')
                 ->options(AstrologicalSign::asSelectArray())
