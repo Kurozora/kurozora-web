@@ -172,7 +172,7 @@
                         </x-slot:information>
 
                         <x-slot:footer>
-                            {{ $person->birthdate?->format('d F Y') }}{{ $person->astrological_sign?->description ? ', ' . $person->astrological_sign?->description : '' }}
+                            {{ $person->birthdate?->format() }}{{ $person->astrological_sign?->description ? ', ' . $person->astrological_sign?->description : '' }}
                         </x-slot:footer>
                     </x-information-list>
 

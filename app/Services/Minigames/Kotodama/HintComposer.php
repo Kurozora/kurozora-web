@@ -224,11 +224,11 @@ class HintComposer
                 };
             },
             function () use ($word, $person): ?string {
-                if ($person->birthdate === null) {
+                if ($person->birth_month === null) {
                     return null;
                 }
 
-                $month = self::monthName($person->birthdate->month);
+                $month = self::monthName((int) $person->birth_month);
 
                 return match (self::variant($word, 'person.birthday', 2)) {
                     0 => __('This person was born in :month.', ['month' => $month]),

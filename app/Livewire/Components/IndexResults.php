@@ -150,7 +150,7 @@ class IndexResults extends Component
             Person::class => $searchIndex
                 ->hydrate(fn (Builder $query) => $query->with(['media']))
                 ->letter('first_name')
-                ->type('birth_month', fn (Builder $query, int|string $month) => $query->whereMonth('birthdate', '=', $month)),
+                ->type('birth_month'),
             Studio::class => $searchIndex
                 ->hydrate(fn (Builder $query) => $query->with(['media']))
                 ->letter('name')

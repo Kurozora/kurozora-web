@@ -15,13 +15,11 @@ class BornTodayScope implements Scope
      */
     public function apply(Builder $builder, Model $model): void
     {
-        if ($model instanceof Character) {
+        if ($model instanceof Character || $model instanceof Person) {
             $builder->where([
                 ['birth_day', '=', today()->day],
                 ['birth_month', '=', today()->month],
             ]);
-        } else if ($model instanceof Person) {
-            $builder->where('birthdate', 'like', '%'.today()->format('m-d'));
         }
     }
 }
