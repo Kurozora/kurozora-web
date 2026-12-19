@@ -9,6 +9,7 @@ use App\Services\ContributionService;
 use App\Traits\Console\ReportsImports;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
+use Throwable;
 
 class ImportWikidataAnimePlanetSlugs extends Command
 {
@@ -56,11 +57,25 @@ class ImportWikidataAnimePlanetSlugs extends Command
     ];
 
     /**
+     * The column's maximum slug length.
+     *
+     * @var int
+     */
+    protected const int MAX_SLUG_LENGTH = 280;
+
+    /**
      * Short, common words a title match ignores.
      *
      * @var string[]
      */
     protected const array STOPWORDS = ['no', 'wa', 'ga', 'wo', 'ni', 'de', 'to', 'the', 'a', 'an', 'of', 'and'];
+
+    /**
+     * The number of matches skipped for a title mismatch or a failed write.
+     *
+     * @var int
+     */
+    protected int $skippedCount = 0;
 
     /**
      * Execute the console command.
@@ -114,6 +129,7 @@ class ImportWikidataAnimePlanetSlugs extends Command
 
         $this->newLine();
         $this->reportImportTotals();
+        $this->info($this->skippedCount . ' skipped for a title mismatch or a failed write.');
 
         return Command::SUCCESS;
     }
@@ -140,6 +156,7 @@ class ImportWikidataAnimePlanetSlugs extends Command
 
             if (!$this->titlesLookRelated($match['title'], $entry->original_title)) {
                 logger()->channel('stderr')->warning('⚠️ [WIKIDATA:' . class_basename($modelClass) . ' #' . $entry->id . ' mal_id=' . $entry->mal_id . ' "' . $entry->original_title . '"] Title mismatch, skipped: Wikidata reports "' . $match['title'] . '"');
+                $this->skippedCount++;
 
                 continue;
             }
@@ -148,7 +165,16 @@ class ImportWikidataAnimePlanetSlugs extends Command
             $labels[] = '[WIKIDATA:' . class_basename($modelClass) . ' #' . $entry->id . ' mal_id=' . $entry->mal_id . ' "' . $entry->original_title . '"]';
         }
 
-        $this->reportImports($labels, app(ContributionService::class)->importMany($reports, Importer::Wikidata));
+        if (empty($reports)) {
+            return;
+        }
+
+        try {
+            $this->reportImports($labels, app(ContributionService::class)->importMany($reports, Importer::Wikidata));
+        } catch (Throwable $throwable) {
+            logger()->channel('stderr')->error('⚠️ [WIKIDATA:' . class_basename($modelClass) . '] Batch of ' . count($reports) . ' failed, skipped: ' . $throwable->getMessage());
+            $this->skippedCount += count($reports);
+        }
     }
 
     /**
@@ -193,7 +219,9 @@ class ImportWikidataAnimePlanetSlugs extends Command
      */
     protected function isValidSlug(mixed $slug): bool
     {
-        return is_string($slug) && preg_match('/^[a-z0-9]+(-[a-z0-9]+)*$/', $slug) === 1;
+        return is_string($slug)
+            && strlen($slug) <= self::MAX_SLUG_LENGTH
+            && preg_match('/^[a-z0-9]+(-[a-z0-9]+)*$/', $slug) === 1;
     }
 
     /**
