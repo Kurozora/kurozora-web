@@ -22,12 +22,12 @@ use App\Models\ContributionChange;
 use App\Models\ContributionSource;
 use App\Models\FieldLock;
 use App\Models\ImportRun;
+use App\Models\Media;
 use App\Models\StaffAction;
 use App\Models\TitleMerge;
 use App\Models\User;
 use App\Notifications\ContributionReviewed;
 use App\Observers\ContributionObserver;
-use App\Models\Media;
 use App\Support\ContributionField;
 use App\Support\ContributionSourceClassifier;
 use App\Support\Media\ImageTransformingFileAdder;
@@ -37,10 +37,10 @@ use Astrotomic\Translatable\Locales;
 use BenSampo\Enum\Enum;
 use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -208,7 +208,7 @@ class ContributionService
         }
 
         $locksByEntity = $this->importerLocks(array_column($reports, 0));
-        $totalCounts = ['applied' => 0, 'unchanged' => 0, 'refused' => 0, 'locked' => 0, 'suggested' => 0];
+        $totalCounts = ['applied' => 0, 'unchanged' => 0, 'refused' => 0, 'locked' => 0, 'suggested' => 0, 'skipped' => 0];
         $results = [];
 
         foreach ($reports as $index => [$entity]) {
@@ -2957,7 +2957,7 @@ class ContributionService
      */
     private function planImport(Model $entity, array $reportedValues, Collection $locks, int $importer, bool $isForced, bool $canSuggest): array
     {
-        $counts = ['applied' => 0, 'unchanged' => 0, 'refused' => 0, 'locked' => 0, 'suggested' => 0];
+        $counts = ['applied' => 0, 'unchanged' => 0, 'refused' => 0, 'locked' => 0, 'suggested' => 0, 'skipped' => 0];
         $applied = [];
         $suggested = [];
         $changedLocks = [];
@@ -2991,6 +2991,11 @@ class ContributionService
                     $changedLocks[spl_object_id($lock)] = $lock;
                 }
 
+                continue;
+            }
+
+            if (!$isForced && !$canSuggest) {
+                $counts['skipped']++;
                 continue;
             }
 

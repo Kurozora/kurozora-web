@@ -12,7 +12,7 @@ trait ReportsImports
      *
      * @var array $importCounts
      */
-    private array $importCounts = ['applied' => 0, 'suggested' => 0, 'locked' => 0, 'refused' => 0, 'unchanged' => 0];
+    private array $importCounts = ['applied' => 0, 'suggested' => 0, 'locked' => 0, 'refused' => 0, 'unchanged' => 0, 'skipped' => 0];
 
     /**
      * Add up the outcome of each import and print what a dry run would do.
@@ -50,7 +50,7 @@ trait ReportsImports
         $isDryRun = ImportRun::current()?->is_dry_run ?? false;
 
         $this->info(($isDryRun ? '🧪 [DRY-RUN] ' . $counts['applied'] . ' would change, ' . $counts['suggested'] . ' would be suggested, ' : $counts['applied'] . ' changed, ' . $counts['suggested'] . ' suggested, ')
-            . $counts['locked'] . ' locked, ' . $counts['refused'] . ' refused, ' . $counts['unchanged'] . ' unchanged.'
+            . $counts['locked'] . ' locked, ' . $counts['refused'] . ' refused, ' . $counts['unchanged'] . ' unchanged, ' . $counts['skipped'] . ' skipped.'
             . ($isDryRun ? ' Nothing was saved.' : ''));
     }
 }

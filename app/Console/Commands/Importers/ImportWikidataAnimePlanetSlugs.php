@@ -71,11 +71,11 @@ class ImportWikidataAnimePlanetSlugs extends Command
     protected const array STOPWORDS = ['no', 'wa', 'ga', 'wo', 'ni', 'de', 'to', 'the', 'a', 'an', 'of', 'and'];
 
     /**
-     * The number of matches skipped for a title mismatch or a failed write.
+     * The number of matches rejected for a title mismatch or a failed write.
      *
      * @var int
      */
-    protected int $skippedCount = 0;
+    protected int $rejectedCount = 0;
 
     /**
      * Execute the console command.
@@ -129,7 +129,7 @@ class ImportWikidataAnimePlanetSlugs extends Command
 
         $this->newLine();
         $this->reportImportTotals();
-        $this->info($this->skippedCount . ' skipped for a title mismatch or a failed write.');
+        $this->info($this->rejectedCount . ' rejected for a title mismatch or a failed write.');
 
         return Command::SUCCESS;
     }
@@ -156,7 +156,7 @@ class ImportWikidataAnimePlanetSlugs extends Command
 
             if (!$this->titlesLookRelated($match['title'], $entry->original_title)) {
                 logger()->channel('stderr')->warning('⚠️ [WIKIDATA:' . class_basename($modelClass) . ' #' . $entry->id . ' mal_id=' . $entry->mal_id . ' "' . $entry->original_title . '"] Title mismatch, skipped: Wikidata reports "' . $match['title'] . '"');
-                $this->skippedCount++;
+                $this->rejectedCount++;
 
                 continue;
             }
@@ -173,7 +173,7 @@ class ImportWikidataAnimePlanetSlugs extends Command
             $this->reportImports($labels, app(ContributionService::class)->importMany($reports, Importer::Wikidata));
         } catch (Throwable $throwable) {
             logger()->channel('stderr')->error('⚠️ [WIKIDATA:' . class_basename($modelClass) . '] Batch of ' . count($reports) . ' failed, skipped: ' . $throwable->getMessage());
-            $this->skippedCount += count($reports);
+            $this->rejectedCount += count($reports);
         }
     }
 
