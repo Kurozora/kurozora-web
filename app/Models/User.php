@@ -1180,21 +1180,13 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
             $ipAddress = request()->ip();
         }
 
-        $device = [
+        $sessionAttribute = $model->sessionAttribute()->create([
+            'ip_address' => $ipAddress,
             'platform' => $options->get('platform'),
+            'platform_version' => $options->get('platform_version'),
             'device_vendor' => $options->get('device_vendor'),
             'device_model' => $options->get('device_model'),
             'app_source' => $options->get('app_source') ?? $this->resolveAppSource(),
-        ];
-        $isNewStaffDevice = $notify && $this->holdsUserRoles() && !$this->hasSessionOnDevice($device);
-
-        $sessionAttribute = $model->sessionAttribute()->create([
-            'ip_address' => $ipAddress,
-            'platform' => $device['platform'],
-            'platform_version' => $options->get('platform_version'),
-            'device_vendor' => $device['device_vendor'],
-            'device_model' => $device['device_model'],
-            'app_source' => $device['app_source'],
         ]);
 
         // Dispatch job to retrieve location
@@ -1207,38 +1199,7 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
             $this->notify(new NewSession($sessionAttribute));
         }
 
-        if ($isNewStaffDevice) {
-            OwnerAlert::send('A staff account signed in on a new device.', [
-                'user' => $this->username . ' (ID: ' . $this->id . ')',
-                'device' => $device,
-                'ip_address' => $ipAddress,
-            ]);
-        }
-
         return $sessionAttribute;
-    }
-
-    /**
-     * Determine whether the user has a session on the given device.
-     *
-     * @param array $device
-     *
-     * @return bool
-     */
-    private function hasSessionOnDevice(array $device): bool
-    {
-        return SessionAttribute::where(function (Builder $query) {
-            $query->where(function (Builder $query) {
-                $query->where('model_type', '=', new Session()->getMorphClass())
-                    ->whereIn('model_id', $this->sessions()->select('id'));
-            })
-                ->orWhere(function (Builder $query) {
-                    $query->where('model_type', '=', new PersonalAccessToken()->getMorphClass())
-                        ->whereIn('model_id', $this->tokens()->select('id'));
-                });
-        })
-            ->where($device)
-            ->exists();
     }
 
     /**
