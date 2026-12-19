@@ -49,6 +49,7 @@ yarn-error.log
 
 # PHP-Stan
 build
+.build
 phpstan*.neon
 
 # PHPStorm
