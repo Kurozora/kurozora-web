@@ -39,7 +39,7 @@
          x-transition:leave="transition ease-in duration-200"
          x-transition:leave-start="transform opacity-100 scale-100"
          x-transition:leave-end="transform opacity-0 scale-95"
-         {{ $attributes->merge(['class' => 'absolute z-50 mt-2 ' . $width . ' rounded-md shadow-lg ' . $alignmentClasses ]) }}
+         {{ $attributes->merge(['class' => ($autoPlacement ? 'fixed' : 'absolute') . ' z-50 mt-2 ' . $width . ' rounded-md shadow-lg ' . $alignmentClasses ]) }}
          style="display: none; {{ $style }}">
         <div
             data-dropdown-surface
