@@ -31,7 +31,7 @@ FROM ghcr.io/techarohq/anubis:v1.29.0 AS anubis-binary
 ###
 
 ### Custom FrankenPHP build with caddy-ratelimit
-FROM dunglas/frankenphp:1.14.0-builder-php8.5.13-alpine AS frankenphp-builder
+FROM dunglas/frankenphp:1.14.2-builder-php8.5.14-alpine AS frankenphp-builder
 
 COPY --from=caddy:builder-alpine /usr/bin/xcaddy /usr/bin/xcaddy
 
