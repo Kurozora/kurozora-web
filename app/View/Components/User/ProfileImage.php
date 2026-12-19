@@ -4,7 +4,6 @@ namespace App\View\Components\User;
 
 use App\Enums\UserActivityStatus;
 use App\Models\User;
-use App\Services\Presence\PresenceTracker;
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
 
@@ -23,13 +22,6 @@ class ProfileImage extends Component
      * @var bool $onProfile
      */
     public bool $onProfile;
-
-    /**
-     * The user's live activity status on the profile page.
-     *
-     * @var UserActivityStatus|null $activityStatus
-     */
-    public ?UserActivityStatus $activityStatus;
 
     /**
      * The activity status labels keyed by status value.
@@ -55,7 +47,6 @@ class ProfileImage extends Component
     {
         $this->user = $user;
         $this->onProfile = $onProfile;
-        $this->activityStatus = $onProfile ? $this->resolveActivityStatus() : null;
         $this->statusLabels = [
             UserActivityStatus::Online => UserActivityStatus::getDescription(UserActivityStatus::Online),
             UserActivityStatus::SeenRecently => UserActivityStatus::getDescription(UserActivityStatus::SeenRecently),
@@ -72,26 +63,5 @@ class ProfileImage extends Component
     public function render(): View
     {
         return view('components.user.profile-image');
-    }
-
-    /**
-     * Resolve the user's activity status from the live presence tracker.
-     *
-     * @return UserActivityStatus
-     */
-    protected function resolveActivityStatus(): UserActivityStatus
-    {
-        $tracker = app(PresenceTracker::class);
-        $userId = (int) $this->user->id;
-
-        if ($tracker->isUserGloballyOnline($userId)) {
-            return UserActivityStatus::Online();
-        }
-
-        if ($tracker->isSeenRecently($userId)) {
-            return UserActivityStatus::SeenRecently();
-        }
-
-        return UserActivityStatus::Offline();
     }
 }
