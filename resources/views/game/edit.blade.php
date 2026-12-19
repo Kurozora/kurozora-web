@@ -50,7 +50,7 @@
                             @endif
                         @endcan
                     @else
-                        <x-simple-link href="{{ route('profile.contributions') }}" wire:navigate>{{ __('Your Contributions') }}</x-simple-link>
+                        <x-simple-link href="{{ route('profile.settings.contributions.yours') }}" wire:navigate>{{ __('Your Contributions') }}</x-simple-link>
                     @endcan
                 </div>
             </x-slot:actions>

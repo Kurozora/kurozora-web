@@ -1967,7 +1967,7 @@ abstract class EntryEditForm extends Component
      */
     protected function parentURL(): string
     {
-        return route('profile.contributions');
+        return route('profile.settings.contributions.yours');
     }
 
     /**

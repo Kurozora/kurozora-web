@@ -347,61 +347,6 @@
     {{--                                    </x-dropdown-link>--}}
                                     @endauth
 
-                                    @can('contribute')
-                                        <div class="block pl-2 pr-2 pt-4 pb-2 text-xs text-secondary font-semibold">
-                                            {{ __('Contributions') }}
-                                        </div>
-
-                                        <x-dropdown-link href="{{ route('profile.contributions') }}" wire:navigate>
-                                            {{ __('Your Contributions') }}
-                                        </x-dropdown-link>
-
-                                        @if ($user->can('review-contributions') && $user->cannot('edit-catalog'))
-                                            <x-dropdown-link href="{{ route('contributions.review') }}" wire:navigate>
-                                                {{ __('Review Changes') }}
-                                            </x-dropdown-link>
-                                        @endif
-                                    @endcan
-
-                                    @can('use-staff-tools')
-                                        {{-- Staff Pages --}}
-                                        <div class="block pl-2 pr-2 pt-4 pb-2 text-xs text-secondary font-semibold">
-                                            {{ __('Staff') }}
-                                        </div>
-
-                                        @can('edit-catalog')
-                                            <x-dropdown-link href="{{ route('staff.review') }}" wire:navigate>
-                                                {{ __('Review') }}
-                                            </x-dropdown-link>
-
-                                            <x-dropdown-link href="{{ route('staff.suggestions.index') }}" wire:navigate>
-                                                {{ __('Suggestions') }}
-                                            </x-dropdown-link>
-                                        @endcan
-
-                                        @can('moderate')
-                                            <x-dropdown-link href="{{ route('staff.reports') }}" wire:navigate>
-                                                {{ __('Reported Content') }}
-                                            </x-dropdown-link>
-                                        @endcan
-
-                                        @can('administer')
-                                            <x-dropdown-link href="{{ route('staff.deleted') }}" wire:navigate>
-                                                {{ __('Deleted Titles') }}
-                                            </x-dropdown-link>
-                                        @endcan
-
-                                        @can('manage-roles')
-                                            <x-dropdown-link href="{{ route('staff.roles') }}" wire:navigate>
-                                                {{ __('Roles') }}
-                                            </x-dropdown-link>
-                                        @endcan
-
-                                        <x-dropdown-link href="{{ route('staff.index') }}" wire:navigate>
-                                            {{ __('All Tools') }}
-                                        </x-dropdown-link>
-                                    @endcan
-
                                     @auth
                                         {{-- Manage Account --}}
                                         <div class="block pl-2 pr-2 pt-4 pb-2 text-xs text-secondary font-semibold">
@@ -628,77 +573,8 @@
                                                 :active="request()->routeIs('notifications.index')">
                                 @svg('app_badge', 'fill-current', ['width' => '18']) {{ __('Notifications') }}
                             </x-sidebar-nav-link>
-
-                            @can('contribute')
-                                <x-sidebar-nav-link href="{{ route('profile.contributions') }}"
-                                                    wire:navigate
-                                                    :active="request()->routeIs('profile.contributions')">
-                                    @svg('pencil', 'fill-current', ['width' => '18']) {{ __('Your Contributions') }}
-                                </x-sidebar-nav-link>
-                            @endcan
-
-                            @if ($user->can('review-contributions') && $user->cannot('edit-catalog'))
-                                <x-sidebar-nav-link href="{{ route('contributions.review') }}"
-                                                    wire:navigate
-                                                    :active="request()->routeIs('contributions.review')">
-                                    @svg('checkmark', 'fill-current', ['width' => '18']) {{ __('Review Changes') }}
-                                </x-sidebar-nav-link>
-                            @endif
                         </div>
                     @endauth
-
-                    @can('use-staff-tools')
-                        {{-- Staff Pages --}}
-                        <div class="pt-4">
-                            <div class="block pl-2 pr-2 pt-2 pb-2 text-xs text-secondary font-semibold">
-                                {{ __('Staff') }}
-                            </div>
-
-                            @can('edit-catalog')
-                                <x-sidebar-nav-link href="{{ route('staff.review') }}"
-                                                       wire:navigate
-                                                       :active="request()->routeIs('staff.review')">
-                                    {{ __('Review') }}
-                                </x-sidebar-nav-link>
-
-                                <x-sidebar-nav-link href="{{ route('staff.suggestions.index') }}"
-                                                       wire:navigate
-                                                       :active="request()->routeIs('staff.suggestions.index')">
-                                    {{ __('Suggestions') }}
-                                </x-sidebar-nav-link>
-                            @endcan
-
-                            @can('moderate')
-                                <x-sidebar-nav-link href="{{ route('staff.reports') }}"
-                                                       wire:navigate
-                                                       :active="request()->routeIs('staff.reports')">
-                                    {{ __('Reported Content') }}
-                                </x-sidebar-nav-link>
-                            @endcan
-
-                            @can('administer')
-                                <x-sidebar-nav-link href="{{ route('staff.deleted') }}"
-                                                       wire:navigate
-                                                       :active="request()->routeIs('staff.deleted')">
-                                    {{ __('Deleted Titles') }}
-                                </x-sidebar-nav-link>
-                            @endcan
-
-                            @can('manage-roles')
-                                <x-sidebar-nav-link href="{{ route('staff.roles') }}"
-                                                       wire:navigate
-                                                       :active="request()->routeIs('staff.roles')">
-                                    {{ __('Roles') }}
-                                </x-sidebar-nav-link>
-                            @endcan
-
-                            <x-sidebar-nav-link href="{{ route('staff.index') }}"
-                                                   wire:navigate
-                                                   :active="request()->routeIs('staff.index')">
-                                {{ __('All Tools') }}
-                            </x-sidebar-nav-link>
-                        </div>
-                    @endcan
 
                     {{-- Manage Account --}}
                     <div class="pt-4">

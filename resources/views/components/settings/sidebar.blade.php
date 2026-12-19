@@ -47,6 +47,10 @@
                             </p>
                         </div>
                     </x-sidebar-nav-link>
+
+                    @if ($user?->can('contribute') || $user?->hasMoreContributionPages())
+                        <x-settings.sidebar-link :href="route('profile.settings.contributions')" key="contributions" image="checkmark.seal" :title="$user->hasMoreContributionPages() ? __('Contributions') : __('Your Contributions')" :active="$active === 'contributions'" />
+                    @endif
                 </div>
             </section>
 

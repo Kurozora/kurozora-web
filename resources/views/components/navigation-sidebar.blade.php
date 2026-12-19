@@ -248,57 +248,6 @@
                             </x-dropdown-link>
                         @endauth
 
-                        @can('contribute')
-                            <x-dropdown-link href="{{ route('profile.contributions') }}" wire:navigate>
-                                {{ __('Your Contributions') }}
-                            </x-dropdown-link>
-                        @endcan
-
-                        @if (auth()->user()?->can('review-contributions') && auth()->user()->cannot('edit-catalog'))
-                            <x-dropdown-link href="{{ route('contributions.review') }}" wire:navigate>
-                                {{ __('Review Changes') }}
-                            </x-dropdown-link>
-                        @endif
-
-                        @can('use-staff-tools')
-                            {{-- Staff Pages --}}
-                            <div class="block pl-2 pr-2 pt-4 pb-2 text-xs text-secondary font-semibold">
-                                {{ __('Staff') }}
-                            </div>
-
-                            @can('edit-catalog')
-                                <x-dropdown-link href="{{ route('staff.review') }}" wire:navigate>
-                                    {{ __('Review') }}
-                                </x-dropdown-link>
-
-                                <x-dropdown-link href="{{ route('staff.suggestions.index') }}" wire:navigate>
-                                    {{ __('Suggestions') }}
-                                </x-dropdown-link>
-                            @endcan
-
-                            @can('moderate')
-                                <x-dropdown-link href="{{ route('staff.reports') }}" wire:navigate>
-                                    {{ __('Reported Content') }}
-                                </x-dropdown-link>
-                            @endcan
-
-                            @can('administer')
-                                <x-dropdown-link href="{{ route('staff.deleted') }}" wire:navigate>
-                                    {{ __('Deleted Titles') }}
-                                </x-dropdown-link>
-                            @endcan
-
-                            @can('manage-roles')
-                                <x-dropdown-link href="{{ route('staff.roles') }}" wire:navigate>
-                                    {{ __('Roles') }}
-                                </x-dropdown-link>
-                            @endcan
-
-                            <x-dropdown-link href="{{ route('staff.index') }}" wire:navigate>
-                                {{ __('All Tools') }}
-                            </x-dropdown-link>
-                        @endcan
-
                         @auth
                             {{-- Account Management --}}
                             <div class="block pl-2 pr-2 pt-4 pb-2 text-xs text-secondary font-semibold">

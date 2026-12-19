@@ -266,7 +266,7 @@ class Notification extends DatabaseNotification
             case NewDigest::class:
                 return route('digest.index');
             case ContributionReviewed::class:
-                return route('profile.contributions');
+                return route('profile.settings.contributions.yours');
             case LibraryImportFinished::class:
             case LibraryImportUnsupported::class:
             case LocalLibraryImportFinished::class:
