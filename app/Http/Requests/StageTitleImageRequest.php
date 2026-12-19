@@ -16,7 +16,7 @@ class StageTitleImageRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'collection' => ['bail', 'required', 'string', Rule::in([MediaCollection::Poster, MediaCollection::Banner, MediaCollection::Logo, MediaCollection::Profile])],
+            'collection' => ['bail', 'required', 'string', Rule::in(MediaCollection::getValues())],
             'image' => ['bail', 'required', 'image', 'mimes:jpeg,png,webp,avif,gif', 'max:5120'],
         ];
     }
