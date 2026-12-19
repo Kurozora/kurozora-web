@@ -9,8 +9,7 @@
     @if ($onProfile)
         <span
             class="relative w-24 h-24"
-            x-data="presenceStatus({{ Js::from(['id' => $user->id, 'status' => $activityStatus->value, 'labels' => $statusLabels]) }})"
-            title="{{ $activityStatus->description }}"
+            x-data="presenceStatus({{ Js::from(['id' => $user->id, 'status' => \App\Enums\UserActivityStatus::Offline, 'labels' => $statusLabels]) }})"
             x-bind:title="label"
         >
             <x-user.avatar class="w-full h-full [mask:url(#svg-mask-avatar-status-round-80)]" :user="$user" />
@@ -20,12 +19,7 @@
                     width="18"
                     height="18"
                     mask="url(#svg-mask-status-online)"
-                    @class([
-                        'fill-current',
-                        'text-green-500' => $activityStatus->is(\App\Enums\UserActivityStatus::Online),
-                        'text-yellow-500' => $activityStatus->is(\App\Enums\UserActivityStatus::SeenRecently),
-                        'text-red-500' => $activityStatus->is(\App\Enums\UserActivityStatus::Offline),
-                    ])
+                    class="fill-current text-red-500"
                     x-bind:class="{
                         'text-green-500': status === {{ \App\Enums\UserActivityStatus::Online }},
                         'text-yellow-500': status === {{ \App\Enums\UserActivityStatus::SeenRecently }},
