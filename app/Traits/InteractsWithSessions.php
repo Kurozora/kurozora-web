@@ -222,7 +222,8 @@ trait InteractsWithSessions
             str_contains($deviceModel, 'iphone') => 'iphone',
             str_contains($deviceModel, 'ipad') => 'ipad_landscape',
             str_contains($deviceModel, 'tv') => 'appletv',
-            str_contains($deviceModel, 'mac'), str_contains($deviceModel, 'windows'), str_contains($deviceModel, 'linux') => 'laptopcomputer',
+            str_contains($deviceModel, 'mac') => 'macbook',
+            str_contains($deviceModel, 'windows'), str_contains($deviceModel, 'linux') => 'laptopcomputer',
             default => 'bolt_horizontal',
         };
     }
