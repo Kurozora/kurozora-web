@@ -41,9 +41,11 @@ export default class Position {
      *
      * @param {HTMLElement} panel - the dropdown panel
      * @param {HTMLElement} trigger - the element the panel is anchored to
-     * @param {{alignToTrigger?: boolean}} [options] - whether the panel aligns to the trigger's own edges
+     * @param {Object} [options]
+     * @param {boolean} [options.alignToTrigger]
+     * @param {boolean} [options.fixed]
      */
-    static placeDropdown(panel, trigger, { alignToTrigger = false } = {}) {
+    static placeDropdown(panel, trigger, { alignToTrigger = false, fixed = false } = {}) {
         if (!panel || !trigger) {
             return
         }
@@ -51,7 +53,9 @@ export default class Position {
         panel.style.top = panel.style.bottom = panel.style.left = panel.style.right = panel.style.marginTop = panel.style.marginBottom = ''
 
         const anchor = trigger.getBoundingClientRect()
-        const container = alignToTrigger ? panel.offsetParent?.getBoundingClientRect() : null
+        const container = fixed
+            ? { top: 0, left: 0, right: window.innerWidth, bottom: window.innerHeight }
+            : (alignToTrigger ? panel.offsetParent?.getBoundingClientRect() : null)
         const width = panel.getBoundingClientRect().width
         const margin = 8
 
