@@ -164,6 +164,10 @@ RUN chmod +x /usr/local/bin/curl-impersonate
 # Copy built app from previous stage
 COPY --from=build --chown=www-data /var/www/html /var/www/html
 
+# Create the upload folder for www-data, so the scheduler can clean up the uploads FrankenPHP keeps in it
+RUN mkdir -p /var/www/html/storage/app/livewire-tmp && \
+    chown www-data:www-data /var/www/html/storage/app/livewire-tmp
+
 # Copy configs
 COPY ./docker/php/conf.d/php.ini /usr/local/etc/php/conf.d/php.ini
 COPY ./docker/php/conf.d/opcache.ini /usr/local/etc/php/conf.d/opcache.ini
