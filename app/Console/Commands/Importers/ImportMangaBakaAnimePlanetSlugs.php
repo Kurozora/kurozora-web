@@ -12,6 +12,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Str;
+use Throwable;
 
 class ImportMangaBakaAnimePlanetSlugs extends Command
 {
@@ -49,9 +50,24 @@ class ImportMangaBakaAnimePlanetSlugs extends Command
     protected const array STOPWORDS = ['no', 'wa', 'ga', 'wo', 'ni', 'de', 'to', 'the', 'a', 'an', 'of', 'and'];
 
     /**
+     * The column's maximum slug length.
+     *
+     * @var int
+     */
+    protected const int MAX_SLUG_LENGTH = 280;
+
+    /**
+     * The number of matches skipped for a title mismatch or a failed write.
+     *
+     * @var int
+     */
+    protected int $skippedCount = 0;
+
+    /**
      * Execute the console command.
      *
      * @return int
+     * @throws Exception
      */
     public function handle(): int
     {
@@ -103,6 +119,7 @@ class ImportMangaBakaAnimePlanetSlugs extends Command
 
         $this->newLine();
         $this->reportImportTotals();
+        $this->info($this->skippedCount . ' skipped for a title mismatch or a failed write.');
 
         return Command::SUCCESS;
     }
@@ -132,6 +149,7 @@ class ImportMangaBakaAnimePlanetSlugs extends Command
 
             if (!$this->titlesLookRelated($match['title'], $manga->original_title)) {
                 logger()->channel('stderr')->warning('⚠️ [MANGABAKA:MANGA #' . $manga->id . ' mal_id=' . $manga->mal_id . ' "' . $manga->original_title . '"] Title mismatch, skipped: dump reports "' . $match['title'] . '"');
+                $this->skippedCount++;
 
                 continue;
             }
@@ -140,7 +158,16 @@ class ImportMangaBakaAnimePlanetSlugs extends Command
             $labels[] = '[MANGABAKA:MANGA #' . $manga->id . ' mal_id=' . $manga->mal_id . ' "' . $manga->original_title . '"]';
         }
 
-        $this->reportImports($labels, app(ContributionService::class)->importMany($reports, Importer::MangaBaka));
+        if (empty($reports)) {
+            return;
+        }
+
+        try {
+            $this->reportImports($labels, app(ContributionService::class)->importMany($reports, Importer::MangaBaka));
+        } catch (Throwable $throwable) {
+            logger()->channel('stderr')->error('⚠️ [MANGABAKA:MANGA] Batch of ' . count($reports) . ' failed, skipped: ' . $throwable->getMessage());
+            $this->skippedCount += count($reports);
+        }
     }
 
     /**
@@ -194,6 +221,7 @@ class ImportMangaBakaAnimePlanetSlugs extends Command
      * @param string $path
      *
      * @return string
+     * @throws Exception
      */
     protected function extract(string $path): string
     {
@@ -249,6 +277,8 @@ class ImportMangaBakaAnimePlanetSlugs extends Command
      */
     protected function isValidSlug(mixed $slug): bool
     {
-        return is_string($slug) && preg_match('/^[a-z0-9]+(-[a-z0-9]+)*$/', $slug) === 1;
+        return is_string($slug)
+            && strlen($slug) <= self::MAX_SLUG_LENGTH
+            && preg_match('/^[a-z0-9]+(-[a-z0-9]+)*$/', $slug) === 1;
     }
 }
