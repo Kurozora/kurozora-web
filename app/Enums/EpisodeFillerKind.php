@@ -28,16 +28,6 @@ final class EpisodeFillerKind extends Enum
     const int Filler = 3;
 
     /**
-     * Whether the kind counts as filler for the deprecated `isFiller` flag.
-     *
-     * @return bool
-     */
-    public function isFiller(): bool
-    {
-        return in_array($this->value, [self::Filler, self::MixedCanonFiller], true);
-    }
-
-    /**
      * Resolves a kind from an animefillerlist.com type label.
      *
      * @param string $fillerType The scraped type label.

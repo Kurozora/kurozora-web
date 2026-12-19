@@ -170,7 +170,7 @@ return [
                 'searchableAttributes' => ['title', 'translations', 'synopsis'],
                 'sortableAttributes'=> ['duration', 'number', 'number_total', 'title', 'rank_total', 'started_at', 'ended_at', 'created_at', 'updated_at'],
                 'rankingRules' => ['sort', 'words', 'typo', 'proximity', 'attribute', 'exactness'],
-                'filterableAttributes'=> ['id', 'letter', 'duration', 'filler_kind', 'is_nsfw', 'is_special', 'is_premiere', 'is_finale', 'is_verified', 'number', 'number_total', 'season_id', 'tv_rating_id', 'started_at', 'ended_at', 'is_filler'], // TODO: Remove `is_filler` after 1.15.0 release
+                'filterableAttributes'=> ['id', 'letter', 'duration', 'filler_kind', 'is_nsfw', 'is_special', 'is_premiere', 'is_finale', 'is_verified', 'number', 'number_total', 'season_id', 'tv_rating_id', 'started_at', 'ended_at'],
             ],
             \App\Models\Game::TABLE_NAME => [
                 'searchableAttributes' => ['original_title', 'title', 'synonym_titles', 'translations', 'synopsis', 'tagline', 'tags'],
