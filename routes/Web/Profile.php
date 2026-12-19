@@ -29,10 +29,6 @@ Route::prefix('/profile')
             ->middleware(['auth'])
             ->name('.index');
 
-        Route::view('/contributions', 'profile.contributions')
-            ->middleware(['auth'])
-            ->name('.contributions');
-
         Route::prefix('/settings')
             ->group(function () {
                 Route::get('/', [SettingsController::class, 'index'])
@@ -128,6 +124,12 @@ Route::prefix('/profile')
 
                         Route::get('/privacy/blocked', [BlockedController::class, 'settings'])
                             ->name('.settings.privacy.blocked');
+
+                        Route::get('/contributions', [SettingsController::class, 'contributions'])
+                            ->name('.settings.contributions');
+
+                        Route::get('/contributions/yours', [SettingsController::class, 'yourContributions'])
+                            ->name('.settings.contributions.yours');
 
                         Route::get('/{user}', [SettingsController::class, 'user'])
                             ->name('.settings.user');

@@ -3,6 +3,10 @@
 <nav {{ $attributes->merge(['class' => 'flex flex-col gap-6']) }}>
     <x-settings.section :title="__('Account')">
         <x-settings.account-row :user="$user" />
+
+        @if ($user?->can('contribute') || $user?->hasMoreContributionPages())
+            <x-settings.row :href="route('profile.settings.contributions')" key="contributions" image="checkmark.seal" :title="$user->hasMoreContributionPages() ? __('Contributions') : __('Your Contributions')" :separated="true" />
+        @endif
     </x-settings.section>
 
     <x-settings.section :title="__('General')">

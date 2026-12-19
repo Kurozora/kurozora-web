@@ -353,4 +353,34 @@ class SettingsController extends Controller
     {
         return view('profile.settings.privacy');
     }
+
+    /**
+     * Show the contribution pages of the signed-in user.
+     *
+     * @param Request $request
+     *
+     * @return Application|Factory|View
+     */
+    public function contributions(Request $request): Application|Factory|View
+    {
+        if (!$request->user()->hasMoreContributionPages()) {
+            return $this->yourContributions($request);
+        }
+
+        return view('profile.settings.contributions');
+    }
+
+    /**
+     * Show the changes the signed-in user suggested to the catalog.
+     *
+     * @param Request $request
+     *
+     * @return Application|Factory|View
+     */
+    public function yourContributions(Request $request): Application|Factory|View
+    {
+        return view('profile.settings.your-contributions', [
+            'hasMoreContributionPages' => $request->user()->hasMoreContributionPages(),
+        ]);
+    }
 }

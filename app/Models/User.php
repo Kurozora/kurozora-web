@@ -1307,6 +1307,16 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     }
 
     /**
+     * Whether the user can open contribution pages besides their own contributions.
+     *
+     * @return bool
+     */
+    public function hasMoreContributionPages(): bool
+    {
+        return $this->can('use-staff-tools') || ($this->can('review-contributions') && $this->cannot('edit-catalog'));
+    }
+
+    /**
      * The tier that applies to the account's changes.
      *
      * @return ContributorTier
