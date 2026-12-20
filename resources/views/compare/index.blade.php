@@ -41,7 +41,7 @@
                     </div>
 
                     <div class="sticky top-0" style="height: 0; z-index: 2;" aria-hidden="true">
-                        <div class="no-scrollbar overflow-x-auto border border-primary" data-compare-pinned-head hidden>
+                        <div class="no-scrollbar relative overflow-x-auto border border-primary" data-compare-pinned-head hidden>
                             <table class="table-fixed text-sm border-separate border-spacing-0">
                                 <x-compare.table-head :services="$services" />
                             </table>
@@ -49,7 +49,7 @@
                     </div>
 
                     <div
-                        class="isolate overflow-x-auto rounded-lg border border-primary"
+                        class="isolate relative overflow-x-auto rounded-lg border border-primary"
                         data-compare-scroller
                         x-data="{ openNote: null, noteWidth: 0, isMd: true }"
                         x-init="isMd = window.matchMedia('(min-width: 768px)').matches; noteWidth = $el.clientWidth"
