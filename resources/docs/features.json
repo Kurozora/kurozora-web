@@ -250,6 +250,65 @@
             }
         },
         {
+            "id": "tracking.journal",
+            "label": "Watch journal",
+            "description": "Look back on every episode you watched, by day, on a calendar, and along a timeline.",
+            "support": {
+                "kurozora": {
+                    "value": true,
+                    "note": "The Journal shows your viewings by day, on a calendar, along a timeline, or as a graph with a lane for each anime."
+                },
+                "anidb": {
+                    "value": true,
+                    "note": "The MyList Timeline draws a bar for each anime from its first to its last watched episode."
+                },
+                "myanimelist": {
+                    "value": "partial",
+                    "note": "The history page lists recently watched episodes with their times, but older entries drop off and there is no calendar or timeline."
+                },
+                "anilist": {
+                    "value": "partial",
+                    "note": "Profiles show an activity feed and a heatmap of active days, but progress is logged per update instead of per episode, with no timeline."
+                },
+                "anime-planet": {
+                    "value": false,
+                    "note": "Lists keep a status, an episode count and a rating for each title, with no watch dates."
+                },
+                "kitsu": {
+                    "value": "partial",
+                    "note": "Library entries keep started and finished dates and a feed of progress updates, with no calendar or timeline."
+                },
+                "notify-moe": {
+                    "value": false,
+                    "note": "Lists kept an episode count for each title, with no watch dates."
+                },
+                "livechart": {
+                    "value": false,
+                    "note": "The library tracks a status and episode progress, with no watch dates."
+                },
+                "imdb": {
+                    "value": false,
+                    "note": "Watch history marks whole movies and shows as watched, with no episodes or dates."
+                },
+                "thetvdb": {
+                    "value": false,
+                    "note": "There is no personal watch tracking."
+                },
+                "tmdb": {
+                    "value": false,
+                    "note": "Accounts have ratings, a watchlist and favorites, with no watch history."
+                },
+                "simkl": {
+                    "value": "partial",
+                    "note": "Every watched episode is kept with its date, but there is no calendar or timeline of it."
+                },
+                "trakt": {
+                    "value": true,
+                    "note": "History lists every watched episode by date, with a calendar view and an activity heatmap."
+                }
+            }
+        },
+        {
             "id": "apps.ios",
             "label": "Native iOS & iPadOS app",
             "description": "An official app in the App Store, made by the service itself.",
