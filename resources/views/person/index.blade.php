@@ -29,6 +29,9 @@
                         </div>
 
                         <div class="flex flex-wrap flex-1 justify-end items-center w-full">
+                            @can('contribute')
+                                <x-simple-link class="whitespace-nowrap" href="{{ route('contributions.create.people') }}" wire:navigate>{{ __('Suggest a New Person') }}</x-simple-link>
+                            @endcan
                         </div>
                     </div>
 

@@ -3,8 +3,14 @@
 namespace App\Livewire\Staff;
 
 use App\Enums\MediaCollection;
+use App\Models\Anime;
+use App\Models\Character;
 use App\Models\Franchise;
+use App\Models\Game;
 use App\Models\Genre;
+use App\Models\Manga;
+use App\Models\MediaCast;
+use App\Models\Person;
 use App\Models\Platform;
 use App\Models\Player;
 use App\Models\Provider;
@@ -19,6 +25,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Number;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
@@ -35,6 +42,8 @@ class LookupList extends Component
      * @var array
      */
     const array KINDS = [
+        'people' => Person::class,
+        'characters' => Character::class,
         'studios' => Studio::class,
         'songs' => Song::class,
         'franchises' => Franchise::class,
@@ -112,6 +121,17 @@ class LookupList extends Component
             $query->whereNull($model->qualifyColumn('deleted_at'));
         }
 
+        if (in_array($this->kind, ['people', 'characters'], true)) {
+            $query = mb_strlen($search) < 2
+                ? $query->orderByDesc($model->getQualifiedKeyName())
+                : match ($this->kind) {
+                    'people' => EntryPresentation::whereNameMatches($query, $search, EntryPresentation::PERSON_NAMES),
+                    default => EntryPresentation::whereNameMatches($query, $search, [], ['name']),
+                };
+
+            return $this->withContext($query)->simplePaginate(self::PER_PAGE);
+        }
+
         if ($search !== '') {
             $like = '%' . addcslashes($search, '%_\\') . '%';
             $query->where(function ($query) use ($column, $like, $model) {
@@ -138,6 +158,8 @@ class LookupList extends Component
     public function columns(): array
     {
         return match ($this->kind) {
+            'people' => ['cast' => __('Voice Roles'), 'staff' => __('Staff Credits')],
+            'characters' => ['titles' => __('Titles')],
             'studios' => ['type' => __('Type'), 'titles' => __('Titles'), 'founded' => __('Founded'), 'nsfw' => __('NSFW')],
             'songs' => ['artist' => __('Artist'), 'titles' => __('Titles'), 'lyrics' => __('Lyrics')],
             'franchises', 'tags' => ['titles' => __('Titles')],
@@ -169,6 +191,8 @@ class LookupList extends Component
     public static function titleOf(string $kind): string
     {
         return match ($kind) {
+            'people' => __('People'),
+            'characters' => __('Characters'),
             'studios' => __('Studios'),
             'songs' => __('Songs'),
             'franchises' => __('Franchises'),
@@ -190,6 +214,8 @@ class LookupList extends Component
     public function newURL(): string
     {
         return match ($this->kind) {
+            'people' => route('contributions.create.people'),
+            'characters' => route('contributions.create.characters'),
             'studios' => route('contributions.create.studios'),
             'songs' => route('contributions.create.songs'),
             'franchises' => route('contributions.create.franchises'),
@@ -227,6 +253,11 @@ class LookupList extends Component
         $titleCounts = ['animes as animes_count' => $unscoped, 'mangas as mangas_count' => $unscoped, 'games as games_count' => $unscoped];
 
         return match ($this->kind) {
+            'people' => $query->with(EntryPresentation::withImages(MediaCollection::Profile))->withCount(['castings', 'mediaStaff']),
+            'characters' => $query->with(['translation', ...EntryPresentation::withImages(MediaCollection::Profile)])
+                ->withCount(['cast as titles_count' => fn ($query) => $query
+                    ->whereIn(MediaCast::TABLE_NAME . '.model_type', [new Anime()->getMorphClass(), new Manga()->getMorphClass(), new Game()->getMorphClass()])
+                    ->select(DB::raw('count(distinct ' . MediaCast::TABLE_NAME . '.model_type, ' . MediaCast::TABLE_NAME . '.model_id)'))]),
             'studios' => $query->with(EntryPresentation::withImages(MediaCollection::Profile))->withCount(['anime as animes_count' => $unscoped, 'manga as mangas_count' => $unscoped, 'games as games_count' => $unscoped]),
             'songs' => $query->with(['translation', ...EntryPresentation::withImages(MediaCollection::Artwork)])->withCount(['mediaSongs', 'lyrics']),
             'genres', 'themes' => $query->with(EntryPresentation::withImages(MediaCollection::Symbol))->withCount($titleCounts),
@@ -249,6 +280,20 @@ class LookupList extends Component
         $titles = fn () => (int) $lookup->getAttribute('animes_count') + (int) $lookup->getAttribute('mangas_count') + (int) $lookup->getAttribute('games_count');
         $count = fn (int $value) => Number::format($value);
         [$image, $shape, $symbol, $cells, $detail] = match ($this->kind) {
+            'people' => [
+                EntryPresentation::firstImage($lookup, MediaCollection::Profile, 'person_poster'),
+                'circle',
+                'person',
+                ['cast' => $count((int) $lookup->castings_count), 'staff' => $count((int) $lookup->media_staff_count)],
+                trim($lookup->family_name . $lookup->given_name),
+            ],
+            'characters' => [
+                EntryPresentation::firstImage($lookup, MediaCollection::Profile, 'person_poster'),
+                'circle',
+                'person',
+                ['titles' => $count((int) $lookup->titles_count)],
+                trans_choice('{0} No titles|{1} 1 title|[2,*] :count titles', (int) $lookup->titles_count),
+            ],
             'studios' => [
                 EntryPresentation::firstImage($lookup, MediaCollection::Profile, 'studio_profile'),
                 'circle',
@@ -290,7 +335,11 @@ class LookupList extends Component
         return [
             'key' => $lookup->getKey(),
             'url' => $this->editURL($lookup),
-            'label' => (string) $lookup->getAttribute($this->nameColumn()),
+            'label' => match ($this->kind) {
+                'people' => (string) $lookup->full_name,
+                'characters' => (string) $lookup->name,
+                default => (string) $lookup->getAttribute($this->nameColumn()),
+            },
             'detail' => $detail,
             'isDetailRepeated' => $this->kind !== 'tags',
             'image' => $image,
@@ -311,6 +360,8 @@ class LookupList extends Component
     private function editURL(Model $lookup): string
     {
         return match ($this->kind) {
+            'people' => route('people.edit', $lookup),
+            'characters' => route('characters.edit', $lookup),
             'studios' => route('studios.edit', $lookup),
             'songs' => route('songs.edit', $lookup),
             'franchises' => route('franchises.edit', $lookup),
