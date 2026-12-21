@@ -6,7 +6,7 @@
 
 @if ($paginator->hasMorePages())
     <a
-        {{ $attributes->merge(['class' => 'sr-only bottom-0 left-0']) }}
+        {{ $attributes->merge(['class' => 'sr-only bottom-0 left-1/2']) }}
         href="{{ $paginator->nextPageUrl() }}"
         tabindex="-1"
         aria-hidden="true"
