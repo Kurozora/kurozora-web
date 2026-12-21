@@ -76,7 +76,7 @@ class ImportRun extends KModel
             $bindings[] = $value;
         }
 
-        if (empty($bindings)) {
+        if (empty($bindings) || !$this->exists) {
             return;
         }
 

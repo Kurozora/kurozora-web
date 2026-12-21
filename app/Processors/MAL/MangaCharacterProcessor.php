@@ -6,6 +6,7 @@ use App\Enums\CastRole;
 use App\Enums\Importer;
 use App\Events\BareBonesCharacterAdded;
 use App\Models\Character;
+use App\Models\ImportRun;
 use App\Models\Manga;
 use App\Models\UnmappedImportValue;
 use App\Services\ContributionService;
@@ -30,6 +31,15 @@ final class MangaCharacterProcessor extends CustomItemProcessor
     {
         $malID = $item->get('id');
         logger()->channel('stderr')->info('🔄 [MAL_ID:MANGA:' . $malID . '] Processing characters');
+
+        if (ImportRun::current()?->is_dry_run ?? false) {
+            $reportedCast = collect($item->get('cast'));
+            $characterIDs = $reportedCast->pluck('character.id')->filter()->unique();
+            $newCharacterCount = $characterIDs->count() - Character::withoutGlobalScopes()->whereIn('mal_id', $characterIDs->all())->count();
+            logger()->channel('stderr')->info('🧪 [DRY-RUN] [MAL_ID:MANGA:' . $malID . '] Would create ' . $newCharacterCount . ' characters, and check ' . $reportedCast->count() . ' cast entries.');
+
+            return $item->drop('Dry run');
+        }
 
         $manga = Manga::withoutGlobalScopes()
             ->firstWhere('mal_id', '=', $malID);

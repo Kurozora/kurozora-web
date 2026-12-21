@@ -5,6 +5,7 @@ namespace App\Processors\MAL;
 use App\Enums\MediaCollection;
 use App\Models\Anime;
 use App\Models\Character;
+use App\Models\ImportRun;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Spiders\MAL\Models\PictureItem;
@@ -50,6 +51,17 @@ final class PicturesProcessor extends CustomItemProcessor
 
         $model = $modelClass::withoutGlobalScopes()
             ->firstWhere('mal_id', '=', $malID);
+
+        if (ImportRun::current()?->is_dry_run ?? false) {
+            $knownSourceKeys = ($model?->getMedia($collection) ?? collect())
+                ->map(fn ($media) => $media->getCustomProperty('source_url'))
+                ->filter()
+                ->mapWithKeys(fn (string $sourceURL) => [$this->sourceKeyOf($sourceURL) => true]);
+            $newCount = collect($imageURLs)->reject(fn (string $imageURL) => $knownSourceKeys->has($this->sourceKeyOf($imageURL)))->count();
+            logger()->channel('stderr')->info('🧪 [DRY-RUN] [MAL_ID:' . strtoupper($type) . ':' . $malID . '] Would fetch ' . $newCount . ' of ' . count($imageURLs) . ' pictures, keeping the ones it already has.');
+
+            return $item->drop('Dry run');
+        }
 
         if (empty($model)) {
             logger()->channel('stderr')->error('❌ [MAL_ID:' . strtoupper($type) . ':' . $malID . '] Missing model; skipping pictures.');

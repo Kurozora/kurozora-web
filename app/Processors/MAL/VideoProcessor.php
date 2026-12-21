@@ -6,6 +6,7 @@ use App\Enums\Language;
 use App\Enums\VideoSource;
 use App\Enums\VideoType;
 use App\Models\Anime;
+use App\Models\ImportRun;
 use App\Models\Video;
 use App\Spiders\MAL\Models\VideoItem;
 use RoachPHP\ItemPipeline\ItemInterface;
@@ -34,6 +35,14 @@ final class VideoProcessor extends CustomItemProcessor
 
         $anime = Anime::withoutGlobalScopes()
             ->firstWhere('mal_id', '=', $malID);
+
+        if (ImportRun::current()?->is_dry_run ?? false) {
+            $knownCodes = $anime === null ? collect() : Video::where('videoable_type', '=', $anime->getMorphClass())->where('videoable_id', '=', $anime->id)->pluck('code');
+            $newCount = collect($videos)->reject(fn (array $video) => $knownCodes->contains($video['code']))->count();
+            logger()->channel('stderr')->info('🧪 [DRY-RUN] [MAL_ID:ANIME:' . $malID . '] Would add ' . $newCount . ' of ' . count($videos) . ' videos.');
+
+            return $item->drop('Dry run');
+        }
 
         if (empty($anime)) {
             logger()->channel('stderr')->error('❌ [MAL_ID:ANIME:' . $malID . '] Missing anime; skipping videos.');

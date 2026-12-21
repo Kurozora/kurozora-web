@@ -146,17 +146,21 @@ class ImportRunTracker
         }
 
         $user = auth()->user();
-        $run = ImportRun::create([
+        $isDryRun = $this->hasFlag($input, 'dry-run') || ($currentRun?->is_dry_run ?? false);
+        $attributes = [
             'importer' => $importer,
             'name' => $command,
             'started_by' => $user instanceof User ? $user->id : null,
             'is_forced' => $this->hasFlag($input, 'ignore-locks'),
-            'is_dry_run' => $this->hasFlag($input, 'dry-run') || ($currentRun?->is_dry_run ?? false),
+            'is_dry_run' => $isDryRun,
             'status' => ImportRunStatus::Running,
             'started_at' => now(),
-        ]);
+        ];
+        $run = $isDryRun ? new ImportRun($attributes) : ImportRun::create($attributes);
 
-        Context::addHidden(self::CONTEXT_KEY, $run->id);
+        if ($run->exists) {
+            Context::addHidden(self::CONTEXT_KEY, $run->id);
+        }
 
         $this->commands[] = ['name' => $command, 'run' => $run, 'isOpener' => true, 'startedAt' => hrtime(true), 'parentRunID' => $currentRun?->id];
     }
@@ -188,6 +192,11 @@ class ImportRunTracker
         }
 
         $run = $entry['run'];
+
+        if (!$run->exists) {
+            return;
+        }
+
         $run->update([
             'status' => $exitCode === 0 ? ImportRunStatus::Finished : ImportRunStatus::Failed,
             'finished_at' => now(),

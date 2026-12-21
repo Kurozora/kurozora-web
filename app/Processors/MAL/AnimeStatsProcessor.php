@@ -3,6 +3,7 @@
 namespace App\Processors\MAL;
 
 use App\Models\Anime;
+use App\Models\ImportRun;
 use App\Models\MediaRating;
 use App\Spiders\MAL\Models\AnimeStatItem;
 use RoachPHP\ItemPipeline\ItemInterface;
@@ -25,13 +26,20 @@ final class AnimeStatsProcessor extends CustomItemProcessor
         $malID = $item->get('id');
         logger()->channel('stderr')->info('🔄 [MAL_ID:ANIME:' . $malID . '] Processing stats');
 
+        $scores = $this->cleanScores($item->get('scores') ?? []);
+        $scoreAverage = $this->convertScoreAverage($scores, $item->get('scoreAverage') ?? 0.0);
+        $scoreCount = $item->get('scoreCount') ?? $this->ratingCount($scores);
+
+        if (ImportRun::current()?->is_dry_run ?? false) {
+            logger()->channel('stderr')->info('🧪 [DRY-RUN] [MAL_ID:ANIME:' . $malID . '] Would set the score to ' . round($scoreAverage, 2) . ' from ' . $scoreCount . ' votes.');
+
+            return $item->drop('Dry run');
+        }
+
         $anime = Anime::with('mediaStat')
             ->withoutGlobalScopes()
             ->firstWhere('mal_id', '=', $malID);
         $mediaStat = $anime->mediaStat;
-        $scores = $this->cleanScores($item->get('scores') ?? []);
-        $scoreAverage = $this->convertScoreAverage($scores, $item->get('scoreAverage') ?? 0.0);
-        $scoreCount = $item->get('scoreCount') ?? $this->ratingCount($scores);
 
 //        dd([
 //            'scores' => $scores,

@@ -10,6 +10,7 @@ use App\Enums\Importer;
 use App\Enums\Language;
 use App\Enums\StaffRole;
 use App\Models\Character;
+use App\Models\ImportRun;
 use App\Models\Person;
 use App\Models\UnmappedImportValue;
 use App\Services\ContributionService;
@@ -36,6 +37,18 @@ final class AnimeCharacterProcessor extends CustomItemProcessor
     {
         $malID = $item->get('id');
         logger()->channel('stderr')->info('🔄 [MAL_ID:ANIME:' . $malID . '] Processing characters');
+
+        if (ImportRun::current()?->is_dry_run ?? false) {
+            $reportedCast = collect($item->get('cast'));
+            $reportedStaff = collect($item->get('staff'));
+            $characterIDs = $reportedCast->pluck('character.id')->filter()->unique();
+            $personIDs = $reportedCast->pluck('actors')->collapse()->pluck('id')->merge($reportedStaff->pluck('id'))->filter()->unique();
+            $newCharacterCount = $characterIDs->count() - Character::withoutGlobalScopes()->whereIn('mal_id', $characterIDs->all())->count();
+            $newPersonCount = $personIDs->count() - Person::withoutGlobalScopes()->whereIn('mal_id', $personIDs->all())->count();
+            logger()->channel('stderr')->info('🧪 [DRY-RUN] [MAL_ID:ANIME:' . $malID . '] Would create ' . $newCharacterCount . ' characters and ' . $newPersonCount . ' people, and check ' . $reportedCast->count() . ' cast and ' . $reportedStaff->count() . ' staff entries.');
+
+            return $item->drop('Dry run');
+        }
 
         $anime = Anime::with(['mediaCasts.casting'])
             ->withoutGlobalScopes()
