@@ -58,21 +58,21 @@
                 </x-danger-button>
             </x-slot:footer>
         </x-dialog-modal>
+
+        <x-dialog-modal model="showingRatingRestriction" maxWidth="md">
+            <x-slot:title>
+                {{ __('Rating Failed') }}
+            </x-slot:title>
+
+            <x-slot:content>
+                <div class="pt-4 pb-4 pl-4 pr-4">
+                    <p>{{ $ratingRestriction }}</p>
+                </div>
+            </x-slot:content>
+
+            <x-slot:footer>
+                <x-button x-on:click="show = false">{{ __('OK') }}</x-button>
+            </x-slot:footer>
+        </x-dialog-modal>
     @endif
-
-    <x-dialog-modal model="showingRatingRestriction" maxWidth="md">
-        <x-slot:title>
-            {{ __('Rating Failed') }}
-        </x-slot:title>
-
-        <x-slot:content>
-            <div class="pt-4 pb-4 pl-4 pr-4">
-                <p>{{ $ratingRestriction }}</p>
-            </div>
-        </x-slot:content>
-
-        <x-slot:footer>
-            <x-button x-on:click="show = false">{{ __('OK') }}</x-button>
-        </x-slot:footer>
-    </x-dialog-modal>
 </div>
