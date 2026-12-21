@@ -203,29 +203,35 @@
         {
             "id": "tracking.rewatch",
             "label": "Rewatch tracking",
-            "description": "Count how many times you have rewatched, with per-episode progress.",
+            "description": "Log every rewatch, of a whole title or a single episode, with the date of each viewing.",
             "support": {
                 "kurozora": {
                     "value": true,
                     "note": "Logs every time you watch an episode, including past viewings with or without a date."
                 },
                 "anidb": {
-                    "value": "unknown"
+                    "value": "partial",
+                    "note": "Counts how many times you finished a title. Rewatching a single episode can't be logged, and each episode keeps one watch date."
                 },
                 "myanimelist": {
-                    "value": true
+                    "value": "partial",
+                    "note": "Counts full rewatches of a title. Rewatching a single episode can't be logged, and one start and one finish date cover every viewing."
                 },
                 "anilist": {
-                    "value": true
+                    "value": "partial",
+                    "note": "Counts full rewatches of a title. Rewatching a single episode can't be logged, and one start and one completion date cover every viewing."
                 },
                 "anime-planet": {
-                    "value": true
+                    "value": "partial",
+                    "note": "Counts how many times you watched a title, with no dates and no way to log rewatching a single episode."
                 },
                 "kitsu": {
-                    "value": true
+                    "value": "partial",
+                    "note": "Counts full rewatches of a title. Rewatching a single episode can't be logged, and one start and one finish date cover every viewing."
                 },
                 "notify-moe": {
-                    "value": "unknown"
+                    "value": "partial",
+                    "note": "Counts full rewatches of a title, with no dates and no way to log rewatching a single episode."
                 },
                 "livechart": {
                     "value": false
@@ -259,8 +265,8 @@
                     "note": "The Journal shows your viewings by day, on a calendar, along a timeline, or as a graph with a lane for each anime."
                 },
                 "anidb": {
-                    "value": true,
-                    "note": "The MyList Timeline draws a bar for each anime from its first to its last watched episode."
+                    "value": "partial",
+                    "note": "The MyList Timeline draws a bar for each anime from its first to its last watched episode, and each episode keeps one watch date."
                 },
                 "myanimelist": {
                     "value": "partial",
@@ -271,32 +277,26 @@
                     "note": "Profiles show an activity feed and a heatmap of active days, but progress is logged per update instead of per episode, with no timeline."
                 },
                 "anime-planet": {
-                    "value": false,
-                    "note": "Lists keep a status, an episode count and a rating for each title, with no watch dates."
+                    "value": false
                 },
                 "kitsu": {
                     "value": "partial",
                     "note": "Library entries keep started and finished dates and a feed of progress updates, with no calendar or timeline."
                 },
                 "notify-moe": {
-                    "value": false,
-                    "note": "Lists kept an episode count for each title, with no watch dates."
+                    "value": false
                 },
                 "livechart": {
-                    "value": false,
-                    "note": "The library tracks a status and episode progress, with no watch dates."
+                    "value": false
                 },
                 "imdb": {
-                    "value": false,
-                    "note": "Watch history marks whole movies and shows as watched, with no episodes or dates."
+                    "value": false
                 },
                 "thetvdb": {
-                    "value": false,
-                    "note": "There is no personal watch tracking."
+                    "value": false
                 },
                 "tmdb": {
-                    "value": false,
-                    "note": "Accounts have ratings, a watchlist and favorites, with no watch history."
+                    "value": false
                 },
                 "simkl": {
                     "value": "partial",
@@ -536,7 +536,8 @@
                     "value": false
                 },
                 "livechart": {
-                    "value": "free"
+                    "value": "partial",
+                    "note": "Release reminders are free, sent on the website and as push only in the Android app."
                 },
                 "simkl": {
                     "value": "free"
@@ -548,7 +549,8 @@
                     "value": false
                 },
                 "trakt": {
-                    "value": "free"
+                    "value": "free",
+                    "note": "Push in the iPhone and Android apps, with no browser notifications."
                 }
             }
         },
@@ -650,7 +652,7 @@
         {
             "id": "database.music",
             "label": "Theme songs & anime music",
-            "description": "Opening, ending, and insert songs catalogued per show.",
+            "description": "Opening, ending, and insert songs for each show, linked to the people who sing them.",
             "support": {
                 "kurozora": {
                     "value": true
@@ -659,7 +661,8 @@
                     "value": true
                 },
                 "myanimelist": {
-                    "value": true
+                    "value": "partial",
+                    "note": "Songs are plain text with the artist's name, not linked to the singer's page."
                 },
                 "anilist": {
                     "value": false
@@ -800,48 +803,37 @@
                     "note": "Change requests are approved by moderators and by users staff give a reviewer role by hand. There's no community voting."
                 },
                 "myanimelist": {
-                    "value": false,
-                    "note": "Suggested edits wait for database moderators."
+                    "value": false
                 },
                 "anilist": {
-                    "value": false,
-                    "note": "Submissions are reviewed by the data moderation team."
+                    "value": false
                 },
                 "anime-planet": {
-                    "value": false,
-                    "note": "Edit requests go to forum threads for volunteer moderators."
+                    "value": false
                 },
                 "kitsu": {
-                    "value": false,
-                    "note": "Only database moderators can edit entries."
+                    "value": false
                 },
                 "notify-moe": {
-                    "value": false,
-                    "note": "Only editors the admin appoints can edit, and their edits aren't reviewed."
+                    "value": false
                 },
                 "livechart": {
-                    "value": false,
-                    "note": "The LiveChart team reviews every submission."
+                    "value": false
                 },
                 "imdb": {
-                    "value": false,
-                    "note": "Updates wait for IMDb's processing team."
+                    "value": false
                 },
                 "thetvdb": {
-                    "value": false,
-                    "note": "Edits to existing series go live directly, and moderators handle new series and locked records."
+                    "value": false
                 },
                 "tmdb": {
-                    "value": false,
-                    "note": "Edits go live immediately, and volunteer moderators handle reports."
+                    "value": false
                 },
                 "simkl": {
-                    "value": false,
-                    "note": "Catalog data comes from AniDB, TheTVDB, and TMDB, so edits happen there."
+                    "value": false
                 },
                 "trakt": {
-                    "value": false,
-                    "note": "Catalog data comes from TMDB, so edits happen there."
+                    "value": false
                 }
             }
         },
@@ -901,7 +893,8 @@
                     "note": "Imports from MyAnimeList and Kitsu."
                 },
                 "anidb": {
-                    "value": true
+                    "value": true,
+                    "note": "Imports from MyAnimeList only."
                 },
                 "myanimelist": {
                     "value": false
@@ -1377,52 +1370,40 @@
                     "note": "On the website and in the iPhone, iPad, and Mac apps."
                 },
                 "anidb": {
-                    "value": false,
-                    "note": "One account can use another's list with its approval, but there are no family accounts or parental controls."
+                    "value": false
                 },
                 "myanimelist": {
-                    "value": false,
-                    "note": "Children under 13 need a parent's consent to use it, but there are no family accounts."
+                    "value": false
                 },
                 "anilist": {
-                    "value": false,
-                    "note": "Accounts are for people 13 and older."
+                    "value": false
                 },
                 "anime-planet": {
-                    "value": false,
-                    "note": "Ad-free browsing is a Patreon tier for one account, with no family plan."
+                    "value": false
                 },
                 "kitsu": {
-                    "value": false,
-                    "note": "Meant for people over 13, with no family accounts."
+                    "value": false
                 },
                 "notify-moe": {
-                    "value": false,
-                    "note": "Accounts are for people 13 and older, one account each."
+                    "value": false
                 },
                 "imdb": {
-                    "value": false,
-                    "note": "Not meant for anyone under 18."
+                    "value": false
                 },
                 "livechart": {
-                    "value": false,
-                    "note": "Accounts are personal, with no family accounts."
+                    "value": false
                 },
                 "simkl": {
-                    "value": false,
-                    "note": "Pro and VIP are per account, with no family plan."
+                    "value": false
                 },
                 "thetvdb": {
-                    "value": false,
-                    "note": "Accounts are for people 13 and older, and subscriptions can't be shared."
+                    "value": false
                 },
                 "tmdb": {
-                    "value": false,
-                    "note": "Accounts are for people 13 and older."
+                    "value": false
                 },
                 "trakt": {
-                    "value": false,
-                    "note": "No family accounts, and a way to hide R-rated titles for family viewing is still a feature request."
+                    "value": false
                 }
             }
         },
