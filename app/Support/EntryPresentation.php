@@ -7,12 +7,19 @@ use App\Enums\TvRating;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
+use App\Models\Franchise;
 use App\Models\Game;
+use App\Models\Genre;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Media;
+use App\Models\Platform;
+use App\Models\Player;
+use App\Models\Provider;
 use App\Models\Season;
 use App\Models\Studio;
+use App\Models\Tag;
+use App\Models\Theme;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -204,6 +211,30 @@ final class EntryPresentation
                 'image' => self::firstImage($entry, MediaCollection::Profile, 'studio_profile'),
                 'shape' => 'circle',
             ],
+            $entry instanceof Franchise => [
+                'label' => (string) $entry->name,
+                'detail' => __('Franchise'),
+                'image' => self::firstImage($entry, MediaCollection::Symbol, 'empty'),
+                'shape' => 'square',
+            ],
+            $entry instanceof Genre, $entry instanceof Theme => [
+                'label' => (string) $entry->name,
+                'detail' => $entry instanceof Genre ? __('Genre') : __('Theme'),
+                'image' => self::firstImage($entry, MediaCollection::Symbol, 'empty'),
+                'shape' => 'square',
+            ],
+            $entry instanceof Tag => [
+                'label' => (string) $entry->name,
+                'detail' => (string) $entry->description,
+                'image' => self::firstImage($entry, MediaCollection::Symbol, 'empty'),
+                'shape' => 'square',
+            ],
+            $entry instanceof Provider, $entry instanceof Player => [
+                'label' => (string) $entry->original_name,
+                'detail' => $entry instanceof Provider ? __('Provider') : __('Player'),
+                'image' => self::firstImage($entry, MediaCollection::Logo, 'empty'),
+                'shape' => 'square',
+            ],
             $entry instanceof Season => [
                 'label' => (string) $entry->title,
                 'detail' => __('Season :x', ['x' => $entry->number]),
@@ -353,6 +384,9 @@ final class EntryPresentation
             $entry instanceof Character => ['translation', ...self::withImages(MediaCollection::Profile)],
             $entry instanceof Studio => self::withImages(MediaCollection::Profile),
             $entry instanceof Episode => ['translation', ...self::withImages(MediaCollection::Banner)],
+            $entry instanceof Franchise, $entry instanceof Tag => [],
+            $entry instanceof Genre, $entry instanceof Theme => self::withImages(MediaCollection::Symbol),
+            $entry instanceof Provider, $entry instanceof Player => self::withImages(MediaCollection::Logo),
             default => ['translation', ...self::withImages(MediaCollection::Poster)],
         };
     }

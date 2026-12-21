@@ -31,6 +31,7 @@ use App\Models\UserNote;
 use App\Models\UserReminder;
 use App\Models\UserWatchedEpisode;
 use App\Observers\ContributionObserver;
+use App\Support\EntryPresentation;
 use App\Support\OwnerAlert;
 use App\Support\StaffRateLimit;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -1158,7 +1159,7 @@ class TitleMergeService
      */
     private function name(Model $entry): string
     {
-        return ($entry->getAttribute('original_title') ?? $entry->getAttribute('title')) . ' (ID: ' . $entry->getKey() . ')';
+        return EntryPresentation::displayName($entry) . ' (ID: ' . $entry->getKey() . ')';
     }
 
     /**

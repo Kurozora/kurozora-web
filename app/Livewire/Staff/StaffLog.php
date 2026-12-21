@@ -154,8 +154,7 @@ class StaffLog extends Component
         }
 
         $name = $subject->getAttribute('username')
-            ?? $subject->getAttribute('title')
-            ?? $subject->getAttribute('name')
+            ?? EntryPresentation::displayName($subject)
             ?? $subject->getAttribute('reference_name')
             ?? $subject->getAttribute('answer');
         $contentKind = array_search($subject::class, ContentList::KINDS, true);

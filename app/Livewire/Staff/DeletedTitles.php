@@ -209,7 +209,7 @@ class DeletedTitles extends Component
                 'name' => $name($contribution->model),
                 'state' => match (true) {
                     $contribution->takes_effect_at === null => __('Waits for the owner'),
-                    $contribution->kind->is(ContributionKind::Merge) => __('Merging into :x :y', ['x' => $contribution->titleMerge?->keeper()?->title ?? __('another entry'), 'y' => $contribution->takes_effect_at->isoFormat('lll')]),
+                    $contribution->kind->is(ContributionKind::Merge) => __('Merging into :x :y', ['x' => EntryPresentation::displayName($contribution->titleMerge?->keeper()) ?? __('another entry'), 'y' => $contribution->takes_effect_at->isoFormat('lll')]),
                     default => __('Deleting :x', ['x' => $contribution->takes_effect_at->isoFormat('lll')]),
                 },
                 'detail' => __('Asked by :x', ['x' => $contribution->user?->username ?? __('Unknown')]),
@@ -223,7 +223,7 @@ class DeletedTitles extends Component
                     'key' => class_basename($entry) . '-' . $entry->id,
                     'name' => $name($entry),
                     'state' => ($merge = $mergesByEntry->get($entry->getMorphClass() . ':' . $entry->id)) !== null
-                        ? __('Merged into :x :y', ['x' => $merge->keeper()?->title ?? __('another entry'), 'y' => $entry->deleted_at->diffForHumans()])
+                        ? __('Merged into :x :y', ['x' => EntryPresentation::displayName($merge->keeper()) ?? __('another entry'), 'y' => $entry->deleted_at->diffForHumans()])
                         : __('Deleted :x', ['x' => $entry->deleted_at->diffForHumans()]),
                     'detail' => null,
                     'note' => null,

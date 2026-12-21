@@ -30,6 +30,7 @@ use App\Notifications\ContributionReviewed;
 use App\Observers\ContributionObserver;
 use App\Support\ContributionField;
 use App\Support\ContributionSourceClassifier;
+use App\Support\EntryPresentation;
 use App\Support\Media\ImageTransformingFileAdder;
 use App\Support\OwnerAlert;
 use App\Support\StaffRateLimit;
@@ -1270,7 +1271,7 @@ class ContributionService
             User::whereKey($contribution->user_id)
                 ->where('is_contributor', '=', false)
                 ->update(['is_contributor' => true]);
-            User::find($contribution->user_id)?->notify(new ContributionReviewed(ContributionReviewOutcome::Approved, (string) $entity->title, $changes->count()));
+            User::find($contribution->user_id)?->notify(new ContributionReviewed(ContributionReviewOutcome::Approved, EntryPresentation::displayName($entity) ?? '', $changes->count()));
             $this->recomputeContributorTier($contribution->user_id);
             $this->recordSourceOutcome($contribution, 'accepted_count', $changes->count());
             app(CommunityReviewService::class)->settleVotes($changes->pluck('id')->all(), ReviewVote::Approve);
@@ -1904,7 +1905,7 @@ class ContributionService
                 }
 
                 if ($notifiesAuthor && $revertedAuthorID !== $reviewer->id) {
-                    User::find($revertedAuthorID)?->notify(new ContributionReviewed(ContributionReviewOutcome::Reverted, $entity->title, 1));
+                    User::find($revertedAuthorID)?->notify(new ContributionReviewed(ContributionReviewOutcome::Reverted, EntryPresentation::displayName($entity) ?? '', 1));
                 }
             }
 
@@ -2084,7 +2085,7 @@ class ContributionService
                 User::whereKey($authorID)
                     ->where('is_contributor', '=', false)
                     ->update(['is_contributor' => true]);
-                User::find($authorID)?->notify(new ContributionReviewed(ContributionReviewOutcome::Approved, $entity->title, $appliedChanges->count()));
+                User::find($authorID)?->notify(new ContributionReviewed(ContributionReviewOutcome::Approved, EntryPresentation::displayName($entity) ?? '', $appliedChanges->count()));
             }
 
             $this->recomputeContributorTier($authorID);
@@ -2174,7 +2175,7 @@ class ContributionService
                     ->newQueryWithoutScopes()
                     ->find($firstChange->model_id)
                     ?->loadContributionTranslations();
-            User::find($changes->first()->contribution->user_id)?->notify(new ContributionReviewed(ContributionReviewOutcome::Rejected, (string) $entity?->title, $changes->count(), $note));
+            User::find($changes->first()->contribution->user_id)?->notify(new ContributionReviewed(ContributionReviewOutcome::Rejected, EntryPresentation::displayName($entity) ?? '', $changes->count(), $note));
 
             if ($isStaffReview) {
                 StaffAction::record(StaffActionKind::RejectChange, $isCreate && $entity !== null ? $entity : $this->entityReference($firstChange), $reviewer, [
@@ -2505,7 +2506,7 @@ class ContributionService
                             ->find($change->model_id)
                             ?->loadContributionTranslations();
 
-                        User::find($change->contribution->user_id)?->notify(new ContributionReviewed(ContributionReviewOutcome::Expired, (string) $entity?->title, $changesOfContribution->count()));
+                        User::find($change->contribution->user_id)?->notify(new ContributionReviewed(ContributionReviewOutcome::Expired, EntryPresentation::displayName($entity) ?? '', $changesOfContribution->count()));
                     }
                 });
             });
