@@ -238,6 +238,14 @@ abstract class EntryEditForm extends Component
     private bool $isDraftFinished = false;
 
     /**
+     * The values filled in from the search the new entry was suggested from.
+     *
+     * @var array $prefilled
+     */
+    #[Locked]
+    public array $prefilled = [];
+
+    /**
      * The language whose title and description are shown.
      *
      * @var string $locale
@@ -501,6 +509,49 @@ abstract class EntryEditForm extends Component
         }
 
         $this->restoreDraft();
+
+        $searchedName = trim((string) request()->query('name'));
+
+        if (!$entry->exists && $searchedName !== '') {
+            foreach ($this->prefilledValues(mb_substr($searchedName, 0, 255)) as $key => $value) {
+                if (blank(data_get($this->values, $key))) {
+                    data_set($this->values, $key, $value);
+                    $this->prefilled[$key] = $value;
+                }
+            }
+        }
+    }
+
+    /**
+     * Whether the only changes are the untouched values filled in from a search.
+     *
+     * @return bool
+     */
+    private function isOnlyPrefilled(): bool
+    {
+        if (empty($this->prefilled) || array_diff($this->changedKeys, array_keys($this->prefilled)) !== []) {
+            return false;
+        }
+
+        return array_all($this->prefilled, fn (string $value, string $key) => data_get($this->values, $key) === $value);
+    }
+
+    /**
+     * The values a new entry starts with when it's suggested from a search.
+     *
+     * @param string $name
+     *
+     * @return array
+     */
+    protected function prefilledValues(string $name): array
+    {
+        foreach ([...static::NAME_FIELDS, 'original_title', 'translations.en.name'] as $key) {
+            if (in_array($key, $this->keys(), true)) {
+                return [$key => $name];
+            }
+        }
+
+        return [];
     }
 
     /**
@@ -510,7 +561,7 @@ abstract class EntryEditForm extends Component
      */
     public function dehydrate(): void
     {
-        if ($this->isDraftFinished || (empty($this->changedKeys) && empty($this->imageUploads) && blank($this->note) && blank($this->sourceURL))) {
+        if ($this->isDraftFinished || ((empty($this->changedKeys) || $this->isOnlyPrefilled()) && empty($this->imageUploads) && blank($this->note) && blank($this->sourceURL))) {
             session()->forget($this->draftKey());
             return;
         }
