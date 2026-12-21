@@ -22,18 +22,6 @@ class LibraryImportRequest extends FormRequest
     }
 
     /**
-     * Normalizes the deprecated `library` alias onto the canonical `kind` param.
-     *
-     * @return void
-     */
-    protected function prepareForValidation(): void
-    {
-        if (!$this->has('kind') && $this->has('library')) {
-            $this->merge(['kind' => $this->input('library')]);
-        }
-    }
-
-    /**
      * Get the validation rules that apply to the request.
      *
      * @return array
@@ -45,7 +33,6 @@ class LibraryImportRequest extends FormRequest
 
         return [
             'kind'      => ['bail', Rule::requiredIf(!$importService?->canInferLibraryKind()), 'nullable', 'integer', $kindRule],
-            'library'   => ['bail', 'nullable', 'integer', $kindRule],
             'service'   => ['bail', 'required', 'integer', new EnumValue(ImportService::class, false)],
             'behavior'  => ['bail', 'required', 'integer', new EnumValue(ImportBehavior::class, false)],
             'file'      => ['bail', 'required', 'file', 'mimes:xml,gz,zip', 'max:' . config('import.max_xml_file_size')],
