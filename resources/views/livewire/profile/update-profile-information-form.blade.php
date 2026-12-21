@@ -1,13 +1,5 @@
-<x-form-section submit="updateProfileInformation">
-    <x-slot:title>
-        {{ __('Profile Information') }}
-    </x-slot:title>
-
-    <x-slot:description>
-        {{ __('Update your account’s profile information, such as nickname and profile image.') }}
-    </x-slot:description>
-
-    <x-slot:header>
+<form class="flex flex-col" style="min-height: 100%;" wire:submit="updateProfileInformation">
+    <div>
         {{-- Banner Image --}}
         <div x-data="{bannerImageName: null, bannerImagePreview: @entangle('bannerImage').live}" class="col-span-6 sm:col-span-6">
             {{-- Banner Image File Input --}}
@@ -177,31 +169,33 @@
 
             <x-input-error for="profileImage" class="mt-2" />
         </div>
-    </x-slot:header>
+    </div>
 
-    <x-slot:form>
+    <div class="grow flex flex-col gap-6 pt-4 pb-4 pl-4 pr-4">
         {{-- Nickname --}}
-        <div class="col-span-6">
+        <div>
             <x-label for="nickname" value="{{ __('Display Name') }}" />
             <x-input id="nickname" type="text" class="mt-1 block w-full" placeholder="{{ $this->user->slug }}" wire:model="state.nickname" autocomplete="nickname" />
             <x-input-error for="nickname" class="mt-2" />
         </div>
 
         {{-- Biography --}}
-        <div class="col-span-6">
+        <div>
             <x-label for="biography" value="{{ __('Biography') }}" />
             <x-textarea id="biography" class="mt-1 block w-full" placeholder="{{ __('Describe yourself') }}" :autoresize="true" wire:model="state.biography" />
             <x-input-error for="biography" class="mt-2" />
         </div>
-    </x-slot:form>
+    </div>
 
-    <x-slot:actions>
-        <x-action-message class="mr-3" on="saved">
-            {{ __('Saved.') }}
-        </x-action-message>
+    <x-dialog-modal.toolbar>
+        <div class="flex items-center justify-end">
+            <x-action-message class="mr-3" on="saved">
+                {{ __('Saved.') }}
+            </x-action-message>
 
-        <x-button wire:loading.attr="disabled" wire:target="profileImage,bannerImage">
-            {{ __('Save') }}
-        </x-button>
-    </x-slot:actions>
-</x-form-section>
+            <x-button wire:loading.attr="disabled" wire:target="profileImage,bannerImage">
+                {{ __('Save') }}
+            </x-button>
+        </div>
+    </x-dialog-modal.toolbar>
+</form>

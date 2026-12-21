@@ -197,13 +197,19 @@
         />
 
         @if ($isOwner)
-            <x-modal-form-section id="edit-profile" submit="">
+            <x-dialog-modal id="edit-profile">
                 <x-slot:title>
                     {{ __('Edit Profile') }}
                 </x-slot:title>
 
-                <livewire:profile.update-profile-information-form lazy />
-            </x-modal-form-section>
+                <x-slot:description>
+                    {{ __('Update your account’s profile information, such as nickname and profile image.') }}
+                </x-slot:description>
+
+                <x-slot:content>
+                    <livewire:profile.update-profile-information-form lazy />
+                </x-slot:content>
+            </x-dialog-modal>
         @endif
 
         @auth

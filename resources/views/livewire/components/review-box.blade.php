@@ -6,7 +6,7 @@
     x-on:rating-style-changed.window="$wire.hasLoadedReview = false"
     x-on:show-review-box.window="showReviewBox($event.detail)"
 >
-    <x-dialog-modal :max-width="$isDetailed ? 'lg' : 'md'" :sticky-header="true" model="showPopup">
+    <x-dialog-modal :max-width="$isDetailed ? 'lg' : 'md'" model="showPopup">
         <x-slot:title>
             <span class="flex justify-between items-center gap-2">
                 <span>{{ __('Write a Review') }}</span>

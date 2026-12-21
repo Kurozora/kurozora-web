@@ -50,7 +50,7 @@
         </x-slot:footer>
     </x-information-list>
 
-    <x-dialog-modal :id="$modalID" maxWidth="md" stickyHeader>
+    <x-dialog-modal :id="$modalID" maxWidth="md">
         <x-slot:title>
             {{ __('Languages') }}
         </x-slot:title>
