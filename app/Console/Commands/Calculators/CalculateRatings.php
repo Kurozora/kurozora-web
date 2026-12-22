@@ -151,7 +151,7 @@ class CalculateRatings extends Command
                             + $model->rating_5_0_count;
 
                         $basicAverageRating = $model->media_ratings_avg_rating;
-                        $weightedRating = ($totalRatingCount / ($totalRatingCount + $minimum)) * $basicAverageRating
+                        $weightedRating = $totalRatingCount === 0 ? 0 : ($totalRatingCount / ($totalRatingCount + $minimum)) * $basicAverageRating
                             + ($minimum / ($totalRatingCount + $minimum)) * $meanRating;
 
                         return [

@@ -113,6 +113,28 @@ final class MangaStatsProcessor extends CustomItemProcessor
     }
 
     /**
+     * The scale-10 average of the votes, for titles whose average MyAnimeList withholds.
+     *
+     * @param array $scores
+     * @return float
+     */
+    private function distributionAverage(array $scores): float
+    {
+        $totalRatingCount = $this->ratingCount($scores);
+
+        if ($totalRatingCount === 0) {
+            return 0.0;
+        }
+
+        $scoreTotal = 0;
+        foreach (range(1, 10) as $score) {
+            $scoreTotal += $score * ($scores['rating_' . $score] ?? 0);
+        }
+
+        return $scoreTotal / $totalRatingCount;
+    }
+
+    /**
      * Converts scale-10 rating to scale-5.
      *
      * @param array $scores
@@ -121,6 +143,10 @@ final class MangaStatsProcessor extends CustomItemProcessor
      */
     private function convertScoreAverage(array $scores, float $scoreAverage): float
     {
+        if ($scoreAverage === 0.0) {
+            $scoreAverage = $this->distributionAverage($scores);
+        }
+
         if ($scoreAverage === 0.0) {
             return 0.0;
         }
