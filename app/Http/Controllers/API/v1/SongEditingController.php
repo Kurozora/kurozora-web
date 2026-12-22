@@ -55,7 +55,7 @@ class SongEditingController extends LookupEditingController
     }
 
     /**
-     * Keeps synced lyrics hidden so a change can add them to the song.
+     * Keeps synced lyrics from the editor or a TTML file hidden so a change can add them to the song.
      *
      * @param StageSongLyricsRequest $request
      * @param Song                   $song
@@ -72,10 +72,14 @@ class SongEditingController extends LookupEditingController
             throw new TooManyRequestsHttpException(RateLimiter::availableIn($rateLimitKey), __('You’re adding synced lyrics too quickly. Try again later.'));
         }
 
+        $file = $request->file('file');
+
         try {
-            $lyrics = SongLyricsDocument::toLyrics($request->validated('lyrics'), $song);
+            $lyrics = $file === null
+                ? SongLyricsDocument::toLyrics($request->validated('lyrics'), $song)
+                : $importer->parse((string) $file->get(), $request->validated('language'));
         } catch (LyricsImportException $exception) {
-            throw ValidationException::withMessages(['lyrics' => [$exception->getMessage()]]);
+            throw ValidationException::withMessages([$file === null ? 'lyrics' : 'file' => [$exception->getMessage()]]);
         }
 
         RateLimiter::hit($rateLimitKey, 3600);
