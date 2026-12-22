@@ -8,6 +8,7 @@ use App\Support\ContributionField;
 use App\Support\LookupContributionFields;
 use App\Traits\InteractsWithMediaExtension;
 use App\Traits\Model\Contributable;
+use App\Traits\Model\HasExploreCategoryItems;
 use App\Traits\Model\HasSlug;
 use App\Traits\Model\TvRated;
 use Illuminate\Contracts\Database\Eloquent\Builder;
@@ -27,6 +28,7 @@ class Genre extends KModel implements HasMedia, Sitemapable
     use Contributable,
         InteractsWithMedia,
         InteractsWithMediaExtension,
+        HasExploreCategoryItems,
         HasFactory,
         HasSlug,
         SoftDeletes,

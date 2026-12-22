@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\SongType;
+use App\Traits\Model\HasExploreCategoryItems;
 use App\Traits\Model\MorphTvRated;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -15,7 +16,8 @@ use Spatie\Sitemap\Tags\Url;
 
 class MediaSong extends KModel implements Sitemapable
 {
-    use HasFactory,
+    use HasExploreCategoryItems,
+        HasFactory,
         MorphTvRated,
         SoftDeletes,
         SortableTrait;

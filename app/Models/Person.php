@@ -13,6 +13,7 @@ use App\Support\ContributionField;
 use App\Support\PartialDate;
 use App\Traits\InteractsWithMediaExtension;
 use App\Traits\Model\Contributable;
+use App\Traits\Model\HasExploreCategoryItems;
 use App\Traits\Model\HasMediaRatings;
 use App\Traits\Model\HasMediaStat;
 use App\Traits\Model\HasSlug;
@@ -41,6 +42,7 @@ use Spatie\Sluggable\SlugOptions;
 class Person extends KModel implements HasMedia, Sitemapable
 {
     use Contributable,
+        HasExploreCategoryItems,
         HasFactory,
         HasMediaStat,
         HasSlug,

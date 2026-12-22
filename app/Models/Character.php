@@ -11,6 +11,7 @@ use App\Scopes\BornTodayScope;
 use App\Support\ContributionField;
 use App\Traits\InteractsWithMediaExtension;
 use App\Traits\Model\Contributable;
+use App\Traits\Model\HasExploreCategoryItems;
 use App\Traits\Model\HasMediaRatings;
 use App\Traits\Model\HasMediaStat;
 use App\Traits\Model\HasTranslatableSlug;
@@ -42,6 +43,7 @@ use Spatie\Sluggable\SlugOptions;
 class Character extends KModel implements HasMedia, Sitemapable
 {
     use Contributable,
+        HasExploreCategoryItems,
         HasFactory,
         HasMediaStat,
         HasTranslatableSlug,

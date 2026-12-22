@@ -20,6 +20,7 @@ use App\Traits\InteractsWithMediaExtension;
 use App\Traits\Model\Actionable;
 use App\Traits\Model\Contributable;
 use App\Traits\Model\Favorable;
+use App\Traits\Model\HasExploreCategoryItems;
 use App\Traits\Model\HasMediaCasts;
 use App\Traits\Model\HasMediaFranchises;
 use App\Traits\Model\HasMediaGenres;
@@ -82,6 +83,7 @@ class Anime extends KModel implements HasMedia, Sitemapable
         Contributable,
         Favorable,
         Remindable,
+        HasExploreCategoryItems,
         HasFactory,
         HasMediaCasts,
         HasMediaFranchises,
