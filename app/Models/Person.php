@@ -604,6 +604,19 @@ class Person extends KModel implements HasMedia, Sitemapable
     }
 
     /**
+     * Returns the songs the person sings, as themselves or as a character.
+     *
+     * @return HasManyThrough
+     */
+    public function songs(): HasManyThrough
+    {
+        return $this->hasManyThrough(Song::class, MediaArtist::class, Casting::TABLE_NAME . '.person_id', 'id', 'id', 'model_id')
+            ->join(Casting::TABLE_NAME, Casting::TABLE_NAME . '.id', '=', MediaArtist::TABLE_NAME . '.casting_id')
+            ->where(MediaArtist::TABLE_NAME . '.model_type', '=', (new Song)->getMorphClass())
+            ->distinct([Song::TABLE_NAME . '.id']);
+    }
+
+    /**
      * Returns the cast relationship the person has.
      *
      * @return HasManyThrough

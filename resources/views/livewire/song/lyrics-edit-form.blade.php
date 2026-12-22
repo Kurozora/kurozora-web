@@ -417,6 +417,15 @@
             <li class="flex items-center gap-3 min-h-11 ml-4 mr-4 border-b border-primary text-sm list-none">
                 <input type="text" class="flex-1 min-w-0 p-0 bg-transparent border-0 text-primary shadow-none focus:ring-0 focus:outline-none placeholder:text-secondary" placeholder="{{ __('Singer’s name') }}" maxlength="100" autocomplete="off" data-agent-name>
 
+                @if (!empty($this->artistChoices))
+                    <x-select class="text-sm" width="w-auto" style="max-width: 9rem" :aria-label="__('Artist')" data-agent-artist>
+                        <option value="">{{ __('No Artist') }}</option>
+                        @foreach ($this->artistChoices as $index => $artistChoice)
+                            <option value="{{ $index + 1 }}" data-artist-type="{{ $artistChoice['type'] }}" data-artist-name="{{ $artistChoice['name'] }}">{{ $artistChoice['label'] }}</option>
+                        @endforeach
+                    </x-select>
+                @endif
+
                 <x-select class="text-sm" width="w-auto" data-agent-type>
                     @foreach ($this->agentTypes as $type => $name)
                         <option value="{{ $type }}">{{ $name }}</option>

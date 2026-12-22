@@ -655,7 +655,8 @@
             "description": "Opening, ending, and insert songs for each show, linked to the people who sing them.",
             "support": {
                 "kurozora": {
-                    "value": true
+                    "value": true,
+                    "note": "Each song links to the people and characters who sing it, character songs to the voice actor too, and their pages list their songs."
                 },
                 "anidb": {
                     "value": true

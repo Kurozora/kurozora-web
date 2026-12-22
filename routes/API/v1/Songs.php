@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\API\v1\SongController;
+use App\Http\Controllers\API\v1\SongDeletionController;
 use App\Http\Controllers\API\v1\SongEditingController;
+use App\Http\Controllers\API\v1\SongMergeController;
 
 Route::prefix('/songs')
     ->name('.songs')
@@ -31,6 +33,44 @@ Route::prefix('/songs')
                             ->name('.edit.lyrics.destroy');
                     });
 
+                Route::middleware(['auth.kurozora', 'can:administer', 'user.not-timed-out'])
+                    ->group(function () {
+                        Route::get('/delete', [SongDeletionController::class, 'show'])
+                            ->name('.delete.show');
+
+                        Route::post('/delete', [SongDeletionController::class, 'delete'])
+                            ->name('.delete');
+
+                        Route::post('/delete/cancel', [SongDeletionController::class, 'cancel'])
+                            ->name('.delete.cancel');
+
+                        Route::post('/delete/approve', [SongDeletionController::class, 'approve'])
+                            ->name('.delete.approve');
+
+                        Route::post('/restore', [SongDeletionController::class, 'restore'])
+                            ->withTrashed()
+                            ->name('.restore');
+
+                        Route::get('/merge', [SongMergeController::class, 'show'])
+                            ->name('.merge.show');
+
+                        Route::get('/merge/plan', [SongMergeController::class, 'plan'])
+                            ->name('.merge.plan');
+
+                        Route::post('/merge', [SongMergeController::class, 'merge'])
+                            ->name('.merge');
+
+                        Route::post('/merge/cancel', [SongMergeController::class, 'cancel'])
+                            ->name('.merge.cancel');
+
+                        Route::post('/merge/approve', [SongMergeController::class, 'approve'])
+                            ->name('.merge.approve');
+
+                        Route::post('/merge/undo', [SongMergeController::class, 'undo'])
+                            ->withTrashed()
+                            ->name('.merge.undo');
+                    });
+
                 Route::get('/', [SongController::class, 'view'])
                     ->middleware('auth.kurozora:optional')
                     ->name('.view');
@@ -42,6 +82,10 @@ Route::prefix('/songs')
                 Route::get('/games', [SongController::class, 'games'])
                     ->middleware('auth.kurozora:optional')
                     ->name('.games');
+
+                Route::get('/artists', [SongController::class, 'artists'])
+                    ->middleware('auth.kurozora:optional')
+                    ->name('.artists');
 
                 Route::prefix('rate')
                     ->middleware(['auth.kurozora', 'user.not-timed-out'])

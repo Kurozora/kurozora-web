@@ -503,29 +503,23 @@ class AnimeSpider extends BasicSpider
                         }
                     });
 
-                // Get title
-                $regex = '/(\"|\'\').+(\"|\'\')/';
-                preg_match($regex, $item->text(), $title);
+                preg_match('/(\"|\'\').+(\"|\'\')/', $item->text(), $title);
                 $title = empty($title) ? '' : trim($title[0]);
-                // Here we `replaceFirst/Last` instead of `remove`, so we don't
-                // accidentally remove quotes that are part of the official title.
+                $textAfterTitle = $title === '' ? $item->text() : str($item->text())->after($title)->value();
+
+                // The quotes inside an official title stay.
                 $title = str($title)
                     ->replaceFirst('"', '')
                     ->replaceFirst('\'\'', '')
                     ->replaceLast('"', '')
                     ->replaceLast('\'\'', '');
 
-                // Get artist
-                $regex = '/by.+/';
-                preg_match($regex, $item->text(), $artist);
-                $artist = empty($artist) ? '' : $artist[0];
-
-                // Get episodes
+                preg_match('/(?:^|\s)by\s+(.+)$/su', $textAfterTitle, $artist);
+                $artist = empty($artist) ? '' : $artist[1];
                 $episodes = $this->normalizeEpisodes($artist);
-
-                // Done with episodes, clean artist string
                 $artist = str($artist)
-                    ->remove(['by', ' ']);
+                    ->squish()
+                    ->remove([' ']);
 
                 $malSong['title'] = empty($title) ? null : trim($title);
                 $malSong['artist'] = empty($artist) ? null : trim($artist);

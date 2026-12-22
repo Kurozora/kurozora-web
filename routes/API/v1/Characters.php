@@ -135,6 +135,10 @@ Route::prefix('/characters')
                     ->middleware('auth.kurozora:optional')
                     ->name('.games');
 
+                Route::get('/songs', [CharacterController::class, 'songs'])
+                    ->middleware('auth.kurozora:optional')
+                    ->name('.songs');
+
                 Route::prefix('rate')
                     ->middleware(['auth.kurozora', 'user.not-timed-out'])
                     ->group(function () {

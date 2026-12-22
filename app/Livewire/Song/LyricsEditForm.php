@@ -6,6 +6,8 @@ use App\Enums\ChangeOperation;
 use App\Exceptions\LyricsImportException;
 use App\Http\Controllers\Web\SongLyricsController;
 use App\Models\ContributionChange;
+use App\Models\MediaArtist;
+use App\Models\Song;
 use App\Models\SongLyric;
 use App\Services\AppleMusicService;
 use App\Services\ContributionService;
@@ -35,6 +37,13 @@ class LyricsEditForm extends EditForm
         'synced_lyrics' => ['synced_lyrics'],
         'services' => ['am_id'],
     ];
+
+    /**
+     * The fields holding lists of rows.
+     *
+     * @var string[]
+     */
+    const array ROW_FIELDS = [];
 
     /**
      * The image collections edited on the form.
@@ -158,7 +167,26 @@ class LyricsEditForm extends EditForm
             return ['document' => null];
         }
 
-        return ['document' => SongLyricsDocument::fromLyrics(SongLyricsDocument::lyricsOf($lyric))];
+        return ['document' => SongLyricsDocument::withArtistPositions(SongLyricsDocument::fromLyrics(SongLyricsDocument::lyricsOf($lyric)), $this->entry)];
+    }
+
+    /**
+     * The song's artists a singer can be.
+     *
+     * @return array Each artist's name and kind of singer.
+     */
+    #[Computed]
+    public function artistChoices(): array
+    {
+        return $this->entry->artists()
+            ->with(['character.translation', 'person'])
+            ->get()
+            ->map(fn (MediaArtist $artist) => [
+                'label' => Song::artistCredit($artist->character?->name, $artist->person?->full_name),
+                'type' => $artist->character === null ? 'person' : 'character',
+                'name' => $artist->character?->name ?? $artist->person?->full_name,
+            ])
+            ->all();
     }
 
     /**
@@ -184,7 +212,7 @@ class LyricsEditForm extends EditForm
             ->where('song_id', '=', $this->entry->getKey())
             ->find((int) ($change->new_value['song_lyric_id'] ?? 0));
 
-        return ['document' => $lyric === null ? null : SongLyricsDocument::fromLyrics(SongLyricsDocument::lyricsOf($lyric))];
+        return ['document' => $lyric === null ? null : SongLyricsDocument::withArtistPositions(SongLyricsDocument::fromLyrics(SongLyricsDocument::lyricsOf($lyric)), $this->entry)];
     }
 
     /**
@@ -257,7 +285,7 @@ class LyricsEditForm extends EditForm
     public function previewMarkup(mixed $document): array
     {
         try {
-            $lyrics = SongLyricsDocument::toLyrics($document);
+            $lyrics = SongLyricsDocument::toLyrics(SongLyricsDocument::withArtistIDs($document, $this->entry), $this->entry);
         } catch (LyricsImportException $exception) {
             return ['html' => null, 'error' => $exception->getMessage()];
         }
@@ -266,7 +294,7 @@ class LyricsEditForm extends EditForm
             'html' => view('song.lyrics', ['lyrics' => [
                 'amID' => null,
                 'offsetMs' => $lyrics['lyric_offset_ms'] ?? 0,
-                'agents' => $lyrics['agents'],
+                'agents' => SongLyricsDocument::agentsForWeb($lyrics['agents']),
                 'items' => SongLyricsController::buildItems(SongLyricsDocument::lineModels($lyrics)),
             ]])->render(),
             'error' => null,
@@ -289,7 +317,7 @@ class LyricsEditForm extends EditForm
         abort_unless(auth()->user()?->can('contribute'), 403);
 
         try {
-            $lyrics = SongLyricsDocument::toLyrics($document);
+            $lyrics = SongLyricsDocument::toLyrics(SongLyricsDocument::withArtistIDs($document, $this->entry), $this->entry);
         } catch (LyricsImportException $exception) {
             return ['error' => $exception->getMessage()];
         }

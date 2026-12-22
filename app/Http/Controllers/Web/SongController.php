@@ -65,7 +65,7 @@ class SongController extends Controller
             config('app.fallback_locale'),
         ])));
 
-        $song->load(['media', 'translations' => function ($query) use ($locales) {
+        $song->load(['media', 'artists' => ['casting', 'character' => ['media', 'translation'], 'person.media'], 'translations' => function ($query) use ($locales) {
             $query->whereIn('locale', $locales);
         }])
             ->when($user, function ($query, $user) use ($song) {

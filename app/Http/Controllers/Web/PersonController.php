@@ -153,4 +153,18 @@ class PersonController extends Controller
             'person' => $person->load(['media']),
         ]);
     }
+
+    /**
+     * Show the songs a person sings.
+     *
+     * @param Person $person
+     *
+     * @return Application|Factory|View
+     */
+    public function songs(Person $person): Application|Factory|View
+    {
+        return view('person.songs', [
+            'person' => $person->load(['media']),
+        ]);
+    }
 }

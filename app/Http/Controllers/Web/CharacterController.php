@@ -180,4 +180,18 @@ class CharacterController extends Controller
             'character' => $character->load(['media']),
         ]);
     }
+
+    /**
+     * Show the songs a character sings.
+     *
+     * @param Character $character
+     *
+     * @return Application|Factory|View
+     */
+    public function songs(Character $character): Application|Factory|View
+    {
+        return view('character.songs', [
+            'character' => $character->load(['media']),
+        ]);
+    }
 }

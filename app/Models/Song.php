@@ -3,10 +3,13 @@
 namespace App\Models;
 
 use App\Enums\ContributionRisk;
+use App\Enums\Language;
 use App\Enums\MediaCollection;
 use App\Rules\ValidateAppleMusicSong;
 use App\Support\ContributionField;
+use App\Support\EntryPresentation;
 use App\Support\LookupContributionFields;
+use App\Support\SongArtistMatcher;
 use App\Traits\InteractsWithMediaExtension;
 use App\Traits\Model\Actionable;
 use App\Traits\Model\Contributable;
@@ -16,6 +19,7 @@ use App\Traits\Model\HasTranslations;
 use App\Traits\Model\HasTvRatedRelations;
 use App\Traits\Model\HasViews;
 use App\Traits\Model\Noteable;
+use App\Traits\Model\RedirectsMergedEntries;
 use App\Traits\SearchFilterable;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
@@ -48,6 +52,7 @@ class Song extends KModel implements HasMedia, Sitemapable
         InteractsWithMedia,
         InteractsWithMediaExtension,
         Noteable,
+        RedirectsMergedEntries,
         Searchable,
         SearchFilterable,
         SoftDeletes;
@@ -113,6 +118,7 @@ class Song extends KModel implements HasMedia, Sitemapable
             ContributionField::column('artist', __('Artist'), ContributionRisk::Medium)
                 ->help(__('Who performs it, as the release credits them.'))
                 ->rules(['nullable', 'string', 'max:500']),
+            self::artistsField(),
             ContributionField::column('original_lyrics', __('Original Lyrics'), ContributionRisk::Medium)
                 ->help(__('The lyrics in their own language.'))
                 ->rules(['nullable', 'string', 'max:20000']),
@@ -150,6 +156,111 @@ class Song extends KModel implements HasMedia, Sitemapable
                     }
                 }]),
         ];
+    }
+
+    /**
+     * The people and characters who sing the song.
+     *
+     * @return ContributionField
+     */
+    public static function artistsField(): ContributionField
+    {
+        [$withImages, $firstImage] = EntryPresentation::callables();
+
+        return ContributionField::rows('artists', __('Artists'), ContributionRisk::Medium, MediaArtist::class, 'model', ['character_id', 'person_id', 'language_id'], ['position'])
+            ->through(Casting::class, 'casting_id', ['character_id', 'person_id', 'language_id'])
+            ->describeRowsUsing(function (array $entries) use ($withImages, $firstImage) {
+                $characters = Character::withoutGlobalScopes()
+                    ->with(['translation', ...$withImages(MediaCollection::Profile)])
+                    ->whereKey(array_filter(array_column($entries, 'character_id')))
+                    ->get()
+                    ->keyBy('id');
+                $people = Person::withoutGlobalScopes()
+                    ->with($withImages(MediaCollection::Profile))
+                    ->whereKey(array_filter(array_column($entries, 'person_id')))
+                    ->get(['id', 'first_name', 'last_name'])
+                    ->keyBy('id');
+                $languageNames = Language::names();
+
+                return array_map(function (array $entry) use ($characters, $people, $languageNames, $firstImage) {
+                    $character = $characters->get($entry['character_id'] ?? 0);
+                    $person = $people->get($entry['person_id'] ?? 0);
+
+                    return [
+                        'text' => self::artistCredit($character?->name, $person?->full_name),
+                        'detail' => isset($entry['language_id']) ? $languageNames[$entry['language_id']] ?? null : null,
+                        'images' => array_values(array_filter([
+                            $character ? $firstImage($character, MediaCollection::Profile, 'person_poster') : null,
+                            $person ? $firstImage($person, MediaCollection::Profile, 'person_poster') : null,
+                        ])),
+                    ];
+                }, $entries);
+            })
+            ->rules(['nullable', 'array', 'max:50'], [
+                'character_id' => ['nullable', 'required_without:artists.*.person_id', 'integer', Rule::exists(Character::TABLE_NAME, 'id')->whereNull('deleted_at')],
+                'person_id' => ['nullable', 'required_without:artists.*.character_id', 'integer', Rule::exists(Person::TABLE_NAME, 'id')->whereNull('deleted_at')],
+                'language_id' => ['nullable', 'integer', Rule::in(Language::getValues())],
+                'position' => ['nullable', 'integer', 'min:1', 'max:1000'],
+            ])
+            ->help(__('A person who sings as themselves, a character, or a character and the person voicing them.'));
+    }
+
+    /**
+     * How an artist reads in a credit.
+     *
+     * @param string|null $characterName
+     * @param string|null $personName
+     *
+     * @return string
+     */
+    public static function artistCredit(?string $characterName, ?string $personName): string
+    {
+        return match (true) {
+            filled($characterName) && filled($personName) => __(':character (CV: :person)', ['character' => $characterName, 'person' => $personName]),
+            filled($characterName) => $characterName,
+            filled($personName) => $personName,
+            default => __('Unknown artist'),
+        };
+    }
+
+    /**
+     * A song title without its native script part, in a form that ignores case and punctuation.
+     *
+     * @param string|null $title
+     *
+     * @return string
+     */
+    public static function titleKey(?string $title): string
+    {
+        $romanizedTitle = strtr((string) $title, ['（' => '(', '）' => ')']);
+
+        do {
+            $previousTitle = $romanizedTitle;
+            $romanizedTitle = preg_replace_callback('/\s*\(([^()]*)\)/u', fn (array $match) => preg_match('/[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}]/u', $match[1]) === 1 ? '' : ' ' . $match[1], $romanizedTitle);
+        } while ($romanizedTitle !== $previousTitle);
+
+        $titleKey = SongArtistMatcher::nameKey($romanizedTitle);
+
+        return $titleKey === '' ? SongArtistMatcher::nameKey($title) : $titleKey;
+    }
+
+    /**
+     * An artist credit without voice actors and native script names, in a comparable form.
+     *
+     * @param string|null $artist
+     *
+     * @return string
+     */
+    public static function artistKey(?string $artist): string
+    {
+        $credit = preg_replace('/\s*\[[^\[\]]*]/u', '', strtr((string) SongArtistMatcher::cleanCredit($artist), ['（' => '(', '）' => ')', '【' => '[', '】' => ']']));
+
+        do {
+            $previousCredit = $credit;
+            $credit = preg_replace_callback('/\s*\(([^()]*)\)/u', fn (array $match) => preg_match('/^\s*(?:CV|C\.V\.)\b|[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}]/iu', $match[1]) === 1 ? '' : ' ' . $match[1], $credit);
+        } while ($credit !== $previousCredit);
+
+        return SongArtistMatcher::nameKey($credit);
     }
 
     /**
@@ -220,7 +331,7 @@ class Song extends KModel implements HasMedia, Sitemapable
     protected function makeAllSearchableUsing(Builder $query): Builder
     {
         return $query->withoutGlobalScopes()
-            ->with(['translations', 'mediaStat']);
+            ->with(['translations', 'mediaStat', 'artists' => ['character.translations', 'person']]);
     }
 
     /**
@@ -231,7 +342,7 @@ class Song extends KModel implements HasMedia, Sitemapable
      */
     public function makeSearchableUsing(BaseCollection $models): BaseCollection
     {
-        return EloquentCollection::make($models)->loadMissing(['translations', 'mediaStat']);
+        return EloquentCollection::make($models)->loadMissing(['translations', 'mediaStat', 'artists' => ['character.translations', 'person']]);
     }
 
     /**
@@ -246,6 +357,17 @@ class Song extends KModel implements HasMedia, Sitemapable
         $song['translations'] = $this->translations
             ->select(['locale', 'title', 'lyrics']);
         $song['media_stat'] = $this->mediaStat?->toSearchableArray();
+        $song['artist_names'] = $this->artists
+            ->flatMap(fn (MediaArtist $artist) => [
+                ...($artist->character?->translations->pluck('name')->all() ?? []),
+                $artist->person?->full_name,
+                trim($artist->person?->family_name . $artist->person?->given_name),
+            ])
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+        unset($song['artists']);
         $song['created_at'] = $this->created_at?->timestamp;
         $song['updated_at'] = $this->updated_at?->timestamp;
 
@@ -264,6 +386,18 @@ class Song extends KModel implements HasMedia, Sitemapable
     public function mediaSongs(): HasMany
     {
         return $this->hasMany(MediaSong::class);
+    }
+
+    /**
+     * Get the people and characters who sing the song, in credit order.
+     *
+     * @return MorphMany
+     */
+    public function artists(): MorphMany
+    {
+        return $this->morphMany(MediaArtist::class, 'model')
+            ->orderBy('position')
+            ->orderBy('id');
     }
 
     /**

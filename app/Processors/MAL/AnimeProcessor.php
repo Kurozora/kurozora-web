@@ -24,11 +24,14 @@ use App\Models\Studio;
 use App\Models\Theme;
 use App\Models\UnmappedImportValue;
 use App\Services\ContributionService;
+use App\Services\TitleMergeService;
 use App\Spiders\MAL\Models\AnimeItem;
+use App\Support\SongArtistMatcher;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Stringable;
 use RoachPHP\ItemPipeline\ItemInterface;
 use RoachPHP\ItemPipeline\Processors\CustomItemProcessor;
@@ -956,60 +959,33 @@ class AnimeProcessor extends CustomItemProcessor
         }
 
         $mediaSongs = [];
+        $listedSongs = $anime === null
+            ? collect()
+            : Song::whereIn('id', collect($anime->contributionValue('songs'))->pluck('song_id'))->get();
+        $artistMatcher = SongArtistMatcher::forTitles(collect(array_filter([$anime])));
 
         foreach ($malSongs as $key => $malSong) {
             if (empty($malSong['title'])) {
                 continue;
             }
 
-            $identifierColumns = [
+            $identifierColumns = array_filter([
                 'mal_id' => $malSong['mal_id'] ?? null,
                 'amazon_id' => $malSong['amazon_id'] ?? null,
                 'am_id' => $malSong['am_id'] ?? null,
                 'spotify_id' => $malSong['spotify_id'] ?? null,
                 'youtube_id' => $malSong['youtube_id'] ?? null,
-            ];
-            $identifierMatches = array_filter(
-                $identifierColumns,
-                fn ($value) => $value !== null && $value !== ''
-            );
+            ], fn ($value) => $value !== null && $value !== '');
+            $artistCredit = empty($malSong['artist'])
+                ? null
+                : trim(preg_replace(['/\s*\([^()]*\d[^()]*\)/u', '/\s+/u'], ['', ' '], $malSong['artist']));
+            $song = $this->existingSong($identifierColumns, $malSong['title'], $artistCredit, $listedSongs);
 
-            // Try to find the song by identifiers
-            $song = null;
-            if (!empty($identifierMatches)) {
-                $song = Song::with(['translations', 'mediaStat'])
-                    ->where(function ($query) use ($identifierMatches) {
-                        foreach ($identifierMatches as $column => $value) {
-                            $query->orWhere($column, '=', $value);
-                        }
-                    })
-                    ->first();
+            if ($song === false || ($song !== null && isset($mediaSongs[$song->id]))) {
+                continue;
             }
 
-            // Fuzzy match by title and artist if not found
-            if (!$song && !empty($malSong['artist'])) {
-                $normalizedTitle = $this->normalizeString($malSong['title']);
-                $normalizedArtist = str($malSong['artist'])
-                    ->trim()->lower();
-
-                $possibleSongs = Song::with(['translations', 'mediaStat'])
-                    ->whereRaw('LOWER(artist) = ?', [$normalizedArtist])
-                    ->get();
-
-                foreach ($possibleSongs as $candidate) {
-                    $dbTitle = $this->normalizeString($candidate->original_title);
-
-                    $distance = levenshtein($dbTitle, $normalizedTitle);
-
-                    // Dynamic threshold: max(2, 10% of length)
-                    $threshold = max(2, (int) round(strlen($normalizedTitle) * 0.1));
-
-                    if ($distance <= $threshold) {
-                        $song = $candidate;
-                        break;
-                    }
-                }
-            }
+            $song?->loadMissing('translations');
 
             // Normalize title
             $title = $malSong['title'];
@@ -1039,28 +1015,31 @@ class AnimeProcessor extends CustomItemProcessor
                 $localeMap['ja'] = ['title' => $parenthesisTitle ?: $romajiTitle];
             }
 
-            // Normalize artist name
-            if (!empty($malSong['artist'])) {
-                $artistName = $malSong['artist'];
-                $normalizedArtist = trim(preg_replace('/\s*\(.*?\)\s*/u', '', $artistName));
+            if ($song === null) {
+                $song = Song::create(array_merge($identifierColumns, $localeMap, [
+                    'original_title' => $romajiTitle,
+                    'artist' => mb_substr($artistCredit ?? 'Unknown', 0, 500),
+                ]));
+                $listedSongs->push($song);
             } else {
-                $normalizedArtist = 'Unknown';
+                $blankIdentifiers = array_filter($identifierColumns, fn ($value, string $column) => blank($song->getRawOriginal($column)), ARRAY_FILTER_USE_BOTH);
+                $missingLocales = array_filter($localeMap, fn (array $attributes, string $locale) => !$song->hasTranslation($locale), ARRAY_FILTER_USE_BOTH);
+                $song->fill(array_merge($blankIdentifiers, $missingLocales, blank($song->artist) && $artistCredit !== null ? ['artist' => mb_substr($artistCredit, 0, 500)] : []));
+
+                if ($song->isDirty() || !empty($missingLocales)) {
+                    $song->save();
+                }
             }
 
-            $nonTranslatableAttributes = array_filter(
-                $identifierColumns,
-                fn ($value) => $value !== null && $value !== ''
-            );
-            $nonTranslatableAttributes['original_title'] = $romajiTitle;
-            $nonTranslatableAttributes['artist'] = $normalizedArtist;
+            if ($anime !== null && $artistCredit !== null) {
+                $artists = $artistMatcher->match($artistCredit)['matches'];
 
-            if (!$song) {
-                $song = Song::create(array_merge($nonTranslatableAttributes, $localeMap));
-            } else {
-                $song->fill(array_merge($nonTranslatableAttributes, $localeMap))->save();
+                if (!empty($artists)) {
+                    app(ContributionService::class)->importListAdditions($song, 'artists', $artists, Importer::MyAnimeList);
+                }
             }
 
-            $mediaSongs[] = [
+            $mediaSongs[$song->id] = [
                 'song_id' => $song->id,
                 'type' => $songType->value,
                 'position' => $key + 1,
@@ -1081,21 +1060,55 @@ class AnimeProcessor extends CustomItemProcessor
     }
 
     /**
-     * Normalize a string for fuzzy matching.
+     * The song a MAL song already is in the catalog.
      *
-     * @param string|null $value
+     * @param array       $identifierColumns
+     * @param string      $title
+     * @param string|null $artistCredit
+     * @param Collection  $listedSongs The songs the anime already lists.
      *
-     * @return string
+     * @return Song|false|null The song, false when it was deleted, or null when it's new.
      */
-    private function normalizeString(?string $value): string
+    private function existingSong(array $identifierColumns, string $title, ?string $artistCredit, Collection $listedSongs): Song|false|null
     {
-        return str($value ?? '')
-            ->ascii() // convert accented/full-width chars
-            ->lower()
-            ->replaceMatches('/[[:punct:]]+/', '') // strip punctuation
-            ->replaceMatches('/\s+/', ' ') // collapse spaces
-            ->trim()
-            ->value();
+        if (!empty($identifierColumns)) {
+            $song = Song::withTrashed()
+                ->where(function ($query) use ($identifierColumns) {
+                    foreach ($identifierColumns as $column => $value) {
+                        $query->orWhere($column, '=', $value);
+                    }
+                })
+                ->orderByRaw('deleted_at IS NOT NULL')
+                ->first();
+
+            if ($song !== null) {
+                return $song->trashed()
+                    ? app(TitleMergeService::class)->mergedInto($song) ?? false
+                    : $song;
+            }
+        }
+
+        $titleKey = Song::titleKey($title);
+        $artistKey = Song::artistKey($artistCredit);
+        $listedSong = $listedSongs->first(fn (Song $song) => Song::titleKey($song->original_title) === $titleKey
+            && in_array(Song::artistKey($song->artist), [$artistKey, '', 'unknown'], true));
+
+        if ($listedSong !== null || $artistKey === '') {
+            return $listedSong;
+        }
+
+        $artistPrefix = trim(preg_replace('/\s*[(\[].*$/u', '', $artistCredit));
+        $threshold = max(2, (int) round(strlen($titleKey) * 0.1));
+
+        if ($artistPrefix === '') {
+            return null;
+        }
+
+        return Song::where('artist', 'like', addcslashes($artistPrefix, '%_\\') . '%')
+            ->limit(500)
+            ->get()
+            ->first(fn (Song $candidate) => Song::artistKey($candidate->artist) === $artistKey
+                && levenshtein(Song::titleKey($candidate->original_title), $titleKey) <= $threshold);
     }
 
     /**

@@ -8,6 +8,7 @@ use App\Models\Episode;
 use App\Models\Game;
 use App\Models\Manga;
 use App\Models\Person;
+use App\Models\Song;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
 use Illuminate\View\Component;
@@ -72,6 +73,7 @@ class MediaSection extends Component
             Episode::class => __('Episode Credits'),
             Manga::class => __('Manga'),
             Game::class => __('Games'),
+            Song::class => __('Songs'),
         };
         $this->seeAllUrl = match ($type) {
             Anime::class => route('people.anime', $person),
@@ -79,6 +81,7 @@ class MediaSection extends Component
             Episode::class => route('people.episodes', $person),
             Manga::class => route('people.manga', $person),
             Game::class => route('people.games', $person),
+            Song::class => route('people.songs', $person),
         };
         $this->refreshUrl = match ($type) {
             Anime::class => route('people.section', [$person, 'anime'], false),
@@ -86,6 +89,7 @@ class MediaSection extends Component
             Episode::class => route('people.section', [$person, 'episodes'], false),
             Manga::class => route('people.section', [$person, 'manga'], false),
             Game::class => route('people.section', [$person, 'games'], false),
+            Song::class => route('people.section', [$person, 'songs'], false),
         };
         $this->models = $this->loadModels();
     }
@@ -169,6 +173,11 @@ class MediaSection extends Component
                         $query->where('user_id', '=', $user->id);
                     }]);
                 })
+                ->limit(Person::MAXIMUM_RELATIONSHIPS_LIMIT)
+                ->get(),
+            Song::class => $this->person->songs()
+                ->with(['media', 'translation'])
+                ->orderByDesc(Song::TABLE_NAME . '.view_count')
                 ->limit(Person::MAXIMUM_RELATIONSHIPS_LIMIT)
                 ->get(),
         };

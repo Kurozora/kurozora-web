@@ -8,6 +8,7 @@ use App\Models\Episode;
 use App\Models\Game;
 use App\Models\Manga;
 use App\Models\Person;
+use App\Models\Song;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
 use Illuminate\View\Component;
@@ -72,6 +73,7 @@ class MediaSection extends Component
             Person::class => __('People'),
             Manga::class => __('Manga'),
             Game::class => __('Games'),
+            Song::class => __('Songs'),
         };
         $this->seeAllUrl = match ($type) {
             Anime::class => route('characters.anime', $character),
@@ -79,6 +81,7 @@ class MediaSection extends Component
             Person::class => route('characters.people', $character),
             Manga::class => route('characters.manga', $character),
             Game::class => route('characters.games', $character),
+            Song::class => route('characters.songs', $character),
         };
         $this->refreshUrl = match ($type) {
             Anime::class => route('characters.section', [$character, 'anime'], false),
@@ -86,6 +89,7 @@ class MediaSection extends Component
             Person::class => route('characters.section', [$character, 'people'], false),
             Manga::class => route('characters.section', [$character, 'manga'], false),
             Game::class => route('characters.section', [$character, 'games'], false),
+            Song::class => route('characters.section', [$character, 'songs'], false),
         };
         $this->models = $this->loadModels();
     }
@@ -169,6 +173,11 @@ class MediaSection extends Component
                         $query->where('user_id', '=', $user->id);
                     }]);
                 })
+                ->limit(Character::MAXIMUM_RELATIONSHIPS_LIMIT)
+                ->get(),
+            Song::class => $this->character->songs()
+                ->with(['media', 'translation'])
+                ->orderByDesc(Song::TABLE_NAME . '.view_count')
                 ->limit(Character::MAXIMUM_RELATIONSHIPS_LIMIT)
                 ->get(),
         };

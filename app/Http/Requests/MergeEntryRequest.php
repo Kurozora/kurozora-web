@@ -49,6 +49,6 @@ class MergeEntryRequest extends FormRequest
      */
     public function entry(): ?Model
     {
-        return $this->route('manga') ?? $this->route('game') ?? $this->route('person') ?? $this->route('character') ?? $this->route('season') ?? $this->route('episode');
+        return $this->route('manga') ?? $this->route('game') ?? $this->route('person') ?? $this->route('character') ?? $this->route('season') ?? $this->route('episode') ?? $this->route('song');
     }
 }

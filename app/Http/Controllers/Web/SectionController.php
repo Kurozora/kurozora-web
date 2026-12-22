@@ -142,6 +142,7 @@ class SectionController extends Controller
             'people' => new CharacterMediaSection($character, Person::class),
             'manga' => new CharacterMediaSection($character, Manga::class),
             'games' => new CharacterMediaSection($character, Game::class),
+            'songs' => new CharacterMediaSection($character, Song::class),
             'reviews' => new ReviewsSection($character, $this->requestedReviewBox($request)),
         });
     }
@@ -163,6 +164,7 @@ class SectionController extends Controller
             'episodes' => new PersonMediaSection($person, Episode::class),
             'manga' => new PersonMediaSection($person, Manga::class),
             'games' => new PersonMediaSection($person, Game::class),
+            'songs' => new PersonMediaSection($person, Song::class),
             'reviews' => new ReviewsSection($person, $this->requestedReviewBox($request)),
         });
     }

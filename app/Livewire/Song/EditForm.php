@@ -32,11 +32,19 @@ class EditForm extends EntryEditForm
      */
     const array SECTIONS = [
         'general' => ['original_title', 'artist', 'original_lyrics', 'copyright'],
+        'artists' => ['artists'],
         'synced_lyrics' => ['synced_lyrics'],
         'links' => ['slug'],
         'services' => ['am_id', 'amazon_id', 'deezer_id', 'mal_id', 'spotify_id', 'youtube_id'],
         'images' => ['media.artwork'],
     ];
+
+    /**
+     * The fields holding lists of rows.
+     *
+     * @var string[]
+     */
+    const array ROW_FIELDS = ['artists'];
 
     /**
      * The image collections edited on the form.
@@ -168,6 +176,7 @@ class EditForm extends EntryEditForm
         return [
             'general' => __('General'),
         ] + ($this->entry->exists ? [
+            'artists' => __('Artists'),
             'synced_lyrics' => __('Synced Lyrics'),
         ] : []) + [
             'links' => __('Links'),

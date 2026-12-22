@@ -425,15 +425,25 @@ class EntryEditController extends Controller
     /**
      * Show the edit page of a song.
      *
-     * @param Song $song
+     * @param Song                $song
+     * @param ContributionService $contributionService
      *
      * @return Application|Factory|View
      */
-    public function song(Song $song): Application|Factory|View
+    public function song(Song $song, ContributionService $contributionService): Application|Factory|View
     {
         $song->loadMissing('translation');
+        $title = $song->title ?? $song->original_title;
 
-        return $this->lookupPage($song, $song->title ?? $song->original_title, route('songs.details', $song), route('songs.history', $song), route('songs.locks', $song));
+        return view('edit.entry', [
+            'entry' => $song,
+            'pageTitle' => __('Edit :x', ['x' => $title]),
+            'backURL' => route('songs.details', $song),
+            'backLabel' => $title,
+            'historyURL' => route('songs.history', $song),
+            'locksURL' => route('songs.locks', $song),
+            'isRemovalPending' => auth()->user()->can('administer') && ($contributionService->pendingDelete($song) !== null || app(TitleMergeService::class)->pendingMerge($song) !== null),
+        ]);
     }
 
     /**

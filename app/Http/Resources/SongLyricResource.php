@@ -43,7 +43,7 @@ class SongLyricResource extends JsonResource
                 'leadingSilenceMs' => $this->resource->leading_silence_ms,
                 'lyricOffsetMs' => $this->resource->lyric_offset_ms,
                 'durationMs' => $this->resource->duration_ms,
-                'agents' => $this->resource->agents ?? [],
+                'agents' => array_map(fn (array $agent) => array_map(fn (mixed $value) => is_int($value) ? (string) $value : $value, $agent), $this->resource->agents ?? []),
                 'lines' => $originals->map(function (SongLyricLine $line) use ($translations, $transliterations) {
                     return [
                         'key' => $line->line_key,

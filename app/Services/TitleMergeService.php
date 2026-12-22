@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\ContributionKind;
 use App\Enums\ContributionStatus;
+use App\Enums\MediaCollection;
 use App\Enums\StaffActionKind;
 use App\Enums\StaffLimit;
 use App\Enums\UserLibraryStatus;
@@ -15,13 +16,18 @@ use App\Models\Contribution;
 use App\Models\Episode;
 use App\Models\Game;
 use App\Models\Manga;
+use App\Models\MediaArtist;
 use App\Models\MediaCast;
 use App\Models\MediaRating;
+use App\Models\MediaSong;
 use App\Models\MediaStaff;
 use App\Models\Person;
 use App\Models\PersonRelationship;
 use App\Models\PreviousSlug;
 use App\Models\Season;
+use App\Models\Song;
+use App\Models\SongLyric;
+use App\Models\SongTranslation;
 use App\Models\StaffAction;
 use App\Models\TitleMerge;
 use App\Models\User;
@@ -81,6 +87,13 @@ class TitleMergeService
     const int MISSING_EPISODES_NAMED = 5;
 
     /**
+     * The most merges followed from a merged entry to the one it ended up in.
+     *
+     * @var int
+     */
+    const int MAXIMUM_MERGE_HOPS = 5;
+
+    /**
      * The merge waiting to apply to the duplicate.
      *
      * @param Model $duplicate
@@ -116,6 +129,34 @@ class TitleMergeService
     }
 
     /**
+     * The live entry a merged entry ended up in.
+     *
+     * @param Model $duplicate
+     *
+     * @return Model|null
+     */
+    public function mergedInto(Model $duplicate): ?Model
+    {
+        $entry = $duplicate;
+
+        for ($hop = 0; $hop < self::MAXIMUM_MERGE_HOPS; $hop++) {
+            $keeperID = TitleMerge::where('model_type', '=', $entry->getMorphClass())
+                ->where('duplicate_id', '=', $entry->getKey())
+                ->whereNotNull('applied_at')
+                ->whereNull('undone_at')
+                ->latest('id')
+                ->value('keeper_id');
+            $entry = $keeperID === null ? null : $duplicate->newQueryWithoutScopes()->find($keeperID);
+
+            if ($entry === null || !method_exists($entry, 'trashed') || !$entry->trashed()) {
+                return $entry;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * What a merge plan moves, as people read it.
      *
      * @param array  $plan
@@ -146,6 +187,14 @@ class TitleMergeService
                 $kind === 'person'
                     ? trans_choice('{0} No credits move.|{1} 1 credit moves.|[2,*] :count credits move.', $counts['credits'] ?? 0)
                     : trans_choice('{0} No appearances move.|{1} 1 appearance moves.|[2,*] :count appearances move.', $counts['credits'] ?? 0),
+                trans_choice('{0} No ratings move.|{1} 1 rating moves.|[2,*] :count ratings move.', $counts['ratings'] ?? 0),
+                trans_choice('{0} No notes move.|{1} 1 note moves.|[2,*] :count notes move.', $counts['notes'] ?? 0),
+                $externalIDCount === 0 ? null : trans_choice('{1} 1 ID the one that stays lacks moves with it.|[2,*] :count IDs the one that stays lacks move with it.', $externalIDCount),
+            ],
+            $kind === 'song' => [
+                trans_choice('{0} No titles move.|{1} 1 title moves.|[2,*] :count titles move.', $counts['titles'] ?? 0),
+                trans_choice('{0} No artists move.|{1} 1 artist moves.|[2,*] :count artists move.', $counts['artists'] ?? 0),
+                trans_choice('{0} No lyrics move.|{1} 1 set of lyrics moves.|[2,*] :count sets of lyrics move.', ($counts['lyrics'] ?? 0) + ($counts['syncedLyrics'] ?? 0)),
                 trans_choice('{0} No ratings move.|{1} 1 rating moves.|[2,*] :count ratings move.', $counts['ratings'] ?? 0),
                 trans_choice('{0} No notes move.|{1} 1 note moves.|[2,*] :count notes move.', $counts['notes'] ?? 0),
                 $externalIDCount === 0 ? null : trans_choice('{1} 1 ID the one that stays lacks moves with it.|[2,*] :count IDs the one that stays lacks move with it.', $externalIDCount),
@@ -193,6 +242,7 @@ class TitleMergeService
             $duplicate instanceof Season => $this->seasonPlan($duplicate, $keeper),
             $duplicate instanceof Episode => $this->episodePlan($duplicate, $keeper),
             $duplicate instanceof Person, $duplicate instanceof Character => $this->creditPlan($duplicate, $keeper),
+            $duplicate instanceof Song => $this->songPlan($duplicate, $keeper),
             default => $this->titlePlan($duplicate, $keeper),
         };
 
@@ -453,9 +503,11 @@ class TitleMergeService
             $merge->update(['moves' => $executed, 'applied_at' => now()]);
             $contribution->update(['status' => ContributionStatus::Applied, 'takes_effect_at' => now()]);
 
-            if (!empty($plan['externalIDs'])) {
+            $takenValues = $plan['externalIDs'] + ($plan['filledValues'] ?? []);
+
+            if (!empty($takenValues)) {
                 app(ContributionService::class)
-                    ->recordApplied($keeper, collect($plan['externalIDs'])->map(fn (mixed $value) => [null, $value])->all(), $approvedBy ?? $contribution->user, ContributionKind::Merge)
+                    ->recordApplied($keeper, collect($takenValues)->map(fn (mixed $value) => [null, $value])->all(), $approvedBy ?? $contribution->user, ContributionKind::Merge)
                     ?->update(['note' => $contribution->note]);
             }
 
@@ -610,16 +662,7 @@ class TitleMergeService
         $creditCount = 0;
 
         $moveOrHide = function (Model $row, ?Model $keeperRow, array $newValues) use ($hiddenAt, &$operations) {
-            if ($keeperRow === null) {
-                $operations[] = $this->operation($row, $newValues);
-                return;
-            }
-
-            if ($keeperRow->getRawOriginal('deleted_at') !== null) {
-                $operations[] = $this->operation($keeperRow, ['deleted_at' => null]);
-            }
-
-            $operations[] = $this->operation($row, ['deleted_at' => $hiddenAt]);
+            array_push($operations, ...$this->moveOrHideOperations($row, $keeperRow, $newValues, $hiddenAt));
         };
 
         if ($duplicate instanceof Person) {
@@ -665,6 +708,14 @@ class TitleMergeService
             foreach ($mediaCasts as $mediaCast) {
                 $moveOrHide($mediaCast, $keeperCasts->get($castIdentity($mediaCast)), ['casting_id' => $keeperCasting->id]);
             }
+
+            $artistIdentity = fn (MediaArtist $row) => $row->model_type . ':' . $row->model_id;
+            $keeperArtists = MediaArtist::withoutGlobalScopes()->where('casting_id', '=', $keeperCasting->id)->get()->keyBy($artistIdentity);
+
+            foreach (MediaArtist::withoutGlobalScopes()->where('casting_id', '=', $casting->id)->whereNull('deleted_at')->get() as $mediaArtist) {
+                $creditCount++;
+                $moveOrHide($mediaArtist, $keeperArtists->get($artistIdentity($mediaArtist)), ['casting_id' => $keeperCasting->id]);
+            }
         }
 
         [$ratingOperations, $ratingCount] = $this->rankedOperations($this->rowsOf(MediaRating::class, 'model', $duplicate, $entryIDs), 'model_id', $duplicate->getKey(), $keeper->getKey(), fn (Model $duplicateRow, Model $keeperRow) => $this->isRatingPreferred($duplicateRow, $keeperRow));
@@ -692,6 +743,152 @@ class TitleMergeService
     }
 
     /**
+     * What merging one song into another would do.
+     *
+     * @param Song $duplicate
+     * @param Song $keeper
+     *
+     * @return array
+     */
+    private function songPlan(Song $duplicate, Song $keeper): array
+    {
+        $entryIDs = [$duplicate->id, $keeper->id];
+        $hiddenAt = now()->toDateTimeString();
+        $operations = [];
+
+        $titleIdentity = fn (MediaSong $row) => $row->model_type . ':' . $row->model_id . ':' . $row->getRawOriginal('type');
+        $titleRows = MediaSong::withoutGlobalScopes()->whereIn('song_id', $entryIDs)->get();
+        $keeperTitles = $titleRows->where('song_id', '=', $keeper->id)->keyBy($titleIdentity);
+        $duplicateTitles = $titleRows->where('song_id', '=', $duplicate->id)->filter(fn (MediaSong $row) => $row->getRawOriginal('deleted_at') === null);
+
+        foreach ($duplicateTitles as $row) {
+            $keeperRow = $keeperTitles->get($titleIdentity($row));
+            array_push($operations, ...$this->moveOrHideOperations($row, $keeperRow, ['song_id' => $keeper->id], $hiddenAt));
+
+            if ($keeperRow !== null && blank($keeperRow->getRawOriginal('episodes')) && filled($row->getRawOriginal('episodes'))) {
+                $operations[] = $this->operation($keeperRow, ['episodes' => $row->getRawOriginal('episodes')]);
+            }
+        }
+
+        $artistRows = MediaArtist::withoutGlobalScopes()->where('model_type', '=', $keeper->getMorphClass())->whereIn('model_id', $entryIDs)->get();
+        $keeperArtists = $artistRows->where('model_id', '=', $keeper->id)->keyBy('casting_id');
+        $duplicateArtists = $artistRows->where('model_id', '=', $duplicate->id)->filter(fn (MediaArtist $row) => $row->getRawOriginal('deleted_at') === null);
+
+        foreach ($duplicateArtists as $row) {
+            array_push($operations, ...$this->moveOrHideOperations($row, $keeperArtists->get($row->casting_id), ['model_id' => $keeper->id], $hiddenAt));
+        }
+
+        $syncedLyrics = SongLyric::where('song_id', '=', $duplicate->id)->get();
+        $isKeeperSynced = SongLyric::where('song_id', '=', $keeper->id)->exists();
+        $syncedLyricsCount = $isKeeperSynced ? 0 : $syncedLyrics->count();
+
+        if (!$isKeeperSynced) {
+            foreach ($syncedLyrics as $syncedLyric) {
+                $operations[] = $this->operation($syncedLyric, ['song_id' => $keeper->id]);
+            }
+        }
+
+        $lyricsCount = 0;
+        $keeperTranslations = SongTranslation::withoutGlobalScopes()->where('song_id', '=', $keeper->id)->get()->keyBy('locale');
+
+        foreach (SongTranslation::where('song_id', '=', $duplicate->id)->get() as $translation) {
+            $keeperTranslation = $keeperTranslations->get($translation->locale);
+
+            if ($keeperTranslation === null) {
+                $operations[] = $this->operation($translation, ['song_id' => $keeper->id]);
+                $lyricsCount += filled($translation->getRawOriginal('lyrics')) ? 1 : 0;
+                continue;
+            }
+
+            if ($keeperTranslation->getRawOriginal('deleted_at') !== null) {
+                continue;
+            }
+
+            $translationFills = $this->blankColumnFills($translation, $keeperTranslation, ['title', 'lyrics']);
+            $lyricsCount += isset($translationFills['lyrics']) ? 1 : 0;
+
+            if (!empty($translationFills)) {
+                $operations[] = $this->operation($keeperTranslation, $translationFills);
+            }
+        }
+
+        $filledValues = $this->blankColumnFills($duplicate, $keeper, ['artist', 'original_lyrics', 'copyright']);
+        $lyricsCount += isset($filledValues['original_lyrics']) ? 1 : 0;
+
+        if (!$keeper->media()->where('collection_name', '=', MediaCollection::Artwork)->exists()) {
+            foreach ($duplicate->media()->where('collection_name', '=', MediaCollection::Artwork)->get() as $artwork) {
+                $operations[] = $this->operation($artwork, ['model_id' => $keeper->id]);
+            }
+        }
+
+        [$ratingOperations, $ratingCount] = $this->rankedOperations($this->rowsOf(MediaRating::class, 'model', $duplicate, $entryIDs), 'model_id', $duplicate->id, $keeper->id, fn (Model $duplicateRow, Model $keeperRow) => $this->isRatingPreferred($duplicateRow, $keeperRow));
+        [$noteOperations, $noteCount] = $this->movedOperations($this->rowsOf(UserNote::class, 'noteable', $duplicate, $entryIDs), 'noteable_id', $duplicate->id, $keeper->id);
+        $externalIDs = $this->missingExternalIDs($duplicate, $keeper);
+
+        return [
+            'blockers' => [],
+            'operations' => [
+                ...$operations,
+                ...$ratingOperations,
+                ...$noteOperations,
+                ...$this->externalIDOperations($duplicate, $keeper, $externalIDs),
+                ...(empty($filledValues) ? [] : [$this->operation($keeper, $filledValues)]),
+            ],
+            'externalIDs' => $externalIDs,
+            'filledValues' => $filledValues,
+            'counts' => [
+                'titles' => $duplicateTitles->count(),
+                'artists' => $duplicateArtists->count(),
+                'lyrics' => $lyricsCount,
+                'syncedLyrics' => $syncedLyricsCount,
+                'ratings' => $ratingCount,
+                'notes' => $noteCount,
+            ],
+            'libraryCount' => 0,
+            'peopleCount' => $ratingCount + $noteCount,
+        ];
+    }
+
+    /**
+     * The operations that move a row to the entry that stays, or hide it when that entry has its match.
+     *
+     * @param Model      $row
+     * @param Model|null $keeperRow
+     * @param array      $newValues
+     * @param string     $hiddenAt
+     *
+     * @return array
+     */
+    private function moveOrHideOperations(Model $row, ?Model $keeperRow, array $newValues, string $hiddenAt): array
+    {
+        if ($keeperRow === null) {
+            return [$this->operation($row, $newValues)];
+        }
+
+        return [
+            ...($keeperRow->getRawOriginal('deleted_at') === null ? [] : [$this->operation($keeperRow, ['deleted_at' => null])]),
+            $this->operation($row, ['deleted_at' => $hiddenAt]),
+        ];
+    }
+
+    /**
+     * The values of the columns the target lacks and the source has.
+     *
+     * @param Model    $source
+     * @param Model    $target
+     * @param string[] $columns
+     *
+     * @return array
+     */
+    private function blankColumnFills(Model $source, Model $target, array $columns): array
+    {
+        return collect($columns)
+            ->filter(fn (string $column) => blank($target->getRawOriginal($column)) && filled($source->getRawOriginal($column)))
+            ->mapWithKeys(fn (string $column) => [$column => $source->getRawOriginal($column)])
+            ->all();
+    }
+
+    /**
      * The IDs on other services the duplicate has and the one that stays lacks.
      *
      * @param Model $duplicate
@@ -705,13 +902,11 @@ class TitleMergeService
             $duplicate instanceof Game => ['igdb_id', 'igdb_slug', 'vndb_id'],
             $duplicate instanceof Person => ['mal_id', 'anidb_id', 'anison_id', 'bgmtv_id', 'discogs_id', 'egs_id', 'imdb_id', 'mbrainz_id', 'mobygames_id', 'vgmdb_id', 'vndb_id', 'wikidata_id'],
             $duplicate instanceof Character => ['mal_id', 'vndb_id'],
+            $duplicate instanceof Song => ['amazon_id', 'am_id', 'deezer_id', 'mal_id', 'spotify_id', 'youtube_id'],
             default => self::EXTERNAL_ID_COLUMNS,
         };
 
-        return collect($columns)
-            ->filter(fn (string $column) => filled($duplicate->getRawOriginal($column)) && blank($keeper->getRawOriginal($column)))
-            ->mapWithKeys(fn (string $column) => [$column => $duplicate->getRawOriginal($column)])
-            ->all();
+        return $this->blankColumnFills($duplicate, $keeper, $columns);
     }
 
     /**

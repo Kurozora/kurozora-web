@@ -11,6 +11,7 @@ use App\Models\Game;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Season;
+use App\Models\Song;
 use App\Models\TitleMerge;
 use App\Services\ContributionService;
 use App\Services\TitleMergeService;
@@ -239,6 +240,7 @@ class EntryDeletion extends Component
                 'game' => __('Add the titles this game duplicates.'),
                 'person' => __('Add the people this person duplicates.'),
                 'character' => __('Add the characters this character duplicates.'),
+                'song' => __('Add the songs this song duplicates.'),
                 'season' => __('Add the seasons this season duplicates.'),
                 default => __('Add the episodes this episode duplicates.'),
             },
@@ -374,6 +376,7 @@ class EntryDeletion extends Component
             $this->entry instanceof Character => route('characters.edit', $this->entry),
             $this->entry instanceof Season => route('seasons.edit', $this->entry),
             $this->entry instanceof Episode => route('episodes.edit', $this->entry),
+            $this->entry instanceof Song => route('songs.edit', $this->entry),
         };
     }
 

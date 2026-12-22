@@ -102,6 +102,18 @@
                 @endif
             </section>
 
+            {{-- Artists --}}
+            @if (array_key_exists('artists', $this->sectionNames))
+                <section class="flex flex-col gap-8 mb-8 scroll-mt-26" data-edit-section-panel="artists" wire:key="section-artists">
+                    @island(name: 'artists', defer: true, always: true)
+                    @placeholder
+                    <x-edit.loading-card :title="$this->fields['artists']->name" />
+                    @endplaceholder
+                    <x-edit.row-list-section key="artists" />
+                    @endisland
+                </section>
+            @endif
+
             {{-- Synced Lyrics --}}
             @if (array_key_exists('synced_lyrics', $this->sectionNames))
                 <section class="mb-8 scroll-mt-26" data-edit-section-panel="synced_lyrics">

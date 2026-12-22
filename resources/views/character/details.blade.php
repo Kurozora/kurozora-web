@@ -220,6 +220,8 @@
 
             <x-character.media-section :character="$character" :type="\App\Models\Game::class" />
 
+            <x-character.media-section :character="$character" :type="\App\Models\Song::class" />
+
             <x-character.media-section :character="$character" :type="\App\Models\Person::class" />
         </div>
 

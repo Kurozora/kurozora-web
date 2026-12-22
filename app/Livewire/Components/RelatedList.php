@@ -5,6 +5,7 @@ namespace App\Livewire\Components;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Person;
+use App\Models\Song;
 use App\Models\Studio;
 use App\Traits\Controller\PaginatesTitles;
 use App\Traits\Livewire\WithScrollPagination;
@@ -78,6 +79,9 @@ class RelatedList extends Component
                 ->with(['media']),
             'characters' => $this->parent->characters()
                 ->with(['media', 'translation']),
+            'songs' => $this->parent->songs()
+                ->with(['media', 'translation'])
+                ->orderBy(Song::TABLE_NAME . '.original_title'),
         };
 
         return $query->simplePaginate(self::PER_PAGE)
@@ -124,6 +128,7 @@ class RelatedList extends Component
             'lockup' => match ($this->relation) {
                 'episodes' => 'episode',
                 'people', 'characters' => 'person',
+                'songs' => 'music',
                 default => 'small',
             },
         ]);

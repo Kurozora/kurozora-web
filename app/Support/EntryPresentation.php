@@ -17,6 +17,7 @@ use App\Models\Platform;
 use App\Models\Player;
 use App\Models\Provider;
 use App\Models\Season;
+use App\Models\Song;
 use App\Models\Studio;
 use App\Models\Tag;
 use App\Models\Theme;
@@ -247,6 +248,12 @@ final class EntryPresentation
                 'image' => self::firstImage($entry, MediaCollection::Banner, 'episode_banner'),
                 'shape' => 'banner',
             ],
+            $entry instanceof Song => [
+                'label' => (string) ($entry->title ?? $entry->original_title),
+                'detail' => $entry->artist ?: __('Unknown artist'),
+                'image' => self::firstImage($entry, MediaCollection::Artwork, 'music_album'),
+                'shape' => 'square',
+            ],
             default => [
                 'label' => (string) $entry->getAttribute('title'),
                 'detail' => self::titleDetail($entry),
@@ -348,7 +355,7 @@ final class EntryPresentation
             return self::siblingMatches($entry, $search, $limit);
         }
 
-        if (!$entry instanceof Person && !$entry instanceof Character) {
+        if (!$entry instanceof Person && !$entry instanceof Character && !$entry instanceof Song) {
             return self::titleMatches($entry::class, $search, [$entry->getKey()], $limit);
         }
 
@@ -358,9 +365,11 @@ final class EntryPresentation
             return [];
         }
 
-        $query = $entry instanceof Person
-            ? self::whereNameMatches(Person::query(), $search, self::PERSON_NAMES)
-            : self::whereNameMatches(Character::query(), $search, [], ['name']);
+        $query = match (true) {
+            $entry instanceof Person => self::whereNameMatches(Person::query(), $search, self::PERSON_NAMES),
+            $entry instanceof Song => self::whereNameMatches(Song::query(), $search, ['original_title', 'artist'], ['title']),
+            default => self::whereNameMatches(Character::query(), $search, [], ['name']),
+        };
 
         return $query->with(self::eagerLoads($entry))
             ->whereKeyNot($entry->getKey())
@@ -384,6 +393,7 @@ final class EntryPresentation
             $entry instanceof Character => ['translation', ...self::withImages(MediaCollection::Profile)],
             $entry instanceof Studio => self::withImages(MediaCollection::Profile),
             $entry instanceof Episode => ['translation', ...self::withImages(MediaCollection::Banner)],
+            $entry instanceof Song => ['translation', ...self::withImages(MediaCollection::Artwork)],
             $entry instanceof Franchise, $entry instanceof Tag => [],
             $entry instanceof Genre, $entry instanceof Theme => self::withImages(MediaCollection::Symbol),
             $entry instanceof Provider, $entry instanceof Player => self::withImages(MediaCollection::Logo),
@@ -404,6 +414,7 @@ final class EntryPresentation
             $entry === null => null,
             $entry instanceof Person => $entry->full_name,
             $entry instanceof Character => $entry->name,
+            $entry instanceof Song => $entry->title ?? $entry->original_title,
             default => $entry->getAttribute('title') ?? $entry->getAttribute('name') ?? $entry->getAttribute('original_name'),
         };
     }
@@ -417,7 +428,7 @@ final class EntryPresentation
      */
     public static function isRemovable(Model $entry): bool
     {
-        return $entry instanceof Anime || $entry instanceof Manga || $entry instanceof Game || $entry instanceof Person || $entry instanceof Character || $entry instanceof Season || $entry instanceof Episode;
+        return $entry instanceof Anime || $entry instanceof Manga || $entry instanceof Game || $entry instanceof Person || $entry instanceof Character || $entry instanceof Season || $entry instanceof Episode || $entry instanceof Song;
     }
 
     /**
@@ -437,6 +448,7 @@ final class EntryPresentation
             $entry instanceof Studio => 'studio',
             $entry instanceof Season => 'season',
             $entry instanceof Episode => 'episode',
+            $entry instanceof Song => 'song',
             default => 'anime',
         };
     }

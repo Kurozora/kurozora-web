@@ -22,7 +22,7 @@ Route::prefix('/people')
                     ->name('.details');
 
                 Route::get('/sections/{section}', [SectionController::class, 'person'])
-                    ->where('section', 'anime|characters|episodes|manga|games|reviews')
+                    ->where('section', 'anime|characters|episodes|manga|games|songs|reviews')
                     ->middleware('auth')
                     ->name('.section');
 
@@ -57,5 +57,8 @@ Route::prefix('/people')
 
                 Route::get('/reviews', [ReviewController::class, 'person'])
                     ->name('.reviews');
+
+                Route::get('/songs', [PersonController::class, 'songs'])
+                    ->name('.songs');
             });
     });

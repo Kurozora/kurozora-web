@@ -199,7 +199,7 @@ return [
                 'filterableAttributes'=> ['id', 'letter', 'generation', 'type', 'started_at', 'ended_at'],
             ],
             \App\Models\Song::TABLE_NAME => [
-                'searchableAttributes' => ['original_title', 'title', 'artist', 'original_lyrics', 'lyrics', 'translations'],
+                'searchableAttributes' => ['original_title', 'title', 'artist', 'artist_names', 'original_lyrics', 'lyrics', 'translations'],
                 'sortableAttributes'=> ['artist', 'original_title', 'rank_total', 'created_at', 'updated_at'],
                 'rankingRules' => ['sort', 'words', 'typo', 'proximity', 'attribute', 'exactness'],
                 'filterableAttributes'=> ['id', 'letter', 'artist'],

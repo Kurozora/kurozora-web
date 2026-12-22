@@ -3,6 +3,8 @@
 namespace App\Support;
 
 use App\Exceptions\LyricsImportException;
+use App\Models\MediaArtist;
+use App\Models\Song;
 use App\Models\SongLyric;
 use App\Models\SongLyricLine;
 use App\Models\SongLyricWord;
@@ -21,12 +23,13 @@ class SongLyricsDocument
     /**
      * Returns the lyrics in a document from the editor, in the form the importer saves.
      *
-     * @param mixed $document
+     * @param mixed     $document
+     * @param Song|null $song The song whose artists the singers can be.
      *
      * @return array
      * @throws LyricsImportException
      */
-    public static function toLyrics(mixed $document): array
+    public static function toLyrics(mixed $document, ?Song $song = null): array
     {
         if (!is_array($document)) {
             throw new LyricsImportException(__('The lyrics couldn’t be read.'));
@@ -34,7 +37,7 @@ class SongLyricsDocument
 
         $language = SongLyricsImporter::languageTag(is_string($document['language'] ?? null) ? $document['language'] : null)
             ?? throw new LyricsImportException(__('Pick the language the lyrics are in.'));
-        $agents = self::agents($document['agents'] ?? []);
+        $agents = self::agents($document['agents'] ?? [], $song);
         $documentLines = $document['lines'] ?? null;
 
         if (!is_array($documentLines) || !array_is_list($documentLines) || empty($documentLines)) {
@@ -253,12 +256,13 @@ class SongLyricsDocument
     /**
      * Returns the singers once each is known to be valid.
      *
-     * @param mixed $agents
+     * @param mixed     $agents
+     * @param Song|null $song
      *
      * @return array
      * @throws LyricsImportException
      */
-    private static function agents(mixed $agents): array
+    private static function agents(mixed $agents, ?Song $song): array
     {
         if (!is_array($agents) || !array_is_list($agents)) {
             throw new LyricsImportException(__('The list of singers couldn’t be read.'));
@@ -268,12 +272,17 @@ class SongLyricsDocument
             throw new LyricsImportException(__('The lyrics name more than :max singers.', ['max' => SongLyricsImporter::MAX_AGENTS]));
         }
 
+        $artistIdentities = null;
         $validAgents = [];
 
         foreach ($agents as $agent) {
             $key = SongLyricsImporter::identifier(is_string($agent['key'] ?? null) ? $agent['key'] : null);
             $type = $agent['type'] ?? 'person';
             $name = is_string($agent['name'] ?? null) ? trim(preg_replace('/\s+/u', ' ', $agent['name'])) : '';
+            $artist = array_filter([
+                'characterID' => self::catalogID($agent['characterID'] ?? null),
+                'personID' => self::catalogID($agent['personID'] ?? null),
+            ]);
 
             if ($key === null || isset($validAgents[$key])) {
                 throw new LyricsImportException(__('Each singer needs a different key of up to 16 letters or numbers.'));
@@ -287,10 +296,117 @@ class SongLyricsDocument
                 throw new LyricsImportException(__('A singer’s name is longer than :max characters.', ['max' => self::MAX_AGENT_NAME_LENGTH]));
             }
 
-            $validAgents[$key] = ['key' => $key, 'type' => $type] + ($name === '' ? [] : ['name' => $name]);
+            if (!empty($artist) && $song !== null) {
+                $artistIdentities ??= self::artistIdentities($song);
+
+                if (!in_array(($artist['characterID'] ?? '') . ':' . ($artist['personID'] ?? ''), $artistIdentities, true)) {
+                    throw new LyricsImportException(__('A singer is linked to an artist the song doesn’t have.'));
+                }
+            }
+
+            $validAgents[$key] = ['key' => $key, 'type' => $type] + ($name === '' ? [] : ['name' => $name]) + $artist;
         }
 
         return array_values($validAgents);
+    }
+
+    /**
+     * The singers without the catalog IDs of the artists they're linked to.
+     *
+     * @param array $agents
+     *
+     * @return array
+     */
+    public static function agentsForWeb(array $agents): array
+    {
+        return array_map(fn (array $agent) => array_diff_key($agent, ['characterID' => true, 'personID' => true]), $agents);
+    }
+
+    /**
+     * A document whose singers name their artist by its position in the song's list.
+     *
+     * @param array $document
+     * @param Song  $song
+     *
+     * @return array
+     */
+    public static function withArtistPositions(array $document, Song $song): array
+    {
+        $positions = array_flip(self::artistIdentities($song));
+        $document['agents'] = array_map(function (array $agent) use ($positions) {
+            $identity = ($agent['characterID'] ?? '') . ':' . ($agent['personID'] ?? '');
+            $position = $identity === ':' ? null : $positions[$identity] ?? null;
+
+            return array_diff_key($agent, ['characterID' => true, 'personID' => true]) + ($position === null ? [] : ['artist' => $position + 1]);
+        }, $document['agents'] ?? []);
+
+        return $document;
+    }
+
+    /**
+     * A document whose singers name their artist by its catalog IDs.
+     *
+     * @param mixed $document
+     * @param Song  $song
+     *
+     * @return mixed
+     */
+    public static function withArtistIDs(mixed $document, Song $song): mixed
+    {
+        if (!is_array($document) || !is_array($document['agents'] ?? null)) {
+            return $document;
+        }
+
+        $identities = self::artistIdentities($song);
+        $document['agents'] = array_map(function (mixed $agent) use ($identities) {
+            if (!is_array($agent)) {
+                return $agent;
+            }
+
+            $position = filter_var($agent['artist'] ?? null, FILTER_VALIDATE_INT);
+            [$characterID, $personID] = explode(':', $identities[$position === false ? -1 : $position - 1] ?? ':');
+
+            return array_diff_key($agent, ['artist' => true, 'characterID' => true, 'personID' => true]) + array_filter(['characterID' => $characterID, 'personID' => $personID]);
+        }, $document['agents']);
+
+        return $document;
+    }
+
+    /**
+     * The character and person of each artist of a song.
+     *
+     * @param Song $song
+     *
+     * @return string[]
+     */
+    public static function artistIdentities(Song $song): array
+    {
+        return $song->artists()
+            ->with('casting')
+            ->get()
+            ->map(fn (MediaArtist $artist) => ($artist->casting?->character_id ?? '') . ':' . ($artist->casting?->person_id ?? ''))
+            ->all();
+    }
+
+    /**
+     * A catalog ID a document names.
+     *
+     * @param mixed $value
+     *
+     * @return int|null
+     * @throws LyricsImportException
+     */
+    private static function catalogID(mixed $value): ?int
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        if (filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+            throw new LyricsImportException(__('A singer is linked to an artist the song doesn’t have.'));
+        }
+
+        return (int) $value;
     }
 
     /**

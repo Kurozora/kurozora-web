@@ -596,6 +596,19 @@ class Character extends KModel implements HasMedia, Sitemapable
     }
 
     /**
+     * Returns the songs the character sings.
+     *
+     * @return HasManyThrough
+     */
+    public function songs(): HasManyThrough
+    {
+        return $this->hasManyThrough(Song::class, MediaArtist::class, Casting::TABLE_NAME . '.character_id', 'id', 'id', 'model_id')
+            ->join(Casting::TABLE_NAME, Casting::TABLE_NAME . '.id', '=', MediaArtist::TABLE_NAME . '.casting_id')
+            ->where(MediaArtist::TABLE_NAME . '.model_type', '=', (new Song)->getMorphClass())
+            ->distinct([Song::TABLE_NAME . '.id']);
+    }
+
+    /**
      * Returns the most viewed anime, manga or game the character appears in.
      *
      * @return Anime|Manga|Game|null

@@ -1,4 +1,4 @@
-@props(['cast' => null, 'isRow' => true])
+@props(['cast' => null, 'role' => null, 'isRow' => true])
 
 @php
     $containerWidth = $isRow ? 'lockup-cast' : 'lockup-cast-grid';
@@ -37,7 +37,7 @@
         <section class="flex flex-col justify-between gap-2 grow min-w-0">
             <div class="flex flex-col gap-1">
                 <a class="leading-tight line-clamp-2" href="{{ $characterUrl }}" wire:navigate>{{ $characterName }}</a>
-                <p class="text-xs leading-tight opacity-75 line-clamp-1">{{ $cast->castRole->name }}</p>
+                <p class="text-xs leading-tight opacity-75 line-clamp-1">{{ $role ?? $cast->castRole->name }}</p>
             </div>
 
             <div class="flex flex-col text-end gap-1">

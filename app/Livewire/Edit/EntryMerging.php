@@ -8,6 +8,7 @@ use App\Models\Game;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Season;
+use App\Models\Song;
 use App\Models\TitleMerge;
 use App\Services\TitleMergeService;
 use App\Support\EntryPresentation;
@@ -200,6 +201,7 @@ class EntryMerging extends Component
             'manga', 'game' => __('title that stays'),
             'person' => __('person that stays'),
             'character' => __('character that stays'),
+            'song' => __('song that stays'),
             'season' => __('season that stays'),
             default => __('episode that stays'),
         }])->validate();
@@ -290,6 +292,7 @@ class EntryMerging extends Component
             $entry instanceof Character => route('characters.edit', $entry),
             $entry instanceof Season => route('seasons.edit', $entry),
             $entry instanceof Episode => route('episodes.edit', $entry),
+            $entry instanceof Song => route('songs.edit', $entry),
             default => url('/'),
         };
     }

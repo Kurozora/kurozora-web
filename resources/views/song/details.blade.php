@@ -287,6 +287,26 @@
                     </section>
                 @endif
 
+                @if ($song->artists->isNotEmpty())
+                    <section id="artists" class="pb-8">
+                        <x-section-nav class="pt-4 xl:safe-area-inset-scroll">
+                            <x-slot:title>
+                                {{ __('Artists') }}
+                            </x-slot:title>
+                        </x-section-nav>
+
+                        <x-rows.container class="items-start" lockup="person">
+                            @foreach ($song->artists as $artist)
+                                @if ($artist->character !== null)
+                                    <x-lockups.cast-lockup :cast="$artist" :role="__('Character')" />
+                                @elseif ($artist->person !== null)
+                                    <x-lockups.person-lockup :person="$artist->person" :staff-role="__('Artist')" :rank="0" />
+                                @endif
+                            @endforeach
+                        </x-rows.container>
+                    </section>
+                @endif
+
                 <section id="ratingsAndReviews" class="pb-8 xl:safe-area-inset">
                     <x-section-nav class="pt-4">
                         <x-slot:title>

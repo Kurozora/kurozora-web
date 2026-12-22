@@ -16,6 +16,7 @@ use App\Http\Resources\AnimeResource;
 use App\Http\Resources\GameResource;
 use App\Http\Resources\MediaRatingResource;
 use App\Http\Resources\MediaRatingResourceIdentity;
+use App\Http\Resources\SongArtistResource;
 use App\Http\Resources\SongLyricResource;
 use App\Http\Resources\SongResource;
 use App\Models\MediaRating;
@@ -228,6 +229,35 @@ class SongController extends Controller
         return JSONResult::success([
             'data' => AnimeResource::collection($animes),
             'next' => empty($nextPageURL) ? null : $nextPageURL
+        ]);
+    }
+
+    /**
+     * Returns the people and characters who sing the song.
+     *
+     * @param GetPaginatedRequest $request
+     * @param Song                $song
+     *
+     * @return JsonResponse
+     */
+    public function artists(GetPaginatedRequest $request, Song $song): JsonResponse
+    {
+        $data = $request->validated();
+        $relations = ['casting', 'character' => ['media', 'mediaStat', 'translation'], 'person' => ['media', 'mediaStat']];
+
+        if ($user = auth()->user()) {
+            $relations['character.mediaRatings'] = fn ($query) => $query->where('user_id', '=', $user->id);
+            $relations['person.mediaRatings'] = fn ($query) => $query->where('user_id', '=', $user->id);
+        }
+
+        $artists = $song->artists()
+            ->with($relations)
+            ->cursorPaginate($data['limit'] ?? 25);
+        $nextPageURL = str_replace($request->root(), '', $artists->nextPageUrl() ?? '');
+
+        return JSONResult::success([
+            'data' => SongArtistResource::collection($artists),
+            'next' => empty($nextPageURL) ? null : $nextPageURL,
         ]);
     }
 

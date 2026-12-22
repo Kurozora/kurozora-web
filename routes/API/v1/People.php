@@ -131,6 +131,10 @@ Route::prefix('/people')
                     ->middleware('auth.kurozora:optional')
                     ->name('.games');
 
+                Route::get('/songs', [PersonController::class, 'songs'])
+                    ->middleware('auth.kurozora:optional')
+                    ->name('.songs');
+
                 Route::get('/characters', [PersonController::class, 'characters'])
                     ->name('.characters');
 

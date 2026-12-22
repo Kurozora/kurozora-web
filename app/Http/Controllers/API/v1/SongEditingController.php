@@ -73,7 +73,7 @@ class SongEditingController extends LookupEditingController
         }
 
         try {
-            $lyrics = SongLyricsDocument::toLyrics($request->validated('lyrics'));
+            $lyrics = SongLyricsDocument::toLyrics($request->validated('lyrics'), $song);
         } catch (LyricsImportException $exception) {
             throw ValidationException::withMessages(['lyrics' => [$exception->getMessage()]]);
         }

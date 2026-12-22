@@ -1323,6 +1323,11 @@ abstract class EntryEditForm extends Component
             return null;
         }
 
+        if ($key === 'artists' && blank($draft['person_id'] ?? null) && blank($draft['character_id'] ?? null)) {
+            $this->addError('values.' . $key, __('Pick a person, a character, or both.'));
+            return null;
+        }
+
         $entry = $this->entry::contributionField($key)->normalizeEntry($draft);
 
         try {
@@ -2367,6 +2372,12 @@ abstract class EntryEditForm extends Component
                 'language_id' => ['kind' => 'select', 'label' => __('Language'), 'options' => $languages],
                 'cast_role_id' => ['kind' => 'select', 'label' => __('Role'), 'options' => CastRole::names(), 'isRequired' => true],
             ],
+            'artists' => [
+                'person_id' => ['kind' => 'search', 'label' => __('Person')],
+                'character_id' => ['kind' => 'search', 'label' => __('As Character')],
+                'language_id' => ['kind' => 'select', 'label' => __('Language'), 'options' => $languages],
+                'position' => ['kind' => 'number', 'label' => __('Order')],
+            ],
             'staff' => [
                 'person_id' => ['kind' => 'search', 'label' => __('Person'), 'isRequired' => true],
                 'staff_role_id' => ['kind' => 'select', 'label' => __('Role'), 'options' => StaffRole::names(), 'isRequired' => true],
@@ -2540,7 +2551,7 @@ abstract class EntryEditForm extends Component
     private function characterRecords(EloquentCollection $characters): array
     {
         [, $firstImage] = EntryPresentation::callables();
-        $titleModel = $this->entry instanceof Episode ? new Anime : $this->entry;
+        $titleModel = $this->entry instanceof Episode || $this->entry instanceof Song ? new Anime : $this->entry;
         $firstTitleIDs = MediaCast::query()
             ->join(Casting::TABLE_NAME, Casting::TABLE_NAME . '.id', '=', MediaCast::TABLE_NAME . '.casting_id')
             ->whereIn(Casting::TABLE_NAME . '.character_id', $characters->modelKeys())

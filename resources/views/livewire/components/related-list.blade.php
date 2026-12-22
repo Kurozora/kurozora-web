@@ -29,6 +29,9 @@
                     @case ('characters')
                         <x-lockups.character-lockup :character="$entry" :rank="$rank" :is-row="false" />
                         @break
+                    @case ('songs')
+                        <x-lockups.music-lockup :song="$entry" :show-episodes="false" :rank="$rank" :is-row="false" />
+                        @break
                 @endswitch
             @endforeach
 

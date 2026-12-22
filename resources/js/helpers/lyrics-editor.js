@@ -732,6 +732,8 @@ export default class LyricsEditor {
             field.value = ''
         } else if (field.matches('[data-agent-type]')) {
             this.#setAgentType(field.closest('[data-agent-key]').dataset.agentKey, field.value)
+        } else if (field.matches('[data-agent-artist]')) {
+            this.#linkAgentArtist(field)
         } else if (field.matches('[data-lyrics-editor-word-background]')) {
             this.#setWordValue('background', field.checked)
         } else if (field.matches('[data-lyrics-editor-jump]')) {
@@ -1909,6 +1911,38 @@ export default class LyricsEditor {
     }
 
     /**
+     * Links a singer to one of the song's artists, or unlinks them.
+     *
+     * @param {HTMLSelectElement} field - the artist menu of the singer
+     */
+    #linkAgentArtist(field) {
+        const row = field.closest('[data-agent-key]')
+        const option = field.selectedOptions[0]
+        const artist = parseInt(field.value, 10)
+
+        this.#agents = this.#agents.map((agent) => {
+            if (agent.key !== row.dataset.agentKey) {
+                return agent
+            }
+
+            const { artist: _, ...singer } = agent
+
+            if (Number.isNaN(artist)) {
+                return singer
+            }
+
+            const name = singer.name || option.dataset.artistName || ''
+
+            return { ...singer, artist, type: option.dataset.artistType || singer.type, ...(name === '' ? {} : { name: name.slice(0, 100) }) }
+        })
+
+        const agent = this.#agents.find((candidate) => candidate.key === row.dataset.agentKey)
+        row.querySelector('[data-agent-name]').value = agent?.name ?? ''
+        row.querySelector('[data-agent-type]').value = agent?.type ?? 'person'
+        this.#onEdited()
+    }
+
+    /**
      * Removes a singer and takes them off their lines.
      *
      * @param {string} key - the singer's key
@@ -1952,7 +1986,7 @@ export default class LyricsEditor {
 
         this.#language = lyricsDocument.language || this.#language
         this.#tracks = []
-        this.#agents = (lyricsDocument.agents ?? []).map((agent) => ({ key: agent.key, type: agent.type || 'person', ...(agent.name ? { name: agent.name } : {}) }))
+        this.#agents = (lyricsDocument.agents ?? []).map((agent) => ({ key: agent.key, type: agent.type || 'person', ...(agent.name ? { name: agent.name } : {}), ...(Number.isInteger(agent.artist) ? { artist: agent.artist } : {}) }))
         this.#leadingSilenceMs = lyricsDocument.leadingSilenceMs ?? null
         this.#timeline.load(lyricsDocument.lines.map((line) => this.#newLine({
             beginMs: move(line.beginMs),
@@ -2977,6 +3011,12 @@ export default class LyricsEditor {
             element.querySelector('[data-agent-name]').value = agent.name ?? ''
             element.querySelector('[data-agent-name]').placeholder = (this.#labels.singer ?? '').replace(':number', String(index + 1))
             element.querySelector('[data-agent-type]').value = agent.type
+            const artistField = element.querySelector('[data-agent-artist]')
+
+            if (artistField) {
+                artistField.value = agent.artist ? String(agent.artist) : ''
+            }
+
             element.querySelectorAll('input, select, button').forEach((control) => control.disabled = this.#isReadOnly)
             return element
         }))

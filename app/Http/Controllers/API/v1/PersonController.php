@@ -22,6 +22,7 @@ use App\Http\Resources\MediaRatingResourceIdentity;
 use App\Http\Resources\MediaResource;
 use App\Http\Resources\PersonRelationshipResource;
 use App\Http\Resources\PersonResource;
+use App\Http\Resources\SongResourceIdentity;
 use App\Models\MediaRating;
 use App\Models\Person;
 use App\Traits\Controller\WithCatalogCacheHeaders;
@@ -496,6 +497,27 @@ class PersonController extends Controller
         return JSONResult::success([
             'data' => GameResourceIdentity::collection($game),
             'next' => empty($nextPageURL) ? null : $nextPageURL
+        ]);
+    }
+
+    /**
+     * Returns the songs the person sings.
+     *
+     * @param GetPaginatedRequest $request
+     * @param Person              $person
+     *
+     * @return JsonResponse
+     */
+    public function songs(GetPaginatedRequest $request, Person $person): JsonResponse
+    {
+        $data = $request->validated();
+        $songs = $person->songs()
+            ->cursorPaginate($data['limit'] ?? 25);
+        $nextPageURL = str_replace($request->root(), '', $songs->nextPageUrl() ?? '');
+
+        return JSONResult::success([
+            'data' => SongResourceIdentity::collection($songs),
+            'next' => empty($nextPageURL) ? null : $nextPageURL,
         ]);
     }
 

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Song;
 use App\Models\SongLyric;
 use App\Models\SongLyricLine;
+use App\Support\SongLyricsDocument;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -66,7 +67,7 @@ class SongLyricsController extends Controller
             'amID' => Song::where('id', '=', $this->songID)->value('am_id'),
             'editURL' => auth()->user()?->can('contribute') ? route('songs.edit.lyrics', $this->songID) . '?' . http_build_query(['language' => $lyric->language]) : null,
             'offsetMs' => $lyric->lyric_offset_ms ?? 0,
-            'agents' => $lyric->agents ?? [],
+            'agents' => SongLyricsDocument::agentsForWeb($lyric->agents ?? []),
             'items' => self::buildItems($lyric->lines),
         ];
     }
