@@ -37,6 +37,35 @@ export default class Position {
     }
 
     /**
+     * The box a fixed panel's offsets are measured from.
+     *
+     * @param {HTMLElement} panel - the fixed panel
+     *
+     * @returns {{top: number, left: number, right: number, bottom: number}}
+     */
+    static fixedContainer(panel) {
+        const containingProperties = ['transform', 'translate', 'scale', 'rotate', 'perspective', 'filter', 'backdropFilter', 'webkitBackdropFilter']
+
+        for (let element = panel.parentElement; element && element !== document.documentElement; element = element.parentElement) {
+            const style = getComputedStyle(element)
+            const isContainer = containingProperties.some((property) => style[property] && style[property] !== 'none')
+                || /paint|layout|strict|content/.test(style.contain)
+                || (style.containerType && style.containerType !== 'normal')
+                || /transform|perspective|filter/.test(style.willChange)
+
+            if (isContainer) {
+                const rect = element.getBoundingClientRect()
+                const top = rect.top + element.clientTop
+                const left = rect.left + element.clientLeft
+
+                return { top, left, right: left + element.clientWidth, bottom: top + element.clientHeight }
+            }
+        }
+
+        return { top: 0, left: 0, right: window.innerWidth, bottom: window.innerHeight }
+    }
+
+    /**
      * Anchors a dropdown panel beside its trigger, kept within the viewport.
      *
      * @param {HTMLElement} panel - the dropdown panel
@@ -54,7 +83,7 @@ export default class Position {
 
         const anchor = trigger.getBoundingClientRect()
         const container = fixed
-            ? { top: 0, left: 0, right: window.innerWidth, bottom: window.innerHeight }
+            ? Position.fixedContainer(panel)
             : (alignToTrigger ? panel.offsetParent?.getBoundingClientRect() : null)
         const width = panel.getBoundingClientRect().width
         const margin = 8
