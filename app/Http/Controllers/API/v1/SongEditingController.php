@@ -5,10 +5,13 @@ namespace App\Http\Controllers\API\v1;
 use App\Exceptions\LyricsImportException;
 use App\Helpers\JSONResult;
 use App\Http\Requests\ConvertSongLyricsRequest;
+use App\Http\Requests\KeepSongLyricDraftRequest;
 use App\Http\Requests\StageSongLyricsRequest;
+use App\Http\Resources\SongLyricDraftResource;
 use App\Http\Resources\SongLyricResource;
 use App\Models\Song;
 use App\Models\SongLyric;
+use App\Models\SongLyricDraft;
 use App\Services\SongLyricsImporter;
 use App\Support\SongLyricsDocument;
 use Illuminate\Http\JsonResponse;
@@ -103,6 +106,57 @@ class SongEditingController extends LookupEditingController
         if ($lyric->song_id === $song->id && $lyric->isStagedBy(auth()->user()) && !$lyric->isAwaitingReview()) {
             $lyric->forceDelete();
         }
+
+        return JSONResult::success();
+    }
+
+    /**
+     * Returns the user's unsent lyrics of the song.
+     *
+     * @param Song $song
+     *
+     * @return JsonResponse
+     */
+    public function lyricsDraft(Song $song): JsonResponse
+    {
+        $draft = SongLyricDraft::where('user_id', '=', auth()->id())
+            ->where('song_id', '=', $song->id)
+            ->first();
+
+        return JSONResult::success([
+            'data' => $draft === null ? [] : [SongLyricDraftResource::make($draft)],
+        ]);
+    }
+
+    /**
+     * Keeps the user's unsent lyrics of the song so any of their devices can continue them.
+     *
+     * @param KeepSongLyricDraftRequest $request
+     * @param Song                      $song
+     *
+     * @return JsonResponse
+     * @throws ValidationException
+     */
+    public function keepLyricsDraft(KeepSongLyricDraftRequest $request, Song $song): JsonResponse
+    {
+        $draft = SongLyricDraft::keep(auth()->user(), $song, $request->validated('lyrics'), $request->validated('amID'))
+            ?? throw ValidationException::withMessages(['lyrics' => [__('The draft couldn’t be kept. It may be too large, or you may have too many drafts.')]]);
+
+        return JSONResult::success([
+            'data' => [SongLyricDraftResource::make($draft)],
+        ]);
+    }
+
+    /**
+     * Deletes the user's unsent lyrics of the song.
+     *
+     * @param Song $song
+     *
+     * @return JsonResponse
+     */
+    public function removeLyricsDraft(Song $song): JsonResponse
+    {
+        SongLyricDraft::discard(auth()->user(), $song);
 
         return JSONResult::success();
     }

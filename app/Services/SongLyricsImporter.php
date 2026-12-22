@@ -227,7 +227,7 @@ class SongLyricsImporter
     }
 
     /**
-     * Returns the lyrics in a TTML or LRC file.
+     * Returns the lyrics in a TTML, LRC, SRT, ASS or SSA file.
      *
      * @param string      $contents
      * @param string      $fileName
@@ -238,9 +238,368 @@ class SongLyricsImporter
      */
     public function parseFile(string $contents, string $fileName, ?string $language = null): array
     {
-        return strtolower(pathinfo($fileName, PATHINFO_EXTENSION)) === 'lrc'
-            ? $this->parseLRC($contents, $language)
-            : $this->parse($contents, $language);
+        return match (strtolower(pathinfo($fileName, PATHINFO_EXTENSION))) {
+            'lrc' => $this->parseLRC($contents, $language),
+            'srt' => $this->parseSRT($contents, $language),
+            'ass', 'ssa' => $this->parseASS($contents, $language),
+            default => $this->parse($contents, $language),
+        };
+    }
+
+    /**
+     * Whether lyrics in a file of the given name need their language picked.
+     *
+     * @param string $fileName
+     *
+     * @return bool
+     */
+    public static function needsLanguage(string $fileName): bool
+    {
+        return in_array(strtolower(pathinfo($fileName, PATHINFO_EXTENSION)), ['lrc', 'srt', 'ass', 'ssa'], true);
+    }
+
+    /**
+     * Returns the lyrics in the given SRT subtitles.
+     *
+     * @param string      $contents
+     * @param string|null $language
+     *
+     * @return array
+     * @throws LyricsImportException
+     */
+    public function parseSRT(string $contents, ?string $language): array
+    {
+        $contents = $this->subtitleText($contents, __('The file isn’t an SRT subtitle file.'));
+        $language = self::languageTag($language)
+            ?? throw new LyricsImportException(__('Pick the language the lyrics are in.'));
+        $cues = [];
+
+        foreach (preg_split('/(?:\r\n|\r|\n)[ \t]*(?:\r\n|\r|\n)/', trim($contents)) as $block) {
+            $rows = preg_split('/\r\n|\r|\n/', trim($block));
+            $timeIndex = collect($rows)->search(fn (string $row) => preg_match('/-->/', $row) === 1);
+
+            if ($timeIndex === false || !preg_match('/^\s*(\d{1,2}:\d{2}:\d{2}[,.]\d{1,3})\s*-->\s*(\d{1,2}:\d{2}:\d{2}[,.]\d{1,3})/', $rows[$timeIndex], $matches)) {
+                continue;
+            }
+
+            $text = $this->subtitleLineText(implode(' ', array_slice($rows, $timeIndex + 1)));
+            $beginMs = $this->clockMilliseconds($matches[1]);
+            $endMs = $this->clockMilliseconds($matches[2]);
+
+            if ($text === '' || $endMs <= $beginMs) {
+                continue;
+            }
+
+            if (count($cues) >= self::MAX_LINES) {
+                throw new LyricsImportException(__('The file has more than :max lines.', ['max' => self::MAX_LINES]));
+            }
+
+            $cues[] = ['begin_ms' => $beginMs, 'end_ms' => $endMs, 'text' => $this->lineText($text), 'agent' => null, 'words' => []];
+        }
+
+        return $this->subtitleLyrics($cues, $language, []);
+    }
+
+    /**
+     * Returns the lyrics in the given ASS or SSA subtitles, with karaoke tags as word timing.
+     *
+     * @param string      $contents
+     * @param string|null $language
+     *
+     * @return array
+     * @throws LyricsImportException
+     */
+    public function parseASS(string $contents, ?string $language): array
+    {
+        $contents = $this->subtitleText($contents, __('The file isn’t an ASS or SSA subtitle file.'));
+        $language = self::languageTag($language)
+            ?? throw new LyricsImportException(__('Pick the language the lyrics are in.'));
+        $section = '';
+        $fields = ['layer', 'start', 'end', 'style', 'name', 'marginl', 'marginr', 'marginv', 'effect', 'text'];
+        $events = [];
+
+        foreach (preg_split('/\r\n|\r|\n/', $contents) as $row) {
+            $row = trim($row);
+
+            if (preg_match('/^\[(.+)]$/', $row, $matches)) {
+                $section = strtolower(trim($matches[1]));
+                continue;
+            }
+
+            if ($section !== 'events') {
+                continue;
+            }
+
+            if (preg_match('/^Format\s*:\s*(.*)$/i', $row, $matches)) {
+                $fields = array_map(fn (string $field) => strtolower(trim($field)), explode(',', $matches[1]));
+                continue;
+            }
+
+            if (!preg_match('/^Dialogue\s*:\s*(.*)$/i', $row, $matches) || !in_array('text', $fields, true)) {
+                continue;
+            }
+
+            $values = explode(',', $matches[1], count($fields));
+
+            if (count($values) < count($fields)) {
+                continue;
+            }
+
+            $event = array_combine($fields, $values);
+            $effect = strtolower(trim($event['effect'] ?? ''));
+
+            if (str_starts_with($effect, 'template') || str_starts_with($effect, 'code') || $effect === 'fx') {
+                continue;
+            }
+
+            $beginMs = $this->clockMilliseconds(trim($event['start'] ?? ''));
+            $endMs = $this->clockMilliseconds(trim($event['end'] ?? ''));
+
+            if ($endMs <= $beginMs) {
+                continue;
+            }
+
+            if (count($events) >= self::MAX_LINES * 4) {
+                throw new LyricsImportException(__('The file has more than :max lines.', ['max' => self::MAX_LINES]));
+            }
+
+            $events[] = [
+                'begin_ms' => $beginMs,
+                'end_ms' => $endMs,
+                'style' => trim($event['style'] ?? ''),
+                'name' => trim(preg_replace('/\s+/u', ' ', $event['name'] ?? $event['actor'] ?? '')),
+                'text' => $event['text'],
+            ];
+        }
+
+        // The busiest karaoke style holds the lyrics.
+        $style = collect($events)
+            ->groupBy('style')
+            ->sortByDesc(fn ($styleEvents) => ($styleEvents->contains(fn (array $event) => preg_match('/\\\\(?:kf|ko|k|K)\d/', $event['text']) === 1) ? self::MAX_LINES * 4 : 0) + $styleEvents->count())
+            ->keys()
+            ->first();
+        $agents = [];
+        $cues = [];
+        $wordCount = 0;
+
+        foreach (collect($events)->where('style', $style) as $event) {
+            [$text, $words] = $this->karaokeWords($event['text'], $event['begin_ms'], $event['end_ms'], $wordCount);
+
+            if ($text === '') {
+                continue;
+            }
+
+            if (count($cues) >= self::MAX_LINES) {
+                throw new LyricsImportException(__('The file has more than :max lines.', ['max' => self::MAX_LINES]));
+            }
+
+            $agent = null;
+            $agentName = mb_substr($event['name'], 0, SongLyricsDocument::MAX_AGENT_NAME_LENGTH);
+
+            if ($agentName !== '') {
+                $agent = collect($agents)->firstWhere('name', $agentName)['key'] ?? null;
+
+                if ($agent === null) {
+                    if (count($agents) >= self::MAX_AGENTS) {
+                        throw new LyricsImportException(__('The file names more than :max singers.', ['max' => self::MAX_AGENTS]));
+                    }
+
+                    $agent = 'v' . (count($agents) + 1);
+                    $agents[] = ['key' => $agent, 'type' => 'person', 'name' => $agentName];
+                }
+            }
+
+            $cues[] = ['begin_ms' => $event['begin_ms'], 'end_ms' => $event['end_ms'], 'text' => $this->lineText($text), 'agent' => $agent, 'words' => $words];
+        }
+
+        return $this->subtitleLyrics($cues, $language, $agents);
+    }
+
+    /**
+     * Returns a subtitle file's text once it's known to be readable.
+     *
+     * @param string $contents
+     * @param string $unreadableMessage
+     *
+     * @return string
+     * @throws LyricsImportException
+     */
+    private function subtitleText(string $contents, string $unreadableMessage): string
+    {
+        if (strlen($contents) > self::MAX_FILE_SIZE * 1024) {
+            throw new LyricsImportException(__('The file must not be larger than :max kilobytes.', ['max' => self::MAX_FILE_SIZE]));
+        }
+
+        if (str_starts_with($contents, "\xFF\xFE") || str_starts_with($contents, "\xFE\xFF")) {
+            $contents = mb_convert_encoding(substr($contents, 2), 'UTF-8', str_starts_with($contents, "\xFF\xFE") ? 'UTF-16LE' : 'UTF-16BE');
+        }
+
+        $contents = preg_replace('/^\xEF\xBB\xBF/', '', $contents);
+
+        if (trim($contents) === '' || str_contains($contents, "\0") || !mb_check_encoding($contents, 'UTF-8')) {
+            throw new LyricsImportException($unreadableMessage);
+        }
+
+        return $contents;
+    }
+
+    /**
+     * Returns a subtitle line's visible text without formatting.
+     *
+     * @param string $text
+     *
+     * @return string
+     */
+    private function subtitleLineText(string $text): string
+    {
+        $text = preg_replace('/\{[^}]*}/', '', $text);
+        $text = str_replace(['\\N', '\\n', '\\h'], ' ', $text);
+        $text = strip_tags($text);
+
+        return trim(preg_replace('/\s+/u', ' ', html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+    }
+
+    /**
+     * Returns the text of an ASS line and the words its karaoke tags time.
+     *
+     * @param string $text
+     * @param int    $beginMs
+     * @param int    $endMs
+     * @param int    $wordCount
+     *
+     * @return array
+     * @throws LyricsImportException
+     */
+    private function karaokeWords(string $text, int $beginMs, int $endMs, int &$wordCount): array
+    {
+        $parts = preg_split('/(\{[^}]*})/', $text, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY);
+        $syllables = [];
+        $hasUntimedText = false;
+        $cursorMs = $beginMs;
+
+        foreach ($parts as $part) {
+            if (str_starts_with($part, '{')) {
+                preg_match_all('/\\\\(?:kf|ko|k|K)(\d+)/', $part, $matches);
+
+                foreach ($matches[1] as $centiseconds) {
+                    $syllables[] = ['begin_ms' => $cursorMs, 'end_ms' => $cursorMs + (int) $centiseconds * 10, 'text' => ''];
+                    $cursorMs += (int) $centiseconds * 10;
+                }
+
+                continue;
+            }
+
+            $visible = str_replace(['\\N', '\\n', '\\h'], ' ', $part);
+
+            if (empty($syllables)) {
+                $hasUntimedText = $hasUntimedText || trim($visible) !== '';
+                continue;
+            }
+
+            $syllables[count($syllables) - 1]['text'] .= $visible;
+        }
+
+        $plainText = $this->subtitleLineText($text);
+
+        if (empty($syllables) || $hasUntimedText) {
+            return [$plainText, []];
+        }
+
+        $words = [];
+
+        foreach ($syllables as $syllable) {
+            $wordText = trim($syllable['text']);
+
+            if (!empty($words) && preg_match('/^\s/u', $syllable['text'])) {
+                $words[count($words) - 1]['trailing_space'] = true;
+            }
+
+            if ($wordText === '' || $syllable['begin_ms'] >= $endMs) {
+                continue;
+            }
+
+            if (++$wordCount > self::MAX_WORDS) {
+                throw new LyricsImportException(__('The file has more than :max timed words.', ['max' => self::MAX_WORDS]));
+            }
+
+            if (mb_strlen($wordText) > self::MAX_WORD_LENGTH) {
+                throw new LyricsImportException(__('A word in the file is longer than :max characters.', ['max' => self::MAX_WORD_LENGTH]));
+            }
+
+            $words[] = [
+                'begin_ms' => $syllable['begin_ms'],
+                'end_ms' => max($syllable['begin_ms'] + 1, min($syllable['end_ms'], $endMs)),
+                'text' => $wordText,
+                'is_background' => false,
+                'trailing_space' => preg_match('/\s$/u', $syllable['text']) === 1,
+            ];
+        }
+
+        return [$plainText, $words];
+    }
+
+    /**
+     * Converts a subtitle time of hours, minutes, seconds and a fraction to milliseconds.
+     *
+     * @param string $value
+     *
+     * @return int
+     * @throws LyricsImportException
+     */
+    private function clockMilliseconds(string $value): int
+    {
+        if (!preg_match('/^(\d{1,2}):(\d{1,2}):(\d{1,2})(?:[.,](\d{1,3}))?$/', $value, $matches)) {
+            throw new LyricsImportException(__('The file has a time that isn’t valid.'));
+        }
+
+        $fraction = $matches[4] ?? '';
+
+        return (((int) $matches[1] * 60 + (int) $matches[2]) * 60 + (int) $matches[3]) * 1000 + ($fraction === '' ? 0 : (int) round((int) $fraction * 10 ** (3 - strlen($fraction))));
+    }
+
+    /**
+     * Returns subtitle lines as lyrics, in order of their start.
+     *
+     * @param array  $cues
+     * @param string $language
+     * @param array  $agents
+     *
+     * @return array
+     * @throws LyricsImportException
+     */
+    private function subtitleLyrics(array $cues, string $language, array $agents): array
+    {
+        if (empty($cues)) {
+            throw new LyricsImportException(__('The file has no timed lyrics.'));
+        }
+
+        usort($cues, fn (array $first, array $second) => $first['begin_ms'] <=> $second['begin_ms']);
+        $lines = [];
+
+        foreach ($cues as $cue) {
+            $lines[] = [
+                'kind' => 'original',
+                'language' => $language,
+                'line_key' => 'L' . (count($lines) + 1),
+                'position' => count($lines) + 1,
+                'begin_ms' => $cue['begin_ms'],
+                'end_ms' => $cue['end_ms'],
+                'agent' => $cue['agent'],
+                'song_part' => null,
+                'text' => $cue['text'],
+                'words' => $cue['words'],
+            ];
+        }
+
+        return [
+            'language' => $language,
+            'timing' => collect($lines)->contains(fn (array $line) => !empty($line['words'])) ? 'word' : 'line',
+            'leading_silence_ms' => null,
+            'lyric_offset_ms' => null,
+            'duration_ms' => null,
+            'agents' => $agents,
+            'lines' => $lines,
+        ];
     }
 
     /**

@@ -323,6 +323,81 @@ class SongLyricsDocument
     }
 
     /**
+     * Returns the parts of an unfinished document the editors read back from a draft.
+     *
+     * @param mixed $document
+     *
+     * @return array|null
+     */
+    public static function draft(mixed $document): ?array
+    {
+        $documentLines = is_array($document) ? $document['lines'] ?? null : null;
+
+        if (!is_array($documentLines) || !array_is_list($documentLines) || empty($documentLines) || count($documentLines) > SongLyricsImporter::MAX_LINES) {
+            return null;
+        }
+
+        $time = fn (mixed $value) => is_int($value) && abs($value) <= SongLyricsImporter::MAX_TIME_MS ? $value : null;
+        $string = fn (mixed $value) => is_string($value) ? mb_substr($value, 0, SongLyricsImporter::MAX_LINE_LENGTH) : '';
+        $words = function (mixed $list) use ($time, $string): array {
+            $draftWords = array_map(fn (mixed $word) => is_array($word) ? [
+                'beginMs' => $time($word['beginMs'] ?? null),
+                'endMs' => $time($word['endMs'] ?? null),
+                'text' => $string($word['text'] ?? null),
+                'background' => (bool) ($word['background'] ?? false),
+                'trailingSpace' => (bool) ($word['trailingSpace'] ?? false),
+            ] : null, is_array($list) ? array_values($list) : []);
+
+            return collect($draftWords)->contains(fn (?array $word) => $word === null || $word['beginMs'] === null || $word['endMs'] === null) ? [] : $draftWords;
+        };
+        $tracks = fn (mixed $list, bool $hasWords) => collect(is_array($list) ? array_values($list) : [])
+            ->filter(fn (mixed $track) => is_array($track) && is_string($track['language'] ?? null))
+            ->map(fn (array $track) => [
+                'language' => mb_substr($track['language'], 0, 35),
+                'text' => $string($track['text'] ?? null),
+            ] + ($hasWords ? ['words' => $words($track['words'] ?? [])] : []))
+            ->values()
+            ->all();
+        $lines = array_map(fn (mixed $line, int $index) => [
+            'key' => 'L' . ($index + 1),
+            'position' => $index + 1,
+            'songPart' => is_array($line) && is_string($line['songPart'] ?? null) ? SongLyricsImporter::songPart($line['songPart']) : null,
+            'agent' => is_array($line) && is_string($line['agent'] ?? null) ? mb_substr($line['agent'], 0, 35) : null,
+            'beginMs' => is_array($line) ? $time($line['beginMs'] ?? null) : null,
+            'endMs' => is_array($line) ? $time($line['endMs'] ?? null) : null,
+            'text' => is_array($line) ? $string($line['text'] ?? null) : '',
+            'words' => is_array($line) ? $words($line['words'] ?? []) : [],
+            'translations' => is_array($line) ? $tracks($line['translations'] ?? [], false) : [],
+            'transliterations' => is_array($line) ? $tracks($line['transliterations'] ?? [], true) : [],
+        ], $documentLines, array_keys($documentLines));
+        $agents = collect(is_array($document['agents'] ?? null) ? array_values($document['agents']) : [])
+            ->filter(fn (mixed $agent) => is_array($agent) && is_string($agent['key'] ?? null))
+            ->take(SongLyricsImporter::MAX_AGENTS)
+            ->map(fn (array $agent) => array_filter([
+                'key' => mb_substr($agent['key'], 0, 35),
+                'type' => is_string($agent['type'] ?? null) ? mb_substr($agent['type'], 0, 35) : 'person',
+                'name' => is_string($agent['name'] ?? null) ? mb_substr($agent['name'], 0, self::MAX_AGENT_NAME_LENGTH) : null,
+                'characterID' => is_scalar($agent['characterID'] ?? null) ? (string) $agent['characterID'] : null,
+                'personID' => is_scalar($agent['personID'] ?? null) ? (string) $agent['personID'] : null,
+            ], fn (mixed $value) => $value !== null))
+            ->values()
+            ->all();
+        $hasTimedWords = collect($lines)->contains(fn (array $line) => !empty($line['words']));
+        $hasTimedLines = collect($lines)->contains(fn (array $line) => $line['beginMs'] !== null);
+
+        return [
+            'source' => 'user',
+            'language' => is_string($document['language'] ?? null) ? mb_substr($document['language'], 0, 35) : '',
+            'timing' => $hasTimedWords ? 'word' : ($hasTimedLines ? 'line' : 'none'),
+            'leadingSilenceMs' => $time($document['leadingSilenceMs'] ?? null),
+            'lyricOffsetMs' => $time($document['lyricOffsetMs'] ?? null),
+            'durationMs' => $time($document['durationMs'] ?? null),
+            'agents' => $agents,
+            'lines' => $lines,
+        ];
+    }
+
+    /**
      * A document whose singers name their artist by its position in the song's list.
      *
      * @param array $document

@@ -431,6 +431,10 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(6)->by('email.verification:' . ($request->user()?->id ?: $request->ip()));
         });
 
+        RateLimiter::for('api.lyrics.drafts', function (Request $request) {
+            return Limit::perMinute(30)->by('lyrics.drafts:' . ($request->user()?->id ?: $request->ip()));
+        });
+
         // Register observers
         Anime::observe(AnimeObserver::class);
         FeedMessage::observe(FeedMessageObserver::class);

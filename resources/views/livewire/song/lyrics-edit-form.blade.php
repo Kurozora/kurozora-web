@@ -38,6 +38,16 @@
         'wordsDropped' => __('Line :number lost its word timing when its text changed.'),
         'allGood' => __('No problems found.'),
         'badTime' => __('Enter a time like 1:23.456.'),
+        'noGaps' => __('No gaps of :time or shorter.'),
+        'findEmpty' => __('Type the text to find.'),
+        'findFound' => __('Found in line :number.'),
+        'findNoMatch' => __('No matches.'),
+        'replacedOne' => __('Replaced 1 match.'),
+        'replacedMany' => __('Replaced :count matches.'),
+        'calibrateListen' => __('Tap with each high click.'),
+        'calibrateResult' => __('Your taps land :ms ms after the clicks.'),
+        'calibrateEarly' => __('Your taps land :ms ms before the clicks, so the offset stays at 0 ms.'),
+        'calibrateFailed' => __('Too few taps matched the clicks. Press Start to try again.'),
         'fileReading' => __('Reading the file…'),
         'wordTimed' => __('Synced word by word'),
         'wordsRemoved' => __('Word timing removed'),
@@ -93,10 +103,12 @@
 
             <button type="button" class="{{ $buttonClass }}" data-lyrics-editor-action="undo" disabled>{{ __('Undo') }}</button>
             <button type="button" class="{{ $buttonClass }}" data-lyrics-editor-action="redo" disabled>{{ __('Redo') }}</button>
+            <button type="button" class="{{ $buttonClass }}" data-lyrics-editor-action="find">{{ __('Find and Replace') }}</button>
             <button type="button" class="{{ $buttonClass }}" data-lyrics-editor-action="shift-times">{{ __('Shift Times') }}</button>
+            <button type="button" class="{{ $buttonClass }}" data-lyrics-editor-action="close-gaps">{{ __('Close Gaps') }}</button>
             <button type="button" class="{{ $buttonClass }}" data-lyrics-editor-action="copy-times">{{ __('Copy Times') }}</button>
             <button type="button" class="{{ $buttonClass }}" data-lyrics-editor-action="preview">{{ __('Preview') }}</button>
-            <button type="button" class="pt-2 pb-2 pl-4 pr-4 bg-tint btn-text-tinted font-semibold rounded-lg cursor-pointer hover:bg-tint-800" data-lyrics-editor-action="review">{{ __('Review Changes') }}</button>
+            <button type="button" class="pt-2 pb-2 pl-4 pr-4 bg-tint btn-text-tinted font-semibold rounded-lg cursor-pointer hover:bg-tint-800 disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-default" data-lyrics-editor-action="review" disabled>{{ __('Review Changes') }}</button>
         </div>
 
         {{-- Audio --}}
@@ -168,6 +180,8 @@
                     <input type="text" inputmode="numeric" class="{{ $fieldBaseClass }} w-20 text-right" value="0" maxlength="4" autocomplete="off" data-lyrics-editor-tap-offset aria-label="{{ __('Tap Offset') }}">
                     <span class="text-secondary">{{ __('ms') }}</span>
                 </label>
+
+                <button type="button" class="{{ $buttonClass }} whitespace-nowrap" data-lyrics-editor-action="calibrate">{{ __('Calibrate') }}</button>
             </div>
 
             <p class="min-h-5 text-sm text-secondary" data-lyrics-editor-audio-note></p>
@@ -224,7 +238,7 @@
 
             <label class="flex flex-col gap-1 text-xs text-secondary">
                 {{ __('Text') }}
-                <input type="text" class="{{ $fieldClass }}" placeholder="{{ __('Text') }}" maxlength="1000" autocomplete="off" data-lyrics-editor-field="text">
+                <input type="text" class="{{ $fieldClass }}" placeholder="{{ __('Text') }}" maxlength="1000" autocomplete="off" spellcheck="true" data-lyrics-editor-field="text">
             </label>
 
             <div class="flex flex-col gap-2 pt-3 border-t border-primary">
@@ -310,7 +324,7 @@
             <div class="relative overflow-y-auto rounded-b-xl focus:outline-none" style="height: 26rem" tabindex="0" role="grid" aria-label="{{ __('Lines') }}" aria-multiselectable="true" data-lyrics-editor-rows>
                 <div class="absolute inset-0 flex flex-col items-center justify-center gap-3 pl-6 pr-6 text-center" data-lyrics-editor-empty>
                     <p class="font-semibold">{{ __('Nothing to Sync Yet') }}</p>
-                    <p class="text-sm text-secondary">{{ __('Start from the lyrics shown now, the song’s lyrics, pasted text, or a TTML or LRC file.') }}</p>
+                    <p class="text-sm text-secondary">{{ __('Start from the lyrics shown now, the song’s lyrics, pasted text, or a lyrics or subtitle file.') }}</p>
                     <button type="button" class="text-sm {{ $buttonClass }}" data-lyrics-editor-action="start">{{ __('Start From') }}</button>
                 </div>
             </div>
@@ -368,7 +382,7 @@
             </section>
         </div>
 
-        <input type="file" class="hidden" accept=".ttml,.xml,.lrc" data-lyrics-editor-import-input>
+        <input type="file" class="hidden" accept=".ttml,.xml,.lrc,.srt,.ass,.ssa" data-lyrics-editor-import-input>
 
         {{-- Templates --}}
         <template data-lyrics-editor-row-template>
@@ -390,7 +404,7 @@
         <template data-lyrics-editor-track-template>
             <div class="flex items-center gap-3" data-track>
                 <label class="shrink-0 truncate text-sm text-secondary" style="width: 12rem" data-track-label></label>
-                <input type="text" class="{{ $fieldClass }}" maxlength="500" data-track-input>
+                <input type="text" class="{{ $fieldClass }}" maxlength="500" spellcheck="true" data-track-input>
                 <button type="button" class="shrink-0 {{ $buttonClass }} text-sm" data-track-remove>{{ __('Remove') }}</button>
             </div>
         </template>
@@ -495,8 +509,8 @@
 
                     <li class="list-none">
                         <button type="button" class="{{ $optionClass }}" data-lyrics-editor-start="file">
-                            <span>{{ __('TTML or LRC File') }}</span>
-                            <span class="text-sm text-secondary">{{ __('Up to 1 MB. LRC files use the language picked above.') }}</span>
+                            <span>{{ __('Lyrics or Subtitle File') }}</span>
+                            <span class="text-sm text-secondary">{{ __('TTML, LRC, SRT or ASS, up to 1 MB. Karaoke tags in ASS files become word timing. Files other than TTML use the language picked above.') }}</span>
                         </button>
                     </li>
                 </ul>
@@ -590,6 +604,93 @@
 
             <x-slot:footer>
                 <button type="button" class="pt-2 pb-2 pl-4 pr-4 bg-tint btn-text-tinted text-sm font-semibold rounded-lg cursor-pointer hover:bg-tint-800" data-lyrics-editor-action="apply-shift">{{ __('Shift') }}</button>
+            </x-slot:footer>
+        </x-dialog-modal>
+
+        <x-dialog-modal id="lyrics-editor-calibrate" maxWidth="sm">
+            <x-slot:title>
+                {{ __('Calibrate Taps') }}
+            </x-slot:title>
+
+            <x-slot:content>
+                <div class="flex flex-col gap-4 pt-2 pb-4 pl-4 pr-4 text-sm">
+                    <p class="text-secondary">{{ __('Put on the headphones you sync with and press Start. After four low clicks, tap along with the high clicks using the button below or the J key.') }}</p>
+
+                    <button type="button" class="flex items-center justify-center h-24 bg-tertiary text-primary text-lg font-semibold rounded-xl cursor-pointer select-none disabled:text-secondary disabled:cursor-default" style="touch-action: none" data-lyrics-editor-calibrate-tap disabled>{{ __('Tap') }}</button>
+
+                    <p class="min-h-10 text-secondary" data-lyrics-editor-calibrate-status></p>
+                </div>
+            </x-slot:content>
+
+            <x-slot:footer>
+                <div class="flex items-center justify-end gap-x-5 text-sm">
+                    <button type="button" class="{{ $buttonClass }}" data-lyrics-editor-action="calibrate-start">{{ __('Start') }}</button>
+                    <button type="button" class="pt-2 pb-2 pl-4 pr-4 bg-tint btn-text-tinted font-semibold rounded-lg cursor-pointer hover:bg-tint-800 disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-default" data-lyrics-editor-action="calibrate-use" disabled>{{ __('Use Result') }}</button>
+                </div>
+            </x-slot:footer>
+        </x-dialog-modal>
+
+        <x-dialog-modal id="lyrics-editor-find" maxWidth="sm">
+            <x-slot:title>
+                {{ __('Find and Replace') }}
+            </x-slot:title>
+
+            <x-slot:content>
+                <div class="flex flex-col gap-4 pt-2 pb-4 pl-4 pr-4 text-sm">
+                    <label class="flex flex-col gap-1 text-xs text-secondary">
+                        {{ __('Find') }}
+                        <input type="text" class="{{ $fieldClass }}" maxlength="200" autocomplete="off" spellcheck="false" data-lyrics-editor-find-query>
+                    </label>
+
+                    <label class="flex flex-col gap-1 text-xs text-secondary">
+                        {{ __('Replace With') }}
+                        <input type="text" class="{{ $fieldClass }}" maxlength="200" autocomplete="off" spellcheck="true" data-lyrics-editor-find-replacement>
+                    </label>
+
+                    <x-segmented-control :label="__('Search In')" :options="['lines' => __('Lyrics'), 'translations' => __('Translations'), 'transliterations' => __('Romanizations')]" selected="lines" variant="secondary" data-lyrics-editor-find-in />
+
+                    <label class="flex items-center gap-2">
+                        <input type="checkbox" class="rounded border-primary text-tint focus:ring-tint" data-lyrics-editor-find-case>
+                        {{ __('Match Case') }}
+                    </label>
+
+                    <p class="min-h-5 text-secondary" data-lyrics-editor-find-status></p>
+                </div>
+            </x-slot:content>
+
+            <x-slot:footer>
+                <div class="flex flex-wrap items-center justify-end gap-x-5 gap-y-2 text-sm">
+                    <button type="button" class="{{ $buttonClass }}" data-lyrics-editor-action="find-next">{{ __('Find Next') }}</button>
+                    <button type="button" class="{{ $buttonClass }}" data-lyrics-editor-action="replace">{{ __('Replace') }}</button>
+                    <button type="button" class="pt-2 pb-2 pl-4 pr-4 bg-tint btn-text-tinted font-semibold rounded-lg cursor-pointer hover:bg-tint-800 disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-default" data-lyrics-editor-action="replace-all">{{ __('Replace All') }}</button>
+                </div>
+            </x-slot:footer>
+        </x-dialog-modal>
+
+        <x-dialog-modal id="lyrics-editor-gaps" maxWidth="sm">
+            <x-slot:title>
+                {{ __('Close Gaps') }}
+            </x-slot:title>
+
+            <x-slot:content>
+                <div class="flex flex-col gap-4 pt-2 pb-4 pl-4 pr-4 text-sm">
+                    <p class="text-secondary">{{ __('Lines separated by a short gap meet, so each line lasts until the next one starts.') }}</p>
+
+                    <label class="flex flex-col gap-1 text-xs text-secondary">
+                        {{ __('Gaps Up To') }}
+                        <input type="text" class="{{ $fieldClass }} tabular-nums" value="0:00.300" autocomplete="off" spellcheck="false" data-lyrics-editor-gaps-amount>
+                    </label>
+
+                    <x-segmented-control :label="__('Where Lines Meet')" :options="['end' => __('End Later'), 'middle' => __('Halfway'), 'start' => __('Start Earlier')]" selected="end" variant="secondary" data-lyrics-editor-gaps-meet />
+
+                    <x-segmented-control :label="__('Lines')" :options="['all' => __('All'), 'selected' => __('Selected')]" selected="all" variant="secondary" data-lyrics-editor-gaps-lines />
+
+                    <p class="min-h-5 text-red-500" data-lyrics-editor-gaps-error></p>
+                </div>
+            </x-slot:content>
+
+            <x-slot:footer>
+                <button type="button" class="pt-2 pb-2 pl-4 pr-4 bg-tint btn-text-tinted text-sm font-semibold rounded-lg cursor-pointer hover:bg-tint-800" data-lyrics-editor-action="apply-gaps">{{ __('Close Gaps') }}</button>
             </x-slot:footer>
         </x-dialog-modal>
 

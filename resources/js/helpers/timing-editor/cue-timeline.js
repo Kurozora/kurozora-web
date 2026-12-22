@@ -73,7 +73,7 @@ export default class CueTimeline {
 
     /**
      * @param {Object} options
-     * @param {Function} options.retime - called with an item and its previous start and end
+     * @param {Function} options.retime - called with an item, its previous start and end, and the kind of change
      * @param {Function} options.keepsLength - whether a tap moves the whole item
      * @param {Function} options.onChange - called with the kind of change
      */
@@ -342,6 +342,36 @@ export default class CueTimeline {
     }
 
     /**
+     * Joins items separated by a short gap.
+     *
+     * @param {number} maxGapMs - the longest gap that closes
+     * @param {string} meet - where the items meet: end, middle or start
+     * @param {string} scope - all, or the gaps after the selected items
+     *
+     * @returns {number} the number of gaps closed
+     */
+    closeGaps(maxGapMs, meet, scope) {
+        const indices = scope === 'all' ? this.#cues.map((cue, index) => index) : this.selectedIndices
+        const pairs = indices
+            .map((index) => [this.#cues[index], this.#cues[index + 1]])
+            .filter(([cue, next]) => next && cue.beginMs !== null && cue.endMs !== null && next.beginMs !== null && next.endMs !== null && next.beginMs > cue.beginMs)
+            .filter(([cue, next]) => next.beginMs > cue.endMs && next.beginMs - cue.endMs <= maxGapMs)
+
+        if (pairs.length > 0) {
+            this.edit(() => {
+                for (const [cue, next] of pairs) {
+                    const meetMs = meet === 'start' ? cue.endMs : meet === 'middle' ? Math.round((cue.endMs + next.beginMs) / 2) : next.beginMs
+
+                    this.#applyTimes(cue, cue.beginMs, meetMs, 'edges')
+                    this.#applyTimes(next, meetMs, next.endMs, 'edges')
+                }
+            })
+        }
+
+        return pairs.length
+    }
+
+    /**
      * Starts the item being edited at the time and moves on to the next.
      *
      * @param {number} timeMs - the playback time of the tap
@@ -424,12 +454,13 @@ export default class CueTimeline {
      * @param {Object} cue - the item
      * @param {number|null} beginMs - the new start
      * @param {number|null} endMs - the new end
+     * @param {string} change - scale to stretch everything with the item, edges to move only what touches its edges
      */
-    #applyTimes(cue, beginMs, endMs) {
+    #applyTimes(cue, beginMs, endMs, change = 'scale') {
         const [previousBeginMs, previousEndMs] = [cue.beginMs, cue.endMs]
         cue.beginMs = beginMs
         cue.endMs = endMs
-        this.#retime(cue, previousBeginMs, previousEndMs)
+        this.#retime(cue, previousBeginMs, previousEndMs, change)
     }
 
     /**

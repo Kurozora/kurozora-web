@@ -706,7 +706,7 @@
             "support": {
                 "kurozora": {
                     "value": true,
-                    "note": "Anyone with an account can sync lyrics on the website or in the app with an editor that uses Aegisub's shortcuts, playing the song from Apple Music or their own file."
+                    "note": "Anyone with an account can sync lyrics on the website or in the app with an editor that uses Aegisub's shortcuts, playing the song from Apple Music or their own file. Aegisub karaoke files come in with their word timing, and unsent work follows you between devices."
                 },
                 "anidb": {
                     "value": false

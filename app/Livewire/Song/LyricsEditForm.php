@@ -9,6 +9,7 @@ use App\Models\ContributionChange;
 use App\Models\MediaArtist;
 use App\Models\Song;
 use App\Models\SongLyric;
+use App\Models\SongLyricDraft;
 use App\Services\AppleMusicService;
 use App\Services\ContributionService;
 use App\Services\SongLyricsImporter;
@@ -24,6 +25,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Renderless;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class LyricsEditForm extends EditForm
@@ -256,7 +258,7 @@ class LyricsEditForm extends EditForm
         }
 
         $validator = Validator::make(['file' => $value, 'language' => $this->lyricsLanguage], [
-            'file' => ['required', 'file', 'max:' . SongLyricsImporter::MAX_FILE_SIZE, 'extensions:ttml,xml,lrc'],
+            'file' => ['required', 'file', 'max:' . SongLyricsImporter::MAX_FILE_SIZE, 'extensions:ttml,xml,lrc,srt,ass,ssa'],
             'language' => ['nullable', 'string', Rule::in(array_keys($this->lyricsLanguages))],
         ], [], ['file' => __('lyrics file'), 'language' => __('language')]);
 
@@ -299,6 +301,65 @@ class LyricsEditForm extends EditForm
             ]])->render(),
             'error' => null,
         ];
+    }
+
+    /**
+     * Returns the user's unsent lyrics of the song kept on the server.
+     *
+     * @return array
+     */
+    #[Renderless]
+    public function syncedLyricsDraft(): array
+    {
+        if (!auth()->user()?->can('contribute')) {
+            return ['draft' => null];
+        }
+
+        return rescue(function () {
+            $draft = SongLyricDraft::where('user_id', '=', auth()->id())
+                ->where('song_id', '=', $this->entry->id)
+                ->first();
+
+            return [
+                'draft' => $draft === null ? null : [
+                    'document' => SongLyricsDocument::withArtistPositions($draft->document, $this->entry),
+                    'appleMusicID' => $draft->am_id === null ? null : (string) $draft->am_id,
+                    'savedAt' => $draft->updated_at->getTimestampMs(),
+                ],
+            ];
+        }, ['draft' => null]);
+    }
+
+    /**
+     * Keeps the user's unsent lyrics of the song on the server.
+     *
+     * @param mixed       $document
+     * @param string|null $appleMusicID
+     *
+     * @return array
+     */
+    #[Renderless]
+    public function keepSyncedLyricsDraft(mixed $document, ?string $appleMusicID): array
+    {
+        abort_unless(auth()->user()?->can('contribute'), 403);
+
+        $appleMusicID = $appleMusicID !== null && preg_match('/^[1-9]\d{0,18}$/', $appleMusicID) ? (int) $appleMusicID : null;
+        $draft = rescue(fn () => SongLyricDraft::keep(auth()->user(), $this->entry, SongLyricsDocument::withArtistIDs($document, $this->entry), $appleMusicID));
+
+        return ['savedAt' => $draft?->updated_at->getTimestampMs()];
+    }
+
+    /**
+     * Deletes the user's unsent lyrics of the song from the server.
+     *
+     * @return void
+     */
+    #[Renderless]
+    public function deleteSyncedLyricsDraft(): void
+    {
+        if (auth()->check()) {
+            rescue(fn () => SongLyricDraft::discard(auth()->user(), $this->entry));
+        }
     }
 
     /**
@@ -352,6 +413,7 @@ class LyricsEditForm extends EditForm
         parent::save($contributionService);
 
         if ($hadLyrics && !$this->hasLyrics) {
+            rescue(fn () => SongLyricDraft::discard(auth()->user(), $this->entry));
             $this->dispatch('lyrics-sent');
         }
     }

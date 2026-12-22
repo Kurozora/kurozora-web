@@ -15,7 +15,7 @@ class ConvertSongLyricsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'file' => ['bail', 'required', 'file', 'max:' . SongLyricsImporter::MAX_FILE_SIZE, 'extensions:ttml,xml,lrc'],
+            'file' => ['bail', 'required', 'file', 'max:' . SongLyricsImporter::MAX_FILE_SIZE, 'extensions:ttml,xml,lrc,srt,ass,ssa'],
             'language' => ['nullable', 'string', 'max:16'],
         ];
     }

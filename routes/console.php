@@ -44,6 +44,13 @@ Schedule::command('delete:stale_staged_lyrics')
     ->onOneServer();
 
 /**********************************************/
+// Delete synced lyrics drafts that haven't changed in 90 days every day
+Schedule::command('delete:stale_lyric_drafts')
+    ->daily()
+    ->name('Delete stale lyric drafts')
+    ->onOneServer();
+
+/**********************************************/
 // Delete uploaded images that weren't sent within an hour every five minutes
 Schedule::command('delete:stale_image_uploads')
     ->everyFiveMinutes()

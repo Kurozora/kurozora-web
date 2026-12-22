@@ -3,6 +3,7 @@ import CueTimeline from './timing-editor/cue-timeline'
 import FilePlayback from './timing-editor/file-playback'
 import MusicKitPlayback from './timing-editor/music-kit-playback'
 import Shortcuts from './timing-editor/shortcuts'
+import TapCalibration from './timing-editor/tap-calibration'
 import TimeFormat from './timing-editor/time-format'
 import TimelineView from './timing-editor/timeline-view'
 import WordSplitter from './timing-editor/word-splitter'
@@ -94,7 +95,7 @@ export default class LyricsEditor {
     static #readOnlyActions = new Set([
         'play-selection', 'play-line', 'toggle', 'stop', 'play-before', 'play-after', 'play-begin', 'play-end', 'play-to-end',
         'previous', 'next', 'commit', 'select-previous', 'select-next', 'select-all', 'leave-field', 'help', 'preview', 'pick-audio', 'search',
-        'previous-word', 'next-word', 'zoom-in', 'zoom-out',
+        'previous-word', 'next-word', 'zoom-in', 'zoom-out', 'find', 'find-next', 'calibrate', 'calibrate-start', 'calibrate-use',
     ])
 
     /**
@@ -234,6 +235,20 @@ export default class LyricsEditor {
     #filePlayback = new FilePlayback()
 
     /**
+     * The test that measures how late taps land.
+     *
+     * @type {TapCalibration}
+     */
+    #calibration = new TapCalibration()
+
+    /**
+     * The tap offset the last calibration measured.
+     *
+     * @type {number|null}
+     */
+    #calibratedMs = null
+
+    /**
      * The player of Apple Music.
      *
      * @type {MusicKitPlayback}
@@ -332,6 +347,34 @@ export default class LyricsEditor {
     #saveTimer = 0
 
     /**
+     * The timer keeping the draft on the server.
+     *
+     * @type {number}
+     */
+    #serverSaveTimer = 0
+
+    /**
+     * The draft last sent to the server.
+     *
+     * @type {string|null}
+     */
+    #serverDraftPayload = null
+
+    /**
+     * When the server last kept the draft, in milliseconds.
+     *
+     * @type {number}
+     */
+    #serverSavedAt = 0
+
+    /**
+     * The latest request changing the draft on the server.
+     *
+     * @type {Promise<*>}
+     */
+    #serverDraftRequest = Promise.resolve()
+
+    /**
      * The timer searching Apple Music.
      *
      * @type {number}
@@ -376,7 +419,7 @@ export default class LyricsEditor {
     // MARK: - Initializers
     constructor() {
         this.#timeline = new CueTimeline({
-            retime: (line, previousBeginMs, previousEndMs) => this.#retime(line, previousBeginMs, previousEndMs),
+            retime: (line, previousBeginMs, previousEndMs, change) => this.#retime(line, previousBeginMs, previousEndMs, change),
             keepsLength: (line) => line.words.length > 0,
             onChange: (kind) => this.#onTimelineChange(kind),
         })
@@ -407,6 +450,19 @@ export default class LyricsEditor {
         const element = this.#root?.closest('[wire\\:id]')
 
         return element ? window.Livewire?.find(element.getAttribute('wire:id')) ?? null : null
+    }
+
+    /**
+     * Waits for the Livewire component the editor sends to.
+     *
+     * @returns {Promise<Object|null>}
+     */
+    async #readyWire() {
+        for (let attempt = 0; attempt < 50 && this.#root && !this.#wire; attempt++) {
+            await new Promise((resolve) => setTimeout(resolve, 100))
+        }
+
+        return this.#wire
     }
 
     /**
@@ -524,7 +580,7 @@ export default class LyricsEditor {
             return
         }
 
-        this.#saveDraftNow()
+        this.#saveDraftNow(true)
         this.#filePlayback.unload()
         this.#musicPlayback.stop()
         this.#timelineView?.destroy()
@@ -560,8 +616,8 @@ export default class LyricsEditor {
             keydown: (event) => this.#onKeyDown(event),
             keyup: (event) => this.#holding && Shortcuts.isHoldRelease(event) && this.#holdEnd(),
             blur: () => this.#holding && this.#holdEnd(),
-            pagehide: () => this.#saveDraftNow(),
-            visibilitychange: () => document.visibilityState === 'hidden' && this.#saveDraftNow(),
+            pagehide: () => this.#saveDraftNow(true),
+            visibilitychange: () => document.visibilityState === 'hidden' && this.#saveDraftNow(true),
         }
 
         window.addEventListener('keyup', this.#handlers.keyup)
@@ -698,7 +754,19 @@ export default class LyricsEditor {
         } else if (field.matches('[data-track-input]')) {
             const track = field.closest('[data-track]')
             this.#setTrackText(track.dataset.trackKind, track.dataset.trackLanguage, field.value)
+        } else if (field.matches('[data-lyrics-editor-find-query]')) {
+            this.#renderFindActions()
         }
+    }
+
+    /**
+     * Enables the Find and Replace actions once there's something to find.
+     */
+    #renderFindActions() {
+        const isEmpty = this.#element('[data-lyrics-editor-find-query]').value === ''
+        this.#element('[data-lyrics-editor-action="find-next"]').disabled = isEmpty
+        this.#element('[data-lyrics-editor-action="replace"]').disabled = isEmpty || this.#isReadOnly
+        this.#element('[data-lyrics-editor-action="replace-all"]').disabled = isEmpty || this.#isReadOnly
     }
 
     /**
@@ -749,6 +817,12 @@ export default class LyricsEditor {
      * @param {boolean} isPress - whether the button was pressed
      */
     #onHoldButton(event, isPress) {
+        if (isPress && event.target.closest('[data-lyrics-editor-calibrate-tap]') && this.#calibration.isRunning) {
+            event.preventDefault()
+            this.#calibration.tap()
+            return
+        }
+
         const button = event.target.closest('[data-lyrics-editor-hold]')
 
         if (!button || button.disabled) {
@@ -795,6 +869,22 @@ export default class LyricsEditor {
                 document.querySelector('[data-lyrics-close]')?.click()
             }
 
+            return
+        }
+
+        if (this.#calibration.isRunning && (event.key.toLowerCase() === 'j' || event.code === 'Space')) {
+            event.preventDefault()
+
+            if (!event.repeat) {
+                this.#calibration.tap()
+            }
+
+            return
+        }
+
+        if (event.key === 'Enter' && !event.isComposing && event.target instanceof HTMLElement && event.target.matches('[data-lyrics-editor-find-query], [data-lyrics-editor-find-replacement]')) {
+            event.preventDefault()
+            this.#findNext()
             return
         }
 
@@ -881,10 +971,34 @@ export default class LyricsEditor {
         this.#scrollToCurrent()
 
         if (!this.#isLoading) {
-            this.#hasEdits = true
-            clearTimeout(this.#saveTimer)
-            this.#saveTimer = setTimeout(() => this.#saveDraftNow(), 1000)
+            this.#markEdited()
         }
+    }
+
+    /**
+     * Marks the lyrics as changed and saves the draft soon.
+     */
+    #markEdited() {
+        this.#hasEdits = true
+        this.#renderReviewButton()
+        clearTimeout(this.#saveTimer)
+        this.#saveTimer = setTimeout(() => this.#saveDraftNow(), 1000)
+    }
+
+    /**
+     * Enables Review Changes once there are changed lines without errors.
+     */
+    #renderReviewButton() {
+        this.#element('[data-lyrics-editor-action="review"]').disabled = !this.#canReview
+    }
+
+    /**
+     * Whether there are changed lines without errors to review.
+     *
+     * @returns {boolean}
+     */
+    get #canReview() {
+        return !this.#isReadOnly && this.#hasEdits && this.#lines.length > 0 && this.#checks.errors.length === 0
     }
 
     /**
@@ -1039,7 +1153,7 @@ export default class LyricsEditor {
             case 'merge':
                 return this.#joinLine()
             case 'save':
-                return this.#saveDraftNow()
+                return this.#saveDraftNow(true)
             case 'help':
                 return this.#openDialog('lyrics-editor-shortcuts')
             case 'preview':
@@ -1052,6 +1166,33 @@ export default class LyricsEditor {
                 return this.#openDialog('lyrics-editor-shift')
             case 'apply-shift':
                 return this.#applyShift()
+            case 'close-gaps':
+                this.#element('[data-lyrics-editor-gaps-error]').textContent = ''
+                return this.#openDialog('lyrics-editor-gaps')
+            case 'apply-gaps':
+                return this.#applyCloseGaps()
+            case 'calibrate':
+                this.#calibration.stop()
+                this.#calibratedMs = null
+                this.#element('[data-lyrics-editor-calibrate-status]').textContent = ''
+                this.#element('[data-lyrics-editor-calibrate-tap]').disabled = true
+                this.#element('[data-lyrics-editor-action="calibrate-use"]').disabled = true
+                return this.#openDialog('lyrics-editor-calibrate')
+            case 'calibrate-start':
+                return this.#startCalibration()
+            case 'calibrate-use':
+                return this.#useCalibration()
+            case 'find':
+                this.#element('[data-lyrics-editor-find-status]').textContent = ''
+                this.#renderFindActions()
+                this.#openDialog('lyrics-editor-find')
+                return requestAnimationFrame(() => this.#element('[data-lyrics-editor-find-query]')?.select())
+            case 'find-next':
+                return this.#findNext()
+            case 'replace':
+                return this.#replaceCurrent()
+            case 'replace-all':
+                return this.#replaceAll()
             case 'use-pasted':
                 return this.#usePastedText()
             case 'search':
@@ -1065,7 +1206,7 @@ export default class LyricsEditor {
             case 'discard-draft':
                 return this.#discardDraft()
             case 'review':
-                return this.#review()
+                return this.#canReview && this.#review()
         }
     }
 
@@ -1439,6 +1580,7 @@ export default class LyricsEditor {
             const text = current?.[this.#trackList(track.kind)].find((item) => item.language === track.language)?.text ?? ''
             row.dataset.trackKind = track.kind
             row.dataset.trackLanguage = track.language
+            input.lang = track.language
             row.querySelector('[data-track-label]').textContent = (this.#labels[track.kind === 'transliteration' ? 'trackRomanization' : 'trackTranslation'] ?? '').replace(':language', languageName(track.language))
             input.disabled = !current || this.#isReadOnly
             row.querySelector('[data-track-remove]').disabled = this.#isReadOnly
@@ -1509,8 +1651,9 @@ export default class LyricsEditor {
      * @param {Object} line - the line
      * @param {number|null} previousBeginMs - the start before the change
      * @param {number|null} previousEndMs - the end before the change
+     * @param {string} change - scale to stretch every word, edges to move only the words at the line's start and end
      */
-    #retime(line, previousBeginMs, previousEndMs) {
+    #retime(line, previousBeginMs, previousEndMs, change = 'scale') {
         if (![line.words, ...line.transliterations.map((track) => track.words)].some((words) => words.length > 0)) {
             return
         }
@@ -1519,6 +1662,18 @@ export default class LyricsEditor {
             line.words = []
             line.transliterations = line.transliterations.map((track) => ({ ...track, words: [] }))
             line.wordsDropped = true
+            return
+        }
+
+        if (change === 'edges') {
+            const moveEdges = (words) => words.map((word) => ({
+                ...word,
+                beginMs: word.beginMs === previousBeginMs ? line.beginMs : word.beginMs,
+                endMs: word.endMs === previousEndMs ? line.endMs : word.endMs,
+            }))
+
+            line.words = moveEdges(line.words)
+            line.transliterations = line.transliterations.map((track) => ({ ...track, words: moveEdges(track.words) }))
             return
         }
 
@@ -1555,6 +1710,326 @@ export default class LyricsEditor {
 
         this.#timeline.shift(direction === 'earlier' ? -amount : amount, scope)
         this.#closeDialog('lyrics-editor-shift')
+    }
+
+    /**
+     * Closes the gaps the Close Gaps dialog describes.
+     */
+    #applyCloseGaps() {
+        const amountField = this.#element('[data-lyrics-editor-gaps-amount]')
+        const amount = TimeFormat.parse(amountField.value)
+        const meet = this.#element('[data-lyrics-editor-gaps-meet] [aria-checked="true"]')?.dataset.segment ?? 'end'
+        const scope = this.#element('[data-lyrics-editor-gaps-lines] [aria-checked="true"]')?.dataset.segment ?? 'all'
+        const error = this.#element('[data-lyrics-editor-gaps-error]')
+
+        if (amount === null || amount <= 0) {
+            error.textContent = this.#labels.badTime ?? ''
+            return
+        }
+
+        if (this.#timeline.closeGaps(amount, meet, scope) === 0) {
+            error.textContent = (this.#labels.noGaps ?? '').replace(':time', TimeFormat.format(amount))
+            return
+        }
+
+        this.#closeDialog('lyrics-editor-gaps')
+    }
+
+    // MARK: - Tap Calibration
+    /**
+     * Plays the calibration clicks and shows how late the taps landed.
+     */
+    async #startCalibration() {
+        const status = this.#element('[data-lyrics-editor-calibrate-status]')
+        const tapButton = this.#element('[data-lyrics-editor-calibrate-tap]')
+        const useButton = this.#element('[data-lyrics-editor-action="calibrate-use"]')
+
+        this.#playback.pause()
+        this.#calibratedMs = null
+        useButton.disabled = true
+        tapButton.disabled = false
+        status.textContent = this.#labels.calibrateListen ?? ''
+
+        await this.#calibration.start((delayMs) => {
+            tapButton.disabled = true
+
+            if (delayMs === null) {
+                status.textContent = this.#labels.calibrateFailed ?? ''
+                return
+            }
+
+            this.#calibratedMs = Math.max(0, Math.min(1000, delayMs))
+            status.textContent = (delayMs < 0 ? this.#labels.calibrateEarly ?? '' : this.#labels.calibrateResult ?? '').replace(':ms', String(Math.abs(delayMs)))
+            useButton.disabled = false
+        })
+    }
+
+    /**
+     * Saves the measured tap offset for this device.
+     */
+    #useCalibration() {
+        if (this.#calibratedMs === null) {
+            return
+        }
+
+        localStorage.setItem(LyricsEditor.#tapOffsetKey, String(this.#calibratedMs))
+        this.#element('[data-lyrics-editor-tap-offset]').value = String(this.#calibratedMs)
+        this.#closeDialog('lyrics-editor-calibrate')
+    }
+
+    // MARK: - Find and Replace
+    /**
+     * Returns what the Find and Replace dialog looks for, or null when nothing is typed.
+     *
+     * @returns {{pattern: RegExp, replacement: string, scope: string}|null}
+     */
+    #findOptions() {
+        const query = this.#element('[data-lyrics-editor-find-query]').value
+        const status = this.#element('[data-lyrics-editor-find-status]')
+
+        if (query === '') {
+            status.textContent = this.#labels.findEmpty ?? ''
+            return null
+        }
+
+        const matchCase = this.#element('[data-lyrics-editor-find-case]').checked
+
+        return {
+            pattern: new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), matchCase ? 'gu' : 'giu'),
+            replacement: this.#element('[data-lyrics-editor-find-replacement]').value,
+            scope: this.#element('[data-lyrics-editor-find-in] [aria-checked="true"]')?.dataset.segment ?? 'lines',
+        }
+    }
+
+    /**
+     * Returns the texts of a line that a search reads.
+     *
+     * @param {Object} line - the line
+     * @param {string} scope - lines, translations or transliterations
+     *
+     * @returns {string[]}
+     */
+    #searchedTexts(line, scope) {
+        return scope === 'lines' ? [line.text] : line[scope].map((track) => track.text)
+    }
+
+    /**
+     * Whether a line contains what the dialog looks for.
+     *
+     * @param {Object} line - the line
+     * @param {Object} options - the dialog's options
+     *
+     * @returns {boolean}
+     */
+    #lineMatches(line, options) {
+        return this.#searchedTexts(line, options.scope).some((text) => {
+            options.pattern.lastIndex = 0
+            return options.pattern.test(text)
+        })
+    }
+
+    /**
+     * Replaces every match in a text.
+     *
+     * @param {string} text - the text
+     * @param {Object} options - the dialog's options
+     *
+     * @returns {{text: string, count: number}}
+     */
+    #replacedText(text, options) {
+        let count = 0
+        const replaced = text.replace(options.pattern, () => {
+            count++
+            return options.replacement
+        })
+
+        return { text: replaced, count }
+    }
+
+    /**
+     * Replaces matches in a text and in its timed words.
+     *
+     * @param {string} text - the text
+     * @param {Object[]} words - the text's timed words
+     * @param {Object} options - the dialog's options
+     *
+     * @returns {{text: string, words: Object[]|null, count: number}} words is null when the timing can't be kept
+     */
+    #replacedWithWords(text, words, options) {
+        const { text: replaced, count } = this.#replacedText(text, options)
+
+        if (count === 0 || words.length === 0) {
+            return { text: replaced, words, count }
+        }
+
+        const owners = []
+        const joined = words.map((word, index) => {
+            const wordText = word.text + (word.trailingSpace ? ' ' : '')
+            owners.push(...Array.from({ length: wordText.length }, () => index))
+            return wordText
+        }).join('')
+        const texts = words.map(() => '')
+        let position = 0
+
+        options.pattern.lastIndex = 0
+
+        for (const match of joined.matchAll(options.pattern)) {
+            for (; position < match.index; position++) {
+                texts[owners[position]] += joined[position]
+            }
+
+            texts[owners[match.index] ?? words.length - 1] += options.replacement
+            position = match.index + match[0].length
+        }
+
+        for (; position < joined.length; position++) {
+            texts[owners[position]] += joined[position]
+        }
+
+        const timedWords = words.map((word) => ({ ...word }))
+        const replacedWords = []
+
+        timedWords.forEach((word, index) => {
+            const wordText = texts[index]
+
+            if (wordText.trim() === '') {
+                const previous = replacedWords.at(-1)
+
+                if (previous) {
+                    previous.endMs = word.endMs
+                    previous.trailingSpace = previous.trailingSpace || wordText.endsWith(' ')
+                } else if (timedWords[index + 1]) {
+                    timedWords[index + 1].beginMs = word.beginMs
+                }
+
+                return
+            }
+
+            replacedWords.push({ ...word, text: wordText.trimEnd(), trailingSpace: wordText.endsWith(' ') })
+        })
+
+        return { text: replaced, words: replacedWords.length > 0 ? replacedWords : null, count }
+    }
+
+    /**
+     * Replaces the matches in a line.
+     *
+     * @param {Object} line - the line
+     * @param {Object} options - the dialog's options
+     *
+     * @returns {number} the number of replacements
+     */
+    #replaceInLine(line, options) {
+        const dropWords = () => {
+            line.words = []
+            line.transliterations = line.transliterations.map((track) => ({ ...track, words: [] }))
+            line.wordsDropped = true
+        }
+
+        if (options.scope === 'lines') {
+            const result = this.#replacedWithWords(line.text, line.words, options)
+
+            if (result.count > 0) {
+                line.text = result.text
+
+                if (result.words === null) {
+                    dropWords()
+                } else {
+                    line.words = result.words
+                }
+            }
+
+            return result.count
+        }
+
+        let total = 0
+
+        line[options.scope] = line[options.scope].map((track) => {
+            const result = this.#replacedWithWords(track.text, track.words ?? [], options)
+            total += result.count
+
+            if (result.count === 0) {
+                return track
+            }
+
+            return options.scope === 'transliterations' ? { ...track, text: result.text, words: result.words ?? [] } : { ...track, text: result.text }
+        }).filter((track) => track.text.trim() !== '')
+
+        return total
+    }
+
+    /**
+     * Selects the next line containing what the dialog looks for.
+     *
+     * @returns {boolean} whether a line was found
+     */
+    #findNext() {
+        const options = this.#findOptions()
+        const status = this.#element('[data-lyrics-editor-find-status]')
+        const lines = this.#lines
+
+        if (options === null) {
+            return false
+        }
+
+        const start = this.#timeline.currentIndex ?? -1
+
+        for (let step = 1; step <= lines.length; step++) {
+            const index = (start + step) % lines.length
+
+            if (this.#lineMatches(lines[index], options)) {
+                this.#timeline.select(index)
+                this.#scrollToCurrent()
+                status.textContent = (this.#labels.findFound ?? '').replace(':number', String(index + 1))
+                return true
+            }
+        }
+
+        status.textContent = this.#labels.findNoMatch ?? ''
+        return false
+    }
+
+    /**
+     * Replaces the matches in the line being edited and moves on to the next match.
+     */
+    #replaceCurrent() {
+        const options = this.#findOptions()
+        const current = this.#timeline.current
+
+        if (options === null) {
+            return
+        }
+
+        if (!current || !this.#lineMatches(current, options)) {
+            this.#findNext()
+            return
+        }
+
+        this.#timeline.edit(() => this.#replaceInLine(current, options))
+        this.#findNext()
+    }
+
+    /**
+     * Replaces every match in the lyrics.
+     */
+    #replaceAll() {
+        const options = this.#findOptions()
+        const status = this.#element('[data-lyrics-editor-find-status]')
+
+        if (options === null) {
+            return
+        }
+
+        const matching = this.#lines.filter((line) => this.#lineMatches(line, options))
+
+        if (matching.length === 0) {
+            status.textContent = this.#labels.findNoMatch ?? ''
+            return
+        }
+
+        let total = 0
+        this.#timeline.edit(() => matching.forEach((line) => total += this.#replaceInLine(line, options)))
+        status.textContent = total === 1 ? this.#labels.replacedOne ?? '' : (this.#labels.replacedMany ?? '').replace(':count', String(total))
     }
 
     // MARK: - Words
@@ -1894,9 +2369,7 @@ export default class LyricsEditor {
         this.#agents = this.#agents.map((agent) => agent.key === key ? { ...agent, name: name.slice(0, 100) } : agent)
         this.#renderAgentOptions()
         this.#renderRows()
-        this.#hasEdits = true
-        clearTimeout(this.#saveTimer)
-        this.#saveTimer = setTimeout(() => this.#saveDraftNow(), 1000)
+        this.#markEdited()
     }
 
     /**
@@ -2094,7 +2567,7 @@ export default class LyricsEditor {
     }
 
     /**
-     * Sends a TTML or LRC file to be read.
+     * Sends a TTML, LRC, SRT or ASS file to be read.
      *
      * @param {File|null} file - the picked file
      */
@@ -2105,15 +2578,15 @@ export default class LyricsEditor {
             return
         }
 
-        const isLRC = file.name.toLowerCase().endsWith('.lrc')
+        const needsLanguage = /\.(lrc|srt|ass|ssa)$/i.test(file.name)
 
-        if (isLRC && !this.#language) {
+        if (needsLanguage && !this.#language) {
             this.#showStartError(this.#labels.noLanguage ?? '')
             return
         }
 
         this.#showStartError(this.#labels.fileReading ?? '', false)
-        await wire.$set('lyricsLanguage', isLRC ? this.#language : '')
+        await wire.$set('lyricsLanguage', needsLanguage ? this.#language : '')
         wire.$upload('newLyricsFile', file, () => {}, () => this.#showStartError(this.#labels.fileUnplayable ?? ''))
     }
 
@@ -2554,9 +3027,11 @@ export default class LyricsEditor {
     }
 
     /**
-     * Saves the lyrics on the device right away.
+     * Saves the lyrics on the device right away and on the server soon after.
+     *
+     * @param {boolean} syncsRightAway - whether the server copy is kept without waiting
      */
-    #saveDraftNow() {
+    #saveDraftNow(syncsRightAway = false) {
         clearTimeout(this.#saveTimer)
 
         if (!this.#root || !this.#hasEdits || this.#pendingDraft !== null || this.#isReadOnly) {
@@ -2570,6 +3045,7 @@ export default class LyricsEditor {
 
         const draft = {
             savedAt: Date.now(),
+            syncedAt: this.#serverSavedAt,
             language: this.#language,
             agents: this.#agents,
             leadingSilenceMs: this.#leadingSilenceMs,
@@ -2586,15 +3062,82 @@ export default class LyricsEditor {
                 }
             })
             .catch(() => {})
+
+        clearTimeout(this.#serverSaveTimer)
+
+        if (syncsRightAway) {
+            this.#keepServerDraft()
+        } else {
+            this.#serverSaveTimer = setTimeout(() => this.#keepServerDraft(), 4000)
+        }
     }
 
     /**
-     * Deletes this song's draft.
+     * Keeps the lyrics on the server for the person's other devices.
+     */
+    async #keepServerDraft() {
+        clearTimeout(this.#serverSaveTimer)
+
+        if (!this.#root || !this.#hasEdits || this.#pendingDraft !== null || this.#isReadOnly || this.#lines.length === 0) {
+            return
+        }
+
+        const lyricsDocument = this.#document()
+        const appleMusicID = this.#linkedTrack?.id ?? this.#musicPlayback.songID ?? null
+        const payload = JSON.stringify([lyricsDocument, appleMusicID])
+
+        if (payload === this.#serverDraftPayload) {
+            return
+        }
+
+        this.#serverDraftPayload = payload
+        const request = this.#serverDraftRequest.then(() => this.#wire?.keepSyncedLyricsDraft(lyricsDocument, appleMusicID)).catch(() => null)
+        this.#serverDraftRequest = request
+        const response = await request
+
+        if (!response?.savedAt) {
+            this.#serverDraftPayload = null
+            return
+        }
+
+        this.#serverSavedAt = response.savedAt
+        this.#draftRequest('readwrite', (store) => {
+            const request = store.get(this.#draftKey)
+            request.onsuccess = () => request.result && store.put({ ...request.result, syncedAt: response.savedAt }, this.#draftKey)
+            return request
+        }).catch(() => {})
+    }
+
+    /**
+     * Deletes this song's draft from the device and the server.
      */
     #deleteDraft() {
         this.#hasEdits = false
+        this.#root && this.#renderReviewButton()
+        this.#serverDraftPayload = null
         clearTimeout(this.#saveTimer)
+        clearTimeout(this.#serverSaveTimer)
         this.#draftRequest('readwrite', (store) => store.delete(this.#draftKey)).catch(() => {})
+        this.#serverDraftRequest = this.#serverDraftRequest.then(() => this.#wire?.deleteSyncedLyricsDraft()).catch(() => null)
+    }
+
+    /**
+     * Returns the newer of the drafts on the device and on the server.
+     *
+     * @param {Object|null} localDraft - the draft on the device
+     * @param {Object|null} serverDraft - the draft on the server
+     *
+     * @returns {Object|null}
+     */
+    #newerDraft(localDraft, serverDraft) {
+        const local = Array.isArray(localDraft?.lines) && localDraft.lines.length > 0 ? localDraft : null
+        const server = Array.isArray(serverDraft?.document?.lines) && serverDraft.document.lines.length > 0 ? { ...serverDraft, isServer: true } : null
+
+        if (!local || !server) {
+            return local ?? server
+        }
+
+        return server.savedAt <= (local.syncedAt ?? 0) || local.savedAt >= server.savedAt ? local : server
     }
 
     /**
@@ -2603,9 +3146,10 @@ export default class LyricsEditor {
     async #restoreOrStart() {
         const parameters = new URLSearchParams(location.search)
         const changeID = parseInt(parameters.get('change') ?? '', 10)
+        const wire = await this.#readyWire()
 
         if (changeID > 0) {
-            const response = await this.#wire?.suggestedLyricsDocument(changeID)
+            const response = await wire?.suggestedLyricsDocument(changeID)
 
             if (response?.document) {
                 this.#isReadOnly = true
@@ -2615,9 +3159,13 @@ export default class LyricsEditor {
             return
         }
 
-        const draft = await this.#draftRequest('readonly', (store) => store.get(this.#draftKey)).catch(() => null)
+        const [localDraft, serverResponse] = await Promise.all([
+            this.#draftRequest('readonly', (store) => store.get(this.#draftKey)).catch(() => null),
+            wire?.syncedLyricsDraft().catch(() => null),
+        ])
+        const draft = this.#newerDraft(localDraft, serverResponse?.draft ?? null)
 
-        if (draft && Array.isArray(draft.lines) && draft.lines.length > 0) {
+        if (draft) {
             this.#pendingDraft = draft
             this.#element('[data-lyrics-editor-restore-detail]').textContent = (this.#labels.savedAt ?? '').replace(':time', new Date(draft.savedAt).toLocaleString())
             this.#openDialog('lyrics-editor-restore')
@@ -2627,7 +3175,7 @@ export default class LyricsEditor {
         const language = parameters.get('language')
 
         if (language) {
-            const response = await this.#wire?.lyricsDocument(language)
+            const response = await wire?.lyricsDocument(language)
             this.#quietly(() => this.#loadDocument(response?.document ?? null))
         }
     }
@@ -2644,6 +3192,21 @@ export default class LyricsEditor {
             return
         }
 
+        if (draft.isServer) {
+            this.#serverSavedAt = draft.savedAt
+            this.#quietly(() => this.#loadDocument(draft.document))
+
+            if (draft.appleMusicID) {
+                this.#musicPlayback.songID = draft.appleMusicID
+                this.#loadLinkedTrack()
+            }
+
+            this.#hasEdits = true
+            this.#renderReviewButton()
+            return
+        }
+
+        this.#serverSavedAt = draft.syncedAt ?? 0
         this.#language = draft.language ?? ''
         this.#agents = draft.agents ?? []
         this.#leadingSilenceMs = draft.leadingSilenceMs ?? null
@@ -2655,6 +3218,7 @@ export default class LyricsEditor {
 
         this.#quietly(() => this.#timeline.load(draft.lines.map((line) => ({ ...this.#newLine(), ...line, id: this.#timeline.newID() })), false))
         this.#hasEdits = true
+        this.#renderReviewButton()
     }
 
     /**
@@ -2686,7 +3250,8 @@ export default class LyricsEditor {
         this.#element('[data-lyrics-editor-action="undo"]').disabled = !this.#timeline.canUndo || this.#isReadOnly
         this.#element('[data-lyrics-editor-action="redo"]').disabled = !this.#timeline.canRedo || this.#isReadOnly
         language.disabled = this.#isReadOnly
-        this.#root.querySelectorAll('[data-lyrics-editor-action="start"], [data-lyrics-editor-action="shift-times"], [data-lyrics-editor-action="copy-times"], [data-lyrics-editor-action="review"], [data-lyrics-editor-action="add-agent"], [data-lyrics-editor-new-agent], [data-lyrics-editor-track-kind], [data-lyrics-editor-track-language]').forEach((control) => control.disabled = this.#isReadOnly)
+        this.#root.querySelectorAll('[data-lyrics-editor-action="start"], [data-lyrics-editor-action="shift-times"], [data-lyrics-editor-action="close-gaps"], [data-lyrics-editor-action="copy-times"], [data-lyrics-editor-action="add-agent"], [data-lyrics-editor-new-agent], [data-lyrics-editor-track-kind], [data-lyrics-editor-track-language]').forEach((control) => control.disabled = this.#isReadOnly)
+        this.#renderReviewButton()
 
         if (this.#isReadOnly) {
             this.#element('[data-lyrics-editor-saved]').textContent = this.#labels.readOnly ?? ''
@@ -2832,6 +3397,7 @@ export default class LyricsEditor {
         setValue(field('begin'), current ? TimeFormat.format(current.beginMs) : '')
         setValue(field('end'), current ? TimeFormat.format(current.endMs) : '')
         setValue(field('text'), current?.text ?? '')
+        field('text').lang = this.#language
         field('duration').textContent = current && current.beginMs !== null && current.endMs !== null ? TimeFormat.formatLength(current.endMs - current.beginMs) : ''
         this.#renderAgentOptions()
         field('songPart').value = current?.songPart ?? ''
@@ -2967,6 +3533,8 @@ export default class LyricsEditor {
      * Updates the list of problems.
      */
     #renderChecks() {
+        this.#renderReviewButton()
+
         const items = [
             ...this.#checks.errors.map((check) => ({ ...check, kind: 'error' })),
             ...this.#checks.warnings.map((check) => ({ ...check, kind: 'warning' })),

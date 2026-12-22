@@ -29,6 +29,16 @@ Route::prefix('/songs')
                         Route::post('/edit/lyrics/convert', [SongEditingController::class, 'convertLyrics'])
                             ->name('.edit.lyrics.convert');
 
+                        Route::get('/edit/lyrics/draft', [SongEditingController::class, 'lyricsDraft'])
+                            ->name('.edit.lyrics.draft');
+
+                        Route::post('/edit/lyrics/draft', [SongEditingController::class, 'keepLyricsDraft'])
+                            ->middleware('throttle:api.lyrics.drafts')
+                            ->name('.edit.lyrics.draft.keep');
+
+                        Route::delete('/edit/lyrics/draft', [SongEditingController::class, 'removeLyricsDraft'])
+                            ->name('.edit.lyrics.draft.destroy');
+
                         Route::delete('/edit/lyrics/{lyric}', [SongEditingController::class, 'removeStagedLyrics'])
                             ->name('.edit.lyrics.destroy');
                     });

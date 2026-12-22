@@ -75,6 +75,10 @@ export default class Shortcuts {
             return 'save'
         }
 
+        if ((hasCommand && key === 'f') || (!Shortcuts.isMac && event.ctrlKey && key === 'h')) {
+            return 'find'
+        }
+
         if (isTyping) {
             if (event.key === 'Escape') {
                 return 'leave-field'

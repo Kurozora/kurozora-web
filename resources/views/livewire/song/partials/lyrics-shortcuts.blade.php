@@ -43,6 +43,7 @@
             [__('Undo'), [['Ctrl', 'Z']]],
             [__('Redo'), [['Ctrl', 'Y']]],
             [__('Save the draft now'), [['Ctrl', 'S']]],
+            [__('Find and Replace'), [['Ctrl', 'F'], ['Ctrl', 'H']]],
             [__('In the text, go to the next line'), [['Enter']]],
             [__('In the text, add a line after this one'), [['Shift', 'Enter']]],
             [__('Leave the text'), [['Esc']]],
