@@ -319,7 +319,27 @@ class Song extends KModel implements HasMedia, Sitemapable
      */
     public static function webSearchFilters(): array
     {
-        return [];
+        return [
+            'has_synced_lyrics' => [
+                'title' => __('Synced Lyrics'),
+                'type' => 'bool',
+                'options' => [
+                    __('Available'),
+                    __('Missing'),
+                ],
+                'selected' => null,
+            ],
+        ];
+    }
+
+    /**
+     * The check for approved synced lyrics the search index stores.
+     *
+     * @return array
+     */
+    protected static function syncedLyricsExistence(): array
+    {
+        return ['lyrics as has_synced_lyrics' => fn ($query) => $query->where('status', '=', 'approved')];
     }
 
     /**
@@ -331,7 +351,8 @@ class Song extends KModel implements HasMedia, Sitemapable
     protected function makeAllSearchableUsing(Builder $query): Builder
     {
         return $query->withoutGlobalScopes()
-            ->with(['translations', 'mediaStat', 'artists' => ['character.translations', 'person']]);
+            ->with(['translations', 'mediaStat', 'artists' => ['character.translations', 'person']])
+            ->withExists(self::syncedLyricsExistence());
     }
 
     /**
@@ -342,7 +363,9 @@ class Song extends KModel implements HasMedia, Sitemapable
      */
     public function makeSearchableUsing(BaseCollection $models): BaseCollection
     {
-        return EloquentCollection::make($models)->loadMissing(['translations', 'mediaStat', 'artists' => ['character.translations', 'person']]);
+        return EloquentCollection::make($models)
+            ->loadMissing(['translations', 'mediaStat', 'artists' => ['character.translations', 'person']])
+            ->loadExists(self::syncedLyricsExistence());
     }
 
     /**
@@ -368,6 +391,7 @@ class Song extends KModel implements HasMedia, Sitemapable
             ->values()
             ->all();
         unset($song['artists']);
+        $song['has_synced_lyrics'] = (int) ($this->getAttributes()['has_synced_lyrics'] ?? $this->lyrics()->where('status', '=', 'approved')->exists());
         $song['created_at'] = $this->created_at?->timestamp;
         $song['updated_at'] = $this->updated_at?->timestamp;
 

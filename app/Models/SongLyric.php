@@ -17,6 +17,36 @@ class SongLyric extends KModel
     protected $table = self::TABLE_NAME;
 
     /**
+     * Keeps the song's search record in step with its approved lyrics.
+     *
+     * @return void
+     */
+    protected static function booted(): void
+    {
+        $refreshSong = fn (SongLyric $lyric) => Song::withoutGlobalScopes()
+            ->where('id', '=', $lyric->song_id)
+            ->searchable();
+
+        static::saved(function (SongLyric $lyric) use ($refreshSong) {
+            if ($lyric->wasChanged('status') || ($lyric->wasRecentlyCreated && $lyric->status === 'approved')) {
+                $refreshSong($lyric);
+            }
+        });
+
+        static::deleted(function (SongLyric $lyric) use ($refreshSong) {
+            if ($lyric->status === 'approved') {
+                $refreshSong($lyric);
+            }
+        });
+
+        static::restored(function (SongLyric $lyric) use ($refreshSong) {
+            if ($lyric->status === 'approved') {
+                $refreshSong($lyric);
+            }
+        });
+    }
+
+    /**
      * The attributes that should be cast.
      *
      * @return array
