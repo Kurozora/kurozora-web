@@ -1033,7 +1033,7 @@ class AnimeController extends Controller
     {
         $data = $request->validated();
 
-        $anime = Anime::upcoming(-1)
+        $anime = Anime::upcoming(-1, nsfwAllowed: true)
             ->cursorPaginate($data['limit'] ?? 25);
 
         // Get next page url minus domain

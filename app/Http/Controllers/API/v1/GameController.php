@@ -862,7 +862,7 @@ class GameController extends Controller
     {
         $data = $request->validated();
 
-        $game = Game::upcoming(-1)
+        $game = Game::upcoming(-1, nsfwAllowed: true)
             ->cursorPaginate($data['limit'] ?? 25);
 
         // Get next page url minus domain

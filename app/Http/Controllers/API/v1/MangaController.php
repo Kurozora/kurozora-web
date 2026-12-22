@@ -775,7 +775,7 @@ class MangaController extends Controller
     {
         $data = $request->validated();
 
-        $manga = Manga::upcoming(-1)
+        $manga = Manga::upcoming(-1, nsfwAllowed: true)
             ->cursorPaginate($data['limit'] ?? 25);
 
         // Get next page url minus domain
