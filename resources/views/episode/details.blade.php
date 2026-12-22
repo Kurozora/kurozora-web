@@ -413,7 +413,7 @@
 
                             <x-information-list id="duration" title="{{ __('Duration') }}" icon="{{ asset('images/symbols/hourglass.svg') }}">
                                 <x-slot:information>
-                                    {{ $episode->duration_string ?? '-' }}
+                                    {{ $episode->duration_string ?: '-' }}
                                 </x-slot:information>
                             </x-information-list>
 

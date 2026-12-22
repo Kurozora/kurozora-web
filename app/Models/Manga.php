@@ -860,15 +860,18 @@ class Manga extends KModel implements HasMedia, Sitemapable
     }
 
     /**
-     * Get the manga's duration as a humanly readable string.
+     * Get the manga's duration as a humanly readable string, empty when unknown.
      *
      * @return string
      * @throws Exception
      */
     public function getDurationStringAttribute(): string
     {
-        $runtime = $this->duration ?? 0;
-        return CarbonInterval::seconds($runtime)->cascade()->forHumans();
+        if (empty($this->duration)) {
+            return '';
+        }
+
+        return CarbonInterval::seconds($this->duration)->cascade()->forHumans();
     }
 
     /**
@@ -893,7 +896,7 @@ class Manga extends KModel implements HasMedia, Sitemapable
      */
     public function getDurationTotalStringAttribute(): string
     {
-        if (empty($this->page_count)) {
+        if (empty($this->duration) || empty($this->page_count)) {
             return $this->duration_string;
         }
 

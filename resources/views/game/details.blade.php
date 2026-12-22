@@ -385,11 +385,13 @@
 
                         <x-information-list id="duration" title="{{ __('Duration') }}" icon="{{ asset('images/symbols/hourglass.svg') }}">
                             <x-slot:information>
-                                {{ $game->duration_string ?? '-' }}
+                                {{ $game->duration_string ?: '-' }}
                             </x-slot:information>
 
                             <x-slot:footer>
-                                <p class="text-sm">{{ __('With a total of :count.', ['count' => $game->duration_total_string]) }}</p>
+                                @if (!empty($game->duration))
+                                    <p class="text-sm">{{ __('With a total of :count.', ['count' => $game->duration_total_string]) }}</p>
+                                @endif
                             </x-slot:footer>
                         </x-information-list>
 

@@ -389,11 +389,13 @@
 
                         <x-information-list id="duration" title="{{ __('Duration') }}" icon="{{ asset('images/symbols/hourglass.svg') }}">
                             <x-slot:information>
-                                {{ $manga->duration_string ?? '-' }}
+                                {{ $manga->duration_string ?: '-' }}
                             </x-slot:information>
 
                             <x-slot:footer>
-                                <p class="text-sm">{{ __('With a total of :count.', ['count' => $manga->duration_total_string]) }}</p>
+                                @if (!empty($manga->duration))
+                                    <p class="text-sm">{{ __('With a total of :count.', ['count' => $manga->duration_total_string]) }}</p>
+                                @endif
                             </x-slot:footer>
                         </x-information-list>
 

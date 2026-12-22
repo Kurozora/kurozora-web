@@ -826,15 +826,18 @@ class Game extends KModel implements HasMedia, Sitemapable
     }
 
     /**
-     * Get the game's duration as a humanly readable string.
+     * Get the game's duration as a humanly readable string, empty when unknown.
      *
      * @return string
      * @throws Exception
      */
     public function getDurationStringAttribute(): string
     {
-        $runtime = $this->duration ?? 0;
-        return CarbonInterval::seconds($runtime)->cascade()->forHumans();
+        if (empty($this->duration)) {
+            return '';
+        }
+
+        return CarbonInterval::seconds($this->duration)->cascade()->forHumans();
     }
 
     /**

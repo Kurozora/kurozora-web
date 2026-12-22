@@ -572,15 +572,18 @@ class Anime extends KModel implements HasMedia, Sitemapable
     }
 
     /**
-     * Ge the anime's duration as a humanly readable string.
+     * Get the anime's duration as a humanly readable string, empty when unknown.
      *
      * @return string
      * @throws Exception
      */
     public function getDurationStringAttribute(): string
     {
-        $runtime = $this->duration ?? 0;
-        return CarbonInterval::seconds($runtime)->cascade()->forHumans();
+        if (empty($this->duration)) {
+            return '';
+        }
+
+        return CarbonInterval::seconds($this->duration)->cascade()->forHumans();
     }
 
     /**
@@ -591,7 +594,7 @@ class Anime extends KModel implements HasMedia, Sitemapable
      */
     public function getDurationTotalStringAttribute(): string
     {
-        if (empty($this->episode_count)) {
+        if (empty($this->duration) || empty($this->episode_count)) {
             return $this->duration_string;
         }
 
