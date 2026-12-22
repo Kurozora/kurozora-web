@@ -71,6 +71,8 @@
                                         :new-images="$formatter->imageUrls($contribution, $change, $change->new_value)"
                                     />
 
+                                    <x-contributions.lyrics-review-link :change="$change" />
+
                                     @if (in_array($change->id, $changedSinceIDs, true))
                                         <p class="mt-1 text-xs text-secondary">{{ __('Changed since it was suggested. The author saw “:x”.', ['x' => $formatter->value($contribution, $change, $change->old_value) ?? __('None')]) }}</p>
                                     @endif

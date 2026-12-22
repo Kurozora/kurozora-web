@@ -32,6 +32,8 @@
                     {{ __('Upload') }}
                     <input id="edit-synced-lyrics-file" type="file" class="hidden" accept=".ttml,.xml" wire:model="newLyricsFile">
                 </label>
+
+                <a class="text-tint hover:underline" href="{{ route('songs.edit.lyrics', $this->entry) }}" wire:navigate>{{ __('Open Editor') }}</a>
             </div>
 
             <p class="text-xs text-secondary">{{ __('A TTML file of up to 1 MB with the lyrics in one language. It replaces the lyrics shown in that language.') }}</p>
@@ -55,6 +57,8 @@
                 </span>
 
                 <button type="button" class="text-tint cursor-pointer hover:underline" wire:click="previewLyrics('{{ $lyric->id }}')">{{ __('Preview') }}</button>
+
+                <a class="text-tint hover:underline" href="{{ route('songs.edit.lyrics', $this->entry) . '?' . http_build_query(['language' => $lyric->language]) }}" wire:navigate>{{ __('Edit') }}</a>
 
                 <button
                     type="button"

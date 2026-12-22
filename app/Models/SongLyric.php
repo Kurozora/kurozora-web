@@ -63,6 +63,31 @@ class SongLyric extends KModel
     }
 
     /**
+     * Whether the user added the lyrics for a change that isn't applied yet.
+     *
+     * @param User|null $user
+     *
+     * @return bool
+     */
+    public function isStagedBy(?User $user): bool
+    {
+        return $user !== null && $this->status === 'pending' && $this->source === 'user' && $this->submitted_by === $user->id;
+    }
+
+    /**
+     * Whether a change waiting for review shows or hides the lyrics.
+     *
+     * @return bool
+     */
+    public function isAwaitingReview(): bool
+    {
+        return ContributionChange::awaitingReview()
+            ->where('field', '=', 'synced_lyrics')
+            ->where(fn ($query) => $query->where('new_value->song_lyric_id', '=', $this->id)->orWhere('old_value->song_lyric_id', '=', $this->id))
+            ->exists();
+    }
+
+    /**
      * The summary of lyrics as people read it.
      *
      * @param string      $language

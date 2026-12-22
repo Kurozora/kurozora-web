@@ -79,6 +79,10 @@
                             <x-circle-link href="{{ route('songs.edit', $song) }}" rel="nofollow" :title="__('Edit')" wire:navigate>
                                 @svg('pencil', 'fill-current', ['width' => '44'])
                             </x-circle-link>
+
+                            <x-circle-link href="{{ route('songs.edit.lyrics', $song) }}" rel="nofollow" :title="__('Sync Lyrics')" wire:navigate>
+                                @svg('character_bubble', 'fill-current', ['width' => '44'])
+                            </x-circle-link>
                         @endcan
 
                         @can('edit-catalog')

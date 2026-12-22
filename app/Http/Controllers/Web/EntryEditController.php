@@ -437,6 +437,26 @@ class EntryEditController extends Controller
     }
 
     /**
+     * Show the synced lyrics editor of a song.
+     *
+     * @param Song $song
+     *
+     * @return Application|Factory|View
+     */
+    public function songLyrics(Song $song): Application|Factory|View
+    {
+        $song->loadMissing('translation');
+        $title = $song->title ?? $song->original_title;
+
+        return view('edit.song-lyrics', [
+            'song' => $song,
+            'pageTitle' => __('Synced Lyrics of :x', ['x' => $title]),
+            'backURL' => route('songs.edit', $song),
+            'backLabel' => $title,
+        ]);
+    }
+
+    /**
      * Show the edit page of a platform.
      *
      * @param Platform $platform

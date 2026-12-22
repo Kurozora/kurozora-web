@@ -197,9 +197,16 @@ export default class LyricsManager {
      */
     #lastDriftSync = 0
 
+    /**
+     * The editor's player the lyrics follow.
+     *
+     * @type {Object|null}
+     */
+    #clock = null
+
     // MARK: - Initializers
     constructor() {
-        window.addEventListener('lyrics-opened', () => requestAnimationFrame(() => this.#open()))
+        window.addEventListener('lyrics-opened', (event) => requestAnimationFrame(() => this.#open(event.detail?.clock ?? null)))
         window.addEventListener('lyrics-closed', () => this.#teardown())
 
         document.addEventListener('livewire:navigated', () => this.#teardown())
@@ -221,7 +228,7 @@ export default class LyricsManager {
      * @returns {boolean}
      */
     get #canTimeSync() {
-        return this.#manager?.isAuthorized ?? false
+        return this.#clock !== null || (this.#manager?.isAuthorized ?? false)
     }
 
     /**
@@ -230,7 +237,7 @@ export default class LyricsManager {
      * @returns {boolean}
      */
     get #isCurrentSong() {
-        return !!this.#amID && this.#manager?.shared?.nowPlayingItem?.id === this.#amID
+        return this.#clock !== null || (!!this.#amID && this.#manager?.shared?.nowPlayingItem?.id === this.#amID)
     }
 
     /**
@@ -239,6 +246,10 @@ export default class LyricsManager {
      * @returns {number}
      */
     #positionMs() {
+        if (this.#clock !== null) {
+            return this.#clock.positionMs()
+        }
+
         if (!this.#isCurrentSong) {
             this.#anchorReported = -1
             return 0
@@ -262,6 +273,10 @@ export default class LyricsManager {
      * @returns {boolean}
      */
     #isPlaying() {
+        if (this.#clock !== null) {
+            return this.#clock.isPlaying
+        }
+
         return this.#isCurrentSong && this.#manager?.shared?.playbackState === MusicKit.PlaybackStates.playing
     }
 
@@ -269,7 +284,8 @@ export default class LyricsManager {
     /**
      * Binds to the rendered overlay and begins the sync.
      */
-    #open() {
+    #open(clock = null) {
+        this.#clock = clock
         this.#root = document.querySelector('[data-lyrics]')
         this.#list = this.#root?.querySelector('[data-lyrics-list]')
         if (!this.#root || !this.#list) {
@@ -556,8 +572,14 @@ export default class LyricsManager {
             return
         }
 
-        this.#manager.seekTo((item.beginMs + this.#offsetMs) / 1000)
         this.#lastDriftSync = 0
+
+        if (this.#clock !== null) {
+            this.#clock.playFrom(item.beginMs + this.#offsetMs)
+            return
+        }
+
+        this.#manager.seekTo((item.beginMs + this.#offsetMs) / 1000)
         if (!this.#isPlaying()) {
             this.#manager.togglePlayPause()
         }
@@ -1055,5 +1077,6 @@ export default class LyricsManager {
         this.#items = []
         this.#activeIndex = -1
         this.#closing = false
+        this.#clock = null
     }
 }

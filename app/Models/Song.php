@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ContributionRisk;
 use App\Enums\MediaCollection;
+use App\Rules\ValidateAppleMusicSong;
 use App\Support\ContributionField;
 use App\Support\LookupContributionFields;
 use App\Traits\InteractsWithMediaExtension;
@@ -116,7 +117,10 @@ class Song extends KModel implements HasMedia, Sitemapable
                 ->help(__('The lyrics in their own language.'))
                 ->rules(['nullable', 'string', 'max:20000']),
             LookupContributionFields::slug(self::TABLE_NAME, __('Another song used this slug before.')),
-            $integerID('am_id', 'Apple Music', PHP_INT_MAX),
+            ContributionField::column('am_id', __(':x ID', ['x' => 'Apple Music']), ContributionRisk::High)
+                ->help(__('Numbers only.'))
+                ->riskUsing(fn (mixed $oldValue, mixed $newValue) => $newValue === null ? ContributionRisk::High : ContributionRisk::Medium)
+                ->rules(fn (Song $song) => ['nullable', 'integer', 'min:1', 'max:' . PHP_INT_MAX, Rule::unique(self::TABLE_NAME, 'am_id')->whereNull('deleted_at')->ignore($song->id), new ValidateAppleMusicSong()]),
             $textID('amazon_id', 'Amazon Music', __('The letters and numbers after /albums/ or /tracks/.')),
             $integerID('deezer_id', 'Deezer', 4294967295),
             $integerID('mal_id', 'MyAnimeList', 4294967295),
@@ -141,6 +145,8 @@ class Song extends KModel implements HasMedia, Sitemapable
 
                     if (SongLyric::withTrashed()->where('song_id', '=', $song->id)->whereKey($lyricIDs)->count() !== count($lyricIDs)) {
                         $fail(__('The synced lyrics must belong to the song.'));
+                    } else if (SongLyric::withTrashed()->whereKey($lyricIDs)->where('status', '=', 'pending')->where('submitted_by', '!=', auth()->id() ?? 0)->exists()) {
+                        $fail(__('Only the person who added synced lyrics can suggest them.'));
                     }
                 }]),
         ];

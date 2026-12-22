@@ -36,6 +36,7 @@ class SongLyricResource extends JsonResource
             'type' => 'lyrics',
             'href' => route('api.songs.lyrics', $this->resource->song_id, false),
             'attributes' => [
+                'summary' => SongLyric::summaryOf($this->resource->language, $this->resource->timing, $this->resource->source, $originals->count()),
                 'source' => $this->resource->source,
                 'language' => $this->resource->language,
                 'timing' => $this->resource->timing,

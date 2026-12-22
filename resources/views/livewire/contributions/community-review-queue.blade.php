@@ -37,6 +37,8 @@
                             />
                         </dl>
 
+                        <x-contributions.lyrics-review-link :change="$change" />
+
                         @unless (isset(\App\Services\CommunityReviewService::THRESHOLDS[$change->risk->value]))
                             <p class="mt-2 text-xs text-secondary">{{ __('Staff decide this change. Your review helps them.') }}</p>
                         @endunless

@@ -8,6 +8,7 @@ use App\Models\SongLyric;
 use App\Models\SongLyricLine;
 use App\Models\SongLyricWord;
 use App\Models\User;
+use App\Support\SongLyricsDocument;
 use DOMDocument;
 use DOMElement;
 use DOMText;
@@ -223,6 +224,203 @@ class SongLyricsImporter
             'agents' => $this->agents($xpath),
             'lines' => array_merge($lines, array_values($trackLines)),
         ];
+    }
+
+    /**
+     * Returns the lyrics in a TTML or LRC file.
+     *
+     * @param string      $contents
+     * @param string      $fileName
+     * @param string|null $language
+     *
+     * @return array
+     * @throws LyricsImportException
+     */
+    public function parseFile(string $contents, string $fileName, ?string $language = null): array
+    {
+        return strtolower(pathinfo($fileName, PATHINFO_EXTENSION)) === 'lrc'
+            ? $this->parseLRC($contents, $language)
+            : $this->parse($contents, $language);
+    }
+
+    /**
+     * Returns the lyrics in the given LRC document.
+     *
+     * @param string      $contents
+     * @param string|null $language
+     *
+     * @return array
+     * @throws LyricsImportException
+     */
+    public function parseLRC(string $contents, ?string $language): array
+    {
+        if (strlen($contents) > self::MAX_FILE_SIZE * 1024) {
+            throw new LyricsImportException(__('The file must not be larger than :max kilobytes.', ['max' => self::MAX_FILE_SIZE]));
+        }
+
+        $contents = preg_replace('/^\xEF\xBB\xBF/', '', $contents);
+
+        if (trim($contents) === '' || str_contains($contents, "\0") || !mb_check_encoding($contents, 'UTF-8')) {
+            throw new LyricsImportException(__('The file isn’t an LRC lyrics file.'));
+        }
+
+        $language = self::languageTag($language)
+            ?? throw new LyricsImportException(__('Pick the language the lyrics are in.'));
+        $offsetMs = 0;
+        $lengthMs = null;
+        $cues = [];
+
+        foreach (preg_split('/\r\n|\r|\n/', $contents) as $row) {
+            if (preg_match('/^\s*\[(offset|length)\s*:\s*([^\]]*)\]\s*$/i', $row, $matches)) {
+                if (strtolower($matches[1]) === 'offset' && preg_match('/^[+-]?\d{1,9}$/', trim($matches[2]))) {
+                    $offsetMs = (int) trim($matches[2]);
+                } else if (strtolower($matches[1]) === 'length') {
+                    $lengthMs = $this->lrcMilliseconds(trim($matches[2]));
+                }
+
+                continue;
+            }
+
+            if (!preg_match('/^\s*((?:\[\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?\]\s*)+)(.*)$/', $row, $matches)) {
+                continue;
+            }
+
+            preg_match_all('/\[(\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?)\]/', $matches[1], $times);
+
+            foreach ($times[1] as $time) {
+                $cues[] = ['time' => max(0, $this->lrcMilliseconds($time) - $offsetMs), 'text' => $matches[2]];
+            }
+
+            if (count($cues) > self::MAX_LINES * 2) {
+                throw new LyricsImportException(__('The file has more than :max lines.', ['max' => self::MAX_LINES]));
+            }
+        }
+
+        usort($cues, fn (array $first, array $second) => $first['time'] <=> $second['time']);
+        $lines = [];
+        $wordCount = 0;
+
+        foreach ($cues as $index => $cue) {
+            [$text, $words] = $this->lrcWords($cue['text'], $offsetMs, $wordCount);
+
+            if ($text === '') {
+                continue;
+            }
+
+            if (count($lines) >= self::MAX_LINES) {
+                throw new LyricsImportException(__('The file has more than :max lines.', ['max' => self::MAX_LINES]));
+            }
+
+            $beginMs = $cue['time'];
+            $nextTime = collect(array_slice($cues, $index + 1))->first(fn (array $nextCue) => $nextCue['time'] > $beginMs)['time'] ?? null;
+            $lastWordTime = empty($words) ? null : $words[count($words) - 1]['end_ms'];
+            $endMs = $lastWordTime > $beginMs
+                ? min($lastWordTime, $nextTime ?? $lastWordTime)
+                : ($nextTime ?? ($lengthMs > $beginMs ? min($lengthMs, $beginMs + 5000) : $beginMs + 5000));
+            $words = array_values(array_filter(array_map(fn (array $word) => [
+                'begin_ms' => max($word['begin_ms'], $beginMs),
+                'end_ms' => min($word['end_ms'] ?? $endMs, $endMs),
+            ] + $word, $words), fn (array $word) => $word['end_ms'] > $word['begin_ms']));
+            $lines[] = [
+                'kind' => 'original',
+                'language' => $language,
+                'line_key' => 'L' . (count($lines) + 1),
+                'position' => count($lines) + 1,
+                'begin_ms' => $beginMs,
+                'end_ms' => $endMs,
+                'agent' => null,
+                'song_part' => null,
+                'text' => $this->lineText($text),
+                'words' => $words,
+            ];
+        }
+
+        if (empty($lines)) {
+            throw new LyricsImportException(__('The file has no timed lyrics.'));
+        }
+
+        return [
+            'language' => $language,
+            'timing' => collect($lines)->contains(fn (array $line) => !empty($line['words'])) ? 'word' : 'line',
+            'leading_silence_ms' => null,
+            'lyric_offset_ms' => null,
+            'duration_ms' => $lengthMs ?: null,
+            'agents' => [],
+            'lines' => $lines,
+        ];
+    }
+
+    /**
+     * Returns the text of an LRC line and its timed words.
+     *
+     * @param string $text
+     * @param int    $offsetMs
+     * @param int    $wordCount
+     *
+     * @return array
+     * @throws LyricsImportException
+     */
+    private function lrcWords(string $text, int $offsetMs, int &$wordCount): array
+    {
+        $pattern = '/<(\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?)>/';
+        $plainText = trim(preg_replace('/\s+/u', ' ', preg_replace($pattern, '', $text)));
+        $pieces = preg_split($pattern, $text, -1, PREG_SPLIT_DELIM_CAPTURE);
+
+        if (count($pieces) < 3 || trim($pieces[0]) !== '') {
+            return [$plainText, []];
+        }
+
+        $words = [];
+
+        for ($index = 1; $index < count($pieces); $index += 2) {
+            $wordText = $pieces[$index + 1] ?? '';
+            $beginMs = max(0, $this->lrcMilliseconds($pieces[$index]) - $offsetMs);
+
+            if (!empty($words) && $words[count($words) - 1]['end_ms'] === null) {
+                $words[count($words) - 1]['end_ms'] = $beginMs;
+            }
+
+            if (trim($wordText) === '') {
+                continue;
+            }
+
+            if (++$wordCount > self::MAX_WORDS) {
+                throw new LyricsImportException(__('The file has more than :max timed words.', ['max' => self::MAX_WORDS]));
+            }
+
+            if (mb_strlen(trim($wordText)) > self::MAX_WORD_LENGTH) {
+                throw new LyricsImportException(__('A word in the file is longer than :max characters.', ['max' => self::MAX_WORD_LENGTH]));
+            }
+
+            $words[] = [
+                'begin_ms' => $beginMs,
+                'end_ms' => null,
+                'text' => trim($wordText),
+                'is_background' => false,
+                'trailing_space' => preg_match('/\s$/u', $wordText) === 1,
+            ];
+        }
+
+        return [$plainText, $words];
+    }
+
+    /**
+     * Converts an LRC time of minutes, seconds and a fraction to milliseconds.
+     *
+     * @param string $value
+     *
+     * @return int
+     * @throws LyricsImportException
+     */
+    private function lrcMilliseconds(string $value): int
+    {
+        if (!preg_match('/^(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?$/', $value, $matches)) {
+            throw new LyricsImportException(__('The file has a time that isn’t valid.'));
+        }
+
+        $fraction = $matches[3] ?? '';
+
+        return ((int) $matches[1] * 60 + (int) $matches[2]) * 1000 + ($fraction === '' ? 0 : (int) round((int) $fraction * 10 ** (3 - strlen($fraction))));
     }
 
     /**
@@ -548,10 +746,11 @@ class SongLyricsImporter
                 throw new LyricsImportException(__('The file names more than :max singers.', ['max' => self::MAX_AGENTS]));
             }
 
+            $name = trim(preg_replace('/\s+/u', ' ', (string) $xpath->query('ttm:name', $agent)->item(0)?->textContent));
             $agents[] = [
                 'key' => $key,
                 'type' => in_array($agent->getAttribute('type'), self::AGENT_TYPES, true) ? $agent->getAttribute('type') : 'person',
-            ];
+            ] + ($name === '' ? [] : ['name' => mb_substr($name, 0, SongLyricsDocument::MAX_AGENT_NAME_LENGTH)]);
         }
 
         return $agents;
@@ -624,7 +823,7 @@ class SongLyricsImporter
      *
      * @return string|null
      */
-    private function languageTag(?string $value): ?string
+    public static function languageTag(?string $value): ?string
     {
         return preg_match('/^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,3}$/', (string) $value) && strlen($value) <= 16 ? $value : null;
     }
@@ -636,7 +835,7 @@ class SongLyricsImporter
      *
      * @return string|null
      */
-    private function identifier(?string $value): ?string
+    public static function identifier(?string $value): ?string
     {
         return preg_match('/^[A-Za-z0-9_.-]{1,16}$/', (string) $value) ? $value : null;
     }
@@ -648,7 +847,7 @@ class SongLyricsImporter
      *
      * @return string|null
      */
-    private function songPart(?string $value): ?string
+    public static function songPart(?string $value): ?string
     {
         return preg_match('/^[A-Za-z0-9 _-]{1,32}$/', (string) $value) ? $value : null;
     }

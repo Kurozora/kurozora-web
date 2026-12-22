@@ -618,7 +618,7 @@ abstract class EntryEditForm extends Component
      *
      * @return string
      */
-    private function draftKey(): string
+    protected function draftKey(): string
     {
         return Str::lower(class_basename($this->entry)) . '-edit-draft.' . ($this->entry->getKey() ?? 'new-' . $this->parentID);
     }
@@ -2686,7 +2686,6 @@ abstract class EntryEditForm extends Component
                 'livewire.edit.profile-form' => $this->profileCards($sectionKey),
                 default => $this->entryCards($sectionKey),
             };
-            $cards = array_map(fn (array $card) => ['fields' => array_values(array_diff($card['fields'], static::LYRICS_FIELDS))] + $card, $cards);
             $cards = array_values(array_filter($cards, fn (array $card) => !empty($card['fields'])));
 
             if (!empty($cards)) {
@@ -2939,6 +2938,7 @@ abstract class EntryEditForm extends Component
             $field = $fields[$key];
             $kinds[$key] = match (true) {
                 $field->isImageList() => 'images',
+                in_array($key, static::LYRICS_FIELDS, true) => 'syncedLyrics',
                 str_ends_with($key, '_order') && in_array($key, static::IMAGE_FIELDS, true) => 'imageOrder',
                 $field->isRowList() => 'rows',
                 in_array($key, static::RELATION_FIELDS, true) => 'relations',

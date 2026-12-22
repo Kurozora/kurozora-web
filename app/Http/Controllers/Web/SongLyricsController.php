@@ -64,9 +64,10 @@ class SongLyricsController extends Controller
 
         return [
             'amID' => Song::where('id', '=', $this->songID)->value('am_id'),
+            'editURL' => auth()->user()?->can('contribute') ? route('songs.edit.lyrics', $this->songID) . '?' . http_build_query(['language' => $lyric->language]) : null,
             'offsetMs' => $lyric->lyric_offset_ms ?? 0,
             'agents' => $lyric->agents ?? [],
-            'items' => $this->buildItems($lyric->lines),
+            'items' => self::buildItems($lyric->lines),
         ];
     }
 
@@ -77,7 +78,7 @@ class SongLyricsController extends Controller
      *
      * @return array
      */
-    private function buildItems(Collection $lines): array
+    public static function buildItems(Collection $lines): array
     {
         $originals = $lines->where('kind', '=', 'original');
         $translations = $lines->where('kind', '=', 'translation')->groupBy('line_key');
@@ -97,7 +98,7 @@ class SongLyricsController extends Controller
                 ];
             }
 
-            $items[] = $this->mapLine($line, $transliterations->get($line->line_key), $translations->get($line->line_key));
+            $items[] = self::mapLine($line, $transliterations->get($line->line_key), $translations->get($line->line_key));
             $previousEndMs = $line->end_ms ?? $beginMs;
         }
 
@@ -113,7 +114,7 @@ class SongLyricsController extends Controller
      *
      * @return array
      */
-    private function mapLine(SongLyricLine $line, ?Collection $transliterations, ?Collection $translations): array
+    private static function mapLine(SongLyricLine $line, ?Collection $transliterations, ?Collection $translations): array
     {
         $transliteration = $transliterations?->first();
         $romajiDiffers = $transliteration && trim($transliteration->text) !== trim($line->text);

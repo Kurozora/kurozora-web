@@ -15,6 +15,10 @@
                 </button>
 
                 <p class="font-semibold text-primary">{{ __('Lyrics') }}</p>
+
+                @if (!empty($lyrics['editURL']))
+                    <a href="{{ $lyrics['editURL'] }}" class="absolute right-4 text-sm text-tint hover:underline" wire:navigate>{{ __('Fix Timing') }}</a>
+                @endif
             </header>
 
             <div data-lyrics-list class="flex-1 overflow-y-auto no-scrollbar pl-2 pr-2">

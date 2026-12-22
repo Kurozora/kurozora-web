@@ -15,6 +15,22 @@ Route::prefix('/songs')
             ->group(function () {
                 Route::lookupEditing(SongEditingController::class);
 
+                Route::middleware(['auth.kurozora', 'can:contribute'])
+                    ->group(function () {
+                        Route::get('/edit/lyrics', [SongEditingController::class, 'lyrics'])
+                            ->name('.edit.lyrics');
+
+                        Route::post('/edit/lyrics', [SongEditingController::class, 'stageLyrics'])
+                            ->middleware('user.not-timed-out')
+                            ->name('.edit.lyrics.stage');
+
+                        Route::post('/edit/lyrics/convert', [SongEditingController::class, 'convertLyrics'])
+                            ->name('.edit.lyrics.convert');
+
+                        Route::delete('/edit/lyrics/{lyric}', [SongEditingController::class, 'removeStagedLyrics'])
+                            ->name('.edit.lyrics.destroy');
+                    });
+
                 Route::get('/', [SongController::class, 'view'])
                     ->middleware('auth.kurozora:optional')
                     ->name('.view');

@@ -35,6 +35,10 @@ Route::prefix('/songs')
                     ->withTrashed()
                     ->name('.edit');
 
+                Route::get('/edit/lyrics', [EntryEditController::class, 'songLyrics'])
+                    ->middleware(['auth', 'can:contribute'])
+                    ->name('.edit.lyrics');
+
                 Route::get('/history', [TitleHistoryController::class, 'song'])
                     ->middleware(['auth', 'can:edit-catalog'])
                     ->withTrashed()

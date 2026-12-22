@@ -2,14 +2,136 @@
 
 namespace App\Http\Controllers\API\v1;
 
+use App\Exceptions\LyricsImportException;
+use App\Helpers\JSONResult;
+use App\Http\Requests\ConvertSongLyricsRequest;
+use App\Http\Requests\StageSongLyricsRequest;
+use App\Http\Resources\SongLyricResource;
 use App\Models\Song;
+use App\Models\SongLyric;
+use App\Services\SongLyricsImporter;
+use App\Support\SongLyricsDocument;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
 class SongEditingController extends LookupEditingController
 {
-    /**
-     * The model of the kind the controller edits.
-     *
-     * @var string
-     */
     const string MODEL = Song::class;
+
+    /**
+     * The most synced lyrics a person can add for review in an hour.
+     *
+     * @var int
+     */
+    const int LYRICS_STAGES_PER_HOUR = 30;
+
+    /**
+     * The most lyrics files a person can read in an hour.
+     *
+     * @var int
+     */
+    const int LYRICS_CONVERSIONS_PER_HOUR = 60;
+
+    /**
+     * Returns every shown set of synced lyrics of the song.
+     *
+     * @param Song $song
+     *
+     * @return JsonResponse
+     */
+    public function lyrics(Song $song): JsonResponse
+    {
+        $lyrics = SongLyric::where('song_id', '=', $song->id)
+            ->where('status', '=', 'approved')
+            ->with(['lines.words'])
+            ->orderBy('id')
+            ->get();
+
+        return JSONResult::success([
+            'data' => SongLyricResource::collection($lyrics),
+        ]);
+    }
+
+    /**
+     * Keeps synced lyrics hidden so a change can add them to the song.
+     *
+     * @param StageSongLyricsRequest $request
+     * @param Song                   $song
+     * @param SongLyricsImporter     $importer
+     *
+     * @return JsonResponse
+     * @throws ValidationException
+     */
+    public function stageLyrics(StageSongLyricsRequest $request, Song $song, SongLyricsImporter $importer): JsonResponse
+    {
+        $rateLimitKey = 'song-lyrics-stages:' . auth()->id();
+
+        if (RateLimiter::tooManyAttempts($rateLimitKey, self::LYRICS_STAGES_PER_HOUR)) {
+            throw new TooManyRequestsHttpException(RateLimiter::availableIn($rateLimitKey), __('You’re adding synced lyrics too quickly. Try again later.'));
+        }
+
+        try {
+            $lyrics = SongLyricsDocument::toLyrics($request->validated('lyrics'));
+        } catch (LyricsImportException $exception) {
+            throw ValidationException::withMessages(['lyrics' => [$exception->getMessage()]]);
+        }
+
+        RateLimiter::hit($rateLimitKey, 3600);
+        $lyric = $importer->stage($song, $lyrics, auth()->user());
+
+        return JSONResult::success([
+            'data' => [SongLyricResource::make($lyric->load(['lines.words']))],
+        ]);
+    }
+
+    /**
+     * Deletes synced lyrics the signed-in user added and didn't send.
+     *
+     * @param Song      $song
+     * @param SongLyric $lyric
+     *
+     * @return JsonResponse
+     */
+    public function removeStagedLyrics(Song $song, SongLyric $lyric): JsonResponse
+    {
+        if ($lyric->song_id === $song->id && $lyric->isStagedBy(auth()->user()) && !$lyric->isAwaitingReview()) {
+            $lyric->forceDelete();
+        }
+
+        return JSONResult::success();
+    }
+
+    /**
+     * Returns the lyrics in a TTML or LRC file without keeping them.
+     *
+     * @param ConvertSongLyricsRequest $request
+     * @param Song                     $song
+     * @param SongLyricsImporter       $importer
+     *
+     * @return JsonResponse
+     * @throws ValidationException
+     */
+    public function convertLyrics(ConvertSongLyricsRequest $request, Song $song, SongLyricsImporter $importer): JsonResponse
+    {
+        $rateLimitKey = 'song-lyrics-conversions:' . auth()->id();
+
+        if (RateLimiter::tooManyAttempts($rateLimitKey, self::LYRICS_CONVERSIONS_PER_HOUR)) {
+            throw new TooManyRequestsHttpException(RateLimiter::availableIn($rateLimitKey), __('You’re reading lyrics files too quickly. Try again later.'));
+        }
+
+        RateLimiter::hit($rateLimitKey, 3600);
+        $file = $request->file('file');
+
+        try {
+            $lyrics = $importer->parseFile((string) $file->get(), $file->getClientOriginalName(), $request->validated('language'));
+        } catch (LyricsImportException $exception) {
+            throw ValidationException::withMessages(['file' => [$exception->getMessage()]]);
+        }
+
+        return JSONResult::success([
+            'data' => [['source' => 'user'] + SongLyricsDocument::fromLyrics($lyrics)],
+        ]);
+    }
 }

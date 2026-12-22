@@ -156,6 +156,7 @@ export default defineConfig({
                 'resources/js/library-embed.js',
                 'resources/js/listen.js',
                 'resources/js/livewire.js',
+                'resources/js/lyrics-editor.js',
                 'resources/js/lyrics.js',
                 'resources/js/markdown.js',
                 'resources/js/museum.js',

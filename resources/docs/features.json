@@ -704,7 +704,8 @@
             "description": "Lyrics that highlight word by word while the song plays.",
             "support": {
                 "kurozora": {
-                    "value": true
+                    "value": true,
+                    "note": "Anyone with an account can sync lyrics on the website or in the app with an editor that uses Aegisub's shortcuts, playing the song from Apple Music or their own file."
                 },
                 "anidb": {
                     "value": false

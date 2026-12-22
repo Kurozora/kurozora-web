@@ -2,8 +2,11 @@
 
 namespace App\Services;
 
+use App\Exceptions\AppleMusicUnavailableException;
 use Firebase\JWT\JWT;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Throwable;
 
 class AppleMusicService
@@ -35,6 +38,67 @@ class AppleMusicService
 
             return ['token' => null, 'expiresAt' => null];
         }
+    }
+
+    /**
+     * Returns the song with the ID in Apple's catalog.
+     *
+     * @param int      $appleMusicID
+     * @param string[] $storefronts The storefronts to look in before the United States and Japan.
+     *
+     * @return array|null
+     * @throws AppleMusicUnavailableException
+     */
+    public function catalogSong(int $appleMusicID, array $storefronts = []): ?array
+    {
+        $cacheKey = 'apple-music.catalog-song.' . $appleMusicID;
+        $cachedSong = Cache::get($cacheKey);
+
+        if (is_array($cachedSong)) {
+            return $cachedSong;
+        }
+
+        $token = $this->developerToken()['token'] ?? throw new AppleMusicUnavailableException();
+        $storefronts = array_unique([...array_filter($storefronts, fn (mixed $storefront) => is_string($storefront) && preg_match('/^[a-z]{2}$/', $storefront)), 'us', 'jp']);
+
+        foreach ($storefronts as $storefront) {
+            try {
+                $response = Http::withToken($token)
+                    ->acceptJson()
+                    ->timeout(5)
+                    ->get('https://api.music.apple.com/v1/catalog/' . $storefront . '/songs/' . $appleMusicID);
+            } catch (ConnectionException) {
+                throw new AppleMusicUnavailableException();
+            }
+
+            if ($response->notFound()) {
+                continue;
+            }
+
+            if (!$response->successful()) {
+                throw new AppleMusicUnavailableException();
+            }
+
+            $attributes = $response->json('data.0.attributes');
+
+            if (!is_array($attributes)) {
+                continue;
+            }
+
+            $song = [
+                'id' => (string) $appleMusicID,
+                'name' => (string) ($attributes['name'] ?? ''),
+                'artistName' => (string) ($attributes['artistName'] ?? ''),
+                'albumName' => (string) ($attributes['albumName'] ?? ''),
+                'durationMs' => isset($attributes['durationInMillis']) ? (int) $attributes['durationInMillis'] : null,
+                'storefront' => $storefront,
+            ];
+            Cache::put($cacheKey, $song, now()->addDay());
+
+            return $song;
+        }
+
+        return null;
     }
 
     /**
