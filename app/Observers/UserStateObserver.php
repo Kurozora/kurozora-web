@@ -3,7 +3,6 @@
 namespace App\Observers;
 
 use App\Models\User;
-use Cog\Laravel\Love\Reaction\Models\Reaction;
 use Illuminate\Database\Eloquent\Model;
 
 class UserStateObserver
@@ -124,12 +123,6 @@ class UserStateObserver
      */
     private function resolveUserId(Model $model): ?int
     {
-        if ($model instanceof Reaction) {
-            return User::query()
-                ->where('love_reacter_id', '=', $model->getAttribute('reacter_id'))
-                ->value('id');
-        }
-
         return $model->getAttribute('user_id');
     }
 }

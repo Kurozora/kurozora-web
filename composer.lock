@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "3616ed721a9ce17b3fbf31fea7c9e06e",
+    "content-hash": "14ac39e0ec02651fa41bb78c13118861",
     "packages": [
         {
             "name": "abbasudo/pulse-users",
@@ -1264,102 +1264,6 @@
             ],
             "time": "2026-12-15T21:34:37+00:00",
             "published-time": "2026-12-15T21:35:17+00:00"
-        },
-        {
-            "name": "cybercog/laravel-love",
-            "version": "10.2.2",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/cybercog/laravel-love.git",
-                "reference": "31cb7227cdae49b7aaa146ab38e244fc2fffd89b"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/cybercog/laravel-love/zipball/31cb7227cdae49b7aaa146ab38e244fc2fffd89b",
-                "reference": "31cb7227cdae49b7aaa146ab38e244fc2fffd89b",
-                "shasum": ""
-            },
-            "require": {
-                "illuminate/database": "^9.0|^10.1.3|^11.0|^12.0|^13.4",
-                "illuminate/support": "^9.0|^10.1.3|^11.0|^12.0|^13.4",
-                "php": "^8.0"
-            },
-            "require-dev": {
-                "mockery/mockery": "^1.0",
-                "orchestra/testbench": "^7.0|^8.0|^9.0|^10.0|^11.0",
-                "phpstan/phpstan": "^1.9|^2.1",
-                "phpunit/phpunit": "^9.6|^10.5|^11.5.3|^12.5.12"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "Cog\\Laravel\\Love\\LoveServiceProvider",
-                        "Cog\\Laravel\\Love\\LoveEventServiceProvider"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Cog\\Laravel\\Love\\": "src/",
-                    "Cog\\Contracts\\Love\\": "contracts/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Anton Komarev",
-                    "email": "anton@komarev.com",
-                    "homepage": "https://komarev.com",
-                    "role": "Developer"
-                }
-            ],
-            "description": "Make Laravel Eloquent models reactable with any type of emotions in a minutes!",
-            "homepage": "https://komarev.com/sources/laravel-love",
-            "keywords": [
-                "Rate",
-                "Rating",
-                "Unlike",
-                "adore",
-                "cog",
-                "cybercog",
-                "dislike",
-                "eloquent",
-                "emotion",
-                "favorite",
-                "favourite",
-                "hate",
-                "kudos",
-                "laravel",
-                "likable",
-                "like",
-                "likeable",
-                "love",
-                "reactable",
-                "reacter",
-                "reaction",
-                "star",
-                "trait",
-                "undislike"
-            ],
-            "support": {
-                "docs": "https://laravel-love.readme.io",
-                "email": "open@cybercog.su",
-                "issues": "https://github.com/cybercog/laravel-love/issues",
-                "source": "https://github.com/cybercog/laravel-love",
-                "wiki": "https://github.com/cybercog/laravel-love/wiki"
-            },
-            "funding": [
-                {
-                    "url": "https://paypal.me/antonkomarev",
-                    "type": "custom"
-                }
-            ],
-            "time": "2026-04-17T20:41:01+00:00",
-            "published-time": "2026-04-17T20:42:44+00:00"
         },
         {
             "name": "dasprid/enum",

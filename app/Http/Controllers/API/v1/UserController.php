@@ -137,21 +137,20 @@ class UserController extends Controller
     {
         $data = $request->validated();
         $authUser = auth()->user();
-        $loveReactantLoader = FeedMessage::loveReactantLoader($authUser);
+        $reactionsLoader = FeedMessage::reactionsLoader($authUser);
 
-        // Get the feed messages
         $feedMessages = $user->feedMessages()
-            ->with([
+            ->with(array_filter([
                 'user' => fn($query) => $this->eagerLoadUser($query),
-                'loveReactant' => $loveReactantLoader,
-                'parentMessage' => function ($query) use ($loveReactantLoader, $authUser) {
-                    $query->with([
+                'reactions' => $reactionsLoader,
+                'parentMessage' => function ($query) use ($reactionsLoader, $authUser) {
+                    $query->with(array_filter([
                         'user' => fn($query) => $this->eagerLoadUser($query),
-                        'loveReactant' => $loveReactantLoader,
-                    ])
+                        'reactions' => $reactionsLoader,
+                    ]))
                         ->when($authUser, $this->authReShareState());
                 }
-            ])
+            ]))
             ->when($authUser, $this->authReShareState())
             ->orderBy('is_pinned', 'desc')
             ->orderBy('created_at', 'desc')

@@ -15,7 +15,7 @@
         && $displayMessage->parentMessage;
     $quoteParent = $isQuoteReShare ? $displayMessage->parentMessage : null;
 
-    $totalHearts = $displayMessage->viaLoveReactant()->getReactionCounterOfType(\App\Enums\FeedVoteType::Heart()->description)->getCount();
+    $totalHearts = (int) $displayMessage->hearts_count;
     $isHearted = $authUser && $authUser->getCurrentHeartValueFor($displayMessage) == \App\Enums\FeedVoteType::Heart;
     $isReShared = (bool) $displayMessage->isReShared;
     $reSharesCount = (int) $displayMessage->re_shares_count;

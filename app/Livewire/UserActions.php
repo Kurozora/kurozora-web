@@ -2,7 +2,6 @@
 
 namespace App\Livewire;
 
-use App\Enums\FeedVoteType;
 use App\Enums\ImportBehavior;
 use App\Enums\KTheme;
 use App\Enums\ParentalGuideReaction;
@@ -41,8 +40,6 @@ use App\Traits\Livewire\PresentsAlert;
 use App\Traits\Livewire\PresentsSubscriptionSheet;
 use App\Traits\Web\Auth\ConfirmsIdentity;
 use BenSampo\Enum\Rules\EnumValue;
-use Cog\Laravel\Love\Reactant\Models\Reactant;
-use Cog\Laravel\Love\ReactionType\Models\ReactionType;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Contracts\Foundation\Application;
@@ -670,12 +667,7 @@ class UserActions extends Component
 
         $feedMessage = FeedMessage::findOrFail($id);
         $hearted = $user->toggleHeart($feedMessage) === 1;
-        $reactant = $feedMessage->getLoveReactant();
-        $count = $reactant instanceof Reactant
-            ? $reactant->reactions()
-                ->where('reaction_type_id', '=', ReactionType::fromName(FeedVoteType::Heart()->description)->getId())
-                ->count()
-            : 0;
+        $count = (int) $feedMessage->refresh()->hearts_count;
 
         $this->dispatch('feed-message-hearted', id: $feedMessage->id, hearted: $hearted, count: $count);
     }
@@ -1574,11 +1566,6 @@ class UserActions extends Component
      */
     protected function vote(User $user, MediaRating|ParentalGuideEntry $reactable, string $direction): array
     {
-        if ($reactable->isNotRegisteredAsLoveReactant()) {
-            $reactable->registerAsLoveReactant();
-            $reactable->refresh();
-        }
-
         $reactable->load($reactable::lockupEagerLoads($user));
 
         $current = $user->getHelpfulnessFor($reactable);

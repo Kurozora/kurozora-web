@@ -2,10 +2,7 @@
 
 namespace App\Console\Commands\Calculators;
 
-use App\Enums\FeedVoteType;
 use App\Models\FeedMessage;
-use Cog\Laravel\Love\Reactant\ReactionCounter\Models\ReactionCounter;
-use Cog\Laravel\Love\ReactionType\Models\ReactionType;
 use DB;
 use Illuminate\Console\Command;
 use Laravel\Telescope\Telescope;
@@ -62,22 +59,8 @@ class CalculateFeedMessageRanking extends Command
         Pulse::stopRecording();
         Telescope::stopRecording();
 
-        $heartType = FeedVoteType::Heart()->description;
         $cutoff = now()->subDays(self::ACTIVITY_WINDOW_DAYS);
-
-        $heartReactionTypeId = ReactionType::query()
-            ->where('name', $heartType)
-            ->value('id');
-
-        if ($heartReactionTypeId === null) {
-            $this->error('Heart reaction type not found: ' . $heartType);
-            Pulse::startRecording();
-            Telescope::startRecording();
-            return Command::FAILURE;
-        }
-
         $feedMessagesTable = FeedMessage::TABLE_NAME;
-        $counterTable = (new ReactionCounter())->getTable();
 
         $sql = sprintf(
             'UPDATE `%s` fm
@@ -93,23 +76,18 @@ class CalculateFeedMessageRanking extends Command
                  WHERE is_reshare = 1
                  GROUP BY parent_feed_message_id
              ) reshares ON reshares.parent_feed_message_id = fm.id
-             LEFT JOIN `%s` lrc
-                 ON lrc.reactant_id = fm.love_reactant_id
-                 AND lrc.reaction_type_id = ?
              SET fm.ranking_score = (
-                 ? * COALESCE(lrc.`count`, 0)
+                 ? * fm.hearts_count
                  + ? * COALESCE(replies.c, 0)
                  + ? * COALESCE(reshares.c, 0)
              ) * EXP(-GREATEST(0, TIMESTAMPDIFF(SECOND, fm.created_at, NOW()) / 3600.0) / ?)
              WHERE fm.created_at >= ?',
             $feedMessagesTable,
             $feedMessagesTable,
-            $feedMessagesTable,
-            $counterTable
+            $feedMessagesTable
         );
 
         $affected = DB::affectingStatement($sql, [
-            $heartReactionTypeId,
             self::HEART_WEIGHT,
             self::REPLY_WEIGHT,
             self::RE_SHARE_WEIGHT,

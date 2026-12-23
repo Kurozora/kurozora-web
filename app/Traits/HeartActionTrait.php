@@ -3,22 +3,19 @@
 namespace App\Traits;
 
 use App\Enums\FeedVoteType;
-use Cog\Contracts\Love\Reactable\Models\Reactable;
+use App\Enums\ReactionType;
+use Illuminate\Database\Eloquent\Model;
 
 trait HeartActionTrait {
     /**
-     * Gets the user's current heart value for the given reactable object.
+     * Returns the user's current heart value for the given reactable.
      *
-     * 0    = neutral (no vote)
-     * 1    = hearted
-     *
-     * @param Reactable $reactable The object whose current reaction to get.
+     * @param Model $reactable The object whose current reaction to get.
      * @return int the current user's heart value.
      */
-    public function getCurrentHeartValueFor(Reactable $reactable): int
+    public function getCurrentHeartValueFor(Model $reactable): int
     {
-        $reacterable = $this;
-        $hasHearted = $reacterable->viaLoveReacter()->hasReactedTo($reactable, FeedVoteType::Heart()->description);
+        $hasHearted = $this->hasReactedTo($reactable, ReactionType::Heart());
 
         return $hasHearted ? FeedVoteType::Heart : FeedVoteType::UnHeart;
     }
@@ -26,20 +23,17 @@ trait HeartActionTrait {
     /**
      * Toggles the vote between 'Heart' and 'UnHeart'.
      *
-     * @param Reactable $reactable The object to react on.
+     * @param Model $reactable The object to react on.
      * @return int the current state of the VoteType on the given Reactable object.
      */
-    public function toggleHeart(Reactable $reactable): int
+    public function toggleHeart(Model $reactable): int
     {
-        $reacterable = $this;
-        $reacter = $reacterable->viaLoveReacter();
-
-        if ($reacter->hasReactedTo($reactable)) {
-            $reacter->unreactTo($reactable, FeedVoteType::Heart()->description);
+        if ($this->hasReactedTo($reactable, ReactionType::Heart())) {
+            $this->unreactTo($reactable, ReactionType::Heart());
             return 0;
         }
 
-        $reacter->reactTo($reactable, FeedVoteType::Heart()->description);
+        $this->reactTo($reactable, ReactionType::Heart());
         return 1;
     }
 }

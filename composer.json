@@ -40,7 +40,6 @@
         "bensampo/laravel-enum": "^6.0",
         "blade-ui-kit/blade-icons": "^1.0",
         "chrysanthos/pulse-requests": "^1.0",
-        "cybercog/laravel-love": "^10.0",
         "eusonlito/laravel-pulse-apps-load": "dev-master",
         "firebase/php-jwt": "^7.2",
         "guzzlehttp/guzzle": "^7.3",

@@ -175,12 +175,6 @@ class MediaRatingController extends Controller
             throw new AuthorizationException(__('Voting on your own review is not allowed.'));
         }
 
-        // Ratings created before reactions shipped aren't registered as reactants yet.
-        if ($mediaRating->isNotRegisteredAsLoveReactant()) {
-            $mediaRating->registerAsLoveReactant();
-            $mediaRating->refresh();
-        }
-
         $voteString = $request->validated()['vote'] ?? null;
         $reaction = match ($voteString) {
             'helpful' => ParentalGuideReaction::Helpful(),

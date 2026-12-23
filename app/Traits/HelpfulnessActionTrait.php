@@ -3,7 +3,7 @@
 namespace App\Traits;
 
 use App\Enums\ParentalGuideReaction;
-use Cog\Contracts\Love\Reactable\Models\Reactable;
+use App\Enums\ReactionType;
 use Illuminate\Database\Eloquent\Model;
 
 trait HelpfulnessActionTrait
@@ -14,31 +14,23 @@ trait HelpfulnessActionTrait
     /**
      * Toggle the user's helpful reaction on the given reactable.
      *
-     * @param Reactable                  $reactable The reactable to react on.
-     * @param ParentalGuideReaction|null $reaction  The reaction to apply, or `null` to clear.
+     * @param Model                      $reactable The reactable to react on.
+     * @param ParentalGuideReaction|null $reaction  The reaction to apply.
      *
-     * @return ParentalGuideReaction|null The reaction now in effect, or `null` if cleared.
+     * @return ParentalGuideReaction|null The reaction now in effect.
      */
-    public function setHelpfulness(Reactable $reactable, ?ParentalGuideReaction $reaction): ?ParentalGuideReaction
+    public function setHelpfulness(Model $reactable, ?ParentalGuideReaction $reaction): ?ParentalGuideReaction
     {
-        $this->loadMissing('loveReacter');
-
-        if ($reactable instanceof Model) {
-            $reactable->loadMissing('loveReactant');
-        }
-
-        $reacter = $this->viaLoveReacter();
-
-        $hasHelpful = $reacter->hasReactedTo($reactable, ParentalGuideReaction::Helpful()->description);
-        $hasUnhelpful = $reacter->hasReactedTo($reactable, ParentalGuideReaction::Unhelpful()->description);
+        $hasHelpful = $this->hasReactedTo($reactable, ReactionType::Helpful());
+        $hasUnhelpful = $this->hasReactedTo($reactable, ReactionType::Unhelpful());
 
         if ($reaction === null) {
             if ($hasHelpful) {
-                $reacter->unreactTo($reactable, ParentalGuideReaction::Helpful()->description);
+                $this->unreactTo($reactable, ReactionType::Helpful());
             }
 
             if ($hasUnhelpful) {
-                $reacter->unreactTo($reactable, ParentalGuideReaction::Unhelpful()->description);
+                $this->unreactTo($reactable, ReactionType::Unhelpful());
             }
 
             return null;
@@ -48,19 +40,19 @@ trait HelpfulnessActionTrait
 
         if ($reaction->is(ParentalGuideReaction::Helpful)) {
             if ($hasUnhelpful) {
-                $reacter->unreactTo($reactable, ParentalGuideReaction::Unhelpful()->description);
+                $this->unreactTo($reactable, ReactionType::Unhelpful());
             }
 
             if (!$hasHelpful) {
-                $reacter->reactTo($reactable, ParentalGuideReaction::Helpful()->description, $rate);
+                $this->reactTo($reactable, ReactionType::Helpful(), $rate);
             }
         } else {
             if ($hasHelpful) {
-                $reacter->unreactTo($reactable, ParentalGuideReaction::Helpful()->description);
+                $this->unreactTo($reactable, ReactionType::Helpful());
             }
 
             if (!$hasUnhelpful) {
-                $reacter->reactTo($reactable, ParentalGuideReaction::Unhelpful()->description, $rate);
+                $this->reactTo($reactable, ReactionType::Unhelpful(), $rate);
             }
         }
 
@@ -90,27 +82,19 @@ trait HelpfulnessActionTrait
     }
 
     /**
-     * Returns the user's current helpful / unhelpful reaction on the reactable, if any.
+     * Returns the user's current helpful or unhelpful reaction on the reactable.
      *
-     * @param Reactable $reactable The reactable to inspect.
+     * @param Model $reactable The reactable to inspect.
      *
      * @return ParentalGuideReaction|null
      */
-    public function getHelpfulnessFor(Reactable $reactable): ?ParentalGuideReaction
+    public function getHelpfulnessFor(Model $reactable): ?ParentalGuideReaction
     {
-        $this->loadMissing('loveReacter');
-
-        if ($reactable instanceof Model) {
-            $reactable->loadMissing('loveReactant');
-        }
-
-        $reacter = $this->viaLoveReacter();
-
-        if ($reacter->hasReactedTo($reactable, ParentalGuideReaction::Helpful()->description)) {
+        if ($this->hasReactedTo($reactable, ReactionType::Helpful())) {
             return ParentalGuideReaction::Helpful();
         }
 
-        if ($reacter->hasReactedTo($reactable, ParentalGuideReaction::Unhelpful()->description)) {
+        if ($this->hasReactedTo($reactable, ReactionType::Unhelpful())) {
             return ParentalGuideReaction::Unhelpful();
         }
 

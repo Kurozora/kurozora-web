@@ -2,11 +2,11 @@
 
 namespace App\Models;
 
+use App\Enums\ReactionType;
 use App\Notifications\NewFeedMessageReply;
 use App\Notifications\NewFeedMessageReShare;
 use App\Parsers\MentionParser;
-use Cog\Contracts\Love\Reactable\Models\Reactable as ReactableContract;
-use Cog\Laravel\Love\Reactable\Models\Traits\Reactable;
+use App\Traits\Model\Reactable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Markdown;
 use Xetaio\Mentions\Models\Traits\HasMentionsTrait;
 
-class FeedMessage extends KModel implements ReactableContract
+class FeedMessage extends KModel
 {
     use HasFactory,
         HasMentionsTrait,
@@ -147,22 +147,22 @@ class FeedMessage extends KModel implements ReactableContract
      */
     static function lockupEagerLoads(?User $authUser): array
     {
-        $loveReactantLoader = static::loveReactantLoader($authUser);
+        $reactionsLoader = static::reactionsLoader($authUser);
 
         $userLoader = function (BelongsTo $belongsTo) {
             $belongsTo->with(['media']);
         };
 
-        return [
+        return array_filter([
             'user' => $userLoader,
-            'loveReactant' => $loveReactantLoader,
+            'reactions' => $reactionsLoader,
             'linkPreview',
-            'parentMessage' => function ($query) use ($userLoader, $loveReactantLoader, $authUser) {
-                $query->with([
+            'parentMessage' => function ($query) use ($userLoader, $reactionsLoader, $authUser) {
+                $query->with(array_filter([
                     'user' => $userLoader,
-                    'loveReactant' => $loveReactantLoader,
+                    'reactions' => $reactionsLoader,
                     'linkPreview',
-                ]);
+                ]));
 
                 if ($authUser !== null) {
                     $query->withExists(['simpleReShares as isReShared' => function ($query) use ($authUser) {
@@ -170,34 +170,29 @@ class FeedMessage extends KModel implements ReactableContract
                     }]);
                 }
             },
+        ]);
+    }
+
+    /**
+     * Returns the reaction type to counter column map for the feed message.
+     *
+     * @return array
+     */
+    public static function reactionCountColumns(): array
+    {
+        return [
+            ReactionType::Heart => 'hearts_count',
         ];
     }
 
     /**
-     * Returns the closure that eager-loads the love reactant with counters,
-     * and only the auth user's reactions when present.
+     * Returns the column tracking the feed message's combined reaction count.
      *
-     * @param ?User $authUser
-     *
-     * @return callable
+     * @return string|null
      */
-    public static function loveReactantLoader(?User $authUser): callable
+    public static function totalReactionCountColumn(): ?string
     {
-        $reacterId = $authUser?->love_reacter_id;
-
-        return function (BelongsTo $query) use ($reacterId) {
-            $relations = ['reactionCounters'];
-
-            if ($reacterId !== null) {
-                $relations['reactions'] = function (HasMany $hasMany) use ($reacterId) {
-                    $hasMany
-                        ->where('reacter_id', '=', $reacterId)
-                        ->with(['reacter', 'type']);
-                };
-            }
-
-            $query->with($relations);
-        };
+        return 'reactions_count';
     }
 
     /**

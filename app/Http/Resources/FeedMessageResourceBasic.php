@@ -4,7 +4,6 @@ namespace App\Http\Resources;
 
 use App\Enums\FeedVoteType;
 use App\Models\FeedMessage;
-use Cog\Laravel\Love\ReactionType\Models\ReactionType;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -16,13 +15,6 @@ class FeedMessageResourceBasic extends JsonResource
      * @var FeedMessage $resource
      */
     public $resource;
-
-    /**
-     * The cached `Heart` reaction type id, resolved once per request.
-     *
-     * @var int|string|null $heartReactionTypeID
-     */
-    private static int|string|null $heartReactionTypeID = null;
 
     /**
      * Transform the resource into an array.
@@ -99,25 +91,12 @@ class FeedMessageResourceBasic extends JsonResource
     }
 
     /**
-     * Returns the `Heart` reaction count from the eager-loaded counters.
+     * Returns the `Heart` reaction count.
      *
      * @return int
      */
     private function getHeartCount(): int
     {
-        $reactant = $this->resource->loveReactant;
-
-        if ($reactant === null || !$reactant->relationLoaded('reactionCounters')) {
-            return 0;
-        }
-
-        if (self::$heartReactionTypeID === null) {
-            self::$heartReactionTypeID = ReactionType::fromName(FeedVoteType::Heart()->description)->getId();
-        }
-
-        $counter = $reactant->reactionCounters
-            ->firstWhere('reaction_type_id', self::$heartReactionTypeID);
-
-        return $counter?->count ?? 0;
+        return (int) $this->resource->hearts_count;
     }
 }

@@ -17,7 +17,6 @@ return new class extends Migration
     {
         Schema::create(FeedMessage::TABLE_NAME, function (Blueprint $table) {
             $table->id();
-            $table->unsignedBigInteger('love_reactant_id')->nullable();
             $table->unsignedBigInteger('user_id');
             $table->unsignedBigInteger('parent_feed_message_id')->nullable();
             $table->text('content');
@@ -31,6 +30,8 @@ return new class extends Migration
             $table->boolean('is_spoiler')->default(false);
             $table->unsignedBigInteger('replies_count')->default(0);
             $table->unsignedBigInteger('re_shares_count')->default(0);
+            $table->unsignedBigInteger('hearts_count')->default(0);
+            $table->unsignedBigInteger('reactions_count')->default(0);
             $table->double('ranking_score')->default(0);
             $table->timestamps();
         });
@@ -44,11 +45,6 @@ return new class extends Migration
             $table->index(['user_id', 'is_pinned', 'created_at'], 'feed_messages_user_pinned_created_index');
 
             // Set foreign key constraints
-            $table->foreign('love_reactant_id')
-                ->references('id')
-                ->on('love_reactants')
-                ->nullOnDelete()
-                ->cascadeOnUpdate();
             $table->foreign('user_id')
                 ->references('id')
                 ->on(User::TABLE_NAME)

@@ -20,7 +20,6 @@ return new class extends Migration
             $table->id();
             $table->unsignedBigInteger('parent_id')->nullable();
             $table->uuid();
-            $table->unsignedBigInteger('love_reacter_id')->nullable();
             $table->string('siwa_id')->nullable();
             $table->bigInteger('tv_rating')->default(4);
             $table->string('language_id', 2)->default('en')->nullable();
@@ -79,11 +78,6 @@ return new class extends Migration
             $table->foreign('parent_id')
                 ->references('id')
                 ->on(User::TABLE_NAME)
-                ->nullOnDelete()
-                ->cascadeOnUpdate();
-            $table->foreign('love_reacter_id')
-                ->references('id')
-                ->on('love_reacters')
                 ->nullOnDelete()
                 ->cascadeOnUpdate();
         });

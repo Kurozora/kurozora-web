@@ -10,7 +10,6 @@ use App\Models\RatingCategoryScore;
 use App\Scopes\MorphTvRatingScope;
 use App\Support\LowEffortReviewDetector;
 use App\Support\UserLibraryTouch;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Client\ConnectionException;
@@ -103,13 +102,10 @@ trait MediaRater
      */
     private function reviewsFound(ParentalGuideReaction $reaction): HasMany
     {
+        $column = $reaction->is(ParentalGuideReaction::Helpful) ? 'helpful_count' : 'unhelpful_count';
+
         return $this->mediaRatingsWithDescription()
-            ->whereHas('loveReactant.reactionCounters', function (Builder $query) use ($reaction) {
-                $query->where('count', '>', 0)
-                    ->whereHas('reactionType', function (Builder $reactionTypeQuery) use ($reaction) {
-                        $reactionTypeQuery->where('name', '=', $reaction->description);
-                    });
-            });
+            ->where($column, '>', 0);
     }
 
     /**

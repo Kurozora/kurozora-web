@@ -2,11 +2,10 @@
 
 namespace App\Models;
 
-use App\Enums\ParentalGuideReaction;
+use App\Enums\ReactionType;
 use App\Enums\ReviewRecommendation;
 use App\Traits\Model\MorphTvRated;
-use Cog\Contracts\Love\Reactable\Models\Reactable as ReactableContract;
-use Cog\Laravel\Love\Reactable\Models\Traits\Reactable;
+use App\Traits\Model\Reactable;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use InvalidArgumentException;
 
-class MediaRating extends KModel implements ReactableContract
+class MediaRating extends KModel
 {
     use MorphTvRated,
         Reactable;
@@ -211,23 +210,16 @@ class MediaRating extends KModel implements ReactableContract
     }
 
     /**
-     * The number of users who reacted with `Helpful`.
+     * Returns the reaction type to counter column map for the media rating.
      *
-     * @return int
+     * @return array
      */
-    public function getHelpfulCountAttribute(): int
+    public static function reactionCountColumns(): array
     {
-        return $this->reactionCounterFor(ParentalGuideReaction::Helpful());
-    }
-
-    /**
-     * The number of users who reacted with `Unhelpful`.
-     *
-     * @return int
-     */
-    public function getUnhelpfulCountAttribute(): int
-    {
-        return $this->reactionCounterFor(ParentalGuideReaction::Unhelpful());
+        return [
+            ReactionType::Helpful => 'helpful_count',
+            ReactionType::Unhelpful => 'unhelpful_count',
+        ];
     }
 
     /**
@@ -239,28 +231,9 @@ class MediaRating extends KModel implements ReactableContract
      */
     public static function lockupEagerLoads(?User $authUser): array
     {
-        $with = ['reactionCounters'];
-
-        if ($authUser !== null) {
-            $authUser->loadMissing('loveReacter');
-            $reacter = $authUser->getLoveReacter();
-
-            if ($reacter->isNotNull()) {
-                $reacterId = $reacter->getId();
-
-                $with['reactions'] = function (HasMany $hasMany) use ($reacter, $reacterId) {
-                    $hasMany->with(['type'])
-                        ->where('reacter_id', '=', $reacterId)
-                        ->afterQuery(fn ($reactions) => $reactions->each->setRelation('reacter', $reacter));
-                };
-            }
-        }
-
-        return [
-            'loveReactant' => function (BelongsTo $query) use ($with) {
-                $query->with($with);
-            },
-        ];
+        return array_filter([
+            'reactions' => static::reactionsLoader($authUser),
+        ]);
     }
 
     /**
@@ -324,26 +297,6 @@ class MediaRating extends KModel implements ReactableContract
                 'selected' => null,
             ],
         ];
-    }
-
-    /**
-     * Returns the count for the given reaction.
-     *
-     * @param ParentalGuideReaction $reaction
-     *
-     * @return int
-     */
-    private function reactionCounterFor(ParentalGuideReaction $reaction): int
-    {
-        $this->loadMissing('loveReactant.reactionCounters');
-
-        $reactant = $this->getLoveReactant();
-
-        if (!$reactant->isNotNull()) {
-            return 0;
-        }
-
-        return $this->viaLoveReactant()->getReactionCounterOfType($reaction->description)->getCount();
     }
 
     /**

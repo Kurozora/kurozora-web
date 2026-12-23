@@ -30,19 +30,19 @@ class FeedMessageController extends Controller
     function details(FeedMessage $feedMessage): JsonResponse
     {
         $authUser = auth()->user();
-        $loveReactantLoader = FeedMessage::loveReactantLoader($authUser);
+        $reactionsLoader = FeedMessage::reactionsLoader($authUser);
 
-        $feedMessage->load([
+        $feedMessage->load(array_filter([
             'user' => fn($query) => $this->eagerLoadUser($query),
-            'loveReactant' => $loveReactantLoader,
-            'parentMessage' => function ($query) use ($loveReactantLoader, $authUser) {
-                $query->with([
+            'reactions' => $reactionsLoader,
+            'parentMessage' => function ($query) use ($reactionsLoader, $authUser) {
+                $query->with(array_filter([
                     'user' => fn($query) => $this->eagerLoadUser($query),
-                    'loveReactant' => $loveReactantLoader,
-                ])
+                    'reactions' => $reactionsLoader,
+                ]))
                     ->when($authUser, $this->authReShareState());
             }
-        ]);
+        ]));
 
         if ($authUser !== null) {
             $feedMessage->loadExists(['simpleReShares as isReShared' => function ($query) use ($authUser) {
@@ -102,21 +102,20 @@ class FeedMessageController extends Controller
     {
         $data = $request->validated();
         $authUser = auth()->user();
-        $loveReactantLoader = FeedMessage::loveReactantLoader($authUser);
+        $reactionsLoader = FeedMessage::reactionsLoader($authUser);
 
-        // Get the feed message replies
         $feedMessageReplies = $feedMessage->replies()
-            ->with([
+            ->with(array_filter([
                 'user' => fn($query) => $this->eagerLoadUser($query),
-                'loveReactant' => $loveReactantLoader,
-                'parentMessage' => function ($query) use ($loveReactantLoader, $authUser) {
-                    $query->with([
+                'reactions' => $reactionsLoader,
+                'parentMessage' => function ($query) use ($reactionsLoader, $authUser) {
+                    $query->with(array_filter([
                         'user' => fn($query) => $this->eagerLoadUser($query),
-                        'loveReactant' => $loveReactantLoader,
-                    ])
+                        'reactions' => $reactionsLoader,
+                    ]))
                         ->when($authUser, $this->authReShareState());
                 }
-            ])
+            ]))
             ->when($authUser, $this->authReShareState())
             ->orderByDesc('created_at')
             ->cursorPaginate($data['limit'] ?? 25);
@@ -169,20 +168,20 @@ class FeedMessageController extends Controller
         $data = $request->validated();
         $sort = $data['sort'] ?? 'recent';
         $authUser = auth()->user();
-        $loveReactantLoader = FeedMessage::loveReactantLoader($authUser);
+        $reactionsLoader = FeedMessage::reactionsLoader($authUser);
 
         $query = $reShares
-            ->with([
+            ->with(array_filter([
                 'user' => fn($query) => $this->eagerLoadUser($query),
-                'loveReactant' => $loveReactantLoader,
-                'parentMessage' => function ($query) use ($loveReactantLoader, $authUser) {
-                    $query->with([
+                'reactions' => $reactionsLoader,
+                'parentMessage' => function ($query) use ($reactionsLoader, $authUser) {
+                    $query->with(array_filter([
                         'user' => fn($query) => $this->eagerLoadUser($query),
-                        'loveReactant' => $loveReactantLoader,
-                    ])
+                        'reactions' => $reactionsLoader,
+                    ]))
                         ->when($authUser, $this->authReShareState());
                 }
-            ])
+            ]))
             ->when($authUser, $this->authReShareState());
 
         match ($sort) {

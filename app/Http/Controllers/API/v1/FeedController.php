@@ -27,7 +27,7 @@ class FeedController extends Controller
     {
         $data = $request->validated();
         $user = auth()->user();
-        $loveReactantLoader = FeedMessage::loveReactantLoader($user);
+        $reactionsLoader = FeedMessage::reactionsLoader($user);
 
         $feedMessage = FeedMessage::createFor($user, [
             'parent_id' => $data['parent_id'] ?? null,
@@ -38,17 +38,17 @@ class FeedController extends Controller
             'is_spoiler' => $data['is_spoiler'] ?? false,
         ]);
 
-        $feedMessage->load([
+        $feedMessage->load(array_filter([
             'user' => fn($query) => $this->eagerLoadUser($query),
-            'loveReactant' => $loveReactantLoader,
-            'parentMessage' => function ($query) use ($loveReactantLoader, $user) {
-                $query->with([
+            'reactions' => $reactionsLoader,
+            'parentMessage' => function ($query) use ($reactionsLoader, $user) {
+                $query->with(array_filter([
                     'user' => fn($query) => $this->eagerLoadUser($query),
-                    'loveReactant' => $loveReactantLoader,
-                ])
+                    'reactions' => $reactionsLoader,
+                ]))
                     ->when($user, $this->authReShareState());
             }
-        ]);
+        ]));
 
         return JSONResult::success([
             'data' => FeedMessageResource::collection([$feedMessage]),
@@ -96,26 +96,24 @@ class FeedController extends Controller
 
         // Get the auth user
         $user = auth()->user();
-        $loveReactantLoader = FeedMessage::loveReactantLoader($user);
+        $reactionsLoader = FeedMessage::reactionsLoader($user);
 
-        // Get the user IDs of all the users that should appear on the user's personal feed.
         $userIDs = $user->following()
             ->pluck(User::TABLE_NAME . '.id')
             ->add($user->id);
 
-        // Get paginated feed messages that are not a reply
         $feed = FeedMessage::noReplies()
-            ->with([
+            ->with(array_filter([
                 'user' => fn($query) => $this->eagerLoadUser($query),
-                'loveReactant' => $loveReactantLoader,
-                'parentMessage' => function ($query) use ($loveReactantLoader, $user) {
-                    $query->with([
+                'reactions' => $reactionsLoader,
+                'parentMessage' => function ($query) use ($reactionsLoader, $user) {
+                    $query->with(array_filter([
                         'user' => fn($query) => $this->eagerLoadUser($query),
-                        'loveReactant' => $loveReactantLoader,
-                    ])
+                        'reactions' => $reactionsLoader,
+                    ]))
                         ->when($user, $this->authReShareState());
                 }
-            ])
+            ]))
             ->when($user, $this->authReShareState())
             ->whereIn('user_id', $userIDs)
             ->orderByDesc('created_at')
@@ -141,21 +139,20 @@ class FeedController extends Controller
     {
         $data = $request->validated();
         $user = auth()->user();
-        $loveReactantLoader = FeedMessage::loveReactantLoader($user);
+        $reactionsLoader = FeedMessage::reactionsLoader($user);
 
-        // Get paginated global feed messages that are not a reply
         $feed = FeedMessage::noReplies()
-            ->with([
+            ->with(array_filter([
                 'user' => fn($query) => $this->eagerLoadUser($query),
-                'loveReactant' => $loveReactantLoader,
-                'parentMessage' => function ($query) use ($loveReactantLoader, $user) {
-                    $query->with([
+                'reactions' => $reactionsLoader,
+                'parentMessage' => function ($query) use ($reactionsLoader, $user) {
+                    $query->with(array_filter([
                         'user' => fn($query) => $this->eagerLoadUser($query),
-                        'loveReactant' => $loveReactantLoader,
-                    ])
+                        'reactions' => $reactionsLoader,
+                    ]))
                         ->when($user, $this->authReShareState());
                 }
-            ])
+            ]))
             ->when($user, $this->authReShareState())
             ->orderByDesc('created_at')
             ->cursorPaginate($data['limit'] ?? 25);

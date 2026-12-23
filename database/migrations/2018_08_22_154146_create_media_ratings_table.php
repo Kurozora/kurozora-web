@@ -17,7 +17,6 @@ return new class extends Migration
     {
         Schema::create(MediaRating::TABLE_NAME, function (Blueprint $table) {
             $table->id();
-            $table->unsignedBigInteger('love_reactant_id')->nullable();
             $table->unsignedBigInteger('user_id');
             $table->morphs('model');
             $table->double('rating')->default(MediaRating::MAX_RATING_VALUE);
@@ -30,6 +29,8 @@ return new class extends Migration
             $table->timestamp('elevated_at')->nullable();
             $table->unsignedBigInteger('elevated_by_user_id')->nullable();
             $table->timestamp('description_written_at')->nullable();
+            $table->unsignedBigInteger('helpful_count')->default(0);
+            $table->unsignedBigInteger('unhelpful_count')->default(0);
             $table->timestamps();
         });
 
@@ -41,11 +42,6 @@ return new class extends Migration
             $table->unique(['user_id', 'model_id', 'model_type']);
 
             // Set foreign key constraints
-            $table->foreign('love_reactant_id')
-                ->references('id')
-                ->on('love_reactants')
-                ->nullOnDelete()
-                ->cascadeOnUpdate();
             $table->foreign('user_id')
                 ->references('id')
                 ->on(User::TABLE_NAME)

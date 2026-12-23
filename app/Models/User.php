@@ -29,6 +29,7 @@ use App\Traits\Model\HasViews;
 use App\Traits\Model\Impersonatable;
 use App\Traits\Model\MediaRater;
 use App\Traits\Model\Noter;
+use App\Traits\Model\Reacts;
 use App\Traits\Model\Reminder;
 use App\Traits\Model\Tracker;
 use App\Traits\Model\UserBlockable;
@@ -36,8 +37,6 @@ use App\Traits\SearchFilterable;
 use App\Traits\Web\Auth\TwoFactorAuthenticatable;
 use Browser;
 use Carbon\Carbon;
-use Cog\Contracts\Love\Reacterable\Models\Reacterable as ReacterableContract;
-use Cog\Laravel\Love\Reacterable\Models\Traits\Reacterable;
 use DB;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Translation\HasLocalePreference;
@@ -80,7 +79,7 @@ use Throwable;
 use URL;
 use Xetaio\Mentions\Models\Traits\HasMentionsTrait;
 
-class User extends Authenticatable implements HasLocalePreference, HasMedia, MustVerifyEmail, PasskeyUser, ReacterableContract, Sitemapable
+class User extends Authenticatable implements HasLocalePreference, HasMedia, MustVerifyEmail, PasskeyUser, Sitemapable
 {
     use Authorizable,
         Favoriter,
@@ -105,7 +104,7 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
         Notifiable,
         PasskeyAuthenticatable,
         Prunable,
-        Reacterable,
+        Reacts,
         Reminder,
         Searchable,
         SearchFilterable,
@@ -1499,9 +1498,7 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     public function heartsReceived(): HasMany
     {
         return $this->feedMessages()
-            ->whereHas('loveReactant.reactionTotal', function (Builder $query) {
-                $query->where('count', '>', 0);
-            });
+            ->where('reactions_count', '>', 0);
     }
 
     public function libraryCompleted(): HasMany
