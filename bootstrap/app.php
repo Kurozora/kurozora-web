@@ -38,6 +38,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull;
 use Illuminate\Foundation\Http\Middleware\HandlePrecognitiveRequests;
+use Illuminate\Foundation\Http\Middleware\InvokeDeferredCallbacks;
 use Illuminate\Foundation\Http\Middleware\TrimStrings;
 use Illuminate\Foundation\Http\Middleware\ValidatePostSize;
 use Illuminate\Http\Middleware\HandleCors;
@@ -101,6 +102,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 'library_sort',
             ])
             ->use([
+                InvokeDeferredCallbacks::class,
                 // \App\Http\Middleware\TrustHosts::class,
                 TrustProxies::class,
                 HandleCors::class,

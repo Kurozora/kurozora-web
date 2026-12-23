@@ -27,7 +27,7 @@ class SiteStatsService
      *
      * @var int[]
      */
-    const array CACHE_SECONDS = [3600, 604800];
+    const array CACHE_SECONDS = [300, 900];
 
     /**
      * The days a figure counts as recent.
