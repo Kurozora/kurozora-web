@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\API\v1\ReviewController;
+use App\Http\Controllers\API\v1\StaffAppealController;
 use App\Http\Controllers\API\v1\StaffContributorController;
 use App\Http\Controllers\API\v1\StaffModerationController;
 use App\Http\Controllers\API\v1\StaffReportController;
@@ -98,6 +99,25 @@ Route::prefix('/staff')
 
                         Route::post('/flags', [StaffModerationController::class, 'flags'])
                             ->name('.flags');
+                    });
+            });
+
+        Route::prefix('/appeals')
+            ->name('.appeals')
+            ->middleware('can:moderate')
+            ->group(function () {
+                Route::get('/', [StaffAppealController::class, 'index'])
+                    ->name('.index');
+
+                Route::prefix('{appeal}')
+                    ->whereNumber('appeal')
+                    ->middleware('user.not-timed-out')
+                    ->group(function () {
+                        Route::delete('/', [StaffAppealController::class, 'destroy'])
+                            ->name('.destroy');
+
+                        Route::post('/answer', [StaffAppealController::class, 'answer'])
+                            ->name('.answer');
                     });
             });
 

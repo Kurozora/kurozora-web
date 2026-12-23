@@ -16,6 +16,24 @@ class TimeoutResource extends JsonResource
     public $resource;
 
     /**
+     * Whether to include the details staff see.
+     *
+     * @var bool $shouldIncludeStaffDetails
+     */
+    private bool $shouldIncludeStaffDetails = false;
+
+    /**
+     * Includes who issued the timeout, in place of the appeal it was reached from.
+     *
+     * @return self
+     */
+    public function includingStaffDetails(): self
+    {
+        $this->shouldIncludeStaffDetails = true;
+        return $this;
+    }
+
+    /**
      * Transform the resource into an array.
      *
      * @param Request $request
@@ -24,10 +42,6 @@ class TimeoutResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $appeal = $this->resource->relationLoaded('appeal')
-            ? $this->resource->appeal
-            : $this->resource->appeal()->first();
-
         $resource = [
             'id' => (string) $this->resource->id,
             'type' => 'timeouts',
@@ -41,6 +55,15 @@ class TimeoutResource extends JsonResource
                 'communityGuidelinesURL' => route('kb.guidelines'),
             ],
         ];
+
+        if ($this->shouldIncludeStaffDetails) {
+            $resource['attributes']['issuedBy'] = $this->resource->issuedBy?->username;
+            return $resource;
+        }
+
+        $appeal = $this->resource->relationLoaded('appeal')
+            ? $this->resource->appeal
+            : $this->resource->appeal()->first();
 
         $relationships = [
             'relationships' => [

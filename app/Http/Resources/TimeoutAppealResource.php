@@ -16,6 +16,24 @@ class TimeoutAppealResource extends JsonResource
     public $resource;
 
     /**
+     * Whether to include the details staff see.
+     *
+     * @var bool $shouldIncludeStaffDetails
+     */
+    private bool $shouldIncludeStaffDetails = false;
+
+    /**
+     * Includes who answered the appeal, the appellant and the timeout.
+     *
+     * @return self
+     */
+    public function includingStaffDetails(): self
+    {
+        $this->shouldIncludeStaffDetails = true;
+        return $this;
+    }
+
+    /**
      * Transform the resource into an array.
      *
      * @param Request $request
@@ -24,7 +42,7 @@ class TimeoutAppealResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        return [
+        $resource = [
             'id' => (string) $this->resource->id,
             'type' => 'timeout-appeals',
             'attributes' => [
@@ -35,5 +53,24 @@ class TimeoutAppealResource extends JsonResource
                 'updatedAt' => $this->resource->updated_at->timestamp,
             ],
         ];
+
+        if ($this->shouldIncludeStaffDetails) {
+            $timeout = $this->resource->timeout;
+            $resource['attributes']['respondedBy'] = $this->resource->respondedBy?->username;
+            $resource['relationships'] = [
+                'users' => [
+                    'data' => $timeout?->user !== null
+                        ? UserResourceBasic::collection([$timeout->user])
+                        : [],
+                ],
+                'timeouts' => [
+                    'data' => $timeout !== null
+                        ? [TimeoutResource::make($timeout)->includingStaffDetails()]
+                        : [],
+                ],
+            ];
+        }
+
+        return $resource;
     }
 }

@@ -3,18 +3,16 @@
 namespace App\Livewire\Staff;
 
 use App\Enums\MediaCollection;
-use App\Enums\StaffActionKind;
-use App\Models\StaffAction;
 use App\Models\TimeoutAppeal;
-use App\Services\TimeoutService;
+use App\Services\TimeoutAppealService;
 use App\Support\EntryPresentation;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -107,7 +105,7 @@ class TimeoutAppeals extends Component
     #[Computed]
     public function waitingCount(): int
     {
-        return TimeoutAppeal::whereNull('responded_at')->count();
+        return app(TimeoutAppealService::class)->waitingCount();
     }
 
     /**
@@ -156,47 +154,42 @@ class TimeoutAppeals extends Component
     /**
      * Reply and end the timeout.
      *
-     * @param TimeoutService $timeoutService
+     * @param TimeoutAppealService $timeoutAppealService
      *
      * @return void
+     * @throws ValidationException
      */
-    public function revoke(TimeoutService $timeoutService): void
+    public function revoke(TimeoutAppealService $timeoutAppealService): void
     {
-        $this->answer(true, $timeoutService);
+        $this->answer(true, $timeoutAppealService);
     }
 
     /**
      * Reply and keep the timeout.
      *
-     * @param TimeoutService $timeoutService
+     * @param TimeoutAppealService $timeoutAppealService
      *
      * @return void
+     * @throws ValidationException
      */
-    public function keep(TimeoutService $timeoutService): void
+    public function keep(TimeoutAppealService $timeoutAppealService): void
     {
-        $this->answer(false, $timeoutService);
+        $this->answer(false, $timeoutAppealService);
     }
 
     /**
      * Delete an answered appeal.
      *
+     * @param TimeoutAppealService $timeoutAppealService
+     *
      * @return void
      */
-    public function delete(): void
+    public function delete(TimeoutAppealService $timeoutAppealService): void
     {
         $staffMember = auth()->user();
         abort_unless($staffMember?->can('moderate'), 403);
 
-        $appeal = TimeoutAppeal::whereNotNull('responded_at')->findOrFail($this->appealID);
-
-        DB::transaction(function () use ($appeal, $staffMember) {
-            StaffAction::record(StaffActionKind::DeleteAppeal, $appeal, $staffMember, [
-                'user_id' => (int) $appeal->timeout?->user_id,
-                'message' => $appeal->message,
-                'response' => $appeal->response,
-            ]);
-            $appeal->delete();
-        });
+        $timeoutAppealService->delete((int) $this->appealID, $staffMember);
 
         unset($this->appeals, $this->appeal);
         $this->appealID = $this->query()->value('id');
@@ -219,20 +212,19 @@ class TimeoutAppeals extends Component
      */
     private function query(): Builder
     {
-        return TimeoutAppeal::query()
-            ->when($this->status === 'answered', fn ($query) => $query->whereNotNull('responded_at'), fn ($query) => $query->whereNull('responded_at'))
-            ->orderByDesc('id');
+        return app(TimeoutAppealService::class)->appeals($this->status === 'answered');
     }
 
     /**
      * Reply to the appeal shown and keep or end its timeout.
      *
-     * @param bool           $isRevoking
-     * @param TimeoutService $timeoutService
+     * @param bool                 $isRevoking
+     * @param TimeoutAppealService $timeoutAppealService
      *
      * @return void
+     * @throws ValidationException
      */
-    private function answer(bool $isRevoking, TimeoutService $timeoutService): void
+    private function answer(bool $isRevoking, TimeoutAppealService $timeoutAppealService): void
     {
         $staffMember = auth()->user();
         abort_unless($staffMember?->can('moderate'), 403);
@@ -250,23 +242,7 @@ class TimeoutAppeals extends Component
             return;
         }
 
-        $appeal = TimeoutAppeal::with('timeout.user')->whereNull('responded_at')->findOrFail($this->appealID);
-
-        if ($appeal->timeout?->user_id === $staffMember->id) {
-            $this->addError('response', __('Another staff member has to answer your own appeal.'));
-            return;
-        }
-
-        DB::transaction(function () use ($appeal, $response, $isRevoking, $staffMember, $timeoutService) {
-            $appeal->update([
-                'response' => $response,
-                'responded_by_id' => $staffMember->id,
-                'responded_at' => now(),
-            ]);
-
-            $wasRevoked = $isRevoking && $appeal->timeout?->user !== null && $timeoutService->revoke($appeal->timeout->user, $staffMember);
-            StaffAction::record(StaffActionKind::AnswerAppeal, $appeal, $staffMember, ['user_id' => (int) $appeal->timeout?->user_id, 'revoked' => $wasRevoked]);
-        });
+        $timeoutAppealService->answer((int) $this->appealID, $response, $isRevoking, $staffMember);
 
         $this->response = '';
         unset($this->appeals, $this->appeal, $this->waitingCount);
