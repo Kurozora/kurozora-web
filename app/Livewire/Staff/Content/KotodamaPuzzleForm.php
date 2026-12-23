@@ -64,7 +64,7 @@ class KotodamaPuzzleForm extends RecordForm
      *
      * @return array
      */
-    protected function valueRules(): array
+    public function valueRules(): array
     {
         return [
             'puzzle_date' => ['required', 'date_format:Y-m-d', Rule::unique(DailyPuzzle::class, 'puzzle_date')->ignore($this->recordID)],
@@ -81,7 +81,7 @@ class KotodamaPuzzleForm extends RecordForm
      *
      * @return array
      */
-    protected function prepareAttributes(array $attributes, Model $record): array
+    public function prepareAttributes(array $attributes, Model $record): array
     {
         if (!$record->exists && ($attributes['puzzle_number'] ?? null) === null) {
             $attributes['puzzle_number'] = (int) DailyPuzzle::max('puzzle_number') + 1;
@@ -105,7 +105,7 @@ class KotodamaPuzzleForm extends RecordForm
      *
      * @return string
      */
-    protected function modelClass(): string
+    public function modelClass(): string
     {
         return DailyPuzzle::class;
     }
@@ -115,7 +115,7 @@ class KotodamaPuzzleForm extends RecordForm
      *
      * @return string
      */
-    protected function gate(): string
+    public function gate(): string
     {
         return 'administer';
     }

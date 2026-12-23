@@ -2,8 +2,7 @@
 
 namespace App\Livewire\Staff;
 
-use App\Enums\StaffActionKind;
-use App\Models\StaffAction;
+use App\Services\StaffContentService;
 use App\Support\StaffSubjectSearch;
 use Carbon\Carbon;
 use Illuminate\Contracts\Foundation\Application;
@@ -11,7 +10,6 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -86,14 +84,14 @@ abstract class RecordForm extends Component
      *
      * @return string
      */
-    abstract protected function modelClass(): string;
+    abstract public function modelClass(): string;
 
     /**
      * The gate someone needs to use the form.
      *
      * @return string
      */
-    abstract protected function gate(): string;
+    abstract public function gate(): string;
 
     /**
      * The sections of the form with their fields.
@@ -107,7 +105,7 @@ abstract class RecordForm extends Component
      *
      * @return array
      */
-    abstract protected function valueRules(): array;
+    abstract public function valueRules(): array;
 
     /**
      * The address of the page listing the records.
@@ -480,44 +478,12 @@ abstract class RecordForm extends Component
         abort_unless(auth()->user()?->can($this->gate()), 403);
 
         $this->resetErrorBag();
-        $this->validate([
-            ...collect($this->valueRules())->mapWithKeys(fn (mixed $rules, string $key) => ['values.' . $key => $rules])->all(),
-            'newImages' => ['array', 'max:' . ($this->isSingleImage() ? 1 : 20)],
-            'newImages.*' => $this->imageRules(),
-        ], [], [
-            ...collect($this->fields())->mapWithKeys(fn (array $field, string $key) => ['values.' . $key => mb_strtolower($field['name'])])->all(),
-            'newImages.*' => __('image'),
-        ]);
+        $isNew = $this->recordID === null;
+        $record = app(StaffContentService::class)->save($this, auth()->user());
 
-        if ($this->imageCollection() !== null && $this->isImageRequired() && ($this->images->count() + count($this->newImages)) === 0) {
-            $this->addError('newImages', __('Add an image.'));
+        if ($record === null) {
             return;
         }
-
-        $record = $this->record;
-        $isNew = $record === null;
-        $changedKeys = $isNew ? array_keys($this->fields()) : $this->changedKeys;
-
-        if (!$isNew && $this->changeCount === 0) {
-            return;
-        }
-
-        $modelClass = $this->modelClass();
-        $record ??= new $modelClass;
-        $attributes = collect($changedKeys)
-            ->mapWithKeys(fn (string $key) => [$key => $this->attributeValue($key, $this->fields()[$key])])
-            ->all();
-
-        DB::transaction(function () use ($record, $attributes, $isNew, $changedKeys) {
-            $record->forceFill($this->prepareAttributes($attributes, $record))->save();
-            $extraChanges = [...$this->saveImages($record), ...$this->saveExtras($record)];
-            $changes = collect($changedKeys)
-                ->mapWithKeys(fn (string $key) => [$key => $isNew ? ['new' => $this->values[$key]] : ['old' => $this->startingValues[$key], 'new' => $this->values[$key]]])
-                ->merge($extraChanges)
-                ->all();
-
-            StaffAction::record($isNew ? StaffActionKind::CreateContent : StaffActionKind::UpdateContent, $record, auth()->user(), ['changes' => $changes]);
-        });
 
         session()->flash('success', $isNew ? __('Added.') : __('Saved.'));
         $this->redirect($this->editURL($record), navigate: true);
@@ -532,12 +498,7 @@ abstract class RecordForm extends Component
     {
         abort_unless($this->canDelete, 403);
 
-        $record = $this->record;
-
-        DB::transaction(function () use ($record) {
-            StaffAction::record(StaffActionKind::DeleteContent, $record, auth()->user(), ['values' => $this->startingValues]);
-            $record->delete();
-        });
+        app(StaffContentService::class)->delete($this, auth()->user());
 
         session()->flash('success', __('Deleted.'));
         $this->redirect($this->indexURL(), navigate: true);
@@ -582,7 +543,7 @@ abstract class RecordForm extends Component
      *
      * @return string|null
      */
-    protected function imageCollection(): ?string
+    public function imageCollection(): ?string
     {
         return null;
     }
@@ -592,7 +553,7 @@ abstract class RecordForm extends Component
      *
      * @return bool
      */
-    protected function isSingleImage(): bool
+    public function isSingleImage(): bool
     {
         return false;
     }
@@ -602,7 +563,7 @@ abstract class RecordForm extends Component
      *
      * @return bool
      */
-    protected function isImageRequired(): bool
+    public function isImageRequired(): bool
     {
         return false;
     }
@@ -612,7 +573,7 @@ abstract class RecordForm extends Component
      *
      * @return array
      */
-    protected function imageRules(): array
+    public function imageRules(): array
     {
         return ['image', 'max:2048'];
     }
@@ -628,54 +589,13 @@ abstract class RecordForm extends Component
     }
 
     /**
-     * Remove and add the images picked.
-     *
-     * @param Model $record
-     *
-     * @return array The changes to record.
-     */
-    private function saveImages(Model $record): array
-    {
-        $collection = $this->imageCollection();
-        $isReordered = $this->isImageOrderChanged;
-
-        if ($collection === null || (empty($this->removedImageIDs) && empty($this->newImages) && !$isReordered)) {
-            return [];
-        }
-
-        $keptOrder = $this->images->pluck('id')->map(fn (mixed $id) => (int) $id)->all();
-        $removedImages = $record->media()
-            ->where('collection_name', '=', $collection)
-            ->whereKey($this->removedImageIDs)
-            ->get();
-        $removedImages->each(fn (Media $media) => $media->delete());
-        $addedImages = collect($this->newImages)
-            ->map(fn (TemporaryUploadedFile $upload) => $record->addMedia($upload->getRealPath())
-                ->usingName((string) ($record->getAttribute('name') ?? $upload->getClientOriginalName()))
-                ->usingFileName($upload->getClientOriginalName())
-                ->toMediaCollection($collection));
-
-        if ($isReordered) {
-            Media::setNewOrder([...$keptOrder, ...$addedImages->pluck('id')->all()]);
-        }
-
-        return [
-            'images' => [
-                'removed' => $removedImages->pluck('file_name')->all(),
-                'added' => $addedImages->pluck('file_name')->all(),
-                'reordered' => $isReordered,
-            ],
-        ];
-    }
-
-    /**
      * Save the parts of the form beyond its fields.
      *
      * @param Model $record
      *
      * @return array The changes to record.
      */
-    protected function saveExtras(Model $record): array
+    public function saveExtras(Model $record): array
     {
         return [];
     }
@@ -688,7 +608,7 @@ abstract class RecordForm extends Component
      *
      * @return array
      */
-    protected function prepareAttributes(array $attributes, Model $record): array
+    public function prepareAttributes(array $attributes, Model $record): array
     {
         return $attributes;
     }
@@ -735,7 +655,7 @@ abstract class RecordForm extends Component
      *
      * @return mixed
      */
-    protected function attributeValue(string $key, array $field): mixed
+    public function attributeValue(string $key, array $field): mixed
     {
         $value = $this->values[$key];
 

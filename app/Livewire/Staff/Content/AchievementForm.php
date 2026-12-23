@@ -59,7 +59,7 @@ class AchievementForm extends RecordForm
      *
      * @return array
      */
-    protected function valueRules(): array
+    public function valueRules(): array
     {
         return [
             'name' => ['required', 'string', 'max:255'],
@@ -75,7 +75,7 @@ class AchievementForm extends RecordForm
      *
      * @return string
      */
-    protected function modelClass(): string
+    public function modelClass(): string
     {
         return Achievement::class;
     }
@@ -85,7 +85,7 @@ class AchievementForm extends RecordForm
      *
      * @return string
      */
-    protected function gate(): string
+    public function gate(): string
     {
         return 'administer';
     }
@@ -117,7 +117,7 @@ class AchievementForm extends RecordForm
      *
      * @return string|null
      */
-    protected function imageCollection(): ?string
+    public function imageCollection(): ?string
     {
         return MediaCollection::Symbol;
     }
@@ -127,7 +127,7 @@ class AchievementForm extends RecordForm
      *
      * @return bool
      */
-    protected function isSingleImage(): bool
+    public function isSingleImage(): bool
     {
         return true;
     }

@@ -63,7 +63,7 @@ class EditorialForm extends RecordForm
      *
      * @return array
      */
-    protected function valueRules(): array
+    public function valueRules(): array
     {
         $kind = in_array($this->values['model_type'] ?? null, self::SUBJECT_KINDS, true) ? $this->values['model_type'] : null;
 
@@ -81,7 +81,7 @@ class EditorialForm extends RecordForm
      *
      * @return string
      */
-    protected function modelClass(): string
+    public function modelClass(): string
     {
         return Editorial::class;
     }
@@ -91,7 +91,7 @@ class EditorialForm extends RecordForm
      *
      * @return string
      */
-    protected function gate(): string
+    public function gate(): string
     {
         return 'edit-catalog';
     }

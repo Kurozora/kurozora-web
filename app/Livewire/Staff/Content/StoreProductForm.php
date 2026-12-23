@@ -57,7 +57,7 @@ class StoreProductForm extends RecordForm
      *
      * @return array
      */
-    protected function valueRules(): array
+    public function valueRules(): array
     {
         return [
             'product_id' => ['required', 'string', 'max:255', Rule::unique(StoreProduct::class, 'product_id')->ignore($this->recordID)],
@@ -83,7 +83,7 @@ class StoreProductForm extends RecordForm
      *
      * @return string
      */
-    protected function modelClass(): string
+    public function modelClass(): string
     {
         return StoreProduct::class;
     }
@@ -93,7 +93,7 @@ class StoreProductForm extends RecordForm
      *
      * @return string
      */
-    protected function gate(): string
+    public function gate(): string
     {
         return 'manage-store';
     }

@@ -4,7 +4,9 @@ use App\Enums\MediaCollection;
 use App\Http\Controllers\API\v1\ReviewController;
 use App\Http\Controllers\API\v1\StaffAccountController;
 use App\Http\Controllers\API\v1\StaffAppealController;
+use App\Http\Controllers\API\v1\StaffAppStoreEventController;
 use App\Http\Controllers\API\v1\StaffCatalogToolController;
+use App\Http\Controllers\API\v1\StaffContentController;
 use App\Http\Controllers\API\v1\StaffContributorController;
 use App\Http\Controllers\API\v1\StaffImportController;
 use App\Http\Controllers\API\v1\StaffLookupController;
@@ -15,6 +17,7 @@ use App\Http\Controllers\API\v1\SuggestionController;
 use App\Http\Controllers\API\v1\TitleDeletionController;
 use App\Services\ModerationService;
 use App\Services\StaffCatalogService;
+use App\Services\StaffContentService;
 use App\Services\StaffLookupService;
 
 Route::prefix('/staff')
@@ -120,6 +123,67 @@ Route::prefix('/staff')
             ->whereIn('kind', array_keys(StaffLookupService::KINDS))
             ->middleware('can:edit-catalog')
             ->name('.lookups');
+
+        Route::prefix('/content')
+            ->name('.content')
+            ->middleware('can:use-staff-tools')
+            ->group(function () {
+                Route::prefix('/app-store-events')
+                    ->name('.app-store-events')
+                    ->middleware('can:manage-store')
+                    ->group(function () {
+                        Route::get('/new', [StaffAppStoreEventController::class, 'create'])
+                            ->name('.create');
+
+                        Route::get('/anime', [StaffAppStoreEventController::class, 'anime'])
+                            ->name('.anime');
+
+                        Route::post('/', [StaffAppStoreEventController::class, 'store'])
+                            ->name('.store');
+
+                        Route::get('/{id}', [StaffAppStoreEventController::class, 'show'])
+                            ->whereNumber('id')
+                            ->name('.show');
+                    });
+
+                Route::get('/kotodama-puzzles/scheduled-word', [StaffContentController::class, 'scheduledWord'])
+                    ->middleware('can:administer')
+                    ->name('.kotodama-puzzles.scheduled-word');
+
+                Route::put('/explore-categories/{id}/position', [StaffContentController::class, 'move'])
+                    ->whereNumber('id')
+                    ->middleware('can:administer')
+                    ->name('.explore-categories.position');
+
+                Route::get('/{kind}', [StaffContentController::class, 'index'])
+                    ->whereIn('kind', array_keys(StaffContentService::KINDS))
+                    ->name('.index');
+
+                Route::prefix('/{kind}')
+                    ->whereIn('kind', array_keys(StaffContentService::FORMS))
+                    ->group(function () {
+                        Route::get('/new', [StaffContentController::class, 'create'])
+                            ->name('.create');
+
+                        Route::post('/', [StaffContentController::class, 'store'])
+                            ->name('.store');
+
+                        Route::get('/matches', [StaffContentController::class, 'matches'])
+                            ->name('.matches');
+
+                        Route::get('/{id}', [StaffContentController::class, 'show'])
+                            ->whereNumber('id')
+                            ->name('.show');
+
+                        Route::post('/{id}', [StaffContentController::class, 'update'])
+                            ->whereNumber('id')
+                            ->name('.update');
+
+                        Route::delete('/{id}', [StaffContentController::class, 'destroy'])
+                            ->whereNumber('id')
+                            ->name('.destroy');
+                    });
+            });
 
         Route::get('/episode-counts', [StaffCatalogToolController::class, 'episodeCounts'])
             ->middleware('can:edit-catalog')

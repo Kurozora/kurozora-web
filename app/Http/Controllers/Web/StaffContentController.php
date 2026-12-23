@@ -6,6 +6,7 @@ use App\Enums\MediaCollection;
 use App\Http\Controllers\Controller;
 use App\Livewire\Staff\ContentList;
 use App\Models\AppStoreEvent;
+use App\Services\StaffContentService;
 use App\Support\EntryPresentation;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
@@ -23,7 +24,7 @@ class StaffContentController extends Controller
      */
     public function index(string $kind): Application|Factory|View
     {
-        abort_unless(auth()->user()?->can(ContentList::gateOf($kind)), 403);
+        abort_unless(auth()->user()?->can(StaffContentService::gateOf($kind)), 403);
 
         return view('staff.content-index', [
             'kind' => $kind,
@@ -40,7 +41,7 @@ class StaffContentController extends Controller
      */
     public function create(string $kind): Application|Factory|View
     {
-        abort_unless(auth()->user()?->can(ContentList::gateOf($kind)), 403);
+        abort_unless(auth()->user()?->can(StaffContentService::gateOf($kind)), 403);
 
         return view('staff.content-form', [
             'kind' => $kind,
@@ -60,9 +61,9 @@ class StaffContentController extends Controller
      */
     public function edit(string $kind, string $id): Application|Factory|View
     {
-        abort_unless(auth()->user()?->can(ContentList::gateOf($kind)), 403);
+        abort_unless(auth()->user()?->can(StaffContentService::gateOf($kind)), 403);
 
-        $modelClass = ContentList::KINDS[$kind];
+        $modelClass = StaffContentService::KINDS[$kind];
         /** @var Model $record */
         $record = $modelClass::withoutGlobalScopes()->findOrFail((int) $id);
 

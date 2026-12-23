@@ -293,7 +293,7 @@ class ExploreCategoryForm extends RecordForm
      *
      * @return array
      */
-    protected function valueRules(): array
+    public function valueRules(): array
     {
         return [
             'title' => ['required', 'string', 'max:255'],
@@ -330,7 +330,7 @@ class ExploreCategoryForm extends RecordForm
      *
      * @return array The changes to record.
      */
-    protected function saveExtras(Model $record): array
+    public function saveExtras(Model $record): array
     {
         if ($this->extraChangeCount() === 0) {
             return [];
@@ -382,7 +382,7 @@ class ExploreCategoryForm extends RecordForm
      *
      * @return string
      */
-    protected function modelClass(): string
+    public function modelClass(): string
     {
         return ExploreCategory::class;
     }
@@ -392,7 +392,7 @@ class ExploreCategoryForm extends RecordForm
      *
      * @return string
      */
-    protected function gate(): string
+    public function gate(): string
     {
         return 'administer';
     }

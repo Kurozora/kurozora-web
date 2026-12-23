@@ -104,7 +104,7 @@ class AppThemeForm extends RecordForm
      *
      * @return array
      */
-    protected function valueRules(): array
+    public function valueRules(): array
     {
         return [
             'name' => ['required', 'string', 'max:255'],
@@ -122,7 +122,7 @@ class AppThemeForm extends RecordForm
      *
      * @return string
      */
-    protected function modelClass(): string
+    public function modelClass(): string
     {
         return AppTheme::class;
     }
@@ -132,7 +132,7 @@ class AppThemeForm extends RecordForm
      *
      * @return string
      */
-    protected function gate(): string
+    public function gate(): string
     {
         return 'administer';
     }
@@ -164,7 +164,7 @@ class AppThemeForm extends RecordForm
      *
      * @return string|null
      */
-    protected function imageCollection(): ?string
+    public function imageCollection(): ?string
     {
         return MediaCollection::Screenshot;
     }
@@ -174,7 +174,7 @@ class AppThemeForm extends RecordForm
      *
      * @return bool
      */
-    protected function isImageRequired(): bool
+    public function isImageRequired(): bool
     {
         return true;
     }
@@ -184,7 +184,7 @@ class AppThemeForm extends RecordForm
      *
      * @return array
      */
-    protected function imageRules(): array
+    public function imageRules(): array
     {
         return ['image', 'max:2048', AppTheme::SCREENSHOT_RULES];
     }
