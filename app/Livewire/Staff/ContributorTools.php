@@ -2,13 +2,11 @@
 
 namespace App\Livewire\Staff;
 
-use App\Enums\ChangeStatus;
 use App\Enums\TimeoutDuration;
 use App\Enums\TimeoutReason;
-use App\Models\ContributionChange;
 use App\Models\User;
 use App\Services\ContributionService;
-use App\Support\ContributionFormatter;
+use App\Services\StaffAccountService;
 use App\Traits\Web\Auth\ConfirmsIdentity;
 use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -196,14 +194,7 @@ class ContributorTools extends Component
         $this->result = $skippedChanges->isEmpty()
             ? __('Done. Every change in the period was reverted.')
             : trans_choice('{1} Done. :count change was left in place because a later change touched its field.|[2,*] Done. :count changes were left in place because a later change touched their fields.', $skippedChanges->count());
-        $formatter = ContributionFormatter::forChanges($skippedChanges);
-        $this->skippedChanges = $skippedChanges
-            ->map(fn (ContributionChange $change) => [
-                'title' => $formatter->entryName($change->contribution),
-                'field' => $formatter->fieldName($change->contribution, $change),
-            ])
-            ->values()
-            ->all();
+        $this->skippedChanges = app(StaffAccountService::class)->describeSkippedChanges($skippedChanges);
     }
 
     /**
@@ -253,14 +244,7 @@ class ContributorTools extends Component
     #[Computed]
     public function rollbackCounts(): array
     {
-        $contributionService = app(ContributionService::class);
-
-        return [
-            'reverted' => $contributionService->rollbackChanges($this->user, $this->since())->count(),
-            'withdrawn' => ContributionChange::awaitingReview()
-                ->whereRelation('contribution', 'user_id', '=', $this->user->id)
-                ->count(),
-        ];
+        return app(StaffAccountService::class)->rollbackCounts($this->user, $this->since());
     }
 
     /**
@@ -271,21 +255,7 @@ class ContributorTools extends Component
     #[Computed]
     public function summary(): array
     {
-        $counts = ContributionChange::whereRelation('contribution', function ($query) {
-            $query->where('user_id', '=', $this->user->id)
-                ->whereNull('import_run_id');
-        })
-            ->selectRaw('status, COUNT(*) AS count')
-            ->groupBy('status')
-            ->pluck('count', 'status');
-
-        return [
-            'tier' => $this->user->effectiveContributorTier()->description,
-            'earnedTier' => $this->user->contributor_tier?->description,
-            'pending' => (int) ($counts[ChangeStatus::Pending] ?? 0),
-            'applied' => (int) ($counts[ChangeStatus::Applied] ?? 0),
-            'rejected' => (int) ($counts[ChangeStatus::Rejected] ?? 0),
-        ];
+        return app(StaffAccountService::class)->contributorSummary($this->user);
     }
 
     /**

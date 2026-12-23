@@ -5,6 +5,7 @@ namespace App\Livewire\Staff;
 use App\Enums\MediaCollection;
 use App\Enums\UserRole;
 use App\Models\User;
+use App\Services\StaffAccountService;
 use App\Support\EntryPresentation;
 use App\Traits\Web\Auth\ConfirmsIdentity;
 use Illuminate\Contracts\Foundation\Application;
@@ -140,11 +141,7 @@ class RolesForm extends Component
     #[Computed]
     public function grantableRoles(): array
     {
-        return [
-            UserRole::Moderator => UserRole::getDescription(UserRole::Moderator),
-            UserRole::Editor => UserRole::getDescription(UserRole::Editor),
-            UserRole::Admin => UserRole::getDescription(UserRole::Admin),
-        ];
+        return app(StaffAccountService::class)->grantableRoleNames();
     }
 
     /**
@@ -299,19 +296,7 @@ class RolesForm extends Component
      */
     private function stateOf(User $user): string
     {
-        $roleNames = collect($user->role_flags?->getFlags() ?? [])
-            ->filter(fn (UserRole $role) => array_key_exists($role->value, $this->grantableRoles))
-            ->map(fn (UserRole $role) => $role->description)
-            ->join(', ');
-
-        return match (true) {
-            $user->isSuperAdmin() => __('Owner'),
-            $roleNames === '' => __('No roles'),
-            $user->roles_suspended_at !== null => __(':x, suspended since :y', ['x' => $roleNames, 'y' => $user->roles_suspended_at->toFormattedDateString()]),
-            $user->hasStaffSecondFactor() => $roleNames,
-            now()->lt(User::STAFF_SECOND_FACTOR_REQUIRED_FROM) => __(':x, needs a second factor by :y', ['x' => $roleNames, 'y' => now()->parse(User::STAFF_SECOND_FACTOR_REQUIRED_FROM)->toFormattedDateString()]),
-            default => __(':x, off without a second factor', ['x' => $roleNames]),
-        };
+        return app(StaffAccountService::class)->roleState($user);
     }
 
     /**

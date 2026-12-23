@@ -6,7 +6,9 @@ use App\Enums\MediaCollection;
 use App\Enums\RatingStyle;
 use App\Models\User;
 use App\Services\EmailChangeService;
+use App\Services\StaffAccountService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class UserResourceBasic extends JsonResource
@@ -24,6 +26,24 @@ class UserResourceBasic extends JsonResource
      * @var bool $shouldIncludeSettings
      */
     private bool $shouldIncludeSettings = false;
+
+    /**
+     * Whether to include the details staff see.
+     *
+     * @var bool $shouldIncludeStaffDetails
+     */
+    private bool $shouldIncludeStaffDetails = false;
+
+    /**
+     * Includes the user's roles, and their email for admins.
+     *
+     * @return self
+     */
+    public function includingStaffDetails(): self
+    {
+        $this->shouldIncludeStaffDetails = true;
+        return $this;
+    }
 
     /**
      * Transform the resource into an array.
@@ -78,6 +98,15 @@ class UserResourceBasic extends JsonResource
             $resource['attributes'] = array_merge($resource['attributes'], $this->getUserSettings());
         }
 
+        if ($this->shouldIncludeStaffDetails) {
+            $resource['attributes']['roleNames'] = app(StaffAccountService::class)->roleNames($this->resource);
+
+            if (auth()->user()?->can('administer')) {
+                $resource['attributes']['email'] = $this->resource->email;
+                $resource['attributes']['emailConfirmedAt'] = $this->resource->email_verified_at === null ? null : Carbon::parse($this->resource->email_verified_at)->timestamp;
+            }
+        }
+
         return $resource;
     }
 
@@ -129,6 +158,7 @@ class UserResourceBasic extends JsonResource
             'canEditCatalog' => $this->resource->can('edit-catalog'),
             'canModerate' => $this->resource->can('moderate'),
             'canAdminister' => $this->resource->can('administer'),
+            'canManageRoles' => $this->resource->can('manage-roles'),
             'reputationRank' => $this->resource->reputationRank(),
         ];
     }

@@ -73,7 +73,19 @@
                         </x-edit.row>
 
                         <x-edit.row :label="__('Length')">
-                            <span class="text-right">{{ $timeout?->is_permanent ? __('Permanent') : __('Until :x', ['x' => $timeout?->expires_at?->isoFormat('lll')]) }}</span>
+                            @php
+                                $endedAt = $timeout?->revoked_at ?? (!$timeout?->is_permanent && $timeout?->expires_at?->isPast() ? $timeout->expires_at : null);
+                            @endphp
+
+                            <span class="text-right">
+                                @if ($endedAt !== null)
+                                    {{ __('Ended :x', ['x' => $endedAt->isoFormat('lll')]) }}
+                                @elseif ($timeout?->is_permanent)
+                                    {{ __('Permanent') }}
+                                @else
+                                    {{ __('Until :x', ['x' => $timeout?->expires_at?->isoFormat('lll')]) }}
+                                @endif
+                            </span>
                         </x-edit.row>
 
                         <x-edit.row :label="__('Issued By')">

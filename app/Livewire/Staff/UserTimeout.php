@@ -6,6 +6,7 @@ use App\Enums\TimeoutDuration;
 use App\Enums\TimeoutReason;
 use App\Models\Timeout;
 use App\Models\User;
+use App\Services\StaffAccountService;
 use App\Services\TimeoutService;
 use BenSampo\Enum\Rules\EnumValue;
 use Illuminate\Contracts\Foundation\Application;
@@ -68,11 +69,7 @@ class UserTimeout extends Component
     #[Computed]
     public function activeTimeout(): ?Timeout
     {
-        return $this->user->timeouts()
-            ->active()
-            ->with('issuedBy:id,username')
-            ->latest('id')
-            ->first();
+        return app(StaffAccountService::class)->activeTimeout($this->user);
     }
 
     /**
@@ -83,11 +80,7 @@ class UserTimeout extends Component
     #[Computed]
     public function blocker(): ?string
     {
-        return match (true) {
-            $this->user->id === auth()->id() => __('You can’t time yourself out.'),
-            $this->user->holdsUserRoles() => __('Staff accounts can’t be timed out. Remove their roles first.'),
-            default => null,
-        };
+        return app(StaffAccountService::class)->timeoutBlocker($this->user, auth()->user());
     }
 
     /**

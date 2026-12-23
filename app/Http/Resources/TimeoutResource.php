@@ -23,7 +23,7 @@ class TimeoutResource extends JsonResource
     private bool $shouldIncludeStaffDetails = false;
 
     /**
-     * Includes who issued the timeout, in place of the appeal it was reached from.
+     * Includes who issued the timeout and when it was ended, in place of the appeal it was reached from.
      *
      * @return self
      */
@@ -58,6 +58,7 @@ class TimeoutResource extends JsonResource
 
         if ($this->shouldIncludeStaffDetails) {
             $resource['attributes']['issuedBy'] = $this->resource->issuedBy?->username;
+            $resource['attributes']['revokedAt'] = $this->resource->revoked_at?->timestamp;
             return $resource;
         }
 

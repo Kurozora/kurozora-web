@@ -10,6 +10,16 @@ use Illuminate\Validation\Rule;
 class ChangeStaffRolesRequest extends FormRequest
 {
     /**
+     * Prepare the data for validation.
+     *
+     * @return void
+     */
+    protected function prepareForValidation(): void
+    {
+        $this->mergeIfMissing(['roles' => []]);
+    }
+
+    /**
      * Get the validation rules that apply to the request.
      *
      * @return array

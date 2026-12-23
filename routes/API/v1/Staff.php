@@ -1,6 +1,8 @@
 <?php
 
+use App\Enums\MediaCollection;
 use App\Http\Controllers\API\v1\ReviewController;
+use App\Http\Controllers\API\v1\StaffAccountController;
 use App\Http\Controllers\API\v1\StaffAppealController;
 use App\Http\Controllers\API\v1\StaffContributorController;
 use App\Http\Controllers\API\v1\StaffModerationController;
@@ -32,12 +34,51 @@ Route::prefix('/staff')
                     });
             });
 
+        Route::prefix('/users')
+            ->name('.users')
+            ->middleware('can:use-staff-tools')
+            ->group(function () {
+                Route::get('/', [StaffAccountController::class, 'index'])
+                    ->name('.index');
+
+                Route::get('/{user}', [StaffAccountController::class, 'show'])
+                    ->whereNumber('user')
+                    ->name('.show');
+
+                Route::prefix('/{user}')
+                    ->whereNumber('user')
+                    ->middleware(['can:administer', 'user.not-timed-out'])
+                    ->group(function () {
+                        Route::post('/account', [StaffAccountController::class, 'update'])
+                            ->name('.account');
+
+                        Route::post('/password-reset', [StaffAccountController::class, 'sendPasswordReset'])
+                            ->name('.password-reset');
+
+                        Route::delete('/images/{collection}', [StaffAccountController::class, 'removeImage'])
+                            ->whereIn('collection', [MediaCollection::Profile, MediaCollection::Banner])
+                            ->name('.images.destroy');
+
+                        Route::post('/achievements/{achievement}', [StaffAccountController::class, 'grantAchievement'])
+                            ->whereNumber('achievement')
+                            ->name('.achievements.store');
+
+                        Route::delete('/achievements/{achievement}', [StaffAccountController::class, 'revokeAchievement'])
+                            ->whereNumber('achievement')
+                            ->name('.achievements.destroy');
+                    });
+            });
+
         Route::prefix('/users/{user}')
             ->name('.users')
             ->group(function () {
                 Route::get('/contributions', [StaffContributorController::class, 'contributions'])
                     ->middleware('can:edit-catalog')
                     ->name('.contributions');
+
+                Route::get('/rollback-preview', [StaffContributorController::class, 'rollbackPreview'])
+                    ->middleware('can:edit-catalog')
+                    ->name('.rollback-preview');
 
                 Route::middleware('user.not-timed-out')
                     ->group(function () {
@@ -145,6 +186,10 @@ Route::prefix('/staff')
             ->group(function () {
                 Route::get('/', [StaffRoleController::class, 'index'])
                     ->name('.index');
+
+                Route::get('/{user}', [StaffRoleController::class, 'show'])
+                    ->whereNumber('user')
+                    ->name('.show');
 
                 Route::post('/{user}', [StaffRoleController::class, 'update'])
                     ->name('.update');

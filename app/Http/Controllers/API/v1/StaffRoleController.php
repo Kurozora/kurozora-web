@@ -21,14 +21,27 @@ class StaffRoleController extends Controller
      */
     public function index(): JsonResponse
     {
-        $staff = User::where('role_flags', '<>', UserRole::None)
-            ->orWhereNotNull('roles_suspended_at')
-            ->with(['media'])
+        $staff = User::where(fn ($query) => $query->where('role_flags', '<>', UserRole::None)->orWhereNotNull('roles_suspended_at'))
+            ->withProfileEagerLoad(auth()->user())
             ->orderBy('username')
             ->get();
 
         return JSONResult::success([
             'data' => StaffRoleResource::collection($staff),
+        ]);
+    }
+
+    /**
+     * Returns an account's roles.
+     *
+     * @param int $user
+     *
+     * @return JsonResponse
+     */
+    public function show(int $user): JsonResponse
+    {
+        return JSONResult::success([
+            'data' => [StaffRoleResource::make(User::withProfileEagerLoad(auth()->user())->findOrFail($user))],
         ]);
     }
 

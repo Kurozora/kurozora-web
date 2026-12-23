@@ -3,8 +3,8 @@
 namespace App\Livewire\Staff;
 
 use App\Enums\MediaCollection;
-use App\Enums\UserRole;
 use App\Models\User;
+use App\Services\StaffAccountService;
 use App\Support\EntryPresentation;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Pagination\Paginator;
@@ -78,21 +78,7 @@ class UserList extends Component
     #[Computed]
     public function users(): Paginator
     {
-        $search = ltrim(trim($this->search), '@');
-        $like = '%' . addcslashes($search, '%_\\') . '%';
-
-        return User::query()
-            ->with(EntryPresentation::withImages(MediaCollection::Profile))
-            ->when($search !== '', fn ($query) => $query->where(function ($query) use ($like) {
-                $query->where('username', 'like', $like)
-                    ->orWhere('slug', 'like', $like);
-
-                if ($this->canSeeEmail) {
-                    $query->orWhere('email', 'like', $like);
-                }
-            }))
-            ->when($this->isUnconfirmedOnly && $this->canSeeEmail, fn ($query) => $query->whereNull('email_verified_at'))
-            ->orderByDesc('id')
+        return app(StaffAccountService::class)->accounts($this->search, $this->isUnconfirmedOnly, $this->canSeeEmail, fn ($query) => $query->with(EntryPresentation::withImages(MediaCollection::Profile)))
             ->simplePaginate(self::PER_PAGE);
     }
 
@@ -129,10 +115,7 @@ class UserList extends Component
                 'image' => $user->getFirstMediaUrl(MediaCollection::Profile) ?: asset('images/placeholders/user_profile.webp'),
                 'imageShape' => 'circle',
                 'cells' => [
-                    'roles' => collect($user->role_flags?->getFlags() ?? [])
-                        ->reject(fn (UserRole $role) => $role->value === UserRole::None)
-                        ->map(fn (UserRole $role) => $role->description)
-                        ->join(', '),
+                    'roles' => implode(', ', app(StaffAccountService::class)->roleNames($user)),
                     'pro' => (bool) $user->is_pro,
                     'plus' => (bool) $user->is_subscribed,
                     'confirmed' => $user->email_verified_at !== null,

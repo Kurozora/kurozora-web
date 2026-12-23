@@ -6,12 +6,13 @@ use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\FreezeUserRequest;
 use App\Http\Requests\GetPaginatedRequest;
+use App\Http\Requests\RollbackPreviewRequest;
 use App\Http\Requests\RollbackUserRequest;
 use App\Http\Resources\ContributionResource;
 use App\Models\Contribution;
-use App\Models\ContributionChange;
 use App\Models\User;
 use App\Services\ContributionService;
+use App\Services\StaffAccountService;
 use App\Support\ContributionFormatter;
 use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -69,7 +70,7 @@ class StaffContributorController extends Controller
 
         return JSONResult::success([
             'data' => [
-                'skippedChanges' => $skippedChanges->map(fn (ContributionChange $change) => (string) $change->id)->values(),
+                'skippedChanges' => app(StaffAccountService::class)->describeSkippedChanges($skippedChanges),
             ],
         ]);
     }
@@ -91,8 +92,24 @@ class StaffContributorController extends Controller
 
         return JSONResult::success([
             'data' => [
-                'skippedChanges' => $skippedChanges->map(fn (ContributionChange $change) => (string) $change->id)->values(),
+                'skippedChanges' => app(StaffAccountService::class)->describeSkippedChanges($skippedChanges),
             ],
+        ]);
+    }
+
+    /**
+     * Returns how many changes a rollback from the time would revert and withdraw.
+     *
+     * @param RollbackPreviewRequest $request
+     * @param User                   $user
+     * @param StaffAccountService    $staffAccountService
+     *
+     * @return JsonResponse
+     */
+    public function rollbackPreview(RollbackPreviewRequest $request, User $user, StaffAccountService $staffAccountService): JsonResponse
+    {
+        return JSONResult::success([
+            'data' => $staffAccountService->rollbackCounts($user, Carbon::createFromTimestamp($request->validated('since'))),
         ]);
     }
 
