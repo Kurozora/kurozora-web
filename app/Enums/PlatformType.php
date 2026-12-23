@@ -20,4 +20,24 @@ final class PlatformType extends Enum
     const int OperatingSystem = 4;
     const int PortableConsole = 5;
     const int Computer = 6;
+
+    /**
+     * Returns the description of the platform type.
+     *
+     * @param mixed $value
+     *
+     * @return string
+     */
+    public static function getDescription(mixed $value): string
+    {
+        return match ((int) $value) {
+            self::Console => __('Console'),
+            self::Arcade => __('Arcade'),
+            self::Platform => __('Platform'),
+            self::OperatingSystem => __('Operating System'),
+            self::PortableConsole => __('Portable Console'),
+            self::Computer => __('Computer'),
+            default => parent::getDescription($value),
+        };
+    }
 }

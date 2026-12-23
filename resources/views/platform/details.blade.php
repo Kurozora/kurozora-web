@@ -57,7 +57,7 @@
                     </div>
 
                     @if (!empty($platform->started_at))
-                        <p class="text-lg">{{ __('Released On on :x', ['x' => $platform->started_at->toFormattedDateString()]) }}</p>
+                        <p class="text-lg">{{ __('Released on :x', ['x' => $platform->started_at->toFormattedDateString()]) }}</p>
                     @endif
                 </div>
             </section>
@@ -110,7 +110,7 @@
 
                     <x-information-list id="type" title="{{ __('Type') }}" icon="{{ asset('images/symbols/safari.svg') }}">
                         <x-slot:information>
-                            {{ $platform->type->key ?? '-' }}
+                            {{ $platform->type?->description ?? '-' }}
                         </x-slot:information>
                     </x-information-list>
                 </div>

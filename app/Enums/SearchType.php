@@ -9,6 +9,7 @@ use App\Models\Franchise;
 use App\Models\Game;
 use App\Models\Manga;
 use App\Models\Person;
+use App\Models\Platform;
 use App\Models\Song;
 use App\Models\Studio;
 use App\Models\Tag;
@@ -24,6 +25,7 @@ use BenSampo\Enum\Exceptions\InvalidEnumKeyException;
  * @method static SearchType Games()
  * @method static SearchType Literatures()
  * @method static SearchType People()
+ * @method static SearchType Platforms()
  * @method static SearchType Shows()
  * @method static SearchType Songs()
  * @method static SearchType Studios()
@@ -39,6 +41,7 @@ final class SearchType extends Enum
     const string Games = 'games';
     const string Literatures = 'literatures';
     const string People = 'people';
+    const string Platforms = 'platforms';
     const string Shows = 'shows';
     const string Songs = 'songs';
     const string Studios = 'studios';
@@ -63,6 +66,7 @@ final class SearchType extends Enum
             Character::class => SearchType::Characters(),
             Episode::class => SearchType::Episodes(),
             Person::class => SearchType::People(),
+            Platform::class => SearchType::Platforms(),
             Song::class => SearchType::Songs(),
             Studio::class => SearchType::Studios(),
             Tag::class => SearchType::Tags(),

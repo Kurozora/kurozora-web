@@ -13,6 +13,7 @@ use App\Http\Resources\EpisodeResourceIdentity;
 use App\Http\Resources\GameResourceIdentity;
 use App\Http\Resources\LiteratureResourceIdentity;
 use App\Http\Resources\PersonResourceIdentity;
+use App\Http\Resources\PlatformResourceIdentity;
 use App\Http\Resources\SongResourceIdentity;
 use App\Http\Resources\FranchiseResourceIdentity;
 use App\Http\Resources\StudioResourceIdentity;
@@ -26,6 +27,7 @@ use App\Models\Franchise;
 use App\Models\Game;
 use App\Models\Manga;
 use App\Models\Person;
+use App\Models\Platform;
 use App\Models\Song;
 use App\Models\Studio;
 use App\Models\Tag;
@@ -186,6 +188,20 @@ class SearchController extends Controller
 
                     $response[SearchType::Studios] = [
                         'data' => StudioResourceIdentity::collection($resource),
+                        'next' => empty($nextPageURL) ? null : $nextPageURL
+                    ];
+                    break;
+                case SearchType::Platforms:
+                    $resource = Platform::search($data['query'] ?? '');
+                    $this->filter(Platform::class, $request, $resource);
+                    $this->order(Platform::class, $request, $resource);
+                    $resource = $resource->paginate($data['limit'] ?? 5)
+                        ->appends($data);
+
+                    $nextPageURL = $this->nextPageUrlFor($request, $resource, $type);
+
+                    $response[SearchType::Platforms] = [
+                        'data' => PlatformResourceIdentity::collection($resource),
                         'next' => empty($nextPageURL) ? null : $nextPageURL
                     ];
                     break;
@@ -584,6 +600,13 @@ class SearchController extends Controller
                         ->map(function (array $item): ?string {
                             return $item['name'];
                         });
+                    $response = $response->merge($resource);
+                    break;
+                case SearchType::Platforms:
+                    $resource = collect(Platform::search($query)
+                        ->take($data['limit'] ?? 5)
+                        ->raw()['hits'])
+                        ->map(fn (array $item): ?string => $item['name'] ?? $item['original_name'] ?? null);
                     $response = $response->merge($resource);
                     break;
                 case SearchType::Tags:

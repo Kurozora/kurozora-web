@@ -13,6 +13,7 @@ use App\Traits\Model\Contributable;
 use App\Traits\Model\HasSlug;
 use App\Traits\Model\HasTranslations;
 use App\Traits\Model\HasViews;
+use App\Traits\SearchFilterable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
@@ -35,6 +36,7 @@ class Platform extends KModel implements HasMedia, Sitemapable
         InteractsWithMedia,
         InteractsWithMediaExtension,
         Searchable,
+        SearchFilterable,
         SoftDeletes;
 
     // Maximum relationships fetch limit
