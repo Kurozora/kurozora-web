@@ -1,4 +1,4 @@
-<div class="flex flex-col gap-6 pl-4 pr-4">
+<div class="flex flex-col gap-6 pl-4 pr-4" data-unsaved-changes="{{ $this->hasUnsavedChanges ? 'true' : 'false' }}">
     <x-settings.section :title="__('Contributor')">
         <div class="flex items-center justify-between gap-3 h-11 pl-4 pr-4">
             <span>{{ __('Tier') }}</span>

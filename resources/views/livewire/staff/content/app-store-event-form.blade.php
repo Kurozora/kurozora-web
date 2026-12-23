@@ -1,4 +1,4 @@
-<div>
+<div data-unsaved-changes="{{ $this->hasUnsavedChanges ? 'true' : 'false' }}">
     <div class="xl:safe-area-inset">
         <div class="flex flex-col gap-8 pl-4 pr-4">
             <section>

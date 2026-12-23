@@ -196,6 +196,17 @@ class TimeoutAppeals extends Component
     }
 
     /**
+     * Whether a reply is written but not sent.
+     *
+     * @return bool
+     */
+    #[Computed]
+    public function hasUnsavedChanges(): bool
+    {
+        return $this->appealID !== null && trim($this->response) !== '';
+    }
+
+    /**
      * Render the component.
      *
      * @return Application|Factory|View

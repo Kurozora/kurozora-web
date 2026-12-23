@@ -64,6 +64,17 @@ class CatalogImports extends Component
     }
 
     /**
+     * Whether the import values differ from the ones the page started with.
+     *
+     * @return bool
+     */
+    #[Computed]
+    public function hasUnsavedChanges(): bool
+    {
+        return $this->values != app(CatalogImportService::class)->startingValues();
+    }
+
+    /**
      * The picked import.
      *
      * @return array

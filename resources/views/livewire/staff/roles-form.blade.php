@@ -1,4 +1,4 @@
-<div class="flex flex-col gap-6 pl-4 pr-4">
+<div class="flex flex-col gap-6 pl-4 pr-4" data-unsaved-changes="{{ $this->changeCount() > 0 ? 'true' : 'false' }}">
     <div
         class="relative"
         x-data="{ isOpen: false }"

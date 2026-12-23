@@ -1,4 +1,4 @@
-<div class="flex flex-col gap-6 pl-4 pr-4">
+<div class="flex flex-col gap-6 pl-4 pr-4" data-unsaved-changes="{{ empty($this->changedKeys) ? 'false' : 'true' }}">
     <section class="bg-secondary rounded-xl overflow-hidden">
         <div class="relative h-28 bg-tertiary">
             @if ($this->images[\App\Enums\MediaCollection::Banner] !== null)

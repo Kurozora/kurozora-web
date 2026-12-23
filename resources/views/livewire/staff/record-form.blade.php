@@ -1,4 +1,4 @@
-<div>
+<div data-unsaved-changes="{{ $this->changeCount > 0 ? 'true' : 'false' }}">
     <div class="xl:safe-area-inset">
         <div class="flex flex-col gap-8 pl-4 pr-4">
             @foreach ($this->sections() as $sectionKey => $section)

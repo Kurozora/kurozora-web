@@ -160,6 +160,7 @@
             </div>
 
             <x-alert />
+            <x-unsaved-changes-dialog />
 
             @if (session()->has('success'))
                 <x-flash-message :message="session('success')" />

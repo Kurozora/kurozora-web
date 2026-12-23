@@ -8,6 +8,9 @@
 <article
     {{ $attributes->merge(['class' => 'flex flex-col gap-3 pt-4 pb-4 pl-4 pr-4 bg-secondary rounded-xl']) }}
     @if ($isTextEditable)
+        data-unsaved-changes="false"
+        data-unsaved-changes-live
+        x-bind:data-unsaved-changes="isEditing && editedText.trim() !== originalText.trim() ? 'true' : 'false'"
         x-data="{
             isEditing: false,
             isSaving: false,

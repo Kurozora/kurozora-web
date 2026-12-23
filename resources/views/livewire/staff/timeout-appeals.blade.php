@@ -1,4 +1,4 @@
-<div class="xl:safe-area-inset">
+<div class="xl:safe-area-inset" data-unsaved-changes="{{ $this->hasUnsavedChanges ? 'true' : 'false' }}">
     <div class="flex flex-col gap-4 pl-4 pr-4">
         <x-segmented-control
             :label="__('Timeout Appeals')"

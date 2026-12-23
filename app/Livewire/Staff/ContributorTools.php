@@ -288,6 +288,17 @@ class ContributorTools extends Component
     }
 
     /**
+     * Whether a rollback or freeze is filled in but not run.
+     *
+     * @return bool
+     */
+    #[Computed]
+    public function hasUnsavedChanges(): bool
+    {
+        return $this->isRollingBack && (trim($this->note) !== '' || $this->reasonKey !== null);
+    }
+
+    /**
      * Render the component.
      *
      * @return Application|Factory|View

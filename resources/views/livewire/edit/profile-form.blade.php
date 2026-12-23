@@ -1,4 +1,4 @@
-<div>
+<div data-unsaved-changes="{{ $this->changeCount > 0 ? 'true' : 'false' }}">
     <div class="flex flex-col gap-6 pl-4 pr-4 lg:flex-row lg:items-start">
         <nav class="hidden sticky top-26 z-10 shrink-0 flex-col gap-1 w-64 pt-2 pb-2 pl-2 pr-2 bg-secondary rounded-xl lg:flex">
             @island(name: 'section-list', always: true)

@@ -192,6 +192,17 @@ class BulkTvRatings extends Component
     }
 
     /**
+     * Whether titles, a TV rating or a note are picked but not applied.
+     *
+     * @return bool
+     */
+    #[Computed]
+    public function hasUnsavedChanges(): bool
+    {
+        return !empty($this->pickedIDs) || $this->tvRating !== '' || trim($this->note) !== '';
+    }
+
+    /**
      * Render the component.
      *
      * @return Application|Factory|View

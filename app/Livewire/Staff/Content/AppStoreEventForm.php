@@ -40,6 +40,17 @@ class AppStoreEventForm extends Component
     }
 
     /**
+     * Whether the event has values the person hasn't asked for yet.
+     *
+     * @return bool
+     */
+    #[Computed]
+    public function hasUnsavedChanges(): bool
+    {
+        return $this->values != app(StaffContentService::class)->appStoreEventDefaults();
+    }
+
+    /**
      * The anime matching the search.
      *
      * @return array

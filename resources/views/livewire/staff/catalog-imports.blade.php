@@ -4,7 +4,7 @@
     $secondRow = array_values(array_filter($import['inputs'], fn (array $input) => in_array($input['kind'], ['choices', 'toggle'], true)));
 @endphp
 
-<div class="xl:safe-area-inset">
+<div class="xl:safe-area-inset" data-unsaved-changes="{{ $this->hasUnsavedChanges ? 'true' : 'false' }}">
     <div class="flex flex-col gap-8 pl-4 pr-4">
         <section class="flex flex-col gap-4 pt-4 pb-4 pl-4 pr-4 bg-secondary rounded-xl">
             <div>
