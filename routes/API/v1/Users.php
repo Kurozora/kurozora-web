@@ -10,6 +10,7 @@ use App\Http\Controllers\API\v1\TwoFactorChallengeController;
 use App\Http\Controllers\API\v1\UserBlockController;
 use App\Http\Controllers\API\v1\UserController;
 use App\Http\Controllers\API\v1\UserFavoriteController;
+use App\Http\Controllers\API\v1\UserListRandomController;
 use App\Http\Controllers\API\v1\UserNoteController;
 use App\Http\Controllers\API\v1\UserTimeoutController;
 use App\Http\Controllers\API\v1\UserWatchedEpisodeController;
@@ -95,9 +96,17 @@ Route::prefix('/users')
                     ->middleware(['auth.kurozora:optional', 'throttle:api.library'])
                     ->name('.library.index');
 
+                Route::get('/library/random', [UserListRandomController::class, 'library'])
+                    ->middleware('auth.kurozora:optional')
+                    ->name('.library.random');
+
                 Route::get('/favorites', [UserFavoriteController::class, 'index'])
                     ->middleware('auth.kurozora:optional')
                     ->name('.favorites');
+
+                Route::get('/favorites/random', [UserListRandomController::class, 'favorite'])
+                    ->middleware('auth.kurozora:optional')
+                    ->name('.favorites.random');
 
                 Route::get('/feed-messages', [UserController::class, 'getFeedMessages'])
                     ->middleware('auth.kurozora:optional')

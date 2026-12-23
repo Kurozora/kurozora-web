@@ -5,6 +5,7 @@ use App\Http\Controllers\API\v1\AnimeController;
 use App\Http\Controllers\API\v1\AnimeEditingController;
 use App\Http\Controllers\API\v1\MuseumController;
 use App\Http\Controllers\API\v1\ParentalGuideController;
+use App\Http\Controllers\API\v1\TitleBrowseController;
 use App\Http\Controllers\API\v1\TitleDeletionController;
 use App\Http\Controllers\API\v1\TitleMergeController;
 use App\Http\Controllers\API\v1\TrailerController;
@@ -25,10 +26,30 @@ Route::prefix('/anime')
             ->middleware('auth.kurozora:optional')
             ->name('.upcoming');
 
+        Route::get('/upcoming/random', [TitleBrowseController::class, 'randomUpcoming'])
+            ->middleware('auth.kurozora:optional')
+            ->defaults('kind', UserLibraryKind::Anime)
+            ->name('.upcoming.random');
+
+        Route::get('/continuing', [TitleBrowseController::class, 'continuing'])
+            ->middleware('auth.kurozora:optional')
+            ->defaults('kind', UserLibraryKind::Anime)
+            ->name('.continuing');
+
+        Route::get('/continuing/random', [TitleBrowseController::class, 'randomContinuing'])
+            ->middleware('auth.kurozora:optional')
+            ->defaults('kind', UserLibraryKind::Anime)
+            ->name('.continuing.random');
+
         Route::get('/trailers', [TrailerController::class, 'index'])
             ->middleware('auth.kurozora:optional')
             ->defaults('kind', UserLibraryKind::Anime)
             ->name('.trailers');
+
+        Route::get('/trailers/random', [TitleBrowseController::class, 'randomTrailer'])
+            ->middleware('auth.kurozora:optional')
+            ->defaults('kind', UserLibraryKind::Anime)
+            ->name('.trailers.random');
 
         Route::get('/seasons', [AnimeController::class, 'browseSeason'])
             ->middleware('auth.kurozora:optional')

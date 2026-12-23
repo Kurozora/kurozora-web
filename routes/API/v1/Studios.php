@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\API\v1\EntryRandomController;
 use App\Http\Controllers\API\v1\StudioController;
 use App\Http\Controllers\API\v1\StudioEditingController;
 
@@ -10,6 +11,10 @@ Route::prefix('/studios')
         Route::get('/', [StudioController::class, 'index'])
             ->middleware('auth.kurozora:optional')
             ->name('.index');
+
+        Route::get('/random', [EntryRandomController::class, 'studio'])
+            ->middleware('auth.kurozora:optional')
+            ->name('.random');
 
         Route::prefix('{studio}')
             ->group(function () {

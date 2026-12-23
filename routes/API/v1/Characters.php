@@ -4,6 +4,7 @@ use App\Http\Controllers\API\v1\CharacterController;
 use App\Http\Controllers\API\v1\CharacterDeletionController;
 use App\Http\Controllers\API\v1\CharacterEditingController;
 use App\Http\Controllers\API\v1\CharacterMergeController;
+use App\Http\Controllers\API\v1\EntryRandomController;
 use App\Http\Controllers\API\v1\HistoryController;
 
 Route::prefix('/characters')
@@ -13,6 +14,10 @@ Route::prefix('/characters')
         Route::get('/', [CharacterController::class, 'index'])
             ->middleware('auth.kurozora:optional')
             ->name('.index');
+
+        Route::get('/random', [EntryRandomController::class, 'character'])
+            ->middleware('auth.kurozora:optional')
+            ->name('.random');
 
         Route::prefix('{character}')
             ->group(function () {

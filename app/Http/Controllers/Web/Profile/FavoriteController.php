@@ -6,8 +6,8 @@ use App\Enums\UserLibraryKind;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GetSearchIndexRequest;
 use App\Models\User;
+use App\Services\UserListRandomService;
 use App\Support\SearchCriteria;
-use App\Traits\Controller\ConstrainsToLibrary;
 use App\Traits\Controller\ResolvesKind;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
@@ -16,7 +16,6 @@ use Illuminate\Http\RedirectResponse;
 
 class FavoriteController extends Controller
 {
-    use ConstrainsToLibrary;
     use ResolvesKind;
 
     /**
@@ -91,12 +90,7 @@ class FavoriteController extends Controller
      */
     public function random(User $user, int $kind): RedirectResponse
     {
-        $modelClass = $this->modelClass($kind);
-
-        $item = $user->whereFavorited($modelClass)
-            ->tap($this->libraryConstraint($modelClass, $user))
-            ->inRandomOrder()
-            ->first();
+        $item = app(UserListRandomService::class)->favorite($user, $this->modelClass($kind));
 
         if ($item === null) {
             return back();

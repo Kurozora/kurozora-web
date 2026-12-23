@@ -5,6 +5,7 @@ use App\Http\Controllers\API\v1\SeasonController;
 use App\Http\Controllers\API\v1\SeasonDeletionController;
 use App\Http\Controllers\API\v1\SeasonEditingController;
 use App\Http\Controllers\API\v1\SeasonMergeController;
+use App\Http\Controllers\API\v1\TitleBrowseController;
 use App\Services\EpisodeToolsService;
 
 Route::prefix('/seasons')
@@ -27,6 +28,10 @@ Route::prefix('/seasons')
                 Route::get('/episodes', [SeasonController::class, 'episodes'])
                     ->middleware('auth.kurozora:optional')
                     ->name('.episodes');
+
+                Route::get('/episodes/random', [TitleBrowseController::class, 'randomSeasonEpisode'])
+                    ->middleware('auth.kurozora:optional')
+                    ->name('.episodes.random');
 
                 Route::post('/watched', [SeasonController::class, 'watched'])
                     ->middleware('auth.kurozora')

@@ -13,6 +13,7 @@ use App\Models\Game;
 use App\Models\Video;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 
 class TrailerController extends Controller
 {
@@ -48,7 +49,9 @@ class TrailerController extends Controller
         }
 
         match ($sort) {
-            TrailerSort::JustAdded => $videos->orderByDesc(Video::TABLE_NAME . '.published_at')
+            TrailerSort::JustAdded => $videos->select(Video::TABLE_NAME . '.*')
+                ->addSelect(DB::raw('COALESCE(' . Video::TABLE_NAME . ".published_at, '0001-01-01') as published_sort"))
+                ->orderByDesc('published_sort')
                 ->orderByDesc(Video::TABLE_NAME . '.id'),
             default => $videos->orderByDesc(Video::TABLE_NAME . '.view_count')
                 ->orderByDesc(Video::TABLE_NAME . '.id'),

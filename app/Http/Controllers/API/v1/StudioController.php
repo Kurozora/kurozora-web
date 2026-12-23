@@ -29,6 +29,7 @@ use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Redirector;
+use Illuminate\Support\Facades\DB;
 
 class StudioController extends Controller
 {
@@ -247,7 +248,8 @@ class StudioController extends Controller
 
         // Get the anime
         $anime = $studio->anime()
-            ->orderBy('started_at')
+            ->addSelect(DB::raw('COALESCE(' . Anime::TABLE_NAME . ".started_at, '0001-01-01') as started_sort"))
+            ->orderBy('started_sort')
             ->orderBy(Anime::TABLE_NAME . '.id')
             ->cursorPaginate($data['limit'] ?? 25);
 
@@ -273,7 +275,8 @@ class StudioController extends Controller
 
         // Get the literatures
         $literatures = $studio->manga()
-            ->orderBy('started_at')
+            ->addSelect(DB::raw('COALESCE(' . Manga::TABLE_NAME . ".started_at, '0001-01-01') as started_sort"))
+            ->orderBy('started_sort')
             ->orderBy(Manga::TABLE_NAME . '.id')
             ->cursorPaginate($data['limit'] ?? 25);
 
@@ -299,7 +302,8 @@ class StudioController extends Controller
 
         // Get the games
         $games = $studio->games()
-            ->orderBy('published_at')
+            ->addSelect(DB::raw('COALESCE(' . Game::TABLE_NAME . ".published_at, '0001-01-01') as published_sort"))
+            ->orderBy('published_sort')
             ->orderBy(Game::TABLE_NAME . '.id')
             ->cursorPaginate($data['limit'] ?? 25);
 

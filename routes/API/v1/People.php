@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\API\v1\EntryRandomController;
 use App\Http\Controllers\API\v1\HistoryController;
 use App\Http\Controllers\API\v1\PersonController;
 use App\Http\Controllers\API\v1\PersonDeletionController;
@@ -13,6 +14,10 @@ Route::prefix('/people')
         Route::get('/', [PersonController::class, 'index'])
             ->middleware('auth.kurozora:optional')
             ->name('.index');
+
+        Route::get('/random', [EntryRandomController::class, 'person'])
+            ->middleware('auth.kurozora:optional')
+            ->name('.random');
 
         Route::prefix('{person}')
             ->group(function () {

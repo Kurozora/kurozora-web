@@ -7,6 +7,7 @@ use App\Enums\TitleType;
 use App\Enums\UserLibraryKind;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GetSearchIndexRequest;
+use App\Services\TitleBrowseService;
 use App\Support\SearchCriteria;
 use App\Traits\Controller\ResolvesKind;
 use BenSampo\Enum\Exceptions\InvalidEnumKeyException;
@@ -97,9 +98,7 @@ class BrowseController extends Controller
      */
     public function randomUpcoming(int $kind): RedirectResponse
     {
-        $modelClass = $this->modelClass($kind);
-        $item = $modelClass::where($this->dateColumn($kind), '>=', yesterday())
-            ->randomFirst();
+        $item = app(TitleBrowseService::class)->randomUpcoming($kind);
 
         if ($item === null) {
             return back();
@@ -165,8 +164,8 @@ class BrowseController extends Controller
             'searchTypes' => $searchTypes,
             'parameters' => [
                 'dateColumn' => $this->dateColumn($kind),
-                'statusID' => $this->continuingStatusID($kind),
-                'seasonStartDate' => $this->seasonStartDate()->toDateString(),
+                'statusID' => app(TitleBrowseService::class)->continuingStatusID($kind),
+                'seasonStartDate' => app(TitleBrowseService::class)->seasonStartDate()->toDateString(),
             ],
         ]);
     }
@@ -180,11 +179,7 @@ class BrowseController extends Controller
      */
     public function randomContinuing(int $kind): RedirectResponse
     {
-        $modelClass = $this->modelClass($kind);
-        $item = $modelClass::where([
-            ['status_id', '=', $this->continuingStatusID($kind)],
-            [$this->dateColumn($kind), '<=', $this->seasonStartDate()->toDateString()],
-        ])->randomFirst();
+        $item = app(TitleBrowseService::class)->randomContinuing($kind);
 
         if ($item === null) {
             return back();
@@ -323,38 +318,7 @@ class BrowseController extends Controller
      */
     protected function dateColumn(int $kind): string
     {
-        return match ($kind) {
-            UserLibraryKind::Anime, UserLibraryKind::Manga => 'started_at',
-            UserLibraryKind::Game => 'published_at',
-        };
-    }
-
-    /**
-     * The ID of the status a continuing title of a kind has.
-     *
-     * @param int $kind
-     *
-     * @return int
-     */
-    protected function continuingStatusID(int $kind): int
-    {
-        return match ($kind) {
-            UserLibraryKind::Anime => 3,
-            UserLibraryKind::Manga => 8,
-            UserLibraryKind::Game => 14,
-        };
-    }
-
-    /**
-     * The start date of the current season of the current year.
-     *
-     * @return \Carbon\Carbon
-     */
-    protected function seasonStartDate(): \Carbon\Carbon
-    {
-        return season_of_year()
-            ->startDate()
-            ->setYear(now()->year);
+        return app(TitleBrowseService::class)->dateColumn($kind);
     }
 
     /**

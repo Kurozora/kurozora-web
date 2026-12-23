@@ -724,7 +724,7 @@ final class SearchIndex
 
         $constraint = function ($query) use ($letter, $column) {
             if ($letter === '.') {
-                $query->whereRaw($column . ' REGEXP \'^[^a-zA-Z]*$\'');
+                $query->whereRaw('(TRIM(' . $column . ') = \'\' OR TRIM(' . $column . ') REGEXP \'^[^a-zA-Z]\')');
             } else {
                 $query->whereLike($column, $letter . '%');
             }

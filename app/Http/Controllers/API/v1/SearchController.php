@@ -68,6 +68,7 @@ class SearchController extends Controller
                 case SearchType::Characters:
                     $resource = Character::search($data['query'] ?? '');
                     $this->filter(Character::class, $request, $resource);
+                    $this->order(Character::class, $request, $resource);
                     $resource = $resource->paginate($data['limit'] ?? 20)
                         ->appends($data);
 
@@ -81,6 +82,7 @@ class SearchController extends Controller
                 case SearchType::Episodes:
                     $resource = Episode::search($data['query'] ?? '');
                     $this->filter(Episode::class, $request, $resource);
+                    $this->order(Episode::class, $request, $resource);
                     $resource = $resource->paginate($data['limit'] ?? 20)
                         ->appends($data);
 
@@ -97,6 +99,7 @@ class SearchController extends Controller
                     } else {
                         $resource = Game::search($data['query'] ?? '');
                         $this->filter(Game::class, $request, $resource);
+                        $this->order(Game::class, $request, $resource);
                         $resource = $resource->paginate($data['limit'] ?? 5)
                             ->appends($data);
                     }
@@ -114,6 +117,7 @@ class SearchController extends Controller
                     } else {
                         $resource = Manga::search($data['query'] ?? '');
                         $this->filter(Manga::class, $request, $resource);
+                        $this->order(Manga::class, $request, $resource);
                         $resource = $resource->paginate($data['limit'] ?? 5)
                             ->appends($data);
                     }
@@ -128,6 +132,7 @@ class SearchController extends Controller
                 case SearchType::People:
                     $resource = Person::search($data['query'] ?? '');
                     $this->filter(Person::class, $request, $resource);
+                    $this->order(Person::class, $request, $resource);
                     $resource = $resource->paginate($data['limit'] ?? 5)
                         ->appends($data);
 
@@ -144,6 +149,7 @@ class SearchController extends Controller
                     } else {
                         $resource = Anime::search($data['query'] ?? '');
                         $this->filter(Anime::class, $request, $resource);
+                        $this->order(Anime::class, $request, $resource);
                         $resource = $resource->simplePaginate($data['limit'] ?? 5)
                             ->appends($data);
                     }
@@ -158,6 +164,7 @@ class SearchController extends Controller
                 case SearchType::Songs:
                     $resource = Song::search($data['query'] ?? '');
                     $this->filter(Song::class, $request, $resource);
+                    $this->order(Song::class, $request, $resource);
                     $resource = $resource->paginate($data['limit'] ?? 5)
                         ->appends($data);
 
@@ -171,6 +178,7 @@ class SearchController extends Controller
                 case SearchType::Studios:
                     $resource = Studio::search($data['query'] ?? '');
                     $this->filter(Studio::class, $request, $resource);
+                    $this->order(Studio::class, $request, $resource);
                     $resource = $resource->paginate($data['limit'] ?? 5)
                         ->appends($data);
 
@@ -224,6 +232,36 @@ class SearchController extends Controller
         return JSONResult::success([
             'data' => $response
         ]);
+    }
+
+    /**
+     * Applies the requested order, or the most viewed first when browsing without a search.
+     *
+     * @param string        $model
+     * @param SearchRequest $request
+     * @param Builder       $resource
+     *
+     * @return void
+     */
+    private function order(string $model, SearchRequest $request, Builder $resource): void
+    {
+        $sortableAttributes = config('scout.meilisearch.index-settings.' . $model::TABLE_NAME . '.sortableAttributes', []);
+        $sort = json_decode(base64_decode((string) $request->input('sort')), true);
+        $orders = method_exists($model, 'webSearchOrders') ? $model::webSearchOrders() : [];
+
+        foreach (is_array($sort) ? array_keys($orders) : [] as $column) {
+            $direction = $sort[$column] ?? null;
+            $indexedColumn = $column === 'title' && in_array('title_sort', $sortableAttributes, true) ? 'title_sort' : $column;
+
+            if (in_array($direction, ['asc', 'desc'], true) && in_array($indexedColumn, $sortableAttributes, true)) {
+                $resource->orderBy($indexedColumn, $direction);
+                return;
+            }
+        }
+
+        if (trim((string) $request->input('query')) === '' && in_array('view_count', $sortableAttributes, true)) {
+            $resource->orderBy('view_count', 'desc');
+        }
     }
 
     /**

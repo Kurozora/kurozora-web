@@ -8,7 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\GetProfileLibraryRequest;
 use App\Http\Requests\GetSearchIndexRequest;
 use App\Models\User;
-use App\Models\UserLibrary;
+use App\Services\UserListRandomService;
 use App\Support\SearchCriteria;
 use App\Traits\Controller\ResolvesKind;
 use Illuminate\Contracts\Foundation\Application;
@@ -143,14 +143,7 @@ class LibraryController extends Controller
     {
         $status = $this->status($request, $kind);
 
-        $item = $user->whereTracked($this->modelClass($kind))
-            ->when(auth()->id() !== $user->id, function ($query) {
-                $query->where(UserLibrary::TABLE_NAME . '.is_hidden', '=', false);
-            })
-            ->wherePivot('status', $status->value)
-            ->withoutIgnoreList()
-            ->inRandomOrder()
-            ->first();
+        $item = app(UserListRandomService::class)->library($user, $this->modelClass($kind), $status->value);
 
         if ($item === null) {
             return back();

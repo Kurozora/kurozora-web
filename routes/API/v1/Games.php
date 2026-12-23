@@ -8,6 +8,7 @@ use App\Http\Controllers\API\v1\GameMergeController;
 use App\Http\Controllers\API\v1\HistoryController;
 use App\Http\Controllers\API\v1\MuseumController;
 use App\Http\Controllers\API\v1\ParentalGuideController;
+use App\Http\Controllers\API\v1\TitleBrowseController;
 use App\Http\Controllers\API\v1\TrailerController;
 
 Route::prefix('/games')
@@ -22,9 +23,24 @@ Route::prefix('/games')
             ->middleware('auth.kurozora:optional')
             ->name('.upcoming');
 
+        Route::get('/upcoming/random', [TitleBrowseController::class, 'randomUpcoming'])
+            ->middleware('auth.kurozora:optional')
+            ->defaults('kind', UserLibraryKind::Game)
+            ->name('.upcoming.random');
+
         Route::get('/adapted', [GameController::class, 'adapted'])
             ->middleware('auth.kurozora:optional')
             ->name('.adapted');
+
+        Route::get('/adapted/random', [TitleBrowseController::class, 'randomAdapted'])
+            ->middleware('auth.kurozora:optional')
+            ->defaults('kind', UserLibraryKind::Game)
+            ->name('.adapted.random');
+
+        Route::get('/trailers/random', [TitleBrowseController::class, 'randomTrailer'])
+            ->middleware('auth.kurozora:optional')
+            ->defaults('kind', UserLibraryKind::Game)
+            ->name('.trailers.random');
 
         Route::get('/trailers', [TrailerController::class, 'index'])
             ->middleware('auth.kurozora:optional')

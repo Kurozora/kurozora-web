@@ -8,6 +8,7 @@ use App\Http\Controllers\API\v1\MangaEditingController;
 use App\Http\Controllers\API\v1\MangaMergeController;
 use App\Http\Controllers\API\v1\MuseumController;
 use App\Http\Controllers\API\v1\ParentalGuideController;
+use App\Http\Controllers\API\v1\TitleBrowseController;
 
 Route::prefix('/manga')
     ->name('.manga')
@@ -21,9 +22,29 @@ Route::prefix('/manga')
             ->middleware('auth.kurozora:optional')
             ->name('.upcoming');
 
+        Route::get('/upcoming/random', [TitleBrowseController::class, 'randomUpcoming'])
+            ->middleware('auth.kurozora:optional')
+            ->defaults('kind', UserLibraryKind::Manga)
+            ->name('.upcoming.random');
+
+        Route::get('/continuing', [TitleBrowseController::class, 'continuing'])
+            ->middleware('auth.kurozora:optional')
+            ->defaults('kind', UserLibraryKind::Manga)
+            ->name('.continuing');
+
+        Route::get('/continuing/random', [TitleBrowseController::class, 'randomContinuing'])
+            ->middleware('auth.kurozora:optional')
+            ->defaults('kind', UserLibraryKind::Manga)
+            ->name('.continuing.random');
+
         Route::get('/adapted', [MangaController::class, 'adapted'])
             ->middleware('auth.kurozora:optional')
             ->name('.adapted');
+
+        Route::get('/adapted/random', [TitleBrowseController::class, 'randomAdapted'])
+            ->middleware('auth.kurozora:optional')
+            ->defaults('kind', UserLibraryKind::Manga)
+            ->name('.adapted.random');
 
         Route::get('/seasons', [MangaController::class, 'browseSeason'])
             ->middleware('auth.kurozora:optional')

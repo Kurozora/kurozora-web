@@ -7,6 +7,7 @@ use App\Enums\TrailerSort;
 use App\Enums\UserLibraryKind;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GetSearchIndexRequest;
+use App\Services\TitleBrowseService;
 use App\Support\SearchCriteria;
 use App\Support\SearchIndex;
 use App\Traits\Controller\QueriesTrailers;
@@ -174,10 +175,7 @@ class CatalogController extends Controller
      */
     public function randomAdapted(Request $request, int $kind): RedirectResponse
     {
-        $modelClass = $this->modelClass($kind);
-        $item = $modelClass::adaptedToAnime($this->adaptationFilter($request))
-            ->inRandomOrder()
-            ->first();
+        $item = app(TitleBrowseService::class)->randomAdapted($kind, $this->adaptationFilter($request));
 
         if ($item === null) {
             return back();
