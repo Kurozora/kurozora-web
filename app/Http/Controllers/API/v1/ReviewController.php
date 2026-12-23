@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\API\v1;
 
 use App\Enums\ChangeStatus;
+use App\Exceptions\ContributionConflictException;
 use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ApproveContributionRequest;
@@ -15,7 +16,9 @@ use App\Services\CommunityReviewService;
 use App\Services\ContributionService;
 use App\Support\ContributionFormatter;
 use App\Support\ContributionSourceClassifier;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\JsonResponse;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 class ReviewController extends Controller
 {
@@ -84,7 +87,21 @@ class ReviewController extends Controller
         $data = $request->validated();
         $changes = $contributionService->pendingChanges($contribution, $data['changes'] ?? null);
 
-        $contributionService->approveChanges($changes, auth()->user(), (bool) ($data['isConflictConfirmed'] ?? false));
+        try {
+            $contributionService->approveChanges($changes, auth()->user(), (bool) ($data['isConflictConfirmed'] ?? false));
+        } catch (ContributionConflictException $exception) {
+            $change = $changes->first();
+            $modelClass = Relation::getMorphedModel($change->model_type) ?? $change->model_type;
+            $entity = $modelClass::withoutGlobalScopes()
+                ->with(method_exists($modelClass, 'translations') ? ['translations'] : [])
+                ->findOrFail($change->model_id);
+            $formatter = ContributionFormatter::forFields($entity, array_map(fn (mixed $value) => [$value], $exception->currentValues));
+            $currentValues = collect($exception->currentValues)
+                ->map(fn (mixed $value, string $key) => $formatter->fieldLabel($key) . ': ' . ($formatter->fieldValue($key, $value) ?? __('None')))
+                ->implode("\n");
+
+            throw new ConflictHttpException(__('These fields changed since the change was suggested. Approving replaces their current values.') . "\n\n" . $currentValues, $exception);
+        }
 
         return JSONResult::success();
     }

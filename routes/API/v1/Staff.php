@@ -4,13 +4,16 @@ use App\Enums\MediaCollection;
 use App\Http\Controllers\API\v1\ReviewController;
 use App\Http\Controllers\API\v1\StaffAccountController;
 use App\Http\Controllers\API\v1\StaffAppealController;
+use App\Http\Controllers\API\v1\StaffCatalogToolController;
 use App\Http\Controllers\API\v1\StaffContributorController;
+use App\Http\Controllers\API\v1\StaffImportController;
 use App\Http\Controllers\API\v1\StaffModerationController;
 use App\Http\Controllers\API\v1\StaffReportController;
 use App\Http\Controllers\API\v1\StaffRoleController;
 use App\Http\Controllers\API\v1\SuggestionController;
 use App\Http\Controllers\API\v1\TitleDeletionController;
 use App\Services\ModerationService;
+use App\Services\StaffCatalogService;
 
 Route::prefix('/staff')
     ->name('.staff')
@@ -93,6 +96,44 @@ Route::prefix('/staff')
                         Route::post('/contributor-tier/reset', [StaffContributorController::class, 'resetTier'])
                             ->middleware('can:moderate')
                             ->name('.contributor-tier.reset');
+                    });
+            });
+
+        Route::prefix('/imports')
+            ->name('.imports')
+            ->middleware('can:edit-catalog')
+            ->group(function () {
+                Route::get('/', [StaffImportController::class, 'index'])
+                    ->name('.index');
+
+                Route::get('/runs', [StaffImportController::class, 'runs'])
+                    ->name('.runs');
+
+                Route::post('/{import}', [StaffImportController::class, 'start'])
+                    ->middleware('user.not-timed-out')
+                    ->name('.start');
+            });
+
+        Route::get('/episode-counts', [StaffCatalogToolController::class, 'episodeCounts'])
+            ->middleware('can:edit-catalog')
+            ->name('.episode-counts');
+
+        Route::prefix('/tv-ratings')
+            ->name('.tv-ratings')
+            ->middleware('can:edit-catalog')
+            ->group(function () {
+                Route::get('/', [StaffCatalogToolController::class, 'tvRatings'])
+                    ->name('.index');
+
+                Route::prefix('{kind}')
+                    ->whereIn('kind', StaffCatalogService::TV_RATING_KINDS)
+                    ->group(function () {
+                        Route::get('/', [StaffCatalogToolController::class, 'tvRatingTitles'])
+                            ->name('.titles');
+
+                        Route::post('/', [StaffCatalogToolController::class, 'applyTvRating'])
+                            ->middleware('user.not-timed-out')
+                            ->name('.apply');
                     });
             });
 

@@ -2,25 +2,16 @@
 
 namespace App\Livewire\Staff;
 
-use App\Enums\MediaCollection;
-use App\Enums\TvRating;
-use App\Models\Anime;
-use App\Models\Game;
-use App\Models\Manga;
-use App\Services\TitleBulkUpdater;
-use App\Support\EntryPresentation;
+use App\Services\StaffCatalogService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
-use Throwable;
 
 class BulkTvRatings extends Component
 {
@@ -29,14 +20,14 @@ class BulkTvRatings extends Component
      *
      * @var int
      */
-    const int MATCH_LIMIT = 500;
+    const int MATCH_LIMIT = StaffCatalogService::TV_RATING_MATCH_LIMIT;
 
     /**
      * The most titles one update changes.
      *
      * @var int
      */
-    const int UPDATE_LIMIT = 1000;
+    const int UPDATE_LIMIT = StaffCatalogService::TV_RATING_UPDATE_LIMIT;
 
     /**
      * The kind of titles.
@@ -112,9 +103,7 @@ class BulkTvRatings extends Component
     #[Computed]
     public function tvRatings(): array
     {
-        return collect(TvRating::getInstances())
-            ->mapWithKeys(fn (TvRating $tvRating) => [$tvRating->value => $tvRating->fullName(' · ')])
-            ->all();
+        return app(StaffCatalogService::class)->tvRatingNames();
     }
 
     /**
@@ -125,7 +114,7 @@ class BulkTvRatings extends Component
     #[Computed]
     public function isFiltered(): bool
     {
-        return mb_strlen(trim($this->search)) >= 2 || $this->year !== '' || $this->nsfw !== '' || $this->currentTvRating !== '';
+        return app(StaffCatalogService::class)->isTvRatingSearchFiltered($this->search, $this->year, $this->nsfw, $this->currentTvRating);
     }
 
     /**
@@ -136,37 +125,7 @@ class BulkTvRatings extends Component
     #[Computed]
     public function matches(): Collection
     {
-        if (!$this->isFiltered) {
-            return new Collection;
-        }
-
-        $modelClass = $this->modelClass();
-        $model = new $modelClass;
-        $search = trim($this->search);
-        $query = $modelClass::withoutGlobalScopes()
-            ->with(['translation', ...EntryPresentation::withImages(MediaCollection::Poster)])
-            ->select($model->qualifyColumn('*'))
-            ->whereNull($model->qualifyColumn('deleted_at'));
-
-        if (mb_strlen($search) >= 2) {
-            EntryPresentation::whereNameMatches($query, $search, ['original_title'], ['title']);
-        } else {
-            $query->orderByDesc($model->qualifyColumn('view_count'));
-        }
-
-        if (preg_match('/^\d{4}$/', $this->year) === 1) {
-            $query->whereYear($model->qualifyColumn($this->dateColumn()), (int) $this->year);
-        }
-
-        if ($this->nsfw !== '') {
-            $query->where($model->qualifyColumn('is_nsfw'), '=', $this->nsfw === '1');
-        }
-
-        if ($this->currentTvRating !== '') {
-            $query->where($model->qualifyColumn('tv_rating_id'), '=', (int) $this->currentTvRating);
-        }
-
-        return $query->limit(self::MATCH_LIMIT)->get();
+        return app(StaffCatalogService::class)->tvRatingMatches($this->kind, $this->search, $this->year, $this->nsfw, $this->currentTvRating);
     }
 
     /**
@@ -212,33 +171,14 @@ class BulkTvRatings extends Component
     /**
      * Give the picked titles the TV rating.
      *
-     * @param TitleBulkUpdater $titleBulkUpdater
-     *
      * @return void
-     * @throws Throwable
      */
-    public function apply(TitleBulkUpdater $titleBulkUpdater): void
+    public function apply(): void
     {
         $this->resetErrorBag();
 
         try {
-            $data = Validator::make([
-                'pickedIDs' => $this->pickedIDs,
-                'tvRating' => $this->tvRating,
-                'note' => trim($this->note),
-            ], [
-                'pickedIDs' => ['bail', 'required', 'array', 'max:' . self::UPDATE_LIMIT],
-                'pickedIDs.*' => ['integer'],
-                'tvRating' => ['bail', 'required', Rule::in(array_map('strval', TvRating::getValues()))],
-                'note' => ['bail', 'required', 'string', 'max:1000'],
-            ], [
-                'pickedIDs.required' => __('Pick at least one title.'),
-                'pickedIDs.max' => __('Pick at most :x titles at a time.', ['x' => self::UPDATE_LIMIT]),
-                'tvRating.required' => __('Pick the TV rating they get.'),
-                'note.required' => __('Add a note saying why.'),
-            ])->validate();
-
-            $count = $titleBulkUpdater->update($this->modelClass(), collect($data['pickedIDs'])->map(fn (mixed $id) => (int) $id), ['tv_rating_id' => (int) $data['tvRating']], auth()->user(), $data['note']);
+            $count = app(StaffCatalogService::class)->applyTvRating($this->kind, $this->pickedIDs, $this->tvRating, $this->note, auth()->user());
         } catch (ValidationException $exception) {
             $this->addError('apply', collect($exception->errors())->flatten()->first());
             return;
@@ -258,32 +198,10 @@ class BulkTvRatings extends Component
      */
     public function render(): Application|Factory|View
     {
+        $dateColumn = app(StaffCatalogService::class)->dateColumnOf($this->kind);
+
         return view('livewire.staff.bulk-tv-ratings', [
-            'yearOf' => fn (Model $title) => $title->getAttribute($this->dateColumn())?->format('Y'),
+            'yearOf' => fn (Model $title) => $title->getAttribute($dateColumn)?->format('Y'),
         ]);
-    }
-
-    /**
-     * The model of the picked kind.
-     *
-     * @return string
-     */
-    private function modelClass(): string
-    {
-        return match ($this->kind) {
-            'manga' => Manga::class,
-            'games' => Game::class,
-            default => Anime::class,
-        };
-    }
-
-    /**
-     * The column of the date the titles start on.
-     *
-     * @return string
-     */
-    private function dateColumn(): string
-    {
-        return $this->kind === 'games' ? 'published_at' : 'started_at';
     }
 }

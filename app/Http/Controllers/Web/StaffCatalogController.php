@@ -7,8 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Livewire\Staff\LookupList;
 use App\Livewire\Staff\ModerationList;
 use App\Models\Anime;
-use App\Models\Episode;
-use App\Models\Season;
+use App\Services\StaffCatalogService;
 use App\Support\EntryPresentation;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
@@ -61,23 +60,7 @@ class StaffCatalogController extends Controller
      */
     public function episodeCounts(): Application|Factory|View
     {
-        $anime = Anime::withoutGlobalScopes()
-            ->with(['translation', ...EntryPresentation::withImages(MediaCollection::Poster)])
-            ->select([Anime::TABLE_NAME . '.id', Anime::TABLE_NAME . '.slug', Anime::TABLE_NAME . '.original_title', Anime::TABLE_NAME . '.episode_count', Anime::TABLE_NAME . '.status_id'])
-            ->selectRaw('COUNT(' . Episode::TABLE_NAME . '.id) AS live_episode_count')
-            ->join(Season::TABLE_NAME, function ($join) {
-                $join->on(Season::TABLE_NAME . '.anime_id', '=', Anime::TABLE_NAME . '.id')
-                    ->whereNull(Season::TABLE_NAME . '.deleted_at');
-            })
-            ->join(Episode::TABLE_NAME, function ($join) {
-                $join->on(Episode::TABLE_NAME . '.season_id', '=', Season::TABLE_NAME . '.id')
-                    ->whereNull(Episode::TABLE_NAME . '.deleted_at');
-            })
-            ->whereNull(Anime::TABLE_NAME . '.deleted_at')
-            ->where(Anime::TABLE_NAME . '.episode_count', '>', 0)
-            ->groupBy(Anime::TABLE_NAME . '.id')
-            ->havingRaw('COUNT(' . Episode::TABLE_NAME . '.id) <> ' . Anime::TABLE_NAME . '.episode_count')
-            ->orderBy(Anime::TABLE_NAME . '.original_title')
+        $anime = app(StaffCatalogService::class)->episodeCountMismatches()
             ->simplePaginate(self::EPISODE_COUNTS_PER_PAGE);
 
         return view('staff.episode-counts', [
