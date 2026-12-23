@@ -41,8 +41,10 @@ use Illuminate\Foundation\Http\Middleware\HandlePrecognitiveRequests;
 use Illuminate\Foundation\Http\Middleware\InvokeDeferredCallbacks;
 use Illuminate\Foundation\Http\Middleware\TrimStrings;
 use Illuminate\Foundation\Http\Middleware\ValidatePostSize;
+use Illuminate\Http\Exceptions\MalformedUrlException;
 use Illuminate\Http\Middleware\HandleCors;
 use Illuminate\Http\Middleware\SetCacheHeaders;
+use Illuminate\Http\Middleware\ValidatePathEncoding;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Routing\Middleware\ThrottleRequestsWithRedis;
@@ -102,6 +104,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 'library_sort',
             ])
             ->use([
+                ValidatePathEncoding::class,
                 InvokeDeferredCallbacks::class,
                 // \App\Http\Middleware\TrustHosts::class,
                 TrustProxies::class,
@@ -241,6 +244,15 @@ return Application::configure(basePath: dirname(__DIR__))
                         $apiError->status = 404;
                         $apiError->title = 'Not Found';
                         $apiError->detail = 'The requested resource doesn’t exist.';
+                        return JSONResult::error([$apiError]);
+                    }
+                    // Custom render for a path that isn't valid UTF-8
+                    else if ($e instanceof MalformedUrlException) {
+                        $apiError = new APIError();
+                        $apiError->id = 40000;
+                        $apiError->status = 400;
+                        $apiError->title = 'Bad Request';
+                        $apiError->detail = $e->getMessage();
                         return JSONResult::error([$apiError]);
                     }
                     // Custom render for conflict
