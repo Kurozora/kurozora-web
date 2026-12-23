@@ -7,11 +7,19 @@
     $strokeWidth = 16;
     $size = 2 * $radius + $strokeWidth;
     $circumference = 2 * M_PI * $radius;
-    $segments = collect($segments)
-        ->values()
+    $segments = collect($segments)->values();
+
+    if ($segments->count() > count($categoricalColors)) {
+        $keptIndexes = $segments->sortByDesc('value')->take(count($categoricalColors) - 1)->keys()->all();
+        $segments = $segments->only($keptIndexes)
+            ->values()
+            ->push(['label' => __('Other'), 'value' => $segments->except($keptIndexes)->sum('value')]);
+    }
+
+    $segments = $segments
         ->map(fn (array $segment, int $index) => [
             ...$segment,
-            'color' => $namedColors[$segment['color'] ?? ''] ?? $categoricalColors[$index % count($categoricalColors)],
+            'color' => $namedColors[$segment['color'] ?? ''] ?? $categoricalColors[$index],
         ])
         ->all();
     $total = array_sum(array_column($segments, 'value'));
