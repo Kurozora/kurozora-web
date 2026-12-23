@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\FeedMessage;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class FeedMessageUpdateRequest extends FormRequest
 {
@@ -27,7 +28,10 @@ class FeedMessageUpdateRequest extends FormRequest
         return [
             'content'       => ['bail', 'required_without:body', 'string', 'min:1', 'max:' . FeedMessage::maxContentLength()],
             'is_nsfw'       => ['bail', 'required', 'integer', 'in:0,1', 'nullable'],
-            'is_spoiler'    => ['bail', 'required', 'integer', 'in:0,1', 'nullable']
+            'is_spoiler'    => ['bail', 'required', 'integer', 'in:0,1', 'nullable'],
+            'mentions' => ['bail', 'sometimes', 'array'],
+            'mentions.*.type' => ['bail', 'required', Rule::in(['anime', 'manga', 'game', 'character', 'person', 'studio', 'song'])],
+            'mentions.*.id' => ['bail', 'required', 'integer'],
         ];
     }
 }

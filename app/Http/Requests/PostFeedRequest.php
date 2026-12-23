@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\FeedMessage;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class PostFeedRequest extends FormRequest
 {
@@ -32,6 +33,9 @@ class PostFeedRequest extends FormRequest
             'is_reply' => ['bail', 'required_with:parent_id', 'different:is_reshare', 'integer', 'in:0,1', 'nullable'],
             'is_reshare' => ['bail', 'required_with:parent_id', 'different:is_reply', 'integer', 'in:0,1', 'nullable'],
             'is_spoiler' => ['bail', 'required', 'integer', 'in:0,1', 'nullable'],
+            'mentions' => ['bail', 'sometimes', 'array'],
+            'mentions.*.type' => ['bail', 'required', Rule::in(['anime', 'manga', 'game', 'character', 'person', 'studio', 'song'])],
+            'mentions.*.id' => ['bail', 'required', 'integer'],
         ];
     }
 }

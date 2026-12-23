@@ -34,6 +34,10 @@ class FeedMessageObserver
      */
     public function deleted(FeedMessage $feedMessage): void
     {
+        // A new message can get the id of a deleted one, and would inherit these.
+        $feedMessage->reactions()->delete();
+        $feedMessage->mentionModels()->delete();
+
         $column = $this->parentCounterColumn($feedMessage);
 
         if ($column === null || $feedMessage->parent_feed_message_id === null) {

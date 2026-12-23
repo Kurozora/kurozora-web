@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Parsers\MentionParser;
 use App\Traits\Model\HasComments;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Markdown;
 
 class Comment extends KModel
 {
@@ -16,6 +19,13 @@ class Comment extends KModel
     // Table name
     const string TABLE_NAME = 'comments';
     protected $table = self::TABLE_NAME;
+
+    /**
+     * The client-supplied mention candidates for the pending save.
+     *
+     * @var array|null
+     */
+    public ?array $mentionCandidates = null;
 
     /**
      * Get the attributes that should be cast.
@@ -31,6 +41,37 @@ class Comment extends KModel
             'is_locked' => 'bool',
             'is_pinned' => 'bool',
         ];
+    }
+
+    /**
+     * Bootstrap the model and its traits.
+     */
+    protected static function boot(): void
+    {
+        parent::boot();
+
+        static::saving(function (Comment $comment) {
+            // Pre-populate id, otherwise MentionParser can't
+            // associate the FeedMessage model to a mentioned
+            // model. We could of course move the parsing logic
+            // to the `saved` static method, but then the parsed
+            // content won't be available by the time we use the
+            // created model. Also, one less query this way.
+            if (empty($comment->id)) {
+                $id = Comment::max('id');
+                $comment->id = (int) $id + 1;
+            }
+
+            // Strip HTML tags
+            $comment->content = strip_tags(trim(Markdown::parse(nl2br($comment->content))));
+
+            // Parse mentions
+            $parser = new MentionParser($comment, $comment->mentionCandidates ?? []);
+            $comment->content_markdown = $parser->parse($comment->content);
+
+            // Render markdown
+            $comment->content_html = trim(Markdown::parse(nl2br($comment->content_markdown)));
+        });
     }
 
     /**
@@ -54,6 +95,16 @@ class Comment extends KModel
     }
 
     /**
+     * The mentions in the comment.
+     *
+     * @return MorphMany
+     */
+    public function mentionModels(): MorphMany
+    {
+        return $this->morphMany(Mention::class, 'model');
+    }
+
+    /**
      * The replies to the comment.
      *
      * @return HasMany
@@ -74,7 +125,7 @@ class Comment extends KModel
     public function toggleSpoiler(?bool $spoiler = null): Comment
     {
         return tap($this)->update([
-            'is_spoiler' => $lock ?? !$this->is_spoiler,
+            'is_spoiler' => $spoiler ?? !$this->is_spoiler,
         ]);
     }
 
@@ -89,7 +140,7 @@ class Comment extends KModel
     public function toggleNSFW(?bool $nsfw = null): Comment
     {
         return tap($this)->update([
-            'is_nsfw' => $lock ?? !$this->is_nsfw,
+            'is_nsfw' => $nsfw ?? !$this->is_nsfw,
         ]);
     }
 
@@ -104,7 +155,7 @@ class Comment extends KModel
     public function toggleNSFL(?bool $nsfl = null): Comment
     {
         return tap($this)->update([
-            'is_nsfl' => $lock ?? !$this->is_nsfl,
+            'is_nsfl' => $nsfl ?? !$this->is_nsfl,
         ]);
     }
 

@@ -77,7 +77,6 @@ use Spatie\Sluggable\SlugOptions;
 use Staudenmeir\EloquentJsonRelations\HasJsonRelationships;
 use Throwable;
 use URL;
-use Xetaio\Mentions\Models\Traits\HasMentionsTrait;
 
 class User extends Authenticatable implements HasLocalePreference, HasMedia, MustVerifyEmail, PasskeyUser, Sitemapable
 {
@@ -89,7 +88,6 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
         HasBlocking,
         HasFactory,
         HasJsonRelationships,
-        HasMentionsTrait,
         HasPushSubscriptions,
         HasSlug,
         HasUuids,

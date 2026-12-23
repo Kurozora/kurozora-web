@@ -34,6 +34,13 @@ class FeedMessageComposer extends Component
     public $meta = []; // [{ spoiler, nsfw, alt }]
 
     /**
+     * The non-user entities mentioned in the message.
+     *
+     * @var array $mentions
+     */
+    public array $mentions = []; // [{ type, id }]
+
+    /**
      * The ID of the message being replied to.
      *
      * @var int|null $parentID
@@ -122,6 +129,7 @@ class FeedMessageComposer extends Component
             'parent_id' => $this->parentID,
             'content' => $this->content,
             'is_reply' => $this->isReply,
+            'mentions' => $this->mentions,
         ]);
 
         $this->dispatch('postSubmitted', ['content' => $this->content, 'attachments' => $this->attachments, 'meta' => $this->meta]);

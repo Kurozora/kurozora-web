@@ -71,7 +71,7 @@ class FeedMessageController extends Controller
     {
         $data = $request->validated();
 
-        // Update feed message
+        $feedMessage->mentionCandidates = $data['mentions'] ?? [];
         $feedMessage->update([
             'content' => $request->input('content') ?? $request->input('body'),
             'is_nsfw' => $data['is_nsfw'],

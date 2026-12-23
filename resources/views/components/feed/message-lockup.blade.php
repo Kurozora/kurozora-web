@@ -25,6 +25,7 @@
     $lockup = [
         'id' => $displayMessage->id,
         'content' => (string) $displayMessage->content,
+        'mentions' => $displayMessage->candidateMentionsForClient(),
         'hearted' => $isHearted,
         'hearts' => $totalHearts,
         'reshared' => $isReShared,

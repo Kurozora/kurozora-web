@@ -9,14 +9,15 @@ export default class Markdown {
      * @param chartLimit {number} The character limit for rendering.
      * @param charCountCallback {function(count: number)} A callback function to receive the character count.
      * @param forView {boolean} If true, the output is formatted for view.
+     * @param candidateMentions {Object} Resolved candidate mentions keyed by lowercase slug.
      *
      * @returns {Object<type:string, content:string>}
      */
-    parse(text, chartLimit, charCountCallback = null, forView = false) {
+    parse(text, chartLimit, charCountCallback = null, forView = false, candidateMentions = {}) {
         const ast = this.#parse(text)
 
         if (forView) {
-            return this.#formatView(ast)
+            return this.#formatView(ast, candidateMentions)
         } else {
             return this.#formatEdit(ast, chartLimit, charCountCallback)
         }
@@ -51,7 +52,7 @@ export default class Markdown {
                 case 'text':
                 case 'mention':
                 case 'hashtag':
-                case 'reference':
+                case 'candidateMention':
                     count += [...token.content.replace(/\r\n|\r|\n/g, '')].length
                     break
                 case 'emoji':
@@ -83,9 +84,7 @@ export default class Markdown {
     }
 
     /**
-     * Parses a Markdown string into an array of tokens using CommonMark subset.
-     * Supported: bold, italics, underline, strikethrough, superscript, subscript, spoiler, emoji, highlight, link, mono, auto-link, escaping,
-     * and detection for username, hashtag, anime, manga, game, song, character, person, studio, episode references.
+     * Parses a Markdown string into an array of tokens using a CommonMark subset.
      *
      * @param {string} input
      * @param {boolean} [asPlainText=false] If true, the input is treated as plain text without Markdown parsing.
@@ -171,6 +170,31 @@ export default class Markdown {
                 }
             }
 
+            const candidateMentionPairs = [
+                ['[[', ']]'],
+                ['『', '』'],
+                ['《', '》']
+            ]
+
+            if (!asPlainText) {
+                let candidateMatched = false
+
+                for (const [open, close] of candidateMentionPairs) {
+                    if (input.startsWith(open, pos)) {
+                        const match = input.slice(pos + open.length).match(/^([A-Za-z0-9\-_]{1,100})/)
+
+                        if (match && input.startsWith(close, pos + open.length + match[0].length)) {
+                            tokens.push(this.#tokenWithCount('candidateMention', {prefix: open, content: match[1], suffix: close}))
+                            pos += open.length + match[0].length + close.length
+                            candidateMatched = true
+                            break
+                        }
+                    }
+                }
+
+                if (candidateMatched) continue
+            }
+
             if (input[pos] === '[' && !asPlainText) {
                 const endBracket = input.indexOf(']', pos)
                 const startParen = input.indexOf('(', endBracket)
@@ -226,43 +250,6 @@ export default class Markdown {
                 }
             }
 
-            const refMatchers = [
-                {prefix: 'a:', type: 'reference', regex: /^a:([\w_]+)/},
-                {prefix: 'm:', type: 'reference', regex: /^m:([\w_]+)/},
-                {prefix: 'g:', type: 'reference', regex: /^g:([\w_]+)/},
-                {prefix: 's:', type: 'reference', regex: /^s:([\w_]+)/},
-                {prefix: 'c:', type: 'reference', regex: /^c:([\w_]+)/},
-                {prefix: 'p:', type: 'reference', regex: /^p:([\w_]+)/},
-                {prefix: 'st:', type: 'reference', regex: /^st:([\w_]+)/},
-                {prefix: 'e:', type: 'reference', regex: /^e:([\w_]+)/}
-            ]
-            if (!asPlainText) {
-                let refMatched = false
-                for (const {prefix, type, regex} of refMatchers) {
-                    // Ensure match happens at the start of a word
-                    const isWordBoundary = pos === 0 || /\W/.test(input[pos - 1])
-
-                    if (!isWordBoundary) {
-                        continue
-                    }
-
-                    const match = input.slice(pos).match(regex)
-
-                    if (match) {
-                        const content = this.#parse(match[1])
-                        tokens.push(this.#tokenWithCount(type, {prefix, content}))
-                        pos += match[0].length
-                        refMatched = true
-                        break
-                    }
-                }
-
-                if (refMatched) {
-                    continue
-                }
-            }
-
-
             // Default: consume as plain text
             let next = pos + 1
 
@@ -277,10 +264,11 @@ export default class Markdown {
                 input[next] !== '|' &&
                 input[next] !== '=' &&
                 input[next] !== '[' &&
+                input[next] !== '『' &&
+                input[next] !== '《' &&
                 input[next] !== ':' &&
                 input[next] !== '@' &&
                 input[next] !== '#' &&
-                !refMatchers.some(({regex}) => input.slice(next).match(regex)) &&
                 !(input.startsWith('http://', next) || input.startsWith('https://', next))
                 ) {
                 next++
@@ -391,8 +379,8 @@ export default class Markdown {
                     case 'url':
                         output.push(this.#renderURL(token.prefix, renderAst(token.content)))
                         break
-                    case 'reference':
-                        output.push(this.#renderReference(token.prefix, renderAst(token.content)))
+                    case 'candidateMention':
+                        output.push(this.#renderCandidateMentionEdit(token.prefix, token.content, token.suffix))
                         break
                     case 'link':
                         output.push(`<span>[${renderAst(token.content)}](${renderAst(token.href)})</span>`)
@@ -411,10 +399,11 @@ export default class Markdown {
      * Formats a Markdown AST into HTML for viewing.
      *
      * @param ast {Object<type: string, content: string>[]} The AST of the Markdown.
+     * @param candidateMentions {Object} Resolved candidate mentions keyed by lowercase slug.
      *
-     * @returns {string} The formatted HTML string.
+     * @returns {String} The formatted HTML string.
      */
-    #formatView(ast) {
+    #formatView(ast, candidateMentions = {}) {
         const escapeHTML = this.#escapeHTML
 
         const renderToken = (token, asPlainText) => {
@@ -480,8 +469,8 @@ export default class Markdown {
                                 : `<a href="${token.prefix + url}" target="_blank" class="text-tint">${url}</a>`
                         )
                         break
-                    case 'reference':
-                        output.push(`<span class="text-tint">${renderAst(token.content, true)}</span>`)
+                    case 'candidateMention':
+                        output.push(this.#renderCandidateMention(token.prefix, token.content, token.suffix, candidateMentions[token.content.toLowerCase()]))
                         break
                     case 'link':
                         output.push(`<a href="${renderAst(token.href, true)}" target="_blank" class="text-tint">${renderAst(token.content, true)}</a>`)
@@ -598,14 +587,36 @@ export default class Markdown {
     }
 
     /**
-     * Renders a reference token into an HTML span with a specific prefix.
+     * Renders a candidate mention for the editor preview.
      *
-     * @param prefix {string} The prefix for the reference (e.g., 'a:', 'm:', 'g:').
-     * @param name {string} The name of the reference.
+     * @param prefix {string} The opening bracket.
+     * @param slug {string} The candidate slug.
+     * @param suffix {string} The closing bracket.
      *
      * @returns {string} The rendered HTML string.
      */
-    #renderReference(prefix, name) {
-        return `<span class="text-tint">${prefix}${name}</span>`
+    #renderCandidateMentionEdit(prefix, slug, suffix) {
+        return `<span class="text-tint">${prefix}${this.#escapeHTML(slug)}${suffix}</span>`
+    }
+
+    /**
+     * Renders a candidate mention into an HTML anchor tag.
+     *
+     * @param prefix {string} The opening bracket.
+     * @param slug {string} The candidate slug.
+     * @param suffix {string} The closing bracket.
+     * @param resolved {Object} The resolved candidate.
+     *
+     * @returns {string} The rendered HTML string.
+     */
+    #renderCandidateMention(prefix, slug, suffix, resolved) {
+        if (!resolved) {
+            return `<span class="text-tint">${prefix}${this.#escapeHTML(slug)}${suffix}</span>`
+        }
+
+        const mask = `url(/images/symbols/${resolved.icon}.svg) center / contain no-repeat`
+        const icon = `<span class="inline-block shrink-0 w-3 h-3" style="background-color: currentColor; -webkit-mask: ${mask}; mask: ${mask};" aria-hidden="true"></span>`
+
+        return `<a href="${resolved.url}" class="text-tint inline-flex items-center gap-1" wire:navigate.hover>${icon}${this.#escapeHTML(resolved.title)}</a>`
     }
 }

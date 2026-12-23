@@ -36,6 +36,7 @@ class FeedController extends Controller
             'is_reply' => $data['is_reply'] ?? false,
             'is_reshare' => $data['is_reshare'] ?? false,
             'is_spoiler' => $data['is_spoiler'] ?? false,
+            'mentions' => $data['mentions'] ?? [],
         ]);
 
         $feedMessage->load(array_filter([

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\MentionableType;
 use App\Enums\ReactionType;
 use App\Notifications\NewFeedMessageReply;
 use App\Notifications\NewFeedMessageReShare;
@@ -14,13 +15,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Support\Str;
 use Markdown;
-use Xetaio\Mentions\Models\Traits\HasMentionsTrait;
 
 class FeedMessage extends KModel
 {
     use HasFactory,
-        HasMentionsTrait,
         Reactable;
 
     // Table name
@@ -31,6 +31,13 @@ class FeedMessage extends KModel
     const int MAX_CONTENT_LENGTH = 280;
     const int MAX_CONTENT_LENGTH_PRO = 500;
     const int MAX_CONTENT_LENGTH_PLUS = 1000;
+
+    /**
+     * The client-supplied mention candidates for the pending save.
+     *
+     * @var array|null
+     */
+    public ?array $mentionCandidates = null;
 
     /**
      * Get the attributes that should be cast.
@@ -72,11 +79,11 @@ class FeedMessage extends KModel
             // Strip HTML tags
             $feedMessage->content = strip_tags(trim(Markdown::parse(nl2br($feedMessage->content))));
 
-            // Parse user mentions
-            $parser = new MentionParser($feedMessage);
+            // Parse mentions
+            $parser = new MentionParser($feedMessage, $feedMessage->mentionCandidates ?? []);
             $feedMessage->content_markdown = $parser->parse($feedMessage->content);
 
-            // Parse user mentions
+            // Render markdown
             $feedMessage->content_html = trim(Markdown::parse(nl2br($feedMessage->content_markdown)));
         });
     }
@@ -117,7 +124,7 @@ class FeedMessage extends KModel
             }
         }
 
-        $feedMessage = $user->feedMessages()->create([
+        $feedMessage = $user->feedMessages()->make([
             'parent_feed_message_id' => $parentID,
             'content' => $isSimpleReShare ? '' : $content,
             'is_nsfw' => (bool) ($attributes['is_nsfw'] ?? false),
@@ -126,6 +133,8 @@ class FeedMessage extends KModel
             'is_reshare' => $isReShare,
             'is_spoiler' => (bool) ($attributes['is_spoiler'] ?? false),
         ]);
+        $feedMessage->mentionCandidates = $attributes['mentions'] ?? [];
+        $feedMessage->save();
 
         if ($parentMessage !== null && $parentMessage->user->id !== $user->id) {
             if ($isReply) {
@@ -157,11 +166,13 @@ class FeedMessage extends KModel
             'user' => $userLoader,
             'reactions' => $reactionsLoader,
             'linkPreview',
+            'mentionModels',
             'parentMessage' => function ($query) use ($userLoader, $reactionsLoader, $authUser) {
                 $query->with(array_filter([
                     'user' => $userLoader,
                     'reactions' => $reactionsLoader,
                     'linkPreview',
+                    'mentionModels',
                 ]));
 
                 if ($authUser !== null) {
@@ -305,6 +316,55 @@ class FeedMessage extends KModel
     public function linkPreview(): HasOne
     {
         return $this->hasOne(LinkPreview::class, 'url', 'last_link');
+    }
+
+    /**
+     * The mentions in the feed message.
+     *
+     * @return MorphMany
+     */
+    public function mentionModels(): MorphMany
+    {
+        return $this->morphMany(Mention::class, 'model');
+    }
+
+    /**
+     * Returns the resolved candidate mentions for the client-side renderer.
+     *
+     * @return array
+     */
+    public function candidateMentionsForClient(): array
+    {
+        $idsByType = [];
+
+        foreach ($this->mentionModels as $mention) {
+            $type = MentionableType::fromModelClass($mention->recipient_type);
+
+            if ($type === null || $type->is(MentionableType::User)) {
+                continue;
+            }
+
+            $idsByType[$type->value][] = $mention->recipient_id;
+        }
+
+        $result = [];
+
+        foreach ($idsByType as $typeValue => $ids) {
+            $type = MentionableType::fromValue($typeValue);
+            $modelClass = $type->model();
+            $instance = new $modelClass();
+            $query = $instance->withoutGlobalScopesExceptSoftDeletes($modelClass::query());
+
+            foreach ($query->whereKey($ids)->get() as $model) {
+                $result[Str::lower($model->slug)] = [
+                    'title' => $type->displayName($model),
+                    'url' => route($type->routeName(), $model),
+                    'icon' => $type->icon(),
+                ];
+            }
+        }
+
+        return $result;
     }
 
     /**
