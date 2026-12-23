@@ -17,7 +17,6 @@
         placeholder="{{ $this->isReply ? __('Post your reply') : __('What’s happening?') }}"
         contenteditable
         x-ref="editor"
-        x-html="displayContent"
         x-on:input="onInput"
         x-on:paste.prevent="onPaste($event)"
     ></div>
@@ -60,7 +59,7 @@
     <div
         class="flex justify-between pt-2"
         @if(!$this->isReply)
-            x-bind:class="{'border-t border-primary': charCount !== 0}"
+            x-bind:class="'border-t ' + (charCount !== 0 ? 'border-primary' : 'border-transparent')"
         @endif
     >
         <div class="flex gap-2">
@@ -71,6 +70,42 @@
 
 {{--                <x-input-file class="hidden" x-ref="files" multiple accept="image/*,video/gif" x-on:change="Array.from($event.target.files).forEach(file => addAttachment($wire, file))" />--}}
 {{--            </div>--}}
+
+            <x-circle-button type="button" tabindex="0" title="{{ __('Bold') }}" x-on:mousedown.prevent="insertWrappedText('**')">
+                <span class="font-bold text-sm">B</span>
+            </x-circle-button>
+
+            <x-circle-button type="button" tabindex="0" title="{{ __('Italic') }}" x-on:mousedown.prevent="insertWrappedText('_')">
+                <span class="italic text-sm">I</span>
+            </x-circle-button>
+
+            <x-dropdown id="composer-link" align="top" width="64">
+                <x-slot:trigger>
+                    <x-circle-button type="button" tabindex="0" title="{{ __('Link') }}" x-on:mousedown.prevent="saveSelection()">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M8.5 15.5L15.5 8.5M10.5 6.5L11.5 5.5C13.1569 3.84315 15.8431 3.84315 17.5 5.5C19.1569 7.15685 19.1569 9.84315 17.5 11.5L16.5 12.5M13.5 17.5L12.5 18.5C10.8431 20.1569 8.15685 20.1569 6.5 18.5C4.84315 16.8431 4.84315 14.1569 6.5 12.5L7.5 11.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </x-circle-button>
+                </x-slot:trigger>
+
+                <x-slot:content>
+                    <div class="p-3 space-y-2" x-data="{ linkUrl: '' }">
+                        <x-input
+                            type="url"
+                            class="w-full text-sm"
+                            placeholder="{{ __('Paste a link') }}"
+                            x-model="linkUrl"
+                            x-on:keydown.enter.prevent="insertLink(linkUrl); linkUrl = ''; $dispatch('close')"
+                        />
+
+                        <x-button
+                            type="button"
+                            class="w-full"
+                            x-on:click="insertLink(linkUrl); linkUrl = ''; $dispatch('close')"
+                        >{{ __('Add link') }}</x-button>
+                    </div>
+                </x-slot:content>
+            </x-dropdown>
         </div>
 
         <div class="flex gap-4 items-center">
@@ -140,20 +175,28 @@
                     }
 
                     const formatted = markdown.parse(this.content, this.charLimit, this.charCountCallback.bind(this))
+                    this.renderToEditor(formatted)
+                    this.restoreSelection()
+                },
+                renderToEditor(html) {
+                    // Morphs the editor's markup.
+                    if (this.displayContent === html) return
 
-                    if (this.displayContent !== formatted) {
-                        this.displayContent = formatted;
-                        this.$nextTick(() => this.restoreSelection())
-                    } else {
-                        this.restoreSelection()
-                    }
+                    this.displayContent = html
+
+                    const editor = this.$refs.editor
+                    const attributes = Array.from(editor.attributes)
+                        .map(attribute => `${attribute.name}="${attribute.value.replace(/"/g, '&quot;')}"`)
+                        .join(' ')
+
+                    Alpine.morph(editor, `<div ${attributes}>${html}</div>`)
                 },
                 charCountCallback(newCount) {
                     this.charCount = newCount
                 },
                 clear() {
                     this.content = ''
-                    this.displayContent = ''
+                    this.renderToEditor('')
                     this.charCount = 0
                     this.lastSelection = null
                     this.history = ['']
@@ -184,10 +227,8 @@
                     // Only save if selection is inside the editor
                     if (this.$refs.editor.contains(range.startContainer)) {
                         this.lastSelection = {
-                            startOffset: range.startOffset,
-                            endOffset: range.endOffset,
-                            startContainerPath: this.getNodePath(range.startContainer, this.$refs.editor),
-                            endContainerPath: this.getNodePath(range.endContainer, this.$refs.editor)
+                            start: this.getTextOffset(range.startContainer, range.startOffset),
+                            end: this.getTextOffset(range.endContainer, range.endOffset)
                         };
                     }
                 },
@@ -196,43 +237,43 @@
                     // Only restore if editor is focused
                     if (document.activeElement !== this.$refs.editor) return;
 
-                    const sel = window.getSelection()
-                    sel.removeAllRanges()
-
-                    const startNode = this.getNodeFromPath(this.lastSelection.startContainerPath, this.$refs.editor)
-                    const endNode = this.getNodeFromPath(this.lastSelection.endContainerPath, this.$refs.editor)
-
-                    if (!startNode || !endNode) return;
+                    const start = this.getPositionFromOffset(this.lastSelection.start)
+                    const end = this.getPositionFromOffset(this.lastSelection.end)
 
                     const range = document.createRange()
-                    range.setStart(startNode, Math.min(this.lastSelection.startOffset, startNode.length || 0))
-                    range.setEnd(endNode, Math.min(this.lastSelection.endOffset, endNode.length || 0))
+                    range.setStart(start.node, start.offset)
+                    range.setEnd(end.node, end.offset)
+
+                    const sel = window.getSelection()
+                    sel.removeAllRanges()
                     sel.addRange(range)
                 },
-                getNodePath(node, root) {
-                    // Returns an array representing the path from root to node
-                    const path = []
-                    let current = node;
-                    while (current && current !== root) {
-                        let idx = 0;
-                        let sibling = current;
-                        while ((sibling = sibling.previousSibling) != null) idx++;
-                        path.unshift(idx)
-                        current = current.parentNode;
-                    }
-                    return path;
+                getTextOffset(node, nodeOffset) {
+                    // Returns the plain-text character count from the editor's start to this position
+                    const preRange = document.createRange()
+                    preRange.selectNodeContents(this.$refs.editor)
+                    preRange.setEnd(node, nodeOffset)
+                    return preRange.toString().length
                 },
-                getNodeFromPath(path, root) {
-                    // Returns the node at the given path from root
-                    let node = root;
-                    for (let idx of path) {
-                        if (!node.childNodes[idx]) return null;
-                        node = node.childNodes[idx]
+                getPositionFromOffset(offset) {
+                    // Returns the node and in-node offset at the given plain-text character count
+                    const walker = document.createTreeWalker(this.$refs.editor, NodeFilter.SHOW_TEXT)
+                    let node, charCount = 0
+
+                    while ((node = walker.nextNode())) {
+                        const nextCharCount = charCount + node.textContent.length
+
+                        if (offset <= nextCharCount) {
+                            return { node, offset: offset - charCount }
+                        }
+
+                        charCount = nextCharCount
                     }
-                    return node;
+
+                    return { node: this.$refs.editor, offset: this.$refs.editor.childNodes.length }
                 },
                 renderEditMode() {
-                    this.displayContent = markdown.parse(this.content, this.charLimit, this.charCountCallback.bind(this))
+                    this.renderToEditor(markdown.parse(this.content, this.charLimit, this.charCountCallback.bind(this)))
                 },
                 handleShortcuts(e) {
                     if (!e.metaKey) {
@@ -297,6 +338,31 @@
                     // Force update
                     this.onInput()
                 },
+                insertLink(url) {
+                    if (!url) return
+
+                    this.$refs.editor.focus()
+                    this.restoreSelection()
+
+                    const sel = window.getSelection()
+                    if (!sel.rangeCount) {
+                        this.placeCaretAtEnd()
+                    }
+
+                    const range = window.getSelection().getRangeAt(0)
+                    const selectedText = range.toString() || url
+                    const newNode = document.createTextNode(`[${selectedText}](${url})`)
+                    range.deleteContents()
+                    range.insertNode(newNode)
+
+                    const newRange = document.createRange()
+                    newRange.setStart(newNode, newNode.length)
+                    newRange.setEnd(newNode, newNode.length)
+                    sel.removeAllRanges()
+                    sel.addRange(newRange)
+
+                    this.onInput()
+                },
                 pushHistory(value) {
                     // Prevent duplicate consecutive entries
                     if (this.history.length && this.history[this.historyIndex] === value) return;
@@ -313,10 +379,8 @@
                         this.historyIndex--;
                         this.content = this.history[this.historyIndex]
                         this.renderEditMode()
-                        this.$nextTick(() => {
-                            this.placeCaretAtEnd()
-                            this.isComposing = false;
-                        })
+                        this.placeCaretAtEnd()
+                        this.isComposing = false;
                     }
                 },
                 redo() {
@@ -328,10 +392,8 @@
                         this.historyIndex++;
                         this.content = this.history[this.historyIndex]
                         this.renderEditMode()
-                        this.$nextTick(() => {
-                            this.placeCaretAtEnd()
-                            this.isComposing = false;
-                        })
+                        this.placeCaretAtEnd()
+                        this.isComposing = false;
                     }
                 },
                 placeCaretAtEnd() {

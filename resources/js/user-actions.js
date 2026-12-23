@@ -957,7 +957,7 @@ document.addEventListener('alpine:init', () => {
 
         render(text) {
             content = text
-            this.displayContent = window.markdown.parse(text.replace(/(?:https?|http):\/\/[\n\S]+$/, '').trim(), 0, null, true, mentions)
+            this.displayContent = window.markdown.parse(text.replace(/(?<!\]\()(?:https?|http):\/\/[\n\S]+$/, '').trim(), 0, null, true, mentions)
         },
 
         signedIn() {

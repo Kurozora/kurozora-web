@@ -77,7 +77,7 @@ class FeedMessage extends KModel
             }
 
             // Strip HTML tags
-            $feedMessage->content = strip_tags(trim(Markdown::parse(nl2br($feedMessage->content))));
+            $feedMessage->content = strip_tags(trim($feedMessage->content));
 
             // Parse mentions
             $parser = new MentionParser($feedMessage, $feedMessage->mentionCandidates ?? []);

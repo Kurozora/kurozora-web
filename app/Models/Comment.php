@@ -63,7 +63,7 @@ class Comment extends KModel
             }
 
             // Strip HTML tags
-            $comment->content = strip_tags(trim(Markdown::parse(nl2br($comment->content))));
+            $comment->content = strip_tags(trim($comment->content));
 
             // Parse mentions
             $parser = new MentionParser($comment, $comment->mentionCandidates ?? []);
