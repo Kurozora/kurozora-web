@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Models\UserReceipt;
 use App\Models\View;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -57,6 +58,52 @@ class SiteStatsService
         'studios' => Studio::TABLE_NAME,
         'songs' => Song::TABLE_NAME,
     ];
+
+    /**
+     * The names of the catalog kinds counted.
+     *
+     * @return array
+     */
+    public function kindNames(): array
+    {
+        return [
+            'anime' => __('Anime'),
+            'manga' => __('Manga'),
+            'games' => __('Games'),
+            'episodes' => __('Episodes'),
+            'characters' => __('Characters'),
+            'people' => __('People'),
+            'studios' => __('Studios'),
+            'songs' => __('Songs'),
+        ];
+    }
+
+    /**
+     * The short names of the months the additions chart covers.
+     *
+     * @return array
+     */
+    public function monthLabels(): array
+    {
+        return collect(array_keys($this->monthlyAdditions()['anime'] ?? []))
+            ->mapWithKeys(fn (string $month) => [$month => Carbon::createFromFormat('Y-m', $month)->isoFormat('MMM')])
+            ->all();
+    }
+
+    /**
+     * The short names of the days the new users chart covers.
+     *
+     * @param array $daily
+     *
+     * @return array
+     */
+    public function dayLabels(array $daily): array
+    {
+        return collect($daily)
+            ->keys()
+            ->mapWithKeys(fn (string $day) => [$day => Carbon::parse($day)->isoFormat('MMM D')])
+            ->all();
+    }
 
     /**
      * The number of entries of each catalog kind, all time and recently added.

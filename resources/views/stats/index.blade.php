@@ -19,18 +19,6 @@
         @vite($onlineCounts === null ? ['resources/js/column-chart.js'] : ['resources/js/column-chart.js', 'resources/js/online-now.js'])
     </x-slot:scripts>
 
-    @php
-        $kindNames = [
-            'anime' => __('Anime'),
-            'manga' => __('Manga'),
-            'games' => __('Games'),
-            'episodes' => __('Episodes'),
-            'characters' => __('Characters'),
-            'people' => __('People'),
-            'studios' => __('Studios'),
-            'songs' => __('Songs'),
-        ];
-    @endphp
 
     <main>
         <div class="pb-6">
@@ -95,7 +83,7 @@
                                 <x-stats.tile class="flex-1 min-w-40" :label="__('Page Views')" :value="$community['views']" :detail="__('In the last 30 days')" />
                             </div>
 
-                            <x-stats.column-chart :title="__('New Users')" :points="$community['daily']" :labels="collect($community['daily'])->keys()->mapWithKeys(fn (string $day) => [$day => \Illuminate\Support\Carbon::parse($day)->isoFormat('MMM D')])->all()" :tick-every="7" />
+                            <x-stats.column-chart :title="__('New Users')" :points="$community['daily']" :labels="$dayLabels" :tick-every="7" />
                         </div>
                     </section>
 
@@ -135,7 +123,7 @@
                         <section>
                             <h2 class="mb-3 pl-1 text-lg font-bold">{{ __('Apple Root Certificates') }}</h2>
 
-                            @include('stats.partials.root-certs', ['rootCertsStatus' => $rootCertsStatus])
+                            @include('stats.partials.root-certs', ['rootCertificates' => $rootCertificates])
                         </section>
                     @endif
                 </div>

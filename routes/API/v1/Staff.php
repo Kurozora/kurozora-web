@@ -9,8 +9,10 @@ use App\Http\Controllers\API\v1\StaffCatalogToolController;
 use App\Http\Controllers\API\v1\StaffContentController;
 use App\Http\Controllers\API\v1\StaffContributorController;
 use App\Http\Controllers\API\v1\StaffImportController;
+use App\Http\Controllers\API\v1\StaffLogController;
 use App\Http\Controllers\API\v1\StaffLookupController;
 use App\Http\Controllers\API\v1\StaffModerationController;
+use App\Http\Controllers\API\v1\StaffReconciliationController;
 use App\Http\Controllers\API\v1\StaffReportController;
 use App\Http\Controllers\API\v1\StaffRoleController;
 use App\Http\Controllers\API\v1\SuggestionController;
@@ -123,6 +125,37 @@ Route::prefix('/staff')
             ->whereIn('kind', array_keys(StaffLookupService::KINDS))
             ->middleware('can:edit-catalog')
             ->name('.lookups');
+
+        Route::prefix('/reconciliation')
+            ->name('.reconciliation')
+            ->middleware('can:manage-store')
+            ->group(function () {
+                Route::get('/runs', [StaffReconciliationController::class, 'runs'])
+                    ->name('.runs');
+
+                Route::get('/runs/{run}', [StaffReconciliationController::class, 'show'])
+                    ->name('.runs.show');
+
+                Route::get('/runs/{run}/impacts', [StaffReconciliationController::class, 'impacts'])
+                    ->name('.runs.impacts');
+
+                Route::get('/runs/{run}/rows', [StaffReconciliationController::class, 'rows'])
+                    ->name('.runs.rows');
+
+                Route::post('/impacts/{impact}/apply', [StaffReconciliationController::class, 'apply'])
+                    ->name('.impacts.apply');
+            });
+
+        Route::prefix('/log')
+            ->name('.log')
+            ->middleware('can:administer')
+            ->group(function () {
+                Route::get('/', [StaffLogController::class, 'index'])
+                    ->name('.index');
+
+                Route::get('/actions', [StaffLogController::class, 'actions'])
+                    ->name('.actions');
+            });
 
         Route::prefix('/content')
             ->name('.content')

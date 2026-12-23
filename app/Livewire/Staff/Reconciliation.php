@@ -2,16 +2,9 @@
 
 namespace App\Livewire\Staff;
 
-use App\Enums\MediaCollection;
-use App\Enums\StaffActionKind;
 use App\Models\ReconciliationRow;
 use App\Models\ReconciliationRun;
-use App\Models\ReconciliationUserImpact;
-use App\Models\StaffAction;
-use App\Models\StoreProduct;
-use App\Models\User;
-use App\Services\ReconciliationImpactService;
-use App\Support\EntryPresentation;
+use App\Services\StaffReconciliationService;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Contracts\View\Factory;
@@ -59,7 +52,7 @@ class Reconciliation extends Component
         abort_unless(auth()->user()?->can('manage-store'), 403);
 
         if ($this->runID === '') {
-            $this->runID = (string) (ReconciliationRun::max('id') ?? '');
+            $this->runID = (string) (app(StaffReconciliationService::class)->latestRunID() ?? '');
         }
     }
 
@@ -81,7 +74,7 @@ class Reconciliation extends Component
     #[Computed]
     public function runs(): Collection
     {
-        return ReconciliationRun::orderByDesc('id')->get(['id', 'source', 'environment', 'started_at', 'completed_at']);
+        return app(StaffReconciliationService::class)->runs();
     }
 
     /**
@@ -103,7 +96,7 @@ class Reconciliation extends Component
     #[Computed]
     public function impacts(): Collection
     {
-        return $this->run === null ? new Collection : ReconciliationUserImpact::where('reconciliation_run_id', '=', $this->run->id)->orderBy('id')->get();
+        return $this->run === null ? new Collection : app(StaffReconciliationService::class)->impacts($this->run);
     }
 
     /**
@@ -114,7 +107,7 @@ class Reconciliation extends Component
     #[Computed]
     public function impactUsers(): Collection
     {
-        return User::whereIn('uuid', $this->impacts->pluck('user_id'))->with(EntryPresentation::withImages(MediaCollection::Profile))->get(['id', 'uuid', 'username', 'slug'])->keyBy('uuid');
+        return app(StaffReconciliationService::class)->usersByUUID($this->impacts->pluck('user_id'));
     }
 
     /**
@@ -125,9 +118,7 @@ class Reconciliation extends Component
     #[Computed]
     public function rowUsers(): Collection
     {
-        $userIDs = collect($this->rows?->items() ?? [])->pluck('user_id')->filter()->unique();
-
-        return User::whereIn('uuid', $userIDs)->with(EntryPresentation::withImages(MediaCollection::Profile))->get(['id', 'uuid', 'username', 'slug'])->keyBy('uuid');
+        return app(StaffReconciliationService::class)->usersByUUID(collect($this->rows?->items() ?? [])->pluck('user_id'));
     }
 
     /**
@@ -138,7 +129,7 @@ class Reconciliation extends Component
     #[Computed]
     public function productNames(): array
     {
-        return StoreProduct::pluck('name', 'product_id')->all();
+        return app(StaffReconciliationService::class)->productNames();
     }
 
     /**
@@ -149,14 +140,7 @@ class Reconciliation extends Component
     #[Computed]
     public function rows(): ?Paginator
     {
-        if ($this->run === null) {
-            return null;
-        }
-
-        return ReconciliationRow::where('reconciliation_run_id', '=', $this->run->id)
-            ->where('status', '=', $this->rowStatus)
-            ->orderBy('id')
-            ->simplePaginate(self::PER_PAGE, ['id', 'source', 'user_id', 'original_transaction_id', 'transaction_id', 'product_id', 'notification_uuid', 'status', 'payload']);
+        return $this->run === null ? null : app(StaffReconciliationService::class)->rows($this->run, $this->rowStatus)->simplePaginate(self::PER_PAGE);
     }
 
     /**
@@ -167,33 +151,19 @@ class Reconciliation extends Component
     #[Computed]
     public function statusNames(): array
     {
-        return [
-            ReconciliationRow::STATUS_MISSING => __('Missing Here'),
-            ReconciliationRow::STATUS_ORPHAN => __('Only Here'),
-            ReconciliationRow::STATUS_PRESENT => __('In Both'),
-        ];
+        return app(StaffReconciliationService::class)->statusNames();
     }
 
     /**
      * Apply a person's missing transactions.
      *
-     * @param int                         $impactID
-     * @param ReconciliationImpactService $reconciliationImpactService
+     * @param int $impactID
      *
      * @return void
      */
-    public function apply(int $impactID, ReconciliationImpactService $reconciliationImpactService): void
+    public function apply(int $impactID): void
     {
-        abort_unless(auth()->user()?->can('manage-store'), 403);
-
-        $impact = ReconciliationUserImpact::findOrFail($impactID);
-        $isApplied = $reconciliationImpactService->apply($impact);
-        $impact->refresh();
-        StaffAction::record(StaffActionKind::ApplyReconciliationImpact, $impact, auth()->user(), [
-            'applied' => $isApplied,
-            'count' => $impact->applied_count,
-            'error' => $impact->applied_error,
-        ]);
+        app(StaffReconciliationService::class)->apply($impactID, auth()->user());
         unset($this->impacts);
     }
 
