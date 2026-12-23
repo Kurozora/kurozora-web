@@ -141,6 +141,18 @@
                     <x-settings.sidebar-link :href="config('social.twitter.url')" brand="twitter" :title="__('Follow us on Twitter')" :external="true" />
                 </div>
             </section>
+
+            <section class="mt-4">
+                <div class="mb-2 pl-2 pr-2">
+                    <h3 class="text-secondary text-xs font-semibold">{{ __('About') }}</h3>
+                </div>
+
+                <div class="ml-2 mr-2">
+                    <x-settings.sidebar-link :href="route('stats.index')" image="chart.bar" :title="__(':x in Numbers', ['x' => config('app.name')])" />
+                </div>
+
+                <x-settings.credit class="mt-2 pl-2 pr-2" />
+            </section>
         </div>
     </div>
 </nav>
