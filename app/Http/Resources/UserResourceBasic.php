@@ -127,6 +127,7 @@ class UserResourceBasic extends JsonResource
             'canContribute' => $this->resource->can('contribute'),
             'canReviewContributions' => $this->resource->can('review-contributions'),
             'canEditCatalog' => $this->resource->can('edit-catalog'),
+            'canModerate' => $this->resource->can('moderate'),
             'canAdminister' => $this->resource->can('administer'),
             'reputationRank' => $this->resource->reputationRank(),
         ];

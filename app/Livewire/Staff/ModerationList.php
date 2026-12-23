@@ -2,18 +2,12 @@
 
 namespace App\Livewire\Staff;
 
-use App\Models\Comment;
-use App\Models\FeedMessage;
-use App\Models\MediaRating;
-use App\Models\ParentalGuideEntry;
-use App\Models\Report;
+use App\Services\ModerationService;
 use App\Support\ModeratedItemCards;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
@@ -29,12 +23,7 @@ class ModerationList extends Component
      *
      * @var array
      */
-    const array KINDS = [
-        'reviews' => MediaRating::class,
-        'feed-messages' => FeedMessage::class,
-        'comments' => Comment::class,
-        'parental-guide' => ParentalGuideEntry::class,
-    ];
+    const array KINDS = ModerationService::KINDS;
 
     /**
      * The most items a page lists.
@@ -91,27 +80,8 @@ class ModerationList extends Component
     #[Computed]
     public function items(): Paginator
     {
-        $modelClass = self::KINDS[$this->kind];
-        /** @var Model $model */
-        $model = new $modelClass;
-        $column = ModeratedItemCards::textColumn($modelClass);
-        $search = trim($this->search);
-
-        return ModeratedItemCards::whereWithinTvRating($modelClass::withoutGlobalScopes(), $modelClass)
-            ->select($model->qualifyColumn('*'))
-            ->selectSub(
-                DB::table(Report::TABLE_NAME)
-                    ->selectRaw('COUNT(*)')
-                    ->where('reportable_type', '=', $model->getMorphClass())
-                    ->whereColumn('reportable_id', $model->qualifyColumn('id'))
-                    ->whereNull('resolved_at'),
-                'open_reports_count'
-            )
-            ->with(ModeratedItemCards::eagerLoads($modelClass))
-            ->when(method_exists($modelClass, 'bootSoftDeletes'), fn ($query) => $query->whereNull($model->qualifyColumn('deleted_at')))
-            ->when($this->kind === 'reviews', fn ($query) => $query->whereNotNull('description')->where('description', '<>', ''))
-            ->when($search !== '', fn ($query) => $query->where($column, 'like', '%' . addcslashes($search, '%_\\') . '%'))
-            ->orderByDesc($model->qualifyColumn('id'))
+        return app(ModerationService::class)
+            ->items($this->kind, $this->search)
             ->simplePaginate(self::PER_PAGE);
     }
 
@@ -139,15 +109,8 @@ class ModerationList extends Component
         abort_unless(auth()->user()?->can('moderate'), 403);
         abort_unless(array_key_exists($flag, $this->flags), 404);
 
-        $modelClass = self::KINDS[$this->kind];
-        $item = $modelClass::withoutGlobalScopes()->findOrFail($itemID);
-
-        if ($item instanceof MediaRating && $flag === 'is_elevated') {
-            $item->setElevated(!$item->is_elevated, auth()->user());
-        } else {
-            $item->update([$flag => !$item->getAttribute($flag)]);
-        }
-
+        $item = app(ModerationService::class)->item($this->kind, $itemID);
+        app(ModerationService::class)->setFlag($item, $flag, !$item->getAttribute($flag), auth()->user());
         unset($this->items);
     }
 
@@ -165,8 +128,7 @@ class ModerationList extends Component
     {
         abort_unless(auth()->user()?->can('moderate'), 403);
 
-        $modelClass = self::KINDS[$this->kind];
-        ModeratedItemCards::replaceText($modelClass::withoutGlobalScopes()->findOrFail($itemID), $text, auth()->user());
+        app(ModerationService::class)->replaceText(app(ModerationService::class)->item($this->kind, $itemID), $text, auth()->user());
         unset($this->items);
 
         return true;
@@ -183,8 +145,7 @@ class ModerationList extends Component
     {
         abort_unless(auth()->user()?->can('moderate'), 403);
 
-        $modelClass = self::KINDS[$this->kind];
-        $modelClass::withoutGlobalScopes()->findOrFail($itemID)->delete();
+        app(ModerationService::class)->delete(app(ModerationService::class)->item($this->kind, $itemID));
         unset($this->items);
     }
 

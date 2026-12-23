@@ -2,9 +2,12 @@
 
 use App\Http\Controllers\API\v1\ReviewController;
 use App\Http\Controllers\API\v1\StaffContributorController;
+use App\Http\Controllers\API\v1\StaffModerationController;
+use App\Http\Controllers\API\v1\StaffReportController;
 use App\Http\Controllers\API\v1\StaffRoleController;
 use App\Http\Controllers\API\v1\SuggestionController;
 use App\Http\Controllers\API\v1\TitleDeletionController;
+use App\Services\ModerationService;
 
 Route::prefix('/staff')
     ->name('.staff')
@@ -54,6 +57,49 @@ Route::prefix('/staff')
         Route::get('/deleted', [TitleDeletionController::class, 'index'])
             ->middleware('can:administer')
             ->name('.deleted');
+
+        Route::prefix('/reports')
+            ->name('.reports')
+            ->middleware('can:moderate')
+            ->group(function () {
+                Route::get('/', [StaffReportController::class, 'index'])
+                    ->name('.index');
+
+                Route::prefix('{kind}/{item}')
+                    ->whereIn('kind', array_keys(ModerationService::KINDS))
+                    ->whereNumber('item')
+                    ->middleware('user.not-timed-out')
+                    ->group(function () {
+                        Route::post('/dismiss', [StaffReportController::class, 'dismiss'])
+                            ->name('.dismiss');
+
+                        Route::post('/remove', [StaffReportController::class, 'remove'])
+                            ->name('.remove');
+                    });
+            });
+
+        Route::prefix('/moderation/{kind}')
+            ->name('.moderation')
+            ->whereIn('kind', array_keys(ModerationService::KINDS))
+            ->middleware('can:moderate')
+            ->group(function () {
+                Route::get('/', [StaffModerationController::class, 'index'])
+                    ->name('.index');
+
+                Route::prefix('{item}')
+                    ->whereNumber('item')
+                    ->middleware('user.not-timed-out')
+                    ->group(function () {
+                        Route::delete('/', [StaffModerationController::class, 'destroy'])
+                            ->name('.destroy');
+
+                        Route::post('/text', [StaffModerationController::class, 'text'])
+                            ->name('.text');
+
+                        Route::post('/flags', [StaffModerationController::class, 'flags'])
+                            ->name('.flags');
+                    });
+            });
 
         Route::prefix('/suggestions')
             ->name('.suggestions')

@@ -213,7 +213,7 @@ final class ModeratedItemCards
      *
      * @return array|null
      */
-    private static function contextOf(Model $item): ?array
+    public static function contextOf(Model $item): ?array
     {
         return match (true) {
             $item instanceof MediaRating, $item instanceof ParentalGuideEntry => [$item->model_type, (int) $item->model_id],
