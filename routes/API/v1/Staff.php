@@ -7,6 +7,7 @@ use App\Http\Controllers\API\v1\StaffAppealController;
 use App\Http\Controllers\API\v1\StaffCatalogToolController;
 use App\Http\Controllers\API\v1\StaffContributorController;
 use App\Http\Controllers\API\v1\StaffImportController;
+use App\Http\Controllers\API\v1\StaffLookupController;
 use App\Http\Controllers\API\v1\StaffModerationController;
 use App\Http\Controllers\API\v1\StaffReportController;
 use App\Http\Controllers\API\v1\StaffRoleController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\API\v1\SuggestionController;
 use App\Http\Controllers\API\v1\TitleDeletionController;
 use App\Services\ModerationService;
 use App\Services\StaffCatalogService;
+use App\Services\StaffLookupService;
 
 Route::prefix('/staff')
     ->name('.staff')
@@ -113,6 +115,11 @@ Route::prefix('/staff')
                     ->middleware('user.not-timed-out')
                     ->name('.start');
             });
+
+        Route::get('/lookups/{kind}', [StaffLookupController::class, 'lookups'])
+            ->whereIn('kind', array_keys(StaffLookupService::KINDS))
+            ->middleware('can:edit-catalog')
+            ->name('.lookups');
 
         Route::get('/episode-counts', [StaffCatalogToolController::class, 'episodeCounts'])
             ->middleware('can:edit-catalog')
