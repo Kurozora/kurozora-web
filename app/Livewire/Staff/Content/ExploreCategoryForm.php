@@ -15,12 +15,9 @@ use App\Models\Manga;
 use App\Models\MediaSong;
 use App\Models\Person;
 use App\Models\Theme;
-use App\Support\StaffSubjectSearch;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
-use Livewire\Attributes\Locked;
 
 class ExploreCategoryForm extends RecordForm
 {
@@ -30,35 +27,6 @@ class ExploreCategoryForm extends RecordForm
      * @var string[]
      */
     const array ITEM_KINDS = [Anime::class, Manga::class, Game::class, Character::class, Person::class, MediaSong::class, Genre::class, Theme::class];
-
-    /**
-     * The category's items in order.
-     *
-     * @var array $items
-     */
-    public array $items = [];
-
-    /**
-     * The items the category started with.
-     *
-     * @var array $startingItems
-     */
-    #[Locked]
-    public array $startingItems = [];
-
-    /**
-     * The kind of entry to add.
-     *
-     * @var string $itemKind
-     */
-    public string $itemKind = Anime::class;
-
-    /**
-     * The search for an entry to add.
-     *
-     * @var string $itemSearch
-     */
-    public string $itemSearch = '';
 
     /**
      * Prepare the component.
@@ -164,36 +132,13 @@ class ExploreCategoryForm extends RecordForm
     }
 
     /**
-     * The entries matching the search.
+     * The kinds of entries the item list can hold.
      *
-     * @return array
+     * @return string[]
      */
-    #[Computed]
-    public function itemMatches(): array
+    public function itemKinds(): array
     {
-        return in_array($this->itemKind, self::ITEM_KINDS, true) ? StaffSubjectSearch::matches($this->itemKind, $this->itemSearch) : [];
-    }
-
-    /**
-     * The rows of the category's items.
-     *
-     * @return array
-     */
-    #[Computed]
-    public function itemRows(): array
-    {
-        return StaffSubjectSearch::rows(array_map(fn (array $item) => [$item['type'], $item['modelID']], $this->items));
-    }
-
-    /**
-     * The names of the kinds of entries a category can list.
-     *
-     * @return array
-     */
-    #[Computed]
-    public function itemKindNames(): array
-    {
-        return collect(self::ITEM_KINDS)->mapWithKeys(fn (string $kind) => [$kind => StaffSubjectSearch::kindName($kind)])->all();
+        return self::ITEM_KINDS;
     }
 
     /**
@@ -205,34 +150,6 @@ class ExploreCategoryForm extends RecordForm
     public function canRemoveItems(): bool
     {
         return auth()->user()?->can('delete', new ExploreCategoryItem) ?? false;
-    }
-
-    /**
-     * Start a new search when the kind changes.
-     *
-     * @return void
-     */
-    public function updatedItemKind(): void
-    {
-        $this->itemSearch = '';
-    }
-
-    /**
-     * Add an entry to the end of the category.
-     *
-     * @param int $modelID
-     *
-     * @return void
-     */
-    public function addItem(int $modelID): void
-    {
-        if (!in_array($this->itemKind, self::ITEM_KINDS, true) || collect($this->items)->contains(fn (array $item) => $item['type'] === $this->itemKind && $item['modelID'] === $modelID)) {
-            return;
-        }
-
-        $this->items[] = ['key' => 'new-' . Str::random(8), 'id' => null, 'type' => $this->itemKind, 'modelID' => $modelID];
-        $this->itemSearch = '';
-        unset($this->itemRows, $this->changeCount);
     }
 
     /**
@@ -255,37 +172,6 @@ class ExploreCategoryForm extends RecordForm
         array_splice($this->items, $index, 1);
         array_splice($this->items, max(0, min($position, count($this->items))), 0, [$item]);
         unset($this->changeCount);
-    }
-
-    /**
-     * Take an item out of the category.
-     *
-     * @param string $key
-     *
-     * @return void
-     */
-    public function removeItem(string $key): void
-    {
-        $item = collect($this->items)->firstWhere('key', $key);
-
-        if ($item === null || ($item['id'] !== null && !$this->canRemoveItems)) {
-            return;
-        }
-
-        $this->items = array_values(array_filter($this->items, fn (array $item) => $item['key'] !== $key));
-        unset($this->itemRows, $this->changeCount);
-    }
-
-    /**
-     * Put every field and item back to how it started.
-     *
-     * @return void
-     */
-    public function discard(): void
-    {
-        parent::discard();
-        $this->items = $this->startingItems;
-        unset($this->itemRows);
     }
 
     /**

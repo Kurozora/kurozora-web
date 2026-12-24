@@ -2,7 +2,6 @@
 
 namespace App\Http\Resources;
 
-use App\Livewire\Staff\Content\ExploreCategoryForm;
 use App\Livewire\Staff\Content\KotodamaPuzzleForm;
 use App\Livewire\Staff\RecordForm;
 use App\Services\StaffContentService;
@@ -90,7 +89,7 @@ class StaffContentFormResource extends JsonResource
                         'name' => $media->name,
                     ])->values()->all(),
                 ],
-                'items' => $form instanceof ExploreCategoryForm ? [
+                'items' => !empty($form->itemKinds()) ? [
                     'kinds' => $options($form->itemKindNames()),
                     'kind' => $form->itemKind,
                     'canRemove' => $form->canRemoveItems(),

@@ -250,7 +250,7 @@ class StaffContentService
         $form->removedImageIDs = array_values(array_unique(array_map('intval', $removedImageIDs)));
         $form->imageOrder = array_values(array_map('intval', $imageOrder));
 
-        if ($items !== null && $form instanceof ExploreCategoryForm) {
+        if ($items !== null && !empty($form->itemKinds())) {
             $form->items = $this->submittedItems($form, $items);
         }
     }
@@ -340,7 +340,7 @@ class StaffContentService
     public function subjectKindsOf(RecordForm $form, string $key): array
     {
         if ($key === 'items') {
-            return $form instanceof ExploreCategoryForm ? $form->itemKindNames() : [];
+            return $form->itemKindNames();
         }
 
         $field = $form->fields()[$key] ?? null;
@@ -391,13 +391,13 @@ class StaffContentService
     }
 
     /**
-     * The explore category's items as subject rows.
+     * A form's items as subject rows.
      *
-     * @param ExploreCategoryForm $form
+     * @param RecordForm $form
      *
      * @return array
      */
-    public function itemRows(ExploreCategoryForm $form): array
+    public function itemRows(RecordForm $form): array
     {
         $rows = $form->itemRows();
 
@@ -813,21 +813,21 @@ class StaffContentService
     }
 
     /**
-     * The explore category items submitted.
+     * A form's items submitted.
      *
-     * @param ExploreCategoryForm $form
-     * @param string[]            $items Each as the item's model and ID joined by a colon.
+     * @param RecordForm $form
+     * @param string[]   $items Each as the item's model and ID joined by a colon.
      *
      * @return array
      * @throws ValidationException
      */
-    private function submittedItems(ExploreCategoryForm $form, array $items): array
+    private function submittedItems(RecordForm $form, array $items): array
     {
         $startingItems = collect($form->startingItems)->keyBy(fn (array $item) => $item['type'] . ':' . $item['modelID']);
 
         return collect($items)
             ->map(fn (mixed $item) => is_string($item) ? explode(':', $item, 2) : [])
-            ->filter(fn (array $parts) => count($parts) === 2 && in_array($parts[0], ExploreCategoryForm::ITEM_KINDS, true) && ctype_digit($parts[1]))
+            ->filter(fn (array $parts) => count($parts) === 2 && in_array($parts[0], $form->itemKinds(), true) && ctype_digit($parts[1]))
             ->unique(fn (array $parts) => $parts[0] . ':' . (int) $parts[1])
             ->map(function (array $parts) use ($startingItems) {
                 [$type, $modelID] = [$parts[0], (int) $parts[1]];

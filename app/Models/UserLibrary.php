@@ -7,6 +7,8 @@ use App\Enums\UserLibraryRewatchValue;
 use App\Enums\UserLibraryStatus;
 use App\Enums\UserLibraryStorage;
 use App\Scopes\SoftDeletingScopeBumpsUpdatedAt;
+use App\Services\AchievementService;
+use DB;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -68,6 +70,12 @@ class UserLibrary extends Pivot
 
         static::saving(function (UserLibrary $model) {
             $model->updateStatus($model->status);
+        });
+
+        static::created(function (UserLibrary $model) {
+            DB::afterCommit(function () use ($model) {
+                app(AchievementService::class)->evaluate($model->user);
+            });
         });
     }
 

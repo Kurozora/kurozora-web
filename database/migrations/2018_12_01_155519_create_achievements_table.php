@@ -18,6 +18,9 @@ return new class extends Migration
             $table->id();
             $table->string('name');
             $table->string('description')->nullable()->default(null);
+            $table->string('metric')->nullable()->default(null);
+            $table->unsignedInteger('threshold')->nullable()->default(null);
+            $table->string('code')->nullable()->default(null);
             $table->boolean('is_unlockable')->default(false);
             $table->timestamps();
             $table->softDeletes();
@@ -26,6 +29,7 @@ return new class extends Migration
         Schema::table(Achievement::TABLE_NAME, function (Blueprint $table) {
             // Set unique key constraints
             $table->unique(['name']);
+            $table->unique(['code']);
         });
     }
 

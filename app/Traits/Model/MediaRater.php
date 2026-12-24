@@ -8,8 +8,10 @@ use App\Models\Anime;
 use App\Models\MediaRating;
 use App\Models\RatingCategoryScore;
 use App\Scopes\MorphTvRatingScope;
+use App\Services\AchievementService;
 use App\Support\LowEffortReviewDetector;
 use App\Support\UserLibraryTouch;
+use DB;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Client\ConnectionException;
@@ -177,6 +179,11 @@ trait MediaRater
             ], $this->spoilerAttributeFrom($attributes), $this->recommendationAttributeFrom($attributes), $this->progressAttributeFrom($model, $description), $this->lowEffortAttributeFrom($description)));
             $this->storeCategoryScores($existing, $ratingCategories, $categoryScores, $categoryReviews);
             UserLibraryTouch::touch($this->id, $morphClass, [$modelKey]);
+
+            if (!empty($existing->description)) {
+                DB::afterCommit(fn () => app(AchievementService::class)->evaluate($this));
+            }
+
             return $existing;
         }
 
@@ -190,6 +197,11 @@ trait MediaRater
             ], $this->spoilerAttributeFrom($attributes), $this->recommendationAttributeFrom($attributes), $this->progressAttributeFrom($model, $description), $this->lowEffortAttributeFrom($description)));
             $this->storeCategoryScores($mediaRating, $ratingCategories, $categoryScores, $categoryReviews);
             UserLibraryTouch::touch($this->id, $morphClass, [$modelKey]);
+
+            if (!empty($description)) {
+                DB::afterCommit(fn () => app(AchievementService::class)->evaluate($this));
+            }
+
             return $mediaRating;
         }
 

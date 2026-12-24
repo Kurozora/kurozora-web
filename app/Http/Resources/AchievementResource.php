@@ -37,6 +37,12 @@ class AchievementResource extends JsonResource
                         ->first()
                 ),
                 'achievedAt' => $this->resource->achieved_at?->timestamp,
+                'progress' => ($this->resource->metric !== null && $this->resource->threshold !== null && $this->resource->achieved_at === null)
+                    ? [
+                        'current' => min($this->resource->current_metric_value ?? 0, $this->resource->threshold),
+                        'target' => $this->resource->threshold,
+                    ]
+                    : null,
             ]
         ];
     }

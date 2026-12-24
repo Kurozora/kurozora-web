@@ -2288,6 +2288,7 @@ class ContributionService
 
         if (($user->contributor_tier?->value ?? ContributorTier::Newcomer) !== $tier) {
             $user->forceFill(['contributor_tier' => $tier])->saveQuietly();
+            app(AchievementService::class)->evaluate($user);
         }
     }
 

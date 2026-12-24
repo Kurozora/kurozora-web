@@ -62,6 +62,16 @@ class Achievement extends KModel implements HasMedia
     }
 
     /**
+     * Returns the trackable models (anime, manga, game) that grant this achievement.
+     *
+     * @return HasMany
+     */
+    public function trackables(): HasMany
+    {
+        return $this->hasMany(AchievementTrackable::class);
+    }
+
+    /**
      * Scope the achievements to the ones unlocked by the specified user.
      *
      * @param $query

@@ -88,6 +88,7 @@ class EpisodeViewingService
             $this->insert($user, $remainingIDs->diff($inProgressIDs), $attributes, 1);
 
             $this->bump($user);
+            $this->evaluateAchievements($user);
 
             return $unwatchedIDs;
         });
@@ -166,6 +167,7 @@ class EpisodeViewingService
             $this->insert($user, collect([$episode->id]), $attributes, $times);
 
             $this->bump($user);
+            $this->evaluateAchievements($user);
         });
     }
 
@@ -415,6 +417,18 @@ class EpisodeViewingService
         if (!UserStateObserver::isSuppressed($user->id)) {
             $user->bumpStateVersion();
         }
+    }
+
+    /**
+     * Grants any watch-history achievement the user now qualifies for.
+     *
+     * @param User $user
+     *
+     * @return void
+     */
+    protected function evaluateAchievements(User $user): void
+    {
+        DB::afterCommit(fn () => app(AchievementService::class)->evaluate($user));
     }
 
     /**

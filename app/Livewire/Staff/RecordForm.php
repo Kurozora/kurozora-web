@@ -10,6 +10,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -27,6 +28,35 @@ abstract class RecordForm extends Component
      * @var TemporaryUploadedFile[] $newImages
      */
     public array $newImages = [];
+
+    /**
+     * The record's additional entries in order.
+     *
+     * @var array $items
+     */
+    public array $items = [];
+
+    /**
+     * The entries the record started with.
+     *
+     * @var array $startingItems
+     */
+    #[Locked]
+    public array $startingItems = [];
+
+    /**
+     * The kind of entry to add.
+     *
+     * @var string $itemKind
+     */
+    public string $itemKind = '';
+
+    /**
+     * The search for an entry to add.
+     *
+     * @var string $itemSearch
+     */
+    public string $itemSearch = '';
 
     /**
      * The images the file picker just returned.
@@ -314,6 +344,107 @@ abstract class RecordForm extends Component
     }
 
     /**
+     * The kinds of entries the form's item list can hold, or none.
+     *
+     * @return string[]
+     */
+    public function itemKinds(): array
+    {
+        return [];
+    }
+
+    /**
+     * The names of the kinds of entries the form's item list can hold.
+     *
+     * @return array
+     */
+    #[Computed]
+    public function itemKindNames(): array
+    {
+        return collect($this->itemKinds())->mapWithKeys(fn (string $kind) => [$kind => StaffSubjectSearch::kindName($kind)])->all();
+    }
+
+    /**
+     * The entries matching the item search.
+     *
+     * @return array
+     */
+    #[Computed]
+    public function itemMatches(): array
+    {
+        return in_array($this->itemKind, $this->itemKinds(), true) ? StaffSubjectSearch::matches($this->itemKind, $this->itemSearch) : [];
+    }
+
+    /**
+     * The item list's entries as subject rows.
+     *
+     * @return array
+     */
+    #[Computed]
+    public function itemRows(): array
+    {
+        return StaffSubjectSearch::rows(array_map(fn (array $item) => [$item['type'], $item['modelID']], $this->items));
+    }
+
+    /**
+     * Whether entries can be removed from the item list.
+     *
+     * @return bool
+     */
+    #[Computed]
+    public function canRemoveItems(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Start a new search when the kind to add changes.
+     *
+     * @return void
+     */
+    public function updatedItemKind(): void
+    {
+        $this->itemSearch = '';
+    }
+
+    /**
+     * Add an entry to the item list.
+     *
+     * @param int $modelID
+     *
+     * @return void
+     */
+    public function addItem(int $modelID): void
+    {
+        if (!in_array($this->itemKind, $this->itemKinds(), true) || collect($this->items)->contains(fn (array $item) => $item['type'] === $this->itemKind && $item['modelID'] === $modelID)) {
+            return;
+        }
+
+        $this->items[] = ['key' => 'new-' . Str::random(8), 'id' => null, 'type' => $this->itemKind, 'modelID' => $modelID];
+        $this->itemSearch = '';
+        unset($this->itemRows, $this->changeCount);
+    }
+
+    /**
+     * Take an entry out of the item list.
+     *
+     * @param string $key
+     *
+     * @return void
+     */
+    public function removeItem(string $key): void
+    {
+        $item = collect($this->items)->firstWhere('key', $key);
+
+        if ($item === null || ($item['id'] !== null && !$this->canRemoveItems)) {
+            return;
+        }
+
+        $this->items = array_values(array_filter($this->items, fn (array $item) => $item['key'] !== $key));
+        unset($this->itemRows, $this->changeCount);
+    }
+
+    /**
      * The record's images that stay.
      *
      * @return Collection
@@ -464,8 +595,9 @@ abstract class RecordForm extends Component
         $this->newImages = [];
         $this->removedImageIDs = [];
         $this->imageOrder = [];
+        $this->items = $this->startingItems;
         $this->resetErrorBag();
-        unset($this->images, $this->canAddImages);
+        unset($this->images, $this->canAddImages, $this->itemRows, $this->changeCount);
     }
 
     /**

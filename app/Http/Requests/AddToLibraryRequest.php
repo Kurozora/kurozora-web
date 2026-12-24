@@ -51,6 +51,7 @@ class AddToLibraryRequest extends FormRequest
             'model_id' => ['bail', 'string'], // TODO: - Remove in favor of model_ids
             'model_ids' => ['bail', 'array', 'max:25'],
             'model_ids.*' => ['bail', 'string'],
+            'from_archive' => ['bail', 'sometimes', 'boolean'],
         ];
     }
 }

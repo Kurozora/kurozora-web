@@ -4,7 +4,9 @@ namespace App\Traits\Model;
 
 use App\Models\Comment;
 use App\Models\User;
+use App\Services\AchievementService;
 use App\Support\SoftDeleteCascade;
+use DB;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
@@ -50,9 +52,13 @@ trait HasComments
      */
     public function commentAsUser(User $user, string $comment): Model
     {
-        return $this->comments()->create([
+        $model = $this->comments()->create([
             'user_id' => $user->id,
             'content' => $comment,
         ]);
+
+        DB::afterCommit(fn () => app(AchievementService::class)->evaluate($user));
+
+        return $model;
     }
 }

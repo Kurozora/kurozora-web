@@ -1,6 +1,7 @@
 import Position from './helpers/position'
 
 const EPISODE_WATCH_HOLD_DELAY = 450
+const ARCHIVE_VISIT_STORAGE_KEY = 'kurozora:archiveVisitedAt'
 
 let episodeWatchSliding = false
 
@@ -9,6 +10,28 @@ document.addEventListener('touchmove', (event) => {
         event.preventDefault()
     }
 }, { passive: false })
+
+function markArchiveVisit() {
+    if (!/^\/(anime|manga|games)\/seasons\/archive/.test(window.location.pathname)) {
+        return
+    }
+
+    try {
+        window.sessionStorage.setItem(ARCHIVE_VISIT_STORAGE_KEY, Date.now().toString())
+    } catch {
+    }
+}
+
+function hasVisitedArchive() {
+    try {
+        return window.sessionStorage.getItem(ARCHIVE_VISIT_STORAGE_KEY) !== null
+    } catch {
+        return false
+    }
+}
+
+document.addEventListener('livewire:navigated', markArchiveVisit)
+markArchiveVisit()
 
 function predictVote(state, direction) {
     const tapped = direction === 'helpful'
@@ -218,7 +241,7 @@ document.addEventListener('alpine:init', () => {
             }
 
             this.busy = true
-            window.Livewire.dispatch('library-update', { type, id, status })
+            window.Livewire.dispatch('library-update', { type, id, status, fromArchive: hasVisitedArchive() })
         },
 
         sync({ type: updatedType, id: updatedId, status }) {
@@ -878,7 +901,7 @@ document.addEventListener('alpine:init', () => {
 
         add() {
             this.busy = true
-            window.Livewire.dispatch('library-update', { type, id, status })
+            window.Livewire.dispatch('library-update', { type, id, status, fromArchive: hasVisitedArchive() })
         },
 
         dismiss() {

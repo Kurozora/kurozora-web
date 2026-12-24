@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\UserLibraryKind;
+use App\Http\Controllers\API\v1\AchievementController;
 use App\Http\Controllers\API\v1\AnimeController;
 use App\Http\Controllers\API\v1\AnimeEditingController;
 use App\Http\Controllers\API\v1\MuseumController;
@@ -71,6 +72,10 @@ Route::prefix('/anime')
                 Route::get('/', [AnimeController::class, 'view'])
                     ->middleware('auth.kurozora:optional')
                     ->name('.view');
+
+                Route::post('/shake', [AchievementController::class, 'shake'])
+                    ->middleware('auth.kurozora')
+                    ->name('.shake');
 
                 Route::get('/characters', [AnimeController::class, 'characters'])
                     ->name('.characters');

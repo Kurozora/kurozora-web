@@ -100,6 +100,13 @@ Schedule::command('fix:manga_details')
     ->onOneServer();
 
 /**********************************************/
+// Grant achievements to the users who newly qualify every day at 05:00
+Schedule::command('fix:achievement_backfill')
+    ->dailyAt('5:00')
+    ->name('Grant newly qualifying achievements')
+    ->onOneServer();
+
+/**********************************************/
 // Import held titles again once their unmapped values have an enum case every hour
 Schedule::command('fix:unmapped_import_values')
     ->hourly()

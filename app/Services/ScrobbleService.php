@@ -7,6 +7,7 @@ use App\Enums\ViewingDatePrecision;
 use App\Enums\ViewingSource;
 use App\Enums\WatchState;
 use App\Exceptions\AnimeNotInCatalogException;
+use App\Jobs\EvaluateAchievementsJob;
 use App\Jobs\ReconcilePendingScrobbles;
 use App\Models\Anime;
 use App\Models\Episode;
@@ -179,6 +180,7 @@ class ScrobbleService
                 $commit = $this->commitPlay($user, $episode, $watchedAt, false, $watchedFromURL);
 
                 $user->bumpStateVersion();
+                EvaluateAchievementsJob::dispatch($user)->afterCommit();
 
                 return $commit;
             });
@@ -225,6 +227,7 @@ class ScrobbleService
             }
 
             $user->bumpStateVersion();
+            EvaluateAchievementsJob::dispatch($user)->afterCommit();
 
             return [
                 'attributes' => [
@@ -252,6 +255,7 @@ class ScrobbleService
             $commit = $this->commitPlay($user, $episode, $watchedAt, true);
 
             $user->bumpStateVersion();
+            EvaluateAchievementsJob::dispatch($user)->afterCommit();
 
             return $commit;
         });

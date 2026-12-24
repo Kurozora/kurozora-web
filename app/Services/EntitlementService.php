@@ -8,6 +8,7 @@ use App\Models\UserEntitlement;
 use App\Models\UserReceipt;
 use App\Models\UserReceiptTransaction;
 use AppStoreServerLibrary\Models\OfferDiscountType;
+use DB;
 use Illuminate\Support\Collection;
 
 final class EntitlementService
@@ -243,6 +244,8 @@ final class EntitlementService
             'is_subscribed' => $plusEntitlements->isNotEmpty(),
             'subscribed_at' => ($plusEntitlements->firstWhere('user_id', $user->uuid) ?? $plusEntitlements->first())?->granted_at,
         ]);
+
+        DB::afterCommit(fn () => app(AchievementService::class)->evaluate($user));
     }
 }
 

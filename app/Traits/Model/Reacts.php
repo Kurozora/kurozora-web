@@ -4,6 +4,8 @@ namespace App\Traits\Model;
 
 use App\Enums\ReactionType;
 use App\Models\Reaction;
+use App\Services\AchievementService;
+use DB;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -54,7 +56,7 @@ trait Reacts
      */
     public function reactTo(Model $reactable, ReactionType $type, float $rate = 1.00): Reaction
     {
-        return Reaction::query()->updateOrCreate([
+        $reaction = Reaction::query()->updateOrCreate([
             'user_id' => $this->id,
             'reactable_type' => $reactable->getMorphClass(),
             'reactable_id' => $reactable->getKey(),
@@ -62,6 +64,10 @@ trait Reacts
         ], [
             'rate' => $rate,
         ]);
+
+        DB::afterCommit(fn () => app(AchievementService::class)->evaluate($this));
+
+        return $reaction;
     }
 
     /**

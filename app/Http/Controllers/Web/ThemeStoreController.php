@@ -9,6 +9,7 @@ use App\Http\Requests\UpdateUserAppThemeRequest;
 use App\Http\Resources\UserAppThemeResource;
 use App\Models\AppTheme;
 use App\Models\UserAppTheme;
+use App\Services\AchievementService;
 use App\Support\SearchCriteria;
 use App\Support\SearchIndex;
 use Illuminate\Contracts\Foundation\Application;
@@ -96,7 +97,10 @@ class ThemeStoreController extends Controller
      */
     public function storeMine(UpdateUserAppThemeRequest $request): JsonResponse
     {
-        $userAppTheme = auth()->user()->customAppThemes()->create($request->validated());
+        $user = auth()->user();
+        $userAppTheme = $user->customAppThemes()->create($request->validated());
+
+        app(AchievementService::class)->evaluate($user);
 
         return response()->json([
             'data' => new UserAppThemeResource($userAppTheme),

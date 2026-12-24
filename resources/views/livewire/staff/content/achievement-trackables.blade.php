@@ -1,0 +1,77 @@
+<section>
+    <h2 class="mb-3 pl-1 text-lg font-bold">{{ __('Trackables') }}</h2>
+
+    <div class="bg-secondary rounded-xl">
+        <x-edit.row :label="__('Kind to Add')" for="trackable-item-kind">
+            <x-edit.select id="trackable-item-kind" :value="$this->itemKindNames[$itemKind] ?? ''" wire:model.live="itemKind">
+                @foreach ($this->itemKindNames as $kind => $kindName)
+                    <option value="{{ $kind }}">{{ $kindName }}</option>
+                @endforeach
+            </x-edit.select>
+        </x-edit.row>
+
+        <div
+            class="relative ml-4 mr-4 pt-3 pb-3 border-t border-primary"
+            x-data="{ isOpen: false }"
+            x-on:click.outside="isOpen = false"
+            x-on:keydown.escape.stop="isOpen = false"
+        >
+            <x-search-field
+                model="itemSearch"
+                :placeholder="__('Search for an entry to add')"
+                x-on:focus="isOpen = true"
+                x-on:input="isOpen = true"
+            />
+
+            @if (!empty($this->itemMatches))
+                <div class="absolute left-0 right-0 z-20 mt-2 pt-2 pb-2 pl-2 pr-2 bg-secondary border border-primary rounded-xl shadow-lg" x-show="isOpen">
+                    @foreach ($this->itemMatches as $matchID => $match)
+                        <button
+                            type="button"
+                            class="flex items-center w-full gap-3 pt-1.5 pb-1.5 pl-2 pr-2 text-sm text-left rounded-md cursor-pointer hover:bg-tertiary"
+                            wire:key="trackable-match-{{ $matchID }}"
+                            wire:click="addItem({{ $matchID }})"
+                            x-on:click="isOpen = false"
+                        >
+                            <x-edit.thumbnail :url="$match['image']" :shape="$match['shape'] ?? 'poster'" :is-blurred="$match['isNSFW'] ?? false" />
+
+                            <span class="flex flex-col flex-1 min-w-0">
+                                <span class="break-words">{{ $match['label'] }}</span>
+                                <span class="text-xs text-secondary break-words">{{ $match['detail'] }}</span>
+                            </span>
+                        </button>
+                    @endforeach
+                </div>
+            @endif
+        </div>
+
+        <div class="h-96 ml-4 mr-4 pt-2 pb-2 border-t border-primary overflow-y-auto">
+            @if (empty($items))
+                <p class="flex items-center justify-center h-full text-sm text-secondary text-center">{{ __('No entries yet.') }}</p>
+            @else
+                <ul class="flex flex-col">
+                    @foreach ($items as $item)
+                        @php
+                            $itemRow = $this->itemRows[$item['type'] . ':' . $item['modelID']] ?? ['label' => __('Missing entry'), 'detail' => \App\Support\StaffSubjectSearch::kindName($item['type']), 'image' => asset('images/placeholders/empty.webp'), 'shape' => 'square'];
+                        @endphp
+
+                        <li class="flex items-center min-h-14 gap-3 pt-1.5 pb-1.5 bg-secondary" wire:key="trackable-item-{{ $item['key'] }}">
+                            <x-edit.thumbnail :url="$itemRow['image']" :shape="$itemRow['shape'] ?? 'poster'" :is-blurred="$itemRow['isNSFW'] ?? false" />
+
+                            <div class="flex flex-col flex-1 min-w-0">
+                                <p class="text-sm break-words">{{ $itemRow['label'] }}</p>
+                                <p class="text-xs text-secondary break-words">{{ $itemRow['detail'] }}</p>
+                            </div>
+
+                            <span class="shrink-0 w-14 text-right">
+                                <button type="button" class="text-sm text-tint cursor-pointer hover:underline" wire:click="removeItem('{{ $item['key'] }}')">{{ __('Remove') }}</button>
+                            </span>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </div>
+    </div>
+
+    <p class="mt-2 pl-1 text-xs text-secondary">{{ __('What someone must be viewing to unlock this achievement by shaking the device.') }}</p>
+</section>

@@ -14,6 +14,7 @@ use App\Http\Requests\GetWatchedEpisodesRequest;
 use App\Http\Requests\UpdateProfileRequest;
 use App\Http\Resources\EpisodeResourceIdentity;
 use App\Http\Resources\UserResource;
+use App\Models\Achievement;
 use App\Services\EmailChangeService;
 use BenSampo\Enum\Exceptions\InvalidEnumKeyException;
 use BenSampo\Enum\Exceptions\InvalidEnumMemberException;
@@ -221,6 +222,21 @@ class MeController extends Controller
 
         return (new AchievementController())
             ->index($request, $user);
+    }
+
+    /**
+     * Returns a single achievement of the authenticated user.
+     *
+     * @param Achievement $achievement
+     *
+     * @return JsonResponse
+     */
+    function getAchievement(Achievement $achievement): JsonResponse
+    {
+        $user = auth()->user();
+
+        return (new AchievementController())
+            ->show($user, $achievement);
     }
 
     /**

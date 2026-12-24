@@ -23,7 +23,9 @@ use App\Http\Resources\AnimeResourceBasic;
 use App\Http\Resources\GameResourceBasic;
 use App\Http\Resources\LiteratureResourceBasic;
 use App\Http\Resources\MediaResource;
+use App\Jobs\EvaluateAchievementsJob;
 use App\Jobs\ProcessLocalLibraryImport;
+use App\Models\Achievement;
 use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\Game;
@@ -35,6 +37,7 @@ use App\Models\UserFavorite;
 use App\Models\UserLibrary;
 use App\Models\UserReminder;
 use App\Scopes\IgnoreListScope;
+use App\Services\AchievementService;
 use App\Services\LibraryImporter;
 use App\Services\LibraryImportParser;
 use App\Traits\Controller\WithStateVersionETag;
@@ -721,6 +724,16 @@ class LibraryController extends Controller
 
             $user->bumpStateVersion();
         });
+
+        EvaluateAchievementsJob::dispatch($user);
+
+        if ((bool) ($data['from_archive'] ?? false)) {
+            $explorer = Achievement::where('code', '=', 'explorer')->first();
+
+            if ($explorer !== null) {
+                app(AchievementService::class)->grant($user, $explorer);
+            }
+        }
 
         // Fetch upserted models
         $userLibraries = $user->library()

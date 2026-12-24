@@ -14,6 +14,7 @@ use App\Enums\ViewingSource;
 use App\Events\Notifications\NotificationDeleted;
 use App\Events\Notifications\NotificationRead;
 use App\Jobs\ProcessLocalLibraryImport;
+use App\Models\Achievement;
 use App\Models\Anime;
 use App\Models\AppIcon;
 use App\Models\AppTheme;
@@ -31,6 +32,7 @@ use App\Models\Season;
 use App\Models\User;
 use App\Models\UserLibrary;
 use App\Notifications\NewFollower;
+use App\Services\AchievementService;
 use App\Services\ContributionService;
 use App\Services\EpisodeViewingService;
 use App\Services\ScrobbleService;
@@ -76,12 +78,20 @@ class UserActions extends Component
      * @return void
      */
     #[On('library-update')]
-    public function updateLibrary(string $type, int $id, int $status): void
+    public function updateLibrary(string $type, int $id, int $status, bool $fromArchive = false): void
     {
         $user = $this->user();
 
         if ($user === null) {
             return;
+        }
+
+        if ($fromArchive && $status >= 0) {
+            $explorer = Achievement::where('code', '=', 'explorer')->first();
+
+            if ($explorer !== null) {
+                app(AchievementService::class)->grant($user, $explorer);
+            }
         }
 
         $model = $this->trackable($type, $id);

@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\User;
+use App\Services\AchievementService;
 use App\Services\ReputationService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -43,5 +44,7 @@ class UpdateReputationJob implements ShouldQueue
         $this->user->updateQuietly([
             'reputation_count' => (int) round($score)
         ]);
+
+        app(AchievementService::class)->evaluate($this->user);
     }
 }

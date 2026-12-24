@@ -9,6 +9,7 @@ use App\Enums\StaffActionKind;
 use App\Enums\UserLibraryStatus;
 use App\Enums\UserRole;
 use App\Helpers\OptionsBag;
+use App\Jobs\EvaluateAchievementsJob;
 use App\Jobs\FetchSessionLocation;
 use App\Jobs\PublishUserStateChange;
 use App\Notifications\NewSession;
@@ -16,6 +17,7 @@ use App\Notifications\ResetPassword as ResetPasswordNotification;
 use App\Notifications\VerifyEmail as VerifyEmailNotification;
 use App\Observers\UserStateObserver;
 use App\Parsers\MentionParser;
+use App\Services\AchievementService;
 use App\Support\OwnerAlert;
 use App\Traits\HeartActionTrait;
 use App\Traits\HelpfulnessActionTrait;
@@ -179,6 +181,10 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
 
         static::created(function (User $user) {
             $user->settings()->create();
+
+            DB::afterCommit(function () use ($user) {
+                app(AchievementService::class)->evaluate($user);
+            });
         });
 
         static::saving(function (User $user) {
@@ -784,6 +790,7 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
         } finally {
             UserStateObserver::release($this->getKey());
             $this->bumpStateVersion();
+            EvaluateAchievementsJob::dispatch($this)->afterCommit();
         }
     }
 
