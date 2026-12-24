@@ -3,15 +3,13 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use App\Models\Achievement;
-use App\Models\PatreonConnection;
-use App\Services\AchievementService;
 use App\Services\PatreonService;
-use Illuminate\Http\JsonResponse;
+use GuzzleHttp\Exception\ClientException;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Http;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Laravel\Socialite\Facades\Socialite;
-use Laravel\Socialite\Two\User as SocialiteUser;
+use Laravel\Socialite\Two\InvalidStateException;
 
 class PatreonController extends Controller
 {
@@ -28,54 +26,33 @@ class PatreonController extends Controller
     /**
      * Handle Patreon's callback and store the connection.
      *
+     * @param Request        $request
      * @param PatreonService $patreonService
      *
-     * @return RedirectResponse|JsonResponse
+     * @return RedirectResponse
      */
-    public function callback(PatreonService $patreonService): RedirectResponse|JsonResponse
+    public function callback(Request $request, PatreonService $patreonService): RedirectResponse
     {
-        $patreonUser = Socialite::driver('patreon')->user();
-
-        if (config('services.patreon.campaign_id') === null) {
-            return $this->listCampaigns($patreonUser);
+        if ($patreonService->isAppAuthorization((string) $request->string('state'))) {
+            return redirect()->away('kurozora://patreon?' . http_build_query($request->only(['code', 'state', 'error'])));
         }
 
-        $isActivePatron = $patreonService->isActivePatronOfOurCampaign($patreonUser->token);
-
-        PatreonConnection::updateOrCreate([
-            'user_id' => auth()->id(),
-        ], [
-            'patreon_user_id' => $patreonUser->getId(),
-            'access_token' => $patreonUser->token,
-            'refresh_token' => $patreonUser->refreshToken,
-            'token_expires_at' => now()->addSeconds((int) $patreonUser->expiresIn),
-            'is_active_patron' => $isActivePatron,
-            'last_checked_at' => now(),
-        ]);
-
-        if ($isActivePatron) {
-            $patron = Achievement::where('code', '=', 'patron')->first();
-
-            if ($patron !== null) {
-                app(AchievementService::class)->grant(auth()->user(), $patron);
-            }
+        if (auth()->guest()) {
+            return to_route('sign-in');
         }
 
-        return to_route('profile.settings.account')->with('success', __('Patreon connected.'));
-    }
+        if (!$request->filled('code')) {
+            return to_route('profile.settings.account.patreon');
+        }
 
-    /**
-     * Lists the campaigns the connecting account owns.
-     *
-     * @param SocialiteUser $patreonUser
-     *
-     * @return JsonResponse
-     */
-    private function listCampaigns(SocialiteUser $patreonUser): JsonResponse
-    {
-        $response = Http::withToken($patreonUser->token)
-            ->get('https://www.patreon.com/api/oauth2/v2/campaigns');
+        try {
+            $patreonService->connect(auth()->user(), Socialite::driver('patreon')->user());
+        } catch (InvalidStateException|ClientException) {
+            return to_route('profile.settings.account.patreon')->with('error', __('Patreon couldn’t be connected. Please try again.'));
+        } catch (ValidationException $exception) {
+            return to_route('profile.settings.account.patreon')->with('error', $exception->getMessage());
+        }
 
-        return response()->json($response->json());
+        return to_route('profile.settings.account.patreon')->with('success', __('Patreon connected.'));
     }
 }

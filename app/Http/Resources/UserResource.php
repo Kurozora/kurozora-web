@@ -49,11 +49,15 @@ class UserResource extends JsonResource
         $relationships = [];
 
         if ($this->shouldIncludeSession) {
+            $this->resource->loadMissing('patreonConnection');
+
             $resource['attributes'] = array_merge($resource['attributes'], [
                 'email'            => $this->resource->email,
                 'siwaIsEnabled'    => !empty($this->resource->siwa_id),
                 'passkeyIsEnabled' => $this->resource->hasPasskeysEnabled(),
                 'twoFactorIsEnabled' => $this->resource->hasEnabledTwoFactorAuthentication(),
+                'patreonIsConnected' => $this->resource->patreonConnection !== null,
+                'isActivePatron' => $this->resource->patreonConnection?->is_active_patron ?? false,
             ]);
             $relationships = array_merge($relationships, $this->getAccessTokensRelationship(), $this->getParentRelationship());
         }

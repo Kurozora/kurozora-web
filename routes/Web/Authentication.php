@@ -135,7 +135,6 @@ Route::prefix('/patreon')
             ->name('.connect');
 
         Route::get('/callback', [PatreonController::class, 'callback'])
-            ->middleware(['auth'])
             ->name('.callback');
     });
 
