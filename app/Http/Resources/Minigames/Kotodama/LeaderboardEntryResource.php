@@ -50,6 +50,7 @@ class LeaderboardEntryResource extends JsonResource
             'href' => route('api.kotodama.games.details', $this->resource, false),
             'attributes' => [
                 'rank' => $this->rank,
+                'status' => $this->resource->status?->value,
                 'guessCount' => (int) $this->resource->guess_count,
                 'durationMs' => $this->resource->duration_ms,
                 'finishedAt' => $this->resource->finished_at?->timestamp,

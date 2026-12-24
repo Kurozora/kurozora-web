@@ -1230,7 +1230,7 @@
             "support": {
                 "kurozora": {
                     "value": true,
-                    "note": "Kotodama has a daily puzzle, unlimited play, and Versus, where you challenge a friend to beat your score on the same word."
+                    "note": "Kotodama has a daily puzzle, unlimited play, and Versus, where you challenge friends to beat your score on the same word and see everyone who took it on in its own leaderboard."
                 },
                 "anidb": {
                     "value": false

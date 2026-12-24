@@ -3,15 +3,18 @@
 namespace App\Livewire\Components;
 
 use App\Enums\Minigames\Kotodama\GameMode;
+use App\Http\Controllers\Web\Minigames\KotodamaController;
 use App\Models\Minigames\Kotodama\Game;
 use App\Models\Minigames\Kotodama\Word;
 use App\Services\Minigames\Kotodama\GameCoordinator;
 use App\Services\Minigames\Kotodama\PuzzleResolver;
 use App\Services\Minigames\Kotodama\ShareGridFormatter;
+use App\Services\Minigames\Kotodama\StatsService;
 use App\Traits\Livewire\WithKotodamaFlash;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
@@ -76,12 +79,12 @@ class KotodamaPuzzle extends Component
     }
 
     /**
-     * The challenger's game when playing a challenge.
+     * The challenge being played.
      *
      * @return Game|null
      */
     #[Computed]
-    public function challenger(): ?Game
+    public function challenge(): ?Game
     {
         if (!$this->versusSeed) {
             return null;
@@ -89,6 +92,40 @@ class KotodamaPuzzle extends Component
 
         return Game::with(['guesses', 'user.media'])
             ->firstWhere('versus_seed', '=', $this->versusSeed);
+    }
+
+    /**
+     * The challenger's game when someone else's challenge is being played.
+     *
+     * @return Game|null
+     */
+    #[Computed]
+    public function challenger(): ?Game
+    {
+        $challenge = $this->challenge;
+
+        if (!$challenge || $challenge->id === $this->gameId) {
+            return null;
+        }
+
+        return $challenge;
+    }
+
+    /**
+     * The challenge's leaderboard.
+     *
+     * @return Collection|null
+     */
+    #[Computed]
+    public function leaderboard(): ?Collection
+    {
+        $challenge = $this->challenge;
+
+        if (!$challenge || !$this->game?->isFinished()) {
+            return null;
+        }
+
+        return StatsService::versusLeaderboard($challenge, KotodamaController::LEADERBOARD_LIMIT);
     }
 
     /**
@@ -121,7 +158,7 @@ class KotodamaPuzzle extends Component
             $this->flash = collect($exception->errors())->flatten()->first();
         }
 
-        unset($this->game);
+        unset($this->game, $this->leaderboard);
 
         if ($this->game?->isFinished()) {
             $this->dispatch('kotodama-finished');
@@ -151,7 +188,7 @@ class KotodamaPuzzle extends Component
         $this->versusSeed = null;
         $this->flash = null;
 
-        unset($this->game, $this->challenger);
+        unset($this->game, $this->challenge, $this->challenger, $this->leaderboard);
     }
 
     /**
@@ -213,6 +250,7 @@ class KotodamaPuzzle extends Component
             'gameMode' => GameMode::fromValue($this->mode),
             'shareText' => $this->shareText(),
             'challenger' => $this->challenger,
+            'leaderboard' => $this->leaderboard,
             'challengeText' => $game && $this->canChallenge($game) ? ShareGridFormatter::challengeText($game) : null,
             'challengeURL' => $this->challengeURL($game),
         ]);

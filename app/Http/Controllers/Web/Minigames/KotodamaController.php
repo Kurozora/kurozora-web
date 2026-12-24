@@ -116,18 +116,20 @@ class KotodamaController extends Controller
     {
         $challenge = Game::where('versus_seed', '=', $seed)
             ->firstOrFail();
+        $user = $request->user();
 
-        $game = GameCoordinator::joinVersus(
-            $challenge,
-            $request->user(),
-            GameCoordinator::guestTokenFor($request->session()->getId())
-        );
+        // Guests see who challenged them, and come back here after signing in.
+        if (!$user) {
+            $request->session()->put('url.intended', route('kotodama.versus', $seed));
+        }
+
+        $game = $user ? GameCoordinator::joinVersus($challenge, $user) : null;
 
         return view('minigames.kotodama.play', [
             'game' => $game,
-            'versusSeed' => $game->is($challenge) ? null : $seed,
+            'versusSeed' => $seed,
             'flash' => null,
-            'mode' => $game->mode,
+            'mode' => $game?->mode ?? GameMode::Versus(),
             'title' => __('Kotodama · Versus'),
             'appArgument' => 'kotodama/versus/' . $seed,
             'canonicalUrl' => route('kotodama.versus', $seed),

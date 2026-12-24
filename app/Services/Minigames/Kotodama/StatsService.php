@@ -63,6 +63,37 @@ class StatsService
     }
 
     /**
+     * The leaderboard of a challenge, from its challenger and everyone who finished it.
+     *
+     * @param Game $challenge
+     * @param int  $limit
+     *
+     * @return Collection
+     */
+    public static function versusLeaderboard(Game $challenge, int $limit = 25): Collection
+    {
+        return Game::where(function ($query) use ($challenge) {
+                $query->where('id', '=', $challenge->id)
+                    ->orWhereIn('id', $challenge->challengeEntries()->select('game_id'));
+            })
+            ->whereIn('status', [GameStatus::Won, GameStatus::Lost])
+            ->whereNotNull('user_id')
+            ->with([
+                'user' => function ($query) {
+                    $query->with(['media'])
+                        ->withCount(['followers', 'following', 'mediaRatings', 'achievements']);
+                },
+            ])
+            // Won games rank above lost ones.
+            ->orderBy('status')
+            ->orderBy('guess_count')
+            ->orderBy('duration_ms')
+            ->orderBy('id')
+            ->limit($limit)
+            ->get();
+    }
+
+    /**
      * The daily leaderboard for a puzzle.
      *
      * @param DailyPuzzle $puzzle

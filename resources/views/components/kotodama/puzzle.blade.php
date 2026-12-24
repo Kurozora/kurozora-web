@@ -1,15 +1,15 @@
-@props(['game', 'mode', 'shareText' => null, 'flash' => null, 'challenger' => null, 'challengeText' => null, 'challengeURL' => null])
+@props(['game', 'mode', 'shareText' => null, 'flash' => null, 'challenger' => null, 'leaderboard' => null, 'challengeText' => null, 'challengeURL' => null])
 
 <section
     class="flex flex-col items-center gap-2 pb-6 pl-4 pr-4 xl:safe-area-inset-scroll"
     x-data="kotodamaBoard({ length: {{ \App\Models\Minigames\Kotodama\Word::LENGTH }} })"
     x-on:keydown.window="handleKey($event)"
 >
-    @guest
-        <p class="text-xs text-secondary">{{ __('Sign in to track your streak and stats.') }}</p>
-    @endguest
-
     @if($game)
+        @guest
+            <p class="text-xs text-secondary">{{ __('Sign in to track your streak and stats.') }}</p>
+        @endguest
+
         @if($challenger)
             <x-kotodama.challenger :challenger="$challenger" />
         @endif
@@ -41,6 +41,18 @@
         @if($game->shouldRevealAnswer())
             <x-kotodama.result :game="$game" :mode="$mode" :shareText="$shareText" :challenger="$challenger" :challengeText="$challengeText" :challengeURL="$challengeURL" />
         @endif
+
+        @if($leaderboard)
+            <x-kotodama.challenge-leaderboard :entries="$leaderboard" />
+        @endif
+    @elseif($challenger)
+        <x-kotodama.challenger :challenger="$challenger" />
+
+        <p class="text-sm text-secondary text-center pt-2">{{ __('Sign in to accept the challenge.') }}</p>
+
+        <x-link-button :href="route('sign-in')" wire:navigate>
+            {{ __('Sign In') }}
+        </x-link-button>
     @else
         <p class="text-sm text-secondary">{{ $flash ?? __('No puzzle is available today.') }}</p>
     @endif

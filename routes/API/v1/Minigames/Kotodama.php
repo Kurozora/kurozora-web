@@ -30,7 +30,7 @@ Route::prefix('/kotodama')
                     ->name('.create');
 
                 Route::get('/{seed}', [KotodamaController::class, 'joinVersus'])
-                    ->middleware('auth.kurozora:optional')
+                    ->middleware('auth.kurozora')
                     ->name('.join');
             });
 
@@ -59,6 +59,10 @@ Route::prefix('/kotodama')
 
                 Route::get('/streak', [KotodamaController::class, 'streakLeaderboard'])
                     ->name('.streak');
+
+                Route::get('/versus/{seed}', [KotodamaController::class, 'versusLeaderboard'])
+                    ->middleware('auth.kurozora')
+                    ->name('.versus');
             });
 
         Route::prefix('/me')

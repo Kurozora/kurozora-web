@@ -5,6 +5,7 @@
         :shareText="$shareText"
         :flash="$flash"
         :challenger="$challenger"
+        :leaderboard="$leaderboard"
         :challengeText="$challengeText"
         :challengeURL="$challengeURL"
     />

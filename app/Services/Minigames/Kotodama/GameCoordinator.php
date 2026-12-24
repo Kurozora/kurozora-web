@@ -4,6 +4,7 @@ namespace App\Services\Minigames\Kotodama;
 
 use App\Enums\Minigames\Kotodama\GameMode;
 use App\Enums\Minigames\Kotodama\GameStatus;
+use App\Models\Minigames\Kotodama\ChallengeEntry;
 use App\Models\Minigames\Kotodama\DailyPuzzle;
 use App\Models\Minigames\Kotodama\Game;
 use App\Models\Minigames\Kotodama\Guess;
@@ -79,34 +80,33 @@ class GameCoordinator
     /**
      * Returns the game a player plays for a challenge.
      *
-     * @param Game        $challenge
-     * @param User|null   $user
-     * @param string|null $guestToken
+     * @param Game $challenge
+     * @param User $user
      *
      * @return Game
      */
-    public static function joinVersus(Game $challenge, ?User $user, ?string $guestToken): Game
+    public static function joinVersus(Game $challenge, User $user): Game
     {
-        if ($user && $challenge->user_id === $user->id) {
+        if ($challenge->user_id === $user->id) {
             return $challenge;
         }
 
         // A word whose answer the player has already seen is not dealt again.
-        if ($user || $guestToken) {
-            $existing = Game::where('word_id', $challenge->word_id)
-                ->whereIn('mode', [GameMode::Unlimited, GameMode::Versus])
-                ->where('status', '!=', GameStatus::Abandoned)
-                ->when($user, fn ($query) => $query->where('user_id', $user->id))
-                ->when(!$user, fn ($query) => $query->whereNull('user_id')->where('guest_token', $guestToken))
-                ->orderByDesc('id')
-                ->first();
+        $game = Game::where('word_id', $challenge->word_id)
+            ->whereIn('mode', [GameMode::Unlimited, GameMode::Versus])
+            ->where('status', '!=', GameStatus::Abandoned)
+            ->where('user_id', $user->id)
+            ->orderByDesc('id')
+            ->first();
 
-            if ($existing) {
-                return $existing;
-            }
-        }
+        $game ??= self::createGame($user, null, $challenge->word_id, null, GameMode::Versus());
 
-        return self::createGame($user, $guestToken, $challenge->word_id, null, GameMode::Versus());
+        ChallengeEntry::insertOrIgnore([
+            'challenge_id' => $challenge->id,
+            'game_id' => $game->id,
+        ]);
+
+        return $game;
     }
 
     /**

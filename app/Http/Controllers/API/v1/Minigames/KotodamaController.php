@@ -10,6 +10,7 @@ use App\Http\Requests\Minigames\Kotodama\CreateVersusRequest;
 use App\Http\Requests\Minigames\Kotodama\GetArchiveIndexRequest;
 use App\Http\Requests\Minigames\Kotodama\GetDailyLeaderboardRequest;
 use App\Http\Requests\Minigames\Kotodama\GetDailyPuzzleRequest;
+use App\Http\Requests\Minigames\Kotodama\GetVersusLeaderboardRequest;
 use App\Http\Requests\Minigames\Kotodama\SubmitGuessRequest;
 use App\Http\Resources\Minigames\Kotodama\ArchiveEntryResource;
 use App\Http\Resources\Minigames\Kotodama\GameResource;
@@ -23,6 +24,7 @@ use App\Models\Minigames\Kotodama\Word;
 use App\Services\Minigames\Kotodama\GameCoordinator;
 use App\Services\Minigames\Kotodama\PuzzleResolver;
 use App\Services\Minigames\Kotodama\StatsService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -168,7 +170,7 @@ class KotodamaController extends Controller
             }])
             ->firstOrFail();
 
-        $game = GameCoordinator::joinVersus($challenge, $user, $this->guestTokenForRequest($request));
+        $game = GameCoordinator::joinVersus($challenge, $user);
 
         return JSONResult::success([
             'data' => [GameResource::make($game, $game->is($challenge) ? null : $challenge)],
@@ -253,6 +255,36 @@ class KotodamaController extends Controller
         $limit = (int) ($data['limit'] ?? 25);
 
         $games = StatsService::dailyLeaderboard($puzzle, $limit);
+        $entries = $games->values()
+            ->map(fn (Game $game, int $index) => LeaderboardEntryResource::make($game, $index + 1));
+
+        return JSONResult::success([
+            'data' => $entries,
+        ]);
+    }
+
+    /**
+     * Return the leaderboard of a challenge.
+     *
+     * @param GetVersusLeaderboardRequest $request
+     * @param string                      $seed
+     *
+     * @return JsonResponse
+     * @throws AuthorizationException
+     */
+    public function versusLeaderboard(GetVersusLeaderboardRequest $request, string $seed): JsonResponse
+    {
+        $challenge = Game::where('versus_seed', '=', $seed)
+            ->firstOrFail();
+
+        if (!$challenge->isChallengeFinishedBy($request->user())) {
+            throw new AuthorizationException(__('Finish the challenge to see its leaderboard.'));
+        }
+
+        $data = $request->validated();
+        $limit = (int) ($data['limit'] ?? 25);
+
+        $games = StatsService::versusLeaderboard($challenge, $limit);
         $entries = $games->values()
             ->map(fn (Game $game, int $index) => LeaderboardEntryResource::make($game, $index + 1));
 

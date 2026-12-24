@@ -86,6 +86,35 @@ class Game extends KModel
     }
 
     /**
+     * Returns the entries of the players who took this challenge.
+     *
+     * @return HasMany
+     */
+    public function challengeEntries(): HasMany
+    {
+        return $this->hasMany(ChallengeEntry::class, 'challenge_id');
+    }
+
+    /**
+     * Whether the user took the challenge or created it, and finished their game.
+     *
+     * @param User $user
+     *
+     * @return bool
+     */
+    public function isChallengeFinishedBy(User $user): bool
+    {
+        if ($this->user_id === $user->id) {
+            return $this->isFinished();
+        }
+
+        return Game::where('user_id', '=', $user->id)
+            ->whereIn('status', [GameStatus::Won, GameStatus::Lost])
+            ->whereIn('id', $this->challengeEntries()->select('game_id'))
+            ->exists();
+    }
+
+    /**
      * Whether this game has been resolved.
      *
      * @return bool
