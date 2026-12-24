@@ -8,6 +8,7 @@ use App\Enums\VisualEffectViewStyle;
 use App\Livewire\Staff\RecordForm;
 use App\Models\AppTheme;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\Rule;
 
 class AppThemeForm extends RecordForm
 {
@@ -107,7 +108,12 @@ class AppThemeForm extends RecordForm
     public function valueRules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:255'],
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique(AppTheme::TABLE_NAME, 'name')->ignore($this->record?->getKey()),
+            ],
             'version' => ['required', 'string', 'max:255', 'regex:/^\d+(\.\d+)*$/'],
             'ui_status_bar_style' => ['required', 'in:' . implode(',', StatusBarStyle::getValues())],
             'ui_visual_effect_view' => ['required', 'in:' . implode(',', VisualEffectViewStyle::getValues())],

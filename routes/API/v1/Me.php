@@ -5,6 +5,7 @@ use App\Http\Controllers\API\v1\MeController;
 use App\Http\Controllers\API\v1\MeEmailVerificationNotificationController;
 use App\Http\Controllers\API\v1\MePasswordController;
 use App\Http\Controllers\API\v1\MeTimeoutAppealController;
+use App\Http\Controllers\API\v1\UserAppThemeController;
 
 Route::prefix('/me')
     ->name('.me')
@@ -51,6 +52,22 @@ Route::prefix('/me')
         Route::get('/reviews', [MeController::class, 'getRatings'])
             ->middleware('auth.kurozora')
             ->name('.reviews');
+
+        Route::get('/themes', [UserAppThemeController::class, 'index'])
+            ->middleware(['auth.kurozora', 'user.is-pro-or-subscribed'])
+            ->name('.themes');
+
+        Route::post('/themes', [UserAppThemeController::class, 'store'])
+            ->middleware(['auth.kurozora', 'user.is-pro-or-subscribed'])
+            ->name('.themes.store');
+
+        Route::put('/themes/{userAppTheme}', [UserAppThemeController::class, 'update'])
+            ->middleware(['auth.kurozora', 'user.is-pro-or-subscribed'])
+            ->name('.themes.update');
+
+        Route::delete('/themes/{userAppTheme}', [UserAppThemeController::class, 'destroy'])
+            ->middleware(['auth.kurozora', 'user.is-pro-or-subscribed'])
+            ->name('.themes.destroy');
 
         Route::post('/timeout/appeal', [MeTimeoutAppealController::class, 'store'])
             ->middleware('auth.kurozora')

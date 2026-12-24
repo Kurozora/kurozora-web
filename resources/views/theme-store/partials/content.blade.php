@@ -10,7 +10,7 @@
                     </div>
 
                     <div class="flex flex-wrap justify-end items-center w-full">
-                        <x-link-button href="{{ route('theme-store.create') }}" wire:navigate>{{ __('Create') }}</x-link-button>
+                        <x-theme-creator.create-button />
                     </div>
                 </div>
             @endif
@@ -18,6 +18,24 @@
             <x-search-bar :criteria="$criteria" :action="$searchAction" :hidden="array_filter(['slot' => $slot, 'embed' => $embed ?? null])" />
         </div>
     </section>
+
+    @auth
+        @if (!$criteria->isSearching() && (auth()->user()->is_pro || auth()->user()->is_subscribed))
+            <section id="your-themes" class="mb-4 xl:safe-area-inset">
+                <div class="pl-4 pr-4">
+                    <h2 class="text-lg font-bold">{{ __('Your Themes') }}</h2>
+                </div>
+
+                <div class="flex flex-wrap gap-4 pl-4 pr-4 mt-4">
+                    @foreach (auth()->user()->customAppThemes as $userAppTheme)
+                        <x-theme-creator.theme-tile :user-app-theme="$userAppTheme" :slot-name="$slot" />
+                    @endforeach
+
+                    <x-theme-creator.new-theme-tile />
+                </div>
+            </section>
+        @endif
+    @endauth
 
     @if (!$criteria->isSearching())
         <section id="default" class="mb-4 xl:safe-area-inset">

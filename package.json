@@ -23,7 +23,6 @@
         "workbox-strategies": "^7.4"
     },
     "dependencies": {
-        "@jaames/iro": "^5.3",
         "@laravel/passkeys": "^0.4.1",
         "@picmo/popup-picker": "^5.1.0",
         "gifuct-js": "^2.1.2",

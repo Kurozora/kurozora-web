@@ -5,7 +5,7 @@
     :back-label="$embed ? __('Embed') : ($slot ? __('Display & Blindness') : null)"
 >
     <x-slot:headerActions>
-        <x-link-button href="{{ route('theme-store.create') }}" wire:navigate>{{ __('Create') }}</x-link-button>
+        <x-theme-creator.create-button />
     </x-slot:headerActions>
 
     @include('theme-store.partials.content', ['searchAction' => route('profile.settings.theme'), 'slot' => $slot, 'embed' => $embed, 'embedThemeId' => $embedThemeId, 'showsHeader' => false])

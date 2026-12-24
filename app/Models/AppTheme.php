@@ -7,6 +7,7 @@ use App\Enums\MediaCollection;
 use App\Enums\StatusBarStyle;
 use App\Enums\VisualEffectViewStyle;
 use App\Traits\InteractsWithMediaExtension;
+use File;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Response;
@@ -35,11 +36,69 @@ class AppTheme extends KModel implements HasMedia
     const string SCREENSHOT_RULES = 'dimensions:min_width=375,min_height=667,max_width=1206,max_height=2622';
 
     /**
+     * The color fields a theme needs to fully style the app.
+     *
+     * @var string[]
+     */
+    const array COLOR_FIELDS = [
+        'global_background_color',
+        'global_tinted_background_color',
+        'global_bar_tint_color',
+        'global_bar_title_text_color',
+        'global_blur_background_color',
+        'global_border_color',
+        'global_text_color',
+        'global_text_field_background_color',
+        'global_text_field_text_color',
+        'global_text_field_placeholder_text_color',
+        'global_tint_color',
+        'global_tinted_button_text_color',
+        'global_separator_color',
+        'global_separator_color_light',
+        'global_sub_text_color',
+        'table_view_cell_background_color',
+        'table_view_cell_title_text_color',
+        'table_view_cell_sub_text_color',
+        'table_view_cell_chevron_color',
+        'table_view_cell_selected_background_color',
+        'table_view_cell_selected_title_text_color',
+        'table_view_cell_selected_sub_text_color',
+        'table_view_cell_selected_chevron_color',
+        'table_view_cell_action_default_color',
+    ];
+
+    /**
      * Registers the media collections for the model.
      */
     public function registerMediaCollections(): void
     {
         $this->addMediaCollection(MediaCollection::Screenshot);
+    }
+
+    /**
+     * The starting colors for a new personal custom theme.
+     *
+     * @return array
+     */
+    public static function kurozoraDefaults(): array
+    {
+        $colors = json_decode(File::get(resource_path('themes/default.json')), true);
+
+        return [
+            ...$colors,
+            'global_bar_tint_color' => $colors['global_background_color'],
+            'global_bar_title_text_color' => $colors['global_text_color'],
+            'global_text_field_background_color' => $colors['global_tinted_background_color'],
+            'global_text_field_text_color' => $colors['global_text_color'],
+            'global_text_field_placeholder_text_color' => $colors['global_sub_text_color'],
+            'table_view_cell_title_text_color' => $colors['global_text_color'],
+            'table_view_cell_sub_text_color' => $colors['global_sub_text_color'],
+            'table_view_cell_chevron_color' => $colors['global_text_color'],
+            'table_view_cell_selected_title_text_color' => $colors['global_text_color'],
+            'table_view_cell_selected_sub_text_color' => $colors['global_sub_text_color'],
+            'table_view_cell_selected_chevron_color' => $colors['global_text_color'],
+            'table_view_cell_action_default_color' => $colors['global_tint_color'],
+        ];
     }
 
     /**

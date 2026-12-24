@@ -50,6 +50,7 @@
             'resources/js/history.js',
             'resources/js/submenu.js',
             'resources/js/dropdown.js',
+            'resources/js/theme-creator.js',
             'resources/js/user-actions.js',
             'resources/js/notice.js',
             'resources/js/app.js',
@@ -199,6 +200,18 @@
         @endpersist
 
         @auth
+            @if (auth()->user()->is_pro || auth()->user()->is_subscribed)
+                @php $themeCreatorDefaults = App\Models\AppTheme::kurozoraDefaults(); @endphp
+
+                <x-theme-creator.toolbar
+                    :colors="$themeCreatorDefaults"
+                    :status-bar-style="(int) $themeCreatorDefaults['ui_status_bar_style']"
+                    :visual-effect-view="(int) $themeCreatorDefaults['ui_visual_effect_view']"
+                    :store-url="route('theme-store.store-mine')"
+                    :update-url-base="url('theme-store/mine')"
+                />
+            @endif
+
             <x-notices />
         @endauth
 

@@ -30,4 +30,11 @@ export default class ThemeManager {
             themeColorElement.content = backgroundColor
         })
     }
+
+    /**
+     * Removes any applied theme.
+     */
+    reset() {
+        document.getElementById('kurozora-theme-style')?.remove()
+    }
 }

@@ -263,6 +263,26 @@ export default class KSettings {
     }
 
     /**
+     * Shows the given CSS without saving it as the theme in use.
+     *
+     * @param {string} css
+     */
+    previewTheme(css) {
+        this.#themeManager.apply({ css }, true)
+    }
+
+    /**
+     * Shows the theme in use again, after previewing another one.
+     */
+    stopPreview() {
+        if (this.#settingsData.theme) {
+            this.#applyTheme(this.#settingsData.theme)
+        } else {
+            this.#themeManager.reset()
+        }
+    }
+
+    /**
      * Uses the given theme for a slot, or as the theme in use.
      *
      * @param {object} theme

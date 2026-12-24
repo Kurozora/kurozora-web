@@ -735,6 +735,17 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     }
 
     /**
+     * The user's personal custom themes.
+     *
+     * @return HasMany
+     */
+    public function customAppThemes(): HasMany
+    {
+        return $this->hasMany(UserAppTheme::class)
+            ->latest();
+    }
+
+    /**
      * The lists from the user's library that the user embeds on other websites.
      *
      * @return HasMany

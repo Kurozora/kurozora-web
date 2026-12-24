@@ -1182,7 +1182,7 @@
             "support": {
                 "kurozora": {
                     "value": true,
-                    "note": "Dynamic changes the theme through seven stages of the day as the sun moves, on the website and in the iPhone, iPad, and Mac apps."
+                    "note": "Dynamic changes the theme through seven stages of the day as the sun moves, on the website and in the iPhone, iPad, and Mac apps. Kurozora+ and subscribers can also build and save multiple custom themes, picking the color of every part of the app, and use them for Dynamic and Automatic switching too."
                 },
                 "anidb": {
                     "value": false
@@ -1192,7 +1192,7 @@
                 },
                 "anilist": {
                     "value": "partial",
-                    "note": "Site color options and donor profile customization, but no custom app icons."
+                    "note": "Site color options and donor profile customization, but no per-color theme builder and no custom app icons."
                 },
                 "anime-planet": {
                     "value": false
