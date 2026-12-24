@@ -504,6 +504,55 @@
             }
         },
         {
+            "id": "library.guest",
+            "label": "Track without an account",
+            "description": "Keep a library before signing up, and bring it into your account when you sign in.",
+            "support": {
+                "kurozora": {
+                    "value": true,
+                    "note": "On the website and in the iPhone, iPad, and Mac apps. Signing in offers to keep either library or merge both."
+                },
+                "anidb": {
+                    "value": false
+                },
+                "myanimelist": {
+                    "value": "partial",
+                    "note": "The website keeps a list in one browser, with no way to move it into an account."
+                },
+                "anilist": {
+                    "value": false
+                },
+                "anime-planet": {
+                    "value": false
+                },
+                "kitsu": {
+                    "value": false
+                },
+                "notify-moe": {
+                    "value": false
+                },
+                "imdb": {
+                    "value": false
+                },
+                "livechart": {
+                    "value": "partial",
+                    "note": "The website keeps marks in one browser, and moving them into an account takes a manual import."
+                },
+                "simkl": {
+                    "value": false
+                },
+                "thetvdb": {
+                    "value": false
+                },
+                "tmdb": {
+                    "value": false
+                },
+                "trakt": {
+                    "value": false
+                }
+            }
+        },
+        {
             "id": "notifications.push",
             "label": "Push when new episodes air",
             "description": "A notification on your device the moment a tracked show airs a new episode.",
