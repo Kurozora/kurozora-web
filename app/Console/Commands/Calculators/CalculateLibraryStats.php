@@ -50,6 +50,7 @@ class CalculateLibraryStats extends Command
     {
         Pulse::stopRecording();
         Telescope::stopRecording();
+        DB::connection()->disableQueryLog();
 
         $chunkSize = 2000;
         $class = $this->argument('model');

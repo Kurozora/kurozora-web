@@ -14,6 +14,8 @@ use App\Models\Anime;
 use App\Models\Comment;
 use App\Models\Episode;
 use App\Models\FeedMessage;
+use App\Models\Game;
+use App\Models\Manga;
 use App\Models\MediaRating;
 use App\Models\MediaRelation;
 use App\Models\MediaTheme;
@@ -31,6 +33,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class AchievementService
@@ -111,6 +114,41 @@ class AchievementService
      * @var int
      */
     const int SIMULCASTER_MAX_HOURS = 24;
+
+    /**
+     * The fewest days a trendsetter must track a title before it catches on.
+     *
+     * @var int
+     */
+    const int TRENDSETTER_LEAD_DAYS = 30;
+
+    /**
+     * The first day a title can catch on.
+     *
+     * @var string
+     */
+    const string TRENDSETTER_START_DATE = '2026-12-24';
+
+    /**
+     * The anime library count that counts as having caught on.
+     *
+     * @var int
+     */
+    const int TRENDSETTER_ANIME_THRESHOLD = 250;
+
+    /**
+     * The manga library count that counts as having caught on.
+     *
+     * @var int
+     */
+    const int TRENDSETTER_MANGA_THRESHOLD = 40;
+
+    /**
+     * The game library count that counts as having caught on.
+     *
+     * @var int
+     */
+    const int TRENDSETTER_GAME_THRESHOLD = 20;
 
     /**
      * Grant the achievement to the user, if they haven't already earned it.
@@ -218,6 +256,7 @@ class AchievementService
             'completionist_extraordinaire' => $this->qualifiesForCompletionistExtraordinaire($user),
             'rockstar' => $this->qualifiesForRockstar($user),
             'critic' => $this->qualifiesForCritic($user),
+            'trendsetter' => $this->qualifiesForTrendsetter($user),
             default => false,
         };
     }
@@ -250,6 +289,7 @@ class AchievementService
             'completionist_extraordinaire' => $this->completionistExtraordinaireUnlockDate($user),
             'rockstar' => $this->rockstarUnlockDate($user),
             'critic' => $this->criticUnlockDate($user),
+            'trendsetter' => $this->trendsetterUnlockDate($user),
             default => null,
         };
     }
@@ -290,6 +330,7 @@ class AchievementService
             'completionist_extraordinaire' => $this->completionistExtraordinaireQualifyingUserIDs($userIDs),
             'rockstar' => $this->rockstarQualifyingUserIDs($userIDs),
             'critic' => $this->criticQualifyingUserIDs($userIDs),
+            'trendsetter' => $this->trendsetterQualifyingUserIDs($userIDs),
             default => collect(),
         };
     }
@@ -1570,5 +1611,123 @@ class AchievementService
             ->whereNotNull('user_libraries.ended_at')
             ->whereColumn('user_libraries.ended_at', '>', 'reactions.created_at')
             ->pluck('user_libraries.ended_at');
+    }
+
+    /**
+     * Whether the user has ever tracked a title long before it caught on.
+     *
+     * @param User $user
+     *
+     * @return bool
+     */
+    private function qualifiesForTrendsetter(User $user): bool
+    {
+        return $this->trendsetterUnlockDate($user) !== null;
+    }
+
+    /**
+     * Returns the date the user was first a trendsetter on some title.
+     *
+     * @param User $user
+     *
+     * @return Carbon|null
+     */
+    private function trendsetterUnlockDate(User $user): ?Carbon
+    {
+        $trendingDate = $this->trendsetterDates(collect([$user->id]))->get($user->id);
+
+        return $trendingDate === null ? null : Carbon::parse($trendingDate);
+    }
+
+    /**
+     * Returns the IDs of the given users who have ever tracked a title long before it caught on.
+     *
+     * @param Collection $userIDs
+     *
+     * @return Collection
+     */
+    private function trendsetterQualifyingUserIDs(Collection $userIDs): Collection
+    {
+        return $this->trendsetterDates($userIDs)->keys();
+    }
+
+    /**
+     * Returns the date each of the given users was first a trendsetter on some title.
+     *
+     * @param Collection $userIDs
+     *
+     * @return Collection Keyed by user ID.
+     */
+    private function trendsetterDates(Collection $userIDs): Collection
+    {
+        $trendsetterDates = [];
+
+        foreach ($this->trendingDates() as $trackableType => $trendingDates) {
+            if (empty($trendingDates)) {
+                continue;
+            }
+
+            $entries = DB::table('user_libraries')
+                ->whereIn('user_id', $userIDs)
+                ->where('trackable_type', '=', $trackableType)
+                ->whereIn('trackable_id', array_keys($trendingDates))
+                ->whereNull('deleted_at')
+                ->whereNotNull('created_at')
+                ->get(['user_id', 'trackable_id', 'created_at']);
+
+            foreach ($entries as $entry) {
+                $trendingDate = $trendingDates[$entry->trackable_id];
+
+                if (Carbon::parse($entry->created_at)->addDays(self::TRENDSETTER_LEAD_DAYS)->greaterThan($trendingDate)) {
+                    continue;
+                }
+
+                $trendsetterDates[$entry->user_id] = min($trendsetterDates[$entry->user_id] ?? $trendingDate, $trendingDate);
+            }
+        }
+
+        return collect($trendsetterDates);
+    }
+
+    /**
+     * Returns the date each title caught on since the achievement launched.
+     *
+     * @return array Keyed by model type and model ID.
+     */
+    private function trendingDates(): array
+    {
+        return Cache::remember('achievements:trending-dates', now()->addMinutes(30), function () {
+            $thresholds = [
+                Anime::class => self::TRENDSETTER_ANIME_THRESHOLD,
+                Manga::class => self::TRENDSETTER_MANGA_THRESHOLD,
+                Game::class => self::TRENDSETTER_GAME_THRESHOLD,
+            ];
+            $trendingDates = [];
+
+            foreach ($thresholds as $trackableType => $threshold) {
+                $trackableIDs = DB::table('user_libraries')
+                    ->where('trackable_type', '=', $trackableType)
+                    ->whereNull('deleted_at')
+                    ->whereNotNull('created_at')
+                    ->groupBy('trackable_id')
+                    ->havingRaw('COUNT(*) >= ? AND SUM(created_at < ?) < ?', [$threshold, self::TRENDSETTER_START_DATE, $threshold])
+                    ->pluck('trackable_id');
+
+                $rankedEntries = DB::table('user_libraries')
+                    ->where('trackable_type', '=', $trackableType)
+                    ->whereIn('trackable_id', $trackableIDs)
+                    ->whereNull('deleted_at')
+                    ->whereNotNull('created_at')
+                    ->selectRaw('trackable_id, created_at, ROW_NUMBER() OVER (PARTITION BY trackable_id ORDER BY created_at, id) as position');
+
+                $trendingDates[$trackableType] = DB::query()
+                    ->fromSub($rankedEntries, 'ranked_entries')
+                    ->where('position', '=', $threshold)
+                    ->pluck('created_at', 'trackable_id')
+                    ->all();
+            }
+
+            return $trendingDates;
+        });
     }
 }

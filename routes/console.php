@@ -237,6 +237,15 @@ Schedule::command('calculate:episode_stats')
     ->onOneServer();
 
 /**********************************************/
+// Calculate library stats every day
+Schedule::command('calculate:library_stats', [
+    'all'
+])
+    ->dailyAt('2:15')
+    ->name('Calculate library stats')
+    ->onOneServer();
+
+/**********************************************/
 // Prune all models that match their respective criteria every day
 Schedule::command('model:prune')
     ->dailyAt('4:00')

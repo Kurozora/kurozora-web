@@ -51,6 +51,7 @@ class AchievementForm extends RecordForm
             'rockstar' => __('Rockstar · bought a Tip Jar product'),
             'critic' => __('Critic · 100 reviews, 3 of which led a reactor to the title'),
             'explorer' => __('Explorer · added a title from a seasonal archive page'),
+            'trendsetter' => __('Trendsetter · tracked a title at least 30 days before it caught on'),
         ];
     }
 
