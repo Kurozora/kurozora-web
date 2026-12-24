@@ -48,6 +48,9 @@ Route::prefix('/library')
         Route::post('/import', [LibraryController::class, 'import'])
             ->name('.import');
 
+        Route::post('/merge', [LibraryController::class, 'merge'])
+            ->name('.merge');
+
         Route::post('/sync', [LibraryController::class, 'sync'])
             ->name('.sync');
 

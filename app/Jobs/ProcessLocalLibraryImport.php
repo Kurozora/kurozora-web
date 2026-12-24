@@ -112,15 +112,16 @@ class ProcessLocalLibraryImport implements ShouldQueue
 
             // Loop through the anime in the export file
             foreach ($json as $entry) {
-                $slug = $entry['slug'];
+                // The app's guest library sends ids, the website's local library sends slugs.
+                $column = isset($entry['slug']) ? 'slug' : 'id';
+                $identifier = (string) $entry[$column];
                 $libraryKind = UserLibraryKind::fromKey($entry['libraryKind']);
                 $status = $entry['libraryCategory'];
                 $startDate = $entry['startDate'] ?? '0000-00-00';
                 $endDate = $entry['endDate'] ?? '0000-00-00';
                 $creationDate = $entry['creationDate'] ?? '0000-00-00';
 
-                // Handle import
-                $this->importModel($slug, $libraryKind, $status, $startDate, $endDate, $creationDate);
+                $this->importModel($column, $identifier, $libraryKind, $status, $startDate, $endDate, $creationDate);
                 $this->advanceImportProgress();
             }
         });
@@ -131,29 +132,28 @@ class ProcessLocalLibraryImport implements ShouldQueue
     /**
      * Handles the importing of a single model.
      *
-     * @param string             $slug
+     * @param string          $column
+     * @param string          $slug
      * @param UserLibraryKind $libraryKind
      * @param int             $status
      * @param string          $startDate
      * @param string          $endDate
      * @param string          $creationDate
      */
-    protected function importModel(string $slug, UserLibraryKind $libraryKind, int $status, string $startDate, string $endDate, string $creationDate): void
+    protected function importModel(string $column, string $slug, UserLibraryKind $libraryKind, int $status, string $startDate, string $endDate, string $creationDate): void
     {
-        // Try to find the model
         $model = match ($libraryKind->value) {
             UserLibraryKind::Anime => Anime::withoutGlobalScopes()
-                ->firstWhere('slug', '=', $slug),
+                ->firstWhere($column, '=', $slug),
             UserLibraryKind::Manga => Manga::withoutGlobalScopes()
-                ->firstWhere('slug', '=', $slug),
+                ->firstWhere($column, '=', $slug),
             UserLibraryKind::Game => Game::withoutGlobalScopes()
-                ->firstWhere('slug', '=', $slug),
+                ->firstWhere($column, '=', $slug),
         };
 
-        // If a match was not found
         if (empty($model)) {
-            logger($libraryKind->description . ' slug: ' . $slug . ' does not exist');
-            $this->registerFailure($libraryKind, $slug, 'Slug could not be found.');
+            logger($libraryKind->description . ' ' . $column . ': ' . $slug . ' does not exist');
+            $this->registerFailure($libraryKind, $slug, $column === 'id' ? 'ID could not be found.' : 'Slug could not be found.');
             return;
         }
 

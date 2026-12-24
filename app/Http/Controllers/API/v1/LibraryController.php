@@ -17,11 +17,13 @@ use App\Http\Requests\GetLibraryIndexRequest;
 use App\Http\Requests\GetLibraryRequest;
 use App\Http\Requests\GetLibrarySyncRequest;
 use App\Http\Requests\LibraryImportRequest;
+use App\Http\Requests\MergeLocalLibraryRequest;
 use App\Http\Requests\UpdateLibraryRequest;
 use App\Http\Resources\AnimeResourceBasic;
 use App\Http\Resources\GameResourceBasic;
 use App\Http\Resources\LiteratureResourceBasic;
 use App\Http\Resources\MediaResource;
+use App\Jobs\ProcessLocalLibraryImport;
 use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\Game;
@@ -908,6 +910,33 @@ class LibraryController extends Controller
                 isset($entriesByKind[UserLibraryKind::Manga]) => __('Your manga import request has been submitted. You will be notified once it has been processed!'),
                 default => __('Your anime import request has been submitted. You will be notified once it has been processed!'),
             },
+        ]);
+    }
+
+    /**
+     * Bring a library kept without an account into the authenticated user's library.
+     *
+     * @param MergeLocalLibraryRequest $request
+     *
+     * @return JsonResponse
+     */
+    public function merge(MergeLocalLibraryRequest $request): JsonResponse
+    {
+        $data = $request->validated();
+        $library = collect($data['library'])
+            ->map(fn (array $entry): array => [
+                'id' => (int) $entry['id'],
+                'libraryKind' => UserLibraryKind::fromValue((int) $entry['kind'])->key,
+                'libraryCategory' => (int) $entry['status'],
+                'startDate' => isset($entry['startedAt']) ? (string) $entry['startedAt'] : null,
+                'endDate' => isset($entry['endedAt']) ? (string) $entry['endedAt'] : null,
+                'creationDate' => isset($entry['addedAt']) ? (string) $entry['addedAt'] : null,
+            ]);
+
+        dispatch(new ProcessLocalLibraryImport(auth()->user(), $library->toJson(), ImportBehavior::fromValue((int) $data['behavior'])));
+
+        return JSONResult::success([
+            'message' => __('Local Library import is in progress.'),
         ]);
     }
 
