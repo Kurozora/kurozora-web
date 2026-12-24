@@ -272,7 +272,7 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
         $source = $this->romanize((string) $this->username);
         $slug = Str::slug($this->nameSymbols($source), '_');
 
-        if ($slug === '') {
+        if ($slug === '' || mb_strlen($slug) < self::MINIMUM_SLUG_LENGTH) {
             return self::defaultUsername();
         }
 
