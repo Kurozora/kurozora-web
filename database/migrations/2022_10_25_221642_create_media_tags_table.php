@@ -17,7 +17,7 @@ return new class extends Migration
     {
         Schema::create(MediaTag::TABLE_NAME, function (Blueprint $table) {
             $table->id();
-            $table->bigIncrements('tag_id');
+            $table->unsignedBigInteger('tag_id');
             $table->morphs('taggable');
             $table->timestamps();
             $table->softDeletes();
