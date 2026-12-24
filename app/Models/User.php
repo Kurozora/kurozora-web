@@ -752,6 +752,16 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     }
 
     /**
+     * The user's connected Patreon account.
+     *
+     * @return HasOne
+     */
+    public function patreonConnection(): HasOne
+    {
+        return $this->hasOne(PatreonConnection::class);
+    }
+
+    /**
      * The lists from the user's library that the user embeds on other websites.
      *
      * @return HasMany

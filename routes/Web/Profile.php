@@ -87,6 +87,9 @@ Route::prefix('/profile')
                         Route::get('/account/sign-in-with-apple', [SettingsController::class, 'accountSignInWithApple'])
                             ->name('.settings.account.sign-in-with-apple');
 
+                        Route::get('/account/patreon', [SettingsController::class, 'accountPatreon'])
+                            ->name('.settings.account.patreon');
+
                         Route::get('/family', [SettingsController::class, 'family'])
                             ->name('.settings.family');
 

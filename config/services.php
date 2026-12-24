@@ -79,6 +79,10 @@ return [
     'patreon' => [
         'url' => 'https://patreon.com/' . env('PATREON_HANDLE', 'kurozora'),
         'username' => env('PATREON_HANDLE', 'kurozora'),
+        'client_id' => env('PATREON_CLIENT_ID'),
+        'client_secret' => env('PATREON_CLIENT_SECRET'),
+        'redirect' => env('PATREON_REDIRECT_URI', '/patreon/callback'),
+        'campaign_id' => env('PATREON_CAMPAIGN_ID'),
     ],
 
     'paypal' => [

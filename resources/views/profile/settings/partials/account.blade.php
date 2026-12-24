@@ -55,6 +55,10 @@
                 @if ($user->siwa_id === null)
                     <x-settings.row :href="route('profile.settings.account.sign-in-with-apple')" brand="apple" :title="__('Start using Sign in with Apple')" separated />
                 @endif
+
+                @if ($user->patreonConnection === null)
+                    <x-settings.row :href="route('profile.settings.account.patreon')" image="star.fill" :title="__('Connect Patreon')" separated />
+                @endif
             </x-settings.section>
 
             <x-settings.section>

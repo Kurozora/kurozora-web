@@ -74,6 +74,7 @@
         "roach-php/laravel": "^3.2.1",
         "robertogallea/pulse-db-size": "^1.2",
         "socialiteproviders/apple": "^5.0",
+        "socialiteproviders/patreon": "^5.0",
         "spatie/eloquent-sortable": "^5.0",
         "spatie/icalendar-generator": "^2.3",
         "spatie/laravel-activitylog": "^4.4",

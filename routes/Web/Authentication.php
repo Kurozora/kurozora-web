@@ -11,6 +11,7 @@ use App\Http\Controllers\Web\Invitation\FamilyInviteController;
 use App\Http\Controllers\Web\MergeLibraryController;
 use App\Http\Controllers\Web\NewPasswordController;
 use App\Http\Controllers\Web\PasswordResetLinkController;
+use App\Http\Controllers\Web\PatreonController;
 use App\Http\Controllers\Web\RecoveryCodeController;
 use App\Http\Controllers\Web\SignUpUserChildController;
 use App\Http\Controllers\Web\SignUpUserController;
@@ -123,6 +124,18 @@ Route::prefix('/siwa')
             ->name('.link.store');
 
         Route::post('/callback', [SignInWithAppleController::class, 'callback'])
+            ->name('.callback');
+    });
+
+Route::prefix('/patreon')
+    ->name('patreon')
+    ->group(function () {
+        Route::get('/connect', [PatreonController::class, 'connect'])
+            ->middleware(['auth', 'password.confirm'])
+            ->name('.connect');
+
+        Route::get('/callback', [PatreonController::class, 'callback'])
+            ->middleware(['auth'])
             ->name('.callback');
     });
 

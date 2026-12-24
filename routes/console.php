@@ -107,6 +107,13 @@ Schedule::command('fix:achievement_backfill')
     ->onOneServer();
 
 /**********************************************/
+// Recheck every connected account's Patreon pledge status every day at 04:30
+Schedule::command('patreon:recheck')
+    ->dailyAt('4:30')
+    ->name('Recheck Patreon connections')
+    ->onOneServer();
+
+/**********************************************/
 // Import held titles again once their unmapped values have an enum case every hour
 Schedule::command('fix:unmapped_import_values')
     ->hourly()

@@ -19,6 +19,7 @@ use App\Models\Manga;
 use App\Models\MediaRating;
 use App\Models\MediaRelation;
 use App\Models\MediaTheme;
+use App\Models\PatreonConnection;
 use App\Models\Reaction;
 use App\Models\Season;
 use App\Models\Theme;
@@ -256,6 +257,7 @@ class AchievementService
             'completionist_extraordinaire' => $this->qualifiesForCompletionistExtraordinaire($user),
             'rockstar' => $this->qualifiesForRockstar($user),
             'critic' => $this->qualifiesForCritic($user),
+            'patron' => PatreonConnection::where('user_id', '=', $user->id)->where('is_active_patron', '=', true)->exists(),
             'trendsetter' => $this->qualifiesForTrendsetter($user),
             default => false,
         };
@@ -330,6 +332,7 @@ class AchievementService
             'completionist_extraordinaire' => $this->completionistExtraordinaireQualifyingUserIDs($userIDs),
             'rockstar' => $this->rockstarQualifyingUserIDs($userIDs),
             'critic' => $this->criticQualifyingUserIDs($userIDs),
+            'patron' => DB::table('patreon_connections')->whereIn('user_id', $userIDs)->where('is_active_patron', '=', true)->pluck('user_id'),
             'trendsetter' => $this->trendsetterQualifyingUserIDs($userIDs),
             default => collect(),
         };

@@ -133,6 +133,22 @@ class SettingsController extends Controller
     }
 
     /**
+     * Show the Patreon settings of the signed-in user.
+     *
+     * @param Request $request
+     *
+     * @return Application|Factory|View|RedirectResponse
+     */
+    public function accountPatreon(Request $request): Application|Factory|View|RedirectResponse
+    {
+        if ($request->user()->patreonConnection !== null) {
+            return to_route('profile.settings.account');
+        }
+
+        return view('profile.settings.account.patreon');
+    }
+
+    /**
      * Show the family settings of the signed-in user.
      *
      * @param Request $request

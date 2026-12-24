@@ -98,6 +98,7 @@ use App\Policies\OwnerOnlyPolicy;
 use App\Policies\SharedListPolicy;
 use App\Policies\SiteSettingPolicy;
 use App\Providers\SocialiteProviders\AppleProvider;
+use App\Providers\SocialiteProviders\PatreonProvider;
 use App\Services\AppleMusicService;
 use App\Services\AppStoreConnectService;
 use App\Services\AppStoreService;
@@ -484,6 +485,7 @@ class AppServiceProvider extends ServiceProvider
         // Register events
         Event::listen(SocialiteWasCalled::class, function (SocialiteWasCalled $event): void {
             $event->extendSocialite('apple', AppleProvider::class);
+            $event->extendSocialite('patreon', PatreonProvider::class);
         });
 
         /// Register gates
