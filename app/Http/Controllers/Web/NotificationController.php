@@ -22,7 +22,7 @@ class NotificationController extends Controller
         return view('notifications.index', [
             'notifications' => $request->user()
                 ->notifications()
-                ->with(['notifier'])
+                ->with(['notifiable', 'notifier'])
                 ->latest()
                 ->get(),
         ]);

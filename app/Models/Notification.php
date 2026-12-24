@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ContributionReviewOutcome;
 use App\Enums\UserLibraryKind;
+use App\Notifications\AchievementUnlocked;
 use App\Notifications\ContributionReviewed;
 use App\Notifications\LibraryImportFinished;
 use App\Notifications\LibraryImportUnsupported;
@@ -167,9 +168,16 @@ class Notification extends DatabaseNotification
                     ContributionReviewOutcome::Expired => trans_choice('{1} Your change to :title expired before it was reviewed. You can suggest it again.|[2,*] Your :count changes to :title expired before they were reviewed. You can suggest them again.', $count, $replacements),
                     default => trans_choice('{1} Your change to :title was reverted.|[2,*] Your :count changes to :title were reverted.', $count, $replacements),
                 };
+            // Achievement notifications
+            case AchievementUnlocked::class:
+                return __('You unlocked :achievement.', ['achievement' => self::getData('name')]);
         }
 
-        return __('You have a new notification.');
+        // Fallback for any type not handled above.
+        return self::getData('description')
+            ?? self::getData('message')
+            ?? self::getData('title')
+            ?? __('You have a new notification.');
     }
 
     /**
@@ -190,6 +198,7 @@ class Notification extends DatabaseNotification
             NewEpisode::class, NewEpisodes::class => __('New Episode'),
             NewDigest::class => __('Your week'),
             ContributionReviewed::class => __('Contributions'),
+            AchievementUnlocked::class => __('Achievement'),
             default => __('Other')
         };
     }
@@ -214,6 +223,7 @@ class Notification extends DatabaseNotification
             UserTimedOut::class, UserTimeoutExpired::class => 'shield.checkered',
             NewEpisode::class, NewEpisodes::class => 'tv.sparkle',
             NewDigest::class => 'library.chart.bar.xaxis.ascending.badge.clock',
+            AchievementUnlocked::class => 'rosette.star.fill.webp',
             default => 'notifications',
         };
     }
@@ -267,6 +277,8 @@ class Notification extends DatabaseNotification
                 return route('digest.index');
             case ContributionReviewed::class:
                 return route('profile.settings.contributions.yours');
+            case AchievementUnlocked::class:
+                return $this->notifiable ? route('profile.achievements', $this->notifiable) : null;
             case LibraryImportFinished::class:
             case LibraryImportUnsupported::class:
             case LocalLibraryImportFinished::class:

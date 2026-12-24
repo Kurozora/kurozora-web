@@ -743,6 +743,7 @@ class AchievementService
         return $this->animeCompletionQuery()
             ->where(UserWatchedEpisode::TABLE_NAME . '.user_id', '=', $user->id)
             ->whereIn(Anime::TABLE_NAME . '.id', $animeIDs)
+            ->select(UserWatchedEpisode::TABLE_NAME . '.user_id')
             ->exists();
     }
 
