@@ -56,25 +56,57 @@ class GameCoordinator
     }
 
     /**
-     * Start a versus game with a shareable seed.
+     * Turn a finished game into a challenge others can play through its seed.
      *
-     * @param Word $word
-     * @param User       $user
+     * @param Game $game
      *
      * @return Game
      */
-    public static function startVersus(Word $word, User $user): Game
+    public static function challenge(Game $game): Game
     {
-        $game = new Game();
-        $game->user_id = $user->id;
-        $game->word_id = $word->id;
-        $game->mode = GameMode::Versus();
-        $game->status = GameStatus::InProgress();
-        $game->versus_seed = self::generateVersusSeed();
-        $game->started_at = Carbon::now();
-        $game->save();
+        if (!$game->user_id || !$game->shouldRevealAnswer() || !in_array($game->mode?->value, [GameMode::Unlimited, GameMode::Versus], true)) {
+            throw new ConflictHttpException(__('Only a finished Unlimited or Versus game can be a challenge.'));
+        }
+
+        if (!$game->versus_seed) {
+            $game->versus_seed = self::generateVersusSeed();
+            $game->save();
+        }
 
         return $game;
+    }
+
+    /**
+     * Returns the game a player plays for a challenge.
+     *
+     * @param Game        $challenge
+     * @param User|null   $user
+     * @param string|null $guestToken
+     *
+     * @return Game
+     */
+    public static function joinVersus(Game $challenge, ?User $user, ?string $guestToken): Game
+    {
+        if ($user && $challenge->user_id === $user->id) {
+            return $challenge;
+        }
+
+        // A word whose answer the player has already seen is not dealt again.
+        if ($user || $guestToken) {
+            $existing = Game::where('word_id', $challenge->word_id)
+                ->whereIn('mode', [GameMode::Unlimited, GameMode::Versus])
+                ->where('status', '!=', GameStatus::Abandoned)
+                ->when($user, fn ($query) => $query->where('user_id', $user->id))
+                ->when(!$user, fn ($query) => $query->whereNull('user_id')->where('guest_token', $guestToken))
+                ->orderByDesc('id')
+                ->first();
+
+            if ($existing) {
+                return $existing;
+            }
+        }
+
+        return self::createGame($user, $guestToken, $challenge->word_id, null, GameMode::Versus());
     }
 
     /**

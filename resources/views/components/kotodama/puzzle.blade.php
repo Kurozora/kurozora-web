@@ -1,4 +1,4 @@
-@props(['game', 'mode', 'shareText' => null, 'flash' => null])
+@props(['game', 'mode', 'shareText' => null, 'flash' => null, 'challenger' => null, 'challengeText' => null, 'challengeURL' => null])
 
 <section
     class="flex flex-col items-center gap-2 pb-6 pl-4 pr-4 xl:safe-area-inset-scroll"
@@ -10,6 +10,10 @@
     @endguest
 
     @if($game)
+        @if($challenger)
+            <x-kotodama.challenger :challenger="$challenger" />
+        @endif
+
         @if($game->word?->getSubjectKindName())
             <p class="text-xs font-semibold text-secondary">{{ $game->word->getSubjectKindName() }}</p>
         @endif
@@ -35,7 +39,7 @@
         @endif
 
         @if($game->shouldRevealAnswer())
-            <x-kotodama.result :game="$game" :mode="$mode" :shareText="$shareText" />
+            <x-kotodama.result :game="$game" :mode="$mode" :shareText="$shareText" :challenger="$challenger" :challengeText="$challengeText" :challengeURL="$challengeURL" />
         @endif
     @else
         <p class="text-sm text-secondary">{{ $flash ?? __('No puzzle is available today.') }}</p>

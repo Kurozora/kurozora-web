@@ -34,6 +34,35 @@ class ShareGridFormatter
     }
 
     /**
+     * The score of a finished game.
+     *
+     * @param Game $game
+     *
+     * @return string
+     */
+    public static function score(Game $game): string
+    {
+        return $game->status?->is(GameStatus::Won)
+            ? $game->guess_count . '/' . Game::MAX_GUESSES
+            : 'X/' . Game::MAX_GUESSES;
+    }
+
+    /**
+     * The message that comes with a challenge link.
+     *
+     * @param Game $game
+     *
+     * @return string
+     */
+    public static function challengeText(Game $game): string
+    {
+        return __('Can you beat my :score in :x Kotodama?', [
+            'score' => self::score($game),
+            'x' => config('app.name'),
+        ]);
+    }
+
+    /**
      * The header line for the grid.
      *
      * @param Game $game
@@ -43,10 +72,7 @@ class ShareGridFormatter
     protected static function headerFor(Game $game): string
     {
         $puzzleNumber = $game->dailyPuzzle?->puzzle_number;
-        $guessScore = match (true) {
-            $game->status?->is(GameStatus::Won) => $game->guess_count . '/' . Game::MAX_GUESSES,
-            default => 'X/' . Game::MAX_GUESSES,
-        };
+        $guessScore = self::score($game);
 
         if ($puzzleNumber && $game->mode?->is(GameMode::Daily)) {
             return __(':x Kotodama #:number :score', [

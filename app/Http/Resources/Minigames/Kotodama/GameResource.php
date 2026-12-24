@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Minigames\Kotodama;
 
+use App\Http\Resources\UserResource;
 use App\Models\Minigames\Kotodama\Game;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -30,17 +31,26 @@ class GameResource extends JsonResource
     protected bool $includesWord;
 
     /**
+     * Whether the guesses include their letters.
+     *
+     * @var bool
+     */
+    protected bool $includesGuessLetters;
+
+    /**
      * Create a new resource instance.
      *
      * @param Game      $resource
      * @param Game|null $challenger
      * @param bool      $includesWord
+     * @param bool      $includesGuessLetters
      */
-    public function __construct(Game $resource, ?Game $challenger = null, bool $includesWord = true)
+    public function __construct(Game $resource, ?Game $challenger = null, bool $includesWord = true, bool $includesGuessLetters = true)
     {
         parent::__construct($resource);
         $this->challenger = $challenger;
         $this->includesWord = $includesWord;
+        $this->includesGuessLetters = $includesGuessLetters;
     }
 
     /**
@@ -63,7 +73,7 @@ class GameResource extends JsonResource
             'finishedAt' => $this->resource->finished_at?->timestamp,
             'durationMs' => $this->resource->duration_ms,
             'versusSeed' => $this->resource->versus_seed,
-            'guesses' => GuessResource::collection($this->resource->guesses),
+            'guesses' => $this->resource->guesses->map(fn ($guess) => GuessResource::make($guess, $this->includesGuessLetters)),
         ];
 
         $resource = [
@@ -85,6 +95,10 @@ class GameResource extends JsonResource
 
         if ($this->challenger) {
             $relationships = array_merge($relationships, $this->getChallengerRelationship());
+        }
+
+        if ($this->resource->relationLoaded('user') && $this->resource->user) {
+            $relationships = array_merge($relationships, $this->getUserRelationship());
         }
 
         if (!empty($relationships)) {
@@ -125,15 +139,28 @@ class GameResource extends JsonResource
     /**
      * Returns the challenger relationship for the resource.
      *
-     * The challenger's game leaves out the word so the answer stays hidden from the joiner.
-     *
      * @return array
      */
     protected function getChallengerRelationship(): array
     {
+        // The word and the guessed letters stay hidden until this game is finished.
         return [
             'challengers' => [
-                'data' => [GameResource::make($this->challenger, null, false)],
+                'data' => [GameResource::make($this->challenger, null, false, $this->resource->shouldRevealAnswer())],
+            ],
+        ];
+    }
+
+    /**
+     * Returns the user relationship for the resource.
+     *
+     * @return array
+     */
+    protected function getUserRelationship(): array
+    {
+        return [
+            'users' => [
+                'data' => UserResource::collection([$this->resource->user]),
             ],
         ];
     }

@@ -133,7 +133,7 @@ class KotodamaController extends Controller
     }
 
     /**
-     * Create a new versus game with a shareable seed.
+     * Turn a finished game into a challenge with a shareable seed.
      *
      * @param CreateVersusRequest $request
      *
@@ -142,20 +142,17 @@ class KotodamaController extends Controller
     public function createVersus(CreateVersusRequest $request): JsonResponse
     {
         $data = $request->validated();
+        $game = Game::findOrFail($data['gameID']);
 
-        $word = !empty($data['wordID'])
-            ? Word::findOrFail($data['wordID'])
-            : PuzzleResolver::pickNextWord();
-
-        $game = GameCoordinator::startVersus($word, $request->user());
+        $this->ensureOwner($request, $game);
 
         return JSONResult::success([
-            'data' => [GameResource::make($game)],
+            'data' => [GameResource::make(GameCoordinator::challenge($game))],
         ]);
     }
 
     /**
-     * Join a versus game by seed.
+     * Join a challenge by its seed.
      *
      * @param Request $request
      * @param string  $seed
@@ -164,30 +161,17 @@ class KotodamaController extends Controller
      */
     public function joinVersus(Request $request, string $seed): JsonResponse
     {
-        $originalGame = Game::where('versus_seed', $seed)
+        $user = $request->user();
+        $challenge = Game::where('versus_seed', '=', $seed)
+            ->with(['user' => function ($query) use ($user) {
+                $query->withProfileEagerLoad($user);
+            }])
             ->firstOrFail();
 
-        $user = $request->user();
-        $guestToken = $this->guestTokenForRequest($request);
-
-        $existing = Game::where('mode', GameMode::Versus)
-            ->where('word_id', $originalGame->word_id)
-            ->when($user, fn ($query) => $query->where('user_id', $user->id))
-            ->when(!$user && $guestToken, fn ($query) => $query->whereNull('user_id')->where('guest_token', $guestToken))
-            ->where('id', '!=', $originalGame->id)
-            ->first();
-
-        if ($existing) {
-            $game = $existing;
-        } else {
-            $game = GameCoordinator::startUnlimited($originalGame->word, $user, $guestToken);
-            $game->mode = GameMode::Versus();
-            $game->versus_seed = null;
-            $game->save();
-        }
+        $game = GameCoordinator::joinVersus($challenge, $user, $this->guestTokenForRequest($request));
 
         return JSONResult::success([
-            'data' => [GameResource::make($game, $originalGame)],
+            'data' => [GameResource::make($game, $game->is($challenge) ? null : $challenge)],
         ]);
     }
 

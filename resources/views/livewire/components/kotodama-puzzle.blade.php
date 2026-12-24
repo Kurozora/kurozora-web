@@ -4,5 +4,8 @@
         :mode="$gameMode"
         :shareText="$shareText"
         :flash="$flash"
+        :challenger="$challenger"
+        :challengeText="$challengeText"
+        :challengeURL="$challengeURL"
     />
 </div>

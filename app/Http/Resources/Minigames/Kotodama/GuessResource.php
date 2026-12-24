@@ -16,6 +16,25 @@ class GuessResource extends JsonResource
     public $resource;
 
     /**
+     * Whether the guess includes its letters.
+     *
+     * @var bool
+     */
+    protected bool $includesLetters;
+
+    /**
+     * Create a new resource instance.
+     *
+     * @param Guess $resource
+     * @param bool  $includesLetters
+     */
+    public function __construct(Guess $resource, bool $includesLetters = true)
+    {
+        parent::__construct($resource);
+        $this->includesLetters = $includesLetters;
+    }
+
+    /**
      * Transform the resource into an array.
      *
      * @param Request $request
@@ -26,7 +45,7 @@ class GuessResource extends JsonResource
     {
         return [
             'position' => (int) $this->resource->position,
-            'guess' => $this->resource->guess,
+            'guess' => $this->includesLetters ? $this->resource->guess : null,
             'feedback' => $this->resource->feedback,
             'createdAt' => $this->resource->created_at?->timestamp,
         ];

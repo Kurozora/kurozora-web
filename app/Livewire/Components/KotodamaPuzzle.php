@@ -35,19 +35,28 @@ class KotodamaPuzzle extends Component
     public int $mode;
 
     /**
+     * The seed of the challenge being played.
+     *
+     * @var string|null $versusSeed
+     */
+    public ?string $versusSeed = null;
+
+    /**
      * Prepare the component.
      *
      * @param int|null    $gameId
      * @param int         $mode
      * @param string|null $flash
+     * @param string|null $versusSeed
      *
      * @return void
      */
-    public function mount(?int $gameId, int $mode, ?string $flash = null): void
+    public function mount(?int $gameId, int $mode, ?string $flash = null, ?string $versusSeed = null): void
     {
         $this->gameId = $gameId;
         $this->mode = $mode;
         $this->flash = $flash;
+        $this->versusSeed = $versusSeed;
     }
 
     /**
@@ -64,6 +73,22 @@ class KotodamaPuzzle extends Component
 
         return Game::with(['word.subject', 'guesses'])
             ->find($this->gameId);
+    }
+
+    /**
+     * The challenger's game when playing a challenge.
+     *
+     * @return Game|null
+     */
+    #[Computed]
+    public function challenger(): ?Game
+    {
+        if (!$this->versusSeed) {
+            return null;
+        }
+
+        return Game::with(['guesses', 'user.media'])
+            ->firstWhere('versus_seed', '=', $this->versusSeed);
     }
 
     /**
@@ -123,9 +148,39 @@ class KotodamaPuzzle extends Component
         );
 
         $this->gameId = $game->id;
+        $this->versusSeed = null;
         $this->flash = null;
 
-        unset($this->game);
+        unset($this->game, $this->challenger);
+    }
+
+    /**
+     * The challenge link of a finished game owned by the signed-in user.
+     *
+     * @param Game|null $game
+     *
+     * @return string|null
+     */
+    protected function challengeURL(?Game $game): ?string
+    {
+        if (!$game || !$game->user_id || $game->user_id !== auth()->id() || !$this->canChallenge($game)) {
+            return null;
+        }
+
+        return route('kotodama.versus', GameCoordinator::challenge($game)->versus_seed);
+    }
+
+    /**
+     * Whether a game can become a challenge.
+     *
+     * @param Game $game
+     *
+     * @return bool
+     */
+    protected function canChallenge(Game $game): bool
+    {
+        return $game->shouldRevealAnswer()
+            && in_array($game->mode?->value, [GameMode::Unlimited, GameMode::Versus], true);
     }
 
     /**
@@ -151,10 +206,15 @@ class KotodamaPuzzle extends Component
      */
     public function render(): Application|Factory|View
     {
+        $game = $this->game;
+
         return view('livewire.components.kotodama-puzzle', [
-            'game' => $this->game,
+            'game' => $game,
             'gameMode' => GameMode::fromValue($this->mode),
             'shareText' => $this->shareText(),
+            'challenger' => $this->challenger,
+            'challengeText' => $game && $this->canChallenge($game) ? ShareGridFormatter::challengeText($game) : null,
+            'challengeURL' => $this->challengeURL($game),
         ]);
     }
 }

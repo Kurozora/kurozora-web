@@ -1229,7 +1229,8 @@
             "description": "Daily and multiplayer word games about anime.",
             "support": {
                 "kurozora": {
-                    "value": true
+                    "value": true,
+                    "note": "Kotodama has a daily puzzle, unlimited play, and Versus, where you challenge a friend to beat your score on the same word."
                 },
                 "anidb": {
                     "value": false

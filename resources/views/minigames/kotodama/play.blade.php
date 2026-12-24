@@ -32,7 +32,7 @@
         @endif
 
         <div class="pb-10">
-            <livewire:components.kotodama-puzzle :game-id="$game?->id" :mode="$mode->value" :flash="$flash" />
+            <livewire:components.kotodama-puzzle :game-id="$game?->id" :mode="$mode->value" :flash="$flash" :versus-seed="$versusSeed ?? null" />
         </div>
     </main>
 </x-base-layout>

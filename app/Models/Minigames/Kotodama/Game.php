@@ -109,6 +109,18 @@ class Game extends KModel
     }
 
     /**
+     * The guesses a finished game counts in Versus, where fewer is better.
+     *
+     * @return int
+     */
+    public function versusScore(): int
+    {
+        return $this->status?->is(GameStatus::Won)
+            ? (int) $this->guess_count
+            : self::MAX_GUESSES + 1;
+    }
+
+    /**
      * Whether this game's hint should be visible yet.
      *
      * @return bool

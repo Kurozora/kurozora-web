@@ -114,23 +114,20 @@ class KotodamaController extends Controller
      */
     public function versus(Request $request, string $seed): Application|Factory|View
     {
-        $challenger = Game::where('versus_seed', $seed)
-            ->with(['word', 'user', 'guesses'])
+        $challenge = Game::where('versus_seed', '=', $seed)
             ->firstOrFail();
 
-        $game = GameCoordinator::startUnlimited(
-            $challenger->word,
+        $game = GameCoordinator::joinVersus(
+            $challenge,
             $request->user(),
             GameCoordinator::guestTokenFor($request->session()->getId())
         );
-        $game->mode = GameMode::Versus();
-        $game->save();
 
         return view('minigames.kotodama.play', [
             'game' => $game,
-            'challenger' => $challenger,
+            'versusSeed' => $game->is($challenge) ? null : $seed,
             'flash' => null,
-            'mode' => GameMode::Versus(),
+            'mode' => $game->mode,
             'title' => __('Kotodama · Versus'),
             'appArgument' => 'kotodama/versus/' . $seed,
             'canonicalUrl' => route('kotodama.versus', $seed),
