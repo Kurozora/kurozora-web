@@ -28,11 +28,17 @@ class MorphTvRatingScope extends TvRatingScope
 
         // Basically if Tv Rating exists
         if ($preferredTvRating > 0) {
-            $builder->whereMorphRelation($this->getMorphTvRatingRelation(), $this->getMorphTvRatingTypes($model), $model->getQualifiedTvRatingColumn(), '<=', $preferredTvRating)
-            ->orWhereHasMorph($this->getMorphTvRatingRelation(), [MediaSong::class], function (Builder $builder) use ($model, $preferredTvRating) {
-                $builder->whereMorphRelation($this->getMorphTvRatingRelation(), $this->getMorphTvRatingTypes($model), $model->getQualifiedTvRatingColumn(), '<=', $preferredTvRating);
-            })
-            ->orWhereHasMorph($this->getMorphTvRatingRelation(), [Character::class, Person::class, Song::class]);
+            $builder->whereMorphRelation($this->getMorphTvRatingRelation(), $this->getMorphTvRatingTypes($model), $model->getQualifiedTvRatingColumn(), '<=', $preferredTvRating);
+
+            // A media song never points at another media song. Querying
+            // media songs here would apply this scope again, forever.
+            if (!$model instanceof MediaSong) {
+                $builder->orWhereHasMorph($this->getMorphTvRatingRelation(), [MediaSong::class], function (Builder $builder) use ($model, $preferredTvRating) {
+                    $builder->whereMorphRelation($this->getMorphTvRatingRelation(), $this->getMorphTvRatingTypes($model), $model->getQualifiedTvRatingColumn(), '<=', $preferredTvRating);
+                });
+            }
+
+            $builder->orWhereHasMorph($this->getMorphTvRatingRelation(), [Character::class, Person::class, Song::class]);
         }
     }
 
