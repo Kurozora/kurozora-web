@@ -1,4 +1,4 @@
-@props(['studio', 'rank', 'detail' => null, 'isRanked' => false, 'isRow' => true])
+@props(['studio', 'rank' => null, 'detail' => null, 'isRanked' => false, 'isRow' => true])
 
 @php
     $class = $isRow ? 'lockup-banner' : 'lockup-banner-grid';

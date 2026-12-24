@@ -1,4 +1,4 @@
-@props(['person', 'staffRole' => null, 'rank', 'isRanked' => false, 'isRow' => true, 'isWide' => false])
+@props(['person', 'staffRole' => null, 'rank' => null, 'isRanked' => false, 'isRow' => true, 'isWide' => false])
 
 <x-lockups.profile-lockup
     :name="$person->full_name"
