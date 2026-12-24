@@ -202,8 +202,8 @@ class Word extends KModel
     public function getSubjectKindName(): ?string
     {
         return match (true) {
-            $this->subject instanceof Anime => __('Show'),
-            $this->subject instanceof Manga => __('Literature'),
+            $this->subject instanceof Anime => __('Anime'),
+            $this->subject instanceof Manga => __('Manga'),
             $this->subject instanceof Game => __('Game'),
             $this->subject instanceof Character => __('Character'),
             $this->subject instanceof Person => __('Person'),
