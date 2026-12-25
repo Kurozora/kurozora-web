@@ -2,9 +2,10 @@
 
 export default class SearchManager {
     #url = '/search/suggestions'
-    #delay = 500
+    #delay = 300
     #timers = new WeakMap()
     #controllers = new WeakMap()
+    #shownQueries = new WeakMap()
 
     constructor() {
         document.addEventListener('input', (event) => this.#onInput(event))
@@ -37,13 +38,20 @@ export default class SearchManager {
 
         this.#controllers.get(input)?.abort()
 
+        const query = input.value.trim()
+
+        if (results.childElementCount > 0 && this.#shownQueries.get(input) === query) {
+            spinner?.toggleAttribute('hidden', true)
+            return
+        }
+
         const controller = new AbortController()
         this.#controllers.set(input, controller)
 
         spinner?.toggleAttribute('hidden', false)
 
         try {
-            const response = await fetch(this.#url + '?q=' + encodeURIComponent(input.value), {
+            const response = await fetch(this.#url + '?q=' + encodeURIComponent(query), {
                 headers: { Accept: 'text/html' },
                 signal: controller.signal,
             })
@@ -53,6 +61,7 @@ export default class SearchManager {
             }
 
             results.innerHTML = await response.text()
+            this.#shownQueries.set(input, query)
         } catch (error) {
             if (error.name !== 'AbortError') {
                 throw error

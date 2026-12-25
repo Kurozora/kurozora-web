@@ -19,8 +19,10 @@ use BenSampo\Enum\Exceptions\InvalidEnumKeyException;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
+use Meilisearch\Client as MeilisearchClient;
+use Meilisearch\Contracts\SearchQuery as MeilisearchQuery;
 
 class SearchSuggestionsController extends Controller
 {
@@ -72,73 +74,22 @@ class SearchSuggestionsController extends Controller
     protected function render(): Application|Factory|View
     {
         $searchResults = [];
+        $phraseSuggestions = [];
 
         if (!empty($this->searchQuery)) {
-            foreach ($this->searchableModels as $searchableModel) {
-                $results = $searchableModel::search($this->searchQuery)
-                    ->query(function (Builder $query) use ($searchableModel) {
-                        switch ($searchableModel) {
-                            case Anime::class:
-                            case Game::class:
-                            case Manga::class:
-                                $query->with(['genres', 'media', 'mediaStat', 'themes', 'translation'])
-                                    ->when(auth()->user(), function ($query, $user) {
-                                        $query->with(['library' => function ($query) use ($user) {
-                                            $query->where('user_id', '=', $user->id);
-                                        }]);
-                                    });
-                                break;
-                            case Character::class:
-                                $query->with(['media', 'translation']);
-                                break;
-                            case Episode::class:
-                                $query->with([
-                                    'anime' => function ($query) {
-                                        $query->with(['media', 'translation']);
-                                    },
-                                    'media',
-                                    'season' => function ($query) {
-                                        $query->with(['translation']);
-                                    },
-                                    'translation',
-                                ])
-                                    ->when(auth()->user(), function ($query, $user) {
-                                        $query->withCount([
-                                            'userWatchedEpisodes as viewingsCount' => function ($query) use ($user) {
-                                                $query->where('user_id', $user->id)
-                                                    ->completed();
-                                            },
-                                        ]);
-                                    });
-                                break;
-                            case Person::class:
-                            case Studio::class:
-                                $query->with(['media']);
-                                break;
-                            case Song::class:
-                                $query->with(['media', 'translations']);
-                                break;
-                            case User::class:
-                                $query->with(['media'])
-                                    ->withCount(['followers'])
-                                    ->when(auth()->user(), function ($query, $user) {
-                                        $query->withExists(['followers as isFollowed' => function ($query) use ($user) {
-                                            $query->where('user_id', '=', $user->id);
-                                        }]);
-                                    });
-                                break;
-                        }
-                    })
-                    ->take(5)
-                    ->get();
+            $hits = $this->searchHits();
+            $phraseSuggestions = SearchQuery::completions($hits[SearchQuery::class], $this->searchQuery, static::PHRASE_SUGGESTION_COUNT);
 
-                if ($results->count()) {
-                    $result = [];
-                    $result['title'] = str($searchableModel::TABLE_NAME)->title();
-                    $result['type'] = $searchableModel::TABLE_NAME;
-                    $result['search_type'] = SearchType::fromModel($searchableModel)->value;
-                    $result['results'] = $results;
-                    $searchResults[] = $result;
+            foreach ($this->searchableModels as $searchableModel) {
+                $results = $this->loadResults($searchableModel, array_column($hits[$searchableModel], 'id'));
+
+                if ($results->isNotEmpty()) {
+                    $searchResults[] = [
+                        'title' => str($searchableModel::TABLE_NAME)->title(),
+                        'type' => $searchableModel::TABLE_NAME,
+                        'search_type' => SearchType::fromModel($searchableModel)->value,
+                        'results' => $results,
+                    ];
                 }
             }
         }
@@ -146,7 +97,7 @@ class SearchSuggestionsController extends Controller
         return view('search.suggestions', [
             'searchQuery' => $this->searchQuery,
             'searchResults' => $searchResults,
-            'phraseSuggestions' => empty($this->searchQuery) ? [] : static::phraseSuggestions($this->searchQuery),
+            'phraseSuggestions' => $phraseSuggestions,
             'suggestedEntities' => empty($this->searchQuery) ? static::suggestedEntities() : [],
             'quickLinks' => static::quickLinks(),
         ]);
@@ -158,15 +109,108 @@ class SearchSuggestionsController extends Controller
     private const int PHRASE_SUGGESTION_COUNT = 5;
 
     /**
-     * The popular search phrases completing the given query.
-     *
-     * @param string $query
-     *
-     * @return array
+     * The number of results shown for each kind.
      */
-    public static function phraseSuggestions(string $query): array
+    private const int RESULT_COUNT = 5;
+
+    /**
+     * Searches every kind and the popular phrases in one request.
+     *
+     * @return array<class-string, array>
+     */
+    protected function searchHits(): array
     {
-        return SearchQuery::suggest($query, static::PHRASE_SUGGESTION_COUNT);
+        $queries = array_map(
+            fn (string $searchableModel) => (new MeilisearchQuery())
+                ->setIndexUid((new $searchableModel)->searchableAs())
+                ->setQuery($this->searchQuery)
+                ->setAttributesToRetrieve(['id'])
+                ->setLimit(static::RESULT_COUNT),
+            $this->searchableModels
+        );
+        $queries[] = (new MeilisearchQuery())
+            ->setIndexUid((new SearchQuery)->searchableAs())
+            ->setQuery($this->searchQuery)
+            ->setAttributesToRetrieve(['query', 'hits'])
+            ->setLimit(static::PHRASE_SUGGESTION_COUNT * SearchQuery::OVERSAMPLING);
+
+        $results = app(MeilisearchClient::class)->multiSearch($queries)['results'];
+
+        return array_combine([...$this->searchableModels, SearchQuery::class], array_column($results, 'hits'));
+    }
+
+    /**
+     * Loads the found models in the order of their ids.
+     *
+     * @param class-string $searchableModel
+     * @param int[]        $ids
+     *
+     * @return Collection
+     */
+    protected function loadResults(string $searchableModel, array $ids): Collection
+    {
+        if (empty($ids)) {
+            return new Collection();
+        }
+
+        $order = array_flip($ids);
+        $query = $searchableModel::whereIn('id', $ids);
+
+        switch ($searchableModel) {
+            case Anime::class:
+            case Game::class:
+            case Manga::class:
+                $query->with(['genres', 'media', 'mediaStat', 'themes', 'translation'])
+                    ->when(auth()->user(), function ($query, $user) {
+                        $query->with(['library' => function ($query) use ($user) {
+                            $query->where('user_id', '=', $user->id);
+                        }]);
+                    });
+                break;
+            case Character::class:
+                $query->with(['media', 'translation']);
+                break;
+            case Episode::class:
+                $query->with([
+                    'anime' => function ($query) {
+                        $query->with(['media', 'translation']);
+                    },
+                    'media',
+                    'season' => function ($query) {
+                        $query->with(['translation']);
+                    },
+                    'translation',
+                ])
+                    ->when(auth()->user(), function ($query, $user) {
+                        $query->withCount([
+                            'userWatchedEpisodes as viewingsCount' => function ($query) use ($user) {
+                                $query->where('user_id', $user->id)
+                                    ->completed();
+                            },
+                        ]);
+                    });
+                break;
+            case Person::class:
+            case Studio::class:
+                $query->with(['media']);
+                break;
+            case Song::class:
+                $query->with(['media', 'translations']);
+                break;
+            case User::class:
+                $query->with(['media'])
+                    ->withCount(['followers'])
+                    ->when(auth()->user(), function ($query, $user) {
+                        $query->withExists(['followers as isFollowed' => function ($query) use ($user) {
+                            $query->where('user_id', '=', $user->id);
+                        }]);
+                    });
+                break;
+        }
+
+        return $query->get()
+            ->sortBy(fn ($model) => $order[$model->getKey()])
+            ->values();
     }
 
     /**

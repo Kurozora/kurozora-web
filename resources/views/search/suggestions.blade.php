@@ -1,11 +1,3 @@
-@php
-    $searchQuery ??= '';
-    $searchResults ??= [];
-    $phraseSuggestions ??= empty($searchQuery) ? [] : \App\Http\Controllers\Web\SearchSuggestionsController::phraseSuggestions($searchQuery);
-    $suggestedEntities ??= \App\Http\Controllers\Web\SearchSuggestionsController::suggestedEntities();
-    $quickLinks ??= \App\Http\Controllers\Web\SearchSuggestionsController::quickLinks();
-@endphp
-
             {{-- Phrase Suggestions --}}
             @if (!empty($phraseSuggestions))
                 <ul class="space-y-3 ml-4 mr-4 mb-4">

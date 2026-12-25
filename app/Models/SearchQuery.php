@@ -19,6 +19,11 @@ class SearchQuery extends KModel
     private const int MINIMUM_HITS = 5;
 
     /**
+     * The number of search hits fetched for each phrase suggested.
+     */
+    const int OVERSAMPLING = 5;
+
+    /**
      * The longest phrase recorded.
      */
     private const int MAXIMUM_LENGTH = 100;
@@ -91,26 +96,42 @@ class SearchQuery extends KModel
      */
     public static function suggest(string $query, int $limit = 5): array
     {
+        try {
+            $hits = static::search($query)
+                ->take($limit * static::OVERSAMPLING)
+                ->raw()['hits'];
+
+            return static::completions($hits, $query, $limit);
+        } catch (Exception $exception) {
+            logger()->channel('stderr')->warning('Failed to fetch search phrase suggestions: ' . $exception->getMessage());
+            return [];
+        }
+    }
+
+    /**
+     * The phrases among the search hits that complete the given query.
+     *
+     * @param array  $hits
+     * @param string $query
+     * @param int    $limit
+     *
+     * @return array
+     */
+    public static function completions(array $hits, string $query, int $limit): array
+    {
         $normalized = trim(preg_replace('/\s+/', ' ', mb_strtolower($query)));
 
         if (mb_strlen($normalized) < 2) {
             return [];
         }
 
-        try {
-            return static::search($query)
-                ->take($limit * 5)
-                ->get()
-                ->where('hits', '>=', static::MINIMUM_HITS)
-                ->pluck('query')
-                ->filter(fn ($phrase) => $phrase !== $normalized && str_starts_with($phrase, $normalized))
-                ->values()
-                ->take($limit)
-                ->all();
-        } catch (Exception $exception) {
-            logger()->channel('stderr')->warning('Failed to fetch search phrase suggestions: ' . $exception->getMessage());
-            return [];
-        }
+        return collect($hits)
+            ->where('hits', '>=', static::MINIMUM_HITS)
+            ->pluck('query')
+            ->filter(fn ($phrase) => $phrase !== $normalized && str_starts_with($phrase, $normalized))
+            ->take($limit)
+            ->values()
+            ->all();
     }
 
     /**
