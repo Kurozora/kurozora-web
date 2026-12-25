@@ -228,6 +228,12 @@ return [
                 'rankingRules' => ['sort', 'words', 'typo', 'proximity', 'attribute', 'exactness'],
                 'filterableAttributes'=> ['id'],
             ],
+            \App\Models\SearchQuery::TABLE_NAME => [
+                'searchableAttributes' => ['query'],
+                'sortableAttributes'=> ['hits', 'created_at', 'updated_at'],
+                'rankingRules' => ['sort', 'words', 'typo', 'proximity', 'attribute', 'exactness', 'hits:desc'],
+                'filterableAttributes'=> ['id'],
+            ],
             \App\Models\UserLibrary::TABLE_NAME => [
                 'searchableAttributes' => ['trackable.original_title', 'trackable.title', 'trackable.synonym_titles', 'trackable.translations', 'trackable.synopsis', 'trackable.tagline'],
                 'sortableAttributes'=> ['ended_at', 'started_at', 'status', 'created_at', 'updated_at'],

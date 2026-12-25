@@ -6,6 +6,7 @@ use App\Enums\SearchScope;
 use App\Enums\SearchType;
 use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\SearchPhrasesRequest;
 use App\Http\Requests\SearchRequest;
 use App\Http\Resources\AnimeResourceIdentity;
 use App\Http\Resources\CharacterResourceIdentity;
@@ -28,6 +29,7 @@ use App\Models\Game;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Platform;
+use App\Models\SearchQuery;
 use App\Models\Song;
 use App\Models\Studio;
 use App\Models\Tag;
@@ -73,6 +75,10 @@ class SearchController extends Controller
 
         if ($scope == SearchScope::Library && !auth()->check()) {
             throw new AuthenticationException('The request wasn’t accepted due to an issue with the credentials.');
+        }
+
+        if ($scope == SearchScope::Kurozora && !empty($data['query'])) {
+            SearchQuery::log($data['query']);
         }
 
         $response = [];
@@ -769,6 +775,22 @@ class SearchController extends Controller
         $index = hexdec(substr(md5($seed), 0, 8)) % count($models);
 
         return $models[$index];
+    }
+
+    /**
+     * Returns the popular search phrases completing the given query.
+     *
+     * @param SearchPhrasesRequest $request
+     *
+     * @return JsonResponse
+     */
+    public function phrases(SearchPhrasesRequest $request): JsonResponse
+    {
+        $data = $request->validated();
+
+        return JSONResult::success([
+            'data' => SearchQuery::suggest($data['query'], $data['limit'] ?? 5),
+        ]);
     }
 
     /**

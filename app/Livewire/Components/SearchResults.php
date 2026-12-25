@@ -9,6 +9,7 @@ use App\Models\Episode;
 use App\Models\Game;
 use App\Models\Manga;
 use App\Models\Person;
+use App\Models\SearchQuery;
 use App\Models\Song;
 use App\Models\Studio;
 use App\Models\User;
@@ -108,7 +109,7 @@ class SearchResults extends Component
             return null;
         }
 
-        return match ($this->model) {
+        $newEntry = match ($this->model) {
             Anime::class => ['url' => route('contributions.create.anime'), 'label' => __('Suggest a New Anime')],
             Manga::class => ['url' => route('contributions.create.manga'), 'label' => __('Suggest a New Manga')],
             Game::class => ['url' => route('contributions.create.games'), 'label' => __('Suggest a New Game')],
@@ -116,6 +117,8 @@ class SearchResults extends Component
             Character::class => ['url' => route('contributions.create.characters'), 'label' => __('Suggest a New Character')],
             default => null,
         };
+
+        return $newEntry === null ? null : ['url' => $newEntry['url'] . '?' . http_build_query(['name' => trim((string) $this->query['q'])])] + $newEntry;
     }
 
     /**
@@ -142,6 +145,10 @@ class SearchResults extends Component
 
         if ($this->scope === SearchScope::Library && $user === null) {
             return new SimplePaginator([], $criteria->perPage);
+        }
+
+        if ($this->scope !== SearchScope::Library && $criteria->search !== '') {
+            SearchQuery::log($criteria->search);
         }
 
         $libraryStatuses = $criteria->libraryStatuses();

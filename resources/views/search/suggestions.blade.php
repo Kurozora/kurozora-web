@@ -1,9 +1,24 @@
 @php
     $searchQuery ??= '';
     $searchResults ??= [];
+    $phraseSuggestions ??= empty($searchQuery) ? [] : \App\Http\Controllers\Web\SearchSuggestionsController::phraseSuggestions($searchQuery);
     $suggestedEntities ??= \App\Http\Controllers\Web\SearchSuggestionsController::suggestedEntities();
     $quickLinks ??= \App\Http\Controllers\Web\SearchSuggestionsController::quickLinks();
 @endphp
+
+            {{-- Phrase Suggestions --}}
+            @if (!empty($phraseSuggestions))
+                <ul class="space-y-3 ml-4 mr-4 mb-4">
+                    @foreach ($phraseSuggestions as $phraseSuggestion)
+                        <li>
+                            <a href="{{ route('search.index', ['q' => $phraseSuggestion]) }}" class="flex items-center gap-2 text-sm text-primary hover:text-tint transition ease-in-out duration-150">
+                                @svg('magnifyingglass', 'fill-current text-secondary shrink-0', ['width' => '14'])
+                                <span>{{ $phraseSuggestion }}</span>
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
 
             @if (!empty($searchResults))
                 @foreach ($searchResults as $searchResult)

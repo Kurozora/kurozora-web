@@ -10,6 +10,7 @@ use App\Models\Episode;
 use App\Models\Game;
 use App\Models\Manga;
 use App\Models\Person;
+use App\Models\SearchQuery;
 use App\Models\Song;
 use App\Models\Studio;
 use App\Models\User;
@@ -144,9 +145,27 @@ class SearchSuggestionsController extends Controller
         return view('search.suggestions', [
             'searchQuery' => $this->searchQuery,
             'searchResults' => $searchResults,
+            'phraseSuggestions' => empty($this->searchQuery) ? [] : static::phraseSuggestions($this->searchQuery),
             'suggestedEntities' => empty($this->searchQuery) ? static::suggestedEntities() : [],
             'quickLinks' => static::quickLinks(),
         ]);
+    }
+
+    /**
+     * The number of query phrases suggested while typing.
+     */
+    private const int PHRASE_SUGGESTION_COUNT = 5;
+
+    /**
+     * The popular search phrases completing the given query.
+     *
+     * @param string $query
+     *
+     * @return array
+     */
+    public static function phraseSuggestions(string $query): array
+    {
+        return SearchQuery::suggest($query, static::PHRASE_SUGGESTION_COUNT);
     }
 
     /**
