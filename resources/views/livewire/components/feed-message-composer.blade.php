@@ -19,9 +19,80 @@
         x-ref="editor"
         x-on:input="onInput"
         x-on:paste.prevent="onPaste($event)"
+        wire:ignore
     ></div>
 
     <input type="hidden" x-model="content">
+
+    <div x-show="selectedGifs.length > 0" class="rounded-lg overflow-hidden">
+        <div class="relative" x-show="selectedGifs.length === 1">
+            <img :src="selectedGifs[0]?.previewUrl" class="w-full aspect-video object-cover" alt="">
+
+            <x-circle-button color="glass" class="absolute top-0 right-0 mt-2 mr-2" tabindex="0" x-on:click="removeGif(0)">
+                @svg('xmark', 'fill-current', ['width' => '20'])
+            </x-circle-button>
+        </div>
+
+        <div class="flex gap-1 h-64" x-show="selectedGifs.length === 2">
+            <template x-for="i in [0, 1]" :key="i">
+                <div class="relative w-1/2">
+                    <img :src="selectedGifs[i]?.previewUrl" class="w-full h-full object-cover" alt="">
+
+                    <x-circle-button color="glass" class="absolute top-0 right-0 mt-2 mr-2" tabindex="0" x-on:click="removeGif(i)">
+                        @svg('xmark', 'fill-current', ['width' => '20'])
+                    </x-circle-button>
+                </div>
+            </template>
+        </div>
+
+        <div class="flex gap-1 h-64" x-show="selectedGifs.length === 3">
+            <div class="relative w-1/2">
+                <img :src="selectedGifs[0]?.previewUrl" class="w-full h-full object-cover" alt="">
+
+                <x-circle-button color="glass" class="absolute top-0 right-0 mt-2 mr-2" tabindex="0" x-on:click="removeGif(0)">
+                    @svg('xmark', 'fill-current', ['width' => '20'])
+                </x-circle-button>
+            </div>
+
+            <div class="w-1/2 flex flex-col gap-1">
+                <template x-for="i in [1, 2]" :key="i">
+                    <div class="relative flex-1">
+                        <img :src="selectedGifs[i]?.previewUrl" class="w-full h-full object-cover" alt="">
+
+                        <x-circle-button color="glass" class="absolute top-0 right-0 mt-2 mr-2" tabindex="0" x-on:click="removeGif(i)">
+                            @svg('xmark', 'fill-current', ['width' => '20'])
+                        </x-circle-button>
+                    </div>
+                </template>
+            </div>
+        </div>
+
+        <div class="flex flex-col gap-1 h-64" x-show="selectedGifs.length === 4">
+            <div class="flex gap-1 flex-1">
+                <template x-for="i in [0, 1]" :key="i">
+                    <div class="relative w-1/2">
+                        <img :src="selectedGifs[i]?.previewUrl" class="w-full h-full object-cover" alt="">
+
+                        <x-circle-button color="glass" class="absolute top-0 right-0 mt-2 mr-2" tabindex="0" x-on:click="removeGif(i)">
+                            @svg('xmark', 'fill-current', ['width' => '20'])
+                        </x-circle-button>
+                    </div>
+                </template>
+            </div>
+
+            <div class="flex gap-1 flex-1">
+                <template x-for="i in [2, 3]" :key="i">
+                    <div class="relative w-1/2">
+                        <img :src="selectedGifs[i]?.previewUrl" class="w-full h-full object-cover" alt="">
+
+                        <x-circle-button color="glass" class="absolute top-0 right-0 mt-2 mr-2" tabindex="0" x-on:click="removeGif(i)">
+                            @svg('xmark', 'fill-current', ['width' => '20'])
+                        </x-circle-button>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </div>
 
     <div
         class="flex gap-4 justify-between overflow-x-scroll no-scrollbar"
@@ -106,6 +177,10 @@
                     </div>
                 </x-slot:content>
             </x-dropdown>
+
+            <x-circle-button type="button" tabindex="0" title="{{ __('GIF') }}" x-ref="gifButton" x-on:click="gifPickerOpen ? closeGifPicker() : openGifPicker()">
+                <span class="text-xs font-bold">GIF</span>
+            </x-circle-button>
         </div>
 
         <div class="flex gap-4 items-center">
@@ -115,10 +190,61 @@
             <div class="h-full border-e border-primary"></div>
 
             <x-button
-                x-on:click="$wire.set('content', content); $wire.submit()"
-                x-bind:disabled="charCount == 0 || charCount > charLimit"
+                x-on:click="submit()"
+                x-bind:disabled="(charCount == 0 && selectedGifs.length == 0) || charCount > charLimit"
             >{{ __('Post') }}</x-button>
         </div>
+    </div>
+
+    <div
+        id="gif-picker-panel"
+        class="fixed inset-x-0 bottom-0 h-96 bg-primary rounded-t-xl shadow-xl flex flex-col overflow-hidden z-999"
+        x-bind:class="{ open: gifPickerOpen }"
+        x-bind:style="gifPickerStyle"
+        x-on:keydown.escape.window="closeGifPicker()"
+        x-on:click.away="if (!$refs.gifButton.contains($event.target)) closeGifPicker()"
+        x-on:resize.window="if (gifPickerOpen) positionGifPicker()"
+    >
+        <div id="gif-picker-handle" class="flex justify-center pt-2">
+            <div class="w-9 h-1 rounded-full bg-secondary"></div>
+        </div>
+
+        <div
+            class="flex flex-col gap-3 grow overflow-hidden pt-3 pl-4 pr-4 pb-4"
+            x-data="{ gifQuery: '' }"
+            x-init="$watch('gifQuery', value => searchGifsDebounced(value))"
+        >
+            <x-input
+                type="text"
+                class="w-full"
+                placeholder="{{ __('Search GIFs') }}"
+                x-model="gifQuery"
+            />
+
+            <div class="flex justify-center pt-8" x-show="gifSearching">
+                <x-spinner :width="32" />
+            </div>
+
+            <div class="flex flex-wrap gap-2 overflow-y-auto grow" x-show="!gifSearching">
+                <template x-for="gif in gifResults" :key="gif.id">
+                    <img
+                        :src="gif.previewUrl"
+                        :alt="gif.description"
+                        class="grow w-28 aspect-square object-cover rounded-lg cursor-pointer"
+                        x-on:error="$event.target.style.display = 'none'"
+                        x-on:click="addGif(gif); closeGifPicker()"
+                    >
+                </template>
+                <div class="w-28 grow"></div>
+                <div class="w-28 grow"></div>
+                <div class="w-28 grow"></div>
+            </div>
+
+            <div class="text-sm text-secondary text-center pt-8" x-show="!gifSearching && gifQuery !== '' && gifResults.length === 0">
+                {{ __('No GIFs found') }}
+            </div>
+        </div>
+    </div>
     </div>
 
     <script>
@@ -134,6 +260,12 @@
                 isComposing: false,
                 lastInputTime: 0,
                 charCount: 0,
+                gifResults: [],
+                gifSearching: false,
+                gifSearchTimeout: null,
+                selectedGifs: [],
+                gifPickerOpen: false,
+                gifPickerStyle: {},
 
                 get draftKey() {
                     const parentID = this.$wire.parentID
@@ -201,7 +333,15 @@
                     this.lastSelection = null
                     this.history = ['']
                     this.historyIndex = 0
+                    this.selectedGifs = []
                     localStorage.removeItem(this.draftKey)
+                },
+                submit() {
+                    const gifLines = this.selectedGifs.map(gif => gif.url).join('\n')
+                    const fullContent = gifLines === '' ? this.content : [this.content, gifLines].filter(Boolean).join('\n')
+
+                    this.$wire.set('content', fullContent)
+                    this.$wire.submit()
                 },
                 onPaste(e) {
                     const text = (e.clipboardData || window.clipboardData).getData('text')
@@ -363,6 +503,64 @@
 
                     this.onInput()
                 },
+                searchGifsDebounced(query) {
+                    clearTimeout(this.gifSearchTimeout)
+
+                    if (query.trim() === '') {
+                        this.gifResults = []
+                        this.gifSearching = false
+                        return
+                    }
+
+                    this.gifSearching = true
+                    this.gifSearchTimeout = setTimeout(() => {
+                        this.$wire.searchGifs(query).then(results => {
+                            this.gifResults = results
+                            this.gifSearching = false
+                        })
+                    }, 400)
+                },
+                addGif(gif) {
+                    if (this.selectedGifs.length >= 4) return
+
+                    this.selectedGifs.push(gif)
+                },
+                removeGif(index) {
+                    this.selectedGifs.splice(index, 1)
+                },
+                openGifPicker() {
+                    this.gifPickerOpen = true
+                    this.$nextTick(() => this.positionGifPicker())
+                },
+                closeGifPicker() {
+                    this.gifPickerOpen = false
+                },
+                positionGifPicker() {
+                    if (window.innerWidth < 640) {
+                        this.gifPickerStyle = {}
+                        return
+                    }
+
+                    const margin = 8
+                    const panelWidth = 384
+                    const panelHeight = 384
+                    const buttonRect = this.$refs.gifButton.getBoundingClientRect()
+
+                    let top = buttonRect.top - panelHeight - margin
+                    if (top < margin) {
+                        top = buttonRect.bottom + margin
+                    }
+
+                    let left = buttonRect.left
+                    if (left + panelWidth > window.innerWidth - margin) {
+                        left = window.innerWidth - panelWidth - margin
+                    }
+                    if (left < margin) {
+                        left = margin
+                    }
+
+                    this.gifPickerStyle = { top: `${top}px`, left: `${left}px` }
+                },
                 pushHistory(value) {
                     // Prevent duplicate consecutive entries
                     if (this.history.length && this.history[this.historyIndex] === value) return;
@@ -445,6 +643,34 @@
             color: var(--primary-text-color);
             background: var(--bg-secondary-color);
             transition: color 0.2s ease;
+        }
+        #gif-picker-panel {
+            pointer-events: none;
+            transform: translateY(100%);
+            transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+        }
+        #gif-picker-panel.open {
+            pointer-events: auto;
+            transform: translateY(0);
+        }
+        @media (min-width: 640px) {
+            #gif-picker-panel {
+                inset: auto;
+                bottom: auto;
+                width: 24rem;
+                height: 24rem;
+                border-radius: 0.375rem;
+                transform: scale(0.95);
+                opacity: 0;
+                transition: transform 0.15s ease-out, opacity 0.15s ease-out;
+            }
+            #gif-picker-panel.open {
+                transform: scale(1);
+                opacity: 1;
+            }
+            #gif-picker-handle {
+                display: none;
+            }
         }
     </style>
 </div>

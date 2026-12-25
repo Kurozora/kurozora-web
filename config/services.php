@@ -66,9 +66,17 @@ return [
         'track' => 'https://deezer.com/track/',
     ],
 
+    'klipy' => [
+        'key' => env('KLIPY_API_KEY'),
+    ],
+
     'ko-fi' => [
         'url' => 'https://ko-fi.com/' . env('KOFI_HANDLE', 'kurozora'),
         'username' => env('KOFI_HANDLE', 'kurozora'),
+    ],
+
+    'nekos_best' => [
+        'user_agent' => env('NEKOS_BEST_USER_AGENT', 'Kurozora (https://kurozora.app)'),
     ],
 
     'open_collective' => [

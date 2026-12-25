@@ -3,6 +3,7 @@
 namespace App\Livewire\Components;
 
 use App\Models\FeedMessage;
+use App\Services\GifSearchService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
@@ -108,6 +109,23 @@ class FeedMessageComposer extends Component
         unset($this->attachments[$idx], $this->meta[$idx]);
         $this->attachments = array_values($this->attachments);
         $this->meta = array_values($this->meta);
+    }
+
+    /**
+     * Searches for GIFs matching the given query.
+     *
+     * @param string           $query
+     * @param GifSearchService $gifSearchService
+     *
+     * @return array
+     */
+    public function searchGifs(string $query, GifSearchService $gifSearchService): array
+    {
+        if (trim($query) === '') {
+            return [];
+        }
+
+        return $gifSearchService->search($query, 12);
     }
 
     /**

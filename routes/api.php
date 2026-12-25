@@ -34,6 +34,7 @@ Route::prefix('/v1')
         require 'API/v1/Franchises.php';
         require 'API/v1/Games.php';
         require 'API/v1/Genres.php';
+        require 'API/v1/Gifs.php';
         require 'API/v1/Images.php';
         require 'API/v1/Feed.php';
         require 'API/v1/Languages.php';

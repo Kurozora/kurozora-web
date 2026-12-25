@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\API\v1\MiscController;
 use App\Http\Controllers\Web\Auth\ImpersonateController;
+use App\Http\Controllers\Web\GifProxyController;
 use App\Http\Controllers\Web\HomeController;
 use App\Http\Controllers\Web\LinkPreviewController;
 use App\Http\Controllers\Web\MapKitController;
@@ -51,6 +52,10 @@ Route::get('/settings', function () {
 Route::get('/link-preview', [LinkPreviewController::class, 'show'])
     ->middleware('auth')
     ->name('link-preview');
+
+Route::get('/gif-proxy', [GifProxyController::class, 'show'])
+    ->middleware('throttle:gif-proxy')
+    ->name('gif-proxy');
 
 Route::get('/musickit/token', [MusicKitController::class, 'token'])
     ->middleware(['throttle:60,1', 'cache.headers:private;max_age=10800;etag'])

@@ -980,7 +980,8 @@ document.addEventListener('alpine:init', () => {
 
         render(text) {
             content = text
-            this.displayContent = window.markdown.parse(text.replace(/(?<!\]\()(?:https?|http):\/\/[\n\S]+$/, '').trim(), 0, null, true, mentions)
+            const stripped = text.replace(/(?<!\]\()(?:https?|http):\/\/[\n\S]+$/, (match) => window.markdown.isImageUrl(match) ? match : '')
+            this.displayContent = window.markdown.parse(stripped.trim(), 0, null, true, mentions)
         },
 
         signedIn() {

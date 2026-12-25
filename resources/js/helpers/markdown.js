@@ -463,10 +463,14 @@ export default class Markdown {
                         break
                     case 'url':
                         const url = renderAst(token.content, true)
+                        const fullUrl = token.prefix + url
+
                         output.push(
                             asPlainText
-                                ? (token.prefix + url)
-                                : `<a href="${token.prefix + url}" target="_blank" class="text-tint">${url}</a>`
+                                ? fullUrl
+                                : this.isImageUrl(fullUrl)
+                                    ? `<img src="${this.gifDisplayUrl(fullUrl)}" class="mt-2 max-w-full rounded-lg" alt="">`
+                                    : `<a href="${fullUrl}" target="_blank" class="text-tint">${url}</a>`
                         )
                         break
                     case 'candidateMention':
@@ -584,6 +588,45 @@ export default class Markdown {
      */
     #renderURL(scheme, url) {
         return `<span class="text-tint">${scheme}${url}</span>`
+    }
+
+    /**
+     * Determines whether a URL points to an image file.
+     *
+     * @param url {string} The URL to check.
+     *
+     * @returns {boolean} Whether the URL points to an image file.
+     */
+    isImageUrl(url) {
+        return /\.(gif|png|jpe?g|webp)(\?.*)?$/i.test(url)
+    }
+
+    /**
+     * The hosts the GIF proxy will fetch from.
+     *
+     * @type {string[]}
+     */
+    #gifProviderHosts = ['nekos.best', 'cdn.gifukai.com']
+
+    /**
+     * Returns the URL to display an image through.
+     *
+     * @param url {string} The image URL.
+     *
+     * @returns {string} The URL to display.
+     */
+    gifDisplayUrl(url) {
+        let host
+
+        try {
+            host = new URL(url).hostname
+        } catch {
+            return url
+        }
+
+        return this.#gifProviderHosts.includes(host)
+            ? `/gif-proxy?url=${encodeURIComponent(url)}`
+            : url
     }
 
     /**

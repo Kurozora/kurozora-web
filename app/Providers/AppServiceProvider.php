@@ -409,6 +409,14 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(60)->by('search:' . ($request->user()?->id ?: $request->ip()));
         });
 
+        RateLimiter::for('api.gifs', function (Request $request) {
+            return Limit::perMinute(30)->by('gifs:' . ($request->user()?->id ?: $request->ip()));
+        });
+
+        RateLimiter::for('gif-proxy', function (Request $request) {
+            return Limit::perMinute(120)->by('gif-proxy:' . $request->ip());
+        });
+
         RateLimiter::for('api.library', function (Request $request) {
             return Limit::perMinute(120)->by('library:' . ($request->user()?->id ?: $request->ip()));
         });
