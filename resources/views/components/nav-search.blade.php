@@ -116,9 +116,7 @@
                 <x-spinner :wire-loading-enabled="false" data-search-spinner hidden />
             </div>
 
-            <div data-search-results>
-                @include('search.suggestions')
-            </div>
+            <div data-search-results></div>
         </div>
     </div>
 

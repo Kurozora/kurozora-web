@@ -9,6 +9,16 @@ export default class SearchManager {
 
     constructor() {
         document.addEventListener('input', (event) => this.#onInput(event))
+        document.addEventListener('focusin', (event) => this.#onFocus(event))
+    }
+
+    #onFocus(event) {
+        const input = event.target.closest('[data-search-input]')
+        const results = input && this.#scope(input).querySelector('[data-search-results]')
+
+        if (results?.childElementCount === 0) {
+            this.search(input)
+        }
     }
 
     #onInput(event) {
