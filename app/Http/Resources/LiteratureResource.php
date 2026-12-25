@@ -45,6 +45,7 @@ class LiteratureResource extends JsonResource
                     'related-games' => array_merge($relationships, $this->getRelatedGamesRelationship()),
                     'staff' => array_merge($relationships, $this->getStaffRelationship()),
                     'studios' => array_merge($relationships, $this->getStudiosRelationship()),
+                    'volumes' => array_merge($relationships, $this->getVolumesRelationship()),
                     default => $relationships
                 };
             }
@@ -66,6 +67,27 @@ class LiteratureResource extends JsonResource
             'cast' => [
                 'href' => route('api.manga.cast', $this->resource, false),
                 'data' => LiteratureCastResourceIdentity::collection($this->resource->cast)
+            ]
+        ];
+    }
+
+    /**
+     * Returns the volumes relationship for the resource.
+     *
+     * @return array
+     */
+    protected function getVolumesRelationship(): array
+    {
+        $volumes = $this->resource->relationLoaded('volumes')
+            ? $this->resource->volumes
+            : $this->resource->volumes()
+                ->limit(Manga::MAXIMUM_RELATIONSHIPS_LIMIT)
+                ->get(['id', 'public_id']);
+
+        return [
+            'volumes' => [
+                'href' => route('api.manga.volumes', $this->resource, false),
+                'data' => VolumeResourceIdentity::collection($volumes),
             ]
         ];
     }

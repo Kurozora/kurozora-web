@@ -4,7 +4,9 @@ use App\Enums\ParentalGuideCategory;
 use App\Enums\UserLibraryKind;
 use App\Http\Controllers\Web\BrowseController;
 use App\Http\Controllers\Web\CatalogController;
+use App\Http\Controllers\Web\EntryEditController;
 use App\Http\Controllers\Web\MangaController;
+use App\Http\Controllers\Web\MangaVolumeController;
 use App\Http\Controllers\Web\ParentalGuideController;
 use App\Http\Controllers\Web\ReviewController;
 use App\Http\Controllers\Web\SectionController;
@@ -96,6 +98,20 @@ Route::prefix('/manga')
                     ->where('section', 'cast|staff|studios|more-by-studio|related-manga|related-anime|related-games|reviews')
                     ->middleware('auth')
                     ->name('.section');
+
+                Route::get('/volumes', [MangaVolumeController::class, 'index'])
+                    ->name('.volumes');
+
+                Route::get('/chapters', [MangaVolumeController::class, 'chapters'])
+                    ->name('.chapters');
+
+                Route::get('/volumes/new', [EntryEditController::class, 'createVolume'])
+                    ->middleware(['auth', 'can:contribute'])
+                    ->name('.volumes.create');
+
+                Route::get('/chapters/new', [EntryEditController::class, 'createChapter'])
+                    ->middleware(['auth', 'can:contribute'])
+                    ->name('.chapters.create');
 
                 Route::get('/cast', [TitleCastController::class, 'index'])
                     ->defaults('kind', UserLibraryKind::Manga)
