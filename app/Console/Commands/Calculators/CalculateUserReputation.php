@@ -141,10 +141,12 @@ class CalculateUserReputation extends Command
         return function (Collection $users) use ($bar) {
             DB::transaction(function () use ($bar, $users) {
                 $reputationByUserId = [];
+                $reputationService = app(ReputationService::class);
+                $readChapterCounts = $reputationService->readChapterCounts($users->pluck('id')->all());
 
                 foreach ($users as $user) {
-                    $score = app(ReputationService::class)
-                        ->calculate($user);
+                    $user->setAttribute('user_read_chapters_count', $readChapterCounts[$user->id] ?? 0);
+                    $score = $reputationService->calculate($user);
 
                     $reputationByUserId[(int) $user->id] = (int) round($score);
                     $bar->advance();
