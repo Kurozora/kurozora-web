@@ -1,10 +1,23 @@
+@php
+    $stickerList = $this->availableStickerPacks
+        ->flatMap(fn ($pack) => $pack->stickers->map(fn ($sticker) => [
+            'token' => $pack->slug . '-' . $sticker->slug,
+            'url' => $sticker->imageUrl(),
+            'alt' => $sticker->accessibility_text,
+            'tags' => $sticker->emoji_tags ?? [],
+        ]))
+        ->values()
+        ->all();
+@endphp
+
 <div
     x-data="composer({
         charLimit: @js($charLimit),
-        content: @entangle('content').defer
+        content: @entangle('content').defer,
+        stickers: @js($stickerList)
     })"
     x-init="init()"
-    class="space-y-4"
+    class="relative space-y-4"
     x-on:keydown="handleShortcuts($event)"
     x-on:post-submitted.camel="clear()"
 >
@@ -26,7 +39,7 @@
 
     <div x-show="selectedGifs.length > 0" class="rounded-lg overflow-hidden">
         <div class="relative" x-show="selectedGifs.length === 1">
-            <img :src="selectedGifs[0]?.previewUrl" class="w-full aspect-video object-cover" alt="">
+            <img :src="selectedGifs[0]?.previewUrl" class="w-full aspect-video object-cover pointer-events-none" alt="" draggable="false" x-on:contextmenu.prevent>
 
             <x-circle-button color="glass" class="absolute top-0 right-0 mt-2 mr-2" tabindex="0" x-on:click="removeGif(0)">
                 @svg('xmark', 'fill-current', ['width' => '20'])
@@ -36,7 +49,7 @@
         <div class="flex gap-1 h-64" x-show="selectedGifs.length === 2">
             <template x-for="i in [0, 1]" :key="i">
                 <div class="relative w-1/2">
-                    <img :src="selectedGifs[i]?.previewUrl" class="w-full h-full object-cover" alt="">
+                    <img :src="selectedGifs[i]?.previewUrl" class="w-full h-full object-cover pointer-events-none" alt="" draggable="false" x-on:contextmenu.prevent>
 
                     <x-circle-button color="glass" class="absolute top-0 right-0 mt-2 mr-2" tabindex="0" x-on:click="removeGif(i)">
                         @svg('xmark', 'fill-current', ['width' => '20'])
@@ -47,7 +60,7 @@
 
         <div class="flex gap-1 h-64" x-show="selectedGifs.length === 3">
             <div class="relative w-1/2">
-                <img :src="selectedGifs[0]?.previewUrl" class="w-full h-full object-cover" alt="">
+                <img :src="selectedGifs[0]?.previewUrl" class="w-full h-full object-cover pointer-events-none" alt="" draggable="false" x-on:contextmenu.prevent>
 
                 <x-circle-button color="glass" class="absolute top-0 right-0 mt-2 mr-2" tabindex="0" x-on:click="removeGif(0)">
                     @svg('xmark', 'fill-current', ['width' => '20'])
@@ -57,7 +70,7 @@
             <div class="w-1/2 flex flex-col gap-1">
                 <template x-for="i in [1, 2]" :key="i">
                     <div class="relative flex-1">
-                        <img :src="selectedGifs[i]?.previewUrl" class="w-full h-full object-cover" alt="">
+                        <img :src="selectedGifs[i]?.previewUrl" class="w-full h-full object-cover pointer-events-none" alt="" draggable="false" x-on:contextmenu.prevent>
 
                         <x-circle-button color="glass" class="absolute top-0 right-0 mt-2 mr-2" tabindex="0" x-on:click="removeGif(i)">
                             @svg('xmark', 'fill-current', ['width' => '20'])
@@ -71,7 +84,7 @@
             <div class="flex gap-1 flex-1">
                 <template x-for="i in [0, 1]" :key="i">
                     <div class="relative w-1/2">
-                        <img :src="selectedGifs[i]?.previewUrl" class="w-full h-full object-cover" alt="">
+                        <img :src="selectedGifs[i]?.previewUrl" class="w-full h-full object-cover pointer-events-none" alt="" draggable="false" x-on:contextmenu.prevent>
 
                         <x-circle-button color="glass" class="absolute top-0 right-0 mt-2 mr-2" tabindex="0" x-on:click="removeGif(i)">
                             @svg('xmark', 'fill-current', ['width' => '20'])
@@ -83,7 +96,7 @@
             <div class="flex gap-1 flex-1">
                 <template x-for="i in [2, 3]" :key="i">
                     <div class="relative w-1/2">
-                        <img :src="selectedGifs[i]?.previewUrl" class="w-full h-full object-cover" alt="">
+                        <img :src="selectedGifs[i]?.previewUrl" class="w-full h-full object-cover pointer-events-none" alt="" draggable="false" x-on:contextmenu.prevent>
 
                         <x-circle-button color="glass" class="absolute top-0 right-0 mt-2 mr-2" tabindex="0" x-on:click="removeGif(i)">
                             @svg('xmark', 'fill-current', ['width' => '20'])
@@ -101,7 +114,7 @@
         <template x-for="(file, i) in attachments" :key="file.previewUrl">
             <div class="relative inline-block mr-2">
                 <div class="rounded-lg overflow-hidden">
-                    <img :src="file.previewUrl" class="object-cover max-w-2xl" />
+                    <img :src="file.previewUrl" class="object-cover max-w-2xl pointer-events-none" draggable="false" x-on:contextmenu.prevent />
                 </div>
 
                 <x-tinted-pill-button color="glass" class="absolute top-0 left-0 mt-2 ml-2" tabindex="0">
@@ -178,8 +191,16 @@
                 </x-slot:content>
             </x-dropdown>
 
-            <x-circle-button type="button" tabindex="0" title="{{ __('GIF') }}" x-ref="gifButton" x-on:click="gifPickerOpen ? closeGifPicker() : openGifPicker()">
+            <x-circle-button type="button" tabindex="0" title="{{ __('GIF') }}" data-picker-trigger x-on:click="activeTab === 'gifs' && pickerOpen ? closePicker() : openPicker('gifs', $event.currentTarget)">
                 <span class="text-xs font-bold">GIF</span>
+            </x-circle-button>
+
+            <x-circle-button type="button" tabindex="0" title="{{ __('Sticker') }}" data-picker-trigger x-on:click="activeTab === 'stickers' && pickerOpen ? closePicker() : openPicker('stickers', $event.currentTarget)">
+                <span class="text-sm">🙂</span>
+            </x-circle-button>
+
+            <x-circle-button type="button" tabindex="0" title="{{ __('Emoji') }}" data-picker-trigger x-on:click="activeTab === 'emoji' && pickerOpen ? closePicker() : openPicker('emoji', $event.currentTarget)">
+                <span class="text-sm">😀</span>
             </x-circle-button>
         </div>
 
@@ -197,58 +218,148 @@
     </div>
 
     <div
-        id="gif-picker-panel"
-        class="fixed inset-x-0 bottom-0 h-96 bg-primary rounded-t-xl shadow-xl flex flex-col overflow-hidden z-999"
-        x-bind:class="{ open: gifPickerOpen }"
-        x-bind:style="gifPickerStyle"
-        x-on:keydown.escape.window="closeGifPicker()"
-        x-on:click.away="if (!$refs.gifButton.contains($event.target)) closeGifPicker()"
-        x-on:resize.window="if (gifPickerOpen) positionGifPicker()"
+        id="picker-panel"
+        class="fixed inset-x-0 bottom-0 h-96 bg-secondary border border-primary rounded-t-xl shadow-xl overflow-hidden z-999"
+        x-bind:class="{ open: pickerOpen }"
+        x-bind:style="pickerStyle"
+        x-on:keydown.escape.window="closePicker()"
+        x-on:click.away="if (!$event.target.closest('[data-picker-trigger]')) closePicker()"
+        x-on:resize.window="if (pickerOpen) positionPicker()"
     >
-        <div id="gif-picker-handle" class="flex justify-center pt-2">
-            <div class="w-9 h-1 rounded-full bg-secondary"></div>
-        </div>
+        <div class="absolute inset-0 overflow-y-auto" style="padding-top: 7.5rem" x-on:scroll="onPickerScroll($event)">
+            <div class="pl-4 pr-4 pb-4" x-show="activeTab === 'gifs'">
+                <div class="flex justify-center pt-8" x-show="gifSearching">
+                    <x-spinner :width="32" />
+                </div>
 
-        <div
-            class="flex flex-col gap-3 grow overflow-hidden pt-3 pl-4 pr-4 pb-4"
-            x-data="{ gifQuery: '' }"
-            x-init="$watch('gifQuery', value => searchGifsDebounced(value))"
-        >
-            <x-input
-                type="text"
-                class="w-full"
-                placeholder="{{ __('Search GIFs') }}"
-                x-model="gifQuery"
-            />
+                <div class="flex flex-col gap-2" x-show="!gifSearching && gifView === 'categories'">
+                    <template x-for="(row, rowIndex) in gifTileRows" :key="rowIndex">
+                        <div class="flex gap-2 h-20 shrink-0">
+                            <template x-for="tile in row" :key="tile.label">
+                                <button
+                                    type="button"
+                                    class="relative w-1/2 h-full rounded-lg overflow-hidden bg-tertiary hover:opacity-90 transition"
+                                    x-on:click="selectGifTile(tile)"
+                                    x-on:contextmenu.prevent
+                                >
+                                    <img x-show="tile.thumbnail" :src="tile.thumbnail" class="absolute inset-0 w-full h-full object-cover pointer-events-none" alt="" draggable="false">
+                                    <div class="absolute inset-0 bg-black/40"></div>
+                                    <span class="relative text-sm font-bold text-primary" x-text="tile.label"></span>
+                                </button>
+                            </template>
+                        </div>
+                    </template>
+                </div>
 
-            <div class="flex justify-center pt-8" x-show="gifSearching">
-                <x-spinner :width="32" />
+                <div class="flex flex-wrap gap-2" x-show="!gifSearching && gifView !== 'categories'">
+                    <template x-for="gif in gifResults" :key="gif.id">
+                        <div class="relative grow w-28 aspect-square rounded-lg overflow-hidden group">
+                            <button type="button" class="block w-full h-full hover:opacity-90 transition" x-on:click="addGif(gif); closePicker()" x-on:contextmenu.prevent>
+                                <img :src="gif.previewUrl" :alt="gif.description" class="w-full h-full object-cover pointer-events-none" draggable="false" x-on:error="$event.target.style.display = 'none'">
+                            </button>
+
+                            <x-circle-button color="glass" class="absolute top-0 right-0 mt-2 mr-2 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity" tabindex="0" x-on:click="toggleFavoriteGif(gif)">
+                                @svg('star_fill', 'fill-current', ['width' => 16, 'x-show' => 'favoritedGifUrls.includes(gif.url)'])
+                                @svg('star', 'fill-current', ['width' => 16, 'x-show' => '!favoritedGifUrls.includes(gif.url)'])
+                            </x-circle-button>
+                        </div>
+                    </template>
+                    <div class="w-28 grow"></div>
+                    <div class="w-28 grow"></div>
+                    <div class="w-28 grow"></div>
+                </div>
+
+                <div class="flex justify-center pt-4" x-show="gifLoadingMore">
+                    <x-spinner :width="24" />
+                </div>
+
+                <div class="text-sm text-secondary text-center pt-8" x-show="!gifSearching && gifView !== 'categories' && gifResults.length === 0">
+                    <span x-show="gifView === 'favorites'">{{ __('No favorite GIFs yet') }}</span>
+                    <span x-show="gifView === 'trending'">{{ __('No trending GIFs right now') }}</span>
+                    <span x-show="gifView === 'search'">{{ __('No GIFs found') }}</span>
+                </div>
             </div>
 
-            <div class="flex flex-wrap gap-2 overflow-y-auto grow" x-show="!gifSearching">
-                <template x-for="gif in gifResults" :key="gif.id">
-                    <img
-                        :src="gif.previewUrl"
-                        :alt="gif.description"
-                        class="grow w-28 aspect-square object-cover rounded-lg cursor-pointer"
-                        x-on:error="$event.target.style.display = 'none'"
-                        x-on:click="addGif(gif); closeGifPicker()"
-                    >
+            <div class="pl-4 pr-4 pb-4" x-show="activeTab === 'stickers'">
+                <div class="flex flex-col gap-2">
+                    <template x-for="(row, rowIndex) in stickerRows" :key="rowIndex">
+                        <div class="flex">
+                            <template x-for="sticker in row" :key="sticker.token">
+                                <button type="button" class="relative w-1/3 aspect-square rounded-lg p-1 hover:bg-tertiary transition" x-on:click="insertSticker(sticker)" x-on:contextmenu.prevent>
+                                    <img :src="sticker.url" :alt="sticker.alt" class="w-full h-full object-cover rounded-md pointer-events-none" draggable="false">
+                                </button>
+                            </template>
+                        </div>
+                    </template>
+                </div>
+
+                <div class="text-sm text-secondary text-center pt-8" x-show="filteredStickers.length === 0">
+                    {{ __('No stickers found') }}
+                </div>
+            </div>
+
+            <div class="pl-4 pr-4 pb-4" x-show="activeTab === 'emoji'">
+                <template x-for="group in filteredEmojiGroups" :key="group.category">
+                    <div class="mb-3">
+                        <div class="text-xs font-semibold text-secondary uppercase tracking-wide mb-1" x-text="group.category"></div>
+
+                        <div class="flex flex-wrap gap-1">
+                            <template x-for="item in group.emoji" :key="item[0]">
+                                <button
+                                    type="button"
+                                    class="w-9 h-9 flex items-center justify-center text-xl rounded-md hover:bg-tertiary"
+                                    x-text="item[0]"
+                                    x-bind:title="item[1]"
+                                    x-on:click="insertEmoji(item[0])"
+                                ></button>
+                            </template>
+                        </div>
+                    </div>
                 </template>
-                <div class="w-28 grow"></div>
-                <div class="w-28 grow"></div>
-                <div class="w-28 grow"></div>
-            </div>
 
-            <div class="text-sm text-secondary text-center pt-8" x-show="!gifSearching && gifQuery !== '' && gifResults.length === 0">
-                {{ __('No GIFs found') }}
+                <div class="text-sm text-secondary text-center pt-8" x-show="filteredEmojiGroups.length === 0">
+                    {{ __('No emoji found') }}
+                </div>
             </div>
         </div>
-    </div>
+
+        <div class="absolute top-0 left-0 right-0 z-20">
+            <x-edge-blur class="rounded-t-xl" :tint="false" height="120px" plateau="90px" />
+
+            <div class="relative flex flex-col gap-2 pt-2">
+                <div id="picker-handle" class="flex justify-center">
+                    <div class="w-9 h-1 rounded-full bg-tertiary"></div>
+                </div>
+
+                <x-segmented-control
+                    class="mt-1 ml-4 mr-4 shrink-0"
+                    :label="__('GIFs, stickers and emoji')"
+                    :options="['gifs' => __('GIFs'), 'stickers' => __('Stickers'), 'emoji' => __('Emoji')]"
+                    expression="activeTab"
+                    x-on:click="$event.target.dataset.segment && switchTab($event.target.dataset.segment)"
+                />
+
+                <div class="flex items-center gap-2 pl-4 pr-4 pb-3">
+                    <x-circle-button type="button" x-show="activeTab === 'gifs' && gifView !== 'categories'" x-on:click="backToGifCategories()">
+                        @svg('chevron_backward', 'fill-current', ['width' => 16])
+                    </x-circle-button>
+
+                    <div class="grow" x-show="activeTab === 'gifs'">
+                        <x-search-field :placeholder="__('Search GIFs')" x-model="gifQuery" />
+                    </div>
+                    <div class="grow" x-show="activeTab === 'stickers'">
+                        <x-search-field :placeholder="__('Search stickers')" x-model="stickerQuery" />
+                    </div>
+                    <div class="grow" x-show="activeTab === 'emoji'">
+                        <x-search-field :placeholder="__('Search emoji')" x-model="emojiQuery" />
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <script>
-        function composer({ charLimit, content }) {
+        function composer({ charLimit, content, stickers }) {
             return {
                 content: content || '',
                 displayContent: '',
@@ -260,12 +371,24 @@
                 isComposing: false,
                 lastInputTime: 0,
                 charCount: 0,
+                selectedGifs: [],
+                pickerOpen: false,
+                pickerStyle: {},
+                pickerButtonEl: null,
+                activeTab: 'gifs',
+                gifQuery: '',
                 gifResults: [],
                 gifSearching: false,
                 gifSearchTimeout: null,
-                selectedGifs: [],
-                gifPickerOpen: false,
-                gifPickerStyle: {},
+                gifView: 'categories',
+                gifCategories: ['wave', 'hug', 'pat', 'kiss', 'dance', 'cry', 'blush', 'laugh'],
+                gifPage: 1,
+                gifLoadingMore: false,
+                gifTileThumbnails: {},
+                favoriteGifs: [],
+                stickerQuery: '',
+                stickers: stickers || [],
+                emojiQuery: '',
 
                 get draftKey() {
                     const parentID = this.$wire.parentID
@@ -273,12 +396,71 @@
                     return parentID ? `_x_feed_message_composer_draft_${parentID}` : '_x_feed_message_composer_draft'
                 },
 
-                initializeComponent() {
-                    console.log('calling this one')
+                get favoritedGifUrls() {
+                    return this.favoriteGifs.map(gif => gif.url)
+                },
+
+                get stickerGlyphs() {
+                    return Object.fromEntries(this.stickers.map(sticker => [sticker.token, { url: sticker.url, alt: sticker.alt }]))
+                },
+
+                get filteredStickers() {
+                    const query = this.stickerQuery.trim().toLowerCase()
+
+                    if (query === '') {
+                        return this.stickers
+                    }
+
+                    return this.stickers.filter(sticker =>
+                        sticker.alt.toLowerCase().includes(query)
+                        || sticker.token.toLowerCase().includes(query)
+                        || sticker.tags.some(tag => tag.toLowerCase().includes(query))
+                    )
+                },
+
+                get gifTileRows() {
+                    const tiles = [
+                        { kind: 'favorites', label: 'Favorites', thumbnail: this.favoriteGifs[0]?.previewUrl },
+                        { kind: 'trending', label: 'Trending GIFs', thumbnail: this.gifTileThumbnails.trending?.previewUrl },
+                        ...this.gifCategories.map(category => ({
+                            kind: 'category',
+                            label: category,
+                            value: category,
+                            thumbnail: this.gifTileThumbnails[category]?.previewUrl,
+                        })),
+                    ]
+
+                    const rows = []
+                    for (let i = 0; i < tiles.length; i += 2) {
+                        rows.push(tiles.slice(i, i + 2))
+                    }
+                    return rows
+                },
+
+                get stickerRows() {
+                    const rows = []
+                    for (let i = 0; i < this.filteredStickers.length; i += 3) {
+                        rows.push(this.filteredStickers.slice(i, i + 3))
+                    }
+                    return rows
+                },
+
+                get filteredEmojiGroups() {
+                    const query = this.emojiQuery.trim().toLowerCase()
+
+                    if (query === '') {
+                        return window.emojiCategories
+                    }
+
+                    return window.emojiCategories
+                        .map(group => ({
+                            category: group.category,
+                            emoji: group.emoji.filter(item => item[1].toLowerCase().includes(query)),
+                        }))
+                        .filter(group => group.emoji.length > 0)
                 },
 
                 init() {
-                    // Restore draft from localStorage if available and `content` is empty
                     const saved = localStorage.getItem(this.draftKey)
                     if (saved && !this.content) {
                         this.content = saved;
@@ -287,8 +469,15 @@
                     if (this.content) {
                         this.renderEditMode()
                     }
-                    // Initialize history stack
                     this.pushHistory(this.content)
+
+                    this.$watch('gifQuery', value => this.searchGifsDebounced(value))
+
+                    this.favoriteGifs = this.loadLocalFavoriteGifs()
+                    this.syncFavoriteGifs()
+                    this.loadGifTileThumbnails()
+
+                    document.addEventListener('selectionchange', () => this.syncGlyphSelection())
                 },
                 onInput() {
                     this.saveSelection()
@@ -306,7 +495,7 @@
                         this.pushHistory(this.content)
                     }
 
-                    const formatted = markdown.parse(this.content, this.charLimit, this.charCountCallback.bind(this))
+                    const formatted = markdown.parse(this.content, this.charLimit, this.charCountCallback.bind(this), false, {}, this.stickerGlyphs)
                     this.renderToEditor(formatted)
                     this.restoreSelection()
                 },
@@ -353,12 +542,33 @@
                     document.execCommand('insertText', false, text)
                 },
                 extractTextFromEditor() {
-                    if (this.$refs.editor.innerText.trim() === '') {
+                    const walk = (node) => {
+                        if (node.nodeType === Node.TEXT_NODE) {
+                            return node.textContent
+                        }
+
+                        if (node.nodeType !== Node.ELEMENT_NODE) {
+                            return ''
+                        }
+
+                        if (node.tagName === 'BR') {
+                            return '\n'
+                        }
+
+                        if (node.tagName === 'IMG' && node.dataset.emojiToken) {
+                            return `:${node.dataset.emojiToken}:`
+                        }
+
+                        return Array.from(node.childNodes).map(walk).join('')
+                    }
+
+                    const text = Array.from(this.$refs.editor.childNodes).map(walk).join('')
+
+                    if (text.trim() === '') {
                         return ''
                     }
 
-                    // Remove zero-width space
-                    return this.$refs.editor.innerText.replace(/\u200B/g, '')
+                    return text.replace(/\u200B/g, '')
                 },
                 saveSelection() {
                     const sel = window.getSelection()
@@ -413,7 +623,7 @@
                     return { node: this.$refs.editor, offset: this.$refs.editor.childNodes.length }
                 },
                 renderEditMode() {
-                    this.renderToEditor(markdown.parse(this.content, this.charLimit, this.charCountCallback.bind(this)))
+                    this.renderToEditor(markdown.parse(this.content, this.charLimit, this.charCountCallback.bind(this), false, {}, this.stickerGlyphs))
                 },
                 handleShortcuts(e) {
                     if (!e.metaKey) {
@@ -507,18 +717,132 @@
                     clearTimeout(this.gifSearchTimeout)
 
                     if (query.trim() === '') {
+                        this.gifView = 'categories'
                         this.gifResults = []
                         this.gifSearching = false
                         return
                     }
 
+                    this.gifView = 'search'
                     this.gifSearching = true
+                    this.gifPage = 1
                     this.gifSearchTimeout = setTimeout(() => {
-                        this.$wire.searchGifs(query).then(results => {
+                        this.$wire.searchGifs(query, this.gifPage).then(results => {
                             this.gifResults = results
                             this.gifSearching = false
                         })
                     }, 400)
+                },
+                selectGifTile(tile) {
+                    this.gifPage = 1
+
+                    if (tile.kind === 'favorites') {
+                        this.gifView = 'favorites'
+                        this.gifResults = this.favoriteGifs
+                    } else if (tile.kind === 'trending') {
+                        this.gifView = 'trending'
+                        this.gifSearching = true
+                        this.$wire.trendingGifs(this.gifPage).then(results => {
+                            this.gifResults = results
+                            this.gifSearching = false
+                        })
+                    } else {
+                        this.gifQuery = tile.value
+                    }
+                },
+                backToGifCategories() {
+                    this.gifQuery = ''
+                    this.gifView = 'categories'
+                    this.gifResults = []
+                },
+                onPickerScroll(event) {
+                    if (this.activeTab !== 'gifs' || this.gifView === 'categories' || this.gifSearching || this.gifLoadingMore) {
+                        return
+                    }
+
+                    const el = event.target
+                    if (el.scrollTop + el.clientHeight < el.scrollHeight - 200) {
+                        return
+                    }
+
+                    this.loadMoreGifs()
+                },
+                loadMoreGifs() {
+                    this.gifLoadingMore = true
+                    this.gifPage++
+
+                    const knownUrls = new Set(this.gifResults.map(gif => gif.url))
+                    const appendUnique = (results) => {
+                        this.gifResults = this.gifResults.concat(results.filter(gif => !knownUrls.has(gif.url)))
+                        this.gifLoadingMore = false
+                    }
+
+                    if (this.gifView === 'trending') {
+                        this.$wire.trendingGifs(this.gifPage).then(appendUnique)
+                    } else if (this.gifView === 'search') {
+                        this.$wire.searchGifs(this.gifQuery, this.gifPage).then(appendUnique)
+                    } else {
+                        this.gifLoadingMore = false
+                    }
+                },
+                loadGifTileThumbnails() {
+                    this.$wire.gifTileThumbnails(this.gifCategories).then(thumbnails => {
+                        this.gifTileThumbnails = thumbnails
+                    })
+                },
+                syncGlyphSelection() {
+                    const images = this.$refs.editor.querySelectorAll('img[data-emoji-token]')
+                    const sel = window.getSelection()
+                    const outline = `2px solid var(--tint-color)`
+
+                    if (!sel.rangeCount || !this.$refs.editor.contains(sel.anchorNode)) {
+                        images.forEach(img => { img.style.outline = '' })
+                        return
+                    }
+
+                    const range = sel.getRangeAt(0)
+                    images.forEach(img => {
+                        img.style.outline = range.intersectsNode(img) ? outline : ''
+                    })
+                },
+                toggleFavoriteGif(gif) {
+                    const index = this.favoriteGifs.findIndex(favorite => favorite.url === gif.url)
+
+                    if (index === -1) {
+                        this.favoriteGifs.unshift(gif)
+                    } else {
+                        this.favoriteGifs.splice(index, 1)
+                    }
+
+                    this.saveLocalFavoriteGifs()
+                    this.$wire.toggleFavoriteGif(gif)
+
+                    if (this.gifView === 'favorites') {
+                        this.gifResults = this.favoriteGifs
+                    }
+                },
+                loadLocalFavoriteGifs() {
+                    try {
+                        return JSON.parse(localStorage.getItem('_x_gif_favorites')) || []
+                    } catch {
+                        return []
+                    }
+                },
+                saveLocalFavoriteGifs() {
+                    localStorage.setItem('_x_gif_favorites', JSON.stringify(this.favoriteGifs))
+                },
+                syncFavoriteGifs() {
+                    this.$wire.favoriteGifs().then(serverFavorites => {
+                        const knownUrls = new Set(this.favoriteGifs.map(gif => gif.url))
+
+                        serverFavorites.forEach(gif => {
+                            if (!knownUrls.has(gif.url)) {
+                                this.favoriteGifs.push(gif)
+                            }
+                        })
+
+                        this.saveLocalFavoriteGifs()
+                    })
                 },
                 addGif(gif) {
                     if (this.selectedGifs.length >= 4) return
@@ -528,26 +852,66 @@
                 removeGif(index) {
                     this.selectedGifs.splice(index, 1)
                 },
-                openGifPicker() {
-                    this.gifPickerOpen = true
-                    this.$nextTick(() => this.positionGifPicker())
+                insertTextAtCursor(text) {
+                    this.$refs.editor.focus()
+                    this.restoreSelection()
+
+                    const sel = window.getSelection()
+                    if (!sel.rangeCount) {
+                        this.placeCaretAtEnd()
+                    }
+
+                    const range = window.getSelection().getRangeAt(0)
+                    const newNode = document.createTextNode(text)
+                    range.deleteContents()
+                    range.insertNode(newNode)
+
+                    const newRange = document.createRange()
+                    newRange.setStart(newNode, newNode.length)
+                    newRange.setEnd(newNode, newNode.length)
+                    sel.removeAllRanges()
+                    sel.addRange(newRange)
+
+                    this.onInput()
                 },
-                closeGifPicker() {
-                    this.gifPickerOpen = false
+                insertSticker(sticker) {
+                    this.insertTextAtCursor(`:${sticker.token}:`)
                 },
-                positionGifPicker() {
+                insertEmoji(character) {
+                    this.insertTextAtCursor(character)
+                },
+                openPicker(tab, buttonEl) {
+                    this.activeTab = tab
+                    this.pickerOpen = true
+                    this.pickerButtonEl = buttonEl
+                    this.$nextTick(() => this.positionPicker())
+                },
+                closePicker() {
+                    this.pickerOpen = false
+                },
+                switchTab(tab) {
+                    this.activeTab = tab
+                },
+                positionPicker() {
+                    if (!this.pickerButtonEl) return
+
+                    this.pickerStyle = this.computePickerPosition(this.pickerButtonEl)
+                },
+                computePickerPosition(buttonEl) {
                     if (window.innerWidth < 640) {
-                        this.gifPickerStyle = {}
-                        return
+                        return {}
                     }
 
                     const margin = 8
                     const panelWidth = 384
                     const panelHeight = 384
-                    const buttonRect = this.$refs.gifButton.getBoundingClientRect()
+                    const buttonRect = buttonEl.getBoundingClientRect()
+                    const rootRect = this.$root.getBoundingClientRect()
+                    const pageHeader = document.querySelector('[data-page-header]')
+                    const minTop = (pageHeader ? pageHeader.getBoundingClientRect().bottom : 0) + margin
 
                     let top = buttonRect.top - panelHeight - margin
-                    if (top < margin) {
+                    if (top < minTop) {
                         top = buttonRect.bottom + margin
                     }
 
@@ -559,7 +923,7 @@
                         left = margin
                     }
 
-                    this.gifPickerStyle = { top: `${top}px`, left: `${left}px` }
+                    return { top: `${top - rootRect.top}px`, left: `${left - rootRect.left}px` }
                 },
                 pushHistory(value) {
                     // Prevent duplicate consecutive entries
@@ -644,17 +1008,18 @@
             background: var(--bg-secondary-color);
             transition: color 0.2s ease;
         }
-        #gif-picker-panel {
+        #picker-panel {
             pointer-events: none;
             transform: translateY(100%);
             transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
         }
-        #gif-picker-panel.open {
+        #picker-panel.open {
             pointer-events: auto;
             transform: translateY(0);
         }
         @media (min-width: 640px) {
-            #gif-picker-panel {
+            #picker-panel {
+                position: absolute;
                 inset: auto;
                 bottom: auto;
                 width: 24rem;
@@ -664,11 +1029,11 @@
                 opacity: 0;
                 transition: transform 0.15s ease-out, opacity 0.15s ease-out;
             }
-            #gif-picker-panel.open {
+            #picker-panel.open {
                 transform: scale(1);
                 opacity: 1;
             }
-            #gif-picker-handle {
+            #picker-handle {
                 display: none;
             }
         }

@@ -368,6 +368,33 @@ class FeedMessage extends KModel
     }
 
     /**
+     * Returns the stickers referenced in the message's content, for the client-side renderer.
+     *
+     * @return array
+     */
+    public function stickerGlyphsForClient(): array
+    {
+        preg_match_all('/:([\w+\-]+):/', (string) $this->content, $matches);
+
+        $tokens = array_unique($matches[1] ?? []);
+
+        if ($tokens === []) {
+            return [];
+        }
+
+        return Sticker::with('stickerPack')
+            ->get()
+            ->mapWithKeys(fn (Sticker $sticker) => [$sticker->stickerPack->slug . '-' . $sticker->slug => $sticker])
+            ->toBase()
+            ->only($tokens)
+            ->map(fn (Sticker $sticker) => [
+                'url' => $sticker->imageUrl(),
+                'alt' => $sticker->accessibility_text,
+            ])
+            ->all();
+    }
+
+    /**
      * Filters out the feed messages that are replies.
      *
      * @param Builder $query

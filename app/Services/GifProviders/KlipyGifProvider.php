@@ -13,10 +13,39 @@ class KlipyGifProvider extends GifProvider
      *
      * @param string $query The search query.
      * @param int    $limit The maximum number of results to return.
+     * @param int    $page  The page of results to return.
      *
      * @return array<int, array{id: string, url: string, previewUrl: string, description: string}>
      */
-    public function search(string $query, int $limit): array
+    public function search(string $query, int $limit, int $page = 1): array
+    {
+        return $this->request('search', $limit, $page, ['q' => $query]);
+    }
+
+    /**
+     * Returns Klipy's trending GIFs.
+     *
+     * @param int $limit The maximum number of results to return.
+     * @param int $page  The page of results to return.
+     *
+     * @return array<int, array{id: string, url: string, previewUrl: string, description: string}>
+     */
+    public function trending(int $limit, int $page = 1): array
+    {
+        return $this->request('trending', $limit, $page);
+    }
+
+    /**
+     * Requests a Klipy GIF endpoint and maps its results.
+     *
+     * @param string $action The Klipy action (search or trending).
+     * @param int    $limit  The maximum number of results to return.
+     * @param int    $page   The page of results to return.
+     * @param array  $query  Extra query parameters for the request.
+     *
+     * @return array<int, array{id: string, url: string, previewUrl: string, description: string}>
+     */
+    protected function request(string $action, int $limit, int $page, array $query = []): array
     {
         $key = config('services.klipy.key');
 
@@ -24,15 +53,15 @@ class KlipyGifProvider extends GifProvider
             return [];
         }
 
-        $response = Http::timeout(5)->get("https://api.klipy.com/api/v1/{$key}/gifs/search", [
-            'q' => $query,
+        $response = Http::timeout(5)->get("https://api.klipy.com/api/v1/{$key}/gifs/{$action}", array_merge($query, [
             'per_page' => $limit,
+            'page' => $page,
             'customer_id' => 'kurozora',
             'content_filter' => 'high',
-        ]);
+        ]));
 
         if (!$response->successful()) {
-            throw new RuntimeException('Klipy request failed with status ' . $response->status());
+            throw new RuntimeException('Klipy request to ' . $action . ' failed with status ' . $response->status());
         }
 
         $items = $response->json('data.data') ?? $response->json('data') ?? [];

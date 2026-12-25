@@ -1137,6 +1137,27 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     }
 
     /**
+     * Returns the sticker packs owned by the user.
+     *
+     * @return BelongsToMany
+     */
+    public function stickerPacks(): BelongsToMany
+    {
+        return $this->belongsToMany(StickerPack::class, UserStickerPack::class)
+            ->withTimestamps();
+    }
+
+    /**
+     * Returns the GIFs favorited by the user.
+     *
+     * @return HasMany
+     */
+    public function favoriteGifs(): HasMany
+    {
+        return $this->hasMany(UserFavoriteGif::class);
+    }
+
+    /**
      * Returns the user-achievement pivot records for the user.
      *
      * @return HasMany

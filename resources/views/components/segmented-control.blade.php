@@ -1,4 +1,4 @@
-@props(['label', 'options', 'selected' => null, 'wireModel' => null, 'variant' => 'primary'])
+@props(['label', 'options', 'selected' => null, 'wireModel' => null, 'expression' => null, 'variant' => 'primary'])
 
 @php
     $trackCSS = match ($variant) {
@@ -15,6 +15,7 @@
             role="radio"
             aria-checked="{{ (string) $value === (string) $selected ? 'true' : 'false' }}"
             data-segment="{{ $value }}"
+            @if ($expression) x-bind:aria-checked="String({{ $expression }}) === '{{ $value }}'" @endif
             @if ($wireModel) wire:click="$set('{{ $wireModel }}', '{{ $value }}')" @endif
         >{{ $title }}</button>
     @endforeach

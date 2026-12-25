@@ -1,4 +1,4 @@
-@props(['model', 'placeholder', 'disabled' => false])
+@props(['model' => null, 'placeholder', 'disabled' => false])
 
 <div {{ $attributes->only('class')->merge(['class' => 'relative']) }}>
     <span class="absolute top-0 bottom-0 left-0 flex items-center pl-3 text-secondary pointer-events-none">
@@ -11,10 +11,12 @@
         autocomplete="off"
         placeholder="{{ $placeholder }}"
         aria-label="{{ $placeholder }}"
-        wire:model.live.debounce.300ms="{{ $model }}"
+        :wire:model.live.debounce.300ms="$model"
         :disabled="$disabled"
         {{ $attributes->except('class') }}
     />
 
-    <x-spinner class="absolute top-1/2 right-3 -translate-y-1/2" :width="18" wire:target="{{ $model }}" />
+    @if ($model)
+        <x-spinner class="absolute top-1/2 right-3 -translate-y-1/2" :width="18" wire:target="{{ $model }}" />
+    @endif
 </div>

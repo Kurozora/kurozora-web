@@ -26,6 +26,7 @@
         'id' => $displayMessage->id,
         'content' => (string) $displayMessage->content,
         'mentions' => $displayMessage->candidateMentionsForClient(),
+        'glyphs' => $displayMessage->stickerGlyphsForClient(),
         'hearted' => $isHearted,
         'hearts' => $totalHearts,
         'reshared' => $isReShared,
@@ -117,6 +118,7 @@
                 <div
                     style="white-space: pre-wrap; overflow-wrap: break-word;"
                     x-html="displayContent"
+                    x-ref="content"
                 ></div>
 
                 @if ($displayMessage->linkPreview)

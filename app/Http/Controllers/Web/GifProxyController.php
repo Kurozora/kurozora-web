@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Support\GifProxyUrl;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -10,16 +11,6 @@ use Illuminate\Support\Facades\Http;
 
 class GifProxyController extends Controller
 {
-    /**
-     * The hosts this proxy will fetch from.
-     *
-     * @var array
-     */
-    protected array $allowedHosts = [
-        'nekos.best',
-        'cdn.gifukai.com',
-    ];
-
     /**
      * Streams a GIF from an allowed provider through Kurozora's own origin.
      *
@@ -36,7 +27,7 @@ class GifProxyController extends Controller
         $url = $request->input('url');
         $host = parse_url($url, PHP_URL_HOST);
 
-        abort_unless(in_array($host, $this->allowedHosts, true), 404);
+        abort_unless(in_array($host, GifProxyUrl::ALLOWED_HOSTS, true), 404);
 
         $response = Http::timeout(10)->get($url);
 

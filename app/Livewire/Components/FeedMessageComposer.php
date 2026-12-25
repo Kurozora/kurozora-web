@@ -3,8 +3,13 @@
 namespace App\Livewire\Components;
 
 use App\Models\FeedMessage;
+use App\Models\StickerPack;
+use App\Models\UserFavoriteGif;
 use App\Services\GifSearchService;
+use App\Support\GifProxyUrl;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Cache;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Validate;
@@ -112,6 +117,21 @@ class FeedMessageComposer extends Component
     }
 
     /**
+     * The sticker packs available to the signed-in user.
+     *
+     * @return Collection
+     */
+    #[Computed]
+    public function availableStickerPacks(): Collection
+    {
+        return StickerPack::with('stickers')
+            ->orderBy('sort_order')
+            ->get()
+            ->filter(fn (StickerPack $pack) => $pack->isAvailableFor(auth()->user()))
+            ->values();
+    }
+
+    /**
      * Searches for GIFs matching the given query.
      *
      * @param string           $query
@@ -119,13 +139,102 @@ class FeedMessageComposer extends Component
      *
      * @return array
      */
-    public function searchGifs(string $query, GifSearchService $gifSearchService): array
+    public function searchGifs(string $query, GifSearchService $gifSearchService, int $page = 1): array
     {
         if (trim($query) === '') {
             return [];
         }
 
-        return $gifSearchService->search($query, 12);
+        return $gifSearchService->search($query, 12, $page);
+    }
+
+    /**
+     * Returns the currently trending GIFs.
+     *
+     * @param GifSearchService $gifSearchService
+     * @param int              $page
+     *
+     * @return array
+     */
+    public function trendingGifs(GifSearchService $gifSearchService, int $page = 1): array
+    {
+        return $gifSearchService->trending(20, $page);
+    }
+
+    /**
+     * Returns a representative thumbnail GIF for trending and for each given category.
+     *
+     * @param array            $categories
+     * @param GifSearchService $gifSearchService
+     *
+     * @return array
+     */
+    public function gifTileThumbnails(array $categories, GifSearchService $gifSearchService): array
+    {
+        $thumbnails = [
+            'trending' => Cache::remember('gif-tile-thumb:trending', now()->addMinutes(30), function () use ($gifSearchService) {
+                return $gifSearchService->trending(1)[0] ?? null;
+            }),
+        ];
+
+        foreach ($categories as $category) {
+            $thumbnails[$category] = Cache::remember("gif-tile-thumb:{$category}", now()->addMinutes(30), function () use ($category, $gifSearchService) {
+                return $gifSearchService->search($category, 1)[0] ?? null;
+            });
+        }
+
+        return $thumbnails;
+    }
+
+    /**
+     * Returns the GIFs favorited by the signed-in user.
+     *
+     * @return array
+     */
+    public function favoriteGifs(): array
+    {
+        if (!auth()->check()) {
+            return [];
+        }
+
+        return auth()->user()->favoriteGifs()
+            ->latest()
+            ->get()
+            ->map(fn (UserFavoriteGif $gif) => [
+                'id' => (string) $gif->id,
+                'url' => $gif->url,
+                'previewUrl' => GifProxyUrl::display($gif->url),
+                'description' => $gif->description ?? '',
+            ])
+            ->all();
+    }
+
+    /**
+     * Toggles whether the given GIF is favorited by the signed-in user.
+     *
+     * @param array $gif
+     *
+     * @return bool Whether the GIF is favorited after the toggle.
+     */
+    public function toggleFavoriteGif(array $gif): bool
+    {
+        if (!auth()->check()) {
+            return false;
+        }
+
+        $existing = auth()->user()->favoriteGifs()->where('url', $gif['url'])->first();
+
+        if ($existing !== null) {
+            $existing->delete();
+            return false;
+        }
+
+        auth()->user()->favoriteGifs()->create([
+            'url' => $gif['url'],
+            'description' => $gif['description'] ?? null,
+        ]);
+
+        return true;
     }
 
     /**

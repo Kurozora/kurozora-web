@@ -10,16 +10,17 @@ export default class Markdown {
      * @param charCountCallback {function(count: number)} A callback function to receive the character count.
      * @param forView {boolean} If true, the output is formatted for view.
      * @param candidateMentions {Object} Resolved candidate mentions keyed by lowercase slug.
+     * @param glyphs {Object} Inline images keyed by shortcode name, each an {url, alt} pair.
      *
      * @returns {Object<type:string, content:string>}
      */
-    parse(text, chartLimit, charCountCallback = null, forView = false, candidateMentions = {}) {
+    parse(text, chartLimit, charCountCallback = null, forView = false, candidateMentions = {}, glyphs = {}) {
         const ast = this.#parse(text)
 
         if (forView) {
-            return this.#formatView(ast, candidateMentions)
+            return this.#formatView(ast, candidateMentions, glyphs)
         } else {
-            return this.#formatEdit(ast, chartLimit, charCountCallback)
+            return this.#formatEdit(ast, chartLimit, charCountCallback, glyphs)
         }
     }
 
@@ -309,10 +310,11 @@ export default class Markdown {
      * @param ast {Object<type: string, content: string>[]} The AST of the Markdown.
      * @param charLimit {number} The character limit for rendering.
      * @param charCountCallback {function(count: number)} A callback function to receive the character count.
+     * @param glyphs {Object} Inline images keyed by shortcode name, each an {url, alt} pair.
      *
      * @returns {string} The formatted HTML string.
      */
-    #formatEdit(ast, charLimit, charCountCallback) {
+    #formatEdit(ast, charLimit, charCountCallback, glyphs = {}) {
         const escapeHTML = this.#escapeHTML
         let count = 0
         charCountCallback(count)
@@ -367,8 +369,8 @@ export default class Markdown {
                         output.push(this.#renderOverCharacterLimit(count, charLimit, `<code class="bg-secondary">\`${renderAst(token.content)}\`</code>`))
                         break
                     case 'emoji':
-                        output.push(this.#renderOverCharacterLimit(count, charLimit, this.#renderEmoji(token.name)))
-                        charCountCallback(count++)
+                        output.push(this.#renderOverCharacterLimit(count, charLimit, this.#renderEmoji(token.name, glyphs)))
+                        charCountCallback(++count)
                         break
                     case 'mention':
                         output.push(this.#renderMention(renderAst(token.content)))
@@ -400,10 +402,11 @@ export default class Markdown {
      *
      * @param ast {Object<type: string, content: string>[]} The AST of the Markdown.
      * @param candidateMentions {Object} Resolved candidate mentions keyed by lowercase slug.
+     * @param glyphs {Object} Inline images keyed by shortcode name, each an {url, alt} pair.
      *
      * @returns {String} The formatted HTML string.
      */
-    #formatView(ast, candidateMentions = {}) {
+    #formatView(ast, candidateMentions = {}, glyphs = {}) {
         const escapeHTML = this.#escapeHTML
 
         const renderToken = (token, asPlainText) => {
@@ -452,7 +455,7 @@ export default class Markdown {
                         output.push(`<code class="bg-secondary">${renderAst(token.content)}</code>`)
                         break
                     case 'emoji':
-                        output.push(this.#renderEmoji(token.name))
+                        output.push(this.#renderEmoji(token.name, glyphs))
                         break
                     case 'mention':
                         const username = renderAst(token.content, true)
@@ -469,7 +472,7 @@ export default class Markdown {
                             asPlainText
                                 ? fullUrl
                                 : this.isImageUrl(fullUrl)
-                                    ? `<img src="${this.gifDisplayUrl(fullUrl)}" class="mt-2 max-w-full rounded-lg" alt="">`
+                                    ? `<img src="${this.gifDisplayUrl(fullUrl)}" class="mt-2 max-w-full rounded-lg pointer-events-none" alt="" draggable="false" oncontextmenu="return false">`
                                     : `<a href="${fullUrl}" target="_blank" class="text-tint">${url}</a>`
                         )
                         break
@@ -508,13 +511,18 @@ export default class Markdown {
     }
 
     /**
-     * Renders a URL token into an HTML anchor tag.
+     * Renders an emoji or sticker shortcode into its inline display.
      *
-     * @param name {string} The emoji name.
+     * @param name {string} The shortcode name.
+     * @param glyphs {Object} Inline images keyed by shortcode name, each an {url, alt} pair.
      *
      * @returns {*|string} The rendered HTML string.
      */
-    #renderEmoji(name) {
+    #renderEmoji(name, glyphs = {}) {
+        if (glyphs[name]) {
+            return `<img src="${glyphs[name].url}" alt="${this.#escapeHTML(glyphs[name].alt ?? '')}" data-emoji-token="${this.#escapeHTML(name)}" class="inline-block w-6 h-6 align-middle pointer-events-none" draggable="false" oncontextmenu="return false">`
+        }
+
         const map = {smile: '😄', sad: '😢', fire: '🔥', heart: '❤️'}
         return map[name] ? map[name] : `:${name}:`
     }

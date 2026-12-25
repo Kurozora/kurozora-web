@@ -965,7 +965,7 @@ document.addEventListener('alpine:init', () => {
         },
     }))
 
-    Alpine.data('feedMessageLockup', ({ id, content, mentions, hearted, hearts, reshared, reshares, authenticated, signInUrl }) => ({
+    Alpine.data('feedMessageLockup', ({ id, content, mentions, glyphs, hearted, hearts, reshared, reshares, authenticated, signInUrl }) => ({
         displayContent: '',
         hearted,
         hearts,
@@ -976,12 +976,29 @@ document.addEventListener('alpine:init', () => {
 
         init() {
             this.render(content)
+
+            document.addEventListener('selectionchange', () => this.syncGlyphSelection())
         },
 
         render(text) {
             content = text
             const stripped = text.replace(/(?<!\]\()(?:https?|http):\/\/[\n\S]+$/, (match) => window.markdown.isImageUrl(match) ? match : '')
-            this.displayContent = window.markdown.parse(stripped.trim(), 0, null, true, mentions)
+            this.displayContent = window.markdown.parse(stripped.trim(), 0, null, true, mentions, glyphs)
+        },
+
+        syncGlyphSelection() {
+            const images = this.$refs.content.querySelectorAll('img[data-emoji-token]')
+            const sel = window.getSelection()
+
+            if (!sel.rangeCount || !this.$refs.content.contains(sel.anchorNode)) {
+                images.forEach(img => { img.style.outline = '' })
+                return
+            }
+
+            const range = sel.getRangeAt(0)
+            images.forEach(img => {
+                img.style.outline = range.intersectsNode(img) ? '2px solid var(--tint-color)' : ''
+            })
         },
 
         signedIn() {

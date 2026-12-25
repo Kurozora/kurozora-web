@@ -20,7 +20,7 @@
     </x-slot:styles>
 
     <x-slot:scripts>
-        @vite(['resources/js/gif.js', 'resources/js/markdown.js', 'resources/js/watch.js'])
+        @vite(['resources/js/gif.js', 'resources/js/markdown.js', 'resources/js/emoji.js', 'resources/js/watch.js'])
     </x-slot:scripts>
 
     <main>
