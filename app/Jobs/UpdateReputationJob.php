@@ -37,8 +37,9 @@ class UpdateReputationJob implements ShouldQueue
      */
     public function handle(): void
     {
-        $score = app(ReputationService::class)
-            ->calculate($this->user);
+        $reputationService = app(ReputationService::class);
+        $this->user->setAttribute('user_read_chapters_count', $reputationService->readChapterCounts([$this->user->id])[$this->user->id] ?? 0);
+        $score = $reputationService->calculate($this->user);
 
         $this->user->updateQuietly([
             'reputation_count' => (int) round($score)
