@@ -10,6 +10,7 @@ use App\Support\Journal\JournalArrangement;
 use App\Support\Journal\JournalDay;
 use App\Support\Journal\JournalEntry;
 use App\Support\Journal\JournalPresenter;
+use App\Support\Journal\JournalReading;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
@@ -22,7 +23,7 @@ class JournalController extends Controller
      *
      * @var string[]
      */
-    const array VIEW_MODES = ['list', 'graph', 'timeline', 'calendar'];
+    const array VIEW_MODES = ['list', 'graph', 'timeline', 'calendar', 'reading'];
 
     /**
      * Show the user's Journal.
@@ -36,11 +37,13 @@ class JournalController extends Controller
         $data = $request->validated();
         $savedViewMode = $request->cookie('journal_view');
         $viewMode = $data['view'] ?? (in_array($savedViewMode, self::VIEW_MODES) ? $savedViewMode : 'list');
-        $arrangement = JournalArrangement::current();
+        // The reading journal doesn't need the arrangement of the user's viewings.
+        $arrangement = $viewMode === 'reading' ? null : JournalArrangement::current();
 
         return view('journal.index', [
             'viewMode' => $viewMode,
             'arrangement' => $arrangement,
+            'isEmpty' => $arrangement === null ? empty(JournalReading::current()->days) : empty($arrangement->days),
         ] + ($viewMode === 'calendar' ? $this->calendar($arrangement, $data['month'] ?? null) : []));
     }
 

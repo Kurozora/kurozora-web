@@ -5,8 +5,10 @@ namespace App\Traits\Model;
 use App\Enums\ParentalGuideReaction;
 use App\Enums\RatingCategory;
 use App\Models\Anime;
+use App\Models\Manga;
 use App\Models\MediaRating;
 use App\Models\RatingCategoryScore;
+use App\Models\UserLibrary;
 use App\Scopes\MorphTvRatingScope;
 use App\Support\LowEffortReviewDetector;
 use App\Support\UserLibraryTouch;
@@ -266,7 +268,7 @@ trait MediaRater
     }
 
     /**
-     * Returns the user's progress through the model.
+     * Returns the user's progress through the model: episodes watched, or chapters read.
      *
      * @param Model $model
      *
@@ -274,6 +276,15 @@ trait MediaRater
      */
     public function progressSnapshotFor(Model $model): ?int
     {
+        if ($model instanceof Manga) {
+            $chapters = UserLibrary::where('user_id', '=', $this->getKey())
+                ->where('trackable_type', '=', $model->getMorphClass())
+                ->where('trackable_id', '=', $model->getKey())
+                ->value('chapters_read');
+
+            return $chapters === null ? null : (int) $chapters;
+        }
+
         if (!$model instanceof Anime) {
             return null;
         }

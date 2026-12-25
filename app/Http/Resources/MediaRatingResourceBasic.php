@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Enums\ParentalGuideReaction;
 use App\Models\Anime;
+use App\Models\Manga;
 use App\Models\MediaRating;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -88,6 +89,10 @@ class MediaRatingResourceBasic extends JsonResource
 
         $model = $this->resource->model;
 
-        return $model instanceof Anime ? $model->episode_count : null;
+        return match (true) {
+            $model instanceof Anime => $model->episode_count,
+            $model instanceof Manga => $model->chapter_count,
+            default => null,
+        };
     }
 }

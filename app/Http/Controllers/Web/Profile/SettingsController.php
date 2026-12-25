@@ -227,7 +227,7 @@ class SettingsController extends Controller
                 UserLibraryKind::Manga => [
                     'title' => __('Manga'),
                     'statuses' => collect($statuses)->mapWithKeys(fn (int $status) => [$status => UserLibraryStatus::getMangaDescription($status)]),
-                    'orders' => Manga::webSearchOrders(),
+                    'orders' => Manga::webLibraryOrders(),
                 ],
                 UserLibraryKind::Game => [
                     'title' => __('Games'),

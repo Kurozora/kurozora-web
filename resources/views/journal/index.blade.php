@@ -26,12 +26,14 @@
                     <x-journal.view-menu :view-mode="$viewMode" />
                 </x-slot:actions>
 
-                @if ($viewMode === 'timeline' && !empty($arrangement->days))
+                @if ($viewMode === 'timeline' && !$isEmpty)
                     @include('journal.partials.timeline-axis', ['scale' => $arrangement->timelineScale()])
                 @endif
             </x-page-header>
 
-            @if (empty($arrangement->days))
+            @if ($isEmpty && $viewMode === 'reading')
+                <x-empty-state image="empty_manga_library.webp" :heading="__('No Reading Yet')" :description="__('Chapters you mark as read show up here.')" />
+            @elseif ($isEmpty)
                 <x-empty-state image="empty_anime_library.webp" :heading="__('No Journal Entries')" :description="__('Episodes you watch show up here.')" />
             @elseif ($viewMode === 'calendar')
                 @include('journal.partials.calendar')

@@ -8,9 +8,19 @@
 
     $shareText = '"' . $review->description . '"-' . $review->user->username;
 
-    $progressTotal = $review->relationLoaded('model') && $review->model instanceof \App\Models\Anime
-        ? $review->model->episode_count
-        : null;
+    $isMangaReview = $review->model_type === \App\Models\Manga::class;
+    $progressTotal = match (true) {
+        !$review->relationLoaded('model') => null,
+        $review->model instanceof \App\Models\Anime => $review->model->episode_count,
+        $review->model instanceof \App\Models\Manga => $review->model->chapter_count ?: null,
+        default => null,
+    };
+    $progressLabel = fn (int $progress) => match (true) {
+        $isMangaReview && $progressTotal !== null => __('Ch :x/:y', ['x' => $progress, 'y' => $progressTotal]),
+        $isMangaReview => __('Ch :x', ['x' => $progress]),
+        $progressTotal !== null => __('Ep :x/:y', ['x' => $progress, 'y' => $progressTotal]),
+        default => __('Ep :x', ['x' => $progress]),
+    };
 
     $revisions = $review->relationLoaded('revisions') ? $review->revisions : collect();
 
@@ -61,7 +71,7 @@
                 @endif
 
                 @if ($review->progress !== null)
-                    <span class="pl-2 pr-2 pt-1 pb-1 text-xs whitespace-nowrap rounded-md bg-tertiary">{{ $progressTotal !== null ? __('Ep :x/:y', ['x' => $review->progress, 'y' => $progressTotal]) : __('Ep :x', ['x' => $review->progress]) }}</span>
+                    <span class="pl-2 pr-2 pt-1 pb-1 text-xs whitespace-nowrap rounded-md bg-tertiary">{{ $progressLabel($review->progress) }}</span>
                 @endif
             </div>
 
@@ -110,7 +120,7 @@
                                     @endif
 
                                     @if ($revision->progress !== null)
-                                        <span class="pl-2 pr-2 pt-1 pb-1 text-xs rounded-md bg-tertiary">{{ $progressTotal !== null ? __('Ep :x/:y', ['x' => $revision->progress, 'y' => $progressTotal]) : __('Ep :x', ['x' => $revision->progress]) }}</span>
+                                        <span class="pl-2 pr-2 pt-1 pb-1 text-xs rounded-md bg-tertiary">{{ $progressLabel($revision->progress) }}</span>
                                     @endif
 
                                     <p class="text-xs text-secondary whitespace-nowrap">{{ $revision->written_at->toFormattedDateString() }}</p>

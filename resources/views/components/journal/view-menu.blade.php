@@ -6,6 +6,7 @@
         'graph' => ['title' => __('Graph'), 'icon' => 'arrow_triangle_branch'],
         'timeline' => ['title' => __('Timeline'), 'icon' => 'chart_bar_doc_horizontal'],
         'calendar' => ['title' => __('Calendar'), 'icon' => 'calendar'],
+        'reading' => ['title' => __('Reading'), 'icon' => 'book'],
     ];
     $currentViewMode = $viewModes[$viewMode] ?? $viewModes['list'];
 @endphp

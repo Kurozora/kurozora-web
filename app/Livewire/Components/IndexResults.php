@@ -12,6 +12,7 @@ use App\Models\Platform;
 use App\Models\Song;
 use App\Models\Studio;
 use App\Models\User;
+use App\Models\UserLibrary;
 use App\Support\SearchCriteria;
 use App\Support\SearchIndex;
 use App\Traits\Controller\ConstrainsToLibrary;
@@ -26,6 +27,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Laravel\Scout\Builder as ScoutBuilder;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
@@ -119,6 +121,28 @@ class IndexResults extends Component
     }
 
     /**
+     * The library owner's reading progress for the manga on this page, keyed by manga ID.
+     *
+     * @return Collection
+     */
+    #[Computed]
+    public function libraryProgress(): Collection
+    {
+        if ($this->listing !== 'library' || $this->model !== Manga::class) {
+            return collect();
+        }
+
+        $mangas = collect($this->results->items())->keyBy('id');
+
+        return UserLibrary::where('user_id', '=', $this->owner->id)
+            ->where('trackable_type', '=', Manga::class)
+            ->whereIn('trackable_id', $mangas->keys())
+            ->get(['id', 'trackable_id', 'trackable_type', 'chapters_read', 'volumes_read'])
+            ->each(fn (UserLibrary $userLibrary) => $userLibrary->setRelation('trackable', $mangas->get($userLibrary->trackable_id)))
+            ->keyBy('trackable_id');
+    }
+
+    /**
      * The page of results loaded last.
      *
      * @return Paginator
@@ -135,7 +159,7 @@ class IndexResults extends Component
         $criteria = SearchCriteria::fromRequest(
             new Request($this->query),
             filters: $filters,
-            orders: $this->model::webSearchOrders(),
+            orders: $this->listing === 'library' && $this->model === Manga::class ? Manga::webLibraryOrders() : $this->model::webSearchOrders(),
             searchTypes: $this->searchTypes,
         );
 
