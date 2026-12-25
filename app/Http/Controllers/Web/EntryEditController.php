@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Anime;
+use App\Models\Chapter;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
@@ -19,8 +20,10 @@ use App\Models\Song;
 use App\Models\Studio;
 use App\Models\Tag;
 use App\Models\Theme;
+use App\Models\Volume;
 use App\Services\ContributionService;
 use App\Services\TitleMergeService;
+use App\Support\MangaReading;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -277,6 +280,98 @@ class EntryEditController extends Controller
             'pageTitle' => __('New Episode of :x', ['x' => $season->title]),
             'backURL' => route('seasons.edit', [$season, 'section' => 'children']),
             'backLabel' => __(':x · :y', ['x' => $season->anime?->title, 'y' => $season->title]),
+            'historyURL' => null,
+            'locksURL' => null,
+            'isRemovalPending' => false,
+        ]);
+    }
+
+    /**
+     * Show the edit page of a volume.
+     *
+     * @param Volume              $volume
+     * @param ContributionService $contributionService
+     *
+     * @return Application|Factory|View
+     */
+    public function volume(Volume $volume, ContributionService $contributionService): Application|Factory|View
+    {
+        $volume->loadMissing(['translation', 'manga.translation']);
+
+        return view('edit.entry', [
+            'entry' => $volume,
+            'pageTitle' => __('Edit :x', ['x' => $volume->display_title]),
+            'backURL' => route('volumes.details', $volume),
+            'backLabel' => __(':x · :y', ['x' => $volume->manga?->title, 'y' => $volume->label]),
+            'historyURL' => route('volumes.history', $volume),
+            'locksURL' => route('volumes.locks', $volume),
+            'isRemovalPending' => auth()->user()->can('administer') && ($contributionService->pendingDelete($volume) !== null || app(TitleMergeService::class)->pendingMerge($volume) !== null),
+        ]);
+    }
+
+    /**
+     * Show the page that adds a volume to the manga.
+     *
+     * @param Manga $manga
+     *
+     * @return Application|Factory|View
+     */
+    public function createVolume(Manga $manga): Application|Factory|View
+    {
+        return view('edit.entry', [
+            'entry' => new Volume,
+            'parent' => $manga,
+            'pageTitle' => __('New Volume of :x', ['x' => $manga->title]),
+            'backURL' => route('manga.edit', [$manga, 'section' => 'volumes']),
+            'backLabel' => $manga->title,
+            'historyURL' => null,
+            'locksURL' => null,
+            'isRemovalPending' => false,
+        ]);
+    }
+
+    /**
+     * Show the edit page of a chapter.
+     *
+     * @param Chapter             $chapter
+     * @param ContributionService $contributionService
+     *
+     * @return Application|Factory|View
+     */
+    public function chapter(Chapter $chapter, ContributionService $contributionService): Application|Factory|View
+    {
+        $chapter->loadMissing(['translation', 'manga.translation']);
+
+        return view('edit.entry', [
+            'entry' => $chapter,
+            'pageTitle' => __('Edit :x', ['x' => $chapter->display_title]),
+            'backURL' => MangaReading::chapterURL($chapter),
+            'backLabel' => __(':x · :y', ['x' => $chapter->manga?->title, 'y' => $chapter->label]),
+            'historyURL' => route('chapters.history', $chapter),
+            'locksURL' => route('chapters.locks', $chapter),
+            'isRemovalPending' => auth()->user()->can('administer') && ($contributionService->pendingDelete($chapter) !== null || app(TitleMergeService::class)->pendingMerge($chapter) !== null),
+        ]);
+    }
+
+    /**
+     * Show the page that adds a chapter to the manga, or to one of its volumes.
+     *
+     * @param Manga|null  $manga
+     * @param Volume|null $volume
+     *
+     * @return Application|Factory|View
+     */
+    public function createChapter(?Manga $manga = null, ?Volume $volume = null): Application|Factory|View
+    {
+        $manga ??= $volume->manga()->with('translation')->firstOrFail();
+
+        return view('edit.entry', [
+            'entry' => new Chapter,
+            'parent' => $manga,
+            'parentVolume' => $volume,
+            'pageTitle' => __('New Chapter of :x', ['x' => $manga->title]),
+            'backURL' => $volume === null ? route('manga.chapters', $manga) : route('volumes.edit', [$volume, 'section' => 'children']),
+            'backLabel' => $volume === null ? $manga->title : __(':x · :y', ['x' => $manga->title, 'y' => $volume->label]),
             'historyURL' => null,
             'locksURL' => null,
             'isRemovalPending' => false,

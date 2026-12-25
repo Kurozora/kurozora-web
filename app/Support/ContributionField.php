@@ -1162,12 +1162,13 @@ final class ContributionField
      *
      * @param Model  $entity
      * @param string $key
+     * @param array  $newValues
      *
      * @return array
      */
-    public function validationRules(Model $entity, string $key): array
+    public function validationRules(Model $entity, string $key, array $newValues = []): array
     {
-        $rules = [$key => $this->rules instanceof Closure ? ($this->rules)($entity) : $this->rules];
+        $rules = [$key => $this->rules instanceof Closure ? ($this->rules)($entity, $newValues) : $this->rules];
 
         if (!empty($this->itemRules) && array_is_list($this->itemRules)) {
             $rules[$key . '.*'] = $this->itemRules;

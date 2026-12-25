@@ -268,6 +268,14 @@
                 </section>
             @endif
 
+            @if (array_key_exists('volumes', $this->sectionNames))
+                <section class="mb-8 scroll-mt-26" data-edit-section-panel="volumes" wire:key="section-volumes">
+                    @island(name: 'volumes', always: true)
+                    @include('livewire.edit.partials.children')
+                    @endisland
+                </section>
+            @endif
+
             @if (array_key_exists('gameplay', $this->sectionNames))
                 <section class="flex flex-col gap-8 mb-8 scroll-mt-26" data-edit-section-panel="gameplay" wire:key="section-gameplay">
                     @island(name: 'platforms', defer: true, always: true)

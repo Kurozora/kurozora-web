@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Enums\MediaCollection;
 use App\Enums\TvRating;
 use App\Models\Anime;
+use App\Models\Chapter;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
@@ -13,6 +14,7 @@ use App\Models\Person;
 use App\Models\Media;
 use App\Models\Season;
 use App\Models\Studio;
+use App\Models\Volume;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -210,6 +212,18 @@ final class EntryPresentation
                 'image' => self::firstImage($entry, MediaCollection::Poster, 'anime_poster'),
                 'shape' => 'poster',
             ],
+            $entry instanceof Volume => [
+                'label' => (string) $entry->display_title,
+                'detail' => $entry->released_at === null ? $entry->label : __(':x · :y', ['x' => $entry->label, 'y' => $entry->released_at->isoFormat('ll')]),
+                'image' => self::firstImage($entry, MediaCollection::Poster, 'anime_poster'),
+                'shape' => 'poster',
+            ],
+            $entry instanceof Chapter => [
+                'label' => (string) $entry->display_title,
+                'detail' => $entry->published_at === null ? $entry->label : __(':x · :y', ['x' => $entry->label, 'y' => $entry->published_at->isoFormat('ll')]),
+                'image' => self::firstImage(null, MediaCollection::Banner, 'episode_banner'),
+                'shape' => 'banner',
+            ],
             $entry instanceof Episode => [
                 'label' => (string) $entry->title,
                 'detail' => __('Episode :x · :y', ['x' => $entry->number_total, 'y' => $entry->started_at?->inUserTimezone()->isoFormat('ll') ?? __('Not aired yet')]),
@@ -236,6 +250,10 @@ final class EntryPresentation
      */
     public static function siblingMatches(Model $entry, string $search, int $limit): array
     {
+        if ($entry instanceof Volume || $entry instanceof Chapter) {
+            return self::mangaSiblingMatches($entry, $search, $limit);
+        }
+
         $search = trim($search);
         $animeID = $entry instanceof Season ? $entry->anime_id : $entry->season()->withoutGlobalScopes()->value('anime_id');
         $like = '%' . addcslashes($search, '%_\\') . '%';
@@ -252,6 +270,35 @@ final class EntryPresentation
             ->whereKeyNot($entry->getKey())
             ->when($search !== '', fn ($query) => $query->where(fn ($query) => $query->whereTranslationLike('title', $like)
                 ->when(ctype_digit($search), fn ($query) => $query->orWhere($entry instanceof Season ? 'number' : 'number_total', '=', (int) $search))))
+            ->limit($limit)
+            ->get()
+            ->mapWithKeys(fn (Model $sibling) => [$sibling->getKey() => self::pickerRow($sibling)])
+            ->all();
+    }
+
+    /**
+     * The volumes or chapters of the entry's manga whose title or number matches the search.
+     *
+     * @param Volume|Chapter $entry
+     * @param string         $search
+     * @param int            $limit
+     *
+     * @return array Each sibling's name, detail line and picture by ID.
+     */
+    private static function mangaSiblingMatches(Volume|Chapter $entry, string $search, int $limit): array
+    {
+        $search = trim($search);
+        $like = '%' . addcslashes($search, '%_\\') . '%';
+
+        return $entry::withoutGlobalScopes()
+            ->with(self::eagerLoads($entry))
+            ->where('manga_id', '=', $entry->manga_id)
+            ->whereNull('deleted_at')
+            ->whereKeyNot($entry->getKey())
+            ->when($search !== '', fn ($query) => $query->where(fn ($query) => $query->whereTranslationLike('title', $like)
+                ->orWhere('display_number', 'like', $like)
+                ->when(is_numeric($search), fn ($query) => $query->orWhere('number', '=', $search))))
+            ->orderBy('sort_index')
             ->limit($limit)
             ->get()
             ->mapWithKeys(fn (Model $sibling) => [$sibling->getKey() => self::pickerRow($sibling)])
@@ -313,7 +360,7 @@ final class EntryPresentation
      */
     public static function entryMatches(Model $entry, string $search, int $limit): array
     {
-        if ($entry instanceof Season || $entry instanceof Episode) {
+        if ($entry instanceof Season || $entry instanceof Episode || $entry instanceof Volume || $entry instanceof Chapter) {
             return self::siblingMatches($entry, $search, $limit);
         }
 
@@ -353,6 +400,7 @@ final class EntryPresentation
             $entry instanceof Character => ['translation', ...self::withImages(MediaCollection::Profile)],
             $entry instanceof Studio => self::withImages(MediaCollection::Profile),
             $entry instanceof Episode => ['translation', ...self::withImages(MediaCollection::Banner)],
+            $entry instanceof Chapter => ['translation'],
             default => ['translation', ...self::withImages(MediaCollection::Poster)],
         };
     }
@@ -370,6 +418,7 @@ final class EntryPresentation
             $entry === null => null,
             $entry instanceof Person => $entry->full_name,
             $entry instanceof Character => $entry->name,
+            $entry instanceof Volume, $entry instanceof Chapter => $entry->display_title,
             default => $entry->getAttribute('title') ?? $entry->getAttribute('name') ?? $entry->getAttribute('original_name'),
         };
     }
@@ -383,7 +432,7 @@ final class EntryPresentation
      */
     public static function isRemovable(Model $entry): bool
     {
-        return $entry instanceof Anime || $entry instanceof Manga || $entry instanceof Game || $entry instanceof Person || $entry instanceof Character || $entry instanceof Season || $entry instanceof Episode;
+        return $entry instanceof Anime || $entry instanceof Manga || $entry instanceof Game || $entry instanceof Person || $entry instanceof Character || $entry instanceof Season || $entry instanceof Episode || $entry instanceof Volume || $entry instanceof Chapter;
     }
 
     /**
@@ -403,6 +452,8 @@ final class EntryPresentation
             $entry instanceof Studio => 'studio',
             $entry instanceof Season => 'season',
             $entry instanceof Episode => 'episode',
+            $entry instanceof Volume => 'volume',
+            $entry instanceof Chapter => 'chapter',
             default => 'anime',
         };
     }

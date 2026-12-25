@@ -123,6 +123,18 @@
                     <livewire:platform.edit-form :platform="$entry" />
                 @elseif ($entry instanceof \App\Models\Song)
                     <livewire:song.edit-form :song="$entry" />
+                @elseif ($entry instanceof \App\Models\Volume)
+                    @if ($entry->exists)
+                        <livewire:volume.edit-form :volume="$entry" />
+                    @else
+                        <livewire:volume.edit-form :manga="$parent" />
+                    @endif
+                @elseif ($entry instanceof \App\Models\Chapter)
+                    @if ($entry->exists)
+                        <livewire:chapter.edit-form :chapter="$entry" />
+                    @else
+                        <livewire:chapter.edit-form :manga="$parent" :volume="$parentVolume ?? null" />
+                    @endif
                 @elseif ($entry instanceof \App\Models\Season)
                     @if ($entry->exists)
                         <livewire:season.edit-form :season="$entry" />

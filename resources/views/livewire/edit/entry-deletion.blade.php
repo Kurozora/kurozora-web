@@ -55,6 +55,12 @@
                         'season' => $isOwner
                             ? __('The season and its episodes are hidden everywhere at once. Watched episodes and ratings are kept, and come back if it’s restored.')
                             : __('The season and its episodes are hidden everywhere in 48 hours. Watched episodes and ratings are kept, and come back if it’s restored.'),
+                        'volume' => $isOwner
+                            ? __('The volume is hidden everywhere at once. Its chapters stay, as chapters not yet in a volume, and go back into it if it’s restored.')
+                            : __('The volume is hidden everywhere in 48 hours. Its chapters stay, as chapters not yet in a volume, and go back into it if it’s restored.'),
+                        'chapter' => $isOwner
+                            ? __('The chapter is hidden everywhere at once. Reading positions are kept, and it comes back if it’s restored.')
+                            : __('The chapter is hidden everywhere in 48 hours. Reading positions are kept, and it comes back if it’s restored.'),
                         default => $isOwner
                             ? __('The episode is hidden everywhere at once. Watches and ratings are kept, and come back if it’s restored.')
                             : __('The episode is hidden everywhere in 48 hours. Watches and ratings are kept, and come back if it’s restored.'),
@@ -84,8 +90,8 @@
                         :picked="$this->keepers"
                         :limit="\App\Services\ContributionService::DELETE_DUPLICATE_LIMIT"
                         :is-disabled="$reason !== \App\Enums\TitleDeletionReason::Duplicate"
-                        :placeholder="match ($kind) { 'manga' => __('Search for the manga it duplicates'), 'game' => __('Search for the game it duplicates'), 'person' => __('Search for the person it duplicates'), 'character' => __('Search for the character it duplicates'), 'season' => __('Search for the season it duplicates'), default => __('Search for the episode it duplicates') }"
-                        :empty-text="!$isDuplicate ? __('Only a duplicate names other entries.') : match ($kind) { 'manga' => __('Add the titles this manga duplicates.'), 'game' => __('Add the titles this game duplicates.'), 'person' => __('Add the people this person duplicates.'), 'character' => __('Add the characters this character duplicates.'), 'season' => __('Add the seasons this season duplicates.'), default => __('Add the episodes this episode duplicates.') }"
+                        :placeholder="match ($kind) { 'manga' => __('Search for the manga it duplicates'), 'game' => __('Search for the game it duplicates'), 'person' => __('Search for the person it duplicates'), 'character' => __('Search for the character it duplicates'), 'season' => __('Search for the season it duplicates'), 'volume' => __('Search for the volume it duplicates'), 'chapter' => __('Search for the chapter it duplicates'), default => __('Search for the episode it duplicates') }"
+                        :empty-text="!$isDuplicate ? __('Only a duplicate names other entries.') : match ($kind) { 'manga' => __('Add the titles this manga duplicates.'), 'game' => __('Add the titles this game duplicates.'), 'person' => __('Add the people this person duplicates.'), 'character' => __('Add the characters this character duplicates.'), 'season' => __('Add the seasons this season duplicates.'), 'volume' => __('Add the volumes this volume duplicates.'), 'chapter' => __('Add the chapters this chapter duplicates.'), default => __('Add the episodes this episode duplicates.') }"
                         toggle-action="toggleKeeper"
                         remove-action="removeKeeper"
                     />
@@ -93,6 +99,8 @@
                     <p class="mt-2 text-xs text-secondary">{{ match ($kind) {
                         'manga', 'game' => __('Libraries and ratings stay with a deleted duplicate. To move them to the title that stays, merge instead.'),
                         'person', 'character' => __('Credits and ratings stay with a deleted duplicate. To move them to the one that stays, merge instead.'),
+                        'volume' => __('Chapters of a deleted duplicate stay, as chapters not yet in a volume. To move them to the volume that stays, merge instead.'),
+                        'chapter' => __('Nothing else depends on a chapter, so deleting a duplicate is enough.'),
                         default => __('Watched episodes and ratings stay with a deleted duplicate. To move them to the one that stays, merge instead.'),
                     } }}</p>
 
@@ -152,6 +160,8 @@
                     $this->appliedMerge === null => __('It shows everywhere again with what it had when it was deleted.'),
                     in_array($kind, ['manga', 'game'], true) => __('It shows everywhere again, and the libraries, ratings, favorites and notes the merge moved go back to it.'),
                     in_array($kind, ['person', 'character'], true) => __('It shows everywhere again, and the credits, ratings and notes the merge moved go back to it.'),
+                    $kind === 'volume' => __('It shows everywhere again, and the chapters the merge moved go back to it.'),
+                    $kind === 'chapter' => __('It shows everywhere again. Nothing else moves back, because reading positions count chapter numbers.'),
                     default => __('It shows everywhere again, and the episodes, watched episodes, ratings, notes and comments the merge moved go back to it.'),
                 } }}</p>
 

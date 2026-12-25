@@ -5,6 +5,7 @@ namespace App\Livewire\Staff;
 use App\Enums\MediaCollection;
 use App\Enums\StaffActionKind;
 use App\Models\Anime;
+use App\Models\Chapter;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
@@ -14,6 +15,7 @@ use App\Models\Season;
 use App\Models\Song;
 use App\Models\StaffAction;
 use App\Models\User;
+use App\Models\Volume;
 use App\Support\EntryPresentation;
 use App\Support\StaffSubjectSearch;
 use Illuminate\Contracts\Foundation\Application;
@@ -44,7 +46,7 @@ class StaffLog extends Component
      *
      * @var string[]
      */
-    const array TRANSLATED_SUBJECTS = [Anime::class, Manga::class, Game::class, Character::class, Season::class, Episode::class, Song::class, Platform::class];
+    const array TRANSLATED_SUBJECTS = [Anime::class, Manga::class, Game::class, Character::class, Season::class, Episode::class, Volume::class, Chapter::class, Song::class, Platform::class];
 
     /**
      * The kind of action listed, or every kind when empty.

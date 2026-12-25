@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Anime;
+use App\Models\Chapter;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\FieldLock;
@@ -20,7 +21,9 @@ use App\Models\Song;
 use App\Models\Studio;
 use App\Models\Tag;
 use App\Models\Theme;
+use App\Models\Volume;
 use App\Support\ContributionFormatter;
+use App\Support\MangaReading;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -224,6 +227,34 @@ class TitleLockController extends Controller
     public function episode(Episode $episode): Application|Factory|View
     {
         return $this->locks($episode, route('episodes.details', $episode), $episode->title);
+    }
+
+    /**
+     * Show the locks on a volume.
+     *
+     * @param Volume $volume
+     *
+     * @return Application|Factory|View
+     */
+    public function volume(Volume $volume): Application|Factory|View
+    {
+        $volume->loadMissing('translation');
+
+        return $this->locks($volume, route('volumes.details', $volume), $volume->display_title);
+    }
+
+    /**
+     * Show the locks on a chapter.
+     *
+     * @param Chapter $chapter
+     *
+     * @return Application|Factory|View
+     */
+    public function chapter(Chapter $chapter): Application|Factory|View
+    {
+        $chapter->loadMissing('translation');
+
+        return $this->locks($chapter, MangaReading::chapterURL($chapter), $chapter->display_title);
     }
 
     /**

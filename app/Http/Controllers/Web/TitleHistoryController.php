@@ -7,6 +7,7 @@ use App\Enums\ContributionKind;
 use App\Enums\ContributionStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Anime;
+use App\Models\Chapter;
 use App\Models\Character;
 use App\Models\Contribution;
 use App\Models\Episode;
@@ -24,7 +25,9 @@ use App\Models\Studio;
 use App\Models\Tag;
 use App\Models\Theme;
 use App\Models\TitleDuplicate;
+use App\Models\Volume;
 use App\Support\ContributionFormatter;
+use App\Support\MangaReading;
 use App\Traits\Controller\ResolvesTitle;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
@@ -80,6 +83,34 @@ class TitleHistoryController extends Controller
         $episode->loadMissing('translation');
 
         return $this->history($episode, route('episodes.details', $episode), $episode->title);
+    }
+
+    /**
+     * Show the history of a volume.
+     *
+     * @param Volume $volume
+     *
+     * @return Application|Factory|View
+     */
+    public function volume(Volume $volume): Application|Factory|View
+    {
+        $volume->loadMissing('translation');
+
+        return $this->history($volume, route('volumes.details', $volume), $volume->display_title);
+    }
+
+    /**
+     * Show the history of a chapter.
+     *
+     * @param Chapter $chapter
+     *
+     * @return Application|Factory|View
+     */
+    public function chapter(Chapter $chapter): Application|Factory|View
+    {
+        $chapter->loadMissing('translation');
+
+        return $this->history($chapter, MangaReading::chapterURL($chapter), $chapter->display_title);
     }
 
     /**

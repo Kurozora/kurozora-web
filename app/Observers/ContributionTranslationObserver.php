@@ -6,6 +6,8 @@ use App\Enums\ContributionFieldLocation;
 use App\Enums\ContributionKind;
 use App\Models\Anime;
 use App\Models\AnimeTranslation;
+use App\Models\Chapter;
+use App\Models\ChapterTranslation;
 use App\Models\Character;
 use App\Models\CharacterTranslation;
 use App\Models\Episode;
@@ -20,6 +22,8 @@ use App\Models\Season;
 use App\Models\SeasonTranslation;
 use App\Models\Song;
 use App\Models\SongTranslation;
+use App\Models\Volume;
+use App\Models\VolumeTranslation;
 use App\Services\ContributionService;
 use Illuminate\Database\Eloquent\Model;
 use WeakMap;
@@ -36,6 +40,8 @@ class ContributionTranslationObserver
         SeasonTranslation::class => Season::class,
         EpisodeTranslation::class => Episode::class,
         MangaTranslation::class => Manga::class,
+        VolumeTranslation::class => Volume::class,
+        ChapterTranslation::class => Chapter::class,
         GameTranslation::class => Game::class,
         CharacterTranslation::class => Character::class,
         PlatformTranslation::class => Platform::class,

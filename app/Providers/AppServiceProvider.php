@@ -12,6 +12,8 @@ use App\Models\APIClientToken;
 use App\Models\AppStoreEvent;
 use App\Models\AppTheme;
 use App\Models\Casting;
+use App\Models\Chapter;
+use App\Models\ChapterTranslation;
 use App\Models\Character;
 use App\Models\CharacterTranslation;
 use App\Models\Comment;
@@ -81,6 +83,8 @@ use App\Models\UserReminder;
 use App\Models\UserWatchedEpisode;
 use App\Models\Video;
 use App\Models\View;
+use App\Models\Volume;
+use App\Models\VolumeTranslation;
 use App\Observers\AnimeObserver;
 use App\Observers\ContributionObserver;
 use App\Observers\ContributionTranslationObserver;
@@ -458,6 +462,10 @@ class AppServiceProvider extends ServiceProvider
         EpisodeTranslation::observe(ContributionTranslationObserver::class);
         Manga::observe(ContributionObserver::class);
         MangaTranslation::observe(ContributionTranslationObserver::class);
+        Volume::observe(ContributionObserver::class);
+        VolumeTranslation::observe(ContributionTranslationObserver::class);
+        Chapter::observe(ContributionObserver::class);
+        ChapterTranslation::observe(ContributionTranslationObserver::class);
         Game::observe(ContributionObserver::class);
         GameTranslation::observe(ContributionTranslationObserver::class);
         Person::observe(ContributionObserver::class);
@@ -632,6 +640,8 @@ class AppServiceProvider extends ServiceProvider
                 Anime::class,
                 AnimeTranslation::class,
                 Casting::class,
+                Chapter::class,
+                ChapterTranslation::class,
                 Character::class,
                 CharacterTranslation::class,
                 Editorial::class,
@@ -662,6 +672,8 @@ class AppServiceProvider extends ServiceProvider
                 SongTranslation::class,
                 Studio::class,
                 Video::class,
+                Volume::class,
+                VolumeTranslation::class,
             ],
             SharedListPolicy::class => [
                 Genre::class,

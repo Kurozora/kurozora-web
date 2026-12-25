@@ -11,10 +11,14 @@ use App\Enums\Status;
 use App\Enums\TitleType;
 use App\Livewire\Anime\EditForm as AnimeEditForm;
 use App\Livewire\Edit\EntryEditForm;
+use App\Models\Chapter;
 use App\Models\Manga;
+use App\Models\Volume;
+use App\Support\EntryPresentation;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Livewire\Attributes\Computed;
 
 class EditForm extends EntryEditForm
@@ -29,6 +33,7 @@ class EditForm extends EntryEditForm
         'schedule' => ['started_at', 'ended_at', 'publication_time', 'publication_day', 'publication_season'],
         'links' => ['slug', 'external_urls'],
         'services' => ['mal_id', 'anidb_id', 'anilist_id', 'animeplanet_id', 'animeplanet_slug', 'anisearch_id', 'kitsu_id'],
+        'volumes' => [],
         'related' => ['relations'],
         'people' => ['cast', 'staff'],
         'videos' => ['videos'],
@@ -122,6 +127,58 @@ class EditForm extends EntryEditForm
     }
 
     /**
+     * The manga's volumes, then its chapters not yet in a volume, each with a link to its own edit page.
+     *
+     * @return array
+     */
+    #[Computed]
+    public function children(): array
+    {
+        $volumes = Volume::withoutGlobalScopes()
+            ->with(['translation', ...EntryPresentation::withImages(MediaCollection::Poster)])
+            ->withCount(['chapters' => fn ($query) => $query->withoutGlobalScopes()->whereNull('deleted_at')])
+            ->where('manga_id', '=', $this->entry->getKey())
+            ->whereNull('deleted_at')
+            ->orderBy('sort_index')
+            ->limit($this->childLimit + 1)
+            ->get();
+        $chapters = $volumes->count() > $this->childLimit ? new EloquentCollection : Chapter::withoutGlobalScopes()
+            ->with('translation')
+            ->where('manga_id', '=', $this->entry->getKey())
+            ->withoutLiveVolume()
+            ->whereNull('deleted_at')
+            ->orderBy('sort_index')
+            ->limit($this->childLimit - $volumes->count() + 1)
+            ->get();
+
+        $items = $volumes->take($this->childLimit)->map(fn (Volume $volume) => [
+            'key' => 'volume-' . $volume->id,
+            'label' => $volume->display_title,
+            'detail' => __(':x · :y', ['x' => $volume->label, 'y' => trans_choice('{0} No chapters|{1} 1 chapter|[2,*] :count chapters', $volume->chapters_count)]),
+            'image' => EntryPresentation::firstImage($volume, MediaCollection::Poster, 'anime_poster'),
+            'isWide' => false,
+            'editURL' => route('volumes.edit', $volume),
+        ])->concat($chapters->take($this->childLimit - $volumes->count())->map(fn (Chapter $chapter) => [
+            'key' => 'chapter-' . $chapter->id,
+            'label' => $chapter->display_title,
+            'detail' => filled($chapter->title) ? __(':x · Not yet in a volume', ['x' => $chapter->label]) : __('Not yet in a volume'),
+            'image' => null,
+            'isWide' => false,
+            'editURL' => route('chapters.edit', $chapter),
+        ]));
+
+        return [
+            'title' => __('Volumes & Chapters'),
+            'newURL' => route('manga.volumes.create', $this->entry),
+            'newLabel' => __('Add Volume'),
+            'links' => [route('manga.chapters.create', $this->entry) => __('Add Chapter')],
+            'emptyText' => __('This manga has no volumes or chapters yet.'),
+            'items' => $items->all(),
+            'hasMore' => $volumes->count() + $chapters->count() > $this->childLimit,
+        ];
+    }
+
+    /**
      * The names of the sections.
      *
      * @return array
@@ -135,6 +192,7 @@ class EditForm extends EntryEditForm
             'links' => __('Links'),
             'services' => __('Other Services'),
         ] + ($this->entry->exists ? [
+            'volumes' => __('Volumes & Chapters'),
             'related' => __('Related Titles'),
             'people' => __('Cast & Staff'),
             'videos' => __('Videos'),
