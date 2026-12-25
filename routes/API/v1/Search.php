@@ -13,4 +13,8 @@ Route::prefix('/search')
         Route::get('/suggestions', [SearchController::class, 'suggestions'])
             ->middleware('auth.kurozora:optional')
             ->name('.suggestions');
+
+        Route::get('/discover', [SearchController::class, 'discover'])
+            ->middleware('auth.kurozora:optional')
+            ->name('.discover');
     });

@@ -144,8 +144,59 @@ class SearchSuggestionsController extends Controller
         return view('search.suggestions', [
             'searchQuery' => $this->searchQuery,
             'searchResults' => $searchResults,
+            'suggestedEntities' => empty($this->searchQuery) ? static::suggestedEntities() : [],
             'quickLinks' => static::quickLinks(),
         ]);
+    }
+
+    /**
+     * The size of the top-ranked pool each kind contributes to Discover.
+     */
+    private const int DISCOVER_POOL_SIZE = 100;
+
+    /**
+     * The number of entries Discover shows.
+     */
+    private const int DISCOVER_COUNT = 15;
+
+    /**
+     * Returns the kind Discover shows for the day.
+     *
+     * @return class-string
+     */
+    public static function discoverModel(): string
+    {
+        $models = [Anime::class, Manga::class, Game::class];
+        $seed = now()->format('Y-m-d') . '-discover-kind';
+        $index = hexdec(substr(md5($seed), 0, 8)) % count($models);
+
+        return $models[$index];
+    }
+
+    /**
+     * The entities offered before a query is entered.
+     *
+     * @return array
+     */
+    public static function suggestedEntities(): array
+    {
+        $seed = now()->format('Y-m-d');
+        $searchableModel = static::discoverModel();
+
+        return $searchableModel::where('rank_total', '!=', 0)
+            ->orderBy('rank_total')
+            ->with(['genres', 'media', 'mediaStat', 'themes', 'translation'])
+            ->when(auth()->user(), function ($query, $user) {
+                $query->with(['library' => function ($query) use ($user) {
+                    $query->where('user_id', '=', $user->id);
+                }]);
+            })
+            ->take(static::DISCOVER_POOL_SIZE)
+            ->get()
+            ->sortBy(fn ($model) => md5($seed . '-' . $model->getKey()))
+            ->take(static::DISCOVER_COUNT)
+            ->values()
+            ->all();
     }
 
     /**

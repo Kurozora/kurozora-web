@@ -150,7 +150,7 @@ return [
             \App\Models\Anime::TABLE_NAME => [
                 'searchableAttributes' => ['original_title', 'title', 'synonym_titles', 'translations', 'synopsis', 'tagline', 'tags'],
                 'sortableAttributes'=> ['original_title', 'title', 'title_sort', 'duration', 'air_time', 'air_day', 'air_season', 'rank_total', 'view_count', 'started_at', 'ended_at', 'created_at', 'updated_at'],
-                'rankingRules' => ['sort', 'words', 'typo', 'proximity', 'attribute', 'exactness'],
+                'rankingRules' => ['sort', 'words', 'typo', 'proximity', 'attribute', 'exactness', 'rank_total:asc'],
                 'filterableAttributes'=> ['id', 'letter', 'country_id', 'tv_rating_id', 'media_type_id', 'source_id', 'status_id', 'genres.id', 'themes.id', 'duration', 'air_time', 'air_time_minutes', 'air_day', 'air_season', 'is_nsfw', 'episode_count', 'season_count', 'started_at', 'ended_at'],
                 'pagination' => ['maxTotalHits' => 10000],
             ],
@@ -169,20 +169,20 @@ return [
             \App\Models\Episode::TABLE_NAME => [
                 'searchableAttributes' => ['title', 'translations', 'synopsis'],
                 'sortableAttributes'=> ['duration', 'number', 'number_total', 'title', 'rank_total', 'started_at', 'ended_at', 'created_at', 'updated_at'],
-                'rankingRules' => ['sort', 'words', 'typo', 'proximity', 'attribute', 'exactness'],
+                'rankingRules' => ['sort', 'words', 'typo', 'proximity', 'attribute', 'exactness', 'rank_total:asc'],
                 'filterableAttributes'=> ['id', 'letter', 'duration', 'filler_kind', 'is_nsfw', 'is_special', 'is_premiere', 'is_finale', 'is_verified', 'number', 'number_total', 'season_id', 'tv_rating_id', 'started_at', 'ended_at'],
             ],
             \App\Models\Game::TABLE_NAME => [
                 'searchableAttributes' => ['original_title', 'title', 'synonym_titles', 'translations', 'synopsis', 'tagline', 'tags'],
                 'sortableAttributes'=> ['original_title', 'title', 'title_sort', 'duration', 'publication_day', 'publication_season', 'rank_total', 'view_count', 'edition_count', 'published_at', 'created_at', 'updated_at'],
-                'rankingRules' => ['sort', 'words', 'typo', 'proximity', 'attribute', 'exactness'],
+                'rankingRules' => ['sort', 'words', 'typo', 'proximity', 'attribute', 'exactness', 'rank_total:asc'],
                 'filterableAttributes'=> ['id', 'letter', 'duration', 'country_id', 'tv_rating_id', 'media_type_id', 'source_id', 'status_id', 'genres.id', 'themes.id', 'publication_day', 'publication_season', 'is_nsfw', 'edition_count', 'published_at'],
                 'pagination' => ['maxTotalHits' => 10000],
             ],
             \App\Models\Manga::TABLE_NAME => [
                 'searchableAttributes' => ['original_title', 'title', 'synonym_titles', 'translations', 'synopsis', 'tagline', 'tags'],
                 'sortableAttributes'=> ['original_title', 'title', 'title_sort', 'duration', 'publication_time', 'publication_day', 'publication_season', 'rank_total', 'started_at', 'ended_at', 'created_at', 'updated_at'],
-                'rankingRules' => ['sort', 'words', 'typo', 'proximity', 'attribute', 'exactness'],
+                'rankingRules' => ['sort', 'words', 'typo', 'proximity', 'attribute', 'exactness', 'rank_total:asc'],
                 'filterableAttributes'=> ['id', 'letter', 'duration', 'publication_time', 'publication_time_minutes', 'publication_day', 'publication_season', 'is_nsfw', 'country_id', 'tv_rating_id', 'media_type_id', 'source_id', 'status_id', 'genres.id', 'themes.id', 'volume_count', 'chapter_count', 'page_count', 'started_at', 'ended_at'],
                 'pagination' => ['maxTotalHits' => 10000],
             ],
@@ -195,19 +195,19 @@ return [
             \App\Models\Platform::TABLE_NAME => [
                 'searchableAttributes' => ['original_name', 'name', 'alternative_names', 'translations', 'about', 'tagline'],
                 'sortableAttributes'=> ['original_name', 'name', 'generation', 'type', 'rank_total', 'started_at', 'ended_at', 'created_at', 'updated_at'],
-                'rankingRules' => ['sort', 'words', 'typo', 'proximity', 'attribute', 'exactness'],
+                'rankingRules' => ['sort', 'words', 'typo', 'proximity', 'attribute', 'exactness', 'rank_total:asc'],
                 'filterableAttributes'=> ['id', 'letter', 'generation', 'type', 'started_at', 'ended_at'],
             ],
             \App\Models\Song::TABLE_NAME => [
                 'searchableAttributes' => ['original_title', 'title', 'artist', 'artist_names', 'original_lyrics', 'lyrics', 'translations'],
                 'sortableAttributes'=> ['artist', 'original_title', 'rank_total', 'created_at', 'updated_at'],
-                'rankingRules' => ['sort', 'words', 'typo', 'proximity', 'attribute', 'exactness'],
+                'rankingRules' => ['sort', 'words', 'typo', 'proximity', 'attribute', 'exactness', 'rank_total:asc'],
                 'filterableAttributes'=> ['id', 'letter', 'artist', 'has_synced_lyrics'],
             ],
             \App\Models\Studio::TABLE_NAME => [
                 'searchableAttributes' => ['name', 'japanese_name', 'alternative_names', 'address'],
                 'sortableAttributes'=> ['address', 'name', 'japanese_name', 'rank_total', 'founded_at', 'defunct_at', 'created_at', 'updated_at'],
-                'rankingRules' => ['sort', 'words', 'typo', 'proximity', 'attribute', 'exactness'],
+                'rankingRules' => ['sort', 'words', 'typo', 'proximity', 'attribute', 'exactness', 'rank_total:asc'],
                 'filterableAttributes'=> ['id', 'letter', 'tv_rating_id', 'type', 'address', 'is_nsfw', 'founded_at', 'defunct_at'],
             ],
             \App\Models\Tag::TABLE_NAME => [

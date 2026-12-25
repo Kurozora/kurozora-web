@@ -1,6 +1,7 @@
 @php
     $searchQuery ??= '';
     $searchResults ??= [];
+    $suggestedEntities ??= \App\Http\Controllers\Web\SearchSuggestionsController::suggestedEntities();
     $quickLinks ??= \App\Http\Controllers\Web\SearchSuggestionsController::quickLinks();
 @endphp
 
@@ -54,6 +55,31 @@
 
             @if (empty($searchResults) && !empty($searchQuery))
                 <p class="text-sm text-secondary text-center font-bold">{{ __('No search results found :(') }}</p>
+            @endif
+
+            {{-- Suggested --}}
+            @if (!empty($suggestedEntities) && empty($searchResults))
+                <x-search-header>
+                    <x-slot:title>
+                        {{ __('Suggested') }}
+                    </x-slot:title>
+                </x-search-header>
+
+                <div class="mt-4">
+                    <x-rows.container :safe-area-inset-enabled="false">
+                        @foreach ($suggestedEntities as $suggestedEntity)
+                            @if ($suggestedEntity instanceof \App\Models\Anime)
+                                <x-lockups.small-lockup :anime="$suggestedEntity" />
+                            @elseif ($suggestedEntity instanceof \App\Models\Manga)
+                                <x-lockups.small-lockup :manga="$suggestedEntity" />
+                            @elseif ($suggestedEntity instanceof \App\Models\Game)
+                                <x-lockups.small-lockup :game="$suggestedEntity" />
+                            @endif
+                        @endforeach
+                    </x-rows.container>
+
+                    <x-hr class="mt-4 mb-4 ml-4 mr-4" />
+                </div>
             @endif
 
             {{-- Quick Links --}}

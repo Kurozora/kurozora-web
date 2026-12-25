@@ -41,11 +41,22 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Pagination\LengthAwarePaginator as ConcreteLengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Laravel\Scout\Builder;
 use Uri;
 
 class SearchController extends Controller
 {
+    /**
+     * The size of the top-ranked pool trending titles and the discover feed are sampled from.
+     */
+    private const int TRENDING_POOL_SIZE = 100;
+
+    /**
+     * The number of entries the discover feed returns.
+     */
+    private const int DISCOVER_COUNT = 15;
+
     /**
      * Retrieves search results of the given type.
      *
@@ -515,26 +526,34 @@ class SearchController extends Controller
         foreach ($types as $type) {
             switch ($type) {
                 case SearchType::Characters:
-                    $resource = collect(Character::search($query)
-                        ->take($data['limit'] ?? 5)
-                        ->raw()['hits'])
-                        ->map(function (array $item): ?string {
-                            return $item['name'];
-                        });
+                    $resource = trim($query) === ''
+                        ? $this->trendingTitles(Character::class, 'name', $data['limit'] ?? 5)
+                        : collect(Character::search($query)
+                            ->take($data['limit'] ?? 5)
+                            ->raw()['hits'])
+                            ->map(function (array $item): ?string {
+                                return $item['name'];
+                            })
+                            ->all();
                     $response = $response->merge($resource);
                     break;
                 case SearchType::Episodes:
-                    $resource = collect(Episode::search($query)
-                        ->take($data['limit'] ?? 5)
-                        ->raw()['hits'])
-                        ->map(function (array $item): ?string {
-                            return $item['title'];
-                        });
+                    $resource = trim($query) === ''
+                        ? $this->trendingTitles(Episode::class, 'title', $data['limit'] ?? 5)
+                        : collect(Episode::search($query)
+                            ->take($data['limit'] ?? 5)
+                            ->raw()['hits'])
+                            ->map(function (array $item): ?string {
+                                return $item['title'];
+                            })
+                            ->all();
                     $response = $response->merge($resource);
                     break;
                 case SearchType::Games:
                     if ($scope == SearchScope::Library) {
                         $resource = $this->libraryScopedSuggestions(Game::class, $data['query'] ?? '', $data['limit'] ?? 5);
+                    } elseif (trim($query) === '') {
+                        $resource = $this->trendingTitles(Game::class, 'title', $data['limit'] ?? 5);
                     } else {
                         $resource = collect(Game::search($query)
                             ->take($data['limit'] ?? 5)
@@ -550,6 +569,8 @@ class SearchController extends Controller
                 case SearchType::Literatures:
                     if ($scope == SearchScope::Library) {
                         $resource = $this->libraryScopedSuggestions(Manga::class, $data['query'] ?? '', $data['limit'] ?? 5);
+                    } elseif (trim($query) === '') {
+                        $resource = $this->trendingTitles(Manga::class, 'title', $data['limit'] ?? 5);
                     } else {
                         $resource = collect(Manga::search($query)
                             ->take($data['limit'] ?? 5)
@@ -563,17 +584,22 @@ class SearchController extends Controller
                     $response = $response->merge($resource);
                     break;
                 case SearchType::People:
-                    $resource = collect(Person::search($query)
-                        ->take($data['limit'] ?? 5)
-                        ->raw()['hits'])
-                        ->map(function (array $item): ?string {
-                            return $item['full_name'];
-                        });
+                    $resource = trim($query) === ''
+                        ? $this->trendingTitles(Person::class, 'full_name', $data['limit'] ?? 5)
+                        : collect(Person::search($query)
+                            ->take($data['limit'] ?? 5)
+                            ->raw()['hits'])
+                            ->map(function (array $item): ?string {
+                                return $item['full_name'];
+                            })
+                            ->all();
                     $response = $response->merge($resource);
                     break;
                 case SearchType::Shows:
                     if ($scope == SearchScope::Library) {
                         $resource = $this->libraryScopedSuggestions(Anime::class, $query, $data['limit'] ?? 5);
+                    } elseif (trim($query) === '') {
+                        $resource = $this->trendingTitles(Anime::class, 'title', $data['limit'] ?? 5);
                     } else {
                         $resource = collect(Anime::search($query)
                             ->take($data['limit'] ?? 5)
@@ -586,20 +612,26 @@ class SearchController extends Controller
                     $response = $response->merge($resource);
                     break;
                 case SearchType::Songs:
-                    $resource = collect(Song::search($query)
-                        ->raw()['hits'])
-                        ->map(function (array $item): ?string {
-                            return $item['title'];
-                        });
+                    $resource = trim($query) === ''
+                        ? $this->trendingTitles(Song::class, 'title', $data['limit'] ?? 5)
+                        : collect(Song::search($query)
+                            ->raw()['hits'])
+                            ->map(function (array $item): ?string {
+                                return $item['title'];
+                            })
+                            ->all();
                     $response = $response->merge($resource);
                     break;
                 case SearchType::Studios:
-                    $resource = collect(Studio::search($query)
-                        ->take($data['limit'] ?? 5)
-                        ->raw()['hits'])
-                        ->map(function (array $item): ?string {
-                            return $item['name'];
-                        });
+                    $resource = trim($query) === ''
+                        ? $this->trendingTitles(Studio::class, 'name', $data['limit'] ?? 5)
+                        : collect(Studio::search($query)
+                            ->take($data['limit'] ?? 5)
+                            ->raw()['hits'])
+                            ->map(function (array $item): ?string {
+                                return $item['name'];
+                            })
+                            ->all();
                     $response = $response->merge($resource);
                     break;
                 case SearchType::Platforms:
@@ -637,20 +669,106 @@ class SearchController extends Controller
             }
         }
 
-        $response = $response
-            ->unique(function ($item) {
-                return strtolower(trim($item));
-            })
-            ->sort(function ($a, $b) use ($query) {
+        $response = $response->unique(function ($item) {
+            return strtolower(trim($item));
+        });
+
+        if (trim($query) !== '') {
+            $response = $response->sort(function ($a, $b) use ($query) {
                 similar_text(strtolower(trim($a)), strtolower(trim($query)), $percentA);
                 similar_text(strtolower(trim($b)), strtolower(trim($query)), $percentB);
                 return $percentB <=> $percentA;
-            })
-            ->values();
+            });
+        }
+
+        $response = $response->values();
 
         return JSONResult::success([
             'data' => $response
         ]);
+    }
+
+    /** Returns a daily-reseeded random order of the top-ranked pool. */
+    private function trendingPool(string $modelClass): Collection
+    {
+        $seed = now()->format('Y-m-d');
+
+        $query = $modelClass::where('rank_total', '!=', 0)
+            ->orderBy('rank_total')
+            ->take(static::TRENDING_POOL_SIZE);
+
+        if (method_exists($modelClass, 'translation')) {
+            $query->with('translation');
+        }
+
+        return $query->get()
+            ->sortBy(fn ($model) => md5($seed . '-' . $model->getKey()))
+            ->values();
+    }
+
+    /** Returns the title-ish column of the first entries of a daily-reseeded random sample from the top-ranked pool. */
+    private function trendingTitles(string $modelClass, string $column, int $limit): array
+    {
+        return $this->trendingPool($modelClass)
+            ->take($limit)
+            ->map(fn ($model) => $model->{$column})
+            ->filter()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Returns a daily-reseeded random sample of catalog entries to discover, as full resource identities.
+     *
+     * @param SearchRequest $request
+     *
+     * @return JsonResponse
+     */
+    public function discover(SearchRequest $request): JsonResponse
+    {
+        $data = $request->validated();
+        $limit = $data['limit'] ?? static::DISCOVER_COUNT;
+        $offset = (int) $request->input('offset', 0);
+
+        $identities = [
+            Anime::class => AnimeResourceIdentity::class,
+            Manga::class => LiteratureResourceIdentity::class,
+            Game::class => GameResourceIdentity::class,
+        ];
+
+        $model = static::discoverModel(array_keys($identities));
+        $identity = $identities[$model];
+
+        $pool = $this->trendingPool($model);
+        $page = $pool->slice($offset, $limit)->values();
+        $nextOffset = $offset + $page->count();
+
+        $response = $page->map(fn ($entry) => new $identity($entry))->values();
+
+        $nextPageURL = null;
+        if ($nextOffset < $pool->count()) {
+            $nextPageURL = str_replace($request->root(), '', $request->fullUrlWithQuery(['offset' => $nextOffset]));
+        }
+
+        return JSONResult::success([
+            'data' => $response,
+            'next' => $nextPageURL,
+        ]);
+    }
+
+    /**
+     * Returns the model Discover shows for the day.
+     *
+     * @param array $models
+     *
+     * @return class-string
+     */
+    private static function discoverModel(array $models): string
+    {
+        $seed = now()->format('Y-m-d') . '-discover-kind';
+        $index = hexdec(substr(md5($seed), 0, 8)) % count($models);
+
+        return $models[$index];
     }
 
     /**
