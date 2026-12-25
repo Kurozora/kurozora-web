@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Enums\MediaCollection;
 use App\Models\Manga;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -99,6 +100,10 @@ class LiteratureResourceBasic extends JsonResource
                 'review' => $givenRating?->description,
                 'status' => $library?->status,
                 'rewatchCount' => $library?->rewatch_count,
+                'chaptersRead' => $library?->chapters_read !== null ? (int) $library->chapters_read : null,
+                'volumesRead' => $library?->volumes_read !== null ? (int) $library->volumes_read : null,
+                'progressUnit' => $library ? $this->resource->defaultProgressUnit()->value : null,
+                'lastReadAt' => $library?->last_read_at ? Carbon::parse($library->last_read_at)->timestamp : null,
                 'isHidden' => (bool) $library?->isHidden,
                 'isFavorited' => (bool) $this->resource->isFavorited,
                 'isReminded' => $this->resource->isReminded,

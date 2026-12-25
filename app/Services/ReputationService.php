@@ -2,10 +2,50 @@
 
 namespace App\Services;
 
+use App\Enums\ViewingSource;
 use App\Models\User;
+use App\Models\UserReadChapter;
+use Illuminate\Support\Facades\DB;
 
 class ReputationService
 {
+    /**
+     * The most chapters a day that count toward reputation, so marking a whole series read at once earns no more than reading it.
+     *
+     * @var int
+     */
+    const int READ_CHAPTERS_DAILY_CAP = 50;
+
+    /**
+     * The chapters each of the given users read, counting at most the daily cap a day, and leaving imports out.
+     *
+     * @param array<int> $userIDs
+     *
+     * @return array<int, int>
+     */
+    public function readChapterCounts(array $userIDs): array
+    {
+        if (empty($userIDs)) {
+            return [];
+        }
+
+        $readChapterCounts = array_fill_keys($userIDs, 0);
+
+        UserReadChapter::query()
+            ->toBase()
+            ->select(['user_id', DB::raw('DATE(completed_at) as read_on'), DB::raw('COUNT(DISTINCT chapter_id) as chapter_count')])
+            ->whereIn('user_id', $userIDs)
+            ->whereNotNull('completed_at')
+            ->where('source', '!=', ViewingSource::Import)
+            ->groupBy(['user_id', DB::raw('DATE(completed_at)')])
+            ->get()
+            ->each(function (object $row) use (&$readChapterCounts) {
+                $readChapterCounts[(int) $row->user_id] += min((int) $row->chapter_count, self::READ_CHAPTERS_DAILY_CAP);
+            });
+
+        return $readChapterCounts;
+    }
+
     /**
      * Calculate a user's reputation score.
      *
@@ -27,6 +67,7 @@ class ReputationService
                 $user->library_completed_count,
                 $user->user_watched_episodes_count,
                 $user->user_rewatched_episodes_count,
+                $user->user_read_chapters_count,
                 $user->library_count,
                 $user->view_count,
                 $user->feed_messages_count,
@@ -58,6 +99,7 @@ class ReputationService
             8 * log10($user->media_ratings_with_description_count + 1) +        // 8→7.2, 354→20.4, 3000→27.8, 5000→29.6
             0.5 * log10($user->user_watched_episodes_count + 1) +
             0.25 * log10($user->user_rewatched_episodes_count + 1) +
+            0.5 * log10(($user->user_read_chapters_count ?? 0) + 1) +
             0.25 * log10($user->view_count + 1);
 
         // =====================================================================

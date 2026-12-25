@@ -2,20 +2,25 @@
 
 namespace App\Jobs;
 
+use App\Enums\ChapterKind;
 use App\Enums\ImportBehavior;
 use App\Enums\ImportService;
 use App\Enums\UserLibraryKind;
 use App\Enums\UserLibraryStatus;
 use App\Enums\ViewingSource;
+use App\Enums\VolumeKind;
 use App\Jobs\Concerns\ReportsLibraryImportProgress;
 use App\Models\Anime;
+use App\Models\Chapter;
 use App\Models\Episode;
 use App\Models\Manga;
 use App\Models\MediaRating;
 use App\Models\Season;
 use App\Models\User;
 use App\Models\UserLibrary;
+use App\Models\Volume;
 use App\Services\EpisodeViewingService;
+use App\Services\MangaReadingService;
 use App\Notifications\LibraryImportFinished;
 use App\Scopes\MorphTvRatingScope;
 use Artisan;
@@ -58,6 +63,13 @@ class ProcessMALImport implements ShouldQueue
      * @var int
      */
     protected const int MAX_REWATCH_COUNT = 100;
+
+    /**
+     * The most chapters or volumes an imported manga can count as read.
+     *
+     * @var int
+     */
+    protected const int MAX_READ_COUNT = 10000;
 
     /**
      * The user to whose library data should be imported.
@@ -237,7 +249,7 @@ class ProcessMALImport implements ShouldQueue
         }
 
         // Add the anime to their library
-        UserLibrary::withTrashed()->updateOrCreate([
+        $userLibrary = UserLibrary::withTrashed()->updateOrCreate([
             'user_id' => $this->user->id,
             'trackable_type' => $model->getMorphClass(),
             'trackable_id' => $model->id,
@@ -268,7 +280,72 @@ class ProcessMALImport implements ShouldQueue
             $this->markEpisodesWatched($model, $entry['progress'], $endedAt ?? $startedAt ?? now());
         }
 
+        if ($model instanceof Manga) {
+            $this->importReadingProgress($model, $userLibrary, $entry, $endedAt ?? $startedAt ?? now());
+        }
+
         $this->registerSuccess($model->id, $malID, $status, $rating);
+    }
+
+    /**
+     * Imports how far the user has read a manga.
+     *
+     * The manga's first chapters and volumes in the catalog are marked
+     * read, like an anime's first episodes. Reads the user has stay. A
+     * manga without chapters or volumes in the catalog keeps the counts in
+     * its library entry: the larger ones, or the imported ones when
+     * overwriting.
+     *
+     * @param Manga       $manga
+     * @param UserLibrary $userLibrary
+     * @param array       $entry
+     * @param Carbon      $completedAt
+     *
+     * @return void
+     */
+    protected function importReadingProgress(Manga $manga, UserLibrary $userLibrary, array $entry, Carbon $completedAt): void
+    {
+        $chapterCount = min(max(0, (int) $entry['progress']), self::MAX_READ_COUNT);
+        $volumeCount = min(max(0, (int) ($entry['volume_progress'] ?? 0)), self::MAX_READ_COUNT);
+
+        if ($chapterCount === 0 && $volumeCount === 0) {
+            return;
+        }
+
+        $chapterIDs = Chapter::withoutGlobalScopes()
+            ->where('manga_id', '=', $manga->id)
+            ->whereNull('deleted_at')
+            ->where('kind', '=', ChapterKind::Regular)
+            ->orderBy('sort_index')
+            ->limit($chapterCount)
+            ->pluck('id');
+        $volumeIDs = Volume::withoutGlobalScopes()
+            ->where('manga_id', '=', $manga->id)
+            ->whereNull('deleted_at')
+            ->where('kind', '=', VolumeKind::Regular)
+            ->orderBy('sort_index')
+            ->limit($volumeCount)
+            ->pluck('id');
+        $readingService = app(MangaReadingService::class);
+
+        if ($chapterIDs->isNotEmpty() || $volumeIDs->isNotEmpty()) {
+            $readingService->markVolumesRead($this->user, $volumeIDs, ViewingSource::Import(), $completedAt, false);
+            $readingService->markChaptersRead($this->user, $chapterIDs, ViewingSource::Import(), $completedAt, false);
+            return;
+        }
+
+        $isOverwriting = $this->behavior->value === ImportBehavior::Overwrite;
+        $chaptersRead = $isOverwriting ? $chapterCount : max($chapterCount, (int) $userLibrary->chapters_read);
+        $volumesRead = $isOverwriting ? $volumeCount : max($volumeCount, (int) $userLibrary->volumes_read);
+
+        $userLibrary->chapters_read = $chaptersRead ?: null;
+        $userLibrary->volumes_read = $volumesRead ?: null;
+        $userLibrary->last_read_at ??= $completedAt;
+
+        if ($userLibrary->isDirty()) {
+            // The entry was just indexed, and reading isn't something people search for.
+            UserLibrary::withoutSyncingToSearch(fn () => $userLibrary->save());
+        }
     }
 
     /**

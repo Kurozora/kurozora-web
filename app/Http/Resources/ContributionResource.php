@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Enums\ChangeStatus;
 use App\Models\Anime;
+use App\Models\Chapter;
 use App\Models\Character;
 use App\Models\Contribution;
 use App\Models\ContributionChange;
@@ -22,6 +23,7 @@ use App\Models\Studio;
 use App\Models\Tag;
 use App\Models\Theme;
 use App\Models\TitleDuplicate;
+use App\Models\Volume;
 use App\Support\ContributionFormatter;
 use App\Support\ContributionSourceClassifier;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -92,6 +94,8 @@ class ContributionResource extends JsonResource
                     Game::class => 'games',
                     Season::class => 'seasons',
                     Episode::class => 'episodes',
+                    Volume::class => 'volumes',
+                    Chapter::class => 'chapters',
                     Person::class => 'people',
                     Character::class => 'characters',
                     Studio::class => 'studios',
@@ -107,7 +111,7 @@ class ContributionResource extends JsonResource
                 },
                 'entryID' => match (true) {
                     $contribution->model_id === null => null,
-                    $contribution->relationLoaded('model') && ($contribution->model instanceof Episode || $contribution->model instanceof Season) => $contribution->model->public_id,
+                    $contribution->relationLoaded('model') && ($contribution->model instanceof Episode || $contribution->model instanceof Season || $contribution->model instanceof Volume || $contribution->model instanceof Chapter) => $contribution->model->public_id,
                     default => (string) $contribution->model_id,
                 },
                 'changes' => $contribution->fieldChanges

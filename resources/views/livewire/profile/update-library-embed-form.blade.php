@@ -177,7 +177,7 @@
                 <x-checkbox :trailing="true" wire:model.live="options.shows_full_titles">{{ __('Full Titles') }}</x-checkbox>
             </div>
 
-            @if ($libraryEmbed->kind === \App\Enums\UserLibraryKind::Anime)
+            @if (in_array($libraryEmbed->kind, [\App\Enums\UserLibraryKind::Anime, \App\Enums\UserLibraryKind::Manga], true))
                 <x-settings.separator />
 
                 <div class="flex items-center h-11 pl-4 pr-4">

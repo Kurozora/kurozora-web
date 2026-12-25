@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Enums\MediaCollection;
 use App\Models\Anime;
+use App\Models\Chapter;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
@@ -16,6 +17,7 @@ use App\Models\Season;
 use App\Models\Song;
 use App\Models\Studio;
 use App\Models\Theme;
+use App\Models\Volume;
 use Illuminate\Database\Eloquent\Model;
 
 final class StaffSubjectSearch
@@ -129,6 +131,8 @@ final class StaffSubjectSearch
             $subject instanceof Studio => route('studios.details', $subject),
             $subject instanceof Song => route('songs.details', $subject),
             $subject instanceof Episode => route('episodes.details', $subject),
+            $subject instanceof Volume => route('volumes.details', $subject),
+            $subject instanceof Chapter => MangaReading::chapterURL($subject),
             $subject instanceof Genre => route('genres.details', $subject),
             $subject instanceof Theme => route('themes.details', $subject),
             default => null,

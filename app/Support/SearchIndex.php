@@ -368,6 +368,12 @@ final class SearchIndex
                     $query->where(UserLibrary::TABLE_NAME . '.is_hidden', '=', false);
                 })
                 ->wherePivotIn('status', $this->libraryStatuses);
+
+            foreach ($this->criteria->libraryOrders() as $order) {
+                $column = UserLibrary::TABLE_NAME . '.' . $order['column'];
+                $query->orderByRaw($column . ' IS NULL')
+                    ->orderBy($column, $order['direction']);
+            }
         }
 
         if ($this->hydrate !== null) {
@@ -433,7 +439,7 @@ final class SearchIndex
             }
 
             return $order;
-        }, $this->criteria->orders());
+        }, $this->criteria->engineOrders());
     }
 
     /**
@@ -602,7 +608,7 @@ final class SearchIndex
 
         $scopeFilters = $this->scopeFilters($query);
 
-        if ($scopeFilters === null) {
+        if ($scopeFilters === null || !empty($this->criteria->libraryOrders())) {
             return $this->paginateLibraryInMemory($libraryIds);
         }
 
@@ -657,9 +663,10 @@ final class SearchIndex
         }
 
         $models = $query->get()->keyBy('id');
-        $orders = $this->criteria->orders();
+        $orders = $this->criteria->engineOrders();
+        $libraryOrders = $this->criteria->libraryOrders();
 
-        if (empty($orders)) {
+        if (empty($orders) && empty($libraryOrders)) {
             $sorted = collect($matchedIds)
                 ->map(fn ($id) => $models->get($id))
                 ->filter()
@@ -671,6 +678,36 @@ final class SearchIndex
                 $sorted = $order['direction'] === 'asc'
                     ? $sorted->sortBy($order['column'])
                     : $sorted->sortByDesc($order['column']);
+            }
+
+            if (!empty($libraryOrders)) {
+                $libraryRows = UserLibrary::where('user_id', '=', $this->libraryUser->id)
+                    ->where('trackable_type', '=', $this->modelClass)
+                    ->whereIn('trackable_id', $matchedIds)
+                    ->get(['trackable_id', ...array_column($libraryOrders, 'column')])
+                    ->keyBy('trackable_id');
+
+                foreach (array_reverse($libraryOrders) as $order) {
+                    $column = $order['column'];
+                    $sorted = $sorted->sort(function ($left, $right) use ($libraryRows, $column, $order) {
+                        $leftValue = $libraryRows->get($left->id)?->{$column};
+                        $rightValue = $libraryRows->get($right->id)?->{$column};
+
+                        if ($leftValue === $rightValue) {
+                            return 0;
+                        }
+                        if ($leftValue === null) {
+                            return 1;
+                        }
+                        if ($rightValue === null) {
+                            return -1;
+                        }
+
+                        $comparison = $leftValue <=> $rightValue;
+
+                        return $order['direction'] === 'asc' ? $comparison : -$comparison;
+                    });
+                }
             }
 
             $sorted = $sorted->values();

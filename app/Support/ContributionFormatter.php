@@ -9,6 +9,7 @@ use App\Enums\ContributionSourceKind;
 use App\Enums\ContributionKind;
 use App\Enums\Language;
 use App\Models\Anime;
+use App\Models\Chapter;
 use App\Models\Character;
 use App\Models\Contribution;
 use App\Models\ContributionChange;
@@ -27,6 +28,8 @@ use App\Models\Song;
 use App\Models\Studio;
 use App\Models\Tag;
 use App\Models\Theme;
+use App\Models\Volume;
+use App\Support\MangaReading;
 use BenSampo\Enum\Enum;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
@@ -179,6 +182,8 @@ final class ContributionFormatter
                 Character::class => ['translation'],
                 Season::class => ['anime' => fn ($query) => $query->withoutGlobalScopes()->with('translation')],
                 Episode::class => ['season' => fn ($query) => $query->withoutGlobalScopes()->with(['anime' => fn ($query) => $query->withoutGlobalScopes()->with('translation')])],
+                Volume::class => ['translation', 'manga' => fn ($query) => $query->withoutGlobalScopes()->with('translation')],
+                Chapter::class => ['translation', 'manga' => fn ($query) => $query->withoutGlobalScopes()->with('translation')],
             ])]);
 
         return self::forChanges($contributions->flatMap->fieldChanges->values());
@@ -203,6 +208,7 @@ final class ContributionFormatter
                     ...match ($modelClass) {
                         Season::class => ['anime.translation'],
                         Episode::class => ['season.anime.translation'],
+                        Volume::class, Chapter::class => ['manga.translation'],
                         default => [],
                     },
                 ])
@@ -397,6 +403,8 @@ final class ContributionFormatter
             $title instanceof Character => route('characters.details', $title),
             $title instanceof Season => route('seasons.episodes', $title),
             $title instanceof Episode => route('episodes.details', $title),
+            $title instanceof Volume => route('volumes.details', $title),
+            $title instanceof Chapter => MangaReading::chapterURL($title),
             $title instanceof Studio => route('studios.details', $title),
             $title instanceof Song => route('songs.details', $title),
             $title instanceof Genre => route('genres.details', $title),
@@ -423,6 +431,8 @@ final class ContributionFormatter
             return match (Relation::getMorphedModel($contribution->model_type) ?? $contribution->model_type) {
                 Season::class => __('New season of :x', ['x' => $parentTitle]),
                 Episode::class => __('New episode of :x', ['x' => $parentTitle]),
+                Volume::class => __('New volume of :x', ['x' => $parentTitle]),
+                Chapter::class => __('New chapter of :x', ['x' => $parentTitle]),
                 default => __('New entry'),
             };
         }
@@ -455,6 +465,7 @@ final class ContributionFormatter
             $entry === null => __('Unknown Title'),
             $entry instanceof Season => __(':x · :y', ['x' => $entry->anime?->title, 'y' => $entry->title]),
             $entry instanceof Episode => __(':x · Episode :y', ['x' => $entry->season?->anime?->title, 'y' => $entry->number_total]),
+            $entry instanceof Volume, $entry instanceof Chapter => __(':x · :y', ['x' => $entry->manga?->title, 'y' => $entry->label]),
             default => (string) EntryPresentation::displayName($entry),
         };
     }

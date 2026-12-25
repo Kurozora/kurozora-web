@@ -118,6 +118,8 @@ require 'Web/Tip Jar.php';
 require 'Web/Trakt.php';
 require 'Web/TVDB.php';
 require 'Web/UpNext.php';
+require 'Web/Volumes.php';
+require 'Web/Chapters.php';
 require 'Web/Minigames/Kotodama.php';
 
 // Knowledge Base

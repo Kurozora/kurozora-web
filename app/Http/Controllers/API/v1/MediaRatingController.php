@@ -23,6 +23,7 @@ use App\Http\Resources\RatingCategoryResource;
 use App\Http\Resources\SongResourceIdentity;
 use App\Http\Resources\StudioResourceIdentity;
 use App\Models\Anime;
+use App\Models\Manga;
 use App\Models\Episode;
 use App\Models\MediaRating;
 use App\Models\MediaRatingRevision;
@@ -80,8 +81,8 @@ class MediaRatingController extends Controller
             ->limit(MediaRatingRevision::MAXIMUM_KEPT)
             ->get();
 
-        // Only anime carry a progress total, so only they are worth the extra query.
-        if ($mediaRating->model_type === Anime::class) {
+        // Only anime and manga carry a progress total, so only they are worth the extra query.
+        if (in_array($mediaRating->model_type, [Anime::class, Manga::class], true)) {
             $mediaRating->loadMissing('model');
         }
 

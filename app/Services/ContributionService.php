@@ -1745,7 +1745,7 @@ class ContributionService
         foreach ($newValues as $key => $value) {
             $field = $entity::contributionField($key)
                 ?? throw new InvalidArgumentException('No contribution field is registered for ' . $key . '.');
-            $rules += $field->validationRules($entity, $key);
+            $rules += $field->validationRules($entity, $key, $newValues);
             $attributeNames[$key] = $field->name;
 
             if ($field->location !== ContributionFieldLocation::Translation) {

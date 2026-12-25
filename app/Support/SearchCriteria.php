@@ -9,6 +9,16 @@ use Illuminate\Support\Collection;
 final class SearchCriteria
 {
     /**
+     * The orders that sort by a column of the user's library entries.
+     *
+     * The search engine indexes titles, not library entries, so these
+     * orders are only applied to library listings in the database.
+     *
+     * @var string[]
+     */
+    const array LIBRARY_ORDER_COLUMNS = ['last_read_at'];
+
+    /**
      * The search string.
      *
      * @var string $search
@@ -138,7 +148,27 @@ final class SearchCriteria
     {
         [$wheres, $whereIns] = $this->wheres();
 
-        return $this->search !== '' || !empty($wheres) || !empty($whereIns) || !empty($this->orders());
+        return $this->search !== '' || !empty($wheres) || !empty($whereIns) || !empty($this->engineOrders());
+    }
+
+    /**
+     * The selected orders the search engine can apply.
+     *
+     * @return array
+     */
+    public function engineOrders(): array
+    {
+        return array_values(array_filter($this->orders(), fn (array $order) => !in_array($order['column'], self::LIBRARY_ORDER_COLUMNS, true)));
+    }
+
+    /**
+     * The selected orders on the columns of the user's library entries.
+     *
+     * @return array
+     */
+    public function libraryOrders(): array
+    {
+        return array_values(array_filter($this->orders(), fn (array $order) => in_array($order['column'], self::LIBRARY_ORDER_COLUMNS, true)));
     }
 
     /**

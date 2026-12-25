@@ -523,7 +523,39 @@ class LibraryEmbed extends KModel
                 : __('Ep :x', ['x' => $watchedEpisodeCount]);
         }
 
+        if ($this->showsReadingProgress()) {
+            $information[] = $this->libraryEntry($title)?->progressLabel();
+        }
+
         return implode(' · ', array_filter($information));
+    }
+
+    /**
+     * Whether the embed shows how far the user read each manga.
+     *
+     * @return bool
+     */
+    public function showsReadingProgress(): bool
+    {
+        return $this->shows_progress && $this->kind === UserLibraryKind::Manga;
+    }
+
+    /**
+     * The user's library entry for a title the embed lists.
+     *
+     * @param Model $title
+     *
+     * @return UserLibrary|null
+     */
+    public function libraryEntry(Model $title): ?UserLibrary
+    {
+        if ($title->pivot === null) {
+            return null;
+        }
+
+        return (new UserLibrary)
+            ->setRawAttributes($title->pivot->getAttributes(), true)
+            ->setRelation('trackable', $title);
     }
 
     /**

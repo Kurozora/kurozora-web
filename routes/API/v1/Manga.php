@@ -2,6 +2,7 @@
 
 use App\Enums\UserLibraryKind;
 use App\Http\Controllers\API\v1\HistoryController;
+use App\Http\Controllers\API\v1\MangaCatalogController;
 use App\Http\Controllers\API\v1\MangaController;
 use App\Http\Controllers\API\v1\MangaDeletionController;
 use App\Http\Controllers\API\v1\MangaEditingController;
@@ -150,6 +151,14 @@ Route::prefix('/manga')
 
                 Route::get('/cast', [MangaController::class, 'cast'])
                     ->name('.cast');
+
+                Route::get('/volumes', [MangaCatalogController::class, 'volumes'])
+                    ->middleware('auth.kurozora:optional')
+                    ->name('.volumes');
+
+                Route::get('/chapters', [MangaCatalogController::class, 'chapters'])
+                    ->middleware('auth.kurozora:optional')
+                    ->name('.chapters');
 
                 Route::get('/languages', [MangaController::class, 'languages'])
                     ->name('.languages');

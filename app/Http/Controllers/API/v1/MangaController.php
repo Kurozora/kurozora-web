@@ -198,6 +198,12 @@ class MangaController extends Controller
                             $query->limit(Manga::MAXIMUM_RELATIONSHIPS_LIMIT);
                         };
                         break;
+                    case 'volumes':
+                        $includeArray['volumes'] = function ($query) {
+                            $query->select(['id', 'manga_id', 'public_id'])
+                                ->limit(Manga::MAXIMUM_RELATIONSHIPS_LIMIT);
+                        };
+                        break;
                 }
             }
         }
@@ -303,6 +309,12 @@ class MangaController extends Controller
                     case 'studios':
                         $includeArray['studios'] = function ($query) {
                             $query->limit(Manga::MAXIMUM_RELATIONSHIPS_LIMIT);
+                        };
+                        break;
+                    case 'volumes':
+                        $includeArray['volumes'] = function ($query) {
+                            $query->select(['id', 'manga_id', 'public_id'])
+                                ->limit(Manga::MAXIMUM_RELATIONSHIPS_LIMIT);
                         };
                         break;
                 }

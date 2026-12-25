@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Enums\MediaCollection;
 use App\Enums\StaffActionKind;
 use App\Models\Anime;
+use App\Models\Chapter;
 use App\Models\Comment;
 use App\Models\Episode;
 use App\Models\FeedMessage;
@@ -18,6 +19,7 @@ use App\Models\StaffAction;
 use App\Models\Studio;
 use App\Models\Theme;
 use App\Models\User;
+use App\Models\Volume;
 use App\Observers\MediaRatingObserver;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -32,7 +34,7 @@ final class ModeratedItemCards
      *
      * @var string[]
      */
-    const array TV_RATED_KINDS = [Anime::class, Manga::class, Game::class, Season::class, Episode::class, Studio::class, Genre::class, Theme::class];
+    const array TV_RATED_KINDS = [Anime::class, Manga::class, Game::class, Season::class, Episode::class, Volume::class, Chapter::class, Studio::class, Genre::class, Theme::class];
 
     /**
      * Limits a query to the items on entries within the viewer's TV rating.

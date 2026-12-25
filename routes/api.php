@@ -25,6 +25,7 @@ Route::prefix('/v1')
         require 'API/v1/Anime.php';
         require 'API/v1/Broadcasting.php';
         require 'API/v1/Cast.php';
+        require 'API/v1/Chapters.php';
         require 'API/v1/Characters.php';
         require 'API/v1/Charts.php';
         require 'API/v1/Contributions.php';
@@ -61,6 +62,7 @@ Route::prefix('/v1')
         require 'API/v1/Theme Store.php';
         require 'API/v1/Tools.php';
         require 'API/v1/Users.php';
+        require 'API/v1/Volumes.php';
         require 'API/v1/Minigames/Kotodama.php';
     });
 

@@ -6,6 +6,7 @@ use App\Support\Journal\JournalArrangement;
 use App\Support\Journal\JournalDay;
 use App\Support\Journal\JournalEntry;
 use App\Support\Journal\JournalPresenter;
+use App\Support\Journal\JournalReading;
 use App\Support\Journal\JournalTimelineScale;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
@@ -112,6 +113,7 @@ class JournalRows extends Component
             'graph' => $this->graphRows(),
             'timeline' => $this->timelineRows(),
             'undated' => $this->entries($this->arrangement->undatedEntries),
+            'reading' => $this->readingRows(),
             default => $this->listRows(),
         };
     }
@@ -149,6 +151,44 @@ class JournalRows extends Component
         return [
             'items' => $items,
             'presenter' => new JournalPresenter($this->arrangement, $entries, false),
+            'hasMorePages' => $offset + self::ROWS_PER_PAGE < count($rows),
+        ];
+    }
+
+    /**
+     * The days and manga of the reading journal on the current page.
+     *
+     * @return array
+     */
+    protected function readingRows(): array
+    {
+        $rows = [];
+
+        foreach (JournalReading::current()->days as $day) {
+            foreach ($day['entries'] as $entry) {
+                $rows[] = [$day, $entry];
+            }
+        }
+
+        $offset = ($this->page - 1) * self::ROWS_PER_PAGE;
+        $previousDayKey = $offset > 0 ? ($rows[$offset - 1][0]['key'] ?? null) : null;
+        $items = [];
+        $entries = [];
+
+        foreach (array_slice($rows, $offset, self::ROWS_PER_PAGE) as [$day, $entry]) {
+            // A day continuing from the previous page keeps its heading there.
+            if ($day['key'] !== $previousDayKey) {
+                $items[] = ['day' => $day['date']];
+                $previousDayKey = $day['key'];
+            }
+
+            $items[] = ['entry' => $entry];
+            $entries[] = $entry;
+        }
+
+        return [
+            'items' => $items,
+            'mangas' => JournalReading::mangas($entries),
             'hasMorePages' => $offset + self::ROWS_PER_PAGE < count($rows),
         ];
     }
@@ -228,6 +268,7 @@ class JournalRows extends Component
         return view(match ($this->viewMode) {
             'graph' => 'livewire.components.journal-rows.graph',
             'timeline' => 'livewire.components.journal-rows.timeline',
+            'reading' => 'livewire.components.journal-rows.reading',
             default => 'livewire.components.journal-rows.list',
         });
     }

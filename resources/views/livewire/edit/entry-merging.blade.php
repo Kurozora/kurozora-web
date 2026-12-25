@@ -51,20 +51,22 @@
                             ? __('Appearances, ratings and notes move to the character that stays, and this character is deleted. Their address leads to the character that stays.')
                             : __('Appearances, ratings and notes move to the character that stays, and this character is deleted. That happens in 48 hours.'),
                         'season' => __('Episodes the other season lacks move to it, and the rest merge into its episodes with the same number. Watched episodes, ratings, notes and comments move along, and this season is deleted.') . ($isOwner ? '' : ' ' . __('That happens in 48 hours, or once the owner approves when more than 25 people watched it.')),
+                        'volume' => __('Its chapters move to the volume that stays, and this volume is deleted.') . ($isOwner ? '' : ' ' . __('That happens in 48 hours.')),
+                        'chapter' => __('This chapter is deleted, and the chapter that stays takes its place.') . ($isOwner ? '' : ' ' . __('That happens in 48 hours.')),
                         default => __('Watched episodes, ratings, notes and comments move to the episode that stays, and this episode is deleted.') . ($isOwner ? '' : ' ' . __('That happens in 48 hours, or once the owner approves when more than 25 people watched it.')),
                     } }}
                 </p>
 
                 <div>
-                    <label class="block text-sm font-semibold mb-2" for="entry-keeper-search">{{ match ($kind) { 'manga', 'game' => __('Title That Stays'), 'person' => __('Person That Stays'), 'character' => __('Character That Stays'), 'season' => __('Season That Stays'), default => __('Episode That Stays') } }}</label>
+                    <label class="block text-sm font-semibold mb-2" for="entry-keeper-search">{{ match ($kind) { 'manga', 'game' => __('Title That Stays'), 'person' => __('Person That Stays'), 'character' => __('Character That Stays'), 'season' => __('Season That Stays'), 'volume' => __('Volume That Stays'), 'chapter' => __('Chapter That Stays'), default => __('Episode That Stays') } }}</label>
 
                     <x-edit.title-picker
                         id="entry-keeper-search"
                         :matches="$this->matches"
                         :picked="new \Illuminate\Database\Eloquent\Collection(array_filter([$this->keeper]))"
                         :limit="1"
-                        :placeholder="match ($kind) { 'game' => __('Search for the game to keep'), 'manga' => __('Search for the manga to keep'), 'person' => __('Search for the person to keep'), 'character' => __('Search for the character to keep'), 'season' => __('Search for the season to keep'), default => __('Search for the episode to keep') }"
-                        :empty-text="match ($kind) { 'manga', 'game' => __('Search for the title that stays.'), 'person' => __('Search for the person that stays.'), 'character' => __('Search for the character that stays.'), 'season' => __('Search for the season that stays.'), default => __('Search by number or title for the episode that stays.') }"
+                        :placeholder="match ($kind) { 'game' => __('Search for the game to keep'), 'manga' => __('Search for the manga to keep'), 'person' => __('Search for the person to keep'), 'character' => __('Search for the character to keep'), 'season' => __('Search for the season to keep'), 'volume' => __('Search for the volume to keep'), 'chapter' => __('Search for the chapter to keep'), default => __('Search for the episode to keep') }"
+                        :empty-text="match ($kind) { 'manga', 'game' => __('Search for the title that stays.'), 'person' => __('Search for the person that stays.'), 'character' => __('Search for the character that stays.'), 'season' => __('Search for the season that stays.'), 'volume' => __('Search by number or title for the volume that stays.'), 'chapter' => __('Search by number or title for the chapter that stays.'), default => __('Search by number or title for the episode that stays.') }"
                         toggle-action="pickKeeper"
                         remove-action="clearKeeper"
                     />

@@ -7,6 +7,7 @@ use App\Enums\UserLibraryStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GetProfileLibraryRequest;
 use App\Http\Requests\GetSearchIndexRequest;
+use App\Models\Manga;
 use App\Models\User;
 use App\Models\UserLibrary;
 use App\Support\SearchCriteria;
@@ -83,7 +84,7 @@ class LibraryController extends Controller
         $criteria = SearchCriteria::fromRequest(
             $request,
             filters: $filters,
-            orders: $modelClass::webSearchOrders(),
+            orders: $modelClass === Manga::class ? Manga::webLibraryOrders() : $modelClass::webSearchOrders(),
             searchTypes: $searchTypes,
         );
 

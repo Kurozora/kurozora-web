@@ -191,7 +191,7 @@ class DeclaredTypes
      *
      * @var string
      */
-    private const MOMENTUM = 'array{episodesWatched: int, secondsWatched: int, finishedCount: int, lifetimeEpisodes: int, nextMilestone: int, episodesToMilestone: int, weekStreak: int, hasMomentum: bool}';
+    private const MOMENTUM = 'array{episodesWatched: int, secondsWatched: int, chaptersRead: int, finishedCount: int, lifetimeEpisodes: int, nextMilestone: int, episodesToMilestone: int, weekStreak: int, hasMomentum: bool}';
 
     /**
      * A WebAuthn credential in the browser format.

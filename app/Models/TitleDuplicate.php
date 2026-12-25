@@ -43,6 +43,8 @@ class TitleDuplicate extends KModel
                 Anime::class => ['translation'],
                 Season::class => ['translation'],
                 Episode::class => ['translation'],
+                Volume::class => ['translation'],
+                Chapter::class => ['translation'],
             ]),
         ];
     }
