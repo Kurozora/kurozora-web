@@ -5,12 +5,15 @@ namespace App\Services;
 use App\Enums\Status;
 use App\Enums\UserLibraryKind;
 use App\Enums\UserLibraryStatus;
+use App\Enums\ViewingSource;
 use App\Enums\WeeklyDigestSection;
 use App\Models\Anime;
 use App\Models\Casting;
+use App\Models\Chapter;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\Manga;
 use App\Models\MediaCast;
 use App\Models\MediaGenre;
 use App\Models\MediaStaff;
@@ -18,6 +21,7 @@ use App\Models\Person;
 use App\Models\Season;
 use App\Models\User;
 use App\Models\UserLibrary;
+use App\Models\UserReadChapter;
 use App\Models\UserWatchedEpisode;
 use Carbon\Carbon;
 use Carbon\CarbonInterval;
@@ -238,7 +242,7 @@ class WeeklyDigestService
 
         return [
             'momentum' => $momentum,
-            'hasMomentum' => $momentum['episodesWatched'] > 0 || $momentum['finishedCount'] > 0,
+            'hasMomentum' => $momentum['episodesWatched'] > 0 || $momentum['chaptersRead'] > 0 || $momentum['finishedCount'] > 0,
             'watchedTime' => $momentum['secondsWatched'] > 0
                 ? CarbonInterval::seconds($momentum['secondsWatched'])->cascade()->forHumans(['short' => true, 'parts' => 2])
                 : null,
@@ -757,6 +761,8 @@ class WeeklyDigestService
             ->join(Episode::TABLE_NAME, Episode::TABLE_NAME . '.id', '=', UserWatchedEpisode::TABLE_NAME . '.episode_id')
             ->sum(Episode::TABLE_NAME . '.duration');
 
+        $chaptersRead = $this->chaptersRead($user, $windowStart, $windowEnd);
+
         $finishedCount = UserLibrary::where('user_id', '=', $user->id)
             ->whereBetween('ended_at', [$windowStart, $windowEnd])
             ->count();
@@ -767,12 +773,33 @@ class WeeklyDigestService
         return [
             'episodesWatched' => $episodesWatched,
             'secondsWatched' => $secondsWatched,
+            'chaptersRead' => $chaptersRead,
             'finishedCount' => $finishedCount,
             'lifetimeEpisodes' => $lifetimeEpisodes,
             'nextMilestone' => $nextMilestone,
             'episodesToMilestone' => $nextMilestone - $lifetimeEpisodes,
             'weekStreak' => $this->watchStreak($user),
         ];
+    }
+
+    /**
+     * The chapters the user read in the window, leaving out imports.
+     *
+     * @param User   $user
+     * @param Carbon $windowStart
+     * @param Carbon $windowEnd
+     *
+     * @return int
+     */
+    private function chaptersRead(User $user, Carbon $windowStart, Carbon $windowEnd): int
+    {
+        return UserReadChapter::completed()
+            ->join(Chapter::TABLE_NAME, Chapter::TABLE_NAME . '.id', '=', UserReadChapter::TABLE_NAME . '.chapter_id')
+            ->where(UserReadChapter::TABLE_NAME . '.user_id', '=', $user->id)
+            ->whereNull(Chapter::TABLE_NAME . '.deleted_at')
+            ->where(UserReadChapter::TABLE_NAME . '.source', '!=', ViewingSource::Import)
+            ->whereBetween(UserReadChapter::TABLE_NAME . '.completed_at', [$windowStart, $windowEnd])
+            ->count();
     }
 
     /**

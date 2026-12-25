@@ -596,6 +596,7 @@ final class SearchIndex
             'rating_average' => MediaStat::TABLE_NAME . '.rating_average',
             'my_rating' => MediaRating::TABLE_NAME . '.rating',
             'updated_at' => $library . '.updated_at',
+            'last_read_at' => $library . '.last_read_at',
             default => $library . '.created_at',
         };
 
@@ -615,6 +616,8 @@ final class SearchIndex
 
         if (in_array($order['column'], ['rating_average', 'my_rating'], true)) {
             $query->orderByRaw('COALESCE(' . $column . ', 0) = 0');
+        } elseif ($order['column'] === 'last_read_at') {
+            $query->orderByRaw($column . ' IS NULL');
         }
 
         return $query->orderBy($column, $order['direction'])

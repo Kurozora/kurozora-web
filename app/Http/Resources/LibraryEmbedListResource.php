@@ -53,6 +53,17 @@ class LibraryEmbedListResource extends JsonResource
                     ];
                 }
 
+                if ($libraryEmbed->showsReadingProgress()) {
+                    $userLibrary = $libraryEmbed->libraryEntry($title);
+                    $attributes['progress'] = [
+                        'chaptersRead' => $userLibrary?->chapters_read !== null ? (int) $userLibrary->chapters_read : null,
+                        'volumesRead' => $userLibrary?->volumes_read !== null ? (int) $userLibrary->volumes_read : null,
+                        'unit' => $userLibrary?->effectiveProgressUnit()?->value,
+                        'totalChapters' => $title->chapter_count ?: null,
+                        'totalVolumes' => $title->volume_count ?: null,
+                    ];
+                }
+
                 if ($libraryEmbed->shows_rating) {
                     $rating = $userRatings->get($title->id);
                     $attributes['rating'] = $rating === null ? null : (float) $rating;

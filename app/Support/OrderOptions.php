@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Models\Manga;
+
 class OrderOptions
 {
     /**
@@ -9,7 +11,7 @@ class OrderOptions
      *
      * @var string[]
      */
-    const array LIBRARY_ORDERS = ['added_at', 'updated_at', 'rating_average', 'my_rating'];
+    const array LIBRARY_ORDERS = ['added_at', 'updated_at', 'last_read_at', 'rating_average', 'my_rating'];
 
     /**
      * The orders by when an entry was added.
@@ -68,6 +70,11 @@ class OrderOptions
             'Best' => 'desc',
             'Worst' => 'asc',
         ];
+        $recentFirst = [
+            'Default' => null,
+            'Recent' => 'desc',
+            'Oldest' => 'asc',
+        ];
 
         $orders = [
             ...$catalogOrders,
@@ -82,18 +89,23 @@ class OrderOptions
             ],
             'updated_at' => [
                 'title' => __('Last Updated'),
-                'options' => [
-                    'Default' => null,
-                    'Recent' => 'desc',
-                    'Oldest' => 'asc',
-                ],
+                'options' => $recentFirst,
                 'selected' => null,
             ],
-            'rating_average' => [
-                'title' => __('Rating'),
-                'options' => $bestFirst,
+        ];
+
+        if ($modelClass === Manga::class) {
+            $orders['last_read_at'] = [
+                'title' => __('Last Read'),
+                'options' => $recentFirst,
                 'selected' => null,
-            ],
+            ];
+        }
+
+        $orders['rating_average'] = [
+            'title' => __('Rating'),
+            'options' => $bestFirst,
+            'selected' => null,
         ];
 
         if (auth()->check()) {

@@ -177,6 +177,13 @@
                                 @endif
                             @endif
 
+                            @if (($section['momentum']['chaptersRead'] ?? 0) > 0)
+                                <div>
+                                    <p class="text-4xl font-bold">{{ number_format($section['momentum']['chaptersRead']) }}</p>
+                                    <p class="text-secondary">{{ __('chapters read') }}</p>
+                                </div>
+                            @endif
+
                             @if ($section['momentum']['finishedCount'] > 0)
                                 <div>
                                     <p class="text-4xl font-bold">{{ number_format($section['momentum']['finishedCount']) }}</p>
