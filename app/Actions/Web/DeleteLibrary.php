@@ -8,6 +8,7 @@ use App\Models\Anime;
 use App\Models\Game;
 use App\Models\Manga;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 class DeleteLibrary implements DeletesLibraries
@@ -34,9 +35,13 @@ class DeleteLibrary implements DeletesLibraries
             UserLibraryKind::Game => Game::class
         };
 
-        $user->clearLibrary($type);
-        $user->clearFavorites($type);
-        $user->clearReminders($type);
-        $user->clearRatings($type);
+        DB::transaction(function () use ($user, $type) {
+            $user->clearLibrary($type);
+            $user->clearFavorites($type);
+            $user->clearReminders($type);
+            $user->clearRatings($type);
+
+            $user->bumpStateVersion();
+        });
     }
 }

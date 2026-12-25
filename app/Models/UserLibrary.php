@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\UserLibraryPriority;
+use App\Enums\UserLibraryProgressUnit;
 use App\Enums\UserLibraryRewatchValue;
 use App\Enums\UserLibraryStatus;
 use App\Enums\UserLibraryStorage;
@@ -47,6 +48,9 @@ class UserLibrary extends Pivot
         return [
             'is_rewatching' => 'boolean',
             'rewatch_value' => UserLibraryRewatchValue::class,
+            'chapters_read' => 'integer',
+            'volumes_read' => 'integer',
+            'last_read_at' => 'datetime',
             'priority' => UserLibraryPriority::class,
             'storage' => UserLibraryStorage::class,
             'storage_amount' => 'decimal:2',
@@ -160,6 +164,48 @@ class UserLibrary extends Pivot
         $library['updated_at'] = $this->updated_at?->timestamp;
 
         return $library;
+    }
+
+    /**
+     * The unit the entry's reading is shown in, from the manga's kind.
+     *
+     * @return UserLibraryProgressUnit|null
+     */
+    public function effectiveProgressUnit(): ?UserLibraryProgressUnit
+    {
+        $trackable = $this->trackable;
+
+        return $trackable instanceof Manga ? $trackable->defaultProgressUnit() : null;
+    }
+
+    /**
+     * A short label for how much of the manga the reader has read, such as "Ch 12 / 100".
+     *
+     * Uses the other unit when only that one has reads.
+     *
+     * @return string|null
+     */
+    public function progressLabel(): ?string
+    {
+        $manga = $this->trackable;
+
+        if (!$manga instanceof Manga || (!$this->chapters_read && !$this->volumes_read)) {
+            return null;
+        }
+
+        $isVolume = $this->effectiveProgressUnit()->is(UserLibraryProgressUnit::Volume)
+            ? (bool) $this->volumes_read
+            : !$this->chapters_read;
+
+        if ($isVolume) {
+            return $manga->volume_count
+                ? __('Vol :x / :y', ['x' => $this->volumes_read, 'y' => $manga->volume_count])
+                : __('Vol :x', ['x' => $this->volumes_read]);
+        }
+
+        return $manga->chapter_count
+            ? __('Ch :x / :y', ['x' => $this->chapters_read, 'y' => $manga->chapter_count])
+            : __('Ch :x', ['x' => $this->chapters_read]);
     }
 
     /**

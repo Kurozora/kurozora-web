@@ -4,9 +4,15 @@ namespace App\Traits\Model;
 
 use App\Enums\UserLibraryStatus;
 use App\Models\Anime;
+use App\Models\Chapter;
 use App\Models\Episode;
+use App\Models\Manga;
 use App\Models\Season;
 use App\Models\UserLibrary;
+use App\Models\UserReadChapter;
+use App\Models\UserReadVolume;
+use App\Models\Volume;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -154,11 +160,22 @@ trait Tracker
                 ->delete();
         }
 
+        // Nor reading progress of a manga that's no longer in the library.
+        if ($modelType === Manga::class) {
+            $this->clearMangaProgress(
+                UserLibrary::withTrashed()
+                    ->where('user_id', '=', $this->id)
+                    ->where('trackable_type', '=', Manga::class)
+                    ->whereIn('trackable_id', $modelKeys)
+            );
+        }
+
         return $untracked;
     }
 
     /**
-     * Soft-deletes every library entry of the given type.
+     * Soft-deletes every library entry of the given type, with the anime
+     * library's watched episodes and the manga library's reading progress.
      *
      * @param string|null $type
      *
@@ -185,7 +202,45 @@ trait Tracker
             $this->userWatchedEpisodes()->delete();
         }
 
+        // Nor reading progress once the manga library is cleared, so adding a manga again starts over.
+        if ($type === Manga::class || $type === null) {
+            $this->clearMangaProgress(
+                UserLibrary::withTrashed()
+                    ->where('user_id', '=', $this->id)
+                    ->where('trackable_type', '=', Manga::class)
+            );
+        }
+
         return $cleared;
+    }
+
+    /**
+     * Removes the chapter and volume reads, and their summary, for the given manga library entries.
+     *
+     * @param Builder $entries
+     *
+     * @return void
+     */
+    protected function clearMangaProgress(Builder $entries): void
+    {
+        $mangaIDs = (clone $entries)->select('trackable_id');
+
+        UserReadChapter::where('user_id', '=', $this->id)
+            ->whereIn('chapter_id', Chapter::withoutGlobalScopes()->whereIn('manga_id', $mangaIDs)->select('id'))
+            ->delete();
+        UserReadVolume::where('user_id', '=', $this->id)
+            ->whereIn('volume_id', Volume::withoutGlobalScopes()->whereIn('manga_id', $mangaIDs)->select('id'))
+            ->delete();
+
+        (clone $entries)
+            ->where(fn ($query) => $query->whereNotNull('chapters_read')
+                ->orWhereNotNull('volumes_read')
+                ->orWhereNotNull('last_read_at'))
+            ->update([
+                'chapters_read' => null,
+                'volumes_read' => null,
+                'last_read_at' => null,
+            ]);
     }
 
     /**
@@ -218,7 +273,7 @@ trait Tracker
         return $this->belongsToMany($type, UserLibrary::class, 'user_id', 'trackable_id')
             ->where('trackable_type', '=', $type)
             ->wherePivotNull('deleted_at')
-            ->withPivot('status') // Needed for GET library API
+            ->withPivot(['status', 'chapters_read', 'volumes_read', 'last_read_at']) // Needed for GET library API
             ->withTimestamps();
     }
 }

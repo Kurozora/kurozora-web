@@ -978,6 +978,26 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     }
 
     /**
+     * Returns the user's chapter reads.
+     *
+     * @return HasMany
+     */
+    public function userReadChapters(): HasMany
+    {
+        return $this->hasMany(UserReadChapter::class);
+    }
+
+    /**
+     * Returns the user's volume reads.
+     *
+     * @return HasMany
+     */
+    public function userReadVolumes(): HasMany
+    {
+        return $this->hasMany(UserReadVolume::class);
+    }
+
+    /**
      * Returns the number of episodes the user watched of each of the given anime.
      *
      * @param Collection $animeIDs

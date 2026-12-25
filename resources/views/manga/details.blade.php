@@ -103,6 +103,10 @@
                                 <div class="flex gap-2">
                                     <x-library-button :model="$manga" />
 
+                                    @auth
+                                        <x-manga-progress :manga="$manga" />
+                                    @endauth
+
                                     @can('contribute')
                                         <x-circle-link href="{{ route('manga.edit', $manga) }}" rel="nofollow" :title="__('Edit')" wire:navigate>
                                             @svg('pencil', 'fill-current', ['width' => '44'])
@@ -481,6 +485,8 @@
 {{--                        </x-information-list>--}}
                     </div>
                 </section>
+
+                <livewire:manga.volumes :manga="$manga" />
 
                 <x-cast-section :kind="\App\Enums\UserLibraryKind::Manga" :model="$manga" />
 

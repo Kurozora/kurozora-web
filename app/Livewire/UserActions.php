@@ -18,6 +18,7 @@ use App\Jobs\ProcessLocalLibraryImport;
 use App\Models\Anime;
 use App\Models\AppIcon;
 use App\Models\AppTheme;
+use App\Models\Chapter;
 use App\Models\ContributionChange;
 use App\Models\Episode;
 use App\Models\FeedMessage;
@@ -31,10 +32,13 @@ use App\Models\Report;
 use App\Models\Season;
 use App\Models\User;
 use App\Models\UserLibrary;
+use App\Models\Volume;
 use App\Notifications\NewFollower;
 use App\Services\ContributionService;
 use App\Services\EpisodeViewingService;
+use App\Services\MangaReadingService;
 use App\Services\ScrobbleService;
+use App\Support\MangaReading;
 use App\Support\UserLibraryTouch;
 use App\Traits\InteractsWithSessions;
 use App\Traits\Livewire\PresentsAlert;
@@ -61,6 +65,7 @@ use Livewire\Attributes\On;
 use Livewire\Component;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use Throwable;
 
 class UserActions extends Component
 {
@@ -68,6 +73,13 @@ class UserActions extends Component
     use InteractsWithSessions;
     use PresentsAlert;
     use PresentsSubscriptionSheet;
+
+    /**
+     * The highest page a reader can be on when the catalog doesn't know the page count.
+     *
+     * @var int
+     */
+    const int MAX_MANGA_PAGE = 10000;
 
     /**
      * Update the signed-in user's library entry for a title.
@@ -89,6 +101,8 @@ class UserActions extends Component
 
         $model = $this->trackable($type, $id);
         $reminded = null;
+
+        $userLibrary = null;
 
         if ($status < 0) {
             DB::transaction(function () use ($user, $model) {
@@ -138,15 +152,234 @@ class UserActions extends Component
             $userLibrary->searchable();
         }
 
-        $this->dispatch('library-updated', type: $model->getMorphClass(), id: $model->id, status: $status);
-        $this->dispatch(match ($model::class) {
-            Anime::class => 'update-anime',
-            Game::class => 'update-game',
-            Manga::class => 'update-manga',
-        }, id: $model->id);
+        if ($model instanceof Manga) {
+            $this->dispatchMangaProgress($model, $userLibrary);
+        } else {
+            $this->dispatch('library-updated', type: $model->getMorphClass(), id: $model->id, status: $status);
+            $this->dispatch(match ($model::class) {
+                Anime::class => 'update-anime',
+                Game::class => 'update-game',
+            }, id: $model->id);
+        }
 
         if ($reminded !== null && $model instanceof Anime) {
             $this->dispatch('title-reminded', type: $model->getMorphClass(), id: $model->id, reminded: $reminded);
+        }
+    }
+
+    /**
+     * Mark a chapter as read or unread for the signed-in user.
+     *
+     * @param int  $id
+     * @param bool $read
+     *
+     * @return void
+     * @throws Throwable
+     */
+    #[On('manga-chapter-read')]
+    public function markMangaChapterRead(int $id, bool $read): void
+    {
+        $this->markMangaChapters($id, $read, through: false);
+    }
+
+    /**
+     * Mark a chapter and every chapter before it as read or unread for the signed-in user.
+     *
+     * @param int  $id
+     * @param bool $read
+     *
+     * @return void
+     * @throws Throwable
+     */
+    #[On('manga-chapters-read-through')]
+    public function markMangaChaptersReadThrough(int $id, bool $read): void
+    {
+        $this->markMangaChapters($id, $read, through: true);
+    }
+
+    /**
+     * Mark chapters as read or unread for the signed-in user.
+     *
+     * @param int  $id
+     * @param bool $read
+     * @param bool $through Whether the chapters before it count too.
+     *
+     * @return void
+     * @throws Throwable
+     */
+    protected function markMangaChapters(int $id, bool $read, bool $through): void
+    {
+        $user = $this->user();
+
+        if ($user === null) {
+            return;
+        }
+
+        $chapter = $this->query(Chapter::class)->findOrFail($id);
+        $manga = $this->query(Manga::class)->findOrFail($chapter->manga_id);
+        $readingService = app(MangaReadingService::class);
+        $chapterIDs = $through ? $readingService->chapterIDsThrough($chapter) : collect([$chapter->id]);
+        $wasTracked = $user->hasTracked($manga);
+
+        $read
+            ? $readingService->markChaptersRead($user, $chapterIDs, ViewingSource::Manual())
+            : $readingService->markChaptersUnread($user, $chapterIDs);
+
+        $this->dispatchMangaReading($user, $manga, $wasTracked);
+    }
+
+    /**
+     * Record another read of a chapter the signed-in user has read.
+     *
+     * @param int $id
+     *
+     * @return void
+     * @throws Throwable
+     */
+    #[On('manga-chapter-read-again')]
+    public function readMangaChapterAgain(int $id): void
+    {
+        $user = $this->user();
+
+        if ($user === null) {
+            return;
+        }
+
+        $chapter = $this->query(Chapter::class)->findOrFail($id);
+        $manga = $this->query(Manga::class)->findOrFail($chapter->manga_id);
+        $wasTracked = $user->hasTracked($manga);
+
+        app(MangaReadingService::class)->addChapterReadings($user, $chapter, ViewingSource::Manual(), ViewingDatePrecision::Exact());
+
+        $this->dispatchMangaReading($user, $manga, $wasTracked);
+    }
+
+    /**
+     * Set the page the signed-in user is on in a chapter.
+     *
+     * @param int $id
+     * @param int $page
+     *
+     * @return void
+     * @throws Throwable
+     */
+    #[On('manga-chapter-page')]
+    public function setMangaChapterPage(int $id, int $page): void
+    {
+        $user = $this->user();
+
+        if ($user === null) {
+            return;
+        }
+
+        $chapter = $this->query(Chapter::class)->findOrFail($id);
+        $manga = $this->query(Manga::class)->findOrFail($chapter->manga_id);
+        $wasTracked = $user->hasTracked($manga);
+
+        app(MangaReadingService::class)->setChapterPage($user, $chapter, $this->mangaPage($page, $chapter->page_count), ViewingSource::Manual());
+
+        $this->dispatchMangaReading($user, $manga, $wasTracked);
+    }
+
+    /**
+     * Mark a volume as read, or unread when it's read, for the signed-in user.
+     *
+     * Its chapters go with it.
+     *
+     * @param int $id
+     *
+     * @return void
+     * @throws Throwable
+     */
+    #[On('manga-volume-read')]
+    public function toggleMangaVolumeRead(int $id): void
+    {
+        $user = $this->user();
+
+        if ($user === null) {
+            return;
+        }
+
+        $volume = $this->query(Volume::class)->findOrFail($id);
+        $manga = $this->query(Manga::class)->findOrFail($volume->manga_id);
+        $readingService = app(MangaReadingService::class);
+        $wasTracked = $user->hasTracked($manga);
+
+        MangaReading::forViewer($manga)->hasReadVolume($volume)
+            ? $readingService->markVolumesUnread($user, [$volume->id])
+            : $readingService->markVolumesRead($user, [$volume->id], ViewingSource::Manual());
+
+        $this->dispatchMangaReading($user, $manga, $wasTracked);
+    }
+
+    /**
+     * Set the page the signed-in user is on in a volume.
+     *
+     * @param int $id
+     * @param int $page
+     *
+     * @return void
+     * @throws Throwable
+     */
+    #[On('manga-volume-page')]
+    public function setMangaVolumePage(int $id, int $page): void
+    {
+        $user = $this->user();
+
+        if ($user === null) {
+            return;
+        }
+
+        $volume = $this->query(Volume::class)->findOrFail($id);
+        $manga = $this->query(Manga::class)->findOrFail($volume->manga_id);
+        $wasTracked = $user->hasTracked($manga);
+
+        app(MangaReadingService::class)->setVolumePage($user, $volume, $this->mangaPage($page, $volume->page_count), ViewingSource::Manual());
+
+        $this->dispatchMangaReading($user, $manga, $wasTracked);
+    }
+
+    /**
+     * Returns the page clamped to the pages there are.
+     *
+     * @param int      $page
+     * @param int|null $pageCount
+     *
+     * @return int
+     */
+    protected function mangaPage(int $page, ?int $pageCount): int
+    {
+        return max(0, min($page, $pageCount ?: self::MAX_MANGA_PAGE));
+    }
+
+    /**
+     * Tell the page about what the signed-in user has read of a manga now.
+     *
+     * @param User  $user
+     * @param Manga $manga
+     * @param bool  $wasTracked
+     *
+     * @return void
+     */
+    protected function dispatchMangaReading(User $user, Manga $manga, bool $wasTracked): void
+    {
+        $userLibrary = UserLibrary::where('user_id', '=', $user->id)
+            ->where('trackable_type', '=', $manga->getMorphClass())
+            ->where('trackable_id', '=', $manga->id)
+            ->first();
+        $userLibrary?->setRelation('trackable', $manga);
+        $status = $userLibrary?->status ?? -1;
+
+        $this->dispatch('manga-reading-updated',
+            id: $manga->id,
+            label: $userLibrary?->progressLabel(),
+            status: $status,
+        );
+        $this->dispatch('library-updated', type: $manga->getMorphClass(), id: $manga->id, status: $status);
+        $this->dispatch('update-manga', id: $manga->id);
+
+        if (!$wasTracked && $userLibrary !== null) {
+            $this->dispatch('present-notice', kind: 'library-added');
         }
     }
 

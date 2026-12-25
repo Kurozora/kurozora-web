@@ -963,6 +963,9 @@ class LibraryController extends Controller
             'trackableID' => (string) $row->trackable_id,
             'status' => (int) $row->status,
             'rewatchCount' => (int) $row->rewatch_count,
+            'chaptersRead' => $row->chapters_read !== null ? (int) $row->chapters_read : null,
+            'volumesRead' => $row->volumes_read !== null ? (int) $row->volumes_read : null,
+            'lastReadAt' => $row->last_read_at ? Carbon::parse($row->last_read_at)->timestamp : null,
             'isHidden' => (bool) $row->is_hidden,
             'startedAt' => $row->started_at ? Carbon::parse($row->started_at)->timestamp : null,
             'endedAt' => $row->ended_at ? Carbon::parse($row->ended_at)->timestamp : null,
@@ -1071,6 +1074,7 @@ class LibraryController extends Controller
             'scheduleSeason' => $scheduleSeason,
             'episodeCount' => $episodeCount !== null ? (int) $episodeCount : null,
             'seasonCount' => $seasonCount !== null ? (int) $seasonCount : null,
+            'defaultProgressUnit' => $trackable instanceof Manga ? $trackable->defaultProgressUnit()->value : null,
             'firstAired' => $firstAired ? Carbon::parse($firstAired)->timestamp : null,
             'lastAired' => $lastAired ? Carbon::parse($lastAired)->timestamp : null,
         ];

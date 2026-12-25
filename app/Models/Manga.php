@@ -14,10 +14,12 @@ use App\Enums\Source;
 use App\Enums\Status;
 use App\Enums\TitleType;
 use App\Enums\TvRating;
+use App\Enums\UserLibraryProgressUnit;
 use App\Enums\UserLibraryStatus;
 use App\Support\BreadcrumbNode;
 use App\Support\ContributionField;
 use App\Support\MediaContributionFields;
+use App\Support\SoftDeleteCascade;
 use App\Traits\InteractsWithMediaExtension;
 use App\Traits\Model\Actionable;
 use App\Traits\Model\Contributable;
@@ -57,6 +59,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -329,6 +332,11 @@ class Manga extends KModel implements HasMedia, Sitemapable
     {
         parent::boot();
 
+        SoftDeleteCascade::register(static::class, fn (Manga $manga) => Volume::withoutGlobalScopes()
+            ->where('manga_id', '=', $manga->id));
+        SoftDeleteCascade::register(static::class, fn (Manga $manga) => Chapter::withoutGlobalScopes()
+            ->where('manga_id', '=', $manga->id));
+
         static::creating(function (Manga $manga) {
             if (!isset($manga->getAttributes()['publication_season'])) {
                 $manga->publication_season = $manga->generatePublishingSeason();
@@ -561,6 +569,27 @@ class Manga extends KModel implements HasMedia, Sitemapable
         ];
 
         return $order;
+    }
+
+    /**
+     * The orders of a manga library, which can also sort by the user's reading.
+     *
+     * @return array[]
+     */
+    public static function webLibraryOrders(): array
+    {
+        return [
+            ...static::webSearchOrders(),
+            'last_read_at' => [
+                'title' => __('Last Read'),
+                'options' => [
+                    'Default' => null,
+                    'Recent' => 'desc',
+                    'Oldest' => 'asc',
+                ],
+                'selected' => null,
+            ],
+        ];
     }
 
     /**
@@ -939,6 +968,22 @@ class Manga extends KModel implements HasMedia, Sitemapable
     }
 
     /**
+     * The unit readers usually track the manga in.
+     *
+     * Novels come out in volumes and rarely list chapters, so they are
+     * tracked by volume. Everything else is tracked by chapter.
+     *
+     * @return UserLibraryProgressUnit
+     */
+    public function defaultProgressUnit(): UserLibraryProgressUnit
+    {
+        return match ((int) $this->media_type_id) {
+            TitleType::MangaNovel, TitleType::MangaLightNovel => UserLibraryProgressUnit::Volume(),
+            default => UserLibraryProgressUnit::Chapter(),
+        };
+    }
+
+    /**
      * The languages the manga is translated into.
      *
      * @return Attribute
@@ -961,6 +1006,28 @@ class Manga extends KModel implements HasMedia, Sitemapable
     {
         return $this->videos()
             ->orderBy('order', 'desc');
+    }
+
+    /**
+     * The manga's volumes, in reading order.
+     *
+     * @return HasMany
+     */
+    public function volumes(): HasMany
+    {
+        return $this->hasMany(Volume::class)
+            ->orderBy('sort_index');
+    }
+
+    /**
+     * The manga's chapters, in reading order.
+     *
+     * @return HasMany
+     */
+    public function chapters(): HasMany
+    {
+        return $this->hasMany(Chapter::class)
+            ->orderBy('sort_index');
     }
 
     /**
