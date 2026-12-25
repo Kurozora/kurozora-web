@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Edit;
 
+use App\Models\Chapter;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
@@ -11,6 +12,7 @@ use App\Models\Person;
 use App\Models\Season;
 use App\Models\Song;
 use App\Models\TitleMerge;
+use App\Models\Volume;
 use App\Services\TitleMergeService;
 use App\Support\EntryPresentation;
 use App\Traits\Web\Auth\ConfirmsIdentity;
@@ -204,6 +206,8 @@ class EntryMerging extends Component
             'character' => __('character that stays'),
             'song' => __('song that stays'),
             'season' => __('season that stays'),
+            'volume' => __('volume that stays'),
+            'chapter' => __('chapter that stays'),
             default => __('episode that stays'),
         }])->validate();
 
@@ -295,6 +299,8 @@ class EntryMerging extends Component
             $entry instanceof Season => route('seasons.edit', $entry),
             $entry instanceof Episode => route('episodes.edit', $entry),
             $entry instanceof Song => route('songs.edit', $entry),
+            $entry instanceof Volume => route('volumes.edit', $entry),
+            $entry instanceof Chapter => route('chapters.edit', $entry),
             default => url('/'),
         };
     }
