@@ -147,10 +147,6 @@ class SearchResults extends Component
             return new SimplePaginator([], $criteria->perPage);
         }
 
-        if ($this->scope !== SearchScope::Library && $criteria->search !== '') {
-            SearchQuery::log($criteria->search);
-        }
-
         $libraryStatuses = $criteria->libraryStatuses();
         $searchesLibrary = $user !== null && ($this->scope === SearchScope::Library || !empty($libraryStatuses));
 
@@ -164,9 +160,15 @@ class SearchResults extends Component
                 $searchIndex->library($user, $libraryStatuses);
             }
 
-            return $searchIndex->simplePaginate()
+            $results = $searchIndex->simplePaginate()
                 ->withPath(Livewire::originalUrl())
                 ->appends($this->query + array_filter(['scope' => $this->scope === SearchScope::Library ? $this->scope : null]));
+
+            if ($this->scope !== SearchScope::Library && $criteria->search !== '' && $results->currentPage() === 1 && $results->isNotEmpty()) {
+                SearchQuery::log($criteria->search);
+            }
+
+            return $results;
         } catch (Exception) {
             return new SimplePaginator([], $criteria->perPage);
         }

@@ -37,6 +37,7 @@ use App\Models\Tool;
 use App\Models\User;
 use App\Models\UserLibrary;
 use App\Scopes\IgnoreListScope;
+use App\Support\DiscoverFeed;
 use App\Support\ScheduleFilter;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -50,7 +51,7 @@ use Uri;
 class SearchController extends Controller
 {
     /**
-     * The size of the top-ranked pool trending titles and the discover feed are sampled from.
+     * The size of the top-ranked pool trending titles are sampled from.
      */
     private const int TRENDING_POOL_SIZE = 100;
 
@@ -75,10 +76,6 @@ class SearchController extends Controller
 
         if ($scope == SearchScope::Library && !auth()->check()) {
             throw new AuthenticationException('The request wasn’t accepted due to an issue with the credentials.');
-        }
-
-        if ($scope == SearchScope::Kurozora && !empty($data['query'])) {
-            SearchQuery::log($data['query']);
         }
 
         $response = [];
@@ -260,6 +257,12 @@ class SearchController extends Controller
                 default:
                     break;
             }
+        }
+
+        $isFirstPage = ($data['page'] ?? 1) == 1;
+
+        if ($scope == SearchScope::Kurozora && $isFirstPage && !empty($data['query']) && collect($response)->contains(fn (array $result) => count($result['data']) > 0)) {
+            SearchQuery::log($data['query']);
         }
 
         return JSONResult::success([
@@ -724,7 +727,7 @@ class SearchController extends Controller
     }
 
     /**
-     * Returns a daily-reseeded random sample of catalog entries to discover, as full resource identities.
+     * Returns the day's catalog entries to discover.
      *
      * @param SearchRequest $request
      *
@@ -742,17 +745,17 @@ class SearchController extends Controller
             Game::class => GameResourceIdentity::class,
         ];
 
-        $model = static::discoverModel(array_keys($identities));
+        $model = DiscoverFeed::model();
         $identity = $identities[$model];
 
-        $pool = $this->trendingPool($model);
-        $page = $pool->slice($offset, $limit)->values();
-        $nextOffset = $offset + $page->count();
+        $ids = DiscoverFeed::ids($model, auth()->user());
+        $page = array_slice($ids, $offset, $limit);
+        $nextOffset = $offset + count($page);
 
-        $response = $page->map(fn ($entry) => new $identity($entry))->values();
+        $response = array_map(fn (int $id) => new $identity($id), $page);
 
         $nextPageURL = null;
-        if ($nextOffset < $pool->count()) {
+        if ($nextOffset < count($ids)) {
             $nextPageURL = str_replace($request->root(), '', $request->fullUrlWithQuery(['offset' => $nextOffset]));
         }
 
@@ -760,21 +763,6 @@ class SearchController extends Controller
             'data' => $response,
             'next' => $nextPageURL,
         ]);
-    }
-
-    /**
-     * Returns the model Discover shows for the day.
-     *
-     * @param array $models
-     *
-     * @return class-string
-     */
-    private static function discoverModel(array $models): string
-    {
-        $seed = now()->format('Y-m-d') . '-discover-kind';
-        $index = hexdec(substr(md5($seed), 0, 8)) % count($models);
-
-        return $models[$index];
     }
 
     /**
