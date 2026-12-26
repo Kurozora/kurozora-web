@@ -24,15 +24,9 @@
     </x-slot:scripts>
 
     <main>
-        <x-page-header :title="__('Post')">
-            <x-slot:navigation>
-                <a href="{{ route('feed.index') }}" class="text-secondary text-sm hover:underline" onclick="event.preventDefault(); historyManager.back('{{ route('feed.index') }}')">
-                    ← {{ __('Feed') }}
-                </a>
-            </x-slot:navigation>
-
+        <x-back-link :url="route('feed.index')" :label="__('Feed')" :title="__('Post')" :keeps-scroll="true">
             <p class="text-secondary">{{ trans_choice('{1} :x reply|[2,*] :x replies', $feedMessage->replies_count, ['x' => $feedMessage->replies_count]) }}</p>
-        </x-page-header>
+        </x-back-link>
 
         <div class="pb-6 xl:safe-area-inset">
             <section class="mb-4">

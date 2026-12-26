@@ -17,5 +17,9 @@ Route::prefix('/feed')
             ->middleware('auth.kurozora:optional')
             ->name('.global');
 
+        Route::get('/hashtags/{hashtag}', [FeedController::class, 'tag'])
+            ->middleware('auth.kurozora:optional')
+            ->name('.hashtags');
+
         require 'Feed/Messages.php';
     });

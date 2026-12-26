@@ -1,4 +1,4 @@
-@props(['chain' => [], 'url' => null, 'label' => null, 'title' => null])
+@props(['chain' => [], 'url' => null, 'label' => null, 'title' => null, 'keepsScroll' => false])
 
 @php
     if (!$url && count($chain) >= 2) {
@@ -11,7 +11,12 @@
 @if ($url && $label)
     <x-page-header {{ $attributes }} :title="$title">
         <x-slot:navigation>
-            <a href="{{ $url }}" wire:navigate class="text-secondary text-sm hover:underline" data-back-link>
+            <a
+                href="{{ $url }}"
+                class="text-secondary text-sm hover:underline"
+                data-back-link
+                @if ($keepsScroll) onclick="event.preventDefault(); historyManager.back(this.href)" @else wire:navigate @endif
+            >
                 ← <span data-back-link-label>{{ $label }}</span>
             </a>
         </x-slot:navigation>

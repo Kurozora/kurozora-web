@@ -3,6 +3,7 @@
 namespace App\Livewire\Components;
 
 use App\Models\FeedMessage;
+use App\Models\Hashtag;
 use App\Models\User;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Pagination\CursorPaginator;
@@ -44,17 +45,27 @@ class FeedMessages extends Component
     public ?User $user = null;
 
     /**
+     * The hashtag whose messages are listed.
+     *
+     * @var Hashtag|null $hashtag
+     */
+    #[Locked]
+    public ?Hashtag $hashtag = null;
+
+    /**
      * Prepare the component.
      *
      * @param FeedMessage|null $parentMessage
      * @param User|null        $user
+     * @param Hashtag|null     $hashtag
      *
      * @return void
      */
-    public function mount(?FeedMessage $parentMessage = null, ?User $user = null): void
+    public function mount(?FeedMessage $parentMessage = null, ?User $user = null, ?Hashtag $hashtag = null): void
     {
         $this->parentMessage = $parentMessage;
         $this->user = $user;
+        $this->hashtag = $hashtag;
     }
 
     /**
@@ -84,6 +95,8 @@ class FeedMessages extends Component
                 ->orderBy('created_at', 'desc'),
             $this->user !== null => $this->user->feedMessages()
                 ->orderBy('is_pinned', 'desc')
+                ->orderBy('created_at', 'desc'),
+            $this->hashtag !== null => $this->hashtag->feedMessages()
                 ->orderBy('created_at', 'desc'),
             default => FeedMessage::where('is_reply', '=', false)
                 ->orderByDesc('id'),

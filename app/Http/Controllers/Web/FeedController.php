@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\FeedMessage;
+use App\Models\Hashtag;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -62,6 +63,21 @@ class FeedController extends Controller
                 'content' => $feedMessage->content,
                 'url' => url()->current(),
             ]),
+        ]);
+    }
+
+    /**
+     * Show the feed messages tagged with the given hashtag.
+     *
+     * @param Hashtag $hashtag
+     *
+     * @return Application|Factory|View
+     */
+    public function tag(Hashtag $hashtag): Application|Factory|View
+    {
+        return view('feed.tag', [
+            'hashtag' => $hashtag,
+            'title' => __('#:tag on :app', ['tag' => $hashtag->name, 'app' => config('app.name')]),
         ]);
     }
 

@@ -6,12 +6,14 @@ use App\Enums\MentionableType;
 use App\Enums\ReactionType;
 use App\Notifications\NewFeedMessageReply;
 use App\Notifications\NewFeedMessageReShare;
+use App\Parsers\HashtagParser;
 use App\Parsers\MentionParser;
 use App\Traits\Model\Reactable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
@@ -85,6 +87,11 @@ class FeedMessage extends KModel
 
             // Render markdown
             $feedMessage->content_html = trim(Markdown::parse(nl2br($feedMessage->content_markdown)));
+        });
+
+        static::saved(function (FeedMessage $feedMessage) {
+            // Parse hashtags after the insert. feed_message_hashtags has a real foreign key.
+            (new HashtagParser($feedMessage))->parse($feedMessage->content);
         });
     }
 
@@ -326,6 +333,17 @@ class FeedMessage extends KModel
     public function mentionModels(): MorphMany
     {
         return $this->morphMany(Mention::class, 'model');
+    }
+
+    /**
+     * The hashtags in the feed message.
+     *
+     * @return BelongsToMany
+     */
+    public function hashtags(): BelongsToMany
+    {
+        return $this->belongsToMany(Hashtag::class, FeedMessageHashtag::TABLE_NAME)
+            ->withTimestamps();
     }
 
     /**

@@ -12,6 +12,9 @@ Route::prefix('feed')
         Route::get('/section', [SectionController::class, 'feed'])
             ->name('.section');
 
+        Route::get('/tags/{hashtag}', [FeedController::class, 'tag'])
+            ->name('.tags');
+
         Route::get('/{feedMessage}/activity', [FeedController::class, 'activity'])
             ->name('.activity');
 

@@ -8,6 +8,7 @@ use App\Http\Requests\GetPaginatedRequest;
 use App\Http\Requests\PostFeedRequest;
 use App\Http\Resources\FeedMessageResource;
 use App\Models\FeedMessage;
+use App\Models\Hashtag;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -158,7 +159,44 @@ class FeedController extends Controller
             ->orderByDesc('created_at')
             ->cursorPaginate($data['limit'] ?? 25);
 
-        // Get next page url minus domain
+        $nextPageURL = str_replace($request->root(), '', $feed->nextPageUrl() ?? '');
+
+        return JSONResult::success([
+            'data' => FeedMessageResource::collection($feed),
+            'next' => empty($nextPageURL) ? null : $nextPageURL
+        ]);
+    }
+
+    /**
+     * Returns the feed messages tagged with the given hashtag.
+     *
+     * @param GetPaginatedRequest $request
+     * @param Hashtag             $hashtag
+     *
+     * @return JsonResponse
+     */
+    function tag(GetPaginatedRequest $request, Hashtag $hashtag): JsonResponse
+    {
+        $data = $request->validated();
+        $user = auth()->user();
+        $reactionsLoader = FeedMessage::reactionsLoader($user);
+
+        $feed = $hashtag->feedMessages()
+            ->with(array_filter([
+                'user' => fn($query) => $this->eagerLoadUser($query),
+                'reactions' => $reactionsLoader,
+                'parentMessage' => function ($query) use ($reactionsLoader, $user) {
+                    $query->with(array_filter([
+                        'user' => fn($query) => $this->eagerLoadUser($query),
+                        'reactions' => $reactionsLoader,
+                    ]))
+                        ->when($user, $this->authReShareState());
+                }
+            ]))
+            ->when($user, $this->authReShareState())
+            ->orderByDesc('created_at')
+            ->cursorPaginate($data['limit'] ?? 25);
+
         $nextPageURL = str_replace($request->root(), '', $feed->nextPageUrl() ?? '');
 
         return JSONResult::success([

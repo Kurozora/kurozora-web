@@ -549,7 +549,7 @@ export default class Markdown {
      * @returns {string} The rendered HTML string.
      */
     #renderHashtag(name) {
-        return `<span class="text-tint">#${name}</span>`;
+        return `<a href="/feed/tags/${encodeURIComponent(name.toLowerCase())}" class="text-tint pointer-events-auto" wire:navigate.hover>#${name}</a>`;
     }
 
     /**
