@@ -10,7 +10,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
-use App\Models\FeedMessage;
 use App\Models\Game;
 use App\Models\Manga;
 use App\Models\Person;
@@ -250,18 +249,20 @@ class SectionController extends Controller
     public function feed(Request $request): JsonResponse|Response
     {
         $after = $request->integer('after') ?: null;
+        $following = $request->query('tab') === 'following';
 
-        if ($after !== null && $request->wantsJson()) {
+        if ($request->wantsJson()) {
             return response()->json([
-                'count' => FeedMessage::where('is_reply', '=', false)
-                    ->where('id', '>', $after)
+                'count' => FeedMessageList::query($following)
+                    ->when($after !== null, fn ($query) => $query->where('id', '>', $after))
                     ->count(),
             ]);
         }
 
         return $this->render(new FeedMessageList(
             after: $after,
-            fragment: true
+            fragment: true,
+            following: $following
         ));
     }
 

@@ -53,19 +53,39 @@ class FeedMessages extends Component
     public ?Hashtag $hashtag = null;
 
     /**
+     * Whether only messages from followed users are listed.
+     *
+     * @var bool $following
+     */
+    #[Locked]
+    public bool $following = false;
+
+    /**
      * Prepare the component.
      *
      * @param FeedMessage|null $parentMessage
      * @param User|null        $user
      * @param Hashtag|null     $hashtag
+     * @param bool             $following
      *
      * @return void
      */
-    public function mount(?FeedMessage $parentMessage = null, ?User $user = null, ?Hashtag $hashtag = null): void
+    public function mount(?FeedMessage $parentMessage = null, ?User $user = null, ?Hashtag $hashtag = null, bool $following = false): void
     {
         $this->parentMessage = $parentMessage;
         $this->user = $user;
         $this->hashtag = $hashtag;
+        $this->following = $following;
+    }
+
+    /**
+     * The markup shown until a deferred list has loaded.
+     *
+     * @return View
+     */
+    public function placeholder(): View
+    {
+        return view('livewire.components.feed-messages-placeholder');
     }
 
     /**
@@ -99,6 +119,7 @@ class FeedMessages extends Component
             $this->hashtag !== null => $this->hashtag->feedMessages()
                 ->orderBy('created_at', 'desc'),
             default => FeedMessage::where('is_reply', '=', false)
+                ->when($this->following && $authUser, fn ($query) => $query->followedBy($authUser))
                 ->orderByDesc('id'),
         };
 

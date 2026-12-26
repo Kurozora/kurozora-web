@@ -1,6 +1,6 @@
-@props(['image' => null, 'icon' => null, 'heading', 'description' => null, 'alt' => null])
+@props(['image' => null, 'icon' => null, 'heading', 'description' => null, 'alt' => null, 'inset' => true])
 
-<section {{ $attributes->merge(['class' => 'flex flex-col items-center justify-center mt-4 text-center xl:safe-area-inset']) }} style="min-height: 50vh;">
+<section {{ $attributes->merge(['class' => 'flex flex-col items-center justify-center mt-4 text-center' . ($inset ? ' xl:safe-area-inset' : '')]) }} style="min-height: 50vh;">
     @if (!empty($icon))
         @svg($icon, 'fill-current w-32')
     @elseif (!empty($image))

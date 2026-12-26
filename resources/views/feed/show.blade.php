@@ -43,7 +43,7 @@
                 </section>
             @else
                 <div class="border-t border-primary">
-                    <x-empty-state icon="bubble_left_and_bubble_right_fill" :heading="__('No Replies')" :description="__('Be the first to reply to this message!')" />
+                    <x-empty-state :inset="false" icon="bubble_left_and_bubble_right_fill" :heading="__('No Replies')" :description="__('Be the first to reply to this message!')" />
                 </div>
             @endif
         </div>

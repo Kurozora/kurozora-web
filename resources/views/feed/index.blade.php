@@ -28,10 +28,22 @@
     </x-slot:appArgument>
 
     <main>
-        <x-page-header :title="__('Feed')" />
+        <h1 class="sr-only">{{ __('Feed') }}</h1>
+
+        @auth
+            <section class="sticky top-0 z-10 xl:safe-area-inset" data-page-header>
+                <x-edge-blur height="100%" plateau="100%" />
+
+                <nav class="relative flex pl-4 pr-4 border-b border-primary" aria-label="{{ __('Feed') }}">
+                    <x-underlined-tab :href="route('feed.index')" :selected="!$following" data-feed-tab="for-you">{{ __('For you') }}</x-underlined-tab>
+
+                    <x-underlined-tab :href="route('feed.index', ['tab' => 'following'])" :selected="$following" data-feed-tab="following">{{ __('Following') }}</x-underlined-tab>
+                </nav>
+            </section>
+        @endauth
 
         <div class="pb-6 xl:safe-area-inset">
-            <section class="flex flex-row gap-2 pl-4 pr-4">
+            <section class="flex flex-row gap-2 pt-4 pl-4 pr-4">
                 <x-profile-image-view class="w-12 h-12" :user="auth()->user()" />
 
                 <div class="flex flex-col gap-2 w-full">
@@ -69,7 +81,11 @@
             </section>
 
             <section class="mt-4 border-t border-primary">
-                <x-feed.message-list />
+                <x-feed.message-list :deferred="$following" />
+
+                @auth
+                    <x-feed.message-list :following="true" :deferred="!$following" />
+                @endauth
             </section>
         </div>
 

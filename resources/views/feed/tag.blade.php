@@ -34,7 +34,7 @@
                     <livewire:components.feed-messages :hashtag="$hashtag" />
                 </section>
             @else
-                <x-empty-state icon="number" :heading="__('No Posts')" :description="__('Nothing has been tagged with this hashtag yet.')" />
+                <x-empty-state :inset="false" icon="number" :heading="__('No Posts')" :description="__('Nothing has been tagged with this hashtag yet.')" />
             @endif
         </div>
 

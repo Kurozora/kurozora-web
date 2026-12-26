@@ -491,6 +491,22 @@ class FeedMessage extends KModel
     }
 
     /**
+     * Limits the feed messages to those written by the given user and the users they follow.
+     *
+     * @param Builder $query
+     * @param User    $user
+     *
+     * @return Builder
+     */
+    public function scopeFollowedBy(Builder $query, User $user): Builder
+    {
+        return $query->where(function (Builder $query) use ($user) {
+            $query->where('user_id', '=', $user->id)
+                ->orWhereIn('user_id', $user->following()->select(User::TABLE_NAME . '.id'));
+        });
+    }
+
+    /**
      * Filters out feed messages whose author is mutually invisible to the given user.
      *
      * @param Builder $query

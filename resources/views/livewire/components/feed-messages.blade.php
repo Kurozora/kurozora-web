@@ -5,8 +5,8 @@
             'gap-6 pl-4 pr-4 xl:safe-area-inset-scroll' => $user !== null,
         ])
         @if ($parentMessage === null && $user === null)
-            style="content-visibility: auto;"
             data-feed-messages
+            data-feed-latest="{{ $this->feedMessages->first()?->id }}"
         @endif
     >
         @island(name: 'messages')
@@ -18,7 +18,13 @@
         @endisland
     </div>
 
-    <div class="flex justify-center">
+    @if ($following && $this->feedMessages->isEmpty())
+        <div data-feed-empty>
+            <x-empty-state :inset="false" icon="bubble_left_and_bubble_right_fill" :heading="__('No Posts')" :description="__('Follow people and their posts will show up here.')" />
+        </div>
+    @endif
+
+    <div class="flex justify-center {{ $user !== null ? 'xl:safe-area-inset' : '' }}">
         <x-spinner class="pt-4 pb-4" wire:target="loadMore" />
     </div>
 </div>

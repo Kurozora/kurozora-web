@@ -34,11 +34,15 @@ class FeedController extends Controller
     /**
      * Show the feed.
      *
+     * @param Request $request
+     *
      * @return Application|Factory|View
      */
-    public function index(): Application|Factory|View
+    public function index(Request $request): Application|Factory|View
     {
-        return view('feed.index');
+        return view('feed.index', [
+            'following' => $request->user() !== null && $request->query('tab') === 'following',
+        ]);
     }
 
     /**

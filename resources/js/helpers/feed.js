@@ -1,36 +1,73 @@
 // feed.js
 
 export default class FeedManager {
-    #root = null
-    #roots = new WeakSet()
+    #lists = []
+    #pending = new WeakMap()
     #timer = null
-    #pending = 0
 
     constructor() {
         document.addEventListener('livewire:navigated', () => this.#setup())
-        window.addEventListener('postSubmitted', () => this.#showNewer())
+        document.addEventListener('click', (event) => this.#onClick(event))
+        window.addEventListener('postSubmitted', () => this.#lists.forEach((list) => this.#showNewer(list)))
         window.addEventListener('focus', () => this.#startPolling())
         window.addEventListener('blur', () => this.#stopPolling())
     }
 
+    get #visibleList() {
+        return this.#lists.find((list) => !list.hidden)
+    }
+
     #setup() {
         this.#stopPolling()
-        this.#root = document.querySelector('[data-feed-list]')
-
-        if (!this.#root || this.#roots.has(this.#root)) {
-            return
-        }
-
-        this.#roots.add(this.#root)
-        this.#root.querySelector('[data-feed-show-newer]')?.addEventListener('click', () => this.#showNewer())
+        this.#lists = [...document.querySelectorAll('[data-feed-list]')]
 
         if (document.hasFocus()) {
             this.#startPolling()
         }
     }
 
+    #onClick(event) {
+        const newer = event.target.closest('[data-feed-show-newer]')
+
+        if (newer) {
+            this.#showNewer(newer.closest('[data-feed-list]'))
+            return
+        }
+
+        const tab = event.target.closest('[data-feed-tab]')
+
+        if (tab && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
+            event.preventDefault()
+            this.#switchTo(tab)
+        }
+    }
+
+    #switchTo(selected) {
+        document.querySelectorAll('[data-feed-tab]').forEach((tab) => {
+            const isSelected = tab === selected
+
+            if (isSelected) {
+                tab.setAttribute('aria-current', 'page')
+            } else {
+                tab.removeAttribute('aria-current')
+            }
+
+            tab.classList.toggle('border-tint', isSelected)
+            tab.classList.toggle('text-tint', isSelected)
+            tab.classList.toggle('border-transparent', !isSelected)
+            tab.classList.toggle('text-secondary', !isSelected)
+        })
+
+        this.#lists.forEach((list) => {
+            list.hidden = list.dataset.feedList !== selected.dataset.feedTab
+        })
+
+        window.history.replaceState(window.history.state, '', selected.href)
+        this.#poll()
+    }
+
     #startPolling() {
-        if (!this.#root || this.#timer !== null) {
+        if (this.#lists.length === 0 || this.#timer !== null) {
             return
         }
 
@@ -38,16 +75,19 @@ export default class FeedManager {
     }
 
     #stopPolling() {
-        if (this.#timer === null) {
-            return
-        }
-
         window.clearInterval(this.#timer)
         this.#timer = null
     }
 
     async #poll() {
-        const response = await fetch(this.#url({ after: this.#root.dataset.feedLatest }), { headers: { Accept: 'application/json' } })
+        const list = this.#visibleList
+        const messages = list?.querySelector('[data-feed-messages]')
+
+        if (!messages) {
+            return
+        }
+
+        const response = await fetch(this.#url(list, messages), { headers: { Accept: 'application/json' } })
 
         if (!response.ok) {
             return
@@ -55,66 +95,48 @@ export default class FeedManager {
 
         const { count } = await response.json()
 
-        this.#pending = count
-        this.#renderNewerButton()
+        this.#renderNewerButton(list, count)
     }
 
-    #renderNewerButton() {
-        const container = this.#root.querySelector('[data-feed-newer]')
-        const button = this.#root.querySelector('[data-feed-show-newer]')
+    #renderNewerButton(list, count) {
+        this.#pending.set(list, count)
 
-        if (!container || !button) {
+        const template = count === 1 ? list.dataset.feedLabelOne : list.dataset.feedLabelMany
+
+        list.querySelector('[data-feed-newer]').hidden = count === 0
+        list.querySelector('[data-feed-show-newer]').textContent = template.replace(':x', count)
+    }
+
+    async #showNewer(list) {
+        const messages = list.querySelector('[data-feed-messages]')
+
+        if (!messages) {
             return
         }
 
-        container.hidden = this.#pending === 0
-
-        const template = this.#pending === 1 ? this.#root.dataset.feedLabelOne : this.#root.dataset.feedLabelMany
-
-        button.textContent = template.replace(':x', this.#pending)
-    }
-
-    async #showNewer() {
-        if (!this.#root) {
-            return
-        }
-
-        const page = await this.#fetchPage({ after: this.#root.dataset.feedLatest })
-
-        if (!page) {
-            return
-        }
-
-        this.#root.querySelector('[data-feed-messages]').prepend(...page.children)
-
-        if (page.dataset.feedLatest) {
-            this.#root.dataset.feedLatest = page.dataset.feedLatest
-        }
-
-        this.#pending = 0
-        this.#renderNewerButton()
-    }
-
-    async #fetchPage(params) {
-        const response = await fetch(this.#url(params), { headers: { Accept: 'text/html' } })
+        const response = await fetch(this.#url(list, messages), { headers: { Accept: 'text/html' } })
 
         if (!response.ok) {
-            return null
+            return
         }
 
-        const markup = document.createRange().createContextualFragment(await response.text())
+        const page = document.createRange().createContextualFragment(await response.text()).querySelector('[data-feed-page]')
 
-        return markup.querySelector('[data-feed-page]')
+        if (page?.children.length) {
+            list.querySelector('[data-feed-empty]')?.remove()
+            messages.dataset.feedLatest = page.dataset.feedLatest
+            messages.prepend(...page.children)
+        }
+
+        this.#renderNewerButton(list, 0)
     }
 
-    #url(params) {
-        const url = new URL(this.#root.dataset.feedUrl, window.location.origin)
+    #url(list, messages) {
+        const url = new URL(list.dataset.feedUrl, window.location.origin)
 
-        Object.entries(params).forEach(([key, value]) => {
-            if (value) {
-                url.searchParams.set(key, value)
-            }
-        })
+        if (messages.dataset.feedLatest) {
+            url.searchParams.set('after', messages.dataset.feedLatest)
+        }
 
         return url
     }
