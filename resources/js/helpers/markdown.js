@@ -459,7 +459,7 @@ export default class Markdown {
                         break
                     case 'mention':
                         const username = renderAst(token.content, true)
-                        output.push(`<a href="/profile/${username}" class="text-tint" wire:navigate.hover>${'@' + username}</a>`)
+                        output.push(`<a href="/profile/${username}" class="text-tint pointer-events-auto" wire:navigate.hover>${'@' + username}</a>`)
                         break
                     case 'hashtag':
                         output.push(this.#renderHashtag(renderAst(token.content, true)))
@@ -473,14 +473,14 @@ export default class Markdown {
                                 ? fullUrl
                                 : this.isImageUrl(fullUrl)
                                     ? `<img src="${this.gifDisplayUrl(fullUrl)}" class="mt-2 max-w-full rounded-lg pointer-events-none" alt="" draggable="false" oncontextmenu="return false">`
-                                    : `<a href="${fullUrl}" target="_blank" class="text-tint">${url}</a>`
+                                    : `<a href="${fullUrl}" target="_blank" class="text-tint pointer-events-auto">${url}</a>`
                         )
                         break
                     case 'candidateMention':
                         output.push(this.#renderCandidateMention(token.prefix, token.content, token.suffix, candidateMentions[token.content.toLowerCase()]))
                         break
                     case 'link':
-                        output.push(`<a href="${renderAst(token.href, true)}" target="_blank" class="text-tint">${renderAst(token.content, true)}</a>`)
+                        output.push(`<a href="${renderAst(token.href, true)}" target="_blank" class="text-tint pointer-events-auto">${renderAst(token.content, true)}</a>`)
                         break
                     default:
                         break
@@ -671,6 +671,6 @@ export default class Markdown {
         const mask = `url(/images/symbols/${resolved.icon}.svg) center / contain no-repeat`
         const icon = `<span class="inline-block shrink-0 w-3 h-3" style="background-color: currentColor; -webkit-mask: ${mask}; mask: ${mask};" aria-hidden="true"></span>`
 
-        return `<a href="${resolved.url}" class="text-tint inline-flex items-center gap-1" wire:navigate.hover>${icon}${this.#escapeHTML(resolved.title)}</a>`
+        return `<a href="${resolved.url}" class="text-tint inline-flex items-center gap-1 pointer-events-auto" wire:navigate.hover>${icon}${this.#escapeHTML(resolved.title)}</a>`
     }
 }

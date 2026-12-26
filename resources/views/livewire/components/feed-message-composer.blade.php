@@ -300,7 +300,8 @@
                             <template x-for="sticker in row" :key="sticker.token">
                                 <button
                                     type="button"
-                                    class="relative w-1/3 aspect-square rounded-lg p-1 hover:bg-tertiary transition"
+                                    class="relative w-1/3 aspect-square rounded-lg p-1 transition"
+                                    x-bind:class="{ 'bg-tertiary': hoveredSticker === sticker }"
                                     x-on:click="insertGlyph(sticker)"
                                     x-on:contextmenu.prevent
                                     x-on:mouseenter="hoveredSticker = sticker"
@@ -326,7 +327,8 @@
                         <template x-for="item in filteredCustomEmoji" :key="item.token">
                             <button
                                 type="button"
-                                class="w-9 h-9 rounded-md hover:bg-tertiary p-1"
+                                class="w-9 h-9 rounded-md p-1"
+                                x-bind:class="{ 'bg-tertiary': hoveredEmoji === item }"
                                 x-bind:title="item.alt"
                                 x-on:click="insertGlyph(item)"
                                 x-on:contextmenu.prevent
@@ -347,7 +349,8 @@
                             <template x-for="item in group.emoji" :key="item[0]">
                                 <button
                                     type="button"
-                                    class="w-9 h-9 flex items-center justify-center text-xl rounded-md hover:bg-tertiary"
+                                    class="w-9 h-9 flex items-center justify-center text-xl rounded-md"
+                                    x-bind:class="{ 'bg-tertiary': hoveredEmoji === item }"
                                     x-text="item[0]"
                                     x-bind:title="item[1]"
                                     x-on:click="insertEmoji(item[0])"

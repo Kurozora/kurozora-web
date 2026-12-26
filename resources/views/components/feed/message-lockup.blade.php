@@ -1,4 +1,4 @@
-@props(['feedMessage', 'isDetailPage' => false])
+@props(['feedMessage', 'isDetailPage' => false, 'threadParentId' => null, 'isThreadParent' => false])
 
 @php
     $authUser = auth()->user();
@@ -14,6 +14,13 @@
         && trim((string) $displayMessage->content) !== ''
         && $displayMessage->parentMessage;
     $quoteParent = $isQuoteReShare ? $displayMessage->parentMessage : null;
+
+    $isReplyInViewedThread = $threadParentId !== null && (int) $displayMessage->parent_feed_message_id === (int) $threadParentId;
+    $replyParent = $displayMessage->isReply() && !$isReplyInViewedThread && !$isThreadParent ? $displayMessage->parentMessage : null;
+
+    $articleClasses = 'relative flex flex-col pr-4 pl-4 pb-2'
+        . ($replyParent ? ' pt-2' : ' pt-4')
+        . ($isThreadParent ? '' : ' border-b border-primary');
 
     $totalHearts = (int) $displayMessage->hearts_count;
     $isHearted = $authUser && $authUser->getCurrentHeartValueFor($displayMessage) == \App\Enums\FeedVoteType::Heart;
@@ -36,8 +43,12 @@
     ];
 @endphp
 
+@if ($replyParent)
+    <x-feed.message-lockup :feed-message="$replyParent" :is-thread-parent="true" />
+@endif
+
 <article
-    {{ $attributes->merge(['class' => 'relative flex flex-col pr-4 pl-4 pt-4 pb-2 border-b border-primary']) }}
+    {{ $attributes->merge(['class' => $articleClasses]) }}
     x-data="feedMessageLockup({{ Js::from($lockup) }})"
     x-on:feed-message-hearted.window="syncHeart($event.detail)"
     x-on:feed-message-reshared.window="syncReShare($event.detail)"
@@ -65,7 +76,14 @@
     @endif
 
     <div class="flex flex-row gap-2">
-        <x-profile-image-view class="w-12 h-12" :user="$displayMessage->user" />
+        @if ($isThreadParent)
+            <div class="relative flex flex-col items-center w-12 shrink-0">
+                <x-profile-image-view class="w-12 h-12 shrink-0" :user="$displayMessage->user" />
+                <div class="grow border-l border-primary -mb-2"></div>
+            </div>
+        @else
+            <x-profile-image-view class="w-12 h-12" :user="$displayMessage->user" />
+        @endif
 
         <div class="flex flex-col w-full">
             <div class="flex gap-2 justify-between items-baseline w-full">
@@ -96,12 +114,12 @@
             </div>
 
             <div
-                class="relative w-full max-w-prose"
+                class="relative w-full max-w-prose pointer-events-none"
                 x-data="{ blurred: {{ Js::from($displayMessage->is_spoiler || $displayMessage->is_nsfw) }} }"
                 x-bind:style="blurred && { minHeight: '2.25rem' }"
             >
                 <button
-                    class="absolute inset-0 flex items-center justify-center pl-2 pr-2 pt-2 pb-2 backdrop-blur-sm bg-tertiary text-sm rounded-md text-center"
+                    class="absolute inset-0 flex items-center justify-center pl-2 pr-2 pt-2 pb-2 backdrop-blur-sm bg-tertiary text-sm rounded-md text-center pointer-events-auto"
                     x-show="blurred"
                     x-on:click="blurred = false"
                     @if (!($displayMessage->is_spoiler || $displayMessage->is_nsfw)) style="display: none;" @endif
@@ -116,17 +134,20 @@
                 </button>
 
                 <div
+                    class="pointer-events-none"
                     style="white-space: pre-wrap; overflow-wrap: break-word;"
                     x-html="displayContent"
                     x-ref="content"
                 ></div>
 
                 @if ($displayMessage->linkPreview)
-                    {!! $displayMessage->linkPreview->render() !!}
+                    <div class="pointer-events-auto">
+                        {!! $displayMessage->linkPreview->render() !!}
+                    </div>
                 @endif
 
                 @if ($quoteParent)
-                    <a class="relative flex flex-col mt-2 p-3 border border-primary rounded-lg bg-secondary hover:bg-tertiary z-10"
+                    <a class="relative flex flex-col mt-2 p-3 border border-primary rounded-lg bg-secondary hover:bg-tertiary z-10 pointer-events-auto"
                        href="{{ route('feed.details', $quoteParent) }}"
                        wire:navigate.hover>
                         <div class="flex items-center gap-2 mb-1">
