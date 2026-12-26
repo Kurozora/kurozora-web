@@ -69,6 +69,66 @@
             wire:ignore
         ></div>
 
+        <div
+            x-show="mentionDropdownOpen"
+            x-cloak
+            class="absolute z-9 bg-secondary border border-primary rounded-lg shadow-xl overflow-y-auto"
+            x-bind:style="mentionDropdownStyle"
+            x-on:click.away="closeMentionDropdown()"
+            x-on:resize.window="if (mentionDropdownOpen) positionMentionDropdown()"
+        >
+            <template x-if="mentionCandidates.length === 0">
+                <p class="pt-3 pb-3 pl-4 pr-4 text-sm text-secondary">{{ __('No matches') }}</p>
+            </template>
+
+            <template x-for="(candidate, index) in mentionCandidates" :key="candidate.type + '-' + candidate.slug">
+                <button
+                    type="button"
+                    tabindex="-1"
+                    class="flex items-center gap-2 w-full pt-2 pb-2 pl-3 pr-3 text-left text-sm hover:bg-tertiary"
+                    x-bind:class="{ 'bg-tertiary': index === mentionActiveIndex }"
+                    x-on:mousedown.prevent="insertMentionCandidate(candidate)"
+                    x-on:mouseenter="mentionActiveIndex = index"
+                    x-on:contextmenu.prevent
+                >
+                    <template x-if="candidate.type === 'Hashtag'">
+                        <img src="/images/symbols/number.svg" class="w-4 h-4 shrink-0" alt="">
+                    </template>
+
+                    <template x-if="candidate.type === 'Manga'">
+                        <svg class="relative shrink-0 w-10 h-14" viewBox="0 0 112 160">
+                            <rect width="100%" height="100%" style="fill: var(--bg-secondary-color);" mask="url(#svg-mask-book-cover)" />
+
+                            <foreignObject width="112" height="160" mask="url(#svg-mask-book-cover)">
+                                <img class="h-full w-full object-cover" x-bind:src="candidate.image" alt="">
+                            </foreignObject>
+
+                            <g opacity="0.40">
+                                <use fill-opacity="0.03" fill="url(#svg-pattern-book-cover-1)" fill-rule="evenodd" xlink:href="#svg-rect-book-cover" />
+                                <use fill-opacity="1" fill="url(#svg-linearGradient-book-cover-1)" fill-rule="evenodd" style="mix-blend-mode: lighten;" xlink:href="#svg-rect-book-cover" />
+                                <use fill-opacity="1" fill="black" filter="url(#svg-filter-book-cover-1)" xlink:href="#svg-rect-book-cover" />
+                            </g>
+                        </svg>
+                    </template>
+
+                    <template x-if="candidate.type !== 'Hashtag' && candidate.type !== 'Manga'">
+                        <img x-bind:src="candidate.image" x-bind:class="mentionImageClass(candidate.type)" class="shrink-0 object-cover" alt="">
+                    </template>
+
+                    <span class="flex flex-col min-w-0" x-show="candidate.type === 'User'">
+                        <span class="truncate font-semibold" x-text="candidate.title"></span>
+                        <span class="truncate text-xs text-secondary" x-text="candidate.subtitle"></span>
+                    </span>
+
+                    <span class="truncate" x-show="candidate.type === 'Hashtag'">
+                        <span x-text="candidate.title.slice(0, mentionQueryText.length)"></span><strong x-text="candidate.title.slice(mentionQueryText.length)"></strong>
+                    </span>
+
+                    <span class="truncate" x-show="candidate.type !== 'User' && candidate.type !== 'Hashtag'" x-text="candidate.title"></span>
+                </button>
+            </template>
+        </div>
+
         <input type="hidden" x-model="content">
 
     <div x-show="selectedGifs.length > 0" class="rounded-lg overflow-hidden">
@@ -268,7 +328,7 @@
 
     <div
         id="picker-panel"
-        class="fixed inset-x-0 bottom-0 h-96 bg-secondary border border-primary rounded-t-xl shadow-xl overflow-hidden z-999"
+        class="fixed inset-x-0 bottom-0 h-96 bg-secondary border border-primary rounded-t-xl shadow-xl overflow-hidden z-9"
         x-bind:class="{ open: pickerOpen }"
         x-bind:style="pickerStyle"
         x-on:keydown.escape.window="closePicker()"
@@ -483,6 +543,18 @@
                 hoveredSticker: null,
                 hoveredEmoji: null,
                 replyFocused: false,
+                mentions: [],
+                mentionDropdownOpen: false,
+                mentionDropdownStyle: {},
+                mentionCandidates: [],
+                mentionActiveIndex: 0,
+                mentionTrigger: null,
+                mentionOpener: null,
+                mentionCloser: null,
+                mentionQueryStart: null,
+                mentionQueryText: '',
+                mentionSearchTimeout: null,
+                mentionSearchToken: 0,
 
                 get replyExpanded() {
                     return this.replyFocused || this.charCount > 0 || this.selectedGifs.length > 0 || this.attachments.length > 0
@@ -626,6 +698,7 @@
                 onInput() {
                     this.saveSelection()
                     this.content = this.extractTextFromEditor()
+                    this.detectMentionTrigger()
 
                     // Save draft to localStorage
                     if (this.content) {
@@ -667,6 +740,8 @@
                     this.history = ['']
                     this.historyIndex = 0
                     this.selectedGifs = []
+                    this.mentions = []
+                    this.closeMentionDropdown()
                     localStorage.removeItem(this.draftKey)
                 },
                 submit() {
@@ -674,6 +749,7 @@
                     const fullContent = gifLines === '' ? this.content : [this.content, gifLines].filter(Boolean).join('\n')
 
                     this.$wire.set('content', fullContent)
+                    this.$wire.set('mentions', this.mentions)
                     this.$wire.submit()
                 },
                 onPaste(e) {
@@ -770,6 +846,57 @@
                     this.renderToEditor(markdown.parse(this.content, this.charLimit, this.charCountCallback.bind(this), false, {}, this.glyphMap))
                 },
                 handleShortcuts(e) {
+                    if (e.key === 'Backspace' && this.deleteGlyphBeforeCaret()) {
+                        e.preventDefault()
+                        return
+                    }
+
+                    const isPlainArrow = !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey
+
+                    if (e.key === 'ArrowLeft' && isPlainArrow) {
+                        const glyph = this.glyphBeforeCaret()
+                        if (glyph) {
+                            this.placeCaretBeforeGlyph(glyph)
+                            e.preventDefault()
+                            return
+                        }
+                    }
+
+                    if (e.key === 'ArrowRight' && isPlainArrow) {
+                        const glyph = this.glyphAfterCaret()
+                        if (glyph) {
+                            this.placeCaretAfterGlyph(glyph)
+                            e.preventDefault()
+                            return
+                        }
+                    }
+
+                    if (this.mentionDropdownOpen) {
+                        if (e.key === 'ArrowDown' && this.mentionCandidates.length > 0) {
+                            e.preventDefault()
+                            this.mentionActiveIndex = (this.mentionActiveIndex + 1) % this.mentionCandidates.length
+                            return
+                        }
+
+                        if (e.key === 'ArrowUp' && this.mentionCandidates.length > 0) {
+                            e.preventDefault()
+                            this.mentionActiveIndex = (this.mentionActiveIndex - 1 + this.mentionCandidates.length) % this.mentionCandidates.length
+                            return
+                        }
+
+                        if ((e.key === 'Enter' || e.key === 'Tab') && this.mentionCandidates.length > 0) {
+                            e.preventDefault()
+                            this.insertMentionCandidate(this.mentionCandidates[this.mentionActiveIndex])
+                            return
+                        }
+
+                        if (e.key === 'Escape') {
+                            e.preventDefault()
+                            this.closeMentionDropdown()
+                            return
+                        }
+                    }
+
                     if (!e.metaKey) {
                         return
                     }
@@ -831,6 +958,102 @@
 
                     // Force update
                     this.onInput()
+                },
+                isGlyph(node) {
+                    return node instanceof HTMLImageElement && !!node.dataset.emojiToken
+                },
+                glyphBeforeCaret() {
+                    const sel = window.getSelection()
+                    if (!sel.rangeCount || !sel.isCollapsed) return null
+
+                    const range = sel.getRangeAt(0)
+                    const node = range.startContainer
+                    let offset = range.startOffset
+
+                    if (node.nodeType === Node.TEXT_NODE && offset > 0 && node.textContent[offset - 1] === '\u200B') {
+                        offset -= 1
+                    }
+
+                    let candidate = null
+                    if (node.nodeType === Node.TEXT_NODE && offset === 0) {
+                        candidate = node.previousSibling
+                    } else if (node.nodeType === Node.ELEMENT_NODE) {
+                        candidate = node.childNodes[offset - 1] ?? null
+
+                        if (candidate && candidate.nodeType === Node.TEXT_NODE && candidate.textContent.startsWith('\u200B')) {
+                            candidate = node.childNodes[offset - 2] ?? null
+                        }
+                    }
+
+                    return this.isGlyph(candidate) ? candidate : null
+                },
+                glyphAfterCaret() {
+                    const sel = window.getSelection()
+                    if (!sel.rangeCount || !sel.isCollapsed) return null
+
+                    const range = sel.getRangeAt(0)
+                    const node = range.startContainer
+                    const offset = range.startOffset
+
+                    let candidate = null
+                    if (node.nodeType === Node.TEXT_NODE && offset === node.textContent.length) {
+                        candidate = node.nextSibling
+                    } else if (node.nodeType === Node.ELEMENT_NODE) {
+                        candidate = node.childNodes[offset] ?? null
+                    }
+
+                    return this.isGlyph(candidate) ? candidate : null
+                },
+                placeCaretBeforeGlyph(glyph) {
+                    const parent = glyph.parentNode
+                    const index = Array.from(parent.childNodes).indexOf(glyph)
+                    const range = document.createRange()
+                    range.setStart(parent, index)
+                    range.setEnd(parent, index)
+                    const sel = window.getSelection()
+                    sel.removeAllRanges()
+                    sel.addRange(range)
+                },
+                placeCaretAfterGlyph(glyph) {
+                    const zws = glyph.nextSibling
+                    const range = document.createRange()
+
+                    if (zws && zws.nodeType === Node.TEXT_NODE && zws.textContent.startsWith('\u200B')) {
+                        range.setStart(zws, 1)
+                        range.setEnd(zws, 1)
+                    } else {
+                        const parent = glyph.parentNode
+                        const index = Array.from(parent.childNodes).indexOf(glyph) + 1
+                        range.setStart(parent, index)
+                        range.setEnd(parent, index)
+                    }
+
+                    const sel = window.getSelection()
+                    sel.removeAllRanges()
+                    sel.addRange(range)
+                },
+                deleteGlyphBeforeCaret() {
+                    const glyph = this.glyphBeforeCaret()
+                    if (!glyph) return false
+
+                    const sel = window.getSelection()
+                    const zws = glyph.nextSibling
+                    if (zws && zws.nodeType === Node.TEXT_NODE && zws.textContent.startsWith('\u200B')) {
+                        zws.textContent = zws.textContent.slice(1)
+                    }
+
+                    const parent = glyph.parentNode
+                    const index = Array.from(parent.childNodes).indexOf(glyph)
+                    glyph.remove()
+
+                    const newRange = document.createRange()
+                    newRange.setStart(parent, index)
+                    newRange.setEnd(parent, index)
+                    sel.removeAllRanges()
+                    sel.addRange(newRange)
+
+                    this.onInput()
+                    return true
                 },
                 insertLink(url) {
                     if (!url) return
@@ -1024,6 +1247,133 @@
                 insertEmoji(character) {
                     this.insertTextAtCursor(character)
                 },
+                detectMentionTrigger() {
+                    const offset = this.lastSelection?.start ?? this.content.length
+                    const textBeforeCaret = this.content.slice(0, offset)
+                    const bracketMatch = textBeforeCaret.match(/(\[\[|『|《)([A-Za-z0-9\-_ ]{1,100})$/)
+                    const userMatch = !bracketMatch && textBeforeCaret.match(/(@)([A-Za-z0-9\-_]{1,30})$/)
+                    const hashtagMatch = !bracketMatch && !userMatch && textBeforeCaret.match(/(#)([\p{L}\p{N}_]{1,100})$/u)
+                    const match = bracketMatch || userMatch || hashtagMatch
+
+                    if (!match) {
+                        this.closeMentionDropdown()
+                        return
+                    }
+
+                    const closers = { '[[': ']]', '『': '』', '《': '》' }
+                    const wasOpen = this.mentionDropdownOpen
+
+                    this.mentionTrigger = bracketMatch ? 'bracket' : userMatch ? '@' : '#'
+                    this.mentionOpener = match[1]
+                    this.mentionCloser = bracketMatch ? closers[match[1]] : ''
+                    this.mentionQueryStart = offset - match[0].length
+                    this.mentionDropdownOpen = true
+                    this.mentionActiveIndex = 0
+
+                    if (!wasOpen) {
+                        this.$nextTick(() => this.positionMentionDropdown())
+                    }
+
+                    this.searchMentionCandidatesDebounced(match[2])
+                },
+                searchMentionCandidatesDebounced(query) {
+                    clearTimeout(this.mentionSearchTimeout)
+                    this.mentionQueryText = query
+
+                    this.mentionSearchTimeout = setTimeout(() => {
+                        const trigger = this.mentionTrigger
+                        const requestToken = ++this.mentionSearchToken
+
+                        fetch(`/feed/mentions/search?trigger=${encodeURIComponent(trigger)}&query=${encodeURIComponent(query)}`)
+                            .then(response => response.json())
+                            .then(results => {
+                                if (this.mentionDropdownOpen && requestToken === this.mentionSearchToken) {
+                                    this.mentionCandidates = results
+                                    this.mentionActiveIndex = 0
+                                }
+                            })
+                    }, 100)
+                },
+                positionMentionDropdown() {
+                    const anchor = this.getPositionFromOffset(this.mentionQueryStart)
+                    const range = document.createRange()
+                    range.setStart(anchor.node, anchor.offset)
+                    range.setEnd(anchor.node, anchor.offset)
+                    let rect = range.getBoundingClientRect()
+
+                    if (rect.width === 0 && rect.height === 0) {
+                        rect = this.$refs.editor.getBoundingClientRect()
+                    }
+
+                    const margin = 8
+                    const panelWidth = 280
+                    const panelHeight = 280
+                    const rootRect = this.$root.getBoundingClientRect()
+                    const headerBottom = document.querySelector('[data-page-header]')?.getBoundingClientRect().bottom ?? 0
+
+                    let top = rect.bottom + margin
+                    if (top + panelHeight > window.innerHeight - margin) {
+                        top = rect.top - panelHeight - margin
+                    }
+                    top = Math.max(headerBottom + margin, top)
+
+                    let left = rect.left
+                    if (left + panelWidth > window.innerWidth - margin) {
+                        left = window.innerWidth - panelWidth - margin
+                    }
+                    if (left < margin) {
+                        left = margin
+                    }
+
+                    this.mentionDropdownStyle = {
+                        top: `${top - rootRect.top}px`,
+                        left: `${left - rootRect.left}px`,
+                        width: `${panelWidth}px`,
+                        maxHeight: `${panelHeight}px`,
+                    }
+                },
+                insertMentionCandidate(candidate) {
+                    const caretOffset = this.lastSelection?.start ?? this.content.length
+                    const opener = this.mentionOpener
+                    const closer = this.mentionTrigger === 'bracket' ? this.mentionCloser : ''
+                    const token = `${opener}${candidate.slug}${closer} `
+
+                    this.content = this.content.slice(0, this.mentionQueryStart) + token + this.content.slice(caretOffset)
+
+                    if (this.mentionTrigger === 'bracket' && !this.mentions.some(mention => mention.type === candidate.type && mention.id === candidate.id)) {
+                        this.mentions.push({ type: candidate.type, id: candidate.id })
+                    }
+
+                    if (this.content) {
+                        localStorage.setItem(this.draftKey, this.content)
+                    }
+                    this.pushHistory(this.content)
+
+                    const newOffset = this.mentionQueryStart + token.length
+                    this.lastSelection = { start: newOffset, end: newOffset }
+                    this.closeMentionDropdown()
+
+                    const formatted = markdown.parse(this.content, this.charLimit, this.charCountCallback.bind(this), false, {}, this.glyphMap)
+                    this.renderToEditor(formatted)
+                    this.$refs.editor.focus()
+                    this.restoreSelection()
+                },
+                closeMentionDropdown() {
+                    this.mentionDropdownOpen = false
+                    this.mentionCandidates = []
+                    clearTimeout(this.mentionSearchTimeout)
+                },
+                mentionImageClass(type) {
+                    return {
+                        User: 'w-10 h-10 rounded-full',
+                        Anime: 'w-10 h-14 rounded-xs',
+                        Game: 'w-10 h-10 rounded-lg',
+                        Character: 'w-10 h-10 rounded-full',
+                        Person: 'w-10 h-10 rounded-full',
+                        Studio: 'w-10 h-10 rounded-full',
+                        Song: 'w-10 h-10 rounded-lg',
+                    }[type] ?? 'w-10 h-10 rounded-lg'
+                },
                 openPicker(tab, buttonEl) {
                     this.activeTab = tab
                     this.pickerOpen = true
@@ -1042,22 +1392,30 @@
                     this.pickerStyle = this.computePickerPosition(this.pickerButtonEl)
                 },
                 computePickerPosition(buttonEl) {
+                    const margin = 8
+                    const pageHeader = document.querySelector('[data-page-header]')
+                    const minTop = (pageHeader ? pageHeader.getBoundingClientRect().bottom : 0) + margin
+
                     if (window.innerWidth < 640) {
-                        return {}
+                        const probe = document.createElement('div')
+                        probe.style.cssText = 'position:fixed;bottom:0;left:0;height:0;width:0;pointer-events:none;'
+                        document.body.appendChild(probe)
+                        const viewportBottom = probe.getBoundingClientRect().bottom
+                        probe.remove()
+
+                        return { height: `${Math.min(384, viewportBottom - minTop)}px` }
                     }
 
-                    const margin = 8
                     const panelWidth = 384
                     const panelHeight = 384
                     const buttonRect = buttonEl.getBoundingClientRect()
                     const rootRect = this.$root.getBoundingClientRect()
-                    const pageHeader = document.querySelector('[data-page-header]')
-                    const minTop = (pageHeader ? pageHeader.getBoundingClientRect().bottom : 0) + margin
 
                     let top = buttonRect.top - panelHeight - margin
                     if (top < minTop) {
                         top = buttonRect.bottom + margin
                     }
+                    top = Math.max(minTop, top)
 
                     let left = buttonRect.left
                     if (left + panelWidth > window.innerWidth - margin) {
@@ -1153,6 +1511,7 @@
             transition: color 0.2s ease;
         }
         #picker-panel {
+            margin: 0;
             pointer-events: none;
             transform: translateY(100%);
             transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);

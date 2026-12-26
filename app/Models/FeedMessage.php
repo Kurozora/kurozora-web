@@ -372,8 +372,12 @@ class FeedMessage extends KModel
             $modelClass = $type->model();
             $instance = new $modelClass();
             $query = $instance->withoutGlobalScopesExceptSoftDeletes($modelClass::query());
+            $eagerLoads = match ($typeValue) {
+                MentionableType::Anime, MentionableType::Manga, MentionableType::Game, MentionableType::Song, MentionableType::Character => ['translation'],
+                default => [],
+            };
 
-            foreach ($query->whereKey($ids)->get() as $model) {
+            foreach ($query->whereKey($ids)->with($eagerLoads)->get() as $model) {
                 $result[Str::lower($model->slug)] = [
                     'title' => $type->displayName($model),
                     'url' => route($type->routeName(), $model),

@@ -182,11 +182,12 @@ export default class Markdown {
 
                 for (const [open, close] of candidateMentionPairs) {
                     if (input.startsWith(open, pos)) {
-                        const match = input.slice(pos + open.length).match(/^([A-Za-z0-9\-_]{1,100})/)
+                        const match = input.slice(pos + open.length).match(/^([A-Za-z0-9\-_ ]{1,100})/)
 
-                        if (match && input.startsWith(close, pos + open.length + match[0].length)) {
-                            tokens.push(this.#tokenWithCount('candidateMention', {prefix: open, content: match[1], suffix: close}))
-                            pos += open.length + match[0].length + close.length
+                        if (match) {
+                            const hasClose = input.startsWith(close, pos + open.length + match[0].length)
+                            tokens.push(this.#tokenWithCount('candidateMention', {prefix: open, content: match[1], suffix: hasClose ? close : ''}))
+                            pos += open.length + match[0].length + (hasClose ? close.length : 0)
                             candidateMatched = true
                             break
                         }

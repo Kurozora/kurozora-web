@@ -130,6 +130,30 @@ final class MentionableType extends Enum
     }
 
     /**
+     * Returns the full URL of the image representing the given mentioned model.
+     *
+     * @param Model $model
+     *
+     * @return string
+     */
+    public function image(Model $model): string
+    {
+        return match ($this->value) {
+            self::User => $model->getFirstMediaFullUrl(MediaCollection::Profile())
+                ?? asset('images/placeholders/user_profile.webp'),
+            self::Anime, self::Manga, self::Game => $model->getFirstMediaFullUrl(MediaCollection::Poster())
+                ?? asset('images/placeholders/anime_poster.webp'),
+            self::Character, self::Person => $model->getFirstMediaFullUrl(MediaCollection::Profile())
+                ?? asset('images/placeholders/person_poster.webp'),
+            self::Studio => $model->getFirstMediaFullUrl(MediaCollection::Banner())
+                ?? $model->getFirstMediaFullUrl(MediaCollection::Profile())
+                ?? asset('images/placeholders/studio_profile.webp'),
+            self::Song => $model->getFirstMediaFullUrl(MediaCollection::Artwork())
+                ?? asset('images/placeholders/music_album.webp'),
+        };
+    }
+
+    /**
      * Returns the display name of the given mentioned model.
      *
      * @param Model $model
@@ -143,6 +167,23 @@ final class MentionableType extends Enum
             self::Person => $model->full_name,
             self::Character, self::Studio => $model->name,
             default => $model->title,
+        };
+    }
+
+    /**
+     * Returns the display name out of a Meilisearch hit for the type, without touching the database.
+     *
+     * @param array $document
+     *
+     * @return string|null
+     */
+    public function displayNameFromDocument(array $document): ?string
+    {
+        return match ($this->value) {
+            self::User => $document['username'] ?? null,
+            self::Person => $document['full_name'] ?? null,
+            self::Character, self::Studio => $document['name'] ?? null,
+            default => $document['title'] ?? null,
         };
     }
 }

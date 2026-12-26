@@ -2,13 +2,22 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Enums\MentionableType;
 use App\Http\Controllers\Controller;
 use App\Models\FeedMessage;
 use App\Models\Hashtag;
+use App\Models\User;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Meilisearch\Client as MeilisearchClient;
+use Meilisearch\Contracts\SearchQuery;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class FeedController extends Controller
 {
@@ -121,5 +130,156 @@ class FeedController extends Controller
             'sort' => $sort,
             'hasActivity' => $hasActivity,
         ]);
+    }
+
+    /**
+     * Searches for mention or hashtag candidates matching the given query.
+     *
+     * @param Request $request
+     *
+     * @return JsonResponse
+     */
+    public function searchMentions(Request $request): JsonResponse
+    {
+        $trigger = $request->string('trigger')->value();
+        $query = trim($request->string('query')->value());
+
+        if ($query === '') {
+            return response()->json([]);
+        }
+
+        if ($trigger === '@') {
+            return response()->json(
+                User::search($query)
+                    ->query(fn (Builder $query) => $query->with('media'))
+                    ->take(8)
+                    ->get()
+                    ->map(fn (User $user) => [
+                        'type' => MentionableType::User()->key,
+                        'id' => $user->id,
+                        'slug' => $user->slug,
+                        'title' => $user->username,
+                        'subtitle' => '@' . $user->slug,
+                        'image' => MentionableType::User()->image($user),
+                    ])
+                    ->all()
+            );
+        }
+
+        if ($trigger === '#') {
+            return response()->json(
+                Hashtag::query()
+                    ->where('name', 'like', Str::lower($query) . '%')
+                    ->orderByDesc('usage_count')
+                    ->take(8)
+                    ->get()
+                    ->map(fn (Hashtag $hashtag) => [
+                        'type' => 'Hashtag',
+                        'slug' => $hashtag->name,
+                        'title' => $hashtag->name,
+                        'icon' => 'number',
+                    ])
+                    ->all()
+            );
+        }
+
+        $types = [
+            MentionableType::Anime(),
+            MentionableType::Manga(),
+            MentionableType::Game(),
+            MentionableType::Character(),
+            MentionableType::Person(),
+            MentionableType::Studio(),
+            MentionableType::Song(),
+        ];
+
+        // One Meilisearch round trip for all seven types, not seven.
+        $client = new MeilisearchClient(config('scout.meilisearch.host'), config('scout.meilisearch.key'));
+
+        $searchQueries = array_map(
+            fn (MentionableType $type) => (new SearchQuery())
+                ->setIndexUid($type->model()::TABLE_NAME)
+                ->setQuery($query)
+                ->setLimit(3),
+            $types
+        );
+
+        $multiSearchResults = $client->multiSearch($searchQueries)['results'] ?? [];
+
+        // Title and slug come straight from each search hit.
+        $resultsByType = [];
+
+        foreach ($types as $position => $type) {
+            $namedHits = array_filter($multiSearchResults[$position]['hits'] ?? [], fn (array $hit) => filled($type->displayNameFromDocument($hit)));
+            $resultsByType[] = array_map(fn (array $hit) => [
+                'type' => $type->key,
+                'id' => $hit['id'],
+                'slug' => $hit['slug'],
+                'title' => $type->displayNameFromDocument($hit),
+            ], array_values($namedHits));
+        }
+
+        // Interleaved so no single type crowds out the others.
+        $candidates = [];
+
+        for ($position = 0; $position < 3 && count($candidates) < 8; $position++) {
+            foreach ($resultsByType as $typeResults) {
+                if (isset($typeResults[$position])) {
+                    $candidates[] = $typeResults[$position];
+                }
+
+                if (count($candidates) >= 8) {
+                    break;
+                }
+            }
+        }
+
+        return response()->json($this->withCandidateImages($candidates, $types));
+    }
+
+    /**
+     * Fills in the image of each candidate from a single query against the shared media table.
+     *
+     * @param array $candidates
+     * @param array $types
+     *
+     * @return array
+     */
+    private function withCandidateImages(array $candidates, array $types): array
+    {
+        $typesByKey = [];
+
+        foreach ($types as $type) {
+            $typesByKey[$type->key] = $type;
+        }
+
+        $idsByType = [];
+
+        foreach ($candidates as $candidate) {
+            $idsByType[$candidate['type']][] = $candidate['id'];
+        }
+
+        $mediaByModel = Media::query()
+            ->where(function (Builder $query) use ($idsByType, $typesByKey) {
+                foreach ($idsByType as $typeKey => $ids) {
+                    $query->orWhere(function (Builder $query) use ($typesByKey, $typeKey, $ids) {
+                        $query->where('model_type', $typesByKey[$typeKey]->model())
+                            ->whereIn('model_id', $ids);
+                    });
+                }
+            })
+            ->get()
+            ->groupBy(fn (Media $media) => $media->model_type . ':' . $media->model_id);
+
+        return array_map(function (array $candidate) use ($typesByKey, $mediaByModel) {
+            $type = $typesByKey[$candidate['type']];
+            $modelClass = $type->model();
+
+            $placeholder = new $modelClass();
+            $placeholder->setRelation('media', $mediaByModel->get($modelClass . ':' . $candidate['id'], new Collection()));
+            $candidate['image'] = $type->image($placeholder);
+
+            return $candidate;
+        }, $candidates);
     }
 }
