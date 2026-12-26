@@ -6,7 +6,7 @@
         ])
         @if ($parentMessage === null && $user === null)
             data-feed-messages
-            data-feed-latest="{{ $this->feedMessages->first()?->id }}"
+            data-feed-latest="{{ $this->latestID }}"
         @endif
     >
         @island(name: 'messages')

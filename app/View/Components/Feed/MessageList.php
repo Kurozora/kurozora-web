@@ -80,7 +80,8 @@ class MessageList extends Component
     {
         $authUser = auth()->user();
 
-        return FeedMessage::where('is_reply', '=', false)
+        return FeedMessage::noReplies()
+            ->visibleTo($authUser)
             ->when($following && $authUser, fn ($query) => $query->followedBy($authUser));
     }
 
@@ -103,18 +104,10 @@ class MessageList extends Component
      */
     protected function loadFeedMessages(?int $after): Collection
     {
-        $authUser = auth()->user();
-
         return static::query($this->following)
             ->when($after !== null, fn ($query) => $query->where('id', '>', $after))
             ->orderByDesc('id')
-            ->with(FeedMessage::lockupEagerLoads($authUser))
-            ->withCount(['replies', 'reShares'])
-            ->when($authUser, function ($query, $user) {
-                $query->withExists(['simpleReShares as isReShared' => function ($query) use ($user) {
-                    $query->where('user_id', '=', $user->id);
-                }]);
-            })
+            ->forLockup(auth()->user())
             ->limit(self::PER_PAGE)
             ->get();
     }

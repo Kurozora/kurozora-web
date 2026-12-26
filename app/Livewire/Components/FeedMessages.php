@@ -5,10 +5,12 @@ namespace App\Livewire\Components;
 use App\Models\FeedMessage;
 use App\Models\Hashtag;
 use App\Models\User;
+use App\Support\FeedRanking;
+use App\View\Components\Feed\MessageList;
 use Illuminate\Contracts\Foundation\Application;
-use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Pagination\CursorPaginator;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -110,6 +112,12 @@ class FeedMessages extends Component
     {
         $authUser = auth()->user();
 
+        if ($this->isRanked()) {
+            return (new FeedRanking($authUser))
+                ->paginate(CursorPaginator::resolveCurrentCursor('fmc'), self::PER_PAGE, 'fmc')
+                ->withPath(Livewire::originalUrl());
+        }
+
         $query = match (true) {
             $this->parentMessage !== null => $this->parentMessage->replies()
                 ->orderBy('created_at', 'desc'),
@@ -118,20 +126,39 @@ class FeedMessages extends Component
                 ->orderBy('created_at', 'desc'),
             $this->hashtag !== null => $this->hashtag->feedMessages()
                 ->orderBy('created_at', 'desc'),
-            default => FeedMessage::where('is_reply', '=', false)
-                ->when($this->following && $authUser, fn ($query) => $query->followedBy($authUser))
+            default => MessageList::query($this->following)
                 ->orderByDesc('id'),
         };
 
-        return $query->with(FeedMessage::lockupEagerLoads($authUser))
-            ->withCount(['replies', 'reShares'])
-            ->when($authUser, function ($query, $user) {
-                $query->withExists(['simpleReShares as isReShared' => function ($query) use ($user) {
-                    $query->where('user_id', '=', $user->id);
-                }]);
-            })
+        return $query->forLockup($authUser)
             ->cursorPaginate(self::PER_PAGE, ['*'], 'fmc')
             ->withPath(Livewire::originalUrl());
+    }
+
+    /**
+     * The id of the newest message the list covers.
+     *
+     * @return int|null
+     */
+    #[Computed]
+    public function latestID(): ?int
+    {
+        return $this->isRanked()
+            ? FeedMessage::noReplies()->max('id')
+            : $this->feedMessages->first()?->id;
+    }
+
+    /**
+     * Whether the messages are ordered by interest.
+     *
+     * @return bool
+     */
+    protected function isRanked(): bool
+    {
+        return !$this->following
+            && $this->parentMessage === null
+            && $this->user === null
+            && $this->hashtag === null;
     }
 
     /**
