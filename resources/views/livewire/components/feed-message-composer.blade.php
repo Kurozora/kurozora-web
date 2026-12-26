@@ -1,33 +1,9 @@
-@php
-    $stickerList = $this->availableStickerPacks
-        ->flatMap(fn ($pack) => $pack->stickers->map(fn ($sticker) => [
-            'token' => $pack->slug . '-' . $sticker->slug,
-            'url' => $sticker->imageUrl(),
-            'staticUrl' => $sticker->staticImageUrl(),
-            'alt' => $sticker->accessibility_text,
-            'tags' => $sticker->emoji_tags ?? [],
-        ]))
-        ->values()
-        ->all();
-
-    $customEmojiList = $this->availableEmojiPacks
-        ->flatMap(fn ($pack) => $pack->emoji->map(fn ($emoji) => [
-            'token' => $pack->slug . '-' . $emoji->slug,
-            'url' => $emoji->imageUrl(),
-            'staticUrl' => $emoji->staticImageUrl(),
-            'alt' => $emoji->accessibility_text,
-            'tags' => $emoji->emoji_tags ?? [],
-        ]))
-        ->values()
-        ->all();
-@endphp
-
 <div
     x-data="composer({
         charLimit: @js($charLimit),
         content: @entangle('content').defer,
-        stickers: @js($stickerList),
-        emoji: @js($customEmojiList)
+        stickers: @js($this->stickers),
+        emoji: @js($this->customEmoji)
     })"
     x-init="init()"
     class="relative space-y-4"
@@ -692,6 +668,7 @@
                     this.favoriteGifs = this.loadLocalFavoriteGifs()
                     this.syncFavoriteGifs()
                     this.loadGifTileThumbnails()
+                    this.cacheGlyphs()
 
                     document.addEventListener('selectionchange', () => this.syncGlyphSelection())
                 },
@@ -1209,6 +1186,21 @@
                         })
 
                         this.saveLocalFavoriteGifs()
+                    })
+                },
+                glyphsStore(mode, callback) {
+                    if (!window.glyphsDB) {
+                        window.addEventListener('glyphsdbloaded', () => this.glyphsStore(mode, callback), { once: true })
+                        return
+                    }
+
+                    callback(window.glyphsDB.transaction(['glyphData'], mode).objectStore('glyphData'))
+                },
+                cacheGlyphs() {
+                    const entries = JSON.parse(JSON.stringify([...this.stickers, ...this.customEmoji]))
+
+                    this.glyphsStore('readwrite', (store) => {
+                        entries.forEach(entry => store.put({ ...entry, cachedAt: Date.now() }))
                     })
                 },
                 addGif(gif) {

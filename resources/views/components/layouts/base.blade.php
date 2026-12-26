@@ -55,6 +55,7 @@
             'resources/js/notice.js',
             'resources/js/app.js',
             'resources/js/db.js',
+            'resources/js/glyphs-db.js',
             'resources/js/worker.js',
         ])
         @if (app()->isLocal())

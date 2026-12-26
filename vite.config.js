@@ -150,6 +150,7 @@ export default defineConfig({
                 'resources/js/emoji.js',
                 'resources/js/feed.js',
                 'resources/js/gif.js',
+                'resources/js/glyphs-db.js',
                 'resources/js/history.js',
                 'resources/js/identity-confirmation.js',
                 'resources/js/journal.js',

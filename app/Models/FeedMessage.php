@@ -8,6 +8,7 @@ use App\Notifications\NewFeedMessageReply;
 use App\Notifications\NewFeedMessageReShare;
 use App\Parsers\HashtagParser;
 use App\Parsers\MentionParser;
+use App\Support\GlyphCatalog;
 use App\Traits\Model\Reactable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
@@ -17,6 +18,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Markdown;
 
@@ -174,12 +177,14 @@ class FeedMessage extends KModel
             'reactions' => $reactionsLoader,
             'linkPreview',
             'mentionModels',
+            'hashtags.media',
             'parentMessage' => function ($query) use ($userLoader, $reactionsLoader, $authUser) {
                 $query->with(array_filter([
                     'user' => $userLoader,
                     'reactions' => $reactionsLoader,
                     'linkPreview',
                     'mentionModels',
+                    'hashtags.media',
                 ]));
 
                 if ($authUser !== null) {
@@ -353,7 +358,7 @@ class FeedMessage extends KModel
      */
     public function candidateMentionsForClient(): array
     {
-        $idsByType = [];
+        $result = [];
 
         foreach ($this->mentionModels as $mention) {
             $type = MentionableType::fromModelClass($mention->recipient_type);
@@ -362,31 +367,47 @@ class FeedMessage extends KModel
                 continue;
             }
 
-            $idsByType[$type->value][] = $mention->recipient_id;
-        }
-
-        $result = [];
-
-        foreach ($idsByType as $typeValue => $ids) {
-            $type = MentionableType::fromValue($typeValue);
-            $modelClass = $type->model();
-            $instance = new $modelClass();
-            $query = $instance->withoutGlobalScopesExceptSoftDeletes($modelClass::query());
-            $eagerLoads = match ($typeValue) {
-                MentionableType::Anime, MentionableType::Manga, MentionableType::Game, MentionableType::Song, MentionableType::Character => ['translation'],
-                default => [],
-            };
-
-            foreach ($query->whereKey($ids)->with($eagerLoads)->get() as $model) {
-                $result[Str::lower($model->slug)] = [
-                    'title' => $type->displayName($model),
-                    'url' => route($type->routeName(), $model),
-                    'icon' => $type->icon(),
-                ];
-            }
+            $result += Cache::remember(
+                implode(':', ['feed:mention', $type->value, $mention->recipient_id, app()->getLocale()]),
+                now()->addMinutes(10),
+                fn () => static::resolveMentionForClient($type, $mention->recipient_id)
+            );
         }
 
         return $result;
+    }
+
+    /**
+     * Returns a mentioned title's link details keyed by lowercase slug.
+     *
+     * @param MentionableType $type
+     * @param int             $id
+     *
+     * @return array
+     */
+    private static function resolveMentionForClient(MentionableType $type, int $id): array
+    {
+        $modelClass = $type->model();
+        $instance = new $modelClass();
+        $eagerLoads = match ($type->value) {
+            MentionableType::Anime, MentionableType::Manga, MentionableType::Game, MentionableType::Song, MentionableType::Character => ['translation'],
+            default => [],
+        };
+        $model = $instance->withoutGlobalScopesExceptSoftDeletes($modelClass::query())
+            ->with($eagerLoads)
+            ->find($id);
+
+        if ($model === null) {
+            return [];
+        }
+
+        return [
+            Str::lower($model->slug) => [
+                'title' => $type->displayName($model),
+                'url' => route($type->routeName(), $model),
+                'icon' => $type->icon(),
+            ],
+        ];
     }
 
     /**
@@ -396,9 +417,7 @@ class FeedMessage extends KModel
      */
     public function hashtagIconsForClient(): array
     {
-        return $this->hashtags()
-            ->with('media')
-            ->get()
+        return $this->hashtags
             ->mapWithKeys(fn (Hashtag $hashtag) => [$hashtag->name => $hashtag->iconUrl()])
             ->filter()
             ->all();
@@ -419,23 +438,10 @@ class FeedMessage extends KModel
             return [];
         }
 
-        $stickers = Sticker::with('stickerPack')
-            ->get()
-            ->mapWithKeys(fn (Sticker $sticker) => [$sticker->stickerPack->slug . '-' . $sticker->slug => $sticker]);
-
-        $emoji = Emoji::with('emojiPack')
-            ->get()
-            ->mapWithKeys(fn (Emoji $emoji) => [$emoji->emojiPack->slug . '-' . $emoji->slug => $emoji]);
-
-        return $stickers->toBase()
-            ->union($emoji->toBase())
-            ->only($tokens)
-            ->map(fn (Sticker|Emoji $glyph) => [
-                'url' => $glyph->imageUrl(),
-                'alt' => $glyph->accessibility_text,
-                'staticUrl' => $glyph->staticImageUrl(),
-            ])
-            ->all();
+        return array_map(
+            fn (array $glyph) => Arr::only($glyph, ['url', 'alt', 'staticUrl']),
+            GlyphCatalog::find($tokens)
+        );
     }
 
     /**

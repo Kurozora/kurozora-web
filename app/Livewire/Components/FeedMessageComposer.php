@@ -2,14 +2,12 @@
 
 namespace App\Livewire\Components;
 
-use App\Models\EmojiPack;
 use App\Models\FeedMessage;
-use App\Models\StickerPack;
 use App\Models\UserFavoriteGif;
 use App\Services\GifSearchService;
 use App\Support\GifProxyUrl;
+use App\Support\GlyphCatalog;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
@@ -127,33 +125,25 @@ class FeedMessageComposer extends Component
     }
 
     /**
-     * The sticker packs available to the signed-in user.
+     * The stickers available to the signed-in user.
      *
-     * @return Collection
+     * @return array
      */
     #[Computed]
-    public function availableStickerPacks(): Collection
+    public function stickers(): array
     {
-        return StickerPack::with('stickers')
-            ->orderBy('sort_order')
-            ->get()
-            ->filter(fn (StickerPack $pack) => $pack->isAvailableFor(auth()->user()))
-            ->values();
+        return GlyphCatalog::stickersFor(auth()->user());
     }
 
     /**
-     * The emoji packs available to the signed-in user.
+     * The custom emoji available to the signed-in user.
      *
-     * @return Collection
+     * @return array
      */
     #[Computed]
-    public function availableEmojiPacks(): Collection
+    public function customEmoji(): array
     {
-        return EmojiPack::with('emoji')
-            ->orderBy('sort_order')
-            ->get()
-            ->filter(fn (EmojiPack $pack) => $pack->isAvailableFor(auth()->user()))
-            ->values();
+        return GlyphCatalog::emojiFor(auth()->user());
     }
 
     /**
