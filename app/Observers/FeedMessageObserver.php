@@ -4,6 +4,7 @@ namespace App\Observers;
 
 use App\Models\FeedMessage;
 use App\Models\Hashtag;
+use App\Services\LikeNotificationService;
 use App\Support\FeedRanking;
 
 class FeedMessageObserver
@@ -57,6 +58,7 @@ class FeedMessageObserver
         // A new message can get the id of a deleted one, and would inherit these.
         $feedMessage->reactions()->delete();
         $feedMessage->mentionModels()->delete();
+        app(LikeNotificationService::class)->forget($feedMessage);
         FeedRanking::flush();
 
         $column = $this->parentCounterColumn($feedMessage);

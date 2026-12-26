@@ -2,6 +2,9 @@
 
 namespace App\Observers;
 
+use App\Enums\ReactionType;
+use App\Jobs\UpdateLikeNotification;
+use App\Models\FeedMessage;
 use App\Models\Reaction;
 
 class ReactionObserver
@@ -16,6 +19,7 @@ class ReactionObserver
     public function created(Reaction $reaction): void
     {
         $this->bump($reaction, 1);
+        $this->updateLikeNotification($reaction);
     }
 
     /**
@@ -28,6 +32,24 @@ class ReactionObserver
     public function deleted(Reaction $reaction): void
     {
         $this->bump($reaction, -1);
+        $this->updateLikeNotification($reaction);
+    }
+
+    /**
+     * Brings the message author's like notification up to date.
+     *
+     * @param Reaction $reaction
+     *
+     * @return void
+     */
+    private function updateLikeNotification(Reaction $reaction): void
+    {
+        if ($reaction->reactable_type !== FeedMessage::class || !$reaction->reaction_type->is(ReactionType::Heart)) {
+            return;
+        }
+
+        UpdateLikeNotification::dispatch((int) $reaction->user_id, (int) $reaction->reactable_id)
+            ->afterCommit();
     }
 
     /**

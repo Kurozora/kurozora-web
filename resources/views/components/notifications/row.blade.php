@@ -90,6 +90,34 @@
                 </p>
             </div>
         </div>
+    @elseif ($notification->cellKind === 'people')
+        <div class="mt-2 pl-8">
+            <div class="flex gap-1">
+                @foreach ($notification->getData('people') ?? [] as $person)
+                    <picture class="relative shrink-0 w-8 h-8 rounded-full overflow-hidden">
+                        <img
+                            class="w-full h-full object-cover lazyload"
+                            data-sizes="auto"
+                            data-src="{{ $person['profileImageURL'] }}"
+                            alt="{{ $person['username'] }}"
+                            title="{{ $person['username'] }}"
+                            width="32"
+                            height="32"
+                        />
+
+                        <div class="absolute top-0 left-0 h-full w-full border border-solid border-black/20 rounded-full"></div>
+                    </picture>
+                @endforeach
+            </div>
+
+            <p class="mt-2 text-sm leading-snug line-clamp-2" title="{{ $notification->description }}">
+                {{ $notification->description }}
+            </p>
+
+            @if ($notification->getData('excerpt'))
+                <p class="text-sm text-secondary leading-snug line-clamp-2">{{ $notification->getData('excerpt') }}</p>
+            @endif
+        </div>
     @else
         <p class="mt-2 pl-8 text-sm leading-snug line-clamp-2" title="{{ $notification->description }}">
             {{ $notification->description }}

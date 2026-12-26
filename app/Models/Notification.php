@@ -12,6 +12,7 @@ use App\Notifications\LocalLibraryImportFinished;
 use App\Notifications\NewDigest;
 use App\Notifications\NewEpisode;
 use App\Notifications\NewEpisodes;
+use App\Notifications\NewFeedMessageLike;
 use App\Notifications\NewFeedMessageReply;
 use App\Notifications\NewFeedMessageReShare;
 use App\Notifications\NewFollower;
@@ -74,6 +75,8 @@ class Notification extends DatabaseNotification
                 return self::hasData('username')
                     ? __(':username reshared your message.', ['username' => self::getData('username')])
                     : __('Someone reshared your message.');
+            case NewFeedMessageLike::class:
+                return $this->likeDescription();
             // Anime import notifications
             case LibraryImportFinished::class:
                 $isMangaImport = self::getData('library') === UserLibraryKind::Manga()->description;
@@ -181,6 +184,36 @@ class Notification extends DatabaseNotification
     }
 
     /**
+     * Returns the sentence naming who liked which messages.
+     *
+     * @return string
+     */
+    protected function likeDescription(): string
+    {
+        $people = $this->getData('people') ?? [];
+        $likerCount = count($this->getData('userIDs') ?? []);
+        $messageCount = count($this->getData('feedMessageIDs') ?? []);
+
+        if ($people === []) {
+            return __('Someone liked your message.');
+        }
+
+        if ($messageCount > 1) {
+            return __(':username liked :count of your messages.', ['username' => $people[0]['username'], 'count' => $messageCount]);
+        }
+
+        if ($likerCount === 1) {
+            return __(':username liked your message.', ['username' => $people[0]['username']]);
+        }
+
+        if ($likerCount === 2 && isset($people[1])) {
+            return __(':username and :otherUsername liked your message.', ['username' => $people[0]['username'], 'otherUsername' => $people[1]['username']]);
+        }
+
+        return trans_choice('{1} :username and :count other liked your message.|[2,*] :username and :count others liked your message.', $likerCount - 1, ['username' => $people[0]['username']]);
+    }
+
+    /**
      * Return a localized string representation of the notification type.
      *
      * @return string
@@ -191,6 +224,7 @@ class Notification extends DatabaseNotification
             NewSession::class => __('New Session'),
             NewFollower::class => __('Follower'),
             NewFeedMessageReply::class, NewFeedMessageReShare::class => __('Message'),
+            NewFeedMessageLike::class => __('Like'),
             LibraryImportFinished::class, LocalLibraryImportFinished::class, LibraryImportUnsupported::class => __('Library Import'),
             NewUserMention::class => __('Mention'),
             SubscriptionStatus::class => __('Subscription Update'),
@@ -215,6 +249,7 @@ class Notification extends DatabaseNotification
             NewFeedMessageReply::class,
             NewFeedMessageReShare::class,
             NewUserMention::class => 'message',
+            NewFeedMessageLike::class => 'heart.fill',
             NewSession::class => 'session',
             LibraryImportFinished::class,
             LocalLibraryImportFinished::class,
@@ -239,6 +274,7 @@ class Notification extends DatabaseNotification
             NewFollower::class,
             NewFeedMessageReply::class,
             NewFeedMessageReShare::class => 'icon',
+            NewFeedMessageLike::class => 'people',
             default => 'basic',
         };
     }
@@ -255,6 +291,7 @@ class Notification extends DatabaseNotification
                 return $this->notifier ? route('profile.details', $this->notifier) : null;
             case NewFeedMessageReply::class:
             case NewFeedMessageReShare::class:
+            case NewFeedMessageLike::class:
                 $feedMessageID = self::getData('feedMessageID');
                 return $feedMessageID !== null ? route('feed.details', $feedMessageID) : null;
             case NewUserMention::class:
