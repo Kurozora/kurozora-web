@@ -11,14 +11,15 @@ export default class Markdown {
      * @param forView {boolean} If true, the output is formatted for view.
      * @param candidateMentions {Object} Resolved candidate mentions keyed by lowercase slug.
      * @param glyphs {Object} Inline images keyed by shortcode name, each a {url, alt, staticUrl} entry.
+     * @param hashtagIcons {Object} Icon URLs keyed by lowercase hashtag name.
      *
      * @returns {Object<type:string, content:string>}
      */
-    parse(text, chartLimit, charCountCallback = null, forView = false, candidateMentions = {}, glyphs = {}) {
+    parse(text, chartLimit, charCountCallback = null, forView = false, candidateMentions = {}, glyphs = {}, hashtagIcons = {}) {
         const ast = this.#parse(text)
 
         if (forView) {
-            return this.#formatView(ast, candidateMentions, glyphs)
+            return this.#formatView(ast, candidateMentions, glyphs, hashtagIcons)
         } else {
             return this.#formatEdit(ast, chartLimit, charCountCallback, glyphs)
         }
@@ -407,7 +408,7 @@ export default class Markdown {
      *
      * @returns {String} The formatted HTML string.
      */
-    #formatView(ast, candidateMentions = {}, glyphs = {}) {
+    #formatView(ast, candidateMentions = {}, glyphs = {}, hashtagIcons = {}) {
         const escapeHTML = this.#escapeHTML
 
         const renderToken = (token, asPlainText) => {
@@ -463,7 +464,7 @@ export default class Markdown {
                         output.push(`<a href="/profile/${username}" class="text-tint pointer-events-auto" wire:navigate.hover>${'@' + username}</a>`)
                         break
                     case 'hashtag':
-                        output.push(this.#renderHashtag(renderAst(token.content, true)))
+                        output.push(this.#renderHashtag(renderAst(token.content, true), hashtagIcons))
                         break
                     case 'url':
                         const url = renderAst(token.content, true)
@@ -543,14 +544,18 @@ export default class Markdown {
     }
 
     /**
-     * Renders a URL token into an HTML anchor tag.
+     * Renders a hashtag token into an HTML anchor tag.
      *
      * @param name {string} The hashtag name.
+     * @param hashtagIcons {Object} Icon URLs keyed by lowercase hashtag name.
      *
      * @returns {string} The rendered HTML string.
      */
-    #renderHashtag(name) {
-        return `<a href="/feed/tags/${encodeURIComponent(name.toLowerCase())}" class="text-tint pointer-events-auto" wire:navigate.hover>#${name}</a>`;
+    #renderHashtag(name, hashtagIcons = {}) {
+        const iconUrl = hashtagIcons[name.toLowerCase()]
+        const icon = iconUrl ? ` <img src="${iconUrl}" alt="" class="inline-block w-4 h-4 align-middle pointer-events-none" draggable="false" oncontextmenu="return false">` : ''
+
+        return `<a href="/feed/tags/${encodeURIComponent(name.toLowerCase())}" class="text-tint pointer-events-auto" wire:navigate.hover>#${name}</a>${icon}`;
     }
 
     /**

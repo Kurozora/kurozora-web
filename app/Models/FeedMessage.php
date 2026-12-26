@@ -390,6 +390,21 @@ class FeedMessage extends KModel
     }
 
     /**
+     * Returns the message's hashtag icon URLs keyed by lowercase name.
+     *
+     * @return array
+     */
+    public function hashtagIconsForClient(): array
+    {
+        return $this->hashtags()
+            ->with('media')
+            ->get()
+            ->mapWithKeys(fn (Hashtag $hashtag) => [$hashtag->name => $hashtag->iconUrl()])
+            ->filter()
+            ->all();
+    }
+
+    /**
      * Returns the message's referenced stickers and custom emoji for client-side rendering.
      *
      * @return array

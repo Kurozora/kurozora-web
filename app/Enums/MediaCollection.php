@@ -12,6 +12,7 @@ use BenSampo\Enum\Enum;
  * @method static MediaCollection Poster()
  * @method static MediaCollection Profile()
  * @method static MediaCollection Screenshot()
+ * @method static MediaCollection Static()
  * @method static MediaCollection Symbol()
  */
 final class MediaCollection extends Enum
@@ -23,5 +24,6 @@ final class MediaCollection extends Enum
     const string Poster = 'poster';
     const string Profile = 'profile';
     const string Screenshot = 'screenshot';
+    const string Static = 'static';
     const string Symbol = 'symbol';
 }

@@ -3,12 +3,18 @@
 namespace App\Models;
 
 use App\Enums\EmojiPackType;
+use App\Enums\MediaCollection;
+use App\Traits\InteractsWithMediaExtension;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
 
-class EmojiPack extends KModel
+class EmojiPack extends KModel implements HasMedia
 {
-    use HasFactory;
+    use HasFactory,
+        InteractsWithMedia,
+        InteractsWithMediaExtension;
 
     // Table name
     const string TABLE_NAME = 'emoji_packs';
@@ -24,6 +30,17 @@ class EmojiPack extends KModel
         return [
             'type' => EmojiPackType::class,
         ];
+    }
+
+    /**
+     * Register the media collections for the emoji pack.
+     *
+     * @return void
+     */
+    public function registerMediaCollections(): void
+    {
+        $this->addMediaCollection(MediaCollection::Symbol)
+            ->singleFile();
     }
 
     /**
@@ -55,10 +72,10 @@ class EmojiPack extends KModel
     /**
      * The tray image URL.
      *
-     * @return string
+     * @return string|null
      */
-    public function trayImageUrl(): string
+    public function trayImageUrl(): ?string
     {
-        return asset($this->tray_image);
+        return $this->getFirstMediaFullUrl(MediaCollection::Symbol());
     }
 }

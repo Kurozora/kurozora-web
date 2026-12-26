@@ -34,6 +34,7 @@
         'content' => (string) $displayMessage->content,
         'mentions' => $displayMessage->candidateMentionsForClient(),
         'glyphs' => $displayMessage->glyphsForClient(),
+        'hashtagIcons' => $displayMessage->hashtagIconsForClient(),
         'hearted' => $isHearted,
         'hearts' => $totalHearts,
         'reshared' => $isReShared,
@@ -147,7 +148,7 @@
                 @endif
 
                 @if ($quoteParent)
-                    <a class="relative flex flex-col mt-2 p-3 border border-primary rounded-lg bg-secondary hover:bg-tertiary z-10 pointer-events-auto"
+                    <a class="relative flex flex-col mt-2 p-3 border border-primary rounded-lg bg-secondary hover:bg-tertiary pointer-events-auto"
                        href="{{ route('feed.details', $quoteParent) }}"
                        wire:navigate.hover>
                         <div class="flex items-center gap-2 mb-1">
@@ -219,12 +220,23 @@
                     <x-square-button
                         :class="$isHearted ? 'text-tint' : ''"
                         x-bind:class="{ 'text-tint': hearted }"
+                        x-bind:style="hearted ? { color: 'var(--tint-color)' } : {}"
                         :title="$isHearted ? __('Unlike') : __('Like')"
                         x-bind:title="hearted ? {{ Js::from(__('Unlike')) }} : {{ Js::from(__('Like')) }}"
                         x-on:click="heart()"
-                        x-bind:disabled="busy"
                     >
-                        @svg('heart_fill', 'fill-current', ['width' => '18'])
+                        <span class="relative inline-flex">
+                            <x-feed.heart-burst />
+
+                            <span
+                                class="inline-flex"
+                                data-heart-burst-heart
+                                x-bind:style="bursting ? { animation: 'heart-burst-heart 1000ms cubic-bezier(.17, .89, .32, 1.49) both' } : {}"
+                            >
+                                @svg('heart_fill', 'fill-current', ['width' => '18'])
+                            </span>
+                        </span>
+
                         <p class="ml-2 mr-2" x-text="hearts || ''">{{ $totalHearts ?: '' }}</p>
                     </x-square-button>
                 </div>

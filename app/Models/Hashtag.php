@@ -2,13 +2,19 @@
 
 namespace App\Models;
 
+use App\Enums\MediaCollection;
+use App\Traits\InteractsWithMediaExtension;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
 
-class Hashtag extends KModel
+class Hashtag extends KModel implements HasMedia
 {
-    use SoftDeletes;
+    use InteractsWithMedia,
+        InteractsWithMediaExtension,
+        SoftDeletes;
 
     // Table name
     const string TABLE_NAME = 'hashtags';
@@ -34,6 +40,27 @@ class Hashtag extends KModel
     public function getRouteKeyName(): string
     {
         return 'name';
+    }
+
+    /**
+     * Register the media collections for the hashtag.
+     *
+     * @return void
+     */
+    public function registerMediaCollections(): void
+    {
+        $this->addMediaCollection(MediaCollection::Symbol)
+            ->singleFile();
+    }
+
+    /**
+     * Get the full URL for the hashtag's icon.
+     *
+     * @return string|null
+     */
+    public function iconUrl(): ?string
+    {
+        return $this->getFirstMediaFullUrl(MediaCollection::Symbol());
     }
 
     /**

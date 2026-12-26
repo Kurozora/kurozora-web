@@ -20,7 +20,6 @@ return new class extends Migration
             $table->string('slug')->unique();
             $table->string('name');
             $table->string('description')->nullable();
-            $table->string('tray_image');
             $table->unsignedTinyInteger('type')->default(EmojiPackType::Free);
             $table->unsignedInteger('price')->nullable();
             $table->unsignedSmallInteger('sort_order')->default(0);

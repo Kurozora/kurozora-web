@@ -965,7 +965,7 @@ document.addEventListener('alpine:init', () => {
         },
     }))
 
-    Alpine.data('feedMessageLockup', ({ id, content, mentions, glyphs, hearted, hearts, reshared, reshares, authenticated, signInUrl }) => ({
+    Alpine.data('feedMessageLockup', ({ id, content, mentions, glyphs, hashtagIcons, hearted, hearts, reshared, reshares, authenticated, signInUrl }) => ({
         displayContent: '',
         hearted,
         hearts,
@@ -973,6 +973,9 @@ document.addEventListener('alpine:init', () => {
         reshares,
         deleted: false,
         busy: false,
+        bursting: false,
+        pendingHeartBump: null,
+        burstIcon: Object.values(hashtagIcons || {})[0] ?? null,
 
         init() {
             this.render(content)
@@ -983,7 +986,7 @@ document.addEventListener('alpine:init', () => {
         render(text) {
             content = text
             const stripped = text.replace(/(?<!\]\()(?:https?|http):\/\/[\n\S]+$/, (match) => window.markdown.isImageUrl(match) ? match : '')
-            this.displayContent = window.markdown.parse(stripped.trim(), 0, null, true, mentions, glyphs)
+            this.displayContent = window.markdown.parse(stripped.trim(), 0, null, true, mentions, glyphs, hashtagIcons)
         },
 
         syncGlyphSelection() {
@@ -1016,6 +1019,21 @@ document.addEventListener('alpine:init', () => {
                 return
             }
 
+            if (!this.hearted) {
+                this.hearted = true
+                this.bursting = true
+                this.pendingHeartBump = () => { this.hearts = (this.hearts || 0) + 1 }
+                setTimeout(() => {
+                    this.pendingHeartBump?.()
+                    this.pendingHeartBump = null
+                }, 280)
+                setTimeout(() => { this.bursting = false }, 1050)
+            } else {
+                this.hearted = false
+                this.hearts = Math.max(0, (this.hearts || 0) - 1)
+                this.pendingHeartBump = null
+            }
+
             this.busy = true
             window.Livewire.dispatch('feed-message-heart', { id })
         },
@@ -1046,6 +1064,7 @@ document.addEventListener('alpine:init', () => {
                 return
             }
 
+            this.pendingHeartBump = null
             this.hearted = hearted
             this.hearts = count
             this.busy = false

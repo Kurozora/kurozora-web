@@ -2,12 +2,18 @@
 
 namespace App\Models;
 
+use App\Enums\MediaCollection;
+use App\Traits\InteractsWithMediaExtension;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
 
-class Sticker extends KModel
+class Sticker extends KModel implements HasMedia
 {
-    use HasFactory;
+    use HasFactory,
+        InteractsWithMedia,
+        InteractsWithMediaExtension;
 
     // Table name
     const string TABLE_NAME = 'stickers';
@@ -26,6 +32,20 @@ class Sticker extends KModel
     }
 
     /**
+     * Register the media collections for the sticker.
+     *
+     * @return void
+     */
+    public function registerMediaCollections(): void
+    {
+        $this->addMediaCollection(MediaCollection::Symbol)
+            ->singleFile();
+
+        $this->addMediaCollection(MediaCollection::Static)
+            ->singleFile();
+    }
+
+    /**
      * The pack this sticker belongs to.
      *
      * @return BelongsTo
@@ -38,11 +58,11 @@ class Sticker extends KModel
     /**
      * The sticker image URL.
      *
-     * @return string
+     * @return string|null
      */
-    public function imageUrl(): string
+    public function imageUrl(): ?string
     {
-        return asset($this->image);
+        return $this->getFirstMediaFullUrl(MediaCollection::Symbol());
     }
 
     /**
@@ -52,6 +72,6 @@ class Sticker extends KModel
      */
     public function staticImageUrl(): ?string
     {
-        return $this->static_image ? asset($this->static_image) : null;
+        return $this->getFirstMediaFullUrl(MediaCollection::Static());
     }
 }

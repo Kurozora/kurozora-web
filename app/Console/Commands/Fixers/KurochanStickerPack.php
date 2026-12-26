@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\Fixers;
 
+use App\Enums\MediaCollection;
 use App\Enums\StickerPackType;
 use App\Models\Sticker;
 use App\Models\StickerPack;
@@ -64,24 +65,32 @@ class KurochanStickerPack extends Command
             ['slug' => 'kurochan'],
             [
                 'name' => 'Kuro-chan',
-                'tray_image' => self::PACK_PATH . '/' . ($manifest['tray_image_file'] ?? 'tray.png'),
                 'type' => StickerPackType::Free,
                 'sort_order' => 0,
             ]
         );
 
+        $pack->updateImageMedia(
+            MediaCollection::Symbol(),
+            public_path(self::PACK_PATH . '/' . ($manifest['tray_image_file'] ?? 'tray.png'))
+        );
+
         foreach ($stickers as $index => $sticker) {
-            Sticker::updateOrCreate(
+            $stickerModel = Sticker::updateOrCreate(
                 [
                     'sticker_pack_id' => $pack->id,
                     'slug' => Str::before($sticker['image_file'] ?? '', '.'),
                 ],
                 [
-                    'image' => self::PACK_PATH . '/' . $sticker['image_file'],
                     'accessibility_text' => $sticker['accessibility_text'] ?? null,
                     'emoji_tags' => $sticker['emojis'] ?? [],
                     'sort_order' => $index,
                 ]
+            );
+
+            $stickerModel->updateImageMedia(
+                MediaCollection::Symbol(),
+                public_path(self::PACK_PATH . '/' . $sticker['image_file'])
             );
         }
 
