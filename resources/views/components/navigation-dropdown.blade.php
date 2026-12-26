@@ -99,153 +99,9 @@
                                 <x-app-icon />
                             </a>
 
-                            <x-nav-link href="{{ route('home') }}" wire:navigate :active="request()->routeIs('home')"
-                                        x-show="! isSearchEnabled"
-                                        x-transition:enter="ease-out duration-150 delay-50 transform"
-                                        x-transition:enter-start="opacity-0 scale-75"
-                                        x-transition:enter-end="opacity-100 scale-100"
-                                        x-transition:leave="ease-in duration-200 delay-350 transform"
-                                        x-transition:leave-start="opacity-100 scale-100"
-                                        x-transition:leave-end="opacity-0 scale-75"
-                            >
-                                {{ __('Explore') }}
-                            </x-nav-link>
+                            <x-navigation-links :user="$user" />
 
-                            <x-nav-link href="{{ route('anime.index') }}" wire:navigate :active="request()->routeIs('anime.index')"
-                                        x-show="! isSearchEnabled"
-                                        x-transition:enter="ease-out duration-150 delay-100 transform"
-                                        x-transition:enter-start="opacity-0 scale-75"
-                                        x-transition:enter-end="opacity-100 scale-100"
-                                        x-transition:leave="ease-in duration-200 delay-300 transform"
-                                        x-transition:leave-start="opacity-100 scale-100"
-                                        x-transition:leave-end="opacity-0 scale-75"
-                            >
-                                {{ __('Anime') }}
-                            </x-nav-link>
-
-                            <x-nav-link href="{{ route('manga.index') }}" wire:navigate :active="request()->routeIs('manga.index')"
-                                        x-show="! isSearchEnabled"
-                                        x-transition:enter="ease-out duration-150 delay-150 transform"
-                                        x-transition:enter-start="opacity-0 scale-75"
-                                        x-transition:enter-end="opacity-100 scale-100"
-                                        x-transition:leave="ease-in duration-200 delay-250 transform"
-                                        x-transition:leave-start="opacity-100 scale-100"
-                                        x-transition:leave-end="opacity-0 scale-75"
-                            >
-                                {{ __('Manga') }}
-                            </x-nav-link>
-
-                            <x-nav-link href="{{ route('games.index') }}" wire:navigate :active="request()->routeIs('games.index')"
-                                        x-show="! isSearchEnabled"
-                                        x-transition:enter="ease-out duration-150 delay-100 transform"
-                                        x-transition:enter-start="opacity-0 scale-75"
-                                        x-transition:enter-end="opacity-100 scale-100"
-                                        x-transition:leave="ease-in duration-200 delay-300 transform"
-                                        x-transition:leave-start="opacity-100 scale-100"
-                                        x-transition:leave-end="opacity-0 scale-75"
-                            >
-                                {{ __('Game') }}
-                            </x-nav-link>
-
-                            @if (app()->isLocal())
-                            <x-nav-link href="#"
-                                        x-show="! isSearchEnabled"
-                                        x-transition:enter="ease-out duration-150 delay-100 transform"
-                                        x-transition:enter-start="opacity-0 scale-75"
-                                        x-transition:enter-end="opacity-100 scale-100"
-                                        x-transition:leave="ease-in duration-200 delay-300 transform"
-                                        x-transition:leave-start="opacity-100 scale-100"
-                                        x-transition:leave-end="opacity-0 scale-75"
-                            >
-                                {{ __('Live Action') }}
-                            </x-nav-link>
-                            @endif
-
-                            <x-nav-link href="{{ route('songs.index') }}" wire:navigate :active="request()->routeIs('songs.index')"
-                                        x-show="! isSearchEnabled"
-                                        x-transition:enter="ease-out duration-150 delay-200 transform"
-                                        x-transition:enter-start="opacity-0 scale-75"
-                                        x-transition:enter-end="opacity-100 scale-100"
-                                        x-transition:leave="ease-in duration-200 delay-200 transform"
-                                        x-transition:leave-start="opacity-100 scale-100"
-                                        x-transition:leave-end="opacity-0 scale-75"
-                            >
-                                {{ __('Songs') }}
-                            </x-nav-link>
-
-                            <x-nav-link href="{{ route('schedule') }}" wire:navigate :active="request()->routeIs('schedule')"
-                                        x-show="! isSearchEnabled"
-                                        x-transition:enter="ease-out duration-150 delay-200 transform"
-                                        x-transition:enter-start="opacity-0 scale-75"
-                                        x-transition:enter-end="opacity-100 scale-100"
-                                        x-transition:leave="ease-in duration-200 delay-200 transform"
-                                        x-transition:leave-start="opacity-100 scale-100"
-                                        x-transition:leave-end="opacity-0 scale-75"
-                            >
-                                {{ __('Schedule') }}
-                            </x-nav-link>
-
-                            <x-nav-link href="{{ route('charts.index') }}" wire:navigate :active="request()->routeIs('charts.index')"
-                                        x-show="! isSearchEnabled"
-                                        x-transition:enter="ease-out duration-150 delay-250 transform"
-                                        x-transition:enter-start="opacity-0 scale-75"
-                                        x-transition:enter-end="opacity-100 scale-100"
-                                        x-transition:leave="ease-in duration-200 delay-150 transform"
-                                        x-transition:leave-start="opacity-100 scale-100"
-                                        x-transition:leave-end="opacity-0 scale-75"
-                            >
-                                {{ __('Charts') }}
-                            </x-nav-link>
-
-                            <x-nav-link href="{{ route('characters.index') }}" wire:navigate :active="request()->routeIs('characters.index')"
-                                        x-show="! isSearchEnabled"
-                                        x-transition:enter="ease-out duration-150 delay-300 transform"
-                                        x-transition:enter-start="opacity-0 scale-75"
-                                        x-transition:enter-end="opacity-100 scale-100"
-                                        x-transition:leave="ease-in duration-200 delay-100 transform"
-                                        x-transition:leave-start="opacity-100 scale-100"
-                                        x-transition:leave-end="opacity-0 scale-75"
-                            >
-                                {{ __('Characters') }}
-                            </x-nav-link>
-
-                            <x-nav-link href="{{ route('people.index') }}" wire:navigate :active="request()->routeIs('people.index')"
-                                        x-show="! isSearchEnabled"
-                                        x-transition:enter="ease-out duration-150 delay-350 transform"
-                                        x-transition:enter-start="opacity-0 scale-75"
-                                        x-transition:enter-end="opacity-100 scale-100"
-                                        x-transition:leave="ease-in duration-200 delay-75 transform"
-                                        x-transition:leave-start="opacity-100 scale-100"
-                                        x-transition:leave-end="opacity-0 scale-75"
-                            >
-                                {{ __('People') }}
-                            </x-nav-link>
-
-                            <x-nav-link href="{{ route('studios.index') }}" wire:navigate :active="request()->routeIs('studios.index')"
-                                        x-show="! isSearchEnabled"
-                                        x-transition:enter="ease-out duration-150 delay-400 transform"
-                                        x-transition:enter-start="opacity-0 scale-75"
-                                        x-transition:enter-end="opacity-100 scale-100"
-                                        x-transition:leave="ease-in duration-200 delay-50 transform"
-                                        x-transition:leave-start="opacity-100 scale-100"
-                                        x-transition:leave-end="opacity-0 scale-75"
-                            >
-                                {{ __('Studios') }}
-                            </x-nav-link>
-
-                            @if (app()->isLocal())
-                            <x-nav-link href="{{ route('platforms.index') }}" wire:navigate :active="request()->routeIs('platforms.index')"
-                                        x-show="! isSearchEnabled"
-                                        x-transition:enter="ease-out duration-150 delay-400 transform"
-                                        x-transition:enter-start="opacity-0 scale-75"
-                                        x-transition:enter-end="opacity-100 scale-100"
-                                        x-transition:leave="ease-in duration-200 delay-50 transform"
-                                        x-transition:leave-start="opacity-100 scale-100"
-                                        x-transition:leave-end="opacity-0 scale-75"
-                            >
-                                {{ __('Platforms') }}
-                            </x-nav-link>
-                            @endif
+                            <x-nav-notification />
 
                             {{-- Search --}}
                             <button class="inline-flex h-full w-8 items-center justify-center text-secondary cursor-pointer transition duration-150 ease-in-out hover:text-primary focus:text-primary"
@@ -260,8 +116,6 @@
                             >
                                 @svg('magnifyingglass', 'fill-current', ['width' => '18'])
                             </button>
-
-                            <x-nav-notification />
 
                             {{-- Settings Dropdown --}}
                             <x-dropdown id="more-settings" align="right" width="48" content-classes="hidden bg-secondary md:block">
@@ -284,68 +138,6 @@
                                     <x-dropdown-link href="{{ route('me') }}" wire:navigate>
                                         {{ __('Profile') }}
                                     </x-dropdown-link>
-
-                                    @auth
-                                        {{-- Library --}}
-                                        <div class="block pl-2 pr-2 pt-4 pb-2 text-xs text-secondary font-semibold">
-                                            {{ __('Library') }}
-                                        </div>
-
-                                        <x-dropdown-link href="{{ route('profile.anime.library', $user) }}" wire:navigate>
-                                            {{ __('Anime') }}
-                                        </x-dropdown-link>
-
-                                        <x-dropdown-link href="{{ route('profile.manga.library', $user) }}" wire:navigate>
-                                            {{ __('Manga') }}
-                                        </x-dropdown-link>
-
-                                        <x-dropdown-link href="{{ route('profile.games.library', $user) }}" wire:navigate>
-                                            {{ __('Games') }}
-                                        </x-dropdown-link>
-                                    @else
-                                        {{-- Library --}}
-                                        <x-dropdown-link href="{{ route('library.index') }}" wire:navigate>
-                                            {{ __('Library') }}
-                                        </x-dropdown-link>
-                                    @endauth
-
-                                    @auth
-                                        {{-- Favorite Pages --}}
-                                        <div class="block pl-2 pr-2 pt-4 pb-2 text-xs text-secondary font-semibold">
-                                            {{ __('Favorite') }}
-                                        </div>
-
-                                        <x-dropdown-link href="{{ route('profile.anime.favorites', $user) }}" wire:navigate>
-                                            {{ __('Anime') }}
-                                        </x-dropdown-link>
-
-                                        <x-dropdown-link href="{{ route('profile.manga.favorites', $user) }}" wire:navigate>
-                                            {{ __('Manga') }}
-                                        </x-dropdown-link>
-
-                                        <x-dropdown-link href="{{ route('profile.games.favorites', $user) }}" wire:navigate>
-                                            {{ __('Game') }}
-                                        </x-dropdown-link>
-                                    @endauth
-
-                                    @auth
-                                        {{-- Reminder Pages --}}
-                                        <div class="block pl-2 pr-2 pt-4 pb-2 text-xs text-secondary font-semibold">
-                                            {{ __('Reminder') }}
-                                        </div>
-
-                                        <x-dropdown-link href="{{ route('profile.anime.reminders', $user) }}" wire:navigate>
-                                            {{ __('Anime') }}
-                                        </x-dropdown-link>
-
-    {{--                                    <x-dropdown-link href="{{ route('profile.manga.reminders', $user) }}">--}}
-    {{--                                        {{ __('Manga') }}--}}
-    {{--                                    </x-dropdown-link>--}}
-
-    {{--                                    <x-dropdown-link href="{{ route('profile.games.reminders', $user) }}">--}}
-    {{--                                        {{ __('Game') }}--}}
-    {{--                                    </x-dropdown-link>--}}
-                                    @endauth
 
                                     @auth
                                         {{-- Manage Account --}}
@@ -407,149 +199,15 @@
                 x-show="isNavOpen"
                 x-collapse.duration.400ms=""
             >
-                <div class="pt-4">
-                    <x-sidebar-nav-link href="{{ route('home') }}" wire:navigate :active="request()->routeIs('home')">
-                        @svg('house', 'fill-current', ['width' => '18']) {{ __('Explore') }}
-                    </x-sidebar-nav-link>
-
-                    <x-sidebar-nav-link href="{{ route('schedule') }}" wire:navigate :active="request()->routeIs('schedule')">
-                        @svg('calendar', 'fill-current', ['width' => '18']) {{ __('Schedule') }}
-                    </x-sidebar-nav-link>
-
-                    <x-sidebar-nav-link href="{{ route('charts.index') }}" wire:navigate :active="request()->routeIs('charts.index')">
-                        @svg('chart_bar', 'fill-current', ['width' => '18']) {{ __('Charts') }}
-                    </x-sidebar-nav-link>
-                </div>
-
-                <div class="pt-4 pb-1">
-                    <div class="block pl-2 pr-2 pt-2 pb-2 text-xs text-secondary font-semibold">
-                        {{ __('Catalog') }}
-                    </div>
-
-                    <x-sidebar-nav-link href="{{ route('anime.index') }}" wire:navigate :active="request()->routeIs('anime.index')">
-                        @svg('tv', 'fill-current', ['width' => '18']) {{ __('Anime') }}
-                    </x-sidebar-nav-link>
-
-                    <x-sidebar-nav-link href="{{ route('manga.index') }}" wire:navigate :active="request()->routeIs('manga.index')">
-                        @svg('book', 'fill-current', ['width' => '18']) {{ __('Manga') }}
-                    </x-sidebar-nav-link>
-
-                    <x-sidebar-nav-link href="{{ route('games.index') }}" wire:navigate :active="request()->routeIs('games.index')">
-                        @svg('gamecontroller', 'fill-current', ['width' => '18']) {{ __('Game') }}
-                    </x-sidebar-nav-link>
-
-                    @if (app()->isLocal())
-                    <x-sidebar-nav-link href="#" wire:navigate>
-                        @svg('person_tv', 'fill-current', ['width' => '18']) {{ __('Live Action') }}
-                    </x-sidebar-nav-link>
-                    @endif
-
-                    <x-sidebar-nav-link href="{{ route('songs.index') }}" wire:navigate :active="request()->routeIs('songs.index')">
-                        @svg('music_note', 'fill-current', ['width' => '18']) {{ __('Songs') }}
-                    </x-sidebar-nav-link>
-
-                    <x-sidebar-nav-link href="{{ route('characters.index') }}" wire:navigate :active="request()->routeIs('characters.index')">
-                        @svg('totoro', 'fill-current', ['width' => '18']) {{ __('Characters') }}
-                    </x-sidebar-nav-link>
-
-                    <x-sidebar-nav-link href="{{ route('people.index') }}" wire:navigate :active="request()->routeIs('people.index')">
-                        @svg('person', 'fill-current', ['width' => '18']) {{ __('People') }}
-                    </x-sidebar-nav-link>
-
-                    <x-sidebar-nav-link href="{{ route('studios.index') }}" wire:navigate :active="request()->routeIs('studios.index')">
-                        @svg('building_2', 'fill-current', ['width' => '18']) {{ __('Studios') }}
-                    </x-sidebar-nav-link>
-
-                    @if (app()->isLocal())
-                    <x-sidebar-nav-link href="{{ route('platforms.index') }}" wire:navigate :active="request()->routeIs('platforms.index')">
-                        @svg('tv_and_mediabox', 'fill-current', ['width' => '18']) {{ __('Platforms') }}
-                    </x-sidebar-nav-link>
-                    @endif
-                </div>
+                <x-navigation-sections :user="$user" :has-unread-notifications="$user !== null && $user->hasUnreadNotifications()" />
 
                 {{-- Responsive Settings Options --}}
                 <div class="pt-4 pb-2">
-                    @auth
-                        {{-- Library --}}
-                        <div class="pt-4">
-                            <div class="block pl-2 pr-2 pt-2 pb-2 text-xs text-secondary font-semibold">
-                                {{ __('Library') }}
-                            </div>
-
-                            <x-sidebar-nav-link href="{{ route('profile.anime.library', $user) }}"
-                                                   wire:navigate
-                                                   :active="request()->routeIs('profile.anime.library')">
-                                @svg('tv', 'fill-current', ['width' => '18']) {{ __('Anime') }}
-                            </x-sidebar-nav-link>
-
-                            <x-sidebar-nav-link href="{{ route('profile.manga.library', $user) }}"
-                                                   wire:navigate
-                                                   :active="request()->routeIs('profile.manga.library')">
-                                @svg('book', 'fill-current', ['width' => '18']) {{ __('Manga') }}
-                            </x-sidebar-nav-link>
-
-                            <x-sidebar-nav-link href="{{ route('profile.games.library', $user) }}"
-                                                   wire:navigate
-                                                   :active="request()->routeIs('profile.games.library')">
-                                @svg('gamecontroller', 'fill-current', ['width' => '18']) {{ __('Games') }}
-                            </x-sidebar-nav-link>
-                        </div>
-                    @else
-                        <div>
-                            <x-sidebar-nav-link href="{{ route('me') }}" wire:navigate>
-                                {{ __('Profile') }}
-                            </x-sidebar-nav-link>
-
-                            {{-- Library --}}
-                            <x-sidebar-nav-link href="{{ route('library.index') }}"
-                                                   wire:navigate
-                                                   :active="request()->routeIs('library.index')">
-                                {{ __('Library') }}
-                            </x-sidebar-nav-link>
-                        </div>
-                    @endauth
-
-                    @auth
-                        {{-- Favorite Pages --}}
-                        <div class="pt-4">
-                            <div class="block pl-2 pr-2 pt-2 pb-2 text-xs text-secondary font-semibold">
-                                {{ __('Favorite') }}
-                            </div>
-
-                            <x-sidebar-nav-link href="{{ route('profile.anime.favorites', $user) }}"
-                                                   wire:navigate
-                                                   :active="request()->routeIs('profile.anime.favorites', $user)">
-                                @svg('tv', 'fill-current', ['width' => '18']) {{ __('Anime') }}
-                            </x-sidebar-nav-link>
-
-                            <x-sidebar-nav-link href="{{ route('profile.manga.favorites', $user) }}"
-                                                   wire:navigate
-                                                   :active="request()->routeIs('profile.manga.favorites', $user)">
-                                @svg('book', 'fill-current', ['width' => '18']) {{ __('Manga') }}
-                            </x-sidebar-nav-link>
-
-                            <x-sidebar-nav-link href="{{ route('profile.games.favorites', $user) }}"
-                                                   wire:navigate
-                                                   :active="request()->routeIs('profile.games.favorites', $user)">
-                                @svg('gamecontroller', 'fill-current', ['width' => '18']) {{ __('Game') }}
-                            </x-sidebar-nav-link>
-                        </div>
-                    @endauth
-
-                    @auth
-                        {{-- Reminder Pages --}}
-                        <div class="pt-4">
-                            <div class="block pl-2 pr-2 pt-2 pb-2 text-xs text-secondary font-semibold">
-                                {{ __('Reminder') }}
-                            </div>
-
-                            <x-sidebar-nav-link href="{{ route('profile.anime.reminders', $user) }}"
-                                                   wire:navigate
-                                                   :active="request()->routeIs('profile.anime.reminders', $user)">
-                                @svg('tv', 'fill-current', ['width' => '18']) {{ __('Anime') }}
-                            </x-sidebar-nav-link>
-                        </div>
-                    @endauth
+                    @guest
+                        <x-sidebar-nav-link href="{{ route('me') }}" wire:navigate>
+                            {{ __('Profile') }}
+                        </x-sidebar-nav-link>
+                    @endguest
 
                     @auth
                         <div class="pt-4">
@@ -565,13 +223,6 @@
                                     <div class="font-medium text-base">{{ $user->username }}</div>
                                     <div class="font-medium text-sm">{{ $user->email }}</div>
                                 </div>
-                            </x-sidebar-nav-link>
-
-                            <x-sidebar-nav-link href="{{ route('notifications.index') }}"
-                                                wire:navigate
-                                                data-release-reminders-ask
-                                                :active="request()->routeIs('notifications.index')">
-                                @svg('app_badge', 'fill-current', ['width' => '18']) {{ __('Notifications') }}
                             </x-sidebar-nav-link>
                         </div>
                     @endauth

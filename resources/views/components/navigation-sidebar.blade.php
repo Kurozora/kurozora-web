@@ -40,170 +40,7 @@
             <div class="mr-2 ml-2">
                 <div class="h-28"></div>
 
-                <section class="mt-4 ml-2 mr-2">
-                    <x-sidebar-nav-link href="{{ route('home') }}" wire:navigate :active="request()->routeIs('home')">
-                        @svg('house', 'fill-current', ['width' => '18']) {{ __('Explore') }}
-                    </x-sidebar-nav-link>
-
-                    <x-sidebar-nav-link href="{{ route('schedule') }}" wire:navigate :active="request()->routeIs('schedule')">
-                        @svg('calendar', 'fill-current', ['width' => '18']) {{ __('Schedule') }}
-                    </x-sidebar-nav-link>
-
-                    <x-sidebar-nav-link href="{{ route('charts.index') }}" wire:navigate :active="request()->routeIs('charts.index')">
-                        @svg('chart_bar', 'fill-current', ['width' => '18']) {{ __('Charts') }}
-                    </x-sidebar-nav-link>
-                </section>
-
-                <section class="mt-4">
-                    <div class="mb-2 pl-2 pr-2">
-                        <h2 class="text-secondary text-xs font-semibold">{{ __('Catalog') }}</h2>
-                    </div>
-
-                    <div class="ml-2 mr-2">
-                        <x-sidebar-nav-link href="{{ route('anime.index') }}" wire:navigate :active="request()->routeIs('anime.index')">
-                            @svg('tv', 'fill-current', ['width' => '18'])  {{ __('Anime') }}
-                        </x-sidebar-nav-link>
-
-                        <x-sidebar-nav-link href="{{ route('manga.index') }}" wire:navigate :active="request()->routeIs('manga.index')">
-                            @svg('book', 'fill-current', ['width' => '18'])  {{ __('Manga') }}
-                        </x-sidebar-nav-link>
-
-                        <x-sidebar-nav-link href="{{ route('games.index') }}" wire:navigate :active="request()->routeIs('games.index')">
-                            @svg('gamecontroller', 'fill-current', ['width' => '18']) {{ __('Game') }}
-                        </x-sidebar-nav-link>
-
-                        @if (app()->isLocal())
-                            <x-sidebar-nav-link href="#">
-                                @svg('person_tv', 'fill-current', ['width' => '18']) {{ __('Live Action') }}
-                            </x-sidebar-nav-link>
-                        @endif
-
-                        <x-sidebar-nav-link href="{{ route('songs.index') }}" wire:navigate :active="request()->routeIs('songs.index')">
-                            @svg('music_note', 'fill-current', ['width' => '18']) {{ __('Songs') }}
-                        </x-sidebar-nav-link>
-
-                        <x-sidebar-nav-link href="{{ route('characters.index') }}" wire:navigate :active="request()->routeIs('characters.index')">
-                            @svg('totoro', 'fill-current', ['width' => '18']) {{ __('Characters') }}
-                        </x-sidebar-nav-link>
-
-                        <x-sidebar-nav-link href="{{ route('people.index') }}" wire:navigate :active="request()->routeIs('people.index')">
-                            @svg('person', 'fill-current', ['width' => '18']) {{ __('People') }}
-                        </x-sidebar-nav-link>
-
-                        <x-sidebar-nav-link href="{{ route('studios.index') }}" wire:navigate :active="request()->routeIs('studios.index')">
-                            @svg('building_2', 'fill-current', ['width' => '18']) {{ __('Studios') }}
-                        </x-sidebar-nav-link>
-
-                        @if (app()->isLocal())
-                        <x-sidebar-nav-link href="{{ route('platforms.index') }}" wire:navigate :active="request()->routeIs('platforms.index')">
-                            @svg('tv_and_mediabox', 'fill-current', ['width' => '18']) {{ __('Platforms') }}
-                        </x-sidebar-nav-link>
-                        @endif
-                    </div>
-                </section>
-
-                @auth
-                    <section
-                        class="mt-2"
-                        x-data="{ collapsed: $persist(false).as('sidebar.library.collapsed') }"
-                    >
-                        <button
-                            class="flex items-center justify-between w-full pt-2 pb-2 pl-2 pr-2 text-secondary cursor-pointer"
-                            x-on:click="collapsed = !collapsed"
-                            x-bind:title="collapsed ? '{{ __('Library section collapsed') }}' : '{{ __('Library section expanded') }}'"
-                            role="button"
-                        >
-                            <h2 class="text-xs font-semibold">{{ __('Library') }}</h2>
-
-                            <div class='transform transition duration-300 ease-in-out' :class="{'rotate-90': !collapsed,' -translate-y-0.0': collapsed }">
-                                @svg('chevron_forward', 'fill-current', ['width' => 10])
-                            </div>
-                        </button>
-
-                        <div
-                            class="ml-2 mr-2"
-                            x-show="!collapsed"
-                            x-collapse
-                            x-collapse.duration.500ms
-                        >
-                            <x-sidebar-nav-link href="{{ route('profile.anime.library', $user) }}" wire:navigate :active="request()->routeIs('profile.anime.library', $user)">
-                                @svg('tv', 'fill-current', ['width' => '18']) {{ __('Anime') }}
-                            </x-sidebar-nav-link>
-
-                            <x-sidebar-nav-link href="{{ route('profile.manga.library', $user) }}" wire:navigate :active="request()->routeIs('profile.manga.library', $user)">
-                                @svg('book', 'fill-current', ['width' => '18']) {{ __('Manga') }}
-                            </x-sidebar-nav-link>
-
-                            <x-sidebar-nav-link href="{{ route('profile.games.library', $user) }}" wire:navigate :active="request()->routeIs('profile.games.library', $user)">
-                                @svg('gamecontroller', 'fill-current', ['width' => '18']) {{ __('Games') }}
-                            </x-sidebar-nav-link>
-                        </div>
-                    </section>
-
-                    <section
-                        class="mt-2"
-                        x-data="{ collapsed: $persist(false).as('sidebar.favorite.collapsed') }"
-                    >
-                        <button
-                            class="flex items-center justify-between w-full pt-2 pb-2 pl-2 pr-2 text-secondary cursor-pointer"
-                            x-on:click="collapsed = !collapsed"
-                            x-bind:title="collapsed ? '{{ __('Favorite section collapsed') }}' : '{{ __('Favorite section expanded') }}'"
-                        >
-                            <h2 class="text-xs font-semibold">{{ __('Favorite') }}</h2>
-
-                            <div class='transform transition duration-300 ease-in-out' :class="{'rotate-90': !collapsed,' -translate-y-0.0': collapsed }">
-                                @svg('chevron_forward', 'fill-current', ['width' => 10])
-                            </div>
-                        </button>
-
-                        <div
-                            class="ml-2 mr-2"
-                            x-show="!collapsed"
-                            x-collapse
-                            x-collapse.duration.500ms
-                        >
-                            <x-sidebar-nav-link href="{{ route('profile.anime.favorites', $user) }}" wire:navigate :active="request()->routeIs('profile.anime.favorites', $user)">
-                                @svg('tv', 'fill-current', ['width' => '18']) {{ __('Anime') }}
-                            </x-sidebar-nav-link>
-
-                            <x-sidebar-nav-link href="{{ route('profile.manga.favorites', $user) }}" wire:navigate :active="request()->routeIs('profile.manga.favorites', $user)">
-                                @svg('book', 'fill-current', ['width' => '18']) {{ __('Manga') }}
-                            </x-sidebar-nav-link>
-
-                            <x-sidebar-nav-link href="{{ route('profile.games.favorites', $user) }}" wire:navigate :active="request()->routeIs('profile.games.favorites', $user)">
-                                @svg('gamecontroller', 'fill-current', ['width' => '18']) {{ __('Games') }}
-                            </x-sidebar-nav-link>
-                        </div>
-                    </section>
-
-                    <section
-                        class="mt-2"
-                        x-data="{ collapsed: $persist(false).as('sidebar.reminder.collapsed') }"
-                    >
-                        <button
-                            class="flex items-center justify-between w-full pt-2 pb-2 pl-2 pr-2 text-secondary cursor-pointer"
-                            x-on:click="collapsed = !collapsed"
-                            x-bind:title="collapsed ? '{{ __('Reminder section collapsed') }}' : '{{ __('Reminder section expanded') }}'"
-                        >
-                            <h2 class="text-xs font-semibold">{{ __('Reminder') }}</h2>
-
-                            <div class='transform transition duration-300 ease-in-out' :class="{'rotate-90': !collapsed,' -translate-y-0.0': collapsed }">
-                                @svg('chevron_forward', 'fill-current', ['width' => 10])
-                            </div>
-                        </button>
-
-                        <div
-                            class="ml-2 mr-2"
-                            x-show="!collapsed"
-                            x-collapse
-                            x-collapse.duration.500ms
-                        >
-                            <x-sidebar-nav-link href="{{ route('profile.anime.reminders', $user) }}" wire:navigate :active="request()->routeIs('profile.anime.reminders', $user)">
-                                @svg('tv', 'fill-current', ['width' => '18']) {{ __('Anime') }}
-                            </x-sidebar-nav-link>
-                        </div>
-                    </section>
-                @endauth
+                <x-navigation-sections class="ml-2 mr-2" :user="$user" :has-unread-notifications="$hasUnreadNotifications" />
             </div>
         </div>
 
@@ -214,11 +51,7 @@
                 <x-slot:trigger>
                     <button class="flex items-center w-full pl-4 pt-4 pr-4 pb-4">
                         @auth
-                            <div class="relative shrink-0">
-                                <x-user.avatar class="w-10" :user="$user" lazy />
-
-                                <span class="absolute bg-tint aspect-square rounded-full z-1" style="top: -0.1rem; right: -0.1rem; width: 0.40rem;" data-nav-notification-badge @if (!$hasUnreadNotifications) hidden @endif></span>
-                            </div>
+                            <x-user.avatar class="w-10" :user="$user" lazy />
 
                             <div class="ml-3">
                                 <div class="font-medium text-base text-primary">{{ $user->username }}</div>
@@ -238,15 +71,6 @@
                         <x-dropdown-link href="{{ route('me') }}" wire:navigate>
                             {{ __('Profile') }}
                         </x-dropdown-link>
-
-                        @auth
-                            <x-dropdown-link href="{{ route('notifications.index') }}" wire:navigate data-release-reminders-ask>
-                                <span class="flex items-center justify-between w-full">
-                                    {{ __('Notifications') }}
-                                    <span class="bg-tint aspect-square rounded-full" style="width: 0.40rem;" data-nav-notification-badge @if (!$hasUnreadNotifications) hidden @endif></span>
-                                </span>
-                            </x-dropdown-link>
-                        @endauth
 
                         @auth
                             {{-- Account Management --}}
