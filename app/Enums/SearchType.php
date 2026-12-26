@@ -5,6 +5,7 @@ namespace App\Enums;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
+use App\Models\FeedMessage;
 use App\Models\Franchise;
 use App\Models\Game;
 use App\Models\Manga;
@@ -26,6 +27,7 @@ use BenSampo\Enum\Exceptions\InvalidEnumKeyException;
  * @method static SearchType Literatures()
  * @method static SearchType People()
  * @method static SearchType Platforms()
+ * @method static SearchType Posts()
  * @method static SearchType Shows()
  * @method static SearchType Songs()
  * @method static SearchType Studios()
@@ -42,6 +44,7 @@ final class SearchType extends Enum
     const string Literatures = 'literatures';
     const string People = 'people';
     const string Platforms = 'platforms';
+    const string Posts = 'posts';
     const string Shows = 'shows';
     const string Songs = 'songs';
     const string Studios = 'studios';
@@ -65,6 +68,7 @@ final class SearchType extends Enum
             Game::class => SearchType::Games(),
             Character::class => SearchType::Characters(),
             Episode::class => SearchType::Episodes(),
+            FeedMessage::class => SearchType::Posts(),
             Person::class => SearchType::People(),
             Platform::class => SearchType::Platforms(),
             Song::class => SearchType::Songs(),
@@ -102,6 +106,7 @@ final class SearchType extends Enum
                 SearchType::Songs,
                 SearchType::Studios,
                 SearchType::Users,
+                SearchType::Posts,
             ],
             default => parent::getValues($keys)
         };
@@ -128,6 +133,7 @@ final class SearchType extends Enum
             $selectArray[SearchType::Songs] = __('Songs');
             $selectArray[SearchType::Studios] = __('Studios');
             $selectArray[SearchType::Users] = __('Users');
+            $selectArray[SearchType::Posts] = __('Posts');
         }
 
         return $selectArray;

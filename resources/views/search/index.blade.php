@@ -22,6 +22,14 @@
         <x-misc.schema :data="$schema" />
     </x-slot:meta>
 
+    <x-slot:styles>
+        @vite(['resources/css/watch.css'])
+    </x-slot:styles>
+
+    <x-slot:scripts>
+        @vite(['resources/js/gif.js', 'resources/js/markdown.js', 'resources/js/emoji.js', 'resources/js/watch.js'])
+    </x-slot:scripts>
+
     <x-slot:appArgument>
         search
     </x-slot:appArgument>
@@ -61,5 +69,7 @@
                 :suggestions="$suggestions"
             />
         </div>
+
+        <x-feed.message-modals />
     </main>
 </x-base-layout>

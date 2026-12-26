@@ -5,6 +5,7 @@
         'person' => 18,
         'person-wide' => 9,
         'music', 'medium' => 8,
+        'message' => 0,
         default => 6,
     };
 
@@ -26,7 +27,7 @@
     }
 @endphp
 
-<div {{ $attributes->merge(['class' => 'flex gap-4 justify-between pl-4 pr-4 ' . $class]) }}>
+<div {{ $attributes->merge(['class' => $lockup === 'message' ? 'flex flex-col' : 'flex gap-4 justify-between pl-4 pr-4 ' . $class]) }}>
     {{ $slot }}
 
     @for ($spacerIndex = 0; $spacerIndex < $spacerCount; $spacerIndex++)

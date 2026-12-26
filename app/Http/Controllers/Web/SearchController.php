@@ -10,6 +10,7 @@ use App\Http\Requests\GetSearchIndexRequest;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
+use App\Models\FeedMessage;
 use App\Models\Game;
 use App\Models\Manga;
 use App\Models\Person;
@@ -17,6 +18,7 @@ use App\Models\Song;
 use App\Models\Studio;
 use App\Models\User;
 use App\Support\SearchCriteria;
+use App\Support\TrendingHashtags;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -95,6 +97,7 @@ class SearchController extends Controller
             SearchType::Songs => Song::class,
             SearchType::Studios => Studio::class,
             SearchType::Users => User::class,
+            SearchType::Posts => FeedMessage::class,
             default => Anime::class,
         };
     }
@@ -170,6 +173,15 @@ class SearchController extends Controller
                 'Usopp',
                 'Kuro-chan',
                 'Fejrix',
+            ],
+            SearchType::Posts => array_map(
+                fn (array $hashtag) => '#' . $hashtag['name'],
+                TrendingHashtags::get()
+            ) ?: [
+                'One Piece',
+                'Anime',
+                'Manga',
+                'Kurozora',
             ],
             default => [],
         };

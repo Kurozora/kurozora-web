@@ -6,6 +6,7 @@ use App\Enums\SearchScope;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
+use App\Models\FeedMessage;
 use App\Models\Game;
 use App\Models\Manga;
 use App\Models\Person;
@@ -213,6 +214,8 @@ class SearchResults extends Component
                         },
                     ]);
                 }),
+            FeedMessage::class => fn (Builder $query) => $query->visibleTo(auth()->user())
+                ->forLockup(auth()->user()),
             User::class => fn (Builder $query) => $query->with(['media'])
                 ->withCount(['followers'])
                 ->when(auth()->user(), function ($query, $user) {
@@ -235,6 +238,7 @@ class SearchResults extends Component
             'lockup' => match ($this->model) {
                 Episode::class => 'episode',
                 Character::class, Person::class => 'person',
+                FeedMessage::class => 'message',
                 Song::class => 'music',
                 Studio::class => 'studio',
                 User::class => 'user',

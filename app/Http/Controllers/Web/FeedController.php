@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\FeedMessage;
 use App\Models\Hashtag;
 use App\Models\User;
+use App\Support\TrendingHashtags;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -42,6 +43,7 @@ class FeedController extends Controller
     {
         return view('feed.index', [
             'following' => $request->user() !== null && $request->query('tab') === 'following',
+            'trendingHashtags' => TrendingHashtags::get(),
         ]);
     }
 

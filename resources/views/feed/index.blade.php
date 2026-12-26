@@ -80,7 +80,9 @@
                 </div>
             </section>
 
-            <section class="mt-4 border-t border-primary">
+            <x-feed.trending-hashtags :hashtags="$trendingHashtags" />
+
+            <section class="border-t border-primary {{ $trendingHashtags === [] ? 'mt-4' : '' }}">
                 <x-feed.message-list :deferred="$following" />
 
                 @auth

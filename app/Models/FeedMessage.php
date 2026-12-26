@@ -22,12 +22,14 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
+use Laravel\Scout\Searchable;
 use Markdown;
 
 class FeedMessage extends KModel
 {
     use HasFactory,
-        Reactable;
+        Reactable,
+        Searchable;
 
     // Table name
     const string TABLE_NAME = 'feed_messages';
@@ -476,6 +478,100 @@ class FeedMessage extends KModel
             fn (array $glyph) => Arr::only($glyph, ['url', 'alt', 'staticUrl']),
             GlyphCatalog::find($tokens)
         );
+    }
+
+    /**
+     * Returns the message's text without formatting, images and stickers.
+     *
+     * @return string
+     */
+    public function plainContent(): string
+    {
+        $text = preg_replace(
+            ['/!\[[^\]]*\]\([^)]*\)/', '/\[([^\[\]]+)\]\([^)]*\)/', '/:[\w+\-]+:/', '/^\s*(?:[-*+]|\d+\.)\s+(?:\[[ xX]\]\s+)?/m', '/^[\s|:\-]+$/m'],
+            ['', '$1', '', '', ''],
+            (string) $this->content
+        );
+        $text = preg_replace_callback('/(?:\[\[|[『《])([\w\-]+)(?:\]\]|[』》])/u', fn (array $match) => str_replace('-', ' ', $match[1]), $text);
+
+        return Str::squish(str_replace(['**', '__', '~~', '`', '*', '|'], ' ', $text));
+    }
+
+    /**
+     * Whether the message has text to search.
+     *
+     * @return bool
+     */
+    public function shouldBeSearchable(): bool
+    {
+        return $this->plainContent() !== '';
+    }
+
+    /**
+     * Get the indexable data array for the model.
+     *
+     * @return array
+     */
+    public function toSearchableArray(): array
+    {
+        $content = $this->plainContent();
+
+        return [
+            'id' => $this->id,
+            'letter' => str_index($content),
+            'content' => $content,
+            'is_nsfw' => $this->is_nsfw,
+            'created_at' => $this->created_at?->timestamp,
+        ];
+    }
+
+    /**
+     * Get the web search orders of the model.
+     *
+     * @return array
+     */
+    public static function webSearchOrders(): array
+    {
+        return [
+            'created_at' => [
+                'title' => __('Date'),
+                'options' => [
+                    'Default' => null,
+                    'Newest' => 'desc',
+                    'Oldest' => 'asc',
+                ],
+                'selected' => null,
+            ],
+        ];
+    }
+
+    /**
+     * Get the web search filters of the model.
+     *
+     * @return array
+     */
+    public static function webSearchFilters(): array
+    {
+        return [];
+    }
+
+    /**
+     * Loads everything the message lockup shows.
+     *
+     * @param Builder   $query
+     * @param User|null $user
+     *
+     * @return Builder
+     */
+    public function scopeForLockup(Builder $query, ?User $user): Builder
+    {
+        return $query->with(static::lockupEagerLoads($user))
+            ->withCount(['replies', 'reShares'])
+            ->when($user, function ($query, $user) {
+                $query->withExists(['simpleReShares as isReShared' => function ($query) use ($user) {
+                    $query->where('user_id', '=', $user->id);
+                }]);
+            });
     }
 
     /**

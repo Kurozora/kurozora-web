@@ -55,6 +55,9 @@
                             @case (\App\Models\Studio::class)
                                 <x-lockups.studio-lockup :studio="$result" :rank="$rank" :is-row="false" />
                                 @break
+                            @case (\App\Models\FeedMessage::class)
+                                <x-feed.message-lockup :feed-message="$result" />
+                                @break
                             @case (\App\Models\User::class)
                                 <x-lockups.user-lockup :user="$result" :is-row="false" />
                                 @break

@@ -172,6 +172,12 @@ return [
                 'rankingRules' => ['sort', 'words', 'typo', 'proximity', 'attribute', 'exactness', 'rank_total:asc'],
                 'filterableAttributes'=> ['id', 'letter', 'duration', 'filler_kind', 'is_nsfw', 'is_special', 'is_premiere', 'is_finale', 'is_verified', 'number', 'number_total', 'season_id', 'tv_rating_id', 'started_at', 'ended_at'],
             ],
+            \App\Models\FeedMessage::TABLE_NAME => [
+                'searchableAttributes' => ['content'],
+                'sortableAttributes'=> ['created_at'],
+                'rankingRules' => ['sort', 'words', 'typo', 'proximity', 'attribute', 'exactness', 'created_at:desc'],
+                'filterableAttributes'=> ['id', 'letter', 'is_nsfw', 'created_at'],
+            ],
             \App\Models\Game::TABLE_NAME => [
                 'searchableAttributes' => ['original_title', 'title', 'synonym_titles', 'translations', 'synopsis', 'tagline', 'tags'],
                 'sortableAttributes'=> ['original_title', 'title', 'title_sort', 'duration', 'publication_day', 'publication_season', 'rank_total', 'view_count', 'edition_count', 'published_at', 'created_at', 'updated_at'],

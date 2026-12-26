@@ -3,6 +3,7 @@
 namespace App\Observers;
 
 use App\Models\FeedMessage;
+use App\Models\Hashtag;
 
 class FeedMessageObserver
 {
@@ -23,6 +24,22 @@ class FeedMessageObserver
 
         FeedMessage::whereKey($feedMessage->parent_feed_message_id)
             ->increment($column);
+    }
+
+    /**
+     * Handle the FeedMessage "deleting" event.
+     *
+     * @param FeedMessage $feedMessage
+     *
+     * @return void
+     */
+    public function deleting(FeedMessage $feedMessage): void
+    {
+        foreach ($feedMessage->feedMessageHashtags()->get()->countBy('hashtag_id') as $hashtagID => $uses) {
+            Hashtag::whereKey($hashtagID)
+                ->where('usage_count', '>=', $uses)
+                ->decrement('usage_count', $uses);
+        }
     }
 
     /**
