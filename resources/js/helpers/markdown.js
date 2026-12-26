@@ -16,13 +16,147 @@ export default class Markdown {
      * @returns {Object<type:string, content:string>}
      */
     parse(text, chartLimit, charCountCallback = null, forView = false, candidateMentions = {}, glyphs = {}, hashtagIcons = {}) {
-        const ast = this.#parse(text)
-
         if (forView) {
-            return this.#formatView(ast, candidateMentions, glyphs, hashtagIcons)
+            return this.#formatView(this.#parseBlocks(text), candidateMentions, glyphs, hashtagIcons)
         } else {
-            return this.#formatEdit(ast, chartLimit, charCountCallback, glyphs)
+            return this.#formatEdit(this.#parse(text), chartLimit, charCountCallback, glyphs)
         }
+    }
+
+    /**
+     * Parses a Markdown string into inline tokens, lists, tables and code blocks.
+     *
+     * @param text {string} The Markdown string.
+     *
+     * @returns {Object[]} The parsed tokens.
+     */
+    #parseBlocks(text) {
+        const lines = text.replace(/\r\n?/g, '\n').split('\n')
+        const tokens = []
+        let paragraph = []
+        let index = 0
+
+        const flush = () => {
+            tokens.push(...this.#parse(paragraph.join('\n')))
+            paragraph = []
+        }
+
+        while (index < lines.length) {
+            const block = this.#codeBlockAt(lines, index) ?? this.#tableAt(lines, index) ?? this.#listAt(lines, index)
+
+            if (block === null) {
+                paragraph.push(lines[index++])
+                continue
+            }
+
+            while (paragraph.at(-1)?.trim() === '') {
+                paragraph.pop()
+            }
+
+            flush()
+            tokens.push(block.token)
+            index = block.end
+
+            while (index < lines.length && lines[index].trim() === '') {
+                index++
+            }
+        }
+
+        flush()
+
+        return tokens
+    }
+
+    /**
+     * Returns the fenced code block starting at the given line.
+     *
+     * @param lines {string[]} The lines of the text.
+     * @param start {number} The index of the first line.
+     *
+     * @returns {{token: Object, end: number}|null}
+     */
+    #codeBlockAt(lines, start) {
+        if (!/^```[\w+#-]*\s*$/.test(lines[start])) {
+            return null
+        }
+
+        const end = lines.findIndex((line, index) => index > start && /^```\s*$/.test(line))
+
+        return end === -1
+            ? null
+            : { token: { type: 'codeBlock', content: lines.slice(start + 1, end).join('\n') }, end: end + 1 }
+    }
+
+    /**
+     * Returns the table starting at the given line.
+     *
+     * @param lines {string[]} The lines of the text.
+     * @param start {number} The index of the first line.
+     *
+     * @returns {{token: Object, end: number}|null}
+     */
+    #tableAt(lines, start) {
+        const separator = lines[start + 1] ?? ''
+
+        if (!lines[start].includes('|') || !separator.includes('|') || !/^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(separator)) {
+            return null
+        }
+
+        const cellsOf = (line) => line.trim().replace(/^\|/, '').replace(/(?<!\\)\|$/, '').split(/(?<!\\)\|/).map(cell => cell.trim())
+        const header = cellsOf(lines[start])
+        const alignments = cellsOf(separator).map(cell => {
+            if (cell.endsWith(':')) {
+                return cell.startsWith(':') ? 'center' : 'right'
+            }
+
+            return 'left'
+        })
+
+        if (header.length !== alignments.length) {
+            return null
+        }
+
+        const rows = []
+        let end = start + 2
+
+        while (end < lines.length && lines[end].includes('|')) {
+            const cells = cellsOf(lines[end++])
+            rows.push(header.map((_, column) => this.#parse(cells[column] ?? '')))
+        }
+
+        return { token: { type: 'table', header: header.map(cell => this.#parse(cell)), alignments, rows }, end }
+    }
+
+    /**
+     * Returns the list starting at the given line.
+     *
+     * @param lines {string[]} The lines of the text.
+     * @param start {number} The index of the first line.
+     *
+     * @returns {{token: Object, end: number}|null}
+     */
+    #listAt(lines, start) {
+        const itemOf = (line) => line?.match(/^ {0,3}(?:[-*]|(\d{1,9})\.) +(\S.*)$/)
+        const first = itemOf(lines[start])
+
+        if (!first) {
+            return null
+        }
+
+        const isOrdered = first[1] !== undefined
+        const items = []
+        let end = start
+
+        for (let item = first; item && (item[1] !== undefined) === isOrdered; item = itemOf(lines[++end])) {
+            const task = item[2].match(/^\[([ xX])\] +(.*)$/)
+
+            items.push({
+                checked: task ? task[1] !== ' ' : null,
+                content: this.#parse(task ? task[2] : item[2]),
+            })
+        }
+
+        return { token: { type: 'list', isOrdered, start: Number(first[1] ?? 1), items }, end }
     }
 
     /**
@@ -62,10 +196,6 @@ export default class Markdown {
                     break
                 case 'code':
                 case 'url':
-                    for (const content of token.content) {
-                        count += this.#calculateCharCount(content)
-                    }
-                    break
                 case 'bold':
                 case 'italic':
                 case 'underline':
@@ -123,7 +253,7 @@ export default class Markdown {
         while (pos < input.length) {
             if (input[pos] === '\\' && pos + 1 < input.length && !asPlainText) {
                 const content = input[pos + 1]
-                tokens.push(this.#tokenWithCount('text', {content}))
+                tokens.push(this.#tokenWithCount('text', {content, isEscaped: true}))
                 pos += 2
                 continue
             }
@@ -341,7 +471,7 @@ export default class Markdown {
             for (const token of ast) {
                 switch (token.type) {
                     case 'text':
-                        output.push(renderToken(token))
+                        output.push((token.isEscaped ? '<span class="opacity-75">\\</span>' : '') + renderToken(token))
                         break
                     case 'bold':
                         output.push(render(token, '<b>' + this.#wrapWithOpacity(token.prefix, '%s', count, charLimit) + '</b>'))
@@ -478,11 +608,29 @@ export default class Markdown {
                                     : `<a href="${fullUrl}" target="_blank" class="text-tint pointer-events-auto">${url}</a>`
                         )
                         break
+                    case 'gallery':
+                        output.push(this.#renderGallery(token.urls))
+                        break
                     case 'candidateMention':
                         output.push(this.#renderCandidateMention(token.prefix, token.content, token.suffix, candidateMentions[token.content.toLowerCase()]))
                         break
                     case 'link':
-                        output.push(`<a href="${renderAst(token.href, true)}" target="_blank" class="text-tint pointer-events-auto">${renderAst(token.content, true)}</a>`)
+                        const href = renderAst(token.href, true)
+
+                        output.push(
+                            /^(https?:\/\/|mailto:|\/)/i.test(href)
+                                ? `<a href="${href}" target="_blank" class="text-tint pointer-events-auto">${renderAst(token.content, true)}</a>`
+                                : renderAst(token.content)
+                        )
+                        break
+                    case 'list':
+                        output.push(this.#renderList(token, renderAst))
+                        break
+                    case 'table':
+                        output.push(this.#renderTable(token, renderAst))
+                        break
+                    case 'codeBlock':
+                        output.push(`<pre class="mt-2 mb-2 p-3 rounded-lg bg-secondary text-sm overflow-x-auto pointer-events-auto"><code>${escapeHTML(token.content)}</code></pre>`)
                         break
                     default:
                         break
@@ -491,7 +639,111 @@ export default class Markdown {
             return output.join('')
         }
 
-        return renderAst(ast)
+        return renderAst(this.#groupImages(ast, (token) => token.prefix + renderAst(token.content, true)))
+    }
+
+    /**
+     * Combines two to four consecutive image URLs into a single gallery token.
+     *
+     * @param ast {Object<type: string, content: string>[]} The AST of the Markdown.
+     * @param urlOf {function(Object): string} Returns the full URL of a URL token.
+     *
+     * @returns {Object[]} The AST with image runs combined.
+     */
+    #groupImages(ast, urlOf) {
+        const isImage = (token) => token?.type === 'url' && this.isImageUrl(urlOf(token))
+        const isBlank = (token) => token?.type === 'text' && token.content.trim() === ''
+        const grouped = []
+        let index = 0
+
+        while (index < ast.length) {
+            const urls = []
+            let end = index
+            let next = index
+
+            while (isImage(ast[next])) {
+                urls.push(urlOf(ast[next]))
+                end = ++next
+
+                while (isBlank(ast[next])) {
+                    next++
+                }
+            }
+
+            if (urls.length >= 2 && urls.length <= 4) {
+                grouped.push({ type: 'gallery', urls })
+                index = end
+            } else {
+                end = Math.max(end, index + 1)
+                grouped.push(...ast.slice(index, end))
+                index = end
+            }
+        }
+
+        return grouped
+    }
+
+    /**
+     * Returns the placement of an image in a gallery of one to four images.
+     *
+     * @param index {number} The position of the image.
+     * @param count {number} The number of images in the gallery.
+     *
+     * @returns {string} The inline style of the image's tile.
+     */
+    galleryTileStyle(index, count) {
+        const half = 'calc(50% - 1px)'
+        const isTall = count <= 2 || (count === 3 && index === 0)
+        const isRight = count === 3 ? index > 0 : index % 2 === 1
+        const isBottom = !isTall && index >= 2
+
+        return `position: absolute; ${isRight ? 'right' : 'left'}: 0; ${isBottom ? 'bottom' : 'top'}: 0; width: ${count === 1 ? '100%' : half}; height: ${isTall ? '100%' : half};`
+    }
+
+    /**
+     * Renders two to four images as a gallery.
+     *
+     * @param urls {string[]} The image URLs.
+     *
+     * @returns {string} The rendered HTML string.
+     */
+    #renderGallery(urls) {
+        const images = urls.map((url, index) => `<img src="${this.gifDisplayUrl(url)}" class="object-cover pointer-events-none" style="${this.galleryTileStyle(index, urls.length)}" alt="" draggable="false" oncontextmenu="return false">`)
+
+        return `<div class="relative w-full aspect-video mt-2 rounded-2xl overflow-hidden">${images.join('')}</div>`
+    }
+
+    /**
+     * Renders a list.
+     *
+     * @param token {Object} The list token.
+     * @param renderAst {function(Object[]): string} Renders inline tokens.
+     *
+     * @returns {string} The rendered HTML string.
+     */
+    #renderList({ isOrdered, start, items }, renderAst) {
+        const renderedItems = items.map(({ checked, content }) => checked === null
+            ? `<li>${renderAst(content)}</li>`
+            : `<li class="list-none" style="margin-left: -1.25rem;"><label class="flex items-start gap-2"><input type="checkbox" class="form-checkbox shrink-0 h-4 w-4 mt-1 text-tint rounded-sm" ${checked ? 'checked' : ''} tabindex="-1" aria-readonly="true" onclick="return false"><span>${renderAst(content)}</span></label></li>`)
+
+        return isOrdered
+            ? `<ol class="mt-2 mb-2 pl-5" style="margin-left: 0; list-style-type: decimal;" start="${start}">${renderedItems.join('')}</ol>`
+            : `<ul class="mt-2 mb-2 pl-5 list-disc" style="margin-left: 0;">${renderedItems.join('')}</ul>`
+    }
+
+    /**
+     * Renders a table.
+     *
+     * @param token {Object} The table token.
+     * @param renderAst {function(Object[]): string} Renders inline tokens.
+     *
+     * @returns {string} The rendered HTML string.
+     */
+    #renderTable({ header, alignments, rows }, renderAst) {
+        const headerCells = header.map((content, column) => `<th scope="col" class="pt-1 pb-1 pl-3 pr-3 border border-primary bg-secondary font-semibold" style="text-align: ${alignments[column]};">${renderAst(content)}</th>`)
+        const bodyRows = rows.map(row => `<tr>${row.map((content, column) => `<td class="pt-1 pb-1 pl-3 pr-3 border border-primary" style="text-align: ${alignments[column]};">${renderAst(content)}</td>`).join('')}</tr>`)
+
+        return `<div class="mt-2 mb-2 overflow-x-auto pointer-events-auto"><table class="text-sm"><thead><tr>${headerCells.join('')}</tr></thead><tbody>${bodyRows.join('')}</tbody></table></div>`
     }
 
     #wrapWithTint(marker, content) {

@@ -9,6 +9,9 @@
     class="relative space-y-4"
     x-on:keydown="handleShortcuts($event)"
     x-on:post-submitted.camel="clear()"
+    @if ($this->isReply)
+        x-on:focusout="if (!$el.contains($event.relatedTarget)) replyFocused = false"
+    @endif
 >
     @if ($this->isReply)
         <div>
@@ -31,15 +34,17 @@
             @if ($this->isReply)
                 x-bind:style="{ minHeight: replyExpanded ? '2.75rem' : '1.5rem' }"
                 x-on:focus="replyFocused = true"
-                x-on:blur="replyFocused = false"
             @else
                 style="min-height: 100px"
             @endif
             role="textbox"
             aria-multiline="true"
+            aria-label="{{ $this->isReply ? __('Post your reply') : __('What’s happening?') }}"
             placeholder="{{ $this->isReply ? __('Post your reply') : __('What’s happening?') }}"
             contenteditable
             x-ref="editor"
+            x-on:beforeinput="onBeforeInput($event)"
+            x-on:blur="saveSelection()"
             x-on:input="onInput"
             x-on:paste.prevent="onPaste($event)"
             wire:ignore
@@ -107,74 +112,20 @@
 
         <input type="hidden" x-model="content">
 
-    <div x-show="selectedGifs.length > 0" class="rounded-lg overflow-hidden">
-        <div class="relative" x-show="selectedGifs.length === 1">
-            <img :src="selectedGifs[0]?.previewUrl" class="w-full aspect-video object-cover pointer-events-none" alt="" draggable="false" x-on:contextmenu.prevent>
+    <div
+        class="relative w-full max-w-prose aspect-video rounded-2xl overflow-hidden"
+        x-show="selectedGifs.length > 0"
+        x-cloak
+    >
+        <template x-for="(gif, i) in selectedGifs" :key="i">
+            <div x-bind:style="window.markdown.galleryTileStyle(i, selectedGifs.length)">
+                <img :src="gif.previewUrl" class="w-full h-full object-cover pointer-events-none" alt="" draggable="false" x-on:contextmenu.prevent>
 
-            <x-circle-button color="glass" class="absolute top-0 right-0 mt-2 mr-2" tabindex="0" x-on:click="removeGif(0)">
-                @svg('xmark', 'fill-current', ['width' => '20'])
-            </x-circle-button>
-        </div>
-
-        <div class="flex gap-1 h-64" x-show="selectedGifs.length === 2">
-            <template x-for="i in [0, 1]" :key="i">
-                <div class="relative w-1/2">
-                    <img :src="selectedGifs[i]?.previewUrl" class="w-full h-full object-cover pointer-events-none" alt="" draggable="false" x-on:contextmenu.prevent>
-
-                    <x-circle-button color="glass" class="absolute top-0 right-0 mt-2 mr-2" tabindex="0" x-on:click="removeGif(i)">
-                        @svg('xmark', 'fill-current', ['width' => '20'])
-                    </x-circle-button>
-                </div>
-            </template>
-        </div>
-
-        <div class="flex gap-1 h-64" x-show="selectedGifs.length === 3">
-            <div class="relative w-1/2">
-                <img :src="selectedGifs[0]?.previewUrl" class="w-full h-full object-cover pointer-events-none" alt="" draggable="false" x-on:contextmenu.prevent>
-
-                <x-circle-button color="glass" class="absolute top-0 right-0 mt-2 mr-2" tabindex="0" x-on:click="removeGif(0)">
+                <x-circle-button type="button" color="glass" class="absolute top-0 right-0 mt-2 mr-2" tabindex="0" title="{{ __('Remove') }}" x-on:click="removeGif(i)">
                     @svg('xmark', 'fill-current', ['width' => '20'])
                 </x-circle-button>
             </div>
-
-            <div class="w-1/2 flex flex-col gap-1">
-                <template x-for="i in [1, 2]" :key="i">
-                    <div class="relative flex-1">
-                        <img :src="selectedGifs[i]?.previewUrl" class="w-full h-full object-cover pointer-events-none" alt="" draggable="false" x-on:contextmenu.prevent>
-
-                        <x-circle-button color="glass" class="absolute top-0 right-0 mt-2 mr-2" tabindex="0" x-on:click="removeGif(i)">
-                            @svg('xmark', 'fill-current', ['width' => '20'])
-                        </x-circle-button>
-                    </div>
-                </template>
-            </div>
-        </div>
-
-        <div class="flex flex-col gap-1 h-64" x-show="selectedGifs.length === 4">
-            <div class="flex gap-1 flex-1">
-                <template x-for="i in [0, 1]" :key="i">
-                    <div class="relative w-1/2">
-                        <img :src="selectedGifs[i]?.previewUrl" class="w-full h-full object-cover pointer-events-none" alt="" draggable="false" x-on:contextmenu.prevent>
-
-                        <x-circle-button color="glass" class="absolute top-0 right-0 mt-2 mr-2" tabindex="0" x-on:click="removeGif(i)">
-                            @svg('xmark', 'fill-current', ['width' => '20'])
-                        </x-circle-button>
-                    </div>
-                </template>
-            </div>
-
-            <div class="flex gap-1 flex-1">
-                <template x-for="i in [2, 3]" :key="i">
-                    <div class="relative w-1/2">
-                        <img :src="selectedGifs[i]?.previewUrl" class="w-full h-full object-cover pointer-events-none" alt="" draggable="false" x-on:contextmenu.prevent>
-
-                        <x-circle-button color="glass" class="absolute top-0 right-0 mt-2 mr-2" tabindex="0" x-on:click="removeGif(i)">
-                            @svg('xmark', 'fill-current', ['width' => '20'])
-                        </x-circle-button>
-                    </div>
-                </template>
-            </div>
-        </div>
+        </template>
     </div>
 
     <div
@@ -211,7 +162,7 @@
     </div>
 
     <div
-        class="flex justify-between {{ $this->isReply ? '' : 'pt-2' }}"
+        class="flex flex-wrap justify-between gap-x-4 gap-y-2 {{ $this->isReply ? '' : 'pt-2' }}"
         @if($this->isReply)
             x-show="replyExpanded" x-cloak
             x-transition:enter="transition ease-out duration-200"
@@ -221,7 +172,7 @@
             x-bind:class="'border-t ' + (charCount !== 0 ? 'border-primary' : 'border-transparent')"
         @endif
     >
-        <div class="flex gap-2 {{ $this->isReply ? 'flex-1 justify-between max-w-xs' : '' }}">
+        <div class="flex flex-wrap gap-2" role="toolbar" aria-label="{{ __('Formatting') }}">
 {{--            <div>--}}
 {{--                <x-circle-button tabindex="0" title="{{ __('Add media') }}" x-ref="filesButton" x-on:click="$refs.files.click()">--}}
 {{--                    @svg('photo_on_rectangle_angled', 'fill-current', ['width' => '24'])--}}
@@ -230,20 +181,42 @@
 {{--                <x-input-file class="hidden" x-ref="files" multiple accept="image/*,video/gif" x-on:change="Array.from($event.target.files).forEach(file => addAttachment($wire, file))" />--}}
 {{--            </div>--}}
 
-            <x-circle-button type="button" tabindex="0" title="{{ __('Bold') }}" x-on:mousedown.prevent="insertWrappedText('**')">
-                <span class="font-bold text-sm">B</span>
+            <x-circle-button type="button" tabindex="0" title="{{ __('Make text bold') }}" aria-label="{{ __('Make text bold') }}" aria-keyshortcuts="Meta+B Control+B" x-on:mousedown.prevent x-on:click="insertWrappedText('**')">
+                @svg('bold', 'fill-current shrink-0', ['width' => '14'])
             </x-circle-button>
 
-            <x-circle-button type="button" tabindex="0" title="{{ __('Italic') }}" x-on:mousedown.prevent="insertWrappedText('_')">
-                <span class="italic text-sm">I</span>
+            <x-circle-button type="button" tabindex="0" title="{{ __('Make text italic') }}" aria-label="{{ __('Make text italic') }}" aria-keyshortcuts="Meta+I Control+I" x-on:mousedown.prevent x-on:click="insertWrappedText('_')">
+                @svg('italic', 'fill-current shrink-0', ['width' => '14'])
             </x-circle-button>
 
-            <x-dropdown id="composer-link" align="top" width="64">
+            <x-circle-button type="button" tabindex="0" title="{{ __('Underline text') }}" aria-label="{{ __('Underline text') }}" aria-keyshortcuts="Meta+U Control+U" x-on:mousedown.prevent x-on:click="insertWrappedText('__')">
+                @svg('underline', 'fill-current shrink-0', ['width' => '14'])
+            </x-circle-button>
+
+            <x-circle-button type="button" tabindex="0" title="{{ __('Strike through text') }}" aria-label="{{ __('Strike through text') }}" aria-keyshortcuts="Meta+S Control+S" x-on:mousedown.prevent x-on:click="insertWrappedText('~~')">
+                @svg('strikethrough', 'fill-current shrink-0', ['width' => '16'])
+            </x-circle-button>
+
+            <x-circle-button type="button" tabindex="0" title="{{ __('Format text as code') }}" aria-label="{{ __('Format text as code') }}" x-on:mousedown.prevent x-on:click="insertWrappedText('`')">
+                @svg('code', 'fill-current shrink-0', ['width' => '16'])
+            </x-circle-button>
+
+            <x-circle-button type="button" tabindex="0" title="{{ __('Add list') }}" aria-label="{{ __('Add list') }}" x-on:mousedown.prevent x-on:click="toggleList('- ')">
+                @svg('list_bullet', 'fill-current shrink-0', ['width' => '16'])
+            </x-circle-button>
+
+            <x-circle-button type="button" tabindex="0" title="{{ __('Add checklist') }}" aria-label="{{ __('Add checklist') }}" x-on:mousedown.prevent x-on:click="toggleList('- [ ] ')">
+                @svg('checklist', 'fill-current shrink-0', ['width' => '16'])
+            </x-circle-button>
+
+            <x-circle-button type="button" tabindex="0" title="{{ __('Add table') }}" aria-label="{{ __('Add table') }}" x-on:mousedown.prevent x-on:click="insertTable({{ Js::from(__('Column 1')) }}, {{ Js::from(__('Column 2')) }})">
+                @svg('tablecells', 'fill-current shrink-0', ['width' => '16'])
+            </x-circle-button>
+
+            <x-dropdown id="composer-link" align="left" width="48" :auto-placement="true">
                 <x-slot:trigger>
-                    <x-circle-button type="button" tabindex="0" title="{{ __('Link') }}" x-on:mousedown.prevent="saveSelection()">
-                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M8.5 15.5L15.5 8.5M10.5 6.5L11.5 5.5C13.1569 3.84315 15.8431 3.84315 17.5 5.5C19.1569 7.15685 19.1569 9.84315 17.5 11.5L16.5 12.5M13.5 17.5L12.5 18.5C10.8431 20.1569 8.15685 20.1569 6.5 18.5C4.84315 16.8431 4.84315 14.1569 6.5 12.5L7.5 11.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                        </svg>
+                    <x-circle-button type="button" tabindex="0" title="{{ __('Add link') }}" aria-label="{{ __('Add link') }}" x-on:mousedown.prevent="saveSelection()">
+                        @svg('link', 'fill-current shrink-0', ['width' => '14'])
                     </x-circle-button>
                 </x-slot:trigger>
 
@@ -266,20 +239,20 @@
                 </x-slot:content>
             </x-dropdown>
 
-            <x-circle-button type="button" tabindex="0" title="{{ __('GIF') }}" data-picker-trigger x-on:click="activeTab === 'gifs' && pickerOpen ? closePicker() : openPicker('gifs', $event.currentTarget)">
-                <span class="text-xs font-bold">GIF</span>
+            <x-circle-button type="button" tabindex="0" title="{{ __('Add GIF') }}" aria-label="{{ __('Add GIF') }}" data-picker-trigger x-bind:disabled="selectedGifs.length >= 4" x-on:click="activeTab === 'gifs' && pickerOpen ? closePicker() : openPicker('gifs', $event.currentTarget)">
+                @svg('gif', 'fill-current shrink-0', ['width' => '20'])
             </x-circle-button>
 
-            <x-circle-button type="button" tabindex="0" title="{{ __('Sticker') }}" data-picker-trigger x-on:click="activeTab === 'stickers' && pickerOpen ? closePicker() : openPicker('stickers', $event.currentTarget)">
-                <span class="text-sm">🙂</span>
+            <x-circle-button type="button" tabindex="0" title="{{ __('Add sticker') }}" aria-label="{{ __('Add sticker') }}" data-picker-trigger x-on:click="activeTab === 'stickers' && pickerOpen ? closePicker() : openPicker('stickers', $event.currentTarget)">
+                @svg('face_smiling_square_inverse', 'fill-current shrink-0', ['width' => '16'])
             </x-circle-button>
 
-            <x-circle-button type="button" tabindex="0" title="{{ __('Emoji') }}" data-picker-trigger x-on:click="activeTab === 'emoji' && pickerOpen ? closePicker() : openPicker('emoji', $event.currentTarget)">
-                <span class="text-sm">😀</span>
+            <x-circle-button type="button" tabindex="0" title="{{ __('Add emoji') }}" aria-label="{{ __('Add emoji') }}" data-picker-trigger x-on:click="activeTab === 'emoji' && pickerOpen ? closePicker() : openPicker('emoji', $event.currentTarget)">
+                @svg('face_smiling_inverse', 'fill-current shrink-0', ['width' => '16'])
             </x-circle-button>
         </div>
 
-        <div class="flex gap-4 items-center">
+        <div class="flex gap-4 items-center ml-auto">
             <div class="text-sm" :class="charCount > charLimit ? 'text-red-600' : 'text-secondary'" x-text="`${charLimit - charCount}`">
                 {{ $charLimit }}</div>
 
@@ -670,11 +643,18 @@
                     this.loadGifTileThumbnails()
                     this.cacheGlyphs()
 
-                    document.addEventListener('selectionchange', () => this.syncGlyphSelection())
+                    this.selectionListener = () => this.syncGlyphSelection()
+                    document.addEventListener('selectionchange', this.selectionListener)
+                },
+                destroy() {
+                    document.removeEventListener('selectionchange', this.selectionListener)
                 },
                 onInput() {
                     this.saveSelection()
                     this.content = this.extractTextFromEditor()
+                    this.commitContent()
+                },
+                commitContent() {
                     this.detectMentionTrigger()
 
                     // Save draft to localStorage
@@ -694,7 +674,11 @@
                     this.restoreSelection()
                 },
                 renderToEditor(html) {
-                    // Morphs the editor's markup.
+                    // Browsers only show a trailing empty line when a second break follows it.
+                    if (this.content?.endsWith('\n')) {
+                        html += '<br data-trailing-break>'
+                    }
+
                     if (this.displayContent === html) return
 
                     this.displayContent = html
@@ -736,36 +720,113 @@
                         return
                     }
 
-                    document.execCommand('insertText', false, text)
+                    this.replaceSelection(text.replace(/\r\n?/g, '\n'))
+                },
+                onBeforeInput(e) {
+                    if (e.isComposing) return
+
+                    if (e.inputType === 'insertParagraph' || e.inputType === 'insertLineBreak') {
+                        e.preventDefault()
+                        this.insertLineBreak()
+                        return
+                    }
+
+                    if (/^delete(Content|Word|SoftLine|HardLine)/.test(e.inputType)) {
+                        const { start, end } = this.deletedRange(e)
+
+                        if (start !== end) {
+                            e.preventDefault()
+                            this.replaceRange(start, end, '')
+                        }
+                    }
+                },
+                deletedRange(e) {
+                    // Returns the part of the message a delete is about to remove
+                    const selected = this.selectedRange()
+                    const target = e.getTargetRanges()[0]
+
+                    if (selected.start !== selected.end || !target) {
+                        return selected
+                    }
+
+                    if (e.inputType === 'deleteContentBackward' && this.content?.[selected.start - 1] === '\n') {
+                        return { start: selected.start - 1, end: selected.start }
+                    }
+
+                    return {
+                        start: this.getTextOffset(target.startContainer, target.startOffset),
+                        end: this.getTextOffset(target.endContainer, target.endOffset)
+                    }
+                },
+                textOf(node) {
+                    // Returns the message text a piece of the editor's markup stands for
+                    if (node.nodeType === Node.TEXT_NODE) {
+                        return node.textContent.replace(/\u200B/g, '')
+                    }
+
+                    if (node.nodeName === 'BR') {
+                        return 'trailingBreak' in node.dataset ? '' : '\n'
+                    }
+
+                    if (this.isGlyph(node)) {
+                        return `:${node.dataset.emojiToken}:`
+                    }
+
+                    return Array.from(node.childNodes).map(child => this.textOf(child)).join('')
                 },
                 extractTextFromEditor() {
-                    const walk = (node) => {
-                        if (node.nodeType === Node.TEXT_NODE) {
-                            return node.textContent
-                        }
+                    const text = this.textOf(this.$refs.editor)
 
-                        if (node.nodeType !== Node.ELEMENT_NODE) {
-                            return ''
-                        }
+                    return text.trim() === '' ? '' : text
+                },
+                selectedRange() {
+                    // Returns the selected part of the message
+                    const sel = window.getSelection()
 
-                        if (node.tagName === 'BR') {
-                            return '\n'
-                        }
-
-                        if (node.tagName === 'IMG' && node.dataset.emojiToken) {
-                            return `:${node.dataset.emojiToken}:`
-                        }
-
-                        return Array.from(node.childNodes).map(walk).join('')
+                    if (sel.rangeCount && this.$refs.editor.contains(sel.anchorNode)) {
+                        this.saveSelection()
                     }
 
-                    const text = Array.from(this.$refs.editor.childNodes).map(walk).join('')
+                    const length = this.content?.length ?? 0
 
-                    if (text.trim() === '') {
-                        return ''
+                    return {
+                        start: Math.min(this.lastSelection?.start ?? length, length),
+                        end: Math.min(this.lastSelection?.end ?? length, length)
+                    }
+                },
+                replaceSelection(text) {
+                    const { start, end } = this.selectedRange()
+                    this.replaceRange(start, end, text)
+                },
+                replaceRange(start, end, text, selectionStart = start + text.length, selectionEnd = selectionStart) {
+                    const content = this.content ?? ''
+
+                    this.content = content.slice(0, start) + text + content.slice(end)
+                    this.lastSelection = { start: selectionStart, end: selectionEnd }
+                    this.$refs.editor.focus()
+                    this.commitContent()
+                },
+                insertLineBreak() {
+                    const { start, end } = this.selectedRange()
+                    const lineStart = this.lineStartBefore(start)
+                    const line = this.content?.slice(lineStart, start) ?? ''
+                    const marker = line.match(/^(?:([-*] )(\[[ xX]\] )?|(\d{1,9})\. )/)
+
+                    if (!marker || start !== end) {
+                        this.replaceRange(start, end, '\n')
+                        return
                     }
 
-                    return text.replace(/\u200B/g, '')
+                    if (line === marker[0]) {
+                        this.replaceRange(lineStart, start, '')
+                        return
+                    }
+
+                    const nextMarker = marker[3] ? `${Number(marker[3]) + 1}. ` : marker[1] + (marker[2] ? '[ ] ' : '')
+                    this.replaceRange(start, end, `\n${nextMarker}`)
+                },
+                lineStartBefore(offset) {
+                    return offset === 0 ? 0 : (this.content ?? '').lastIndexOf('\n', offset - 1) + 1
                 },
                 saveSelection() {
                     const sel = window.getSelection()
@@ -796,25 +857,43 @@
                     sel.addRange(range)
                 },
                 getTextOffset(node, nodeOffset) {
-                    // Returns the plain-text character count from the editor's start to this position
+                    // Returns the position in the message text that a point in the editor stands for
                     const preRange = document.createRange()
                     preRange.selectNodeContents(this.$refs.editor)
                     preRange.setEnd(node, nodeOffset)
-                    return preRange.toString().length
+                    return this.textOf(preRange.cloneContents()).length
                 },
                 getPositionFromOffset(offset) {
-                    // Returns the node and in-node offset at the given plain-text character count
-                    const walker = document.createTreeWalker(this.$refs.editor, NodeFilter.SHOW_TEXT)
+                    // Returns the point in the editor that stands for a position in the message text
+                    const walker = document.createTreeWalker(this.$refs.editor, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT)
                     let node, charCount = 0
 
                     while ((node = walker.nextNode())) {
-                        const nextCharCount = charCount + node.textContent.length
+                        const isAtomic = node.nodeName === 'BR' || this.isGlyph(node)
 
-                        if (offset <= nextCharCount) {
-                            return { node, offset: offset - charCount }
+                        if (node.nodeType === Node.ELEMENT_NODE && !isAtomic) {
+                            continue
                         }
 
-                        charCount = nextCharCount
+                        if (isAtomic && offset <= charCount) {
+                            return { node: node.parentNode, offset: Array.from(node.parentNode.childNodes).indexOf(node) }
+                        }
+
+                        const length = this.textOf(node).length
+
+                        if (!isAtomic && offset <= charCount + length) {
+                            const text = node.textContent
+                            let remaining = offset - charCount
+                            let position = 0
+
+                            while (position < text.length && (remaining > 0 || text[position] === '\u200B')) {
+                                remaining -= text[position++] === '\u200B' ? 0 : 1
+                            }
+
+                            return { node, offset: position }
+                        }
+
+                        charCount += length
                     }
 
                     return { node: this.$refs.editor, offset: this.$refs.editor.childNodes.length }
@@ -874,12 +953,14 @@
                         }
                     }
 
-                    if (!e.metaKey) {
+                    const isMac = /Mac|iPhone|iPad/.test(navigator.platform)
+
+                    if (!(isMac ? e.metaKey : e.ctrlKey) || !this.$refs.editor.contains(e.target)) {
                         return
                     }
 
                     // Undo/Redo support
-                    if (e.metaKey && e.key.toLowerCase() === 'z') {
+                    if (e.key.toLowerCase() === 'z') {
                         if (e.shiftKey) {
                             // Redo (Cmd/Ctrl+Shift+Z)
                             e.preventDefault()
@@ -913,28 +994,42 @@
                     this.insertWrappedText(marker)
                 },
                 insertWrappedText(marker) {
-                    this.saveSelection()
-                    const sel = window.getSelection()
-                    if (!sel.rangeCount) return;
+                    const { start, end } = this.selectedRange()
+                    const selectedText = this.content?.slice(start, end) ?? ''
 
-                    const range = sel.getRangeAt(0)
-                    const selectedText = range.toString()
-                    const before = marker;
-                    const after = marker;
+                    if (selectedText === '') {
+                        this.replaceRange(start, end, marker + marker, start + marker.length)
+                    } else if (marker === '`' && selectedText.includes('\n')) {
+                        this.insertBlock(`\`\`\`\n${selectedText}\n\`\`\``)
+                    } else {
+                        // Inline formatting can't span lines
+                        this.replaceRange(start, end, selectedText.replace(/[^\n]+/g, line => marker + line + marker))
+                    }
+                },
+                insertBlock(text, selectionOffset = text.length, selectionLength = 0) {
+                    const { start, end } = this.selectedRange()
+                    const before = start === this.lineStartBefore(start) ? '' : '\n'
+                    const after = (this.content ?? '')[end] === '\n' ? '' : '\n'
+                    const selectionStart = start + before.length + selectionOffset
 
-                    const newNode = document.createTextNode(before + selectedText + after)
-                    range.deleteContents()
-                    range.insertNode(newNode)
+                    this.replaceRange(start, end, before + text + after, selectionStart, selectionStart + selectionLength)
+                },
+                toggleList(marker) {
+                    const { start, end } = this.selectedRange()
+                    const content = this.content ?? ''
+                    const lineStart = this.lineStartBefore(start)
+                    const nextBreak = content.indexOf('\n', end)
+                    const lineEnd = nextBreak === -1 ? content.length : nextBreak
+                    const lines = content.slice(lineStart, lineEnd).split('\n')
+                    const markerOf = (line) => line.match(/^(?:[-*] (?:\[[ xX]\] )?|\d{1,9}\. )/)?.[0] ?? ''
+                    const isApplied = lines.every(line => markerOf(line).replace(/[xX]/, ' ') === marker)
 
-                    // Move cursor to end of newNode
-                    const newRange = document.createRange()
-                    newRange.setStart(newNode, newNode.length)
-                    newRange.setEnd(newNode, newNode.length)
-                    sel.removeAllRanges()
-                    sel.addRange(newRange)
-
-                    // Force update
-                    this.onInput()
+                    this.replaceRange(lineStart, lineEnd, lines
+                        .map(line => (isApplied ? '' : marker) + line.slice(markerOf(line).length))
+                        .join('\n'))
+                },
+                insertTable(firstHeading, secondHeading) {
+                    this.insertBlock(`| ${firstHeading} | ${secondHeading} |\n| --- | --- |\n|  |  |`, 2, firstHeading.length)
                 },
                 isGlyph(node) {
                     return node instanceof HTMLImageElement && !!node.dataset.emojiToken
@@ -1035,27 +1130,10 @@
                 insertLink(url) {
                     if (!url) return
 
-                    this.$refs.editor.focus()
-                    this.restoreSelection()
+                    const { start, end } = this.selectedRange()
+                    const selectedText = this.content?.slice(start, end) || url
 
-                    const sel = window.getSelection()
-                    if (!sel.rangeCount) {
-                        this.placeCaretAtEnd()
-                    }
-
-                    const range = window.getSelection().getRangeAt(0)
-                    const selectedText = range.toString() || url
-                    const newNode = document.createTextNode(`[${selectedText}](${url})`)
-                    range.deleteContents()
-                    range.insertNode(newNode)
-
-                    const newRange = document.createRange()
-                    newRange.setStart(newNode, newNode.length)
-                    newRange.setEnd(newNode, newNode.length)
-                    sel.removeAllRanges()
-                    sel.addRange(newRange)
-
-                    this.onInput()
+                    this.replaceRange(start, end, `[${selectedText}](${url})`)
                 },
                 searchGifsDebounced(query) {
                     clearTimeout(this.gifSearchTimeout)
@@ -1135,6 +1213,9 @@
                     })
                 },
                 syncGlyphSelection() {
+                    // The selection still changes while the page is being swapped out.
+                    if (!this.$refs.editor) return
+
                     const images = this.$refs.editor.querySelectorAll('img[data-emoji-token]')
                     const sel = window.getSelection()
                     const outline = `2px solid var(--tint-color)`
@@ -1211,33 +1292,11 @@
                 removeGif(index) {
                     this.selectedGifs.splice(index, 1)
                 },
-                insertTextAtCursor(text) {
-                    this.$refs.editor.focus()
-                    this.restoreSelection()
-
-                    const sel = window.getSelection()
-                    if (!sel.rangeCount) {
-                        this.placeCaretAtEnd()
-                    }
-
-                    const range = window.getSelection().getRangeAt(0)
-                    const newNode = document.createTextNode(text)
-                    range.deleteContents()
-                    range.insertNode(newNode)
-
-                    const newRange = document.createRange()
-                    newRange.setStart(newNode, newNode.length)
-                    newRange.setEnd(newNode, newNode.length)
-                    sel.removeAllRanges()
-                    sel.addRange(newRange)
-
-                    this.onInput()
-                },
                 insertGlyph(glyph) {
-                    this.insertTextAtCursor(`:${glyph.token}:`)
+                    this.replaceSelection(`:${glyph.token}:`)
                 },
                 insertEmoji(character) {
-                    this.insertTextAtCursor(character)
+                    this.replaceSelection(character)
                 },
                 detectMentionTrigger() {
                     const offset = this.lastSelection?.start ?? this.content.length
@@ -1440,10 +1499,7 @@
                     }
                 },
                 redo() {
-                    console.log('redo')
                     if (this.historyIndex < this.history.length - 1) {
-                        console.log(this.historyIndex, this.history.length, this.history.length - 1)
-
                         this.isComposing = true;
                         this.historyIndex++;
                         this.content = this.history[this.historyIndex]
@@ -1453,15 +1509,11 @@
                     }
                 },
                 placeCaretAtEnd() {
-                    // Place caret at end of contenteditable
-                    const el = this.$refs.editor;
-                    el.focus()
-                    const range = document.createRange()
-                    range.selectNodeContents(el)
-                    range.collapse(false)
-                    const sel = window.getSelection()
-                    sel.removeAllRanges()
-                    sel.addRange(range)
+                    const length = this.content?.length ?? 0
+
+                    this.lastSelection = { start: length, end: length }
+                    this.$refs.editor.focus()
+                    this.restoreSelection()
                 },
                 addAttachment($wire, file) {
                     const reader = new FileReader()
