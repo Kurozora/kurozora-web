@@ -192,6 +192,12 @@ final class SearchCriteria
                 continue;
             }
 
+            // Indexes store flags as booleans or as numbers.
+            if ($filter['type'] === 'bool') {
+                $whereIns[$attribute] = [(bool) $selected, (int) $selected];
+                continue;
+            }
+
             $wheres[$attribute] = match ($filter['type']) {
                 'date' => Carbon::createFromFormat('Y-m-d', $selected)
                     ?->setTime(0, 0)

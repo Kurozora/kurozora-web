@@ -262,6 +262,7 @@ class AppServiceProvider extends ServiceProvider
             for ($attempt = 0; $attempt < 5; $attempt++) {
                 $candidate = (clone $this)
                     ->where($column, '>=', random_int(1, (int) $maxID))
+                    ->orderBy($column)
                     ->first();
 
                 if ($candidate !== null) {

@@ -3,6 +3,7 @@
 namespace App\Livewire\Components;
 
 use App\Enums\SearchScope;
+use App\Http\Controllers\Web\SearchSuggestionsController;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
@@ -71,31 +72,32 @@ class SearchResults extends Component
     public string $scope;
 
     /**
-     * The searches suggested when nothing is found.
-     *
-     * @var array $suggestions
-     */
-    #[Locked]
-    public array $suggestions;
-
-    /**
      * Prepare the component.
      *
      * @param string $model
      * @param array  $query
      * @param array  $searchTypes
      * @param string $scope
-     * @param array  $suggestions
      *
      * @return void
      */
-    public function mount(string $model, array $query, array $searchTypes, string $scope, array $suggestions): void
+    public function mount(string $model, array $query, array $searchTypes, string $scope): void
     {
         $this->model = $model;
         $this->query = $query;
         $this->searchTypes = $searchTypes;
         $this->scope = $scope;
-        $this->suggestions = $suggestions;
+    }
+
+    /**
+     * The entities offered when nothing is found.
+     *
+     * @return array
+     */
+    #[Computed]
+    public function suggestedEntities(): array
+    {
+        return SearchSuggestionsController::suggestedEntities();
     }
 
     /**
@@ -137,10 +139,9 @@ class SearchResults extends Component
             searchTypes: $this->searchTypes,
             defaultType: 'anime',
         );
-        [$wheres, $whereIns] = $criteria->wheres();
         $user = auth()->user();
 
-        if ($criteria->search === '' && empty($wheres) && empty($whereIns) && $criteria->letter === '') {
+        if ($criteria->search === '') {
             return new SimplePaginator([], $criteria->perPage);
         }
 
@@ -165,7 +166,7 @@ class SearchResults extends Component
                 ->withPath(Livewire::originalUrl())
                 ->appends($this->query + array_filter(['scope' => $this->scope === SearchScope::Library ? $this->scope : null]));
 
-            if ($this->scope !== SearchScope::Library && $criteria->search !== '' && $results->currentPage() === 1 && $results->isNotEmpty()) {
+            if ($this->scope !== SearchScope::Library && $results->currentPage() === 1 && $results->isNotEmpty()) {
                 SearchQuery::log($criteria->search);
             }
 
@@ -196,24 +197,7 @@ class SearchResults extends Component
         return match ($this->model) {
             Anime::class, Game::class, Manga::class => fn (Builder $query) => $this->hydrateTitles($query),
             Character::class, Song::class => fn (Builder $query) => $query->with(['media', 'translation']),
-            Episode::class => fn (Builder $query) => $query->with([
-                'anime' => function ($query) {
-                    $query->with(['media', 'translation']);
-                },
-                'media',
-                'season' => function ($query) {
-                    $query->with(['translation']);
-                },
-                'translation',
-            ])
-                ->when(auth()->user(), function ($query, $user) {
-                    $query->withCount([
-                        'userWatchedEpisodes as viewingsCount' => function ($query) use ($user) {
-                            $query->where('user_id', $user->id)
-                                ->completed();
-                        },
-                    ]);
-                }),
+            Episode::class => fn (Builder $query) => $this->hydrateEpisodes($query),
             FeedMessage::class => fn (Builder $query) => $query->visibleTo(auth()->user())
                 ->forLockup(auth()->user()),
             User::class => fn (Builder $query) => $query->with(['media'])

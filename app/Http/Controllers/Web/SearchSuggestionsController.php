@@ -73,24 +73,28 @@ class SearchSuggestionsController extends Controller
      */
     protected function render(): Application|Factory|View
     {
+        if ($this->searchQuery === '') {
+            return view('search.partials.discover', [
+                'entities' => static::suggestedEntities(),
+            ]);
+        }
+
         $searchResults = [];
-        $phraseSuggestions = [];
+        $searchTypes = SearchType::asWebSelectArray();
+        $hits = $this->searchHits();
+        $phraseSuggestions = SearchQuery::completions($hits[SearchQuery::class], $this->searchQuery, static::PHRASE_SUGGESTION_COUNT);
 
-        if (!empty($this->searchQuery)) {
-            $hits = $this->searchHits();
-            $phraseSuggestions = SearchQuery::completions($hits[SearchQuery::class], $this->searchQuery, static::PHRASE_SUGGESTION_COUNT);
+        foreach ($this->searchableModels as $searchableModel) {
+            $results = $this->loadResults($searchableModel, array_column($hits[$searchableModel], 'id'));
 
-            foreach ($this->searchableModels as $searchableModel) {
-                $results = $this->loadResults($searchableModel, array_column($hits[$searchableModel], 'id'));
-
-                if ($results->isNotEmpty()) {
-                    $searchResults[] = [
-                        'title' => str($searchableModel::TABLE_NAME)->title(),
-                        'type' => $searchableModel::TABLE_NAME,
-                        'search_type' => SearchType::fromModel($searchableModel)->value,
-                        'results' => $results,
-                    ];
-                }
+            if ($results->isNotEmpty()) {
+                $title = $searchTypes[SearchType::fromModel($searchableModel)->value];
+                $searchResults[] = [
+                    'title' => $title,
+                    'type' => $searchableModel::TABLE_NAME,
+                    'search_type' => str($title)->slug()->value(),
+                    'results' => $results,
+                ];
             }
         }
 
@@ -98,8 +102,6 @@ class SearchSuggestionsController extends Controller
             'searchQuery' => $this->searchQuery,
             'searchResults' => $searchResults,
             'phraseSuggestions' => $phraseSuggestions,
-            'suggestedEntities' => empty($this->searchQuery) ? static::suggestedEntities() : [],
-            'quickLinks' => static::quickLinks(),
         ]);
     }
 
@@ -240,40 +242,5 @@ class SearchSuggestionsController extends Controller
             ->sortBy(fn ($model) => $order[$model->getKey()])
             ->values()
             ->all();
-    }
-
-    /**
-     * The links offered before a query is entered.
-     *
-     * @return array
-     */
-    public static function quickLinks(): array
-    {
-        return [
-            [
-                'title' => __('Random Anime'),
-                'link' => route('random.anime'),
-            ],
-            [
-                'title' => __('Random Manga'),
-                'link' => route('random.manga'),
-            ],
-            [
-                'title' => __('Random Game'),
-                'link' => route('random.games'),
-            ],
-            [
-                'title' => __('About :x+', ['x' => config('app.name')]),
-                'link' => route('kb.iap'),
-            ],
-            [
-                'title' => __('About Personalization'),
-                'link' => route('kb.personalization'),
-            ],
-            [
-                'title' => __('Welcome to :x', ['x' => config('app.name')]),
-                'link' => route('welcome'),
-            ],
-        ];
     }
 }

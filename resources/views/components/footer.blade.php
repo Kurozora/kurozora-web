@@ -108,6 +108,10 @@
                     </li>
 
                     <li class="mt-2">
+                        <x-footer-link href="{{ route('episodes.index') }}" wire:navigate>{{ __('Episodes') }}</x-footer-link>
+                    </li>
+
+                    <li class="mt-2">
                         <x-footer-link href="{{ route('schedule') }}" wire:navigate>{{ __('Schedule') }}</x-footer-link>
                     </li>
 

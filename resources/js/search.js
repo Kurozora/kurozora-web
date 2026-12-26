@@ -1,3 +1,3 @@
-import SearchManager from './helpers/search'
+import SearchOverlay from './helpers/search-overlay'
 
-window.searchManager = new SearchManager()
+new SearchOverlay()

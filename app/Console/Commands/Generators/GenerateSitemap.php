@@ -408,6 +408,7 @@ class GenerateSitemap extends Command
             route('search.index'),
             route('anime.index'),
             route('anime.trailers'),
+            route('episodes.index'),
             route('manga.index'),
             route('games.index'),
             route('games.trailers'),

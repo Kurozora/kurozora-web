@@ -6,14 +6,6 @@
             @svg('house', 'fill-current', ['width' => '18']) {{ __('Explore') }}
         </x-sidebar-nav-link>
 
-        <x-sidebar-nav-link href="{{ route('schedule') }}" wire:navigate :active="request()->routeIs('schedule')">
-            @svg('calendar', 'fill-current', ['width' => '18']) {{ __('Schedule') }}
-        </x-sidebar-nav-link>
-
-        <x-sidebar-nav-link href="{{ route('charts.index') }}" wire:navigate :active="request()->routeIs('charts.index')">
-            @svg('chart_bar', 'fill-current', ['width' => '18']) {{ __('Charts') }}
-        </x-sidebar-nav-link>
-
         <x-sidebar-nav-link href="{{ $user ? route('kotodama.daily') : route('kotodama.unlimited') }}" wire:navigate :active="request()->routeIs('kotodama.*')">
             @svg('gamecontroller', 'fill-current', ['width' => '18']) {{ __('Kotodama') }}
         </x-sidebar-nav-link>
@@ -86,6 +78,4 @@
             </x-sidebar-nav-link>
         @endauth
     </section>
-
-    <x-navigation-browse />
 </div>

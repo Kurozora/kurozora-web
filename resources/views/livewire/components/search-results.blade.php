@@ -1,21 +1,13 @@
 <div>
     @if ($this->results->isEmpty() && $this->getPage() === 1)
         <section class="mt-4 xl:safe-area-inset">
-            <ul class="flex flex-col gap-4 items-center justify-center mr-4" style="min-height: 50vh;">
-                @foreach ($suggestions as $suggestion)
-                    <li>
-                        <button class="pl-4 pr-4 pt-2 pb-2 text-tint" type="button" form="search-bar" value="{{ $suggestion }}" data-search-choice="q">
-                            {{ $suggestion }}
-                        </button>
-                    </li>
-                @endforeach
+            @if ($this->newEntry !== null)
+                <p class="pb-4 text-center">
+                    <a class="inline-block pl-4 pr-4 pt-2 pb-2 text-tint" href="{{ $this->newEntry['url'] }}" wire:navigate>{{ $this->newEntry['label'] }}</a>
+                </p>
+            @endif
 
-                @if ($this->newEntry !== null)
-                    <li>
-                        <a class="block pl-4 pr-4 pt-2 pb-2 text-tint" href="{{ $this->newEntry['url'] }}" wire:navigate>{{ $this->newEntry['label'] }}</a>
-                    </li>
-                @endif
-            </ul>
+            <x-search.landing :entities="$this->suggestedEntities" />
         </section>
     @else
         <section class="mt-4 xl:safe-area-inset">

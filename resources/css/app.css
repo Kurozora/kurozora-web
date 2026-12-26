@@ -937,3 +937,9 @@
     opacity: 0.25;
   }
 }
+
+/* The overlay's own field replaces the search page's. */
+[data-search-overlay] [data-search-page-header],
+[data-search-overlay] [data-search-bar-field] {
+  display: none;
+}

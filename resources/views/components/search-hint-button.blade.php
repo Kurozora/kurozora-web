@@ -1,4 +1,4 @@
-<span>
+<span x-data>
     <x-square-button x-on:click="$dispatch('open-modal', { id: 'search-hint' })">
         @svg('questionmark', 'fill-current', ['width' => 20])
     </x-square-button>
@@ -50,7 +50,7 @@
         </x-slot:content>
 
         <x-slot:footer>
-            <x-button x-on:click="$dispatch('close-modal', { id: 'search-hint' })">{{ __('OK') }}</x-button>
+            <x-button type="button" x-on:click="$dispatch('close-modal', { id: 'search-hint' })">{{ __('OK') }}</x-button>
         </x-slot:footer>
     </x-dialog-modal>
 </span>

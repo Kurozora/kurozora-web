@@ -15,6 +15,12 @@ Route::get('/episode/{episode}', function (string $episode) {
 Route::prefix('/episodes')
     ->name('episodes')
     ->group(function () {
+        Route::get('/', [EpisodeController::class, 'index'])
+            ->name('.index');
+
+        Route::get('/random', [EpisodeController::class, 'random'])
+            ->name('.random');
+
         Route::prefix('{episode}')->group(function () {
             Route::get('/', [EpisodeController::class, 'show'])
                 ->name('.details');

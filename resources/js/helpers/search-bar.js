@@ -88,7 +88,42 @@ export default class SearchBarManager {
 
     submit(form) {
         clearTimeout(this.#timers.get(form))
+
+        if (form.hasAttribute('data-search-idle') && form.elements.q.value.trim() === '') {
+            this.#paginationManager.cancel(form)
+            this.#selectType(form)
+            return
+        }
+
         this.#paginationManager.load(form, this.#url(form), { history: 'replace' })
+    }
+
+    /**
+     * Shows the chosen type among the types the chosen scope offers.
+     *
+     * @param {HTMLFormElement} form
+     */
+    #selectType(form) {
+        const { scope, type } = form.elements
+        const buttons = [...form.querySelectorAll('[data-search-choice="type"]')]
+
+        for (const button of buttons) {
+            button.hidden = scope.value !== '' && button.hasAttribute('data-search-catalog-only')
+        }
+
+        if (buttons.some((button) => button.value === type.value && button.hidden)) {
+            type.value = ''
+        }
+
+        const selected = buttons.find((button) => button.getAttribute('aria-pressed') === 'true')
+        const chosen = buttons.find((button) => button.value === type.value)
+
+        for (const attribute of ['class', 'aria-pressed']) {
+            const value = selected.getAttribute(attribute)
+
+            selected.setAttribute(attribute, chosen.getAttribute(attribute))
+            chosen.setAttribute(attribute, value)
+        }
     }
 
     #url(form) {

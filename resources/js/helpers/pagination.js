@@ -136,6 +136,15 @@ export default class PaginationManager {
         }
     }
 
+    /**
+     * Stops loading the list an element belongs to.
+     *
+     * @param {Element} element
+     */
+    cancel(element) {
+        this.#requests.get(element.closest(this.#containerSelector))?.abort()
+    }
+
     #morph(container, html) {
         const stale = []
 

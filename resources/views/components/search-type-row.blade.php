@@ -1,14 +1,20 @@
-@props(['criteria'])
+@props(['criteria', 'scope' => null])
+
+@php
+    $searchTypes = $scope === null ? $criteria->searchTypes : \App\Enums\SearchType::asWebSelectArray();
+    $libraryTypes = $scope === null ? $searchTypes : \App\Enums\SearchType::asWebSelectArray(\App\Enums\SearchScope::Library);
+@endphp
 
 <input type="hidden" name="type" value="{{ $criteria->type === $criteria->defaultType ? '' : $criteria->type }}">
 
 <div class="flex gap-2 pt-4 pb-4 pl-4 pr-4 whitespace-nowrap overflow-x-scroll no-scrollbar">
-    @foreach ($criteria->searchTypes as $value)
+    @foreach ($searchTypes as $key => $value)
         @php
             $slug = str($value)->slug()->value();
             $slug = $slug === 'all' ? '' : $slug;
+            $isCatalogOnly = !isset($libraryTypes[$key]);
         @endphp
 
-        <x-toggle-button :selected="$criteria->type === $slug" value="{{ $slug === $criteria->defaultType ? '' : $slug }}" data-search-choice="type">{{ __($value) }}</x-toggle-button>
+        <x-toggle-button :selected="$criteria->type === $slug" :hidden="$isCatalogOnly && $scope === \App\Enums\SearchScope::Library" :data-search-catalog-only="$isCatalogOnly" value="{{ $slug === $criteria->defaultType ? '' : $slug }}" data-search-choice="type">{{ __($value) }}</x-toggle-button>
     @endforeach
 </div>

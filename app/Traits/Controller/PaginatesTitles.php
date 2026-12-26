@@ -24,4 +24,36 @@ trait PaginatesTitles
                 }]);
             });
     }
+
+    /**
+     * Eager load the relations the lockups of the episodes of a query need.
+     *
+     * @param Builder|Relation $query
+     *
+     * @return Builder|Relation
+     */
+    protected function hydrateEpisodes(Builder|Relation $query): Builder|Relation
+    {
+        return $query
+            ->with([
+                'anime' => function ($query) {
+                    $query->withoutGlobalScopes()
+                        ->with(['media', 'translation']);
+                },
+                'media',
+                'season' => function ($query) {
+                    $query->withoutGlobalScopes()
+                        ->with(['translation']);
+                },
+                'translation',
+            ])
+            ->when(auth()->user(), function ($query, $user) {
+                $query->withCount([
+                    'userWatchedEpisodes as viewingsCount' => function ($query) use ($user) {
+                        $query->where('user_id', $user->id)
+                            ->completed();
+                    },
+                ]);
+            });
+    }
 }

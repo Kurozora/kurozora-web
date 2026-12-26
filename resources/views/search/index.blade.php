@@ -37,7 +37,7 @@
     <main>
         <div class="pt-4 pb-6" data-paginated="search">
             <section class="mb-4 xl:safe-area-inset">
-                <div class="flex gap-1 pl-4 pr-4">
+                <div class="flex gap-1 pl-4 pr-4" data-search-page-header>
                     <div class="flex flex-wrap items-center w-full">
                         <h1 class="text-2xl font-bold">{{ __('Search') }}</h1>
                     </div>
@@ -47,7 +47,7 @@
                 </div>
 
                 <div class="justify-between mt-4">
-                    <x-search-bar :criteria="$criteria" :action="route('search.index')">
+                    <x-search-bar id="search-page-bar" :criteria="$criteria" :action="route('search.index')" :scope="$scope">
                         <x-slot:rightBarButtonItems>
                             <div>
                                 <x-select name="scope">
@@ -61,13 +61,18 @@
                 </div>
             </section>
 
-            <livewire:components.search-results
-                :model="$model"
-                :query="$query"
-                :search-types="$searchTypes"
-                :scope="$scope"
-                :suggestions="$suggestions"
-            />
+            @if ($entities !== null)
+                <div class="xl:safe-area-inset">
+                    <x-search.landing :entities="$entities" />
+                </div>
+            @else
+                <livewire:components.search-results
+                    :model="$model"
+                    :query="$query"
+                    :search-types="$searchTypes"
+                    :scope="$scope"
+                />
+            @endif
         </div>
 
         <x-feed.message-modals />

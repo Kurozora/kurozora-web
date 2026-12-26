@@ -5,6 +5,7 @@ namespace App\Livewire\Components;
 use App\Enums\AdaptedAnimeFilter;
 use App\Models\Anime;
 use App\Models\Character;
+use App\Models\Episode;
 use App\Models\Game;
 use App\Models\Manga;
 use App\Models\Person;
@@ -143,6 +144,7 @@ class IndexResults extends Component
 
         match ($this->model) {
             Anime::class, Manga::class, Game::class => $this->narrowTitles($searchIndex, $criteria),
+            Episode::class => $this->narrowEpisodes($searchIndex, $criteria),
             Character::class => $searchIndex
                 ->hydrate(fn (Builder $query) => $query->with(['media', 'translation']))
                 ->letter('name', 'translations')
@@ -213,6 +215,29 @@ class IndexResults extends Component
     }
 
     /**
+     * Ranks the episodes and loads what their lockups need.
+     *
+     * @param SearchIndex    $searchIndex
+     * @param SearchCriteria $criteria
+     *
+     * @return SearchIndex
+     */
+    protected function narrowEpisodes(SearchIndex $searchIndex, SearchCriteria $criteria): SearchIndex
+    {
+        $table = Episode::TABLE_NAME;
+
+        $searchIndex
+            ->hydrate(fn (Builder $query) => $this->hydrateEpisodes($query))
+            ->index(fn (Builder $query) => $query->where($table . '.rank_total', '>', 0)
+                ->orderBy($table . '.rank_total')
+                ->orderBy($table . '.id'))
+            ->type(null);
+
+        // Titles are only indexed by letter in the search engine.
+        return $criteria->letter === '' ? $searchIndex : $searchIndex->withoutIndex();
+    }
+
+    /**
      * Narrows the titles to the ones on one of the owner's lists.
      *
      * @param SearchIndex    $searchIndex
@@ -262,6 +287,7 @@ class IndexResults extends Component
     {
         return view('livewire.components.index-results', [
             'lockup' => match ($this->model) {
+                Episode::class => 'episode',
                 Character::class, Person::class => 'person',
                 Studio::class => 'studio',
                 Song::class => 'music',

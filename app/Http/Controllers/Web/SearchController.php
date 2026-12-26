@@ -18,7 +18,6 @@ use App\Models\Song;
 use App\Models\Studio;
 use App\Models\User;
 use App\Support\SearchCriteria;
-use App\Support\TrendingHashtags;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -58,12 +57,12 @@ class SearchController extends Controller
         );
 
         return view('search.index', [
+            'entities' => $criteria->search === '' ? SearchSuggestionsController::suggestedEntities() : null,
             'criteria' => $criteria,
             'scope' => $scope,
             'model' => $modelClass,
             'query' => $request->safe()->except('page'),
             'searchTypes' => $searchTypes,
-            'suggestions' => $this->suggestions($searchType),
             'schema' => [
                 '@type' => 'WebSite',
                 'url' => config('app.url'),
@@ -99,91 +98,6 @@ class SearchController extends Controller
             SearchType::Users => User::class,
             SearchType::Posts => FeedMessage::class,
             default => Anime::class,
-        };
-    }
-
-    /**
-     * The search suggestions of a search type.
-     *
-     * @param string $searchType
-     *
-     * @return array
-     */
-    protected function suggestions(string $searchType): array
-    {
-        return match ($searchType) {
-            SearchType::Shows => [
-                'One Piece',
-                'Pokemon',
-                'Re:Zero',
-                'Death Note',
-                'アキラ',
-            ],
-            SearchType::Literatures => [
-                'Blame',
-                'Summertime Render',
-                'アキラ',
-                'Arachnid',
-                'Bartender',
-            ],
-            SearchType::Games => [
-                'ワンピース オデッセイ',
-                'Steins;Gate',
-                'Danganronpa',
-                'Pokémon Shining Pearl',
-                'Lost in Memories',
-            ],
-            SearchType::Episodes => [
-                'Zombie',
-                'Red Hat',
-                'Witch',
-                'Subaru',
-                'Cream Puff',
-            ],
-            SearchType::Characters => [
-                'Kirito',
-                'Subaru',
-                'Issei',
-                'Koro-sensei',
-                'Izuku Midoriya',
-            ],
-            SearchType::People => [
-                'Reki Kwahara',
-                'Gosho Aoyama',
-                'Mayumi Tanaka',
-                '長月',
-                'Hayao Miyazaki',
-            ],
-            SearchType::Songs => [
-                'We are',
-                'Strike It Out',
-                'The Rumbling',
-                'Wo Ai Ni',
-                '爆走夢歌',
-            ],
-            SearchType::Studios => [
-                'White Fox',
-                'Rooster Teeth',
-                'NTT Plala',
-                'OLM',
-                'Fuji TV',
-            ],
-            SearchType::Users => [
-                'Kirito',
-                'Usopp',
-                'Kuro-chan',
-                'Fejrix',
-            ],
-            SearchType::Posts => array_map(
-                fn (array $hashtag) => '#' . $hashtag['name'],
-                TrendingHashtags::get()
-            ) ?: [
-                'One Piece',
-                'Anime',
-                'Manga',
-                'Kurozora',
-            ],
-            default => [],
         };
     }
 }

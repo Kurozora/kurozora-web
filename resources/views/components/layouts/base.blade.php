@@ -144,7 +144,11 @@
             @endif
 
             <div class="flex flex-col grow">
-                <div class="grow">
+                @if ($showsNavigation && !request()->routeIs('search.index'))
+                    <x-search.overlay />
+                @endif
+
+                <div @class(['grow', 'min-h-screen' => $showsNavigation]) data-page-content>
                     @if (!(auth()->user()?->hasVerifiedEmail() ?? true))
                         <a class="flex items-center gap-2 bg-yellow-500 text-white text-sm pl-4 pr-4 pt-3 pb-3" role="alert" href="{{ route('profile.settings.account.personal-information') }}" wire:navigate>
                             @svg('exclamationmark_circle', 'fill-current', ['width' => 20])

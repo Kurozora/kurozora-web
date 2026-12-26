@@ -3,11 +3,11 @@
 <div
     data-navigation-dropdown
     x-data="{
-        isSearchEnabled: false,
         isNavOpen: false,
         showScrollEdgeEffect: false
     }"
     x-on:settings-opened.window="isNavOpen = false"
+    x-on:search-opened.window="isNavOpen = false"
     x-intersect:enter="showScrollEdgeEffect = false"
     x-intersect:leave="showScrollEdgeEffect = true"
 >
@@ -19,13 +19,6 @@
                     {{-- Hamburger --}}
                     <div
                         class="-mr-2 flex items-center md:hidden"
-                        x-show="! isSearchEnabled"
-                        x-transition:enter="ease-out duration-150 delay-50 transform sm:delay-300"
-                        x-transition:enter-start="opacity-0 scale-75"
-                        x-transition:enter-end="opacity-100 scale-100"
-                        x-transition:leave="ease-in duration-200 delay-100 transform sm:delay-50"
-                        x-transition:leave-start="opacity-100 scale-100"
-                        x-transition:leave-end="opacity-0 scale-75"
                     >
                         <button
                             class="inline-flex items-center justify-center pt-2 pr-2 pb-2 pl-2 rounded-md text-secondary hover:text-primary hover:bg-tertiary focus:bg-secondary focus:text-primary transition duration-150 ease-in-out"
@@ -71,13 +64,6 @@
                         <a class="inline-flex items-center h-full m-auto text-secondary transition duration-150 ease-in-out hover:text-primary focus:text-primary md:hidden"
                            href="/"
                            wire:navigate
-                           x-show="! isSearchEnabled"
-                           x-transition:enter="ease-out duration-150 delay-100 transform sm:delay-[0ms]"
-                           x-transition:enter-start="opacity-0 scale-75"
-                           x-transition:enter-end="opacity-100 scale-100"
-                           x-transition:leave="ease-in duration-200 delay-50 transform sm:delay-400"
-                           x-transition:leave-start="opacity-100 scale-100"
-                           x-transition:leave-end="opacity-0 scale-75"
                         >
                             <x-app-icon />
                         </a>
@@ -88,13 +74,6 @@
                             <a class="hidden md:inline-flex items-center h-full text-secondary transition duration-150 ease-in-out hover:text-primary focus:text-primary md:pt-1"
                                href="/"
                                wire:navigate
-                               x-show="! isSearchEnabled"
-                               x-transition:enter="ease-out duration-150 delay-100 transform sm:delay-[0ms]"
-                               x-transition:enter-start="opacity-0 scale-75"
-                               x-transition:enter-end="opacity-100 scale-100"
-                               x-transition:leave="ease-in duration-200 delay-50 transform sm:delay-400"
-                               x-transition:leave-start="opacity-100 scale-100"
-                               x-transition:leave-end="opacity-0 scale-75"
                             >
                                 <x-app-icon />
                             </a>
@@ -104,31 +83,21 @@
                             <x-nav-notification />
 
                             {{-- Search --}}
-                            <button class="inline-flex h-full w-8 items-center justify-center text-secondary cursor-pointer transition duration-150 ease-in-out hover:text-primary focus:text-primary"
-                                    x-show="! isSearchEnabled"
-                                    x-on:click="isNavOpen = false; isSearchEnabled = ! isSearchEnabled;"
-                                    x-transition:enter="ease-out duration-150 delay-150 transform sm:delay-300"
-                                    x-transition:enter-start="opacity-0 scale-75"
-                                    x-transition:enter-end="opacity-100 scale-100"
-                                    x-transition:leave="ease-in duration-200 transform sm:delay-50"
-                                    x-transition:leave-start="opacity-100 scale-100"
-                                    x-transition:leave-end="opacity-0 scale-75"
+                            <a
+                                class="inline-flex h-full w-8 items-center justify-center text-secondary cursor-pointer transition duration-150 ease-in-out hover:text-primary focus:text-primary"
+                                href="{{ route('search.index') }}"
+                                title="{{ __('Search') }}"
+                                aria-label="{{ __('Search') }}"
+                                data-search-open
                             >
                                 @svg('magnifyingglass', 'fill-current', ['width' => '18'])
-                            </button>
+                            </a>
 
                             {{-- Settings Dropdown --}}
                             <x-dropdown id="more-settings" align="right" width="48" content-classes="hidden bg-secondary md:block">
                                 <x-slot:trigger>
                                     <button
                                         class="hidden md:flex text-sm border-2 border-transparent rounded-full transition duration-150 ease-in-out focus:border-primary"
-                                        x-show="! isSearchEnabled"
-                                        x-transition:enter="ease-out duration-150 delay-350 transform"
-                                        x-transition:enter-start="opacity-0 scale-75"
-                                        x-transition:enter-end="opacity-100 scale-100"
-                                        x-transition:leave="ease-in duration-200 transform"
-                                        x-transition:leave-start="opacity-100 scale-100"
-                                        x-transition:leave-end="opacity-0 scale-75"
                                     >
                                         <x-user.avatar class="w-6" :user="$user" />
                                     </button>
@@ -299,9 +268,6 @@
         >
             <div class="absolute inset-0 bg-black opacity-75"></div>
         </div>
-
-        {{-- Nav Search --}}
-        <x-nav-search />
     </div>
 
     {{-- Scroll Edge Effect --}}

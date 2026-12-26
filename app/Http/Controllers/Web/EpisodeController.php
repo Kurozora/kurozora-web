@@ -4,18 +4,52 @@ namespace App\Http\Controllers\Web;
 
 use App\Events\ModelViewed;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\GetSearchIndexRequest;
 use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\Video;
+use App\Support\SearchCriteria;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOneThrough;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class EpisodeController extends Controller
 {
+    /**
+     * Show the episodes index.
+     *
+     * @param GetSearchIndexRequest $request
+     *
+     * @return Application|Factory|View
+     */
+    public function index(GetSearchIndexRequest $request): Application|Factory|View
+    {
+        $criteria = SearchCriteria::fromRequest(
+            $request,
+            filters: Episode::webSearchFilters(),
+            orders: Episode::webSearchOrders(),
+        );
+
+        return view('episode.index', [
+            'criteria' => $criteria,
+            'query' => $request->safe()->except('page'),
+        ]);
+    }
+
+    /**
+     * Send the visitor to a random episode.
+     *
+     * @return RedirectResponse
+     */
+    public function random(): RedirectResponse
+    {
+        return to_route('episodes.details', Episode::randomFirst());
+    }
+
     /**
      * Show an episode's page.
      *
