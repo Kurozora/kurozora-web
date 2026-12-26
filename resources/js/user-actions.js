@@ -965,7 +965,7 @@ document.addEventListener('alpine:init', () => {
         },
     }))
 
-    Alpine.data('feedMessageLockup', ({ id, content, mentions, glyphs, hashtagIcons, hearted, hearts, reshared, reshares, authenticated, signInUrl }) => ({
+    Alpine.data('feedMessageLockup', ({ id, content, mentions, glyphs, hashtagIcons, hasLinkPreview, hearted, hearts, reshared, reshares, authenticated, signInUrl }) => ({
         displayContent: '',
         hearted,
         hearts,
@@ -985,7 +985,7 @@ document.addEventListener('alpine:init', () => {
 
         render(text) {
             content = text
-            const stripped = text.replace(/(?<!\]\()(?:https?|http):\/\/[\n\S]+$/, (match) => window.markdown.isImageUrl(match) ? match : '')
+            const stripped = text.replace(/(?<!\]\()(?:https?|http):\/\/[\n\S]+$/, (match) => (window.markdown.isImageUrl(match) || !hasLinkPreview) ? match : '')
             this.displayContent = window.markdown.parse(stripped.trim(), 0, null, true, mentions, glyphs, hashtagIcons)
         },
 

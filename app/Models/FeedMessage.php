@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\MentionableType;
 use App\Enums\ReactionType;
+use App\Jobs\ResolveLinkPreviewJob;
 use App\Notifications\NewFeedMessageReply;
 use App\Notifications\NewFeedMessageReShare;
 use App\Parsers\HashtagParser;
@@ -90,11 +91,18 @@ class FeedMessage extends KModel
 
             // Render markdown
             $feedMessage->content_html = trim(Markdown::parse(nl2br($feedMessage->content_markdown)));
+
+            // Keep the last non-image link for unfurling.
+            $feedMessage->last_link = $feedMessage->lastLinkFrom($feedMessage->content);
         });
 
         static::saved(function (FeedMessage $feedMessage) {
             // Parse hashtags after the insert. feed_message_hashtags has a real foreign key.
             (new HashtagParser($feedMessage))->parse($feedMessage->content);
+
+            if ($feedMessage->last_link !== null) {
+                ResolveLinkPreviewJob::dispatch($feedMessage->last_link);
+            }
         });
     }
 
@@ -421,6 +429,22 @@ class FeedMessage extends KModel
             ->mapWithKeys(fn (Hashtag $hashtag) => [$hashtag->name => $hashtag->iconUrl()])
             ->filter()
             ->all();
+    }
+
+    /**
+     * Returns the last non-image URL in the given content, for link unfurling.
+     *
+     * @param string $content
+     *
+     * @return string|null
+     */
+    protected function lastLinkFrom(string $content): ?string
+    {
+        preg_match_all('/https?:\/\/[^\s`<>\[\]()]+/', $content, $matches);
+
+        $urls = array_filter($matches[0] ?? [], fn (string $url) => !preg_match('/\.(gif|png|jpe?g|webp)(\?.*)?$/i', $url));
+
+        return $urls === [] ? null : rtrim(end($urls), '/');
     }
 
     /**

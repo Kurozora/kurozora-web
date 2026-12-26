@@ -29,12 +29,15 @@
     $canEdit = $authUser?->can('update', $displayMessage) ?? false;
     $canDelete = $authUser?->can('delete', $displayMessage) ?? false;
     $menuItemClasses = 'block w-full pl-4 pr-4 pt-2 pb-2 text-primary text-xs text-center font-semibold hover:bg-tertiary focus:bg-secondary';
+    $linkPreview = $displayMessage->linkPreview;
+    $hasLinkPreview = $linkPreview && ($linkPreview->title || $linkPreview->media_url || $linkPreview->embed_html);
     $lockup = [
         'id' => $displayMessage->id,
         'content' => (string) $displayMessage->content,
         'mentions' => $displayMessage->candidateMentionsForClient(),
         'glyphs' => $displayMessage->glyphsForClient(),
         'hashtagIcons' => $displayMessage->hashtagIconsForClient(),
+        'hasLinkPreview' => $hasLinkPreview,
         'hearted' => $isHearted,
         'hearts' => $totalHearts,
         'reshared' => $isReShared,
@@ -141,9 +144,9 @@
                     x-ref="content"
                 ></div>
 
-                @if ($displayMessage->linkPreview)
+                @if ($hasLinkPreview)
                     <div class="pointer-events-auto">
-                        {!! $displayMessage->linkPreview->render() !!}
+                        {!! $linkPreview->render() !!}
                     </div>
                 @endif
 
