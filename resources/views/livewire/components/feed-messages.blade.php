@@ -11,7 +11,7 @@
     >
         @island(name: 'messages')
             @foreach ($this->feedMessages as $feedMessage)
-                <x-feed.message-lockup :feed-message="$feedMessage" :thread-parent-id="$parentMessage?->id" />
+                <x-feed.message-lockup :feed-message="$feedMessage" :thread-parent-id="$parentMessage?->id" :is-on-profile="$user !== null" />
             @endforeach
 
             <x-load-more :paginator="$this->feedMessages" island="messages" :action="'loadMore(' . \Illuminate\Support\Js::from($this->feedMessages->nextCursor()?->encode()) . ')'" />

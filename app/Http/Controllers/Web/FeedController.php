@@ -46,6 +46,20 @@ class FeedController extends Controller
     }
 
     /**
+     * Show the share options of a feed message.
+     *
+     * @param FeedMessage $feedMessage
+     *
+     * @return Application|Factory|View
+     */
+    public function share(FeedMessage $feedMessage): Application|Factory|View
+    {
+        return view('feed.share', [
+            'feedMessage' => $feedMessage->loadMissing('user'),
+        ]);
+    }
+
+    /**
      * Show a feed message with its replies.
      *
      * @param Request     $request

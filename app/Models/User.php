@@ -676,7 +676,7 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
         return DB::transaction(function () use ($feedMessage) {
             // Unpin if the same message already pinned
             if ($feedMessage->is_pinned) {
-                $feedMessage->update([
+                $feedMessage->updateQuietly([
                     'is_pinned' => false,
                 ]);
                 return false;
@@ -690,7 +690,8 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
                 ]);
 
             // Pin the new message
-            $feedMessage->update([
+            // Saving with events would parse the content again and notify everyone it mentions.
+            $feedMessage->updateQuietly([
                 'is_pinned' => true,
             ]);
 

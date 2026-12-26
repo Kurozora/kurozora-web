@@ -1,4 +1,4 @@
-@props(['feedMessage', 'isDetailPage' => false, 'threadParentId' => null, 'isThreadParent' => false])
+@props(['feedMessage', 'isDetailPage' => false, 'threadParentId' => null, 'isThreadParent' => false, 'isOnProfile' => false])
 
 @php
     $authUser = auth()->user();
@@ -28,7 +28,6 @@
     $reSharesCount = (int) $displayMessage->re_shares_count;
     $canEdit = $authUser?->can('update', $displayMessage) ?? false;
     $canDelete = $authUser?->can('delete', $displayMessage) ?? false;
-    $menuItemClasses = 'block w-full pl-4 pr-4 pt-2 pb-2 text-primary text-xs text-center font-semibold hover:bg-tertiary focus:bg-secondary';
     $linkPreview = $displayMessage->linkPreview;
     $hasLinkPreview = $linkPreview && ($linkPreview->title || $linkPreview->media_url || $linkPreview->embed_html);
     $lockup = [
@@ -42,7 +41,17 @@
         'hearts' => $totalHearts,
         'reshared' => $isReShared,
         'reshares' => $reSharesCount,
+        'own' => $canEdit,
+        'pinned' => (bool) $displayMessage->is_pinned,
         'authenticated' => $authUser !== null,
+        'author' => [
+            'id' => $displayMessage->user->id,
+            'name' => $displayMessage->user->username,
+            'followed' => (bool) $displayMessage->user->isFollowed,
+            'blocked' => (bool) $displayMessage->user->isBlocked,
+        ],
+        'detailsUrl' => route('feed.details', $displayMessage),
+        'shareUrl' => route('feed.share', $displayMessage),
         'signInUrl' => route('sign-in'),
     ];
 @endphp
@@ -56,8 +65,11 @@
     x-data="feedMessageLockup({{ Js::from($lockup) }})"
     x-on:feed-message-hearted.window="syncHeart($event.detail)"
     x-on:feed-message-reshared.window="syncReShare($event.detail)"
+    x-on:feed-message-pinned.window="syncPin($event.detail)"
     x-on:feed-message-edited.window="syncEdit($event.detail)"
     x-on:feed-message-deleted.window="syncDelete($event.detail)"
+    x-on:user-followed.window="syncFollow($event.detail)"
+    x-on:user-blocked.window="syncBlock($event.detail)"
     x-on:user-actions-failed.window="busy = false"
     x-show="!deleted"
     role="article"
@@ -103,8 +115,22 @@
                     <x-user.badge-shelf :user="$displayMessage->user" />
                 </div>
 
-                <a class="relative text-sm text-secondary whitespace-nowrap hover:underline" title="{{ $displayMessage->created_at }}"
-                   href="{{ route('feed.details', $displayMessage) }}" wire:navigate>{{ $displayMessage->created_at->shortAbsoluteDiffForHumans() }}</a>
+                <div class="flex items-center gap-2 text-sm text-secondary whitespace-nowrap">
+                    @if ($isOnProfile)
+                        <span
+                            class="relative"
+                            title="{{ __('Pinned') }}"
+                            x-show="pinned"
+                            @if (!$displayMessage->is_pinned) style="display: none;" @endif
+                        >
+                            @svg('pin_fill', 'fill-current', ['width' => '12', 'aria-hidden' => 'true'])
+                            <span class="sr-only">{{ __('Pinned') }}</span>
+                        </span>
+                    @endif
+
+                    <a class="relative hover:underline" title="{{ $displayMessage->created_at }}"
+                       href="{{ route('feed.details', $displayMessage) }}" wire:navigate>{{ $displayMessage->created_at->shortAbsoluteDiffForHumans() }}</a>
+                </div>
             </div>
 
             <div class="relative flex">
@@ -141,7 +167,6 @@
                     class="pointer-events-none"
                     style="white-space: pre-wrap; overflow-wrap: break-word;"
                     x-html="displayContent"
-                    x-ref="content"
                 ></div>
 
                 @if ($hasLinkPreview)
@@ -179,11 +204,12 @@
                     </x-square-button>
 
                     <div class="relative">
-                        <x-dropdown align="left" width="48">
+                        <x-dropdown id="feed-message-re-share-{{ $displayMessage->id }}" align="left" width="48" :overflow="false" contentClasses="bg-secondary p-1" :auto-placement="true">
                             <x-slot:trigger>
                                 <x-square-button
                                     :class="$isReShared ? 'text-tint' : ''"
                                     x-bind:class="{ 'text-tint': reshared }"
+                                    x-bind:style="reshared ? { color: 'var(--tint-color)' } : {}"
                                     title="{{ __('Re-share') }}"
                                 >
                                     @svg('square_and_arrow_up_on_square_fill', 'fill-current', ['width' => '18'])
@@ -193,29 +219,7 @@
                             </x-slot:trigger>
 
                             <x-slot:content>
-                                <button
-                                    class="{{ $menuItemClasses }}"
-                                    x-on:click="reshare()"
-                                    x-bind:disabled="busy"
-                                    x-text="reshared ? {{ Js::from(__('Undo Re-share')) }} : {{ Js::from(__('Re-share')) }}"
-                                >
-                                    {{ $isReShared ? __('Undo Re-share') : __('Re-share') }}
-                                </button>
-
-                                <button
-                                    class="{{ $menuItemClasses }}"
-                                    x-on:click="open('quote')"
-                                >
-                                    {{ __('Quote') }}
-                                </button>
-
-                                <a
-                                    class="{{ $menuItemClasses }}"
-                                    href="{{ route('feed.activity', $displayMessage) }}"
-                                    wire:navigate.hover
-                                >
-                                    {{ __('View post activity') }}
-                                </a>
+                                <x-feed.re-share-items :feed-message="$displayMessage" :re-shared="$isReShared" />
                             </x-slot:content>
                         </x-dropdown>
                     </div>
@@ -246,7 +250,7 @@
 
                 <div class="relative">
                     {{-- More Options --}}
-                    <x-dropdown align="right" width="48">
+                    <x-dropdown id="feed-message-menu-{{ $displayMessage->id }}" align="right" width="48" :overflow="false" contentClasses="bg-secondary p-1" :auto-placement="true">
                         <x-slot:trigger>
                             <x-square-button
                                 title="{{ __('More') }}"
@@ -256,41 +260,13 @@
                         </x-slot:trigger>
 
                         <x-slot:content>
-                            <button
-                                class="{{ $menuItemClasses }}"
-                                x-on:click="open('share')"
-                            >
-                                {{ __('Share') }}
-                            </button>
-
-                            @auth
-                                @if ($canEdit)
-                                    <button
-                                        class="{{ $menuItemClasses }}"
-                                        x-on:click="open('edit')"
-                                    >
-                                        {{ __('Edit') }}
-                                    </button>
-                                @endif
-
-                                @if ($canDelete)
-                                    <button
-                                        class="block w-full pl-4 pr-4 pt-2 pb-2 text-red-500 text-xs text-center font-semibold hover:bg-tertiary focus:bg-secondary"
-                                        x-on:click="open('delete')"
-                                    >
-                                        {{ __('Delete') }}
-                                    </button>
-                                @endif
-
-                                @if ($displayMessage->user->id != $authUser->id)
-                                    <button
-                                        class="block w-full pl-4 pr-4 pt-2 pb-2 text-red-500 text-xs text-center font-semibold hover:bg-tertiary focus:bg-secondary"
-                                        x-on:click="open('report')"
-                                    >
-                                        {{ __('Report') }}
-                                    </button>
-                                @endif
-                            @endauth
+                            <x-feed.message-menu
+                                :feed-message="$displayMessage"
+                                :own="$canEdit"
+                                :can-delete="$canDelete"
+                                :hearted="$isHearted"
+                                :re-shared="$isReShared"
+                            />
                         </x-slot:content>
                     </x-dropdown>
                 </div>

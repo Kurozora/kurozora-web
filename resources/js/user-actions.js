@@ -965,8 +965,10 @@ document.addEventListener('alpine:init', () => {
         },
     }))
 
-    Alpine.data('feedMessageLockup', ({ id, content, mentions, glyphs, hashtagIcons, hasLinkPreview, hearted, hearts, reshared, reshares, authenticated, signInUrl }) => ({
+    Alpine.data('feedMessageLockup', ({ id, content, mentions, glyphs, hashtagIcons, hasLinkPreview, hearted, hearts, reshared, reshares, own, pinned, author, detailsUrl, shareUrl, authenticated, signInUrl }) => ({
         displayContent: '',
+        author,
+        pinned,
         hearted,
         hearts,
         reshared,
@@ -980,7 +982,12 @@ document.addEventListener('alpine:init', () => {
         init() {
             this.render(content)
 
-            document.addEventListener('selectionchange', () => this.syncGlyphSelection())
+            this.selectionListener = () => this.syncGlyphSelection()
+            document.addEventListener('selectionchange', this.selectionListener)
+        },
+
+        destroy() {
+            document.removeEventListener('selectionchange', this.selectionListener)
         },
 
         render(text) {
@@ -990,10 +997,10 @@ document.addEventListener('alpine:init', () => {
         },
 
         syncGlyphSelection() {
-            const images = this.$refs.content.querySelectorAll('img[data-emoji-token]')
+            const images = this.$root.querySelectorAll('img[data-emoji-token]')
             const sel = window.getSelection()
 
-            if (!sel.rangeCount || !this.$refs.content.contains(sel.anchorNode)) {
+            if (!sel.rangeCount || sel.isCollapsed) {
                 images.forEach(img => { img.style.outline = '' })
                 return
             }
@@ -1048,15 +1055,62 @@ document.addEventListener('alpine:init', () => {
         },
 
         reply() {
-            window.Livewire.dispatch('feed-message-reply', { id })
+            const focusReplyBox = () => document.getElementById('comment-box-message-box')?.focus()
+
+            if (new URL(detailsUrl).pathname === window.location.pathname) {
+                focusReplyBox()
+                return
+            }
+
+            document.addEventListener('livewire:navigated', () => setTimeout(focusReplyBox), { once: true })
+            window.Livewire.navigate(detailsUrl)
         },
 
-        open(type) {
+        // Dropdowns inside the lockup have an `open` property of their own.
+        openModal(type) {
             if (!this.signedIn()) {
                 return
             }
 
-            this.$dispatch('feed-message-modal', { type, id, content })
+            this.$dispatch('feed-message-modal', { type, id, content, author: { ...this.author } })
+        },
+
+        report() {
+            if (!this.signedIn()) {
+                return
+            }
+
+            this.$dispatch('feed-message-report-modal', { id })
+        },
+
+        share() {
+            this.$dispatch('episode-share-dialog', { url: shareUrl })
+        },
+
+        copyLink() {
+            navigator.clipboard?.writeText(detailsUrl)
+        },
+
+        follow() {
+            if (!this.signedIn()) {
+                return
+            }
+
+            this.busy = true
+            window.Livewire.dispatch('user-follow', { id: this.author.id })
+        },
+
+        syncFollow({ id: userID, followed }) {
+            if (userID === this.author.id) {
+                this.author.followed = followed
+                this.busy = false
+            }
+        },
+
+        syncBlock({ id: userID, blocked }) {
+            if (userID === this.author.id) {
+                this.author.blocked = blocked
+            }
         },
 
         syncHeart({ id: updatedId, hearted, count }) {
@@ -1080,6 +1134,14 @@ document.addEventListener('alpine:init', () => {
             this.busy = false
         },
 
+        syncPin({ id: updatedId, pinned }) {
+            if (updatedId === id) {
+                this.pinned = pinned
+            } else if (own && pinned) {
+                this.pinned = false
+            }
+        },
+
         syncEdit({ id: updatedId, content: text }) {
             if (updatedId !== id) {
                 return
@@ -1101,11 +1163,13 @@ document.addEventListener('alpine:init', () => {
         type: null,
         id: null,
         content: '',
+        author: { id: null, name: '', blocked: false },
         busy: false,
 
-        open({ type, id, content }) {
+        open({ type, id, content, author }) {
             this.type = type
             this.id = id
+            this.author = author
             this.content = type === 'edit' ? content : ''
             this.busy = false
             this.$dispatch('open-modal', { id: 'feed-message-' + type })
@@ -1128,6 +1192,22 @@ document.addEventListener('alpine:init', () => {
         confirmDelete() {
             this.busy = true
             window.Livewire.dispatch('feed-message-delete', { id: this.id })
+        },
+
+        confirmBlock() {
+            this.busy = true
+            window.Livewire.dispatch('user-block', { id: this.author.id })
+        },
+
+        settleBlock({ id: userID }) {
+            if (this.type === 'block' && userID === this.author.id) {
+                this.settle({ id: this.id })
+            }
+        },
+
+        confirmPin() {
+            this.busy = true
+            window.Livewire.dispatch('feed-message-pin', { id: this.id })
         },
 
         confirmQuote() {

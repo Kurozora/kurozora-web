@@ -60,6 +60,7 @@ use Livewire\Attributes\On;
 use Livewire\Component;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use Throwable;
 
 class UserActions extends Component
 {
@@ -796,6 +797,66 @@ class UserActions extends Component
         $feedMessage->update(['content' => $content]);
 
         $this->dispatch('feed-message-edited', id: $id, content: $content);
+    }
+
+    /**
+     * File the signed-in user's report of a feed message.
+     *
+     * @param int    $id
+     * @param string $reason
+     * @param string $details
+     *
+     * @return void
+     */
+    #[On('feed-message-report')]
+    public function reportFeedMessage(int $id, string $reason, string $details): void
+    {
+        $user = $this->user();
+
+        if ($user === null) {
+            return;
+        }
+
+        $feedMessage = FeedMessage::findOrFail($id);
+        $validator = Validator::make(['reason' => $reason, 'details' => $details], [
+            'reason' => ['bail', 'required', 'string', Rule::in(ReportReason::offeredForFeedMessage())],
+            'details' => ['bail', 'nullable', 'string', 'max:1000', 'required_if:reason,' . ReportReason::Other],
+        ]);
+
+        if ($validator->fails()) {
+            $this->dispatch('feed-message-report-failed', id: $id, message: $validator->errors()->first());
+            return;
+        }
+
+        $this->report($user, $feedMessage, $reason, $details);
+
+        $this->dispatch('feed-message-reported', id: $id);
+    }
+
+    /**
+     * Toggle whether a feed message the signed-in user wrote is pinned to their profile.
+     *
+     * @param int $id
+     *
+     * @return void
+     * @throws Throwable
+     */
+    #[On('feed-message-pin')]
+    public function toggleFeedMessagePin(int $id): void
+    {
+        $user = $this->user();
+
+        if ($user === null) {
+            return;
+        }
+
+        $feedMessage = FeedMessage::findOrFail($id);
+
+        abort_unless($user->can('update', $feedMessage), 403);
+
+        $pinned = $user->togglePin($feedMessage);
+
+        $this->dispatch('feed-message-pinned', id: $id, pinned: $pinned);
     }
 
     /**
@@ -1617,23 +1678,23 @@ class UserActions extends Component
     }
 
     /**
-     * File one report per user on a review that isn't their own.
+     * File one report per user on a review or feed message that isn't their own.
      *
-     * @param User        $user
-     * @param MediaRating $mediaRating
-     * @param string      $reason
-     * @param string      $details
+     * @param User                    $user
+     * @param MediaRating|FeedMessage $reportable
+     * @param string                  $reason
+     * @param string                  $details
      *
      * @return void
      */
-    protected function report(User $user, MediaRating $mediaRating, string $reason, string $details): void
+    protected function report(User $user, MediaRating|FeedMessage $reportable, string $reason, string $details): void
     {
-        if ((int) $mediaRating->user_id === $user->id) {
+        if ((int) $reportable->user_id === $user->id) {
             return;
         }
 
-        $alreadyReported = Report::where('reportable_type', '=', $mediaRating->getMorphClass())
-            ->where('reportable_id', '=', $mediaRating->getKey())
+        $alreadyReported = Report::where('reportable_type', '=', $reportable->getMorphClass())
+            ->where('reportable_id', '=', $reportable->getKey())
             ->where('user_id', '=', $user->id)
             ->exists();
 
@@ -1642,8 +1703,8 @@ class UserActions extends Component
         }
 
         Report::create([
-            'reportable_type' => $mediaRating->getMorphClass(),
-            'reportable_id' => $mediaRating->getKey(),
+            'reportable_type' => $reportable->getMorphClass(),
+            'reportable_id' => $reportable->getKey(),
             'user_id' => $user->id,
             'reason_key' => $reason,
             'details' => $details !== '' ? $details : null,

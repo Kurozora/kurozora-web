@@ -176,8 +176,18 @@ class FeedMessage extends KModel
     {
         $reactionsLoader = static::reactionsLoader($authUser);
 
-        $userLoader = function (BelongsTo $belongsTo) {
-            $belongsTo->with(['media']);
+        $userLoader = function (BelongsTo $belongsTo) use ($authUser) {
+            $belongsTo->with(['media'])
+                ->when($authUser, function ($query, $user) {
+                    $query->withExists([
+                        'followers as isFollowed' => function ($query) use ($user) {
+                            $query->where('user_id', '=', $user->id);
+                        },
+                        'blockers as isBlocked' => function ($query) use ($user) {
+                            $query->where('user_id', '=', $user->id);
+                        },
+                    ]);
+                });
         };
 
         return array_filter([

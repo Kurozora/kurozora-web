@@ -18,6 +18,9 @@ Route::prefix('feed')
         Route::get('/tags/{hashtag}', [FeedController::class, 'tag'])
             ->name('.tags');
 
+        Route::get('/{feedMessage}/share', [FeedController::class, 'share'])
+            ->name('.share');
+
         Route::get('/{feedMessage}/activity', [FeedController::class, 'activity'])
             ->name('.activity');
 
