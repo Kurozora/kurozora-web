@@ -56,6 +56,14 @@ class FeedMessageComposer extends Component
     public ?int $parentID = null;
 
     /**
+     * The slug of the user being replied to.
+     *
+     * @var string|null $parentUsername
+     */
+    #[Locked]
+    public ?string $parentUsername = null;
+
+    /**
      * The rules of the component.
      *
      * @return string[][]
@@ -78,6 +86,7 @@ class FeedMessageComposer extends Component
     public function mount(?FeedMessage $parentMessage = null): void
     {
         $this->parentID = $parentMessage?->id;
+        $this->parentUsername = $parentMessage?->user->slug;
         $this->charLimit = FeedMessage::maxContentLength();
     }
 

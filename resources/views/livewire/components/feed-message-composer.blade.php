@@ -34,21 +34,42 @@
     x-on:keydown="handleShortcuts($event)"
     x-on:post-submitted.camel="clear()"
 >
-    <div
-        id="comment-box-message-box"
-        class="w-full rounded-sm whitespace-pre-wrap wrap-break-word focus:ring-0 focus:ring-offset-0"
-        style="min-height: 100px"
-        role="textbox"
-        aria-multiline="true"
-        placeholder="{{ $this->isReply ? __('Post your reply') : __('What’s happening?') }}"
-        contenteditable
-        x-ref="editor"
-        x-on:input="onInput"
-        x-on:paste.prevent="onPaste($event)"
-        wire:ignore
-    ></div>
+    @if ($this->isReply)
+        <div>
+        <div
+            class="pb-0.5 text-sm text-secondary transition-opacity duration-200"
+            style="padding-left: 3.5rem"
+            x-bind:class="replyExpanded ? 'opacity-100' : 'opacity-0 pointer-events-none'"
+        >
+            {!! __('Replying to <span class="text-tint">@:x</span>', ['x' => $this->parentUsername]) !!}
+        </div>
 
-    <input type="hidden" x-model="content">
+        <div class="flex gap-2 items-start">
+            <x-profile-image-view class="w-12 h-12 shrink-0" :user="auth()->user()" />
+    @endif
+
+    <div class="flex-1 {{ $this->isReply ? 'space-y-1' : 'space-y-4' }}">
+        <div
+            id="comment-box-message-box"
+            class="w-full rounded-sm whitespace-pre-wrap wrap-break-word focus:ring-0 focus:ring-offset-0 {{ $this->isReply ? 'transition-all duration-200 ease-in-out' : '' }}"
+            @if ($this->isReply)
+                x-bind:style="{ minHeight: replyExpanded ? '2.75rem' : '1.5rem' }"
+                x-on:focus="replyFocused = true"
+                x-on:blur="replyFocused = false"
+            @else
+                style="min-height: 100px"
+            @endif
+            role="textbox"
+            aria-multiline="true"
+            placeholder="{{ $this->isReply ? __('Post your reply') : __('What’s happening?') }}"
+            contenteditable
+            x-ref="editor"
+            x-on:input="onInput"
+            x-on:paste.prevent="onPaste($event)"
+            wire:ignore
+        ></div>
+
+        <input type="hidden" x-model="content">
 
     <div x-show="selectedGifs.length > 0" class="rounded-lg overflow-hidden">
         <div class="relative" x-show="selectedGifs.length === 1">
@@ -154,12 +175,17 @@
     </div>
 
     <div
-        class="flex justify-between pt-2"
-        @if(!$this->isReply)
+        class="flex justify-between {{ $this->isReply ? '' : 'pt-2' }}"
+        @if($this->isReply)
+            x-show="replyExpanded" x-cloak
+            x-transition:enter="transition ease-out duration-200"
+            x-transition:enter-start="opacity-0"
+            x-transition:enter-end="opacity-100"
+        @else
             x-bind:class="'border-t ' + (charCount !== 0 ? 'border-primary' : 'border-transparent')"
         @endif
     >
-        <div class="flex gap-2">
+        <div class="flex gap-2 {{ $this->isReply ? 'flex-1 justify-between max-w-xs' : '' }}">
 {{--            <div>--}}
 {{--                <x-circle-button tabindex="0" title="{{ __('Add media') }}" x-ref="filesButton" x-on:click="$refs.files.click()">--}}
 {{--                    @svg('photo_on_rectangle_angled', 'fill-current', ['width' => '24'])--}}
@@ -226,9 +252,19 @@
             <x-button
                 x-on:click="submit()"
                 x-bind:disabled="(charCount == 0 && selectedGifs.length == 0) || charCount > charLimit"
-            >{{ __('Post') }}</x-button>
+            >{{ $this->isReply ? __('Reply') : __('Post') }}</x-button>
         </div>
     </div>
+    @if ($this->isReply)
+        </div>
+
+            <x-button
+                x-show="!replyExpanded"
+                :disabled="true"
+            >{{ __('Reply') }}</x-button>
+        </div>
+        </div>
+    @endif
 
     <div
         id="picker-panel"
@@ -446,6 +482,11 @@
                 customEmoji: emoji || [],
                 hoveredSticker: null,
                 hoveredEmoji: null,
+                replyFocused: false,
+
+                get replyExpanded() {
+                    return this.replyFocused || this.charCount > 0 || this.selectedGifs.length > 0 || this.attachments.length > 0
+                },
 
                 get draftKey() {
                     const parentID = this.$wire.parentID

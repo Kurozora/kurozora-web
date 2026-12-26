@@ -39,24 +39,18 @@
                 <x-feed.message-lockup :feed-message="$feedMessage" :is-detail-page="true" />
             </section>
 
-            <section class="pb-4 border-b border-primary">
-                <a livewire:navigate href="{{ route('profile.details', $feedMessage->user) }}" class="pl-4 pr-4 text-secondary text-sm">{!! __('Replying to <span class="text-tint">@:x</span>', ['x' => $feedMessage->user->slug]) !!}</a>
-
-                <div class="flex flex-row gap-2 mt-4 pl-4 pr-4">
-                    <x-profile-image-view class="w-12 h-12" :user="auth()->user()" />
-
-                    <div class="flex flex-col gap-2 w-full">
-                        <livewire:components.feed-message-composer :parent-message="$feedMessage" />
-                    </div>
-                </div>
+            <section class="pb-4 pl-4 pr-4">
+                <livewire:components.feed-message-composer :parent-message="$feedMessage" />
             </section>
 
             @if ($feedMessage->replies_count)
-                <section class="mt-4 border-t border-primary">
+                <section class="border-t border-primary">
                     <livewire:components.feed-messages :parent-message="$feedMessage" />
                 </section>
             @else
-                <x-empty-state icon="bubble_left_and_bubble_right_fill" :heading="__('No Replies')" :description="__('Be the first to reply to this message!')" />
+                <div class="border-t border-primary">
+                    <x-empty-state icon="bubble_left_and_bubble_right_fill" :heading="__('No Replies')" :description="__('Be the first to reply to this message!')" />
+                </div>
             @endif
         </div>
 
