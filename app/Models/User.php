@@ -1148,6 +1148,17 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     }
 
     /**
+     * Returns the emoji packs owned by the user.
+     *
+     * @return BelongsToMany
+     */
+    public function emojiPacks(): BelongsToMany
+    {
+        return $this->belongsToMany(EmojiPack::class, UserEmojiPack::class)
+            ->withTimestamps();
+    }
+
+    /**
      * Returns the GIFs favorited by the user.
      *
      * @return HasMany

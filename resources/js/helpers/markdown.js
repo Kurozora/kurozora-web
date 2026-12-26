@@ -10,7 +10,7 @@ export default class Markdown {
      * @param charCountCallback {function(count: number)} A callback function to receive the character count.
      * @param forView {boolean} If true, the output is formatted for view.
      * @param candidateMentions {Object} Resolved candidate mentions keyed by lowercase slug.
-     * @param glyphs {Object} Inline images keyed by shortcode name, each an {url, alt} pair.
+     * @param glyphs {Object} Inline images keyed by shortcode name, each a {url, alt, staticUrl} entry.
      *
      * @returns {Object<type:string, content:string>}
      */
@@ -310,7 +310,7 @@ export default class Markdown {
      * @param ast {Object<type: string, content: string>[]} The AST of the Markdown.
      * @param charLimit {number} The character limit for rendering.
      * @param charCountCallback {function(count: number)} A callback function to receive the character count.
-     * @param glyphs {Object} Inline images keyed by shortcode name, each an {url, alt} pair.
+     * @param glyphs {Object} Inline images keyed by shortcode name, each a {url, alt, staticUrl} entry.
      *
      * @returns {string} The formatted HTML string.
      */
@@ -402,7 +402,7 @@ export default class Markdown {
      *
      * @param ast {Object<type: string, content: string>[]} The AST of the Markdown.
      * @param candidateMentions {Object} Resolved candidate mentions keyed by lowercase slug.
-     * @param glyphs {Object} Inline images keyed by shortcode name, each an {url, alt} pair.
+     * @param glyphs {Object} Inline images keyed by shortcode name, each a {url, alt, staticUrl} entry.
      *
      * @returns {String} The formatted HTML string.
      */
@@ -514,13 +514,16 @@ export default class Markdown {
      * Renders an emoji or sticker shortcode into its inline display.
      *
      * @param name {string} The shortcode name.
-     * @param glyphs {Object} Inline images keyed by shortcode name, each an {url, alt} pair.
+     * @param glyphs {Object} Inline images keyed by shortcode name, each a {url, alt, staticUrl} entry.
      *
      * @returns {*|string} The rendered HTML string.
      */
     #renderEmoji(name, glyphs = {}) {
         if (glyphs[name]) {
-            return `<img src="${glyphs[name].url}" alt="${this.#escapeHTML(glyphs[name].alt ?? '')}" data-emoji-token="${this.#escapeHTML(name)}" class="inline-block w-6 h-6 align-middle pointer-events-none" draggable="false" oncontextmenu="return false">`
+            const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+            const src = reduceMotion && glyphs[name].staticUrl ? glyphs[name].staticUrl : glyphs[name].url
+
+            return `<img src="${src}" alt="${this.#escapeHTML(glyphs[name].alt ?? '')}" data-emoji-token="${this.#escapeHTML(name)}" class="inline-block w-6 h-6 align-middle pointer-events-none" draggable="false" oncontextmenu="return false">\u200B`
         }
 
         const map = {smile: '😄', sad: '😢', fire: '🔥', heart: '❤️'}

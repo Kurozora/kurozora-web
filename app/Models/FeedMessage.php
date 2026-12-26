@@ -368,11 +368,11 @@ class FeedMessage extends KModel
     }
 
     /**
-     * Returns the stickers referenced in the message's content, for the client-side renderer.
+     * Returns the message's referenced stickers and custom emoji for client-side rendering.
      *
      * @return array
      */
-    public function stickerGlyphsForClient(): array
+    public function glyphsForClient(): array
     {
         preg_match_all('/:([\w+\-]+):/', (string) $this->content, $matches);
 
@@ -382,14 +382,21 @@ class FeedMessage extends KModel
             return [];
         }
 
-        return Sticker::with('stickerPack')
+        $stickers = Sticker::with('stickerPack')
             ->get()
-            ->mapWithKeys(fn (Sticker $sticker) => [$sticker->stickerPack->slug . '-' . $sticker->slug => $sticker])
-            ->toBase()
+            ->mapWithKeys(fn (Sticker $sticker) => [$sticker->stickerPack->slug . '-' . $sticker->slug => $sticker]);
+
+        $emoji = Emoji::with('emojiPack')
+            ->get()
+            ->mapWithKeys(fn (Emoji $emoji) => [$emoji->emojiPack->slug . '-' . $emoji->slug => $emoji]);
+
+        return $stickers->toBase()
+            ->union($emoji->toBase())
             ->only($tokens)
-            ->map(fn (Sticker $sticker) => [
-                'url' => $sticker->imageUrl(),
-                'alt' => $sticker->accessibility_text,
+            ->map(fn (Sticker|Emoji $glyph) => [
+                'url' => $glyph->imageUrl(),
+                'alt' => $glyph->accessibility_text,
+                'staticUrl' => $glyph->staticImageUrl(),
             ])
             ->all();
     }

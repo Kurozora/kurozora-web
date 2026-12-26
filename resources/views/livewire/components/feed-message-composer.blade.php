@@ -3,8 +3,20 @@
         ->flatMap(fn ($pack) => $pack->stickers->map(fn ($sticker) => [
             'token' => $pack->slug . '-' . $sticker->slug,
             'url' => $sticker->imageUrl(),
+            'staticUrl' => $sticker->staticImageUrl(),
             'alt' => $sticker->accessibility_text,
             'tags' => $sticker->emoji_tags ?? [],
+        ]))
+        ->values()
+        ->all();
+
+    $customEmojiList = $this->availableEmojiPacks
+        ->flatMap(fn ($pack) => $pack->emoji->map(fn ($emoji) => [
+            'token' => $pack->slug . '-' . $emoji->slug,
+            'url' => $emoji->imageUrl(),
+            'staticUrl' => $emoji->staticImageUrl(),
+            'alt' => $emoji->accessibility_text,
+            'tags' => $emoji->emoji_tags ?? [],
         ]))
         ->values()
         ->all();
@@ -14,7 +26,8 @@
     x-data="composer({
         charLimit: @js($charLimit),
         content: @entangle('content').defer,
-        stickers: @js($stickerList)
+        stickers: @js($stickerList),
+        emoji: @js($customEmojiList)
     })"
     x-init="init()"
     class="relative space-y-4"
@@ -280,13 +293,20 @@
                 </div>
             </div>
 
-            <div class="pl-4 pr-4 pb-4" x-show="activeTab === 'stickers'">
+            <div class="pl-4 pr-4 pb-20" x-show="activeTab === 'stickers'">
                 <div class="flex flex-col gap-2">
                     <template x-for="(row, rowIndex) in stickerRows" :key="rowIndex">
                         <div class="flex">
                             <template x-for="sticker in row" :key="sticker.token">
-                                <button type="button" class="relative w-1/3 aspect-square rounded-lg p-1 hover:bg-tertiary transition" x-on:click="insertSticker(sticker)" x-on:contextmenu.prevent>
-                                    <img :src="sticker.url" :alt="sticker.alt" class="w-full h-full object-cover rounded-md pointer-events-none" draggable="false">
+                                <button
+                                    type="button"
+                                    class="relative w-1/3 aspect-square rounded-lg p-1 hover:bg-tertiary transition"
+                                    x-on:click="insertGlyph(sticker)"
+                                    x-on:contextmenu.prevent
+                                    x-on:mouseenter="hoveredSticker = sticker"
+                                    x-on:focus="hoveredSticker = sticker"
+                                >
+                                    <img :src="displayUrl(sticker)" :alt="sticker.alt" class="w-full h-full object-cover rounded-md pointer-events-none" draggable="false">
                                 </button>
                             </template>
                         </div>
@@ -298,7 +318,27 @@
                 </div>
             </div>
 
-            <div class="pl-4 pr-4 pb-4" x-show="activeTab === 'emoji'">
+            <div class="pl-4 pr-4 pb-20" x-show="activeTab === 'emoji'">
+                <div class="mb-3" x-show="filteredCustomEmoji.length > 0">
+                    <div class="text-xs font-semibold text-secondary uppercase tracking-wide mb-1">{{ __('Custom') }}</div>
+
+                    <div class="flex flex-wrap gap-1">
+                        <template x-for="item in filteredCustomEmoji" :key="item.token">
+                            <button
+                                type="button"
+                                class="w-9 h-9 rounded-md hover:bg-tertiary p-1"
+                                x-bind:title="item.alt"
+                                x-on:click="insertGlyph(item)"
+                                x-on:contextmenu.prevent
+                                x-on:mouseenter="hoveredEmoji = item"
+                                x-on:focus="hoveredEmoji = item"
+                            >
+                                <img :src="displayUrl(item)" :alt="item.alt" class="w-full h-full object-cover rounded-sm pointer-events-none" draggable="false">
+                            </button>
+                        </template>
+                    </div>
+                </div>
+
                 <template x-for="group in filteredEmojiGroups" :key="group.category">
                     <div class="mb-3">
                         <div class="text-xs font-semibold text-secondary uppercase tracking-wide mb-1" x-text="group.category"></div>
@@ -311,13 +351,15 @@
                                     x-text="item[0]"
                                     x-bind:title="item[1]"
                                     x-on:click="insertEmoji(item[0])"
+                                    x-on:mouseenter="hoveredEmoji = item"
+                                    x-on:focus="hoveredEmoji = item"
                                 ></button>
                             </template>
                         </div>
                     </div>
                 </template>
 
-                <div class="text-sm text-secondary text-center pt-8" x-show="filteredEmojiGroups.length === 0">
+                <div class="text-sm text-secondary text-center pt-8" x-show="filteredCustomEmoji.length === 0 && filteredEmojiGroups.length === 0">
                     {{ __('No emoji found') }}
                 </div>
             </div>
@@ -356,10 +398,19 @@
                 </div>
             </div>
         </div>
+
+        <div
+            class="absolute bottom-0 left-0 right-0 z-20 flex items-center gap-2 pt-2 pr-4 pb-2 pl-4 bg-secondary border-t border-primary pointer-events-none"
+            x-show="activeTab === 'stickers' || activeTab === 'emoji'"
+        >
+            <img x-show="glyphPreview?.image" :src="glyphPreview?.image" class="w-8 h-8 rounded-md object-cover pointer-events-none" alt="" draggable="false">
+            <span x-show="glyphPreview?.char" x-text="glyphPreview?.char" class="w-8 h-8 flex items-center justify-center text-2xl"></span>
+            <span class="font-semibold" x-text="glyphPreview?.text"></span>
+        </div>
     </div>
 
     <script>
-        function composer({ charLimit, content, stickers }) {
+        function composer({ charLimit, content, stickers, emoji }) {
             return {
                 content: content || '',
                 displayContent: '',
@@ -389,6 +440,9 @@
                 stickerQuery: '',
                 stickers: stickers || [],
                 emojiQuery: '',
+                customEmoji: emoji || [],
+                hoveredSticker: null,
+                hoveredEmoji: null,
 
                 get draftKey() {
                     const parentID = this.$wire.parentID
@@ -400,8 +454,19 @@
                     return this.favoriteGifs.map(gif => gif.url)
                 },
 
-                get stickerGlyphs() {
-                    return Object.fromEntries(this.stickers.map(sticker => [sticker.token, { url: sticker.url, alt: sticker.alt }]))
+                get glyphMap() {
+                    const map = {}
+                    this.stickers.forEach(sticker => { map[sticker.token] = { url: sticker.url, alt: sticker.alt, staticUrl: sticker.staticUrl } })
+                    this.customEmoji.forEach(emoji => { map[emoji.token] = { url: emoji.url, alt: emoji.alt, staticUrl: emoji.staticUrl } })
+                    return map
+                },
+
+                get prefersReducedMotion() {
+                    return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                },
+
+                displayUrl(item) {
+                    return this.prefersReducedMotion && item.staticUrl ? item.staticUrl : item.url
                 },
 
                 get filteredStickers() {
@@ -415,6 +480,20 @@
                         sticker.alt.toLowerCase().includes(query)
                         || sticker.token.toLowerCase().includes(query)
                         || sticker.tags.some(tag => tag.toLowerCase().includes(query))
+                    )
+                },
+
+                get filteredCustomEmoji() {
+                    const query = this.emojiQuery.trim().toLowerCase()
+
+                    if (query === '') {
+                        return this.customEmoji
+                    }
+
+                    return this.customEmoji.filter(emoji =>
+                        emoji.alt.toLowerCase().includes(query)
+                        || emoji.token.toLowerCase().includes(query)
+                        || emoji.tags.some(tag => tag.toLowerCase().includes(query))
                     )
                 },
 
@@ -460,6 +539,27 @@
                         .filter(group => group.emoji.length > 0)
                 },
 
+                get glyphPreview() {
+                    if (this.activeTab === 'stickers') {
+                        const sticker = this.hoveredSticker ?? this.filteredStickers[0]
+                        return sticker ? { image: this.displayUrl(sticker), text: `:${sticker.token}:` } : null
+                    }
+
+                    if (this.activeTab === 'emoji') {
+                        const emoji = this.hoveredEmoji ?? this.filteredCustomEmoji[0] ?? this.filteredEmojiGroups[0]?.emoji[0]
+
+                        if (!emoji) {
+                            return null
+                        }
+
+                        return Array.isArray(emoji)
+                            ? { char: emoji[0], text: `:${emoji[1].replace(/ /g, '_')}:` }
+                            : { image: this.displayUrl(emoji), text: `:${emoji.token}:` }
+                    }
+
+                    return null
+                },
+
                 init() {
                     const saved = localStorage.getItem(this.draftKey)
                     if (saved && !this.content) {
@@ -495,7 +595,7 @@
                         this.pushHistory(this.content)
                     }
 
-                    const formatted = markdown.parse(this.content, this.charLimit, this.charCountCallback.bind(this), false, {}, this.stickerGlyphs)
+                    const formatted = markdown.parse(this.content, this.charLimit, this.charCountCallback.bind(this), false, {}, this.glyphMap)
                     this.renderToEditor(formatted)
                     this.restoreSelection()
                 },
@@ -623,7 +723,7 @@
                     return { node: this.$refs.editor, offset: this.$refs.editor.childNodes.length }
                 },
                 renderEditMode() {
-                    this.renderToEditor(markdown.parse(this.content, this.charLimit, this.charCountCallback.bind(this), false, {}, this.stickerGlyphs))
+                    this.renderToEditor(markdown.parse(this.content, this.charLimit, this.charCountCallback.bind(this), false, {}, this.glyphMap))
                 },
                 handleShortcuts(e) {
                     if (!e.metaKey) {
@@ -874,8 +974,8 @@
 
                     this.onInput()
                 },
-                insertSticker(sticker) {
-                    this.insertTextAtCursor(`:${sticker.token}:`)
+                insertGlyph(glyph) {
+                    this.insertTextAtCursor(`:${glyph.token}:`)
                 },
                 insertEmoji(character) {
                     this.insertTextAtCursor(character)

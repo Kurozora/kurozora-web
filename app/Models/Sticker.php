@@ -44,4 +44,14 @@ class Sticker extends KModel
     {
         return asset($this->image);
     }
+
+    /**
+     * The sticker's non-animated fallback image URL, for reduced motion.
+     *
+     * @return string|null
+     */
+    public function staticImageUrl(): ?string
+    {
+        return $this->static_image ? asset($this->static_image) : null;
+    }
 }

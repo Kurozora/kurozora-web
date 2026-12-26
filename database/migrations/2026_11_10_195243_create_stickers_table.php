@@ -20,6 +20,7 @@ return new class extends Migration
             $table->unsignedBigInteger('sticker_pack_id');
             $table->string('slug');
             $table->string('image');
+            $table->string('static_image')->nullable();
             $table->string('accessibility_text')->nullable();
             $table->json('emoji_tags')->nullable();
             $table->unsignedSmallInteger('sort_order')->default(0);

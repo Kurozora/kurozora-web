@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Components;
 
+use App\Models\EmojiPack;
 use App\Models\FeedMessage;
 use App\Models\StickerPack;
 use App\Models\UserFavoriteGif;
@@ -128,6 +129,21 @@ class FeedMessageComposer extends Component
             ->orderBy('sort_order')
             ->get()
             ->filter(fn (StickerPack $pack) => $pack->isAvailableFor(auth()->user()))
+            ->values();
+    }
+
+    /**
+     * The emoji packs available to the signed-in user.
+     *
+     * @return Collection
+     */
+    #[Computed]
+    public function availableEmojiPacks(): Collection
+    {
+        return EmojiPack::with('emoji')
+            ->orderBy('sort_order')
+            ->get()
+            ->filter(fn (EmojiPack $pack) => $pack->isAvailableFor(auth()->user()))
             ->values();
     }
 

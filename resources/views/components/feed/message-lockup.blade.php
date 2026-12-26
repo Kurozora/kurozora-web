@@ -26,7 +26,7 @@
         'id' => $displayMessage->id,
         'content' => (string) $displayMessage->content,
         'mentions' => $displayMessage->candidateMentionsForClient(),
-        'glyphs' => $displayMessage->stickerGlyphsForClient(),
+        'glyphs' => $displayMessage->glyphsForClient(),
         'hearted' => $isHearted,
         'hearts' => $totalHearts,
         'reshared' => $isReShared,
