@@ -31,6 +31,7 @@ return new class extends Migration
             $table->unsignedBigInteger('replies_count')->default(0);
             $table->unsignedBigInteger('re_shares_count')->default(0);
             $table->unsignedBigInteger('hearts_count')->default(0);
+            $table->unsignedBigInteger('views_count')->default(0);
             $table->unsignedBigInteger('reactions_count')->default(0);
             $table->double('ranking_score')->default(0);
             $table->timestamps();

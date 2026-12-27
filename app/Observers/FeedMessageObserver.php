@@ -58,6 +58,7 @@ class FeedMessageObserver
         // A new message can get the id of a deleted one, and would inherit these.
         $feedMessage->reactions()->delete();
         $feedMessage->mentionModels()->delete();
+        $feedMessage->views()->delete();
         app(LikeNotificationService::class)->forget($feedMessage);
         FeedRanking::flush();
 

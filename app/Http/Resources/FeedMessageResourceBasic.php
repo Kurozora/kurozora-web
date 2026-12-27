@@ -40,7 +40,9 @@ class FeedMessageResourceBasic extends JsonResource
                 'metrics' => [
                     'heartCount' => $this->getHeartCount(),
                     'replyCount' => (int) $this->resource->replies_count,
-                    'reShareCount' => (int) $this->resource->re_shares_count
+                    'reShareCount' => (int) $this->resource->re_shares_count,
+                    'bookmarkCount' => (int) $this->resource->bookmarks_count,
+                    'viewCount' => (int) $this->resource->views_count,
                 ],
                 'isNSFW' => $this->resource->is_nsfw,
                 'isPinned' => $this->resource->is_pinned,

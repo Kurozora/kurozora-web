@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Enums\MentionableType;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\RecordFeedMessageViewsRequest;
 use App\Models\FeedMessage;
 use App\Models\Hashtag;
 use App\Models\User;
@@ -15,6 +16,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Str;
 use Meilisearch\Client as MeilisearchClient;
 use Meilisearch\Contracts\SearchQuery;
@@ -45,6 +47,20 @@ class FeedController extends Controller
             'following' => $request->user() !== null && $request->query('tab') === 'following',
             'trendingHashtags' => TrendingHashtags::get(),
         ]);
+    }
+
+    /**
+     * Count the views of the feed messages.
+     *
+     * @param RecordFeedMessageViewsRequest $request
+     *
+     * @return Response
+     */
+    public function recordViews(RecordFeedMessageViewsRequest $request): Response
+    {
+        FeedMessage::recordViews($request->validated('ids'), $request->ip());
+
+        return response()->noContent();
     }
 
     /**

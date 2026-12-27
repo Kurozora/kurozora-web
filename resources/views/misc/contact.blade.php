@@ -67,6 +67,14 @@
                             </div>
                         </a>
 
+                        <a class="relative grow w-64 bg-primary overflow-hidden rounded-lg md:w-80" href="{{ route('kb.view-counts') }}" wire:navigate>
+                            <div class="flex flex-row items-center gap-2 pt-4 pb-4 pr-4 pl-4">
+                                @svg('chart_bar_fill', 'fill-current', ['width' => 24])
+
+                                <p class="text-lg leading-tight">{{ __('About View Counts') }}</p>
+                            </div>
+                        </a>
+
                         <a class="relative grow w-64 bg-primary overflow-hidden rounded-lg md:w-80" href="{{ route('misc.press-kit') }}" wire:navigate>
                             <div class="flex flex-row items-center gap-2 pt-4 pb-4 pr-4 pl-4">
                                 @svg('megaphone_fill', 'fill-current', ['width' => 24])

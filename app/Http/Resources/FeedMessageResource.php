@@ -33,6 +33,10 @@ class FeedMessageResource extends JsonResource
             $relationships = array_merge($relationships, $this->getParentMessage());
         }
 
+        if ($this->resource->relationLoaded('threadMessages')) {
+            $relationships = array_merge($relationships, $this->getThreadMessages());
+        }
+
         return array_merge($resource, ['relationships' => $relationships]);
     }
 
@@ -43,9 +47,28 @@ class FeedMessageResource extends JsonResource
      */
     private function getParentMessage(): array
     {
+        $parentMessage = $this->resource->parentMessage;
+        $isNestedQuote = $parentMessage->is_reshare && $parentMessage->relationLoaded('parentMessage');
+
         return [
             'parent' => [
-                'data' => FeedMessageResourceBasic::collection([$this->resource->parentMessage])
+                'data' => $isNestedQuote
+                    ? FeedMessageResource::collection([$parentMessage])
+                    : FeedMessageResourceBasic::collection([$parentMessage])
+            ]
+        ];
+    }
+
+    /**
+     * Get the replies shown in a thread with the feed message.
+     *
+     * @return array
+     */
+    private function getThreadMessages(): array
+    {
+        return [
+            'messages' => [
+                'data' => FeedMessageResourceBasic::collection($this->resource->threadMessages)
             ]
         ];
     }

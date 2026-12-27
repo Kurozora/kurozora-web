@@ -10,9 +10,11 @@ use App\Notifications\NewFeedMessageReShare;
 use App\Parsers\HashtagParser;
 use App\Parsers\MentionParser;
 use App\Support\GlyphCatalog;
+use App\Traits\Model\HasViews;
 use App\Traits\Model\Reactable;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -31,6 +33,7 @@ use Markdown;
 class FeedMessage extends KModel
 {
     use HasFactory,
+        HasViews,
         Reactable,
         Searchable;
 
@@ -45,6 +48,9 @@ class FeedMessage extends KModel
 
     // Number of images shown below the text
     const int MAX_IMAGE_COUNT = 4;
+
+    // Number of messages loaded above a re-share of a quote of a quote
+    const int MAX_PARENT_DEPTH = 3;
 
     /**
      * The client-supplied mention candidates for the pending save.
@@ -256,6 +262,7 @@ class FeedMessage extends KModel
                     'linkPreview',
                     'mentionModels',
                     'hashtags.media',
+                    'parentMessage.user.media',
                 ]));
 
                 if ($authUser !== null) {
@@ -453,6 +460,70 @@ class FeedMessage extends KModel
     public function bookmarks(): HasMany
     {
         return $this->hasMany(FeedMessageBookmark::class);
+    }
+
+    /**
+     * Counts one view a day of each given feed message for the visitor.
+     *
+     * @param int[]       $ids
+     * @param string|null $ip
+     *
+     * @return void
+     */
+    public static function recordViews(array $ids, ?string $ip): void
+    {
+        if ($ip === null) {
+            return;
+        }
+
+        try {
+            // Without the lock, requests sent at the same time would all count.
+            Cache::lock('feed-message-views:' . $ip, 10)->block(3, fn () => static::recordNewViews($ids, $ip));
+        } catch (LockTimeoutException) {
+            return;
+        }
+    }
+
+    /**
+     * Counts a view of the feed messages the visitor didn't see in the last day.
+     *
+     * @param int[]  $ids
+     * @param string $ip
+     *
+     * @return void
+     */
+    protected static function recordNewViews(array $ids, string $ip): void
+    {
+        $morphClass = (new static)->getMorphClass();
+        $seenIDs = View::where('viewable_type', '=', $morphClass)
+            ->whereIn('viewable_id', $ids)
+            ->where('ip_address', '=', $ip)
+            ->where('created_at', '>=', now()->subDay())
+            ->pluck('viewable_id');
+        $newIDs = static::whereKey($ids)
+            ->whereKeyNot($seenIDs)
+            ->toBase()
+            ->pluck('id');
+
+        if ($newIDs->isEmpty()) {
+            return;
+        }
+
+        $viewedAt = now();
+
+        DB::transaction(function () use ($newIDs, $morphClass, $ip, $viewedAt) {
+            View::insert($newIDs->map(fn (int $id) => [
+                'viewable_id' => $id,
+                'viewable_type' => $morphClass,
+                'ip_address' => $ip,
+                'created_at' => $viewedAt,
+                'updated_at' => $viewedAt,
+            ])->all());
+
+            static::whereKey($newIDs)
+                ->toBase()
+                ->increment('views_count');
+        });
     }
 
     /**
@@ -795,11 +866,11 @@ class FeedMessage extends KModel
      *
      * @param Builder   $query
      * @param User|null $user
-     * @param bool      $loadsParent
+     * @param int       $parentDepth
      *
      * @return Builder
      */
-    public function scopeForResource(Builder $query, ?User $user, bool $loadsParent = true): Builder
+    public function scopeForResource(Builder $query, ?User $user, int $parentDepth = self::MAX_PARENT_DEPTH): Builder
     {
         return $query->with(array_filter([
             'user' => fn (BelongsTo $belongsTo) => $belongsTo->withProfileEagerLoad($user),
@@ -807,8 +878,9 @@ class FeedMessage extends KModel
             'poll' => fn (HasOne $poll) => $poll->with(FeedPoll::resultEagerLoads($user)),
             'mentionModels',
             'hashtags.media',
-            'parentMessage' => $loadsParent ? fn (HasOne $hasOne) => $hasOne->forResource($user, false) : null,
+            'parentMessage' => $parentDepth > 0 ? fn (HasOne $hasOne) => $hasOne->forResource($user, $parentDepth - 1) : null,
         ]))
+            ->withCount('bookmarks')
             ->when($user, function (Builder $query, User $user) {
                 $query->withExists(static::viewerStates($user))
                     ->withMax(['simpleReShares as my_reshare_id' => fn ($query) => $query->where('user_id', '=', $user->id)], 'id');

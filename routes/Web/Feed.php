@@ -15,6 +15,10 @@ Route::prefix('feed')
         Route::get('/mentions/search', [FeedController::class, 'searchMentions'])
             ->name('.mentions.search');
 
+        Route::post('/views', [FeedController::class, 'recordViews'])
+            ->middleware('throttle:api.feed')
+            ->name('.views');
+
         Route::get('/bookmarks', [FeedController::class, 'bookmarks'])
             ->middleware('auth')
             ->name('.bookmarks');

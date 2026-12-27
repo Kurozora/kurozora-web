@@ -8,14 +8,10 @@ use App\Models\Reaction;
 use App\Models\User;
 use App\Models\UserBlock;
 use App\Models\UserFollow;
-use Illuminate\Database\Eloquent\Collection as EloquentCollection;
-use Illuminate\Pagination\Cursor;
-use Illuminate\Pagination\CursorPaginator;
-use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
-final class FeedRanking
+final class FeedRanking extends RankedFeedMessages
 {
     /**
      * The number of recent messages that are ranked.
@@ -103,32 +99,6 @@ final class FeedRanking
     private const string SIGNALS_CACHE_KEY = 'feed:ranking:signals';
 
     /**
-     * The person the feed is ranked for.
-     *
-     * @var User|null $viewer
-     */
-    private ?User $viewer;
-
-    /**
-     * Whether the messages are loaded for the API.
-     *
-     * @var bool $forResource
-     */
-    private bool $forResource;
-
-    /**
-     * Create a new ranking.
-     *
-     * @param User|null $viewer
-     * @param bool      $forResource
-     */
-    public function __construct(?User $viewer, bool $forResource = false)
-    {
-        $this->viewer = $viewer;
-        $this->forResource = $forResource;
-    }
-
-    /**
      * Forgets the signals every viewer shares.
      *
      * @return void
@@ -139,86 +109,56 @@ final class FeedRanking
     }
 
     /**
-     * A page of ranked messages.
+     * The cache key of the ranked list.
      *
-     * @param Cursor|null $cursor
-     * @param int         $perPage
-     * @param string      $cursorName
-     *
-     * @return CursorPaginator
+     * @return string
      */
-    public function paginate(?Cursor $cursor, int $perPage, string $cursorName): CursorPaginator
+    protected function cacheKey(): string
     {
-        $parameters = $cursor?->toArray() ?? [];
-        $position = max(0, (int) ($parameters['feed_position'] ?? 0));
-        $rankedAt = min(now()->timestamp, (int) ($parameters['feed_ranked_at'] ?? now()->timestamp));
+        return 'feed:ranking';
+    }
 
-        // Guests share a ranking per minute.
-        if ($this->viewer === null) {
-            $rankedAt -= $rankedAt % 60;
+    /**
+     * The ids of the messages ranked highest this minute.
+     *
+     * @param int $limit
+     *
+     * @return int[]
+     */
+    public function topIDs(int $limit): array
+    {
+        $rankedAt = now()->startOfMinute()->timestamp;
+
+        return array_slice($this->ranking($rankedAt)['ids'], 0, $limit);
+    }
+
+    /**
+     * Adds the replies of followed people to the messages of people the viewer doesn't follow.
+     *
+     * @param Collection $feedMessages
+     * @param array      $ranking
+     *
+     * @return void
+     */
+    protected function attachReplies(Collection $feedMessages, array $ranking): void
+    {
+        $replyIDs = array_intersect_key($ranking['replies'] ?? [], array_flip($feedMessages->pluck('id')->all()));
+
+        if (!$this->forResource || $replyIDs === []) {
+            return;
         }
 
-        $ranking = $this->ranking($rankedAt);
-        $feedMessages = collect();
+        $replies = FeedMessage::forResource($this->viewer, 0)
+            ->notMutedBy($this->viewer, false)
+            ->whereKey($replyIDs)
+            ->get()
+            ->groupBy('parent_feed_message_id');
 
-        // Fill the gaps deleted and muted messages leave.
-        do {
-            $ids = $this->idsAt($ranking, $position, $perPage + 1 - $feedMessages->count());
-            $positions = array_flip($ids);
-
-            foreach ($this->load($ids)->sortBy(fn (FeedMessage $feedMessage) => $positions[$feedMessage->id]) as $feedMessage) {
-                $feedMessage->setAttribute('feed_position', $position + $positions[$feedMessage->id] + 1);
-                $feedMessage->setAttribute('feed_ranked_at', $rankedAt);
-                $feedMessage->syncOriginal();
-                $feedMessages->push($feedMessage);
+        foreach ($feedMessages as $feedMessage) {
+            if ($replies->has($feedMessage->id)) {
+                $feedMessage->setRelation('threadMessages', $replies[$feedMessage->id]);
             }
-
-            $position += count($ids);
-        } while ($ids !== [] && $feedMessages->count() <= $perPage);
-
-        return new CursorPaginator($feedMessages, $perPage, $cursor, [
-            'path' => Paginator::resolveCurrentPath(),
-            'cursorName' => $cursorName,
-            'parameters' => ['feed_position', 'feed_ranked_at'],
-        ]);
-    }
-
-    /**
-     * The messages with everything their lockup shows.
-     *
-     * @param int[] $ids
-     *
-     * @return EloquentCollection
-     */
-    private function load(array $ids): EloquentCollection
-    {
-        if ($ids === []) {
-            return new EloquentCollection();
         }
-
-        $query = $this->forResource
-            ? FeedMessage::forResource($this->viewer)
-            : FeedMessage::forLockup($this->viewer);
-
-        return $query->notMutedBy($this->viewer)
-            ->whereKey($ids)
-            ->get();
-    }
-
-    /**
-     * The viewer's ranking at the given time.
-     *
-     * @param int $rankedAt
-     *
-     * @return array
-     */
-    private function ranking(int $rankedAt): array
-    {
-        return Cache::remember(
-            implode(':', ['feed:ranking', $this->viewer?->id ?? 'guest', $rankedAt]),
-            now()->addHour(),
-            fn () => $this->rank($rankedAt)
-        );
     }
 
     /**
@@ -230,9 +170,9 @@ final class FeedRanking
      *
      * @return int[]
      */
-    private function idsAt(array $ranking, int $position, int $limit): array
+    protected function idsAt(array $ranking, int $position, int $limit): array
     {
-        $ids = array_slice($ranking['ids'], $position, $limit);
+        $ids = parent::idsAt($ranking, $position, $limit);
 
         if (count($ids) === $limit || $ranking['oldest'] === null) {
             return $ids;
@@ -257,23 +197,61 @@ final class FeedRanking
      *
      * @return array
      */
-    private function rank(int $rankedAt): array
+    protected function rank(int $rankedAt): array
     {
         $signals = collect(Cache::remember(self::SIGNALS_CACHE_KEY, now()->addMinute(), fn () => $this->signals()));
         $viewer = $this->viewerSignals();
         $halfLife = $this->halfLife($signals, $rankedAt);
+        $replies = $this->followedReplies($signals, $viewer, $rankedAt);
 
         $scored = $signals
             ->filter(fn (array $signal) => $signal['created_at'] <= $rankedAt && $this->isEligible($signal, $viewer))
+            ->map(fn (array $signal) => $signal + ['reply' => $replies[$signal['id']] ?? null])
             ->map(fn (array $signal) => $signal + ['score' => $this->score($signal, $viewer, $rankedAt, $halfLife)]);
 
         return [
+            'replies' => array_map(fn (array $reply) => $reply['id'], $replies),
             'ids' => $this->diversified($scored)
                 ->unique(fn (array $signal) => $signal['is_plain_re_share'] ? $signal['parent_id'] : $signal['id'])
                 ->pluck('id')
                 ->all(),
             'oldest' => $signals->count() === self::POOL_SIZE ? $signals->min('id') : null,
         ];
+    }
+
+    /**
+     * The latest reply of a followed person to each message of someone the viewer doesn't follow.
+     *
+     * @param Collection $signals
+     * @param array      $viewer
+     * @param int        $rankedAt
+     *
+     * @return array
+     */
+    private function followedReplies(Collection $signals, array $viewer, int $rankedAt): array
+    {
+        if ($viewer['following'] === []) {
+            return [];
+        }
+
+        $parentIDs = $signals
+            ->filter(fn (array $signal) => !$signal['is_plain_re_share'] && !$this->isInNetwork($signal['user_id'], $viewer))
+            ->pluck('id');
+
+        return FeedMessage::repliesOnly()
+            ->whereIn('parent_feed_message_id', $parentIDs)
+            ->whereIn('user_id', array_keys($viewer['following']))
+            ->where('created_at', '<=', date('Y-m-d H:i:s', $rankedAt))
+            ->orderBy('id')
+            ->toBase()
+            ->get(['id', 'user_id', 'parent_feed_message_id', 'created_at'])
+            ->keyBy('parent_feed_message_id')
+            ->map(fn (object $reply) => [
+                'id' => (int) $reply->id,
+                'user_id' => (int) $reply->user_id,
+                'created_at' => strtotime($reply->created_at),
+            ])
+            ->all();
     }
 
     /**
@@ -335,13 +313,14 @@ final class FeedRanking
      */
     private function score(array $signal, array $viewer, int $rankedAt, float $halfLife): float
     {
-        $interactions = min($viewer['interactions'][$signal['user_id']] ?? 0, self::MAXIMUM_INTERACTIONS);
-        $ageInHours = ($rankedAt - $signal['created_at']) / 3600;
+        $reply = $signal['reply'];
+        $interactions = min($viewer['interactions'][$reply['user_id'] ?? $signal['user_id']] ?? 0, self::MAXIMUM_INTERACTIONS);
+        $ageInHours = ($rankedAt - ($reply['created_at'] ?? $signal['created_at'])) / 3600;
 
         $value = array_product([
             1 + log(1 + $signal['engagement']),
             1 + $interactions / self::MAXIMUM_INTERACTIONS,
-            $this->isInNetwork($signal['user_id'], $viewer) ? 1 : self::OUT_OF_NETWORK_FACTOR,
+            $reply !== null || $this->isInNetwork($signal['user_id'], $viewer) ? 1 : self::OUT_OF_NETWORK_FACTOR,
             $signal['is_new_author'] ? self::NEW_AUTHOR_FACTOR : 1,
             isset($viewer['engaged'][$signal['id']]) ? self::ENGAGED_FACTOR : 1,
         ]);

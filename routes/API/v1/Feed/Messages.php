@@ -5,6 +5,10 @@ use App\Http\Controllers\API\v1\FeedMessageController;
 Route::prefix('/messages')
     ->name('.messages')
     ->group(function () {
+        Route::post('/views', [FeedMessageController::class, 'recordViews'])
+            ->middleware('auth.kurozora:optional')
+            ->name('.views');
+
         Route::get('/{feedMessage}', [FeedMessageController::class, 'details'])
             ->middleware('auth.kurozora:optional')
             ->name('.details');
@@ -17,6 +21,10 @@ Route::prefix('/messages')
         Route::get('/{feedMessage}/replies', [FeedMessageController::class, 'replies'])
             ->middleware('auth.kurozora:optional')
             ->name('.replies');
+
+        Route::get('/{feedMessage}/related', [FeedMessageController::class, 'related'])
+            ->middleware('auth.kurozora:optional')
+            ->name('.related');
 
         Route::get('/{feedMessage}/quotes', [FeedMessageController::class, 'quotes'])
             ->middleware('auth.kurozora:optional')

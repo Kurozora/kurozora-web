@@ -54,6 +54,16 @@ class KnowledgeBaseController extends Controller
     }
 
     /**
+     * Show the view counts article.
+     *
+     * @return Application|Factory|View
+     */
+    public function viewCounts(): Application|Factory|View
+    {
+        return view('knowledge-base.view-counts');
+    }
+
+    /**
      * Show the article about contributing to the catalog.
      *
      * @return Application|Factory|View

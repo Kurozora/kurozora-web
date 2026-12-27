@@ -1,7 +1,10 @@
 import './emoji'
 import './gif'
 import './markdown'
+import FeedViewTracker from './helpers/feed-view-tracker'
 import Position from './helpers/position'
+
+const feedViewTracker = new FeedViewTracker()
 
 const EPISODE_WATCH_HOLD_DELAY = 450
 const ARCHIVE_VISIT_STORAGE_KEY = 'kurozora:archiveVisitedAt'
@@ -1004,10 +1007,12 @@ document.addEventListener('alpine:init', () => {
 
             this.selectionListener = () => this.syncGlyphSelection()
             document.addEventListener('selectionchange', this.selectionListener)
+            feedViewTracker.observe(this.$root, id)
         },
 
         destroy() {
             document.removeEventListener('selectionchange', this.selectionListener)
+            feedViewTracker.unobserve(this.$root)
         },
 
         render(text) {

@@ -19,4 +19,7 @@ Route::prefix('/kb')
 
         Route::get('/personalization', [KnowledgeBaseController::class, 'personalization'])
             ->name('.personalization');
+
+        Route::get('/view-counts', [KnowledgeBaseController::class, 'viewCounts'])
+            ->name('.view-counts');
     });

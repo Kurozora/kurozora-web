@@ -6,17 +6,22 @@ use App\Enums\FeedVoteType;
 use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\FeedMessageUpdateRequest;
-use App\Http\Requests\GetPaginatedRequest;
+use App\Http\Requests\GetFeedMessageRepliesRequest;
 use App\Http\Requests\GetSortedPaginatedRequest;
+use App\Http\Requests\RecordFeedMessageViewsRequest;
 use App\Http\Requests\ReportFeedMessageRequest;
 use App\Http\Requests\VoteFeedPollRequest;
 use App\Http\Resources\FeedMessageResource;
 use App\Models\FeedMessage;
 use App\Models\FeedPoll;
 use App\Models\Report;
+use App\Support\RelatedFeedMessages;
+use App\Support\RelevantReplies;
+use App\Support\ReplyThreads;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Pagination\CursorPaginator;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Throwable;
@@ -75,21 +80,35 @@ class FeedMessageController extends Controller
     /**
      * Get the replies of the feed message.
      *
-     * @param GetPaginatedRequest $request
-     * @param FeedMessage         $feedMessage
+     * @param GetFeedMessageRepliesRequest $request
+     * @param FeedMessage                  $feedMessage
      *
      * @return JsonResponse
      */
-    function replies(GetPaginatedRequest $request, FeedMessage $feedMessage): JsonResponse
+    function replies(GetFeedMessageRepliesRequest $request, FeedMessage $feedMessage): JsonResponse
     {
         $data = $request->validated();
         $authUser = auth()->user();
-
-        $feedMessageReplies = $feedMessage->replies()
+        $limit = $data['limit'] ?? 25;
+        $query = fn () => $feedMessage->replies()
             ->notMutedBy($authUser, false)
-            ->forResource($authUser)
-            ->orderByDesc('created_at')
-            ->cursorPaginate($data['limit'] ?? 25);
+            ->forResource($authUser);
+
+        $feedMessageReplies = match ($data['sort'] ?? 'recent') {
+            'relevant' => (new RelevantReplies($feedMessage, $authUser, true))
+                ->paginate(CursorPaginator::resolveCurrentCursor(), $limit, 'cursor')
+                ->appends('sort', 'relevant'),
+            'likes' => $query()
+                ->orderByDesc('hearts_count')
+                ->orderByDesc('id')
+                ->cursorPaginate($limit)
+                ->appends('sort', 'likes'),
+            default => $query()
+                ->orderByDesc('created_at')
+                ->cursorPaginate($limit),
+        };
+
+        ReplyThreads::attach($feedMessageReplies->getCollection(), (int) $feedMessage->user_id, $authUser);
 
         // Get next page url minus domain
         $nextPageURL = str_replace($request->root(), '', $feedMessageReplies->nextPageUrl() ?? '');
@@ -98,6 +117,35 @@ class FeedMessageController extends Controller
             'data' => FeedMessageResource::collection($feedMessageReplies),
             'next' => empty($nextPageURL) ? null : $nextPageURL
         ]);
+    }
+
+    /**
+     * Get the feed messages to discover after the given one.
+     *
+     * @param FeedMessage $feedMessage
+     *
+     * @return JsonResponse
+     */
+    function related(FeedMessage $feedMessage): JsonResponse
+    {
+        return JSONResult::success([
+            'data' => FeedMessageResource::collection(RelatedFeedMessages::get($feedMessage, auth()->user())),
+            'next' => null,
+        ]);
+    }
+
+    /**
+     * Count the views of the feed messages.
+     *
+     * @param RecordFeedMessageViewsRequest $request
+     *
+     * @return JsonResponse
+     */
+    function recordViews(RecordFeedMessageViewsRequest $request): JsonResponse
+    {
+        FeedMessage::recordViews($request->validated('ids'), $request->ip());
+
+        return JSONResult::success();
     }
 
     /**
