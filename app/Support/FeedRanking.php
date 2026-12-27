@@ -133,7 +133,7 @@ final class FeedRanking extends RankedPosts
     }
 
     /**
-     * Adds the replies of followed people to the posts of people the viewer doesn't follow.
+     * Adds the threads to the posts, or the replies of followed people to those of others.
      *
      * @param Collection $posts
      * @param array      $ranking
@@ -142,6 +142,9 @@ final class FeedRanking extends RankedPosts
      */
     protected function attachReplies(Collection $posts, array $ranking): void
     {
+        PostThreads::attach($posts, $this->viewer, $this->forResource);
+
+        $posts = $posts->reject(fn (Post $post) => $post->relationLoaded('threadPosts'));
         $replyIDs = array_intersect_key($ranking['replies'] ?? [], array_flip($posts->pluck('id')->all()));
 
         if (!$this->forResource || $replyIDs === []) {

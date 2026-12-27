@@ -25,12 +25,12 @@
 
     <main>
         <x-back-link :url="route('feed.index')" :label="__('Feed')" :title="__('Post')" :keeps-scroll="true">
-            <p class="text-secondary">{{ trans_choice('{1} :x reply|[2,*] :x replies', $post->replies_count, ['x' => $post->replies_count]) }}</p>
+            <p class="text-secondary">{{ trans_choice('{1} :x reply|[2,*] :x replies', $repliesCount, ['x' => $repliesCount]) }}</p>
         </x-back-link>
 
         <div class="pb-6 xl:safe-area-inset">
             <section class="mb-4">
-                <x-feed.post-lockup :post="$post" :is-detail-page="true" />
+                <x-feed.post-thread :post="$post" :is-detail-page="true" />
             </section>
 
             <section class="pb-4 pl-4 pr-4">
@@ -42,13 +42,13 @@
                 @endif
 
                 @if ($post->canBeRepliedToBy(auth()->user()))
-                    <livewire:components.post-composer :parent-post="$post" />
+                    <livewire:components.post-composer :parent-post="$continuesThread ? $lastPost : $post" :continues-thread="$continuesThread" />
                 @endif
             </section>
 
-            @if ($post->replies_count)
+            @if ($repliesCount)
                 <section class="border-t border-primary">
-                    <livewire:components.posts :parent-post="$post" />
+                    <livewire:components.posts :parent-post="$post" :follow-up-id="$followUpID" />
                 </section>
             @else
                 <div class="border-t border-primary">

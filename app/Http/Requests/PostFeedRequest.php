@@ -38,7 +38,7 @@ class PostFeedRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'content' => ['bail', 'required_without_all:body,is_repost', 'nullable', 'string', Post::contentLengthRule()],
+            'content' => ['bail', 'required_without_all:body,is_repost', 'required_with:thread', 'nullable', 'string', Post::contentLengthRule()],
             'body' => ['bail', 'required_without_all:content,is_repost', 'nullable', 'string', Post::contentLengthRule()],
             'parent_id' => ['bail', 'required_with:is_reply,is_repost', 'integer', 'exists:' . Post::TABLE_NAME . ',id'],
             'is_nsfw' => ['bail', 'required', 'integer', 'in:0,1', 'nullable'],
@@ -51,6 +51,7 @@ class PostFeedRequest extends FormRequest
             'draft_id' => ['bail', 'sometimes', 'nullable', 'integer'],
             ...Post::accessRules(),
             ...Post::pollRules(),
+            ...Post::threadRules(),
         ];
     }
 }

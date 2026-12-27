@@ -61,6 +61,21 @@ class PostComposer extends Component
     public ?array $poll = null;
 
     /**
+     * The posts that follow the first one in its thread.
+     *
+     * @var array $thread
+     */
+    public array $thread = []; // [{ content, mentions, poll }]
+
+    /**
+     * Whether the post continues the user's own thread.
+     *
+     * @var bool $continuesThread
+     */
+    #[Locked]
+    public bool $continuesThread = false;
+
+    /**
      * The ID of the post being replied to.
      *
      * @var int|null $parentID
@@ -127,6 +142,7 @@ class PostComposer extends Component
             'audience' => ['bail', 'required', new EnumValue(PostAudience::class)],
             'replyPermission' => ['bail', 'required', new EnumValue(PostReplyPermission::class)],
             ...Post::pollRules(),
+            ...Post::threadRules(),
         ];
     }
 
@@ -136,11 +152,13 @@ class PostComposer extends Component
      * @param Post|null $parentPost
      * @param string    $presentation
      * @param string    $prefill
+     * @param bool      $continuesThread
      *
      * @return void
      */
-    public function mount(?Post $parentPost = null, string $presentation = 'inline', string $prefill = ''): void
+    public function mount(?Post $parentPost = null, string $presentation = 'inline', string $prefill = '', bool $continuesThread = false): void
     {
+        $this->continuesThread = $continuesThread;
         $this->presentation = $parentPost === null ? $presentation : 'reply';
         $this->prefill = $prefill;
         $this->parentID = $parentPost?->id;
@@ -284,7 +302,7 @@ class PostComposer extends Component
     }
 
     /**
-     * Post the post, or the reply to the parent post.
+     * Post the post or thread, or the reply to the parent post.
      *
      * @return void
      */
@@ -301,7 +319,7 @@ class PostComposer extends Component
         $draft = $this->draft();
 
         try {
-            Post::createFor($user, [
+            Post::createThread($user, [
                 'parent_id' => $draft->parent_post_id ?? $this->parentID,
                 'content' => $this->content,
                 'is_reply' => $draft?->is_reply || $this->isReply,
@@ -312,14 +330,14 @@ class PostComposer extends Component
                 'poll' => $this->poll,
                 'audience' => $this->audience,
                 'reply_permission' => $this->replyPermission,
-            ]);
+            ], $this->thread);
         } catch (AuthorizationException $exception) {
             $this->presentAlert(title: __('Post'), message: $exception->getMessage());
             return;
         }
 
         $draft?->delete();
-        $this->reset(['poll', 'draftID', 'audience', 'replyPermission']);
+        $this->reset(['poll', 'thread', 'draftID', 'audience', 'replyPermission']);
 
         $this->dispatch('postSubmitted', ['content' => $this->content, 'attachments' => $this->attachments, 'meta' => $this->meta]);
     }
@@ -476,14 +494,11 @@ class PostComposer extends Component
     protected function draftForClient(PostDraft $draft): array
     {
         $parentPost = $draft->parentPost;
-        [$content, $imageURLs] = $this->splitImages($draft->content ?? '');
 
         return [
             'id' => $draft->id,
-            'content' => $content,
-            'gifs' => array_map(fn (string $url) => ['url' => $url, 'previewUrl' => GifProxyUrl::display($url), 'description' => ''], $imageURLs),
-            'mentions' => $draft->mentions ?? [],
-            'poll' => $draft->poll,
+            ...$this->draftedPostForClient($draft->only(['content', 'mentions', 'poll'])),
+            'thread' => array_map($this->draftedPostForClient(...), $draft->thread ?? []),
             'audience' => $draft->audience->value,
             'replyPermission' => $draft->reply_permission->value,
             'scheduledAt' => $draft->scheduled_at?->timestamp,
@@ -495,6 +510,25 @@ class PostComposer extends Component
                     : __('Quoting @:x', ['x' => $parentPost->user->slug]),
                 'excerpt' => Str::limit($parentPost->plainContent(), 140),
             ],
+        ];
+    }
+
+    /**
+     * Returns what the composer shows of one post of a draft.
+     *
+     * @param array $post
+     *
+     * @return array
+     */
+    protected function draftedPostForClient(array $post): array
+    {
+        [$content, $imageURLs] = $this->splitImages($post['content'] ?? '');
+
+        return [
+            'content' => $content,
+            'gifs' => array_map(fn (string $url) => ['url' => $url, 'previewUrl' => GifProxyUrl::display($url), 'description' => ''], $imageURLs),
+            'mentions' => $post['mentions'] ?? [],
+            'poll' => $post['poll'] ?? null,
         ];
     }
 

@@ -20,6 +20,7 @@ use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -57,6 +58,16 @@ class Post extends KModel
 
     // Number of posts loaded above a repost of a quote of a quote
     const int MAX_PARENT_DEPTH = 3;
+
+    // Number of posts that can be posted at once
+    const int MAX_THREAD_LENGTH = 25;
+
+    /**
+     * Whether the thread goes on after the loaded posts.
+     *
+     * @var bool $hasMoreThreadPosts
+     */
+    public bool $hasMoreThreadPosts = false;
 
     /**
      * The client-supplied mention candidates for the pending save.
@@ -99,7 +110,8 @@ class Post extends KModel
             // content won't be available by the time we use the
             // created model. Also, one less query this way.
             if (empty($post->id)) {
-                $id = Post::max('id');
+                // Waits for a thread that is being posted.
+                $id = Post::orderByDesc('id')->lockForUpdate()->value('id');
                 $post->id = (int)$id + 1;
             }
 
@@ -125,8 +137,50 @@ class Post extends KModel
             (new HashtagParser($post))->parse($post->content);
 
             if ($post->last_link !== null) {
-                ResolveLinkPreviewJob::dispatch($post->last_link);
+                ResolveLinkPreviewJob::dispatch($post->last_link)->afterCommit();
             }
+        });
+    }
+
+    /**
+     * Creates a post and the posts that follow it in its thread.
+     *
+     * @param User    $user
+     * @param array   $attributes
+     * @param array[] $followUps
+     *
+     * @return Post[]
+     * @throws AuthorizationException
+     */
+    public static function createThread(User $user, array $attributes, array $followUps): array
+    {
+        if ($followUps === []) {
+            return [static::createFor($user, $attributes)];
+        }
+
+        // Form bodies can list the numbered posts out of order.
+        ksort($followUps);
+
+        return DB::transaction(function () use ($user, $attributes, $followUps) {
+            $posts = static::withoutSyncingToSearch(function () use ($user, $attributes, $followUps) {
+                $posts = [static::createFor($user, $attributes)];
+
+                foreach (array_values($followUps) as $followUp) {
+                    $posts[] = static::createFor($user, [
+                        ...Arr::only($followUp, ['content', 'is_nsfw', 'is_spoiler', 'mentions', 'poll']),
+                        'parent_id' => end($posts)->id,
+                        'is_reply' => true,
+                    ]);
+                }
+
+                return $posts;
+            });
+
+            DB::afterCommit(fn () => (new Collection($posts))
+                ->filter(fn (Post $post) => $post->shouldBeSearchable())
+                ->searchable());
+
+            return $posts;
         });
     }
 
@@ -185,9 +239,9 @@ class Post extends KModel
 
         if ($parentPost !== null && $parentPost->user->id !== $user->id) {
             if ($isReply) {
-                $parentPost->user->notify(new NewFeedMessageReply($post));
+                $parentPost->user->notify((new NewFeedMessageReply($post))->afterCommit());
             } else if ($isRepost) {
-                $parentPost->user->notify(new NewFeedMessageReShare($post));
+                $parentPost->user->notify((new NewFeedMessageReShare($post))->afterCommit());
             }
         }
 
@@ -352,15 +406,66 @@ class Post extends KModel
     /**
      * Returns the validation rules of a new post's poll.
      *
+     * @param string $prefix
+     *
      * @return array
      */
-    public static function pollRules(): array
+    public static function pollRules(string $prefix = ''): array
     {
         return [
-            'poll' => ['bail', 'sometimes', 'nullable', 'array'],
-            'poll.options' => ['bail', 'required_with:poll', 'array', 'min:' . PostPoll::MIN_OPTIONS, 'max:' . PostPoll::MAX_OPTIONS],
-            'poll.options.*' => ['bail', 'required', 'string', 'max:' . PostPollOption::MAX_LENGTH, 'distinct:ignore_case', 'regex:/^[^<>]*$/'],
-            'poll.duration' => ['bail', 'required_with:poll', 'integer', Rule::in(PostPoll::DURATIONS)],
+            "{$prefix}poll" => ['bail', 'sometimes', 'nullable', 'array'],
+            "{$prefix}poll.options" => ['bail', "required_with:{$prefix}poll", 'array', 'min:' . PostPoll::MIN_OPTIONS, 'max:' . PostPoll::MAX_OPTIONS, static::distinctOptionsRule()],
+            "{$prefix}poll.options.*" => ['bail', 'required', 'string', 'max:' . PostPollOption::MAX_LENGTH, 'regex:/^[^<>]*$/'],
+            "{$prefix}poll.duration" => ['bail', "required_with:{$prefix}poll", 'integer', Rule::in(PostPoll::DURATIONS)],
+        ];
+    }
+
+    /**
+     * Returns the validation rule that keeps the options of a poll different.
+     *
+     * @return Closure
+     */
+    private static function distinctOptionsRule(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) {
+            $options = array_map(fn (mixed $option) => is_string($option) ? Str::lower(trim($option)) : $option, $value);
+
+            if (count(array_unique($options, SORT_REGULAR)) !== count($options)) {
+                $fail(__('Each option needs to be different.'));
+            }
+        };
+    }
+
+    /**
+     * Returns the validation rules of the mentioned titles.
+     *
+     * @param string $prefix
+     *
+     * @return array
+     */
+    public static function mentionRules(string $prefix = ''): array
+    {
+        return [
+            "{$prefix}mentions" => ['bail', 'nullable', 'array', 'max:50'],
+            "{$prefix}mentions.*.type" => ['bail', 'required', Rule::in(['anime', 'manga', 'game', 'character', 'person', 'studio', 'song'])],
+            "{$prefix}mentions.*.id" => ['bail', 'required', 'integer'],
+        ];
+    }
+
+    /**
+     * Returns the validation rules of the posts that follow a new post in its thread.
+     *
+     * @return array
+     */
+    public static function threadRules(): array
+    {
+        return [
+            'thread' => ['bail', 'sometimes', 'nullable', 'array', 'max:' . (self::MAX_THREAD_LENGTH - 1)],
+            'thread.*.content' => ['bail', 'required', 'string', static::contentLengthRule()],
+            'thread.*.is_nsfw' => ['bail', 'nullable', 'boolean'],
+            'thread.*.is_spoiler' => ['bail', 'nullable', 'boolean'],
+            ...static::mentionRules('thread.*.'),
+            ...static::pollRules('thread.*.'),
         ];
     }
 
@@ -1089,6 +1194,28 @@ class Post extends KModel
     public function scopeNoReplies(Builder $query): Builder
     {
         return $query->where('is_reply', '=', false);
+    }
+
+    /**
+     * Filters out the posts that are shown below another post of the same thread.
+     *
+     * @param Builder $query
+     *
+     * @return Builder
+     */
+    public function scopeNotContinuingThread(Builder $query): Builder
+    {
+        return $query->where(function (Builder $query) {
+            $query->where($query->qualifyColumn('is_reply'), '=', false)
+                ->orWhereNotExists(fn ($parent) => $parent->from(self::TABLE_NAME, 'thread_parent')
+                    ->whereColumn('thread_parent.id', '=', $query->qualifyColumn('parent_post_id'))
+                    ->whereColumn('thread_parent.user_id', '=', $query->qualifyColumn('user_id')))
+                ->orWhereExists(fn ($sibling) => $sibling->from(self::TABLE_NAME, 'thread_sibling')
+                    ->whereColumn('thread_sibling.parent_post_id', '=', $query->qualifyColumn('parent_post_id'))
+                    ->whereColumn('thread_sibling.user_id', '=', $query->qualifyColumn('user_id'))
+                    ->where('thread_sibling.is_reply', '=', true)
+                    ->whereColumn('thread_sibling.id', '<', $query->qualifyColumn('id')));
+        });
     }
 
     /**

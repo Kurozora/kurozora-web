@@ -32,11 +32,15 @@ class PostDraftResource extends JsonResource
             'href' => route('api.feed.drafts.update', $this->resource, false),
             'attributes' => [
                 'content' => $this->resource->content ?? '',
-                'mentions' => array_map(fn (array $mention) => [
-                    'type' => $mention['type'],
-                    'id' => (string) $mention['id'],
-                ], $this->resource->mentions ?? []),
-                'poll' => $this->poll(),
+                'mentions' => $this->mentions($this->resource->mentions),
+                'poll' => $this->poll($this->resource->poll),
+                'thread' => array_map(fn (array $followUp) => [
+                    'content' => $followUp['content'] ?? '',
+                    'mentions' => $this->mentions($followUp['mentions'] ?? null),
+                    'poll' => $this->poll($followUp['poll'] ?? null),
+                    'isNSFW' => $followUp['is_nsfw'],
+                    'isSpoiler' => $followUp['is_spoiler'],
+                ], $this->resource->thread ?? []),
                 'audience' => $this->resource->audience->value,
                 'replyPermission' => $this->resource->reply_permission->value,
                 'isNSFW' => $this->resource->is_nsfw,
@@ -55,19 +59,36 @@ class PostDraftResource extends JsonResource
     }
 
     /**
-     * Returns the poll of the draft.
+     * Returns the titles mentioned in a post of the draft.
+     *
+     * @param array|null $mentions
+     *
+     * @return array
+     */
+    private function mentions(?array $mentions): array
+    {
+        return array_map(fn (array $mention) => [
+            'type' => $mention['type'],
+            'id' => (string) $mention['id'],
+        ], array_values($mentions ?? []));
+    }
+
+    /**
+     * Returns the poll of a post of the draft.
+     *
+     * @param array|null $poll
      *
      * @return array|null
      */
-    private function poll(): ?array
+    private function poll(?array $poll): ?array
     {
-        if ($this->resource->poll === null) {
+        if ($poll === null) {
             return null;
         }
 
         return [
-            'options' => array_map(strval(...), array_values($this->resource->poll['options'] ?? [])),
-            'duration' => (int) $this->resource->poll['duration'],
+            'options' => array_map(strval(...), array_values($poll['options'] ?? [])),
+            'duration' => (int) $poll['duration'],
         ];
     }
 }

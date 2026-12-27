@@ -23,6 +23,6 @@
             <x-outlined-button x-on:click="togglePoll()">{{ __('Remove Poll') }}</x-outlined-button>
         </div>
 
-        <p class="h-4 text-xs text-red-500" role="alert" x-text="pollHasDuplicates ? {{ Js::from(__('Each option needs to be different.')) }} : ''"></p>
+        <p class="h-4 text-xs text-red-500" role="alert" x-text="hasDuplicates(poll) ? {{ Js::from(__('Each option needs to be different.')) }} : ''"></p>
     </div>
 </template>

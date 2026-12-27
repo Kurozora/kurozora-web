@@ -15,6 +15,7 @@ use App\Http\Resources\PostResource;
 use App\Models\Post;
 use App\Models\PostPoll;
 use App\Models\Report;
+use App\Support\PostThreads;
 use App\Support\RelatedPosts;
 use App\Support\RelevantReplies;
 use App\Support\ReplyThreads;
@@ -37,10 +38,12 @@ class PostController extends Controller
      */
     function details(Post $post): JsonResponse
     {
+        $user = auth()->user();
+        $post = Post::forResource($user)->findOrFail($post->id);
+        PostThreads::attachAll($post, $user, true);
+
         return JSONResult::success([
-            'data' => PostResource::collection([
-                Post::forResource(auth()->user())->findOrFail($post->id),
-            ])
+            'data' => PostResource::collection([$post])
         ]);
     }
 
@@ -109,6 +112,7 @@ class PostController extends Controller
         };
 
         ReplyThreads::attach($postReplies->getCollection(), (int) $post->user_id, $authUser);
+        PostThreads::attach($postReplies->getCollection(), $authUser, true);
 
         // Get next page url minus domain
         $nextPageURL = str_replace($request->root(), '', $postReplies->nextPageUrl() ?? '');

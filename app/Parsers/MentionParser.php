@@ -8,6 +8,7 @@ use App\Models\Post;
 use App\Models\User;
 use App\Notifications\NewUserMention;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class MentionParser
@@ -194,7 +195,7 @@ class MentionParser
             return;
         }
 
-        $recipient->notify(new NewUserMention($this->model));
+        DB::afterCommit(fn () => $recipient->notify(new NewUserMention($this->model)));
     }
 
     /**

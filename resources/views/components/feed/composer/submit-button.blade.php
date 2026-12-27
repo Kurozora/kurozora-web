@@ -1,4 +1,4 @@
-@props(['isReply' => false])
+@props(['isReply' => false, 'continuesThread' => false])
 
 <x-button
     type="button"
@@ -7,10 +7,11 @@
     {{ $attributes }}
 >
     @if ($isReply)
-        {{ __('Reply') }}
+        {{ $continuesThread ? __('Post') : __('Reply') }}
     @else
         <span data-composer-labels>
-            <span x-bind:class="{ 'invisible': scheduledAt !== null }">{{ __('Post') }}</span>
+            <span x-bind:class="{ 'invisible': scheduledAt !== null || postCount > 1 }">{{ __('Post') }}</span>
+            <span class="invisible" x-bind:class="{ 'invisible': scheduledAt !== null || postCount === 1 }">{{ __('Post all') }}</span>
             <span class="invisible" x-bind:class="{ 'invisible': scheduledAt === null }">{{ __('Schedule') }}</span>
         </span>
     @endif

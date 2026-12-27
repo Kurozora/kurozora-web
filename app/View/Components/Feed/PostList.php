@@ -3,6 +3,7 @@
 namespace App\View\Components\Feed;
 
 use App\Models\Post;
+use App\Support\PostThreads;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -105,11 +106,15 @@ class PostList extends Component
      */
     protected function loadPosts(?int $after): Collection
     {
-        return static::query($this->following)
+        $posts = static::query($this->following)
             ->when($after !== null, fn ($query) => $query->where('id', '>', $after))
             ->orderByDesc('id')
             ->forLockup(auth()->user())
             ->limit(self::PER_PAGE)
             ->get();
+
+        PostThreads::attach($posts, auth()->user());
+
+        return $posts;
     }
 }

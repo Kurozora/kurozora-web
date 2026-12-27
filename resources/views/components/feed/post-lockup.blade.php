@@ -1,4 +1,4 @@
-@props(['post', 'isDetailPage' => false, 'threadParentId' => null, 'isThreadParent' => false, 'isOnProfile' => false])
+@props(['post', 'isDetailPage' => false, 'threadParentId' => null, 'isThreadParent' => false, 'isOnProfile' => false, 'isConnectedAbove' => false, 'isConnectedBelow' => false, 'precedingIds' => []])
 
 @php
     $authUser = auth()->user();
@@ -16,11 +16,12 @@
     $quoteParent = $isQuoteRepost ? $displayPost->parentPost : null;
 
     $isReplyInViewedThread = $threadParentId !== null && (int) $displayPost->parent_post_id === (int) $threadParentId;
-    $replyParent = $displayPost->isReply() && !$isReplyInViewedThread && !$isThreadParent ? $displayPost->parentPost : null;
+    $replyParent = $displayPost->isReply() && !$isReplyInViewedThread && !$isThreadParent && !$isConnectedAbove ? $displayPost->parentPost : null;
+    $isConnectedBelow = $isConnectedBelow || $isThreadParent;
 
     $articleClasses = 'relative flex flex-col pr-4 pl-4 pb-2'
-        . ($replyParent ? ' pt-2' : ' pt-4')
-        . ($isThreadParent ? '' : ' border-b border-primary');
+        . ($replyParent || $isConnectedAbove ? ' pt-2' : ' pt-4')
+        . ($isConnectedBelow ? '' : ' border-b border-primary');
 
     $totalHearts = (int) $displayPost->hearts_count;
     $isHearted = $authUser && $authUser->getCurrentHeartValueFor($displayPost) == \App\Enums\FeedVoteType::Heart;
@@ -37,6 +38,7 @@
     $hasLinkPreview = $linkPreview && ($linkPreview->title || $linkPreview->media_url || $linkPreview->embed_html);
     $lockup = [
         'id' => $displayPost->id,
+        'precedingIDs' => $precedingIds,
         'content' => (string) $displayPost->content,
         'mentions' => $displayPost->candidateMentionsForClient(),
         'glyphs' => $displayPost->glyphsForClient(),
@@ -103,7 +105,7 @@
     @endif
 
     <div class="flex flex-row gap-2">
-        @if ($isThreadParent)
+        @if ($isConnectedBelow)
             <div class="relative flex flex-col items-center w-12 shrink-0">
                 <x-profile-image-view class="w-12 h-12 shrink-0" :user="$displayPost->user" />
                 <div class="grow border-l border-primary -mb-2"></div>

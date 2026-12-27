@@ -6,6 +6,7 @@ use App\Models\Hashtag;
 use App\Models\Post;
 use App\Models\User;
 use App\Support\FeedRanking;
+use App\Support\PostThreads;
 use App\View\Components\Feed\PostList;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
@@ -71,6 +72,14 @@ class Posts extends Component
     public bool $bookmarked = false;
 
     /**
+     * The id of the reply shown in the thread above the list.
+     *
+     * @var int|null $followUpID
+     */
+    #[Locked]
+    public ?int $followUpID = null;
+
+    /**
      * Prepare the component.
      *
      * @param Post|null    $parentPost
@@ -78,13 +87,15 @@ class Posts extends Component
      * @param Hashtag|null $hashtag
      * @param bool         $following
      * @param bool         $bookmarked
+     * @param int|null     $followUpID
      *
      * @return void
      */
-    public function mount(?Post $parentPost = null, ?User $user = null, ?Hashtag $hashtag = null, bool $following = false, bool $bookmarked = false): void
+    public function mount(?Post $parentPost = null, ?User $user = null, ?Hashtag $hashtag = null, bool $following = false, bool $bookmarked = false, ?int $followUpID = null): void
     {
         abort_if($bookmarked && !auth()->check(), 403);
 
+        $this->followUpID = $followUpID;
         $this->bookmarked = $bookmarked;
         $this->parentPost = $parentPost;
         $this->user = $user;
@@ -136,8 +147,10 @@ class Posts extends Component
                 ->orderByPivot('id', 'desc'),
             $this->parentPost !== null => $this->parentPost->replies()
                 ->notMutedBy($authUser, false)
+                ->when($this->followUpID, fn ($query, $followUpID) => $query->whereKeyNot($followUpID))
                 ->orderBy('created_at', 'desc'),
             $this->user !== null => $this->user->posts()
+                ->notContinuingThread()
                 ->orderBy('is_pinned', 'desc')
                 ->orderBy('created_at', 'desc'),
             $this->hashtag !== null => $this->hashtag->posts()
@@ -147,9 +160,15 @@ class Posts extends Component
                 ->orderByDesc('id'),
         };
 
-        return $query->forLockup($authUser)
+        $posts = $query->forLockup($authUser)
             ->cursorPaginate(self::PER_PAGE, ['*'], 'fmc')
             ->withPath(Livewire::originalUrl());
+
+        if (!$this->bookmarked && $this->hashtag === null) {
+            PostThreads::attach($posts->getCollection(), $authUser);
+        }
+
+        return $posts;
     }
 
     /**

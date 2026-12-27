@@ -22,6 +22,7 @@
                     <span class="flex items-center gap-1 text-xs text-secondary">
                         <span x-show="draft.scheduledAt !== null">@svg('calendar', 'fill-current', ['width' => '12', 'aria-hidden' => 'true'])</span>
                         <span x-text="draft.scheduledAt === null ? formatDate(draft.updatedAt) : formatDate(draft.scheduledAt)"></span>
+                        <span x-show="draft.thread.length > 0" x-text="{{ Js::from(__(':x posts')) }}.replace(':x', draft.thread.length + 1)"></span>
                     </span>
 
                     <span class="text-xs text-tint" x-show="draft.parent !== null" x-text="draft.parent?.label"></span>
@@ -37,7 +38,7 @@
     </div>
 
     <div class="pt-2 pr-4 pb-4 pl-4 border-t border-primary">
-        <x-button type="button" variant="secondary" class="w-full" x-bind:disabled="isEmpty || isSaving || charCount > charLimit" x-on:click="saveDraft()">{{ __('Save as Draft') }}</x-button>
+        <x-button type="button" variant="secondary" class="w-full" x-bind:disabled="isEmpty || isSaving || isOverLimit" x-on:click="saveDraft()">{{ __('Save as Draft') }}</x-button>
     </div>
 </x-feed.composer.dialog>
 
@@ -45,7 +46,7 @@
     <p class="pr-4 pb-4 pl-4 text-center text-secondary">{{ __('You can post it later from your drafts, here or in the app.') }}</p>
 
     <div class="flex flex-col gap-2 pr-4 pb-4 pl-4">
-        <x-button type="button" class="w-full" x-bind:disabled="isSaving || charCount > charLimit" x-on:click="saveDraft().then(isSaved => isSaved && hideSheet())">{{ __('Save Draft') }}</x-button>
+        <x-button type="button" class="w-full" x-bind:disabled="isSaving || isOverLimit" x-on:click="saveDraft().then(isSaved => isSaved && hideSheet())">{{ __('Save Draft') }}</x-button>
         <x-button type="button" variant="secondary" class="w-full" x-on:click="discard()">{{ __('Discard') }}</x-button>
     </div>
 </x-feed.composer.dialog>

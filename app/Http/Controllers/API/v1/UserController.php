@@ -18,6 +18,7 @@ use App\Http\Resources\UserResource;
 use App\Http\Resources\UserResourceIdentity;
 use App\Models\MediaRating;
 use App\Models\User;
+use App\Support\PostThreads;
 use App\Traits\Controller\WithStateVersionETag;
 use BenSampo\Enum\Exceptions\InvalidEnumKeyException;
 use BenSampo\Enum\Exceptions\InvalidEnumMemberException;
@@ -136,10 +137,13 @@ class UserController extends Controller
     {
         $data = $request->validated();
         $posts = $user->posts()
+            ->notContinuingThread()
             ->forResource(auth()->user())
             ->orderBy('is_pinned', 'desc')
             ->orderBy('created_at', 'desc')
             ->cursorPaginate($data['limit'] ?? 25);
+
+        PostThreads::attach($posts->getCollection(), auth()->user(), true);
 
         // Get next page url minus domain
         $nextPageURL = str_replace($request->root(), '', $posts->nextPageUrl() ?? '');

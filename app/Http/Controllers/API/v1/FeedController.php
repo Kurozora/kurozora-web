@@ -12,6 +12,7 @@ use App\Models\Post;
 use App\Models\User;
 use App\Support\FeedRanking;
 use App\Support\GlyphCatalog;
+use App\Support\PostThreads;
 use App\Support\TrendingHashtags;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
@@ -33,7 +34,7 @@ class FeedController extends Controller
         $data = $request->validated();
         $user = auth()->user();
 
-        $post = Post::createFor($user, [
+        $posts = Post::createThread($user, [
             'parent_id' => $data['parent_id'] ?? null,
             'content' => $request->input('content') ?? $request->input('body'),
             'is_nsfw' => $data['is_nsfw'] ?? false,
@@ -44,16 +45,17 @@ class FeedController extends Controller
             'poll' => $data['poll'] ?? null,
             'audience' => $data['audience'] ?? null,
             'reply_permission' => $data['reply_permission'] ?? null,
-        ]);
+        ], $data['thread'] ?? []);
 
         if (isset($data['draft_id'])) {
             $user->postDrafts()->whereKey($data['draft_id'])->delete();
         }
 
+        $post = Post::forResource($user)->findOrFail($posts[0]->id);
+        PostThreads::attachAll($post, $user, true);
+
         return JSONResult::success([
-            'data' => PostResource::collection([
-                Post::forResource($user)->findOrFail($post->id),
-            ]),
+            'data' => PostResource::collection([$post]),
         ]);
     }
 
@@ -80,7 +82,7 @@ class FeedController extends Controller
             ->orderByDesc('created_at')
             ->cursorPaginate($data['limit'] ?? 25);
 
-        return $this->paginated($request, $feed);
+        return $this->paginatedThreads($request, $feed);
     }
 
     /**
@@ -101,7 +103,7 @@ class FeedController extends Controller
             ->orderByDesc('created_at')
             ->cursorPaginate($data['limit'] ?? 25);
 
-        return $this->paginated($request, $feed);
+        return $this->paginatedThreads($request, $feed);
     }
 
     /**
@@ -192,6 +194,21 @@ class FeedController extends Controller
             ->forResource($user)
             ->orderByDesc('created_at')
             ->cursorPaginate($data['limit'] ?? 25);
+
+        return $this->paginated($request, $feed);
+    }
+
+    /**
+     * Returns the response of a page of posts with their threads.
+     *
+     * @param Request         $request
+     * @param CursorPaginator $feed
+     *
+     * @return JsonResponse
+     */
+    private function paginatedThreads(Request $request, CursorPaginator $feed): JsonResponse
+    {
+        PostThreads::attach($feed->getCollection(), auth()->user(), true);
 
         return $this->paginated($request, $feed);
     }

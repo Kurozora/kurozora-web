@@ -11,7 +11,7 @@
     >
         @island(name: 'posts')
             @foreach ($this->posts as $post)
-                <x-feed.post-lockup :post="$post" :thread-parent-id="$parentPost?->id" :is-on-profile="$user !== null" />
+                <x-feed.post-thread :post="$post" :thread-parent-id="$parentPost?->id" :is-on-profile="$user !== null" />
             @endforeach
 
             <x-load-more :paginator="$this->posts" island="posts" :action="'loadMore(' . \Illuminate\Support\Js::from($this->posts->nextCursor()?->encode()) . ')'" />

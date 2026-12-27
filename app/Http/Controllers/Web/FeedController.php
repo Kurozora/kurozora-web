@@ -8,6 +8,7 @@ use App\Http\Requests\RecordPostViewsRequest;
 use App\Models\Hashtag;
 use App\Models\Post;
 use App\Models\User;
+use App\Support\PostThreads;
 use App\Support\TrendingHashtags;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
@@ -96,8 +97,15 @@ class FeedController extends Controller
             $post->loadExists(Post::viewerStates($authUser));
         }
 
+        PostThreads::attachAll($post, $authUser);
+        $followUps = $post->relationLoaded('threadPosts') ? $post->threadPosts : collect();
+
         return view('feed.show', [
             'post' => $post,
+            'lastPost' => $followUps->last() ?? $post,
+            'followUpID' => $followUps->first()?->id,
+            'repliesCount' => $post->replies_count - min(1, $followUps->count()),
+            'continuesThread' => $authUser !== null && $authUser->id === $post->user_id,
             'title' => __(':author on :app: ":content" :url', [
                 'author' => $post->user->username,
                 'app' => config('app.name'),

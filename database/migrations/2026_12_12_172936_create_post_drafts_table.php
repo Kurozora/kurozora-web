@@ -25,6 +25,7 @@ return new class extends Migration
             $table->text('content')->nullable();
             $table->json('mentions')->nullable();
             $table->json('poll')->nullable();
+            $table->json('thread')->nullable();
             $table->unsignedTinyInteger('audience')->default(PostAudience::Everyone);
             $table->unsignedTinyInteger('reply_permission')->default(PostReplyPermission::Everyone);
             $table->boolean('is_nsfw')->default(false);

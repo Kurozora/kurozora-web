@@ -35,6 +35,7 @@ class PostResource extends JsonResource
 
         if ($this->resource->relationLoaded('threadPosts')) {
             $relationships = array_merge($relationships, $this->getThreadPosts());
+            $resource['attributes']['hasMoreThreadPosts'] = $this->resource->hasMoreThreadPosts;
         }
 
         return array_merge($resource, ['relationships' => $relationships]);

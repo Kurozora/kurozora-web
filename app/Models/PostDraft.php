@@ -41,6 +41,7 @@ class PostDraft extends KModel
         return [
             'mentions' => 'array',
             'poll' => 'array',
+            'thread' => 'array',
             'audience' => PostAudience::class,
             'reply_permission' => PostReplyPermission::class,
             'is_nsfw' => 'bool',
@@ -102,28 +103,64 @@ class PostDraft extends KModel
             'is_reply' => ['bail', 'nullable', 'boolean'],
             'is_repost' => ['bail', 'nullable', 'boolean'],
             'is_spoiler' => ['bail', 'nullable', 'boolean'],
-            'mentions' => ['bail', 'nullable', 'array', 'max:50'],
-            'mentions.*.type' => ['bail', 'required', Rule::in(['anime', 'manga', 'game', 'character', 'person', 'studio', 'song'])],
-            'mentions.*.id' => ['bail', 'required', 'integer'],
             'scheduled_at' => ['bail', 'nullable', 'integer', static::scheduleRule()],
+            ...Post::mentionRules(),
             ...Post::accessRules(),
-            ...($isScheduled ? Post::pollRules() : static::unfinishedPollRules()),
+            ...Post::threadRules(),
+            ...($isScheduled ? Post::pollRules() : static::unfinishedRules()),
+        ];
+    }
+
+    /**
+     * Returns the validation rules of polls and threads that aren't finished yet.
+     *
+     * @return array
+     */
+    private static function unfinishedRules(): array
+    {
+        return [
+            'thread.*.content' => ['bail', 'nullable', 'string', Post::contentLengthRule()],
+            ...static::unfinishedPollRules(),
+            ...static::unfinishedPollRules('thread.*.'),
         ];
     }
 
     /**
      * Returns the validation rules of a poll that isn't finished yet.
      *
+     * @param string $prefix
+     *
      * @return array
      */
-    private static function unfinishedPollRules(): array
+    private static function unfinishedPollRules(string $prefix = ''): array
     {
         return [
-            'poll' => ['bail', 'nullable', 'array'],
-            'poll.options' => ['bail', 'required_with:poll', 'array', 'max:' . PostPoll::MAX_OPTIONS],
-            'poll.options.*' => ['bail', 'nullable', 'string', 'max:' . PostPollOption::MAX_LENGTH],
-            'poll.duration' => ['bail', 'required_with:poll', 'integer', Rule::in(PostPoll::DURATIONS)],
+            "{$prefix}poll" => ['bail', 'nullable', 'array'],
+            "{$prefix}poll.options" => ['bail', "required_with:{$prefix}poll", 'array', 'max:' . PostPoll::MAX_OPTIONS],
+            "{$prefix}poll.options.*" => ['bail', 'nullable', 'string', 'max:' . PostPollOption::MAX_LENGTH],
+            "{$prefix}poll.duration" => ['bail', "required_with:{$prefix}poll", 'integer', Rule::in(PostPoll::DURATIONS)],
         ];
+    }
+
+    /**
+     * Returns the posts of the thread that are kept in the draft.
+     *
+     * @param array $followUps
+     *
+     * @return array|null
+     */
+    private static function threadToKeep(array $followUps): ?array
+    {
+        // Form bodies can list the numbered posts out of order.
+        ksort($followUps);
+
+        return array_map(fn (array $followUp) => [
+            'content' => $followUp['content'] ?? null,
+            'mentions' => ($followUp['mentions'] ?? null) ?: null,
+            'poll' => ($followUp['poll'] ?? null) ?: null,
+            'is_nsfw' => (bool) ($followUp['is_nsfw'] ?? false),
+            'is_spoiler' => (bool) ($followUp['is_spoiler'] ?? false),
+        ], array_values($followUps)) ?: null;
     }
 
     /**
@@ -159,6 +196,7 @@ class PostDraft extends KModel
 
         $parentID = $attributes['parent_id'] ?? null;
         $scheduledAt = $attributes['scheduled_at'] ?? null;
+        $thread = static::threadToKeep($attributes['thread'] ?? []);
 
         $draft ??= $user->postDrafts()->make();
         $draft->fill([
@@ -174,6 +212,11 @@ class PostDraft extends KModel
             'is_spoiler' => (bool) ($attributes['is_spoiler'] ?? false),
             'scheduled_at' => $scheduledAt === null ? null : now()->setTimestamp((int) $scheduledAt),
         ]);
+
+        if ($thread !== null || $draft->thread !== null) {
+            $draft->thread = $thread;
+        }
+
         $draft->touch();
 
         return $draft;
@@ -208,12 +251,12 @@ class PostDraft extends KModel
     }
 
     /**
-     * Creates the post from the draft.
+     * Creates the post or thread from the draft.
      *
-     * @return Post
+     * @return void
      * @throws AuthorizationException
      */
-    private function post(): Post
+    private function post(): void
     {
         $isResponse = $this->is_reply || $this->is_repost;
 
@@ -221,7 +264,7 @@ class PostDraft extends KModel
             throw new AuthorizationException();
         }
 
-        return Post::createFor($this->user, [
+        Post::createThread($this->user, [
             'parent_id' => $this->parent_post_id,
             'content' => $this->content,
             'is_nsfw' => $this->is_nsfw,
@@ -232,6 +275,6 @@ class PostDraft extends KModel
             'poll' => $this->poll,
             'audience' => $this->audience->value,
             'reply_permission' => $this->reply_permission->value,
-        ]);
+        ], $this->thread ?? []);
     }
 }

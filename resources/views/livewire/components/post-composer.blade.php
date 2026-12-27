@@ -1,13 +1,15 @@
+@php($firstPlaceholder = $continuesThread ? __('Add another post') : ($this->isReply ? __('Post your reply') : __('What’s happening?')))
+
 <div
     x-data="composer({
         charLimit: @js($charLimit),
-        content: @entangle('content').defer,
         audience: @js($audience),
         replyPermission: @js($replyPermission),
         stickers: @js($this->stickers),
         emoji: @js($this->customEmoji),
         presentation: @js($presentation),
         prefill: @js($prefill),
+        continuesThread: @js($continuesThread),
         signInUrl: @js(auth()->check() ? null : route('sign-in'))
     })"
     class="relative"
@@ -46,12 +48,8 @@
         </header>
     @endunless
 
-    <div class="{{ $this->isReply ? '' : 'flex gap-2' }}" data-composer-body>
-    @unless ($this->isReply)
-        <x-profile-image-view class="w-12 h-12 shrink-0" :user="auth()->user()" />
-    @endunless
-
-    @if ($this->isReply)
+    <div data-composer-body>
+    @if ($this->isReply && !$continuesThread)
         <div
             class="pb-0.5 text-sm text-secondary transition-opacity duration-200"
             style="padding-left: 3.5rem"
@@ -59,49 +57,36 @@
         >
             {!! __('Replying to <span class="text-tint">@:x</span>', ['x' => $this->parentUsername]) !!}
         </div>
-
-        <div class="flex gap-2 items-start">
-            <x-profile-image-view class="w-12 h-12 shrink-0" :user="auth()->user()" />
     @endif
 
-    <div class="flex-1 min-w-0 {{ $this->isReply ? 'space-y-1' : 'space-y-4' }}">
+    <x-feed.composer.parked-posts list="before" :is-reply="$this->isReply" />
+
+    <div class="flex gap-2">
+        <div class="flex flex-col items-center w-12 shrink-0">
+            <x-profile-image-view class="w-12 h-12" :user="auth()->user()" />
+            <div class="hidden grow border-l border-primary" x-bind:class="{ 'hidden': after.length === 0 }"></div>
+        </div>
+
+    <div class="flex flex-col flex-1 min-w-0 {{ $this->isReply ? 'gap-1' : 'gap-4 pb-4' }}" @if ($this->isReply) x-bind:class="{ 'pb-4': postCount > 1 }" @endif>
         @unless ($this->isReply)
-            <div class="flex items-center justify-between gap-2 h-9">
-                <button
-                    type="button"
-                    class="flex items-center gap-1 h-8 pl-3 pr-3 border border-primary rounded-full text-sm font-semibold text-tint"
-                    aria-haspopup="dialog"
-                    x-on:click="dialog = 'audience'"
-                >
-                    @foreach (\App\Enums\PostAudience::getInstances() as $option)
-                        <span x-show="audience === {{ $option->value }}" @if ($option->value !== $audience) style="display: none;" @endif>{{ $option->title() }}</span>
-                    @endforeach
-
-                    @svg('chevron_down_stroke', 'stroke-current', ['width' => '16', 'fill' => 'none', 'aria-hidden' => 'true'])
-                </button>
-
-                <button type="button" class="text-sm font-semibold text-tint" data-composer-inline-only x-on:click="showDrafts()">{{ __('Drafts') }}</button>
-            </div>
-
-            <div class="p-3 border border-primary rounded-lg" style="display: none;" x-show="draftParent !== null">
-                <p class="text-sm text-tint" x-text="draftParent?.label"></p>
-                <p class="text-sm text-secondary line-clamp-2" x-text="draftParent?.excerpt"></p>
-            </div>
+            <x-feed.composer.audience-row x-bind:class="{ 'hidden': before.length > 0 }" />
         @endunless
 
         <div
             id="comment-box-message-box"
             class="w-full rounded-sm whitespace-pre-wrap wrap-break-word focus:ring-0 focus:ring-offset-0 {{ $this->isReply ? 'transition-all duration-200 ease-in-out' : '' }}"
+            x-bind:style="{ minHeight: editorHeight(before.length === 0) }"
             @if ($this->isReply)
-                x-bind:style="{ minHeight: replyExpanded ? '2.75rem' : '1.5rem' }"
                 x-on:focus="replyFocused = true"
             @else
                 style="min-height: 100px"
             @endif
             role="textbox"
             aria-multiline="true"
-            aria-label="{{ $this->isReply ? __('Post your reply') : __('What’s happening?') }}"
-            placeholder="{{ $this->isReply ? __('Post your reply') : __('What’s happening?') }}"
+            aria-label="{{ $firstPlaceholder }}"
+            placeholder="{{ $firstPlaceholder }}"
+            x-bind:aria-label="placeholder(before.length === 0)"
+            x-bind:placeholder="placeholder(before.length === 0)"
             contenteditable
             x-ref="editor"
             x-on:beforeinput="onBeforeInput($event)"
@@ -172,12 +157,9 @@
             </template>
         </div>
 
-        <input type="hidden" x-model="content">
-
     <div
-        class="relative w-full max-w-prose aspect-video rounded-2xl overflow-hidden"
-        x-show="selectedGifs.length > 0"
-        x-cloak
+        class="hidden relative w-full max-w-prose aspect-video rounded-2xl overflow-hidden"
+        x-bind:class="{ 'hidden': selectedGifs.length === 0 }"
     >
         <template x-for="(gif, i) in selectedGifs" :key="i">
             <div x-bind:style="window.markdown.galleryTileStyle(i, selectedGifs.length)">
@@ -231,7 +213,22 @@
 {{--                <x-input-file class="hidden" x-ref="files" multiple accept="image/*,video/gif" x-on:change="Array.from($event.target.files).forEach(file => addAttachment($wire, file))" />--}}
 {{--            </div>--}}
 
+        <p class="hidden text-sm text-secondary truncate" x-bind:class="{ 'hidden': poll === null || postCount === 1 }" x-text="pollSummary(poll)"></p>
+        </div>
+
         @if ($this->isReply)
+            <x-button
+                class="self-start"
+                x-show="!replyExpanded"
+                :disabled="true"
+            >{{ $continuesThread ? __('Post') : __('Reply') }}</x-button>
+        @endif
+        </div>
+
+        <x-feed.composer.parked-posts list="after" :is-reply="$this->isReply" />
+
+        @if ($this->isReply)
+            <div class="flex flex-col gap-1 pt-1" style="margin-left: 3.5rem">
             <div
                 class="flex flex-wrap justify-between gap-x-4 gap-y-2"
                 x-show="replyExpanded"
@@ -243,22 +240,18 @@
                 <x-feed.composer.toolbar :is-reply="true" />
 
                 <div class="flex gap-4 items-center ml-auto">
+                    <div class="flex gap-2">
+                        <x-feed.composer.thread-buttons />
+                    </div>
+
                     <span class="text-sm tabular-nums" x-bind:class="charCount > charLimit ? 'text-red-600' : 'text-secondary'" x-text="charLimit - charCount">{{ $charLimit }}</span>
 
-                    <x-feed.composer.submit-button :is-reply="true" />
+                    <x-feed.composer.submit-button :is-reply="true" :continues-thread="$continuesThread" />
                 </div>
             </div>
 
             <x-feed.composer.poll-editor />
-        @endif
-        </div>
-
-        @if ($this->isReply)
-            <x-button
-                x-show="!replyExpanded"
-                :disabled="true"
-            >{{ __('Reply') }}</x-button>
-        </div>
+            </div>
         @endif
         </div>
 
@@ -275,6 +268,8 @@
                     </button>
 
                     <div class="flex gap-2 shrink-0">
+                        <x-feed.composer.thread-buttons :adds="false" />
+
                         <x-circle-button type="button" title="{{ __('Undo') }}" aria-label="{{ __('Undo') }}" x-bind:disabled="historyIndex <= 0" x-on:mousedown.prevent x-on:click="undo()">
                             @svg('arrow_uturn_backward', 'fill-current shrink-0', ['width' => '14'])
                         </x-circle-button>
@@ -289,6 +284,8 @@
                     <x-feed.composer.toolbar />
 
                     <div class="flex items-center gap-4 shrink-0">
+                        <x-feed.composer.thread-buttons :removes="false" />
+
                         <span class="text-sm tabular-nums" x-bind:class="charCount > charLimit ? 'text-red-600' : 'text-secondary'" x-text="charLimit - charCount">{{ $charLimit }}</span>
 
                         <x-feed.composer.submit-button data-composer-inline-only />
@@ -513,8 +510,12 @@
     @endunless
 
     <script>
-        function composer({ charLimit, content, audience, replyPermission, stickers, emoji, presentation, prefill, signInUrl }) {
+        function composer({ charLimit, audience, replyPermission, stickers, emoji, presentation, prefill, continuesThread, signInUrl }) {
             return {
+                before: [],
+                after: [],
+                activeKey: 0,
+                nextKey: 1,
                 presentation: presentation,
                 prefill: prefill,
                 signInUrl: signInUrl,
@@ -535,7 +536,7 @@
                 draftsRequest: 0,
                 showsScheduled: false,
                 isSaving: false,
-                content: content || '',
+                content: '',
                 displayContent: '',
                 charLimit: charLimit,
                 attachments: [],
@@ -582,19 +583,151 @@
                 poll: null,
 
                 get replyExpanded() {
-                    return this.replyFocused || this.charCount > 0 || this.selectedGifs.length > 0 || this.attachments.length > 0 || this.poll !== null
+                    return this.replyFocused || this.postCount > 1 || this.charCount > 0 || this.selectedGifs.length > 0 || this.attachments.length > 0 || this.poll !== null
                 },
 
-                get pollOptions() {
-                    return this.poll === null ? [] : this.poll.options.map(option => option.replace(/[<>]/g, '').trim()).filter(Boolean)
+                pollOptions(poll) {
+                    return poll === null ? [] : poll.options.map(option => option.replace(/[<>]/g, '').trim()).filter(Boolean)
                 },
 
-                get pollHasDuplicates() {
-                    return new Set(this.pollOptions.map(option => option.toLowerCase())).size !== this.pollOptions.length
+                hasDuplicates(poll) {
+                    const options = this.pollOptions(poll)
+
+                    return new Set(options.map(option => option.toLowerCase())).size !== options.length
                 },
 
-                get pollIsValid() {
-                    return this.poll === null || (this.pollOptions.length >= {{ \App\Models\PostPoll::MIN_OPTIONS }} && !this.pollHasDuplicates)
+                pollIsValid(poll) {
+                    return poll === null || (this.pollOptions(poll).length >= {{ \App\Models\PostPoll::MIN_OPTIONS }} && !this.hasDuplicates(poll))
+                },
+
+                pollSummary(poll) {
+                    return [{{ Js::from(__('Poll')) }}, this.pollOptions(poll).join(', ')].filter(Boolean).join(': ')
+                },
+
+                get postCount() {
+                    return this.before.length + 1 + this.after.length
+                },
+
+                get posts() {
+                    return [...this.before, this.activePost(), ...this.after]
+                },
+
+                get isOverLimit() {
+                    return this.posts.some(post => post.charCount > this.charLimit)
+                },
+
+                get canAddPost() {
+                    return this.postCount < {{ \App\Models\Post::MAX_THREAD_LENGTH }} && !this.isBlank(this.activePost())
+                },
+
+                isBlank(post) {
+                    return post.content.trim() === '' && post.gifs.length === 0 && post.poll === null
+                },
+
+                isPostable(post) {
+                    return (post.charCount > 0 || post.gifs.length > 0) && post.charCount <= this.charLimit && this.pollIsValid(post.poll)
+                },
+
+                placeholder(isFirst) {
+                    return isFirst ? {{ Js::from($firstPlaceholder) }} : {{ Js::from(__('Add another post')) }}
+                },
+
+                editorHeight(isFirst) {
+                    if (!isFirst) {
+                        return '3rem'
+                    }
+
+                    if (this.presentation !== 'reply') {
+                        return '100px'
+                    }
+
+                    return this.replyExpanded ? '2.75rem' : '1.5rem'
+                },
+
+                activePost() {
+                    return {
+                        key: this.activeKey,
+                        content: this.content ?? '',
+                        html: this.displayContent,
+                        charCount: this.charCount,
+                        gifs: this.selectedGifs,
+                        mentions: this.mentions,
+                        poll: this.poll,
+                        history: this.history,
+                        historyIndex: this.historyIndex,
+                    }
+                },
+
+                makePost({ content = '', gifs = [], mentions = [], poll = null } = {}) {
+                    let charCount = 0
+                    const html = content === '' ? '' : this.withTrailingBreak(content, markdown.parse(content, this.charLimit, count => { charCount = count }, false, {}, this.glyphMap))
+
+                    return {
+                        key: this.nextKey++,
+                        content,
+                        html,
+                        charCount,
+                        gifs,
+                        mentions,
+                        poll: poll === null ? null : {
+                            options: Array.from({ length: {{ \App\Models\PostPoll::MAX_OPTIONS }} }, (_, index) => poll.options?.[index] ?? ''),
+                            duration: poll.duration ?? {{ \App\Models\PostPoll::DEFAULT_DURATION }},
+                        },
+                        history: [content],
+                        historyIndex: 0,
+                    }
+                },
+
+                show(post, posts) {
+                    // Puts one post of the thread in the editor
+                    const index = posts.indexOf(post)
+
+                    this.closeMentionDropdown()
+                    this.before = posts.slice(0, index)
+                    this.after = posts.slice(index + 1)
+                    this.activeKey = post.key
+                    this.content = post.content
+                    this.selectedGifs = post.gifs
+                    this.mentions = post.mentions
+                    this.poll = post.poll
+                    this.history = post.history
+                    this.historyIndex = post.historyIndex
+                    this.charCount = post.charCount
+                    this.lastSelection = null
+                    this.renderToEditor(post.html)
+                },
+
+                activate(key) {
+                    const posts = this.posts
+
+                    this.show(posts.find(post => post.key === key), posts)
+                    this.placeCaretAtEnd()
+                },
+
+                addPost() {
+                    const post = this.makePost()
+
+                    this.show(post, [...this.before, this.activePost(), post, ...this.after])
+                    this.placeCaretAtEnd()
+                    this.keepUnsentText()
+                },
+
+                removePost() {
+                    if (this.postCount === 1) return
+
+                    const posts = [...this.before, ...this.after]
+
+                    this.show(posts[Math.max(0, this.before.length - 1)], posts)
+                    this.placeCaretAtEnd()
+                    this.keepUnsentText()
+                },
+
+                payload(post) {
+                    return JSON.parse(JSON.stringify({
+                        content: [post.content, ...post.gifs.map(gif => gif.url)].filter(Boolean).join('\n'),
+                        mentions: post.mentions,
+                        poll: post.poll === null ? null : { options: this.pollOptions(post.poll), duration: post.poll.duration },
+                    }))
                 },
 
                 togglePoll() {
@@ -614,17 +747,11 @@
                 },
 
                 get isEmpty() {
-                    const text = (this.content ?? '').trim()
-
-                    return (text === '' || text === this.prefill.trim()) && this.selectedGifs.length === 0 && this.poll === null
+                    return this.posts.every((post, index) => this.isBlank(index === 0 && post.content.trim() === this.prefill.trim() ? { ...post, content: '' } : post))
                 },
 
                 get canSubmit() {
-                    return (this.charCount > 0 || this.selectedGifs.length > 0) && this.charCount <= this.charLimit && this.pollIsValid && !this.isSaving
-                },
-
-                get fullContent() {
-                    return [this.content, ...this.selectedGifs.map(gif => gif.url)].filter(Boolean).join('\n')
+                    return !this.isSaving && this.posts.every(post => this.isPostable(post))
                 },
 
                 updatePresentation() {
@@ -704,7 +831,10 @@
                     this.clear()
                     this.hideSheet()
 
-                    if (!this.$wire.parentID) {
+                    if (this.$wire.parentID) {
+                        // Shows the new reply below the open post
+                        window.Livewire.navigate(window.location.href, { preserveScroll: true })
+                    } else {
                         this.$dispatch('present-notice', { kind: 'posted' })
                     }
                 },
@@ -751,12 +881,13 @@
                 },
 
                 saveDraft(scheduledAt = null) {
+                    const [first, ...followUps] = this.posts.map(post => this.payload(post))
+
                     this.isSaving = true
 
                     return this.$wire.saveDraft({
-                        content: this.fullContent,
-                        mentions: JSON.parse(JSON.stringify(this.mentions)),
-                        poll: this.poll === null ? null : { options: this.pollOptions, duration: this.poll.duration },
+                        ...first,
+                        thread: followUps,
                         audience: this.audience,
                         reply_permission: this.replyPermission,
                         ...(scheduledAt === null ? {} : { scheduled_at: scheduledAt }),
@@ -799,13 +930,10 @@
                     this.audience = draft.audience
                     this.replyPermission = draft.replyPermission
                     this.scheduledAt = draft.scheduledAt
-                    this.selectedGifs = draft.gifs
-                    this.mentions = draft.mentions
-                    this.poll = draft.poll === null ? null : {
-                        options: Array.from({ length: {{ \App\Models\PostPoll::MAX_OPTIONS }} }, (_, index) => draft.poll.options?.[index] ?? ''),
-                        duration: draft.poll.duration ?? {{ \App\Models\PostPoll::DEFAULT_DURATION }},
-                    }
-                    this.setContent(draft.content)
+
+                    const posts = [draft, ...draft.thread].map(post => this.makePost(post))
+
+                    this.show(posts[0], posts)
                     this.closeDialog()
                     this.openSheet()
                 },
@@ -1001,15 +1129,8 @@
                 },
 
                 init() {
-                    const saved = localStorage.getItem(this.draftKey)
-                    if (saved && !this.content) {
-                        this.content = saved;
-                    }
-
-                    if (this.content) {
-                        this.renderEditMode()
-                    }
-                    this.pushHistory(this.content)
+                    const posts = this.unsentTexts().map(content => this.makePost({ content }))
+                    this.show(posts.at(-1), posts)
 
                     this.$watch('gifQuery', value => this.searchGifsDebounced(value))
 
@@ -1034,13 +1155,35 @@
                         document.body.classList.remove('overflow-y-hidden')
                     }
                 },
+                get threadKey() {
+                    return `${this.draftKey}_thread`
+                },
+                unsentTexts() {
+                    try {
+                        const texts = JSON.parse(localStorage.getItem(this.threadKey))
+
+                        if (Array.isArray(texts) && texts.length > 0) {
+                            return texts.slice(0, {{ \App\Models\Post::MAX_THREAD_LENGTH }}).map(String)
+                        }
+                    } catch {
+                        localStorage.removeItem(this.threadKey)
+                    }
+
+                    return [localStorage.getItem(this.draftKey) ?? '']
+                },
+                forgetUnsentText() {
+                    localStorage.removeItem(this.draftKey)
+                    localStorage.removeItem(this.threadKey)
+                },
                 keepUnsentText() {
                     if (this.draftID !== null) return
 
-                    if (this.content) {
+                    this.forgetUnsentText()
+
+                    if (this.postCount > 1) {
+                        localStorage.setItem(this.threadKey, JSON.stringify(this.posts.map(post => post.content)))
+                    } else if (this.content) {
                         localStorage.setItem(this.draftKey, this.content)
-                    } else {
-                        localStorage.removeItem(this.draftKey)
                     }
                 },
                 onInput() {
@@ -1058,16 +1201,14 @@
                         this.pushHistory(this.content)
                     }
 
-                    const formatted = markdown.parse(this.content, this.charLimit, this.charCountCallback.bind(this), false, {}, this.glyphMap)
-                    this.renderToEditor(formatted)
+                    this.renderEditMode()
                     this.restoreSelection()
                 },
-                renderToEditor(html) {
+                withTrailingBreak(content, html) {
                     // Browsers only show a trailing empty line when a second break follows it.
-                    if (this.content?.endsWith('\n')) {
-                        html += '<br data-trailing-break>'
-                    }
-
+                    return content?.endsWith('\n') ? `${html}<br data-trailing-break>` : html
+                },
+                renderToEditor(html) {
                     if (this.displayContent === html) return
 
                     this.displayContent = html
@@ -1083,22 +1224,15 @@
                     this.charCount = newCount
                 },
                 clear() {
-                    this.content = ''
-                    this.renderToEditor('')
-                    this.charCount = 0
-                    this.lastSelection = null
-                    this.history = ['']
-                    this.historyIndex = 0
-                    this.selectedGifs = []
-                    this.mentions = []
-                    this.poll = null
+                    const post = this.makePost()
+
+                    this.show(post, [post])
                     this.audience = 0
                     this.replyPermission = 0
                     this.scheduledAt = null
                     this.draftID = null
                     this.draftParent = null
-                    this.closeMentionDropdown()
-                    localStorage.removeItem(this.draftKey)
+                    this.forgetUnsentText()
                 },
                 submit() {
                     if (this.scheduledAt !== null) {
@@ -1111,12 +1245,18 @@
                         return
                     }
 
-                    this.$wire.set('content', this.fullContent)
-                    this.$wire.set('audience', this.audience)
-                    this.$wire.set('replyPermission', this.replyPermission)
-                    this.$wire.set('mentions', this.mentions)
-                    this.$wire.set('poll', this.poll === null ? null : { options: this.pollOptions, duration: this.poll.duration })
-                    this.$wire.submit()
+                    const [first, ...followUps] = this.posts.map(post => this.payload(post))
+
+                    this.isSaving = true
+                    this.$wire.set('content', first.content, false)
+                    this.$wire.set('mentions', first.mentions, false)
+                    this.$wire.set('poll', first.poll, false)
+                    this.$wire.set('thread', followUps, false)
+                    this.$wire.set('audience', this.audience, false)
+                    this.$wire.set('replyPermission', this.replyPermission, false)
+                    this.$wire.submit().finally(() => {
+                        this.isSaving = false
+                    })
                 },
                 onPaste(e) {
                     const text = (e.clipboardData || window.clipboardData).getData('text')
@@ -1304,9 +1444,17 @@
                     return { node: this.$refs.editor, offset: this.$refs.editor.childNodes.length }
                 },
                 renderEditMode() {
-                    this.renderToEditor(markdown.parse(this.content, this.charLimit, this.charCountCallback.bind(this), false, {}, this.glyphMap))
+                    const html = markdown.parse(this.content, this.charLimit, this.charCountCallback.bind(this), false, {}, this.glyphMap)
+
+                    this.renderToEditor(this.withTrailingBreak(this.content, html))
                 },
                 handleShortcuts(e) {
+                    if (e.key === 'Backspace' && this.postCount > 1 && e.target === this.$refs.editor && this.content === '' && this.isBlank(this.activePost())) {
+                        e.preventDefault()
+                        this.removePost()
+                        return
+                    }
+
                     if (e.key === 'Backspace' && this.deleteGlyphBeforeCaret()) {
                         e.preventDefault()
                         return
@@ -1812,8 +1960,7 @@
                     this.lastSelection = { start: newOffset, end: newOffset }
                     this.closeMentionDropdown()
 
-                    const formatted = markdown.parse(this.content, this.charLimit, this.charCountCallback.bind(this), false, {}, this.glyphMap)
-                    this.renderToEditor(formatted)
+                    this.renderEditMode()
                     this.$refs.editor.focus()
                     this.restoreSelection()
                 },

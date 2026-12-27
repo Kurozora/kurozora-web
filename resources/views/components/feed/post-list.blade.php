@@ -1,7 +1,7 @@
 @if ($fragment)
     <div data-feed-page data-feed-latest="{{ $latestId }}">
         @foreach ($posts as $post)
-            <x-feed.post-lockup :post="$post" />
+            <x-feed.post-thread :post="$post" />
         @endforeach
     </div>
 @else
