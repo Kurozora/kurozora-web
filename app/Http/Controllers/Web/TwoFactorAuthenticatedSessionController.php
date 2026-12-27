@@ -7,6 +7,7 @@ use App\Actions\Web\Auth\RedirectIfHasLocalLibrary;
 use App\Events\RecoveryCodeReplaced;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\TwoFactorSignInRequest;
+use App\Services\AccountSwitcherService;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -39,13 +40,15 @@ class TwoFactorAuthenticatedSessionController extends Controller
      * Attempt to authenticate a new session using the two-factor authentication code.
      *
      * @param TwoFactorSignInRequest $request
+     * @param AccountSwitcherService $accountSwitcherService
+     *
      * @return RedirectResponse
      * @throws IncompatibleWithGoogleAuthenticatorException
      * @throws InvalidCharactersException
      * @throws SecretKeyTooShortException
      * @throws InvalidArgumentException
      */
-    public function store(TwoFactorSignInRequest $request): RedirectResponse
+    public function store(TwoFactorSignInRequest $request, AccountSwitcherService $accountSwitcherService): RedirectResponse
     {
         $user = $request->challengedUser();
 
@@ -57,7 +60,8 @@ class TwoFactorAuthenticatedSessionController extends Controller
             return redirect()->route('two-factor.sign-in')->withErrors(['code' => __('The provided two-factor authentication code was invalid.')]);
         }
 
-        auth()->login($user, $request->remember());
+        $accountSwitcherService->leaveCurrentAccount();
+        auth()->login($user);
 
         return $this->signInPipeline($request)->then(function () {
             return redirect()->intended();

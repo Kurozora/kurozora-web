@@ -1,8 +1,14 @@
 @props(['user' => null])
 
+@inject('accountSwitcherService', 'App\Services\AccountSwitcherService')
+
 <nav {{ $attributes->merge(['class' => 'flex flex-col gap-6']) }}>
     <x-settings.section :title="__('Account')">
         <x-settings.account-row :user="$user" />
+
+        @if ($accountSwitcherService->isAvailable())
+            <x-settings.row :href="route('profile.settings.switch-account')" key="switch-account" image="person.arrow.trianglehead.2.circle.fill" :title="__('Switch Account')" :separated="true" />
+        @endif
 
         @if ($user?->can('contribute') || $user?->hasMoreContributionPages())
             <x-settings.row :href="route('profile.settings.contributions')" key="contributions" image="checkmark.seal" :title="$user->hasMoreContributionPages() ? __('Contributions') : __('Your Contributions')" :separated="true" />

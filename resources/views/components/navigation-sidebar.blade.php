@@ -74,6 +74,8 @@
 
                         <x-hr class="mt-2 mb-2" />
 
+                        <x-account-switcher />
+
                         {{-- Authentication --}}
                         @auth
                             @if (app(\App\Services\ImpersonationService::class)->isImpersonating())

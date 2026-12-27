@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Web\Auth\AccountSwitcherController;
 use App\Http\Controllers\Web\Auth\PasskeyController;
 use App\Http\Controllers\Web\Auth\SignInWithAppleController;
 use App\Http\Controllers\Web\AuthenticatedSessionController;
@@ -39,6 +40,20 @@ Route::post('/sign-in', [AuthenticatedSessionController::class, 'store'])
 Route::post('/sign-out', [AuthenticatedSessionController::class, 'destroy'])
     ->middleware(['auth'])
     ->name('sign-out');
+
+// Account Switcher
+Route::prefix('/accounts')
+    ->name('accounts')
+    ->group(function () {
+        Route::get('/add', [AccountSwitcherController::class, 'create'])
+            ->name('.create');
+
+        Route::post('/{user}/switch', [AccountSwitcherController::class, 'update'])
+            ->name('.switch');
+
+        Route::delete('/{user}', [AccountSwitcherController::class, 'destroy'])
+            ->name('.destroy');
+    });
 
 // Sign Up
 Route::prefix('/sign-up')

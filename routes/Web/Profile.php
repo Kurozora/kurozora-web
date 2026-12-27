@@ -2,6 +2,7 @@
 
 use App\Enums\UserLibraryKind;
 use App\Http\Controllers\Web\AppIconController;
+use App\Http\Controllers\Web\Auth\AccountSwitcherController;
 use App\Http\Controllers\Web\KurozoraPlusController;
 use App\Http\Controllers\Web\LegalController;
 use App\Http\Controllers\Web\MeController;
@@ -34,6 +35,9 @@ Route::prefix('/profile')
             ->group(function () {
                 Route::get('/', [SettingsController::class, 'index'])
                     ->name('.settings');
+
+                Route::get('/switch-account', [AccountSwitcherController::class, 'settings'])
+                    ->name('.settings.switch-account');
 
                 Route::get('/display', [SettingsController::class, 'display'])
                     ->name('.settings.display');

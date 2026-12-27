@@ -41,6 +41,7 @@ use App\Services\EpisodeViewingService;
 use App\Services\ScrobbleService;
 use App\Support\UserLibraryTouch;
 use App\Traits\InteractsWithSessions;
+use App\Traits\Livewire\ActsAsAccount;
 use App\Traits\Livewire\PresentsAlert;
 use App\Traits\Livewire\PresentsSubscriptionSheet;
 use App\Traits\Web\Auth\ConfirmsIdentity;
@@ -69,7 +70,8 @@ class UserActions extends Component
 {
     use ConfirmsIdentity;
     use InteractsWithSessions;
-    use PresentsAlert;
+    use ActsAsAccount,
+        PresentsAlert;
     use PresentsSubscriptionSheet;
 
     /**
@@ -919,15 +921,16 @@ class UserActions extends Component
     }
 
     /**
-     * Quote a post with the signed-in user's own words.
+     * Quote a post with the user's own words.
      *
-     * @param int    $id
-     * @param string $content
+     * @param int         $id
+     * @param string      $content
+     * @param string|null $author
      *
      * @return void
      */
     #[On('post-quote')]
-    public function quotePost(int $id, string $content): void
+    public function quotePost(int $id, string $content, ?string $author = null): void
     {
         $user = $this->user();
 
@@ -935,8 +938,33 @@ class UserActions extends Component
             return;
         }
 
+        $post = $this->actingAs($author, __('Quote'), fn () => $this->createQuote($id, $content));
+
+        if ($post === null) {
+            $this->dispatch('user-actions-failed');
+            return;
+        }
+
+        $reposted = $post->simpleReposts()
+            ->where('user_id', '=', $user->id)
+            ->exists();
+
+        $this->dispatch('post-reposted', id: $post->id, reposted: $reposted, count: $post->reposts()->count());
+    }
+
+    /**
+     * Creates the signed-in user's quote and returns the quoted post.
+     *
+     * @param int    $id
+     * @param string $content
+     *
+     * @return Post|null
+     */
+    private function createQuote(int $id, string $content): ?Post
+    {
         abort_if(Post::contentLength($content) > Post::maxContentLength(), 422);
 
+        $user = auth()->user();
         $post = Post::withinAudienceOf($user)->findOrFail($id);
 
         try {
@@ -950,14 +978,10 @@ class UserActions extends Component
             ]);
         } catch (AuthorizationException $exception) {
             $this->presentAlert(title: __('Quote'), message: $exception->getMessage());
-            return;
+            return null;
         }
 
-        $reposted = $post->simpleReposts()
-            ->where('user_id', '=', $user->id)
-            ->exists();
-
-        $this->dispatch('post-reposted', id: $post->id, reposted: $reposted, count: $post->reposts()->count());
+        return $post;
     }
 
     /**

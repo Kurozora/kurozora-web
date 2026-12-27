@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\PasskeySignUpRequest;
 use App\Http\Requests\Web\TwoFactorSignInRequest;
 use App\Models\User;
+use App\Services\AccountSwitcherService;
 use App\Services\PasskeyService;
 use Hash;
 use Illuminate\Auth\Events\Registered;
@@ -228,14 +229,15 @@ class PasskeyController extends Controller
         $hasLocalLibrary = session()->pull('hasLocalLibrary', false);
 
         if ($user->hasEnabledTwoFactorAuthentication()) {
-            TwoFactorSignInRequest::challenge($user, true, $hasLocalLibrary);
+            TwoFactorSignInRequest::challenge($user, $hasLocalLibrary);
 
             return response()->json(['redirect' => route('two-factor.sign-in')]);
         }
 
         $request = request()->merge(['hasLocalLibrary' => $hasLocalLibrary]);
 
-        auth()->login($user, true);
+        app(AccountSwitcherService::class)->leaveCurrentAccount();
+        auth()->login($user);
 
         $response = (new Pipeline(app()))->send($request)->through([
             PrepareAuthenticatedSession::class,

@@ -9,6 +9,7 @@ use App\Actions\Web\Auth\RedirectIfTwoFactorAuthenticatable;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\SignInRequest;
 use App\Models\PushSubscription;
+use App\Services\AccountSwitcherService;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -61,14 +62,18 @@ class AuthenticatedSessionController extends Controller
     /**
      * Destroy an authenticated session.
      *
-     * @param Request $request
+     * @param Request                $request
+     * @param AccountSwitcherService $accountSwitcherService
+     *
      * @return Application|Redirector|RedirectResponse
      */
-    public function destroy(Request $request): Application|Redirector|RedirectResponse
+    public function destroy(Request $request, AccountSwitcherService $accountSwitcherService): Application|Redirector|RedirectResponse
     {
         if ($request->session()->has(PushSubscription::SESSION_KEY)) {
             $request->user()?->deletePushSubscription($request->session()->get(PushSubscription::SESSION_KEY)['endpoint']);
         }
+
+        $accountSwitcherService->forget($request->user());
 
         auth()->logout();
 

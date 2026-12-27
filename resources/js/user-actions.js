@@ -1335,6 +1335,11 @@ document.addEventListener('alpine:init', () => {
             this.author = author
             this.content = type === 'edit' ? content : ''
             this.busy = false
+
+            if (this.$refs.quoteAuthor) {
+                this.$refs.quoteAuthor.selectedIndex = 0
+            }
+
             this.$dispatch('open-modal', { id: 'post-' + type })
         },
 
@@ -1375,7 +1380,7 @@ document.addEventListener('alpine:init', () => {
 
         confirmQuote() {
             this.busy = true
-            window.Livewire.dispatch('post-quote', { id: this.id, content: this.content })
+            window.Livewire.dispatch('post-quote', { id: this.id, content: this.content, author: this.$refs.quoteAuthor?.value ?? null })
         },
 
         settle({ id: updatedId }) {

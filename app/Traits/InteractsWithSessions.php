@@ -4,20 +4,11 @@ namespace App\Traits;
 
 use App\Models\PersonalAccessToken;
 use App\Models\Session;
-use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Cookie;
 
 trait InteractsWithSessions
 {
-    /**
-     * The number of minutes a remembered browser stays signed in.
-     *
-     * @var int
-     */
-    private const int REMEMBER_DURATION_MINUTES = 576000;
-
     /**
      * Returns the current browser session as a unified view object.
      *
@@ -93,6 +84,8 @@ trait InteractsWithSessions
                 ->get()
                 ->each
                 ->delete();
+
+            auth()->user()->cycleRememberToken();
         }
 
         if (!empty($appTokenIDs)) {
@@ -124,30 +117,7 @@ trait InteractsWithSessions
             ->each
             ->delete();
 
-        $this->forgetOtherRememberedBrowsers($user);
-    }
-
-    /**
-     * Signs out every other browser that chose to stay signed in, and keeps this browser remembered.
-     *
-     * @param User $user
-     *
-     * @return void
-     */
-    private function forgetOtherRememberedBrowsers(User $user): void
-    {
-        $guard = auth()->guard('web');
-        $recallerName = $guard->getRecallerName();
-
         $user->cycleRememberToken();
-
-        if (request()->hasCookie($recallerName)) {
-            Cookie::queue(cookie(
-                $recallerName,
-                $user->getAuthIdentifier() . '|' . $user->getRememberToken() . '|' . $guard->hashPasswordForCookie($user->getAuthPassword()),
-                self::REMEMBER_DURATION_MINUTES
-            ));
-        }
     }
 
     /**

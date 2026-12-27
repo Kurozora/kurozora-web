@@ -23,13 +23,6 @@ class TwoFactorSignInRequest extends FormRequest
     protected ?User $challengedUser = null;
 
     /**
-     * Indicates if the user wished to be remembered after sign in.
-     *
-     * @var bool
-     */
-    protected bool $remember = false;
-
-    /**
      * Indicates if the user has a local library.
      *
      * @var bool
@@ -103,16 +96,14 @@ class TwoFactorSignInRequest extends FormRequest
      * Challenges the given user for a two-factor code before they're signed in.
      *
      * @param User $user
-     * @param bool $remember
      * @param bool $hasLocalLibrary
      *
      * @return void
      */
-    public static function challenge(User $user, bool $remember, bool $hasLocalLibrary): void
+    public static function challenge(User $user, bool $hasLocalLibrary): void
     {
         session()->put([
             'sign-in.id' => $user->getKey(),
-            'sign-in.remember' => $remember,
             'sign-in.has-local-library' => $hasLocalLibrary,
         ]);
 
@@ -162,20 +153,6 @@ class TwoFactorSignInRequest extends FormRequest
     {
         return redirect()->route('two-factor.sign-in')
             ->withErrors(['code' => __('The provided two-factor authentication code was invalid.')]);
-    }
-
-    /**
-     * Determine if the user wanted to be remembered after sign in.
-     *
-     * @return bool
-     */
-    public function remember(): bool
-    {
-        if (!$this->remember) {
-            $this->remember = $this->session()->pull('sign-in.remember', false);
-        }
-
-        return $this->remember;
     }
 
     /**

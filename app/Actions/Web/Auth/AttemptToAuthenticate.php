@@ -3,6 +3,7 @@
 namespace App\Actions\Web\Auth;
 
 use App\Helpers\SignInRateLimiter;
+use App\Services\AccountSwitcherService;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -17,15 +18,24 @@ class AttemptToAuthenticate
     protected SignInRateLimiter $limiter;
 
     /**
+     * The account switcher service.
+     *
+     * @var AccountSwitcherService
+     */
+    protected AccountSwitcherService $accountSwitcherService;
+
+    /**
      * Create a new controller instance.
      *
-     * @param  SignInRateLimiter  $limiter
+     * @param SignInRateLimiter      $limiter
+     * @param AccountSwitcherService $accountSwitcherService
      *
      * @return void
      */
-    public function __construct(SignInRateLimiter $limiter)
+    public function __construct(SignInRateLimiter $limiter, AccountSwitcherService $accountSwitcherService)
     {
         $this->limiter = $limiter;
+        $this->accountSwitcherService = $accountSwitcherService;
     }
 
     /**
@@ -37,10 +47,14 @@ class AttemptToAuthenticate
      */
     public function handle(Request $request, callable $next): mixed
     {
-        if (auth()->attempt(
+        if (auth()->attemptWhen(
             $request->only('email', 'password'),
-            $request->boolean('remember'))
-        ) {
+            function () {
+                $this->accountSwitcherService->leaveCurrentAccount();
+
+                return true;
+            }
+        )) {
             return $next($request);
         }
 

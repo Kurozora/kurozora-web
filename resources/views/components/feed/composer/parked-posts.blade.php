@@ -1,11 +1,11 @@
-@props(['list', 'isReply' => false])
+@props(['list', 'authors', 'isReply' => false])
 
 @php($isBefore = $list === 'before')
 
 <template x-for="(post, index) in {{ $list }}" :key="post.key">
     <div class="flex gap-2">
         <div class="flex flex-col items-center w-12 shrink-0">
-            <x-user.avatar class="w-12 h-12" :user="auth()->user()" />
+            <x-feed.composer.author-avatar :authors="$authors" />
             <div class="grow border-l border-primary" x-show="{{ $isBefore ? 'true' : 'index < after.length - 1' }}"></div>
         </div>
 

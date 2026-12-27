@@ -7,6 +7,7 @@ use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Cookie;
 
 class SessionAttributes
 {
@@ -30,6 +31,11 @@ class SessionAttributes
             if ($session !== null) {
                 $user->createBrowserSessionAttributes($session);
             }
+        }
+
+        // A leftover remember cookie would undo signing this session out from another device.
+        if ($user !== null && $request->hasCookie($guard->getRecallerName())) {
+            Cookie::queue(Cookie::forget($guard->getRecallerName()));
         }
 
         return $next($request);

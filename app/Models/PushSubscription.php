@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use Illuminate\Auth\Recaller;
+use App\Extensions\KDatabaseSessionHandler;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Http\Request;
@@ -38,7 +38,7 @@ class PushSubscription extends BasePushSubscription
         return [
             'session_id' => $request->session()->getId(),
             'password_fingerprint' => self::fingerprint($user->getAuthPassword()),
-            'remember_fingerprint' => self::staysSignedIn($request) ? self::fingerprint($user->getRememberToken()) : null,
+            'remember_fingerprint' => null,
         ];
     }
 
@@ -54,25 +54,6 @@ class PushSubscription extends BasePushSubscription
         $link = $request->session()->get(self::SESSION_KEY);
 
         return $link !== null && Arr::except($link, 'endpoint') === self::signIn($request);
-    }
-
-    /**
-     * Whether the browser making the request stays signed in after its session ends.
-     *
-     * @param Request $request
-     *
-     * @return bool
-     */
-    private static function staysSignedIn(Request $request): bool
-    {
-        $guard = auth()->guard('web');
-        $recaller = new Recaller((string) $request->cookies->get($guard->getRecallerName()));
-        $rememberToken = $request->user()->getRememberToken();
-
-        return $recaller->valid()
-            && filled($rememberToken)
-            && hash_equals($rememberToken, $recaller->token())
-            && hash_equals($guard->hashPasswordForCookie($request->user()->getAuthPassword()), $recaller->hash());
     }
 
     /**
@@ -98,7 +79,7 @@ class PushSubscription extends BasePushSubscription
     public function scopeSignedIn(Builder $query, User $user): Builder
     {
         $liveSessionIDs = Session::where('user_id', '=', $user->id)
-            ->where('last_activity', '>=', now()->subMinutes(config('session.lifetime'))->getTimestamp())
+            ->where('last_activity', '>=', now()->subMinutes(KDatabaseSessionHandler::SIGNED_IN_LIFETIME_MINUTES)->getTimestamp())
             ->select('id');
         $rememberToken = $user->getRememberToken();
 

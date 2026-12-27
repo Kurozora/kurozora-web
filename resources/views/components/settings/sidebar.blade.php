@@ -1,5 +1,7 @@
 @props(['user' => null, 'active' => null, 'closeUrl', 'standalone' => false])
 
+@inject('accountSwitcherService', 'App\Services\AccountSwitcherService')
+
 <nav
     class="fixed hidden flex-col z-20 mt-2 ml-2 border-primary rounded-xl shadow-lg xl:flex"
     style="width: calc(var(--sidebar-width) - 0.5rem); height: calc(100% - 1rem); border-width: 0.5px"
@@ -47,6 +49,10 @@
                             </p>
                         </div>
                     </x-sidebar-nav-link>
+
+                    @if ($accountSwitcherService->isAvailable())
+                        <x-settings.sidebar-link :href="route('profile.settings.switch-account')" key="switch-account" image="person.arrow.trianglehead.2.circle.fill" :title="__('Switch Account')" :active="$active === 'switch-account'" />
+                    @endif
 
                     @if ($user?->can('contribute') || $user?->hasMoreContributionPages())
                         <x-settings.sidebar-link :href="route('profile.settings.contributions')" key="contributions" image="checkmark.seal" :title="$user->hasMoreContributionPages() ? __('Contributions') : __('Your Contributions')" :active="$active === 'contributions'" />

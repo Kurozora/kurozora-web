@@ -1,3 +1,7 @@
+@inject('accountSwitcherService', 'App\Services\AccountSwitcherService')
+
+@php($authors = $accountSwitcherService->authors())
+
 <div
     x-data="postModals()"
     x-on:post-modal.window="open($event.detail)"
@@ -110,7 +114,19 @@
         </x-slot:title>
 
         <x-slot:content>
-            <div class="pt-4 pb-4 pl-4 pr-4">
+            <div class="flex flex-col gap-4 pt-4 pb-4 pl-4 pr-4">
+                @if ($authors->count() > 1)
+                    <div>
+                        <x-label for="quote-author" :value="__('Post As')" />
+
+                        <x-select id="quote-author" class="mt-1" x-ref="quoteAuthor">
+                            @foreach ($authors as $author)
+                                <option value="{{ $author->slug }}" @selected($loop->first)>{{ $author->username }}</option>
+                            @endforeach
+                        </x-select>
+                    </div>
+                @endif
+
                 <x-textarea class="w-full" rows="4" placeholder="{{ __('Add a comment') }}" x-model="content" />
             </div>
         </x-slot:content>

@@ -112,7 +112,7 @@ class RedirectIfTwoFactorAuthenticatable
      */
     protected function twoFactorChallengeResponse(Request $request, ?User $user): Response
     {
-        TwoFactorSignInRequest::challenge($user, $request->filled('remember'), $request->filled('hasLocalLibrary'));
+        TwoFactorSignInRequest::challenge($user, $request->filled('hasLocalLibrary'));
 
         return $request->wantsJson()
             ? response()->json(['two_factor' => true])

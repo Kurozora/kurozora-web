@@ -99,6 +99,7 @@ use App\Policies\SharedListPolicy;
 use App\Policies\SiteSettingPolicy;
 use App\Providers\SocialiteProviders\AppleProvider;
 use App\Providers\SocialiteProviders\PatreonProvider;
+use App\Services\AccountSwitcherService;
 use App\Services\AppleMusicService;
 use App\Services\AppStoreConnectService;
 use App\Services\AppStoreService;
@@ -596,6 +597,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->scoped(AccountSwitcherService::class);
         $this->app->scoped(ImportRunTracker::class);
 
         // Register Apple Music service.

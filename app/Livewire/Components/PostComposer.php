@@ -6,11 +6,14 @@ use App\Enums\PostAudience;
 use App\Enums\PostReplyPermission;
 use App\Models\Post;
 use App\Models\PostDraft;
+use App\Services\AccountSwitcherService;
 use App\Services\GifSearchService;
 use App\Support\GifProxyUrl;
 use App\Support\GlyphCatalog;
+use App\Traits\Livewire\ActsAsAccount;
 use App\Traits\Livewire\PresentsAlert;
 use BenSampo\Enum\Rules\EnumValue;
+use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Validator;
@@ -24,8 +27,16 @@ use Livewire\WithFileUploads;
 
 class PostComposer extends Component
 {
-    use PresentsAlert,
+    use ActsAsAccount,
+        PresentsAlert,
         WithFileUploads;
+
+    /**
+     * The slug of the account the post is from.
+     *
+     * @var string|null $author
+     */
+    public ?string $author = null;
 
     /**
      * The content of the post.
@@ -302,6 +313,47 @@ class PostComposer extends Component
     }
 
     /**
+     * Continues the post as the given account.
+     *
+     * @param string $slug
+     *
+     * @return array|null
+     */
+    #[Renderless]
+    public function switchAuthor(string $slug): ?array
+    {
+        $previousAuthor = $this->author;
+        $this->author = $slug;
+
+        $features = $this->asAuthor(fn () => [
+            'charLimit' => Post::maxContentLength(),
+            'stickers' => GlyphCatalog::stickersFor(auth()->user()),
+            'emoji' => GlyphCatalog::emojiFor(auth()->user()),
+        ]);
+
+        if ($features === null) {
+            $this->author = $previousAuthor;
+        } else {
+            $this->draftID = null;
+        }
+
+        return $features;
+    }
+
+    /**
+     * Runs the callback as the account the post is from.
+     *
+     * @param Closure $callback
+     * @param mixed   $default
+     *
+     * @return mixed
+     */
+    protected function asAuthor(Closure $callback, mixed $default = null): mixed
+    {
+        return $this->actingAs($this->author, __('Post'), $callback, $default);
+    }
+
+    /**
      * Post the post or thread, or the reply to the parent post.
      *
      * @return void
@@ -313,6 +365,16 @@ class PostComposer extends Component
             return;
         }
 
+        $this->asAuthor($this->createPosts(...));
+    }
+
+    /**
+     * Creates the post or thread for the signed-in user.
+     *
+     * @return void
+     */
+    protected function createPosts(): void
+    {
         $this->validate();
 
         $user = auth()->user();
@@ -352,18 +414,20 @@ class PostComposer extends Component
     #[Renderless]
     public function drafts(bool $isScheduled): array
     {
-        $user = auth()->user();
+        return $this->asAuthor(function () use ($isScheduled) {
+            $user = auth()->user();
 
-        if ($user === null) {
-            return [];
-        }
+            if ($user === null) {
+                return [];
+            }
 
-        return $user->postDrafts()
-            ->with($this->draftParentLoader())
-            ->scheduled($isScheduled)
-            ->get()
-            ->map(fn (PostDraft $draft) => $this->draftForClient($draft))
-            ->all();
+            return $user->postDrafts()
+                ->with($this->draftParentLoader())
+                ->scheduled($isScheduled)
+                ->get()
+                ->map(fn (PostDraft $draft) => $this->draftForClient($draft))
+                ->all();
+        }, []);
     }
 
     /**
@@ -376,23 +440,25 @@ class PostComposer extends Component
     #[Renderless]
     public function openDraft(int $id): ?array
     {
-        $draft = auth()->user()?->postDrafts()
-            ->with($this->draftParentLoader())
-            ->find($id);
-        $this->draftID = $draft?->id;
+        return $this->asAuthor(function () use ($id) {
+            $draft = auth()->user()?->postDrafts()
+                ->with($this->draftParentLoader())
+                ->find($id);
+            $this->draftID = $draft?->id;
 
-        return $draft === null ? null : $this->draftForClient($draft);
+            return $draft === null ? null : $this->draftForClient($draft);
+        });
     }
 
     /**
-     * Stops working on the opened draft.
+     * Starts over with a new post from the signed-in user.
      *
      * @return void
      */
     #[Renderless]
-    public function leaveDraft(): void
+    public function startOver(): void
     {
-        $this->draftID = null;
+        $this->reset(['author', 'draftID']);
     }
 
     /**
@@ -405,13 +471,24 @@ class PostComposer extends Component
     #[Renderless]
     public function saveDraft(array $attributes): bool
     {
-        $user = auth()->user();
-
-        if ($user === null) {
+        if (!auth()->check()) {
             $this->redirectRoute('sign-in', navigate: true);
             return false;
         }
 
+        return $this->asAuthor(fn () => $this->keepDraft($attributes), false);
+    }
+
+    /**
+     * Keeps the draft for the signed-in user.
+     *
+     * @param array $attributes
+     *
+     * @return bool
+     */
+    protected function keepDraft(array $attributes): bool
+    {
+        $user = auth()->user();
         $isScheduled = isset($attributes['scheduled_at']);
         $title = $isScheduled ? __('Schedule Post') : __('Drafts');
 
@@ -455,7 +532,7 @@ class PostComposer extends Component
     #[Renderless]
     public function deleteDraft(int $id): void
     {
-        auth()->user()?->postDrafts()->whereKey($id)->delete();
+        $this->asAuthor(fn () => auth()->user()?->postDrafts()->whereKey($id)->delete());
 
         if ($this->draftID === $id) {
             $this->draftID = null;
@@ -553,6 +630,8 @@ class PostComposer extends Component
 
     public function render()
     {
-        return view('livewire.components.post-composer');
+        return view('livewire.components.post-composer', [
+            'authors' => app(AccountSwitcherService::class)->authors(),
+        ]);
     }
 }

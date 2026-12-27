@@ -10,6 +10,7 @@
         presentation: @js($presentation),
         prefill: @js($prefill),
         continuesThread: @js($continuesThread),
+        signedInAuthor: @js(auth()->user()?->slug),
         signInUrl: @js(auth()->check() ? null : route('sign-in'))
     })"
     class="relative"
@@ -59,11 +60,26 @@
         </div>
     @endif
 
-    <x-feed.composer.parked-posts list="before" :is-reply="$this->isReply" />
+    <x-feed.composer.parked-posts list="before" :authors="$authors" :is-reply="$this->isReply" />
 
     <div class="flex gap-2">
         <div class="flex flex-col items-center w-12 shrink-0">
-            <x-profile-image-view class="w-12 h-12" :user="auth()->user()" />
+            @if ($authors->count() > 1)
+                <button
+                    type="button"
+                    class="relative flex rounded-full"
+                    title="{{ __('Post As') }}"
+                    aria-label="{{ __('Post As') }}"
+                    aria-haspopup="dialog"
+                    x-bind:aria-expanded="dialog === 'author'"
+                    x-on:click="openDialog('author', $event.currentTarget)"
+                    x-on:contextmenu.prevent
+                >
+                    <x-feed.composer.author-avatar :authors="$authors" />
+                </button>
+            @else
+                <x-profile-image-view class="w-12 h-12" :user="auth()->user()" />
+            @endif
             <div class="hidden grow border-l border-primary" x-bind:class="{ 'hidden': after.length === 0 }"></div>
         </div>
 
@@ -225,7 +241,7 @@
         @endif
         </div>
 
-        <x-feed.composer.parked-posts list="after" :is-reply="$this->isReply" />
+        <x-feed.composer.parked-posts list="after" :authors="$authors" :is-reply="$this->isReply" />
 
         @if ($this->isReply)
             <div class="flex flex-col gap-1 pt-1" style="margin-left: 3.5rem">
@@ -502,6 +518,10 @@
 
     <x-feed.composer.link-dialog />
 
+    @if ($authors->count() > 1)
+        <x-feed.composer.author-dialog :authors="$authors" />
+    @endif
+
     @unless ($this->isReply)
         <x-feed.composer.access-dialogs />
         <x-feed.composer.drafts-dialog />
@@ -510,7 +530,7 @@
     @endunless
 
     <script>
-        function composer({ charLimit, audience, replyPermission, stickers, emoji, presentation, prefill, continuesThread, signInUrl }) {
+        function composer({ charLimit, audience, replyPermission, stickers, emoji, presentation, prefill, continuesThread, signedInAuthor, signInUrl }) {
             return {
                 before: [],
                 after: [],
@@ -519,6 +539,7 @@
                 presentation: presentation,
                 prefill: prefill,
                 signInUrl: signInUrl,
+                author: signedInAuthor,
                 isPhone: window.matchMedia('(max-width: 639px)').matches,
                 sheetOpen: false,
                 dialog: null,
@@ -816,12 +837,49 @@
                 },
 
                 discard() {
-                    if (this.draftID !== null) {
-                        this.$wire.leaveDraft()
-                    }
-
                     this.clear()
+                    this.finish()
+                },
+
+                finish() {
                     this.hideSheet()
+
+                    if (this.author !== signedInAuthor || this.$wire.draftID !== null) {
+                        this.useAuthor(signedInAuthor, { charLimit, stickers: stickers || [], emoji: emoji || [] })
+                        this.$wire.startOver()
+                    }
+                },
+
+                async switchAuthor(slug) {
+                    this.closeDialog()
+
+                    if (slug === this.author) return
+
+                    const previousAuthor = this.author
+
+                    this.author = slug
+                    this.isSaving = true
+
+                    const features = await this.$wire.switchAuthor(slug).catch(() => null).finally(() => {
+                        this.isSaving = false
+                    })
+
+                    if (features === null) {
+                        this.author = previousAuthor
+                    } else {
+                        this.draftID = null
+                        this.draftParent = null
+                        this.wasScheduled = false
+                        this.useAuthor(slug, features)
+                    }
+                },
+
+                useAuthor(slug, { charLimit, stickers, emoji }) {
+                    this.author = slug
+                    this.charLimit = charLimit
+                    this.stickers = stickers
+                    this.customEmoji = emoji
+                    this.renderEditMode()
                 },
 
                 onEscape() {
@@ -836,7 +894,7 @@
 
                 onPosted() {
                     this.clear()
-                    this.hideSheet()
+                    this.finish()
 
                     if (this.$wire.parentID) {
                         // Shows the new reply below the open post
@@ -1265,7 +1323,7 @@
                     if (this.scheduledAt !== null) {
                         this.saveDraft(this.scheduledAt).then(isSaved => {
                             if (isSaved) {
-                                this.hideSheet()
+                                this.finish()
                                 this.$dispatch('present-notice', { kind: 'scheduled' })
                             }
                         })

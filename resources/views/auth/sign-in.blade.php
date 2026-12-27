@@ -97,12 +97,7 @@
                         </div>
                     </section>
 
-                    <section class="flex flex-wrap justify-between gap-2 mt-4">
-                        <label for="remember_me" class="flex items-center">
-                            <input id="remember_me" type="checkbox" class="h-4 w-4 rounded-sm focus:ring-0 focus:ring-offset-0 text-tint focus:border-tint" name="remember">
-                            <span class="ml-2 text-sm text-secondary">{{ __('Remember me') }}</span>
-                        </label>
-
+                    <section class="mt-4">
                         @if (Route::has('password.request'))
                             <x-link class="text-sm" href="{{ route('password.request') }}" wire:navigate>
                                 {{ __('Forgot your password? Let’s reset it 📧') }}

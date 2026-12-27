@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Web\Auth;
 
 use App\Actions\Web\Auth\PrepareAuthenticatedSession;
 use App\Actions\Web\Auth\RedirectIfHasLocalLibrary;
+use App\Extensions\KDatabaseSessionHandler;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\TwoFactorSignInRequest;
 use App\Models\User;
+use App\Services\AccountSwitcherService;
 use Hash;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\View\View;
@@ -26,17 +28,25 @@ class SignInWithAppleController extends Controller
     private const int AUTHORIZATION_CODE_LIFETIME_SECONDS = 5 * 60;
     private const int AUTHORIZATION_CODE_LOCK_SECONDS = 30;
     private const int LINKING_LIFETIME_SECONDS = 10 * 60;
+    private const int ADDING_ACCOUNT_LIFETIME_SECONDS = 10 * 60;
 
     /**
      * Redirect the user to Apple to sign in.
      *
-     * @param Request $request
+     * @param Request                $request
+     * @param AccountSwitcherService $accountSwitcherService
      *
      * @return \Symfony\Component\HttpFoundation\RedirectResponse
      */
-    public function signIn(Request $request): \Symfony\Component\HttpFoundation\RedirectResponse
+    public function signIn(Request $request, AccountSwitcherService $accountSwitcherService): \Symfony\Component\HttpFoundation\RedirectResponse
     {
-        session(['hasLocalLibrary' => $request->boolean('hasLocalLibrary')]);
+        $accountSwitcherService->allowCrossSiteReturn();
+
+        session()->forget('siwaLinkingStartedAt');
+        session([
+            'hasLocalLibrary' => $request->boolean('hasLocalLibrary'),
+            'siwaAddingAccountStartedAt' => auth()->check() ? time() : 0,
+        ]);
 
         return $this->redirectToApple();
     }
@@ -48,6 +58,8 @@ class SignInWithAppleController extends Controller
      */
     public function confirm(): \Symfony\Component\HttpFoundation\RedirectResponse
     {
+        session()->forget('siwaAddingAccountStartedAt');
+
         return $this->redirectToApple();
     }
 
@@ -62,6 +74,7 @@ class SignInWithAppleController extends Controller
             return to_route('profile.settings.account');
         }
 
+        session()->forget('siwaAddingAccountStartedAt');
         session(['siwaLinkingStartedAt' => time()]);
 
         return $this->redirectToApple();
@@ -108,22 +121,25 @@ class SignInWithAppleController extends Controller
     /**
      * Handle the providers callback
      *
-     * @param Request $request
+     * @param Request                $request
+     * @param AccountSwitcherService $accountSwitcherService
      *
      * @return RedirectResponse|View
      * @throws LockTimeoutException
      * @throws RandomException
      */
-    public function callback(Request $request): RedirectResponse|View
+    public function callback(Request $request, AccountSwitcherService $accountSwitcherService): RedirectResponse|View
     {
         $isLinking = auth()->check() && time() - (int) session()->pull('siwaLinkingStartedAt', 0) < self::LINKING_LIFETIME_SECONDS;
+        $isAddingAccount = time() - (int) session()->pull('siwaAddingAccountStartedAt', 0) < self::ADDING_ACCOUNT_LIFETIME_SECONDS;
+        $isConfirmingIdentity = auth()->check() && !$isAddingAccount;
 
         if ($request->filled('error')) {
             if ($isLinking) {
                 return to_route('profile.settings.account');
             }
 
-            return auth()->check()
+            return $isConfirmingIdentity
                 ? view('auth.apple-identity-callback', ['isConfirmed' => false])
                 : to_route('sign-in');
         }
@@ -134,7 +150,7 @@ class SignInWithAppleController extends Controller
             return $this->linkAppleAccount($appleAccount);
         }
 
-        if (auth()->check()) {
+        if ($isConfirmingIdentity) {
             return $this->confirmIdentity($appleAccount);
         }
 
@@ -144,12 +160,13 @@ class SignInWithAppleController extends Controller
         $user = $this->findOrCreateUser($appleAccount);
 
         if ($user->hasEnabledTwoFactorAuthentication()) {
-            TwoFactorSignInRequest::challenge($user, true, $request->boolean('hasLocalLibrary'));
+            TwoFactorSignInRequest::challenge($user, $request->boolean('hasLocalLibrary'));
 
             return to_route('two-factor.sign-in');
         }
 
-        auth()->login($user, true);
+        $accountSwitcherService->leaveCurrentAccount();
+        auth()->login($user);
 
         return $this->signInPipeline($request)->then(function () {
             return redirect()->intended();
@@ -179,7 +196,8 @@ class SignInWithAppleController extends Controller
     protected function redirectToApple(): \Symfony\Component\HttpFoundation\RedirectResponse
     {
         // Apple's cross-site callback only carries SameSite=None cookies.
-        Cookie::queue(cookie(session()->getName(), session()->getId(), config('session.lifetime'), sameSite: 'none'));
+        $lifetime = auth()->check() ? KDatabaseSessionHandler::SIGNED_IN_LIFETIME_MINUTES : config('session.lifetime');
+        Cookie::queue(cookie(session()->getName(), session()->getId(), $lifetime, sameSite: 'none'));
 
         return Socialite::driver('apple')
             ->redirect();

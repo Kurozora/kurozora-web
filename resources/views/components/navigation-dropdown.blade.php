@@ -121,6 +121,8 @@
 
                                     <x-hr class="mt-2 mb-2" />
 
+                                    <x-account-switcher />
+
                                     {{-- Authentication --}}
                                     @auth
                                         @if (app(\App\Services\ImpersonationService::class)->isImpersonating())
@@ -197,6 +199,8 @@
                     @endauth
 
                     <x-hr class="mt-4 mb-4" />
+
+                    <x-account-switcher link="sidebar-nav-link" />
 
                     {{-- Authentication --}}
                     <div>
