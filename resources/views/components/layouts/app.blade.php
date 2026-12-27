@@ -21,7 +21,7 @@
 
     <script>
         (function() {
-            let mainElement = document.querySelector("main");
+            let mainElement = document.querySelector("main:not([data-search-overlay])");
             mainElement.style.transition = "opacity 1s";
             mainElement.style.opacity = "1";
         })();
