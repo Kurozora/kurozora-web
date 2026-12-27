@@ -18,21 +18,16 @@ return new class extends Migration
         Schema::create(UserMute::TABLE_NAME, function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('user_id');
-            $table->unsignedBigInteger('muted_user_id');
+            $table->morphs('muteable');
             $table->timestamps();
         });
 
         Schema::table(UserMute::TABLE_NAME, function (Blueprint $table) {
             // Set unique key constraints
-            $table->unique(['user_id', 'muted_user_id']);
+            $table->unique(['user_id', 'muteable_type', 'muteable_id']);
 
             // Set foreign key constraints
             $table->foreign('user_id')
-                ->references('id')
-                ->on(User::TABLE_NAME)
-                ->cascadeOnDelete()
-                ->cascadeOnUpdate();
-            $table->foreign('muted_user_id')
                 ->references('id')
                 ->on(User::TABLE_NAME)
                 ->cascadeOnDelete()

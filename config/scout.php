@@ -172,7 +172,7 @@ return [
                 'rankingRules' => ['sort', 'words', 'typo', 'proximity', 'attribute', 'exactness', 'rank_total:asc'],
                 'filterableAttributes'=> ['id', 'letter', 'duration', 'filler_kind', 'is_nsfw', 'is_special', 'is_premiere', 'is_finale', 'is_verified', 'number', 'number_total', 'season_id', 'tv_rating_id', 'started_at', 'ended_at'],
             ],
-            \App\Models\FeedMessage::TABLE_NAME => [
+            \App\Models\Post::TABLE_NAME => [
                 'searchableAttributes' => ['content'],
                 'sortableAttributes'=> ['created_at'],
                 'rankingRules' => ['sort', 'words', 'typo', 'proximity', 'attribute', 'exactness', 'created_at:desc'],

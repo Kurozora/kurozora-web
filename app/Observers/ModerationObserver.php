@@ -4,9 +4,9 @@ namespace App\Observers;
 
 use App\Enums\StaffActionKind;
 use App\Models\Comment;
-use App\Models\FeedMessage;
 use App\Models\MediaRating;
 use App\Models\ParentalGuideEntry;
+use App\Models\Post;
 use App\Models\StaffAction;
 use App\Models\User;
 
@@ -22,11 +22,11 @@ class ModerationObserver
     /**
      * Records a staff member deleting someone else's content.
      *
-     * @param Comment|FeedMessage|MediaRating|ParentalGuideEntry $model
+     * @param Comment|Post|MediaRating|ParentalGuideEntry $model
      *
      * @return void
      */
-    public function deleted(Comment|FeedMessage|MediaRating|ParentalGuideEntry $model): void
+    public function deleted(Comment|Post|MediaRating|ParentalGuideEntry $model): void
     {
         $staffMember = $this->staffMemberActingOn($model);
 
@@ -36,7 +36,7 @@ class ModerationObserver
 
         $action = match (true) {
             $model instanceof Comment => StaffActionKind::DeleteComment,
-            $model instanceof FeedMessage => StaffActionKind::DeleteFeedMessage,
+            $model instanceof Post => StaffActionKind::DeletePost,
             $model instanceof MediaRating => StaffActionKind::DeleteRating,
             $model instanceof ParentalGuideEntry => StaffActionKind::DeleteParentalGuideEntry,
         };
@@ -49,11 +49,11 @@ class ModerationObserver
     /**
      * Records a staff member changing a Community Pick or a content flag.
      *
-     * @param Comment|FeedMessage|MediaRating|ParentalGuideEntry $model
+     * @param Comment|Post|MediaRating|ParentalGuideEntry $model
      *
      * @return void
      */
-    public function updated(Comment|FeedMessage|MediaRating|ParentalGuideEntry $model): void
+    public function updated(Comment|Post|MediaRating|ParentalGuideEntry $model): void
     {
         $staffMember = $this->staffMemberActingOn($model);
 
@@ -81,11 +81,11 @@ class ModerationObserver
     /**
      * The signed-in user acting on content someone else wrote.
      *
-     * @param Comment|FeedMessage|MediaRating|ParentalGuideEntry $model
+     * @param Comment|Post|MediaRating|ParentalGuideEntry $model
      *
      * @return User|null
      */
-    private function staffMemberActingOn(Comment|FeedMessage|MediaRating|ParentalGuideEntry $model): ?User
+    private function staffMemberActingOn(Comment|Post|MediaRating|ParentalGuideEntry $model): ?User
     {
         $user = auth()->user();
 

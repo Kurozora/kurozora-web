@@ -184,7 +184,7 @@ class Notification extends DatabaseNotification
     }
 
     /**
-     * Returns the sentence naming who liked which messages.
+     * Returns the sentence naming who liked which posts.
      *
      * @return string
      */
@@ -192,14 +192,14 @@ class Notification extends DatabaseNotification
     {
         $people = $this->getData('people') ?? [];
         $likerCount = count($this->getData('userIDs') ?? []);
-        $messageCount = count($this->getData('feedMessageIDs') ?? []);
+        $postCount = count($this->getData('feedMessageIDs') ?? []);
 
         if ($people === []) {
             return __('Someone liked your post.');
         }
 
-        if ($messageCount > 1) {
-            return __(':username liked :count of your posts.', ['username' => $people[0]['username'], 'count' => $messageCount]);
+        if ($postCount > 1) {
+            return __(':username liked :count of your posts.', ['username' => $people[0]['username'], 'count' => $postCount]);
         }
 
         if ($likerCount === 1) {
@@ -292,8 +292,8 @@ class Notification extends DatabaseNotification
             case NewFeedMessageReply::class:
             case NewFeedMessageReShare::class:
             case NewFeedMessageLike::class:
-                $feedMessageID = self::getData('feedMessageID');
-                return $feedMessageID !== null ? route('feed.details', $feedMessageID) : null;
+                $postID = self::getData('feedMessageID');
+                return $postID !== null ? route('feed.details', $postID) : null;
             case NewUserMention::class:
                 $link = self::getData('link');
 

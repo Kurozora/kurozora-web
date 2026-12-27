@@ -46,11 +46,11 @@ final class ReportReason extends Enum
     }
 
     /**
-     * The reasons offered when reporting a feed message.
+     * The reasons offered when reporting a post.
      *
      * @return array<array-key, string>
      */
-    public static function offeredForFeedMessage(): array
+    public static function offeredForPost(): array
     {
         return [
             self::Spam,

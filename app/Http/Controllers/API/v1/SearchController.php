@@ -11,7 +11,7 @@ use App\Http\Requests\SearchRequest;
 use App\Http\Resources\AnimeResourceIdentity;
 use App\Http\Resources\CharacterResourceIdentity;
 use App\Http\Resources\EpisodeResourceIdentity;
-use App\Http\Resources\FeedMessageResource;
+use App\Http\Resources\PostResource;
 use App\Http\Resources\GameResourceIdentity;
 use App\Http\Resources\LiteratureResourceIdentity;
 use App\Http\Resources\PersonResourceIdentity;
@@ -25,7 +25,7 @@ use App\Http\Resources\UserResourceIdentity;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
-use App\Models\FeedMessage;
+use App\Models\Post;
 use App\Models\Franchise;
 use App\Models\Game;
 use App\Models\Manga;
@@ -242,20 +242,20 @@ class SearchController extends Controller
                     break;
                 case SearchType::Posts:
                     $user = auth()->user();
-                    $resource = FeedMessage::search($data['query'] ?? '')
+                    $resource = Post::search($data['query'] ?? '')
                         ->query(function ($query) use ($user) {
                             $query->visibleTo($user)
                                 ->forResource($user);
                         });
-                    $this->filter(FeedMessage::class, $request, $resource);
-                    $this->order(FeedMessage::class, $request, $resource);
+                    $this->filter(Post::class, $request, $resource);
+                    $this->order(Post::class, $request, $resource);
                     $resource = $resource->paginate($data['limit'] ?? 5)
                         ->appends($data);
 
                     $nextPageURL = $this->nextPageUrlFor($request, $resource, $type);
 
                     $response[SearchType::Posts] = [
-                        'data' => FeedMessageResource::collection($resource),
+                        'data' => PostResource::collection($resource),
                         'next' => empty($nextPageURL) ? null : $nextPageURL
                     ];
                     break;

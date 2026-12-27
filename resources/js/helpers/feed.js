@@ -81,13 +81,13 @@ export default class FeedManager {
 
     async #poll() {
         const list = this.#visibleList
-        const messages = list?.querySelector('[data-feed-messages]')
+        const posts = list?.querySelector('[data-posts]')
 
-        if (!messages) {
+        if (!posts) {
             return
         }
 
-        const response = await fetch(this.#url(list, messages), { headers: { Accept: 'application/json' } })
+        const response = await fetch(this.#url(list, posts), { headers: { Accept: 'application/json' } })
 
         if (!response.ok) {
             return
@@ -108,13 +108,13 @@ export default class FeedManager {
     }
 
     async #showNewer(list) {
-        const messages = list.querySelector('[data-feed-messages]')
+        const posts = list.querySelector('[data-posts]')
 
-        if (!messages) {
+        if (!posts) {
             return
         }
 
-        const response = await fetch(this.#url(list, messages), { headers: { Accept: 'text/html' } })
+        const response = await fetch(this.#url(list, posts), { headers: { Accept: 'text/html' } })
 
         if (!response.ok) {
             return
@@ -124,18 +124,18 @@ export default class FeedManager {
 
         if (page?.children.length) {
             list.querySelector('[data-feed-empty]')?.remove()
-            messages.dataset.feedLatest = page.dataset.feedLatest
-            messages.prepend(...page.children)
+            posts.dataset.feedLatest = page.dataset.feedLatest
+            posts.prepend(...page.children)
         }
 
         this.#renderNewerButton(list, 0)
     }
 
-    #url(list, messages) {
+    #url(list, posts) {
         const url = new URL(list.dataset.feedUrl, window.location.origin)
 
-        if (messages.dataset.feedLatest) {
-            url.searchParams.set('after', messages.dataset.feedLatest)
+        if (posts.dataset.feedLatest) {
+            url.searchParams.set('after', posts.dataset.feedLatest)
         }
 
         return url

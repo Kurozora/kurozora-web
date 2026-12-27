@@ -4,8 +4,8 @@ namespace App\Services;
 
 use App\Enums\MediaCollection;
 use App\Events\Notifications\NotificationDeleted;
-use App\Models\FeedMessage;
 use App\Models\Notification;
+use App\Models\Post;
 use App\Models\User;
 use App\Notifications\NewFeedMessageLike;
 use Closure;
@@ -26,40 +26,40 @@ class LikeNotificationService
     private const int PERSON_WINDOW_DAYS = 7;
 
     /**
-     * The length of the message shown in a notification.
+     * The length of the post shown in a notification.
      */
     private const int EXCERPT_LENGTH = 140;
 
     /**
      * Adds a like to the author's notifications.
      *
-     * @param User        $liker
-     * @param FeedMessage $feedMessage
+     * @param User $liker
+     * @param Post $post
      *
      * @return void
      */
-    public function add(User $liker, FeedMessage $feedMessage): void
+    public function add(User $liker, Post $post): void
     {
-        $author = $feedMessage->user;
+        $author = $post->user;
 
         if ($author === null || $author->is($liker) || !$author->canInteractWith($liker)) {
             return;
         }
 
-        if ($author->hasMuted($liker) || $author->hasMutedConversation($feedMessage)) {
+        if ($author->hasMuted($liker) || $author->hasMutedConversation($post)) {
             return;
         }
 
-        [$notification, $isNews] = $this->locked($author, function () use ($author, $liker, $feedMessage) {
+        [$notification, $isNews] = $this->locked($author, function () use ($author, $liker, $post) {
             $notifications = $this->notificationsOf($author);
             $likerID = (string) $liker->id;
-            $messageID = (string) $feedMessage->id;
+            $postID = (string) $post->id;
 
-            if ($notifications->contains(fn (Notification $notification) => $this->covers($notification, $likerID, $messageID))) {
+            if ($notifications->contains(fn (Notification $notification) => $this->covers($notification, $likerID, $postID))) {
                 return [null, false];
             }
 
-            $notification = $this->groupFor($notifications, $likerID, $messageID);
+            $notification = $this->groupFor($notifications, $likerID, $postID);
             $wasUnread = $notification?->isUnread() ?? false;
             $notification ??= $author->notifications()->make([
                 'id' => (string) Str::uuid(),
@@ -70,11 +70,11 @@ class LikeNotificationService
             $this->fill(
                 $notification,
                 collect([$likerID, ...$notification->getData('userIDs') ?? []])->unique(),
-                collect([$messageID, ...$notification->getData('feedMessageIDs') ?? []])->unique()
+                collect([$postID, ...$notification->getData('feedMessageIDs') ?? []])->unique()
             );
 
-            // Liking the same message again isn't news.
-            $isNew = Cache::add(implode(':', ['feed:like-notified', $likerID, $messageID]), true, now()->addDay());
+            // Liking the same post again isn't news.
+            $isNew = Cache::add(implode(':', ['feed:like-notified', $likerID, $postID]), true, now()->addDay());
 
             if ($isNew || !$notification->exists) {
                 $notification->forceFill(['created_at' => now(), 'read_at' => null]);
@@ -93,78 +93,78 @@ class LikeNotificationService
     /**
      * Takes a like out of the author's notifications.
      *
-     * @param User        $liker
-     * @param FeedMessage $feedMessage
+     * @param User $liker
+     * @param Post $post
      *
      * @return void
      */
-    public function remove(User $liker, FeedMessage $feedMessage): void
+    public function remove(User $liker, Post $post): void
     {
         $likerID = (string) $liker->id;
-        $messageID = (string) $feedMessage->id;
+        $postID = (string) $post->id;
 
         $this->withdraw(
-            $feedMessage->user,
-            fn (Notification $notification) => $this->covers($notification, $likerID, $messageID),
-            $messageID,
+            $post->user,
+            fn (Notification $notification) => $this->covers($notification, $likerID, $postID),
+            $postID,
             $likerID
         );
     }
 
     /**
-     * Takes a deleted message out of its author's notifications.
+     * Takes a deleted post out of its author's notifications.
      *
-     * @param FeedMessage $feedMessage
+     * @param Post $post
      *
      * @return void
      */
-    public function forget(FeedMessage $feedMessage): void
+    public function forget(Post $post): void
     {
-        $messageID = (string) $feedMessage->id;
+        $postID = (string) $post->id;
 
         $this->withdraw(
-            $feedMessage->user,
-            fn (Notification $notification) => in_array($messageID, $notification->getData('feedMessageIDs') ?? [], true),
-            $messageID
+            $post->user,
+            fn (Notification $notification) => in_array($postID, $notification->getData('feedMessageIDs') ?? [], true),
+            $postID
         );
     }
 
     /**
-     * Removes a message or liker from the matching notifications.
+     * Removes a post or liker from the matching notifications.
      *
      * @param User|null   $author
      * @param Closure     $matches
-     * @param string      $messageID
+     * @param string      $postID
      * @param string|null $likerID
      *
      * @return void
      */
-    private function withdraw(?User $author, Closure $matches, string $messageID, ?string $likerID = null): void
+    private function withdraw(?User $author, Closure $matches, string $postID, ?string $likerID = null): void
     {
         if ($author === null) {
             return;
         }
 
-        $deletedIDs = $this->locked($author, function () use ($author, $matches, $messageID, $likerID) {
+        $deletedIDs = $this->locked($author, function () use ($author, $matches, $postID, $likerID) {
             $deletedIDs = [];
 
             foreach ($this->notificationsOf($author)->filter($matches) as $notification) {
                 $likerIDs = collect($notification->getData('userIDs'));
-                $messageIDs = collect($notification->getData('feedMessageIDs'));
+                $postIDs = collect($notification->getData('feedMessageIDs'));
 
-                if ($likerID !== null && $messageIDs->count() === 1) {
+                if ($likerID !== null && $postIDs->count() === 1) {
                     $likerIDs = $likerIDs->reject($likerID);
                 } else {
-                    $messageIDs = $messageIDs->reject($messageID);
+                    $postIDs = $postIDs->reject($postID);
                 }
 
-                if ($likerIDs->isEmpty() || $messageIDs->isEmpty()) {
+                if ($likerIDs->isEmpty() || $postIDs->isEmpty()) {
                     $deletedIDs[] = $notification->id;
                     $notification->delete();
                     continue;
                 }
 
-                $this->fill($notification, $likerIDs, $messageIDs);
+                $this->fill($notification, $likerIDs, $postIDs);
                 $notification->save();
             }
 
@@ -208,14 +208,14 @@ class LikeNotificationService
      *
      * @param Notification $notification
      * @param string       $likerID
-     * @param string       $messageID
+     * @param string       $postID
      *
      * @return bool
      */
-    private function covers(Notification $notification, string $likerID, string $messageID): bool
+    private function covers(Notification $notification, string $likerID, string $postID): bool
     {
         return in_array($likerID, $notification->getData('userIDs') ?? [], true)
-            && in_array($messageID, $notification->getData('feedMessageIDs') ?? [], true);
+            && in_array($postID, $notification->getData('feedMessageIDs') ?? [], true);
     }
 
     /**
@@ -223,32 +223,32 @@ class LikeNotificationService
      *
      * @param Collection $notifications
      * @param string     $likerID
-     * @param string     $messageID
+     * @param string     $postID
      *
      * @return Notification|null
      */
-    private function groupFor(Collection $notifications, string $likerID, string $messageID): ?Notification
+    private function groupFor(Collection $notifications, string $likerID, string $postID): ?Notification
     {
-        $ofMessage = $notifications->first(
-            fn (Notification $notification) => $notification->getData('feedMessageIDs') === [$messageID]
+        $ofPost = $notifications->first(
+            fn (Notification $notification) => $notification->getData('feedMessageIDs') === [$postID]
         );
 
-        return $ofMessage ?? $notifications->first(
+        return $ofPost ?? $notifications->first(
             fn (Notification $notification) => $notification->getData('userIDs') === [$likerID]
                 && $notification->created_at->isAfter(now()->subDays(self::PERSON_WINDOW_DAYS))
         );
     }
 
     /**
-     * Fills the notification with the latest people and messages.
+     * Fills the notification with the latest people and posts.
      *
      * @param Notification $notification
      * @param Collection   $likerIDs
-     * @param Collection   $messageIDs
+     * @param Collection   $postIDs
      *
      * @return void
      */
-    private function fill(Notification $notification, Collection $likerIDs, Collection $messageIDs): void
+    private function fill(Notification $notification, Collection $likerIDs, Collection $postIDs): void
     {
         $shownIDs = $likerIDs->take(self::SHOWN_PEOPLE);
         $people = User::with('media')
@@ -264,11 +264,11 @@ class LikeNotificationService
 
         $notification->data = [
             ...$people->first() ?? [],
-            'feedMessageID' => $messageIDs->first(),
-            'excerpt' => Str::limit(FeedMessage::find($messageIDs->first())?->plainContent() ?? '', self::EXCERPT_LENGTH),
+            'feedMessageID' => $postIDs->first(),
+            'excerpt' => Str::limit(Post::find($postIDs->first())?->plainContent() ?? '', self::EXCERPT_LENGTH),
             'people' => $people->all(),
             'userIDs' => $likerIDs->values()->all(),
-            'feedMessageIDs' => $messageIDs->values()->all(),
+            'feedMessageIDs' => $postIDs->values()->all(),
         ];
     }
 }

@@ -3,9 +3,9 @@
 namespace App\Console\Commands\Fixers;
 
 use App\Enums\ReactionType;
-use App\Models\FeedMessage;
 use App\Models\MediaRating;
 use App\Models\ParentalGuideEntry;
+use App\Models\Post;
 use DB;
 use Illuminate\Console\Command;
 use Laravel\Telescope\Telescope;
@@ -33,7 +33,7 @@ class ReactionCounters extends Command
      * @var array
      */
     const array SOURCES = [
-        FeedMessage::class => ['hearts_count' => ReactionType::Heart, 'reactions_count' => null],
+        Post::class => ['hearts_count' => ReactionType::Heart, 'reactions_count' => null],
         MediaRating::class => ['helpful_count' => ReactionType::Helpful, 'unhelpful_count' => ReactionType::Unhelpful],
         ParentalGuideEntry::class => ['helpful_count' => ReactionType::Helpful, 'unhelpful_count' => ReactionType::Unhelpful],
     ];

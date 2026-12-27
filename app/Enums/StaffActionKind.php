@@ -9,7 +9,7 @@ use BenSampo\Enum\Enum;
  * @method static StaffActionKind RemoveRole()
  * @method static StaffActionKind SuspendRoles()
  * @method static StaffActionKind ReinstateRoles()
- * @method static StaffActionKind DeleteFeedMessage()
+ * @method static StaffActionKind DeletePost()
  * @method static StaffActionKind DeleteRating()
  * @method static StaffActionKind DeleteParentalGuideEntry()
  * @method static StaffActionKind MarkCommunityPick()
@@ -63,7 +63,7 @@ final class StaffActionKind extends Enum
     const int RemoveRole               = 1;
     const int SuspendRoles             = 2;
     const int ReinstateRoles           = 3;
-    const int DeleteFeedMessage        = 4;
+    const int DeletePost        = 4;
     const int DeleteRating             = 5;
     const int DeleteParentalGuideEntry = 6;
     const int MarkCommunityPick        = 7;

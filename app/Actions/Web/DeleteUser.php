@@ -3,6 +3,7 @@
 namespace App\Actions\Web;
 
 use App\Contracts\DeletesUsers;
+use App\Models\Post;
 use App\Models\User;
 use App\Services\EntitlementService;
 
@@ -25,6 +26,12 @@ class DeleteUser implements DeletesUsers
                 ]);
 
                 EntitlementService::refreshFlags($child);
+            });
+
+        $user->posts()
+            ->lazyById()
+            ->each(function (Post $post) {
+                $post->delete();
             });
 
         $user->tokens()->delete();

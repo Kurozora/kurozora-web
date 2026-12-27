@@ -12,7 +12,7 @@
         <meta property="og:description" content="{{ $title }}" />
         <meta property="og:image" content="{{ asset('images/promotional/social_preview_icon_only.webp') }}" />
         <meta property="og:type" content="website" />
-        <link rel="canonical" href="{{ route('feed.details', $feedMessage) }}">
+        <link rel="canonical" href="{{ route('feed.details', $post) }}">
     </x-slot:meta>
 
     <x-slot:styles>
@@ -25,30 +25,30 @@
 
     <main>
         <x-back-link :url="route('feed.index')" :label="__('Feed')" :title="__('Post')" :keeps-scroll="true">
-            <p class="text-secondary">{{ trans_choice('{1} :x reply|[2,*] :x replies', $feedMessage->replies_count, ['x' => $feedMessage->replies_count]) }}</p>
+            <p class="text-secondary">{{ trans_choice('{1} :x reply|[2,*] :x replies', $post->replies_count, ['x' => $post->replies_count]) }}</p>
         </x-back-link>
 
         <div class="pb-6 xl:safe-area-inset">
             <section class="mb-4">
-                <x-feed.message-lockup :feed-message="$feedMessage" :is-detail-page="true" />
+                <x-feed.post-lockup :post="$post" :is-detail-page="true" />
             </section>
 
             <section class="pb-4 pl-4 pr-4">
-                @if ($feedMessage->reply_permission->isNot(\App\Enums\FeedMessageReplyPermission::Everyone))
+                @if ($post->reply_permission->isNot(\App\Enums\PostReplyPermission::Everyone))
                     <p class="flex items-center gap-2 pb-4 text-sm text-secondary">
-                        @svg($feedMessage->reply_permission->symbol(), 'fill-current shrink-0', ['width' => '14', 'aria-hidden' => 'true'])
-                        <span>{{ $feedMessage->reply_permission->audienceSummary() }}</span>
+                        @svg($post->reply_permission->symbol(), 'fill-current shrink-0', ['width' => '14', 'aria-hidden' => 'true'])
+                        <span>{{ $post->reply_permission->audienceSummary() }}</span>
                     </p>
                 @endif
 
-                @if ($feedMessage->canBeRepliedToBy(auth()->user()))
-                    <livewire:components.feed-message-composer :parent-message="$feedMessage" />
+                @if ($post->canBeRepliedToBy(auth()->user()))
+                    <livewire:components.post-composer :parent-post="$post" />
                 @endif
             </section>
 
-            @if ($feedMessage->replies_count)
+            @if ($post->replies_count)
                 <section class="border-t border-primary">
-                    <livewire:components.feed-messages :parent-message="$feedMessage" />
+                    <livewire:components.posts :parent-post="$post" />
                 </section>
             @else
                 <div class="border-t border-primary">
@@ -57,6 +57,6 @@
             @endif
         </div>
 
-        <x-feed.message-modals />
+        <x-feed.post-modals />
     </main>
 </x-base-layout>

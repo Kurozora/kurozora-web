@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Web\Profile;
 
 use App\Http\Controllers\Controller;
-use App\Models\FeedMessage;
+use App\Models\Post;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -25,7 +25,7 @@ class MutedController extends Controller
 
         return view('profile.settings.muted-users', [
             'user' => $user,
-            'hasMutedUsers' => $user->userMutes()->exists(),
+            'hasMutedUsers' => $user->mutedUsers()->exists(),
         ]);
     }
 
@@ -58,13 +58,13 @@ class MutedController extends Controller
     {
         return view('profile.settings.muted-conversations', [
             'conversations' => $request->user()
-                ->mutedFeedMessages()
+                ->mutedPosts()
                 ->with('user.media')
                 ->orderByPivot('id', 'desc')
                 ->get()
-                ->map(fn (FeedMessage $feedMessage) => [
-                    'feedMessage' => $feedMessage,
-                    'excerpt' => Str::limit($feedMessage->plainContent(), 140),
+                ->map(fn (Post $post) => [
+                    'post' => $post,
+                    'excerpt' => Str::limit($post->plainContent(), 140),
                 ]),
         ]);
     }

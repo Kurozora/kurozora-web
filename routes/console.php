@@ -15,10 +15,10 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
 /**********************************************/
-// Re-score feed messages within the activity window every fifteen minutes
-Schedule::call(fn () => Artisan::call('calculate:feed_message_ranking'))
+// Re-score posts within the activity window every fifteen minutes
+Schedule::call(fn () => Artisan::call('calculate:post_ranking'))
     ->everyFifteenMinutes()
-    ->name('Calculate feed message ranking')
+    ->name('Calculate post ranking')
     ->withoutOverlapping(30)
     ->onOneServer();
 

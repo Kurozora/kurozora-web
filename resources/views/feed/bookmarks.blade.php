@@ -22,10 +22,10 @@
 
         <div class="pb-6 xl:safe-area-inset">
             <section class="mt-4 border-t border-primary">
-                <livewire:components.feed-messages :bookmarked="true" />
+                <livewire:components.posts :bookmarked="true" />
             </section>
         </div>
 
-        <x-feed.message-modals />
+        <x-feed.post-modals />
     </main>
 </x-base-layout>

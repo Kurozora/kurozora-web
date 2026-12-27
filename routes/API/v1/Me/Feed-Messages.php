@@ -6,6 +6,6 @@ Route::prefix('/feed-messages')
     ->middleware('auth.kurozora')
     ->name('.feed-messages')
     ->group(function () {
-        Route::get('/', [MeController::class, 'getFeedMessages'])
+        Route::get('/', [MeController::class, 'getPosts'])
             ->name('.details');
     });

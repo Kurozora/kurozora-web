@@ -3,7 +3,7 @@
 namespace App\Notifications;
 
 use App\Enums\MediaCollection;
-use App\Models\FeedMessage;
+use App\Models\Post;
 use App\Models\User;
 use App\Notifications\Concerns\BroadcastsAsNotification;
 use Illuminate\Bus\Queueable;
@@ -21,18 +21,18 @@ class NewFeedMessageReShare extends Notification implements ShouldQueue
     /**
      * The message that was replied to.
      *
-     * @var FeedMessage $feedMessage
+     * @var Post $post
      */
-    private FeedMessage $feedMessage;
+    private Post $post;
 
     /**
      * Create a new notification instance.
      *
-     * @param FeedMessage $feedMessage
+     * @param Post $post
      */
-    public function __construct(FeedMessage $feedMessage)
+    public function __construct(Post $post)
     {
-        $this->feedMessage = $feedMessage;
+        $this->post = $post;
     }
 
     /**
@@ -61,7 +61,7 @@ class NewFeedMessageReShare extends Notification implements ShouldQueue
             return true;
         }
 
-        return !$notifiable->hasBlocked($this->feedMessage->user) && !$notifiable->silences($this->feedMessage);
+        return !$notifiable->hasBlocked($this->post->user) && !$notifiable->silences($this->post);
     }
 
     /**
@@ -74,10 +74,10 @@ class NewFeedMessageReShare extends Notification implements ShouldQueue
     public function toDatabase(mixed $notifiable): array
     {
         return [
-            'userID' => (string) $this->feedMessage->user->id,
-            'username' => $this->feedMessage->user->username,
-            'profileImageURL' => $this->feedMessage->user->getFirstMediaFullUrl(MediaCollection::Profile()),
-            'feedMessageID' => (string) $this->feedMessage->id,
+            'userID' => (string) $this->post->user->id,
+            'username' => $this->post->user->username,
+            'profileImageURL' => $this->post->user->getFirstMediaFullUrl(MediaCollection::Profile()),
+            'feedMessageID' => (string) $this->post->id,
         ];
     }
 
@@ -91,10 +91,10 @@ class NewFeedMessageReShare extends Notification implements ShouldQueue
     public function toBroadcast(mixed $notifiable): BroadcastMessage
     {
         return new BroadcastMessage([
-            'userID' => (string) $this->feedMessage->user->id,
-            'username' => $this->feedMessage->user->username,
-            'profileImageURL' => $this->feedMessage->user->getFirstMediaFullUrl(MediaCollection::Profile()),
-            'feedMessageID' => (string) $this->feedMessage->id,
+            'userID' => (string) $this->post->user->id,
+            'username' => $this->post->user->username,
+            'profileImageURL' => $this->post->user->getFirstMediaFullUrl(MediaCollection::Profile()),
+            'feedMessageID' => (string) $this->post->id,
         ]);
     }
 
@@ -107,16 +107,16 @@ class NewFeedMessageReShare extends Notification implements ShouldQueue
      */
     public function toApn(User $notifiable): ApnMessage
     {
-        $username = $this->feedMessage->user->username;
-        $isQuote = trim((string) $this->feedMessage->content) !== '';
+        $username = $this->post->user->username;
+        $isQuote = trim((string) $this->post->content) !== '';
 
         return ApnMessage::create()
-            ->title($isQuote ? $username . ' quoted your message' : $username . ' re-shared your message')
+            ->title($isQuote ? $username . ' quoted your post' : $username . ' reposted your post')
             ->badge($notifiable->unreadNotifications()->count())
-            ->body($isQuote ? $this->feedMessage->content : '')
+            ->body($isQuote ? $this->post->content : '')
             ->custom([
                 'notification_id' => $this->id,
-                'path' => 'feed/' . $this->feedMessage->id,
+                'path' => 'feed/' . $this->post->id,
             ]);
     }
 }

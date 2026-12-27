@@ -3,8 +3,8 @@
 namespace App\Parsers;
 
 use App\Enums\MentionableType;
-use App\Models\FeedMessage;
 use App\Models\Mention;
+use App\Models\Post;
 use App\Models\User;
 use App\Notifications\NewUserMention;
 use Illuminate\Database\Eloquent\Model;
@@ -190,7 +190,7 @@ class MentionParser
             return;
         }
 
-        if ($this->model instanceof FeedMessage && !$this->model->isVisibleTo($recipient)) {
+        if ($this->model instanceof Post && !$this->model->isVisibleTo($recipient)) {
             return;
         }
 

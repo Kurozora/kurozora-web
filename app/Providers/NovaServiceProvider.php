@@ -20,13 +20,12 @@ use App\Nova\Episode;
 use App\Nova\EpisodeTranslation;
 use App\Nova\ExploreCategory;
 use App\Nova\ExploreCategoryItem;
-use App\Nova\FeedMessage;
-use App\Nova\FeedMessageHashtag;
 use App\Nova\Franchise;
 use App\Nova\Game;
 use App\Nova\GameTranslation;
 use App\Nova\Genre;
 use App\Nova\Hashtag;
+use App\Nova\Hashtaggable;
 use App\Nova\LinkPreview;
 use App\Nova\Manga;
 use App\Nova\MangaTranslation;
@@ -53,6 +52,7 @@ use App\Nova\Person;
 use App\Nova\PersonalAccessToken;
 use App\Nova\Platform;
 use App\Nova\Player;
+use App\Nova\Post;
 use App\Nova\Provider;
 use App\Nova\ReconciliationRow;
 use App\Nova\ReconciliationRun;
@@ -270,9 +270,9 @@ if (class_exists('Laravel\Nova\NovaApplicationServiceProvider')) {
                     MenuSection::make(
                         __('Feed'),
                         collect([
-                            FeedMessage::class,
+                            Post::class,
                             Hashtag::class,
-                            FeedMessageHashtag::class,
+                            Hashtaggable::class,
                             LinkPreview::class,
                             Mention::class,
                         ])->map(fn($resource) => MenuItem::resource($resource))

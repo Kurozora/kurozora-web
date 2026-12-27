@@ -52,7 +52,7 @@ class Comment extends KModel
 
         static::saving(function (Comment $comment) {
             // Pre-populate id, otherwise MentionParser can't
-            // associate the FeedMessage model to a mentioned
+            // associate the Post model to a mentioned
             // model. We could of course move the parsing logic
             // to the `saved` static method, but then the parsed
             // content won't be available by the time we use the

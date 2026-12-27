@@ -55,7 +55,7 @@
         <div class="pb-6 xl:safe-area-inset">
             <section class="pt-4 pl-4 pr-4" data-composer-section>
                 <div class="flex flex-col gap-2 w-full">
-                    <livewire:components.feed-message-composer />
+                    <livewire:components.post-composer />
 
 {{--                    <x-textarea wire:model.live.debounce.500ms="message" :autoresize="true" />--}}
 
@@ -91,14 +91,14 @@
             <x-feed.trending-hashtags :hashtags="$trendingHashtags" />
 
             <section class="border-t border-primary {{ $trendingHashtags === [] ? 'mt-4' : '' }}">
-                <x-feed.message-list :deferred="$following" />
+                <x-feed.post-list :deferred="$following" />
 
                 @auth
-                    <x-feed.message-list :following="true" :deferred="!$following" />
+                    <x-feed.post-list :following="true" :deferred="!$following" />
                 @endauth
             </section>
         </div>
 
-        <x-feed.message-modals />
+        <x-feed.post-modals />
     </main>
 </x-base-layout>

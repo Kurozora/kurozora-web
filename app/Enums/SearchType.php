@@ -5,12 +5,12 @@ namespace App\Enums;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
-use App\Models\FeedMessage;
 use App\Models\Franchise;
 use App\Models\Game;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Platform;
+use App\Models\Post;
 use App\Models\Song;
 use App\Models\Studio;
 use App\Models\Tag;
@@ -68,7 +68,7 @@ final class SearchType extends Enum
             Game::class => SearchType::Games(),
             Character::class => SearchType::Characters(),
             Episode::class => SearchType::Episodes(),
-            FeedMessage::class => SearchType::Posts(),
+            Post::class => SearchType::Posts(),
             Person::class => SearchType::People(),
             Platform::class => SearchType::Platforms(),
             Song::class => SearchType::Songs(),

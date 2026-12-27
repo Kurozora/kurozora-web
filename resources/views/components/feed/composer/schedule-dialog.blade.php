@@ -1,4 +1,4 @@
-<div x-data="schedulePicker({ maxMonths: @js(\App\Models\FeedMessageDraft::MAX_MONTHS_AHEAD) })">
+<div x-data="schedulePicker({ maxMonths: @js(\App\Models\PostDraft::MAX_MONTHS_AHEAD) })">
     <x-feed.composer.dialog
         name="schedule"
         :title="__('Schedule post')"

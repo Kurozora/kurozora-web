@@ -75,6 +75,6 @@
             @endif
         </div>
 
-        <x-feed.message-modals />
+        <x-feed.post-modals />
     </main>
 </x-base-layout>

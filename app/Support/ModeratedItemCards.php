@@ -7,7 +7,7 @@ use App\Enums\StaffActionKind;
 use App\Models\Anime;
 use App\Models\Comment;
 use App\Models\Episode;
-use App\Models\FeedMessage;
+use App\Models\Post;
 use App\Models\Game;
 use App\Models\Genre;
 use App\Models\Manga;
@@ -76,7 +76,7 @@ final class ModeratedItemCards
         return match ($modelClass) {
             MediaRating::class => 'description',
             ParentalGuideEntry::class => 'reason',
-            Comment::class, FeedMessage::class => 'content',
+            Comment::class, Post::class => 'content',
             default => null,
         };
     }
@@ -90,7 +90,7 @@ final class ModeratedItemCards
      */
     public static function isTextRequired(string $modelClass): bool
     {
-        return $modelClass === Comment::class || $modelClass === FeedMessage::class;
+        return $modelClass === Comment::class || $modelClass === Post::class;
     }
 
     /**
@@ -145,7 +145,7 @@ final class ModeratedItemCards
     {
         return [
             'user' => fn ($query) => $query->select(['id', 'username', 'slug'])->with(EntryPresentation::withImages(MediaCollection::Profile)),
-            ...($modelClass === FeedMessage::class ? ['parentMessage.user:id,username,slug'] : []),
+            ...($modelClass === Post::class ? ['parentPost.user:id,username,slug'] : []),
         ];
     }
 
@@ -160,7 +160,7 @@ final class ModeratedItemCards
     {
         return match ($modelClass) {
             MediaRating::class => ['is_elevated' => __('Community Pick'), 'is_spoiler' => __('Spoiler')],
-            FeedMessage::class => ['is_spoiler' => __('Spoiler'), 'is_nsfw' => __('NSFW')],
+            Post::class => ['is_spoiler' => __('Spoiler'), 'is_nsfw' => __('NSFW')],
             Comment::class => ['is_spoiler' => __('Spoiler'), 'is_nsfw' => __('NSFW'), 'is_nsfl' => __('NSFL'), 'is_locked' => __('Locked')],
             ParentalGuideEntry::class => ['is_spoiler' => __('Spoiler'), 'is_hidden' => __('Hidden')],
             default => [],
@@ -178,7 +178,7 @@ final class ModeratedItemCards
     {
         return match ($modelClass) {
             MediaRating::class => __('Review'),
-            FeedMessage::class => __('Post'),
+            Post::class => __('Post'),
             Comment::class => __('Comment'),
             ParentalGuideEntry::class => __('Parental Guide Entry'),
             default => class_basename($modelClass),
@@ -254,15 +254,15 @@ final class ModeratedItemCards
                     $item->rating?->description,
                     $item->frequency?->description,
                 ],
-                $item instanceof FeedMessage => [
-                    $item->is_reply && $item->parentMessage?->user !== null ? __('Reply to :x', ['x' => $item->parentMessage->user->username]) : null,
-                    $item->is_reshare && $item->parentMessage?->user !== null ? __('Repost of :x', ['x' => $item->parentMessage->user->username]) : null,
+                $item instanceof Post => [
+                    $item->is_reply && $item->parentPost?->user !== null ? __('Reply to :x', ['x' => $item->parentPost->user->username]) : null,
+                    $item->is_repost && $item->parentPost?->user !== null ? __('Repost of :x', ['x' => $item->parentPost->user->username]) : null,
                 ],
                 default => [],
             })),
             'flags' => collect(self::flagsFor($item::class))->mapWithKeys(fn (string $name, string $flag) => [$flag => (bool) $item->getAttribute($flag)])->all(),
             'openReports' => (int) $item->getAttribute('open_reports_count'),
-            'url' => $item instanceof FeedMessage ? route('feed.details', $item) : ($contextRow['url'] ?? null),
+            'url' => $item instanceof Post ? route('feed.details', $item) : ($contextRow['url'] ?? null),
         ];
     }
 }

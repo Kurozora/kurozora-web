@@ -2,9 +2,9 @@
 
 namespace App\Support;
 
-use App\Models\FeedMessage;
-use App\Models\FeedMessageHashtag;
 use App\Models\Hashtag;
+use App\Models\Hashtaggable;
+use App\Models\Post;
 use Illuminate\Support\Facades\Cache;
 
 final class TrendingHashtags
@@ -59,21 +59,21 @@ final class TrendingHashtags
         $recentSince = now()->subDays(self::RECENT_DAYS);
         $baselineSince = $recentSince->copy()->subWeeks(self::BASELINE_WEEKS);
         $hashtags = Hashtag::TABLE_NAME;
-        $feedMessages = FeedMessage::TABLE_NAME;
-        $feedMessageHashtags = FeedMessageHashtag::TABLE_NAME;
+        $posts = Post::TABLE_NAME;
+        $hashtaggables = Hashtaggable::TABLE_NAME;
 
-        return FeedMessageHashtag::query()
-            ->join($hashtags, $hashtags . '.id', '=', $feedMessageHashtags . '.hashtag_id')
-            ->join($feedMessages, $feedMessages . '.id', '=', $feedMessageHashtags . '.feed_message_id')
-            ->whereNull([$hashtags . '.deleted_at', $feedMessageHashtags . '.deleted_at', $feedMessages . '.audience_user_id'])
-            ->where($feedMessages . '.is_nsfw', '=', false)
-            ->where($feedMessages . '.created_at', '>=', $baselineSince)
+        return Hashtaggable::whereMorphedTo('hashtaggable', Post::class)
+            ->join($hashtags, $hashtags . '.id', '=', $hashtaggables . '.hashtag_id')
+            ->join($posts, $posts . '.id', '=', $hashtaggables . '.hashtaggable_id')
+            ->whereNull([$hashtags . '.deleted_at', $hashtaggables . '.deleted_at', $posts . '.audience_user_id'])
+            ->where($posts . '.is_nsfw', '=', false)
+            ->where($posts . '.created_at', '>=', $baselineSince)
             ->groupBy($hashtags . '.id', $hashtags . '.name')
             ->toBase()
             ->select($hashtags . '.name')
-            ->selectRaw("COUNT(DISTINCT CASE WHEN $feedMessages.created_at >= ? THEN $feedMessages.user_id END) as recent_people", [$recentSince])
-            ->selectRaw("COUNT(DISTINCT CASE WHEN $feedMessages.created_at < ? THEN $feedMessages.user_id END) as baseline_people", [$recentSince])
-            ->selectRaw("COUNT(DISTINCT CASE WHEN $feedMessages.created_at >= ? THEN $feedMessages.id END) as recent_messages", [$recentSince])
+            ->selectRaw("COUNT(DISTINCT CASE WHEN $posts.created_at >= ? THEN $posts.user_id END) as recent_people", [$recentSince])
+            ->selectRaw("COUNT(DISTINCT CASE WHEN $posts.created_at < ? THEN $posts.user_id END) as baseline_people", [$recentSince])
+            ->selectRaw("COUNT(DISTINCT CASE WHEN $posts.created_at >= ? THEN $posts.id END) as recent_posts", [$recentSince])
             ->having('recent_people', '>=', self::MINIMUM_PEOPLE)
             ->get()
             ->map(function (object $hashtag) {
@@ -82,7 +82,7 @@ final class TrendingHashtags
 
                 return [
                     'name' => $hashtag->name,
-                    'count' => (int) $hashtag->recent_messages,
+                    'count' => (int) $hashtag->recent_posts,
                     'score' => $growth ** 2 / $expected,
                 ];
             })

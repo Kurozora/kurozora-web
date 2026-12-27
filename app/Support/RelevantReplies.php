@@ -2,12 +2,12 @@
 
 namespace App\Support;
 
-use App\Models\FeedMessage;
+use App\Models\Post;
 use App\Models\User;
 use App\Models\UserFollow;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 
-final class RelevantReplies extends RankedFeedMessages
+final class RelevantReplies extends RankedPosts
 {
     /**
      * The number of recent replies that are ranked.
@@ -20,7 +20,7 @@ final class RelevantReplies extends RankedFeedMessages
     private const float REPLY_WEIGHT = 3.0;
 
     /**
-     * The factor of replies the author of the message answered.
+     * The factor of replies the author of the post answered.
      */
     private const float ANSWERED_FACTOR = 3.0;
 
@@ -30,24 +30,24 @@ final class RelevantReplies extends RankedFeedMessages
     private const float FOLLOWED_FACTOR = 2.0;
 
     /**
-     * The message whose replies are ranked.
+     * The post whose replies are ranked.
      *
-     * @var FeedMessage $feedMessage
+     * @var Post $post
      */
-    private FeedMessage $feedMessage;
+    private Post $post;
 
     /**
      * Create a new ranking.
      *
-     * @param FeedMessage $feedMessage
-     * @param User|null   $viewer
-     * @param bool        $forResource
+     * @param Post      $post
+     * @param User|null $viewer
+     * @param bool      $forResource
      */
-    public function __construct(FeedMessage $feedMessage, ?User $viewer, bool $forResource = false)
+    public function __construct(Post $post, ?User $viewer, bool $forResource = false)
     {
         parent::__construct($viewer, $forResource);
 
-        $this->feedMessage = $feedMessage;
+        $this->post = $post;
     }
 
     /**
@@ -57,7 +57,7 @@ final class RelevantReplies extends RankedFeedMessages
      */
     protected function cacheKey(): string
     {
-        return 'feed:replies:' . $this->feedMessage->id;
+        return 'feed:replies:' . $this->post->id;
     }
 
     /**
@@ -69,18 +69,18 @@ final class RelevantReplies extends RankedFeedMessages
      */
     protected function rank(int $rankedAt): array
     {
-        $authorID = (int) $this->feedMessage->user_id;
-        $replies = $this->feedMessage->replies()
+        $authorID = (int) $this->post->user_id;
+        $replies = $this->post->replies()
             ->where('created_at', '<=', date('Y-m-d H:i:s', $rankedAt))
             ->orderByDesc('id')
             ->limit(self::POOL_SIZE)
             ->toBase()
             ->get(['id', 'user_id', 'hearts_count', 'replies_count']);
 
-        $answered = FeedMessage::repliesOnly()
-            ->whereIn('parent_feed_message_id', $replies->where('replies_count', '>', 0)->pluck('id'))
+        $answered = Post::repliesOnly()
+            ->whereIn('parent_post_id', $replies->where('replies_count', '>', 0)->pluck('id'))
             ->where('user_id', '=', $authorID)
-            ->pluck('parent_feed_message_id')
+            ->pluck('parent_post_id')
             ->flip();
         $following = $this->viewer === null ? collect() : UserFollow::where('user_id', '=', $this->viewer->id)
             ->where('followable_type', '=', $this->viewer->getMorphClass())
@@ -118,8 +118,8 @@ final class RelevantReplies extends RankedFeedMessages
         }
 
         $query = $this->forResource
-            ? FeedMessage::forResource($this->viewer)
-            : FeedMessage::forLockup($this->viewer);
+            ? Post::forResource($this->viewer)
+            : Post::forLockup($this->viewer);
 
         return $query->notMutedBy($this->viewer, false)
             ->whereKey($ids)

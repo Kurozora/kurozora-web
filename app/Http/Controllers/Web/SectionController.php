@@ -26,7 +26,7 @@ use App\View\Components\Episode\RecentlyWatchedEpisodes;
 use App\View\Components\Episode\ShareSection;
 use App\View\Components\Episode\SuggestedEpisodes;
 use App\View\Components\Episode\ViewingsSection;
-use App\View\Components\Feed\MessageList as FeedMessageList;
+use App\View\Components\Feed\PostList as PostList;
 use App\View\Components\MoreByStudioSection;
 use App\View\Components\Person\MediaSection as PersonMediaSection;
 use App\View\Components\Platform\MediaSection as PlatformMediaSection;
@@ -40,8 +40,8 @@ use App\View\Components\Studio\MediaSection as StudioMediaSection;
 use App\View\Components\StudiosSection;
 use App\View\Components\User\BannerImage;
 use App\View\Components\User\FavoritesSection;
-use App\View\Components\User\FeedMessagesSection;
 use App\View\Components\User\LibrarySection;
+use App\View\Components\User\PostsSection;
 use App\View\Components\User\ProfileImage;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -221,7 +221,7 @@ class SectionController extends Controller
             'anime-favorites' => new FavoritesSection($user, Anime::class),
             'manga-favorites' => new FavoritesSection($user, Manga::class),
             'games-favorites' => new FavoritesSection($user, Game::class),
-            'feed-messages' => new FeedMessagesSection($user),
+            'feed-messages' => new PostsSection($user),
         });
     }
 
@@ -240,7 +240,7 @@ class SectionController extends Controller
     }
 
     /**
-     * Render the feed messages newer than the given id, or count them.
+     * Render the posts newer than the given id, or count them.
      *
      * @param Request $request
      *
@@ -253,13 +253,13 @@ class SectionController extends Controller
 
         if ($request->wantsJson()) {
             return response()->json([
-                'count' => FeedMessageList::query($following)
+                'count' => PostList::query($following)
                     ->when($after !== null, fn ($query) => $query->where('id', '>', $after))
                     ->count(),
             ]);
         }
 
-        return $this->render(new FeedMessageList(
+        return $this->render(new PostList(
             after: $after,
             fragment: true,
             following: $following

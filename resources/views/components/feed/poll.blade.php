@@ -1,9 +1,9 @@
-@props(['feedMessage'])
+@props(['post'])
 
 @php
-    $results = $feedMessage->poll->resultsFor(auth()->user());
+    $results = $post->poll->resultsFor(auth()->user());
     $poll = [
-        'id' => $feedMessage->id,
+        'id' => $post->id,
         'poll' => $results,
         'authenticated' => auth()->check(),
         'signInUrl' => route('sign-in'),
@@ -12,8 +12,8 @@
 
 <div
     {{ $attributes->merge(['class' => 'flex flex-col gap-2']) }}
-    x-data="feedPoll({{ Js::from($poll) }})"
-    x-on:feed-poll-voted.window="sync($event.detail)"
+    x-data="postPoll({{ Js::from($poll) }})"
+    x-on:post-poll-voted.window="sync($event.detail)"
     x-on:user-actions-failed.window="busy = false"
     role="group"
     aria-label="{{ __('Poll') }}"
@@ -48,6 +48,6 @@
     <p class="text-xs text-secondary">
         <span x-text="voteLabel({{ Js::from(__(':x vote')) }}, {{ Js::from(__(':x votes')) }})">{{ $results['voteCount'] === 1 ? __(':x vote', ['x' => 1]) : __(':x votes', ['x' => $results['voteCount']]) }}</span>
         ·
-        <span>{{ $feedMessage->poll->hasEnded() ? __('Final results') : __(':x left', ['x' => $feedMessage->poll->ends_at->diffForHumans(['syntax' => \Carbon\CarbonInterface::DIFF_ABSOLUTE])]) }}</span>
+        <span>{{ $post->poll->hasEnded() ? __('Final results') : __(':x left', ['x' => $post->poll->ends_at->diffForHumans(['syntax' => \Carbon\CarbonInterface::DIFF_ABSOLUTE])]) }}</span>
     </p>
 </div>

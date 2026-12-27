@@ -12,8 +12,8 @@ use App\Http\Requests\GetPaginatedRequest;
 use App\Http\Requests\GetUserIndexRequest;
 use App\Http\Requests\GetUserReviewsRequest;
 use App\Http\Requests\ResetPassword;
-use App\Http\Resources\FeedMessageResource;
 use App\Http\Resources\MediaRatingResource;
+use App\Http\Resources\PostResource;
 use App\Http\Resources\UserResource;
 use App\Http\Resources\UserResourceIdentity;
 use App\Models\MediaRating;
@@ -126,26 +126,26 @@ class UserController extends Controller
     }
 
     /**
-     * Returns the feed messages for a user.
+     * Returns the posts for a user.
      *
      * @param GetPaginatedRequest $request
      * @param User $user
      * @return JsonResponse
      */
-    public function getFeedMessages(GetPaginatedRequest $request, User $user): JsonResponse
+    public function getPosts(GetPaginatedRequest $request, User $user): JsonResponse
     {
         $data = $request->validated();
-        $feedMessages = $user->feedMessages()
+        $posts = $user->posts()
             ->forResource(auth()->user())
             ->orderBy('is_pinned', 'desc')
             ->orderBy('created_at', 'desc')
             ->cursorPaginate($data['limit'] ?? 25);
 
         // Get next page url minus domain
-        $nextPageURL = str_replace($request->root(), '', $feedMessages->nextPageUrl() ?? '');
+        $nextPageURL = str_replace($request->root(), '', $posts->nextPageUrl() ?? '');
 
         return JSONResult::success([
-            'data' => FeedMessageResource::collection($feedMessages),
+            'data' => PostResource::collection($posts),
             'next' => empty($nextPageURL) ? null : $nextPageURL
         ]);
     }
@@ -232,7 +232,7 @@ class UserController extends Controller
     }
 
     /**
-     * The closure for eager loading user relations on feed messages.
+     * The closure for eager loading user relations on posts.
      *
      * @param BelongsTo $belongsTo
      */

@@ -10,10 +10,10 @@ use App\Http\Requests\GetSearchIndexRequest;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
-use App\Models\FeedMessage;
 use App\Models\Game;
 use App\Models\Manga;
 use App\Models\Person;
+use App\Models\Post;
 use App\Models\Song;
 use App\Models\Studio;
 use App\Models\User;
@@ -96,7 +96,7 @@ class SearchController extends Controller
             SearchType::Songs => Song::class,
             SearchType::Studios => Studio::class,
             SearchType::Users => User::class,
-            SearchType::Posts => FeedMessage::class,
+            SearchType::Posts => Post::class,
             default => Anime::class,
         };
     }

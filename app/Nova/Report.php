@@ -74,7 +74,7 @@ class Report extends Resource
             MorphTo::make('Reportable')
                 ->types([
                     MediaRating::class,
-                    FeedMessage::class,
+                    Post::class,
                     ParentalGuideEntry::class,
                 ])
                 ->searchable()

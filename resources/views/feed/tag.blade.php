@@ -31,13 +31,13 @@
         <div class="pb-6 xl:safe-area-inset">
             @if ($hashtag->usage_count > 0)
                 <section class="mt-4 border-t border-primary">
-                    <livewire:components.feed-messages :hashtag="$hashtag" />
+                    <livewire:components.posts :hashtag="$hashtag" />
                 </section>
             @else
                 <x-empty-state :inset="false" icon="number" :heading="__('No Posts')" :description="__('Nothing has been tagged with this hashtag yet.')" />
             @endif
         </div>
 
-        <x-feed.message-modals />
+        <x-feed.post-modals />
     </main>
 </x-base-layout>

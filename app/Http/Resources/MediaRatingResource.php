@@ -113,7 +113,7 @@ class MediaRatingResource extends JsonResource
     }
 
     /**
-     * Get the user details belonging to the feed message.
+     * Get the user details belonging to the post.
      *
      * @return array
      */

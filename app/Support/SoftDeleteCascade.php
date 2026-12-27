@@ -19,11 +19,16 @@ final class SoftDeleteCascade
     public static function register(string $modelClass, Closure $relation): void
     {
         if (!self::usesSoftDeletes($modelClass)) {
-            $modelClass::deleting(fn (Model $model) => $relation($model)->delete());
+            // Returning a value stops the listeners that follow.
+            $modelClass::deleting(function (Model $model) use ($relation) {
+                $relation($model)->delete();
+            });
             return;
         }
 
-        $modelClass::forceDeleting(fn (Model $model) => $relation($model)->forceDelete());
+        $modelClass::forceDeleting(function (Model $model) use ($relation) {
+            $relation($model)->forceDelete();
+        });
 
         $modelClass::softDeleted(function (Model $model) use ($relation) {
             $related = $relation($model);

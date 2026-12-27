@@ -159,7 +159,7 @@ Route::prefix('/profile')
                     ->name('.details');
 
                 Route::get('/sections/{section}', [SectionController::class, 'profile'])
-                    ->where('section', 'banner-image|profile-image|anime-library|manga-library|games-library|anime-favorites|manga-favorites|games-favorites|feed-messages')
+                    ->where('section', 'banner-image|profile-image|anime-library|manga-library|games-library|anime-favorites|manga-favorites|games-favorites|posts')
                     ->middleware('auth')
                     ->name('.section');
 

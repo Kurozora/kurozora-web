@@ -398,7 +398,7 @@ export default class SearchOverlay {
 
         const content = document.importNode(results, true)
         const contents = [content]
-        const modals = page.querySelector('[x-data="feedMessageModals()"]')
+        const modals = page.querySelector('[x-data="postModals()"]')
 
         if (modals) {
             contents.push(document.importNode(modals, true))

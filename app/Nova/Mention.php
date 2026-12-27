@@ -81,7 +81,7 @@ class Mention extends Resource
 
             MorphTo::make('model')
                 ->types([
-                    FeedMessage::class,
+                    Post::class,
                     Comment::class,
                 ])
                 ->sortable()

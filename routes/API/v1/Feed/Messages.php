@@ -1,77 +1,77 @@
 <?php
 
-use App\Http\Controllers\API\v1\FeedMessageController;
+use App\Http\Controllers\API\v1\PostController;
 
 Route::prefix('/messages')
     ->name('.messages')
     ->group(function () {
-        Route::post('/views', [FeedMessageController::class, 'recordViews'])
+        Route::post('/views', [PostController::class, 'recordViews'])
             ->middleware('auth.kurozora:optional')
             ->name('.views');
 
-        Route::get('/{feedMessage}', [FeedMessageController::class, 'details'])
+        Route::get('/{post}', [PostController::class, 'details'])
             ->middleware('auth.kurozora:optional')
-            ->can('view', 'feedMessage')
+            ->can('view', 'post')
             ->name('.details');
 
-        Route::post('/{feedMessage}/update', [FeedMessageController::class, 'update'])
+        Route::post('/{post}/update', [PostController::class, 'update'])
             ->middleware(['auth.kurozora', 'user.not-timed-out'])
-            ->can('update', 'feedMessage')
+            ->can('update', 'post')
             ->name('.update');
 
-        Route::get('/{feedMessage}/replies', [FeedMessageController::class, 'replies'])
+        Route::get('/{post}/replies', [PostController::class, 'replies'])
             ->middleware('auth.kurozora:optional')
-            ->can('view', 'feedMessage')
+            ->can('view', 'post')
             ->name('.replies');
 
-        Route::get('/{feedMessage}/related', [FeedMessageController::class, 'related'])
+        Route::get('/{post}/related', [PostController::class, 'related'])
             ->middleware('auth.kurozora:optional')
-            ->can('view', 'feedMessage')
+            ->can('view', 'post')
             ->name('.related');
 
-        Route::get('/{feedMessage}/quotes', [FeedMessageController::class, 'quotes'])
+        Route::get('/{post}/quotes', [PostController::class, 'quotes'])
             ->middleware('auth.kurozora:optional')
-            ->can('view', 'feedMessage')
+            ->can('view', 'post')
             ->name('.quotes');
 
-        Route::get('/{feedMessage}/re-shares', [FeedMessageController::class, 'reShares'])
+        Route::get('/{post}/re-shares', [PostController::class, 'reposts'])
             ->middleware('auth.kurozora:optional')
-            ->can('view', 'feedMessage')
+            ->can('view', 'post')
             ->name('.reShares');
 
-        Route::post('/{feedMessage}/heart', [FeedMessageController::class, 'heart'])
+        Route::post('/{post}/heart', [PostController::class, 'heart'])
             ->middleware(['auth.kurozora', 'user.not-timed-out'])
-            ->can('view', 'feedMessage')
-            ->can('heart', 'feedMessage')
+            ->can('view', 'post')
+            ->can('heart', 'post')
             ->name('.heart');
 
-        Route::post('/{feedMessage}/bookmark', [FeedMessageController::class, 'bookmark'])
+        Route::post('/{post}/bookmark', [PostController::class, 'bookmark'])
             ->middleware('auth.kurozora')
-            ->can('view', 'feedMessage')
+            ->can('view', 'post')
             ->name('.bookmark');
 
-        Route::post('/{feedMessage}/mute', [FeedMessageController::class, 'mute'])
+        Route::post('/{post}/mute', [PostController::class, 'mute'])
             ->middleware('auth.kurozora')
-            ->can('view', 'feedMessage')
+            ->can('view', 'post')
             ->name('.mute');
 
-        Route::post('/{feedMessage}/vote', [FeedMessageController::class, 'vote'])
+        Route::post('/{post}/vote', [PostController::class, 'vote'])
             ->middleware(['auth.kurozora', 'user.not-timed-out'])
-            ->can('view', 'feedMessage')
+            ->can('view', 'post')
             ->name('.vote');
 
-        Route::post('/{feedMessage}/report', [FeedMessageController::class, 'report'])
+        Route::post('/{post}/report', [PostController::class, 'report'])
             ->middleware(['auth.kurozora', 'user.not-timed-out'])
-            ->can('view', 'feedMessage')
+            ->can('view', 'post')
             ->name('.report');
 
-        Route::post('/{feedMessage}/pin', [FeedMessageController::class, 'pin'])
+        Route::post('/{post}/pin', [PostController::class, 'pin'])
             ->middleware(['auth.kurozora', 'user.not-timed-out'])
-            ->can('update', 'feedMessage')
+            ->can('update', 'post')
             ->name('.pin');
 
-        Route::post('/{feedMessage}/delete', [FeedMessageController::class, 'delete'])
+        Route::post('/{post}/delete', [PostController::class, 'delete'])
             ->middleware(['auth.kurozora', 'user.not-timed-out'])
-            ->can('delete', 'feedMessage')
+            ->can('delete', 'post')
             ->name('.delete');
     });

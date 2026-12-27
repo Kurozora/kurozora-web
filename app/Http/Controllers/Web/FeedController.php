@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Web;
 
 use App\Enums\MentionableType;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\RecordFeedMessageViewsRequest;
-use App\Models\FeedMessage;
+use App\Http\Requests\RecordPostViewsRequest;
 use App\Models\Hashtag;
+use App\Models\Post;
 use App\Models\User;
 use App\Support\TrendingHashtags;
 use Illuminate\Contracts\Foundation\Application;
@@ -27,7 +27,7 @@ class FeedController extends Controller
     /**
      * The list of valid activity tabs.
      */
-    private const array ACTIVITY_TABS = ['quotes', 'reshares'];
+    private const array ACTIVITY_TABS = ['quotes', 'reposts'];
 
     /**
      * The list of valid activity sorts.
@@ -50,65 +50,65 @@ class FeedController extends Controller
     }
 
     /**
-     * Count the views of the feed messages.
+     * Count the views of the posts.
      *
-     * @param RecordFeedMessageViewsRequest $request
+     * @param RecordPostViewsRequest $request
      *
      * @return Response
      */
-    public function recordViews(RecordFeedMessageViewsRequest $request): Response
+    public function recordViews(RecordPostViewsRequest $request): Response
     {
-        FeedMessage::recordViews($request->validated('ids'), $request->ip());
+        Post::recordViews($request->validated('ids'), $request->ip());
 
         return response()->noContent();
     }
 
     /**
-     * Show the share options of a feed message.
+     * Show the share options of a post.
      *
-     * @param FeedMessage $feedMessage
+     * @param Post $post
      *
      * @return Application|Factory|View
      */
-    public function share(FeedMessage $feedMessage): Application|Factory|View
+    public function share(Post $post): Application|Factory|View
     {
         return view('feed.share', [
-            'feedMessage' => $feedMessage->loadMissing('user'),
+            'post' => $post->loadMissing('user'),
         ]);
     }
 
     /**
-     * Show a feed message with its replies.
+     * Show a post with its replies.
      *
-     * @param Request     $request
-     * @param FeedMessage $feedMessage
+     * @param Request $request
+     * @param Post    $post
      *
      * @return Application|Factory|View
      */
-    public function show(Request $request, FeedMessage $feedMessage): Application|Factory|View
+    public function show(Request $request, Post $post): Application|Factory|View
     {
         $authUser = $request->user();
 
-        $feedMessage->loadMissing(FeedMessage::lockupEagerLoads($authUser))
-            ->loadCount(['replies', 'reShares']);
+        $post->loadMissing(Post::lockupEagerLoads($authUser))
+            ->loadCount(['replies', 'reposts']);
 
         if ($authUser !== null) {
-            $feedMessage->loadExists(FeedMessage::viewerStates($authUser));
+            $post->loadExists(Post::viewerStates($authUser));
         }
 
         return view('feed.show', [
-            'feedMessage' => $feedMessage,
+            'post' => $post,
             'title' => __(':author on :app: ":content" :url', [
-                'author' => $feedMessage->user->username,
+                'author' => $post->user->username,
                 'app' => config('app.name'),
-                'content' => $feedMessage->content,
+                'content' => $post->content,
                 'url' => url()->current(),
             ]),
         ]);
     }
 
     /**
-     * Show the feed messages the signed-in user bookmarked.
+     * Show the posts the signed-in user bookmarked.
      *
      * @return Application|Factory|View
      */
@@ -118,7 +118,7 @@ class FeedController extends Controller
     }
 
     /**
-     * Show the feed messages tagged with the given hashtag.
+     * Show the posts tagged with the given hashtag.
      *
      * @param Hashtag $hashtag
      *
@@ -133,14 +133,14 @@ class FeedController extends Controller
     }
 
     /**
-     * Show the quotes and re-shares of a feed message.
+     * Show the quotes and reposts of a post.
      *
-     * @param Request     $request
-     * @param FeedMessage $feedMessage
+     * @param Request $request
+     * @param Post    $post
      *
      * @return Application|Factory|View
      */
-    public function activity(Request $request, FeedMessage $feedMessage): Application|Factory|View
+    public function activity(Request $request, Post $post): Application|Factory|View
     {
         $authUser = $request->user();
         $tab = $request->string('tab')->value();
@@ -155,15 +155,15 @@ class FeedController extends Controller
         }
 
         if ($authUser !== null) {
-            $feedMessage->loadExists(FeedMessage::viewerStates($authUser));
+            $post->loadExists(Post::viewerStates($authUser));
         }
 
-        $hasActivity = $tab === 'reshares'
-            ? $feedMessage->simpleReShares()->exists()
-            : $feedMessage->quoteReShares()->exists();
+        $hasActivity = $tab === 'reposts'
+            ? $post->simpleReposts()->exists()
+            : $post->quoteReposts()->exists();
 
         return view('feed.activity', [
-            'feedMessage' => $feedMessage,
+            'post' => $post,
             'tab' => $tab,
             'sort' => $sort,
             'hasActivity' => $hasActivity,

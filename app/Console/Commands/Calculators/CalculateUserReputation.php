@@ -72,8 +72,8 @@ class CalculateUserReputation extends Command
                         $query->select(DB::raw('COUNT(DISTINCT ' . UserWatchedEpisode::TABLE_NAME . '.episode_id)'));
                     },
                     'library',
-                    'feedMessages',
-                    'resharesReceived',
+                    'posts',
+                    'repostsReceived',
                     'repliesReceived',
                     'heartsReceived',
                     'mediaRatingsWithoutDescription',
@@ -108,8 +108,8 @@ class CalculateUserReputation extends Command
                         $query->select(DB::raw('COUNT(DISTINCT ' . UserWatchedEpisode::TABLE_NAME . '.episode_id)'));
                     },
                     'library',
-                    'feedMessages',
-                    'resharesReceived',
+                    'posts',
+                    'repostsReceived',
                     'repliesReceived',
                     'heartsReceived',
                     'mediaRatingsWithoutDescription',

@@ -20,14 +20,14 @@ use App\Models\AppIcon;
 use App\Models\AppTheme;
 use App\Models\ContributionChange;
 use App\Models\Episode;
-use App\Models\FeedMessage;
-use App\Models\FeedPoll;
 use App\Models\FieldLock;
 use App\Models\Game;
 use App\Models\LibraryEmbed;
 use App\Models\Manga;
 use App\Models\MediaRating;
 use App\Models\ParentalGuideEntry;
+use App\Models\Post;
+use App\Models\PostPoll;
 use App\Models\Report;
 use App\Models\Season;
 use App\Models\User;
@@ -649,15 +649,15 @@ class UserActions extends Component
     }
 
     /**
-     * Mute or unmute the conversation of a feed message for the signed-in user.
+     * Mute or unmute the conversation of a post for the signed-in user.
      *
      * @param int  $id
      * @param bool $muted
      *
      * @return void
      */
-    #[On('feed-message-mute')]
-    public function setFeedMessageMuted(int $id, bool $muted): void
+    #[On('post-mute')]
+    public function setPostMuted(int $id, bool $muted): void
     {
         $user = $this->user();
 
@@ -665,9 +665,9 @@ class UserActions extends Component
             return;
         }
 
-        $user->setConversationMuted(FeedMessage::withinAudienceOf($user)->findOrFail($id), $muted);
+        $user->setConversationMuted(Post::withinAudienceOf($user)->findOrFail($id), $muted);
 
-        $this->dispatch('feed-message-muted', id: $id, muted: $muted);
+        $this->dispatch('post-muted', id: $id, muted: $muted);
         $this->dispatch('present-notice', kind: $muted ? 'muted' : 'unmuted');
     }
 
@@ -703,14 +703,14 @@ class UserActions extends Component
     }
 
     /**
-     * Toggle whether the signed-in user bookmarks a feed message.
+     * Toggle whether the signed-in user bookmarks a post.
      *
      * @param int $id
      *
      * @return void
      */
-    #[On('feed-message-bookmark')]
-    public function toggleFeedMessageBookmark(int $id): void
+    #[On('post-bookmark')]
+    public function togglePostBookmark(int $id): void
     {
         $user = $this->user();
 
@@ -718,22 +718,22 @@ class UserActions extends Component
             return;
         }
 
-        $feedMessage = FeedMessage::withinAudienceOf($user)->findOrFail($id);
-        $bookmarked = $user->toggleBookmark($feedMessage);
+        $post = Post::withinAudienceOf($user)->findOrFail($id);
+        $bookmarked = $user->toggleBookmark($post);
 
-        $this->dispatch('feed-message-bookmarked', id: $feedMessage->id, bookmarked: $bookmarked);
+        $this->dispatch('post-bookmarked', id: $post->id, bookmarked: $bookmarked);
     }
 
     /**
-     * Vote in the poll of a feed message.
+     * Vote in the poll of a post.
      *
      * @param int $id
      * @param int $optionID
      *
      * @return void
      */
-    #[On('feed-poll-vote')]
-    public function voteInFeedPoll(int $id, int $optionID): void
+    #[On('post-poll-vote')]
+    public function voteInPostPoll(int $id, int $optionID): void
     {
         $user = $this->user();
 
@@ -741,21 +741,21 @@ class UserActions extends Component
             return;
         }
 
-        $feedMessage = FeedMessage::withinAudienceOf($user)->with(['user', 'poll'])->findOrFail($id);
+        $post = Post::withinAudienceOf($user)->with(['user', 'poll'])->findOrFail($id);
 
-        if ($feedMessage->poll === null) {
+        if ($post->poll === null) {
             return;
         }
 
-        if (!$user->canInteractWith($feedMessage->user)) {
+        if (!$user->canInteractWith($post->user)) {
             $this->presentAlert(title: __('Poll'), message: __('You are not allowed to engage with this user.'));
         } else {
-            $feedMessage->poll->vote($user, $optionID);
+            $post->poll->vote($user, $optionID);
         }
 
-        $feedMessage->poll->load(FeedPoll::resultEagerLoads($user));
+        $post->poll->load(PostPoll::resultEagerLoads($user));
 
-        $this->dispatch('feed-poll-voted', id: $feedMessage->id, poll: $feedMessage->poll->resultsFor($user));
+        $this->dispatch('post-poll-voted', id: $post->id, poll: $post->poll->resultsFor($user));
     }
 
     /**
@@ -801,14 +801,14 @@ class UserActions extends Component
     }
 
     /**
-     * Toggle whether the signed-in user hearts a feed message.
+     * Toggle whether the signed-in user hearts a post.
      *
      * @param int $id
      *
      * @return void
      */
-    #[On('feed-message-heart')]
-    public function toggleFeedMessageHeart(int $id): void
+    #[On('post-heart')]
+    public function togglePostHeart(int $id): void
     {
         $user = $this->user();
 
@@ -816,22 +816,22 @@ class UserActions extends Component
             return;
         }
 
-        $feedMessage = FeedMessage::withinAudienceOf($user)->findOrFail($id);
-        $hearted = $user->toggleHeart($feedMessage) === 1;
-        $count = (int) $feedMessage->refresh()->hearts_count;
+        $post = Post::withinAudienceOf($user)->findOrFail($id);
+        $hearted = $user->toggleHeart($post) === 1;
+        $count = (int) $post->refresh()->hearts_count;
 
-        $this->dispatch('feed-message-hearted', id: $feedMessage->id, hearted: $hearted, count: $count);
+        $this->dispatch('post-hearted', id: $post->id, hearted: $hearted, count: $count);
     }
 
     /**
-     * Toggle the signed-in user's plain re-share of a feed message.
+     * Toggle the signed-in user's plain repost of a post.
      *
      * @param int $id
      *
      * @return void
      */
-    #[On('feed-message-reshare')]
-    public function toggleFeedMessageReShare(int $id): void
+    #[On('post-repost')]
+    public function togglePostRepost(int $id): void
     {
         $user = $this->user();
 
@@ -839,19 +839,22 @@ class UserActions extends Component
             return;
         }
 
-        $feedMessage = FeedMessage::withinAudienceOf($user)->findOrFail($id);
-        $reShares = $feedMessage->simpleReShares()
-            ->where('user_id', '=', $user->id);
+        $post = Post::withinAudienceOf($user)->findOrFail($id);
+        $reposts = $post->simpleReposts()
+            ->where('user_id', '=', $user->id)
+            ->get();
 
-        if ($reShares->exists()) {
-            $reShares->delete();
-            $reShared = false;
+        if ($reposts->isNotEmpty()) {
+            $reposts->each(function (Post $repost) {
+                $repost->delete();
+            });
+            $reposted = false;
         } else {
             try {
-                FeedMessage::createFor($user, [
-                    'parent_id' => $feedMessage->id,
+                Post::createFor($user, [
+                    'parent_id' => $post->id,
                     'content' => '',
-                    'is_reshare' => true,
+                    'is_repost' => true,
                     'is_reply' => false,
                     'is_nsfw' => false,
                     'is_spoiler' => false,
@@ -861,22 +864,22 @@ class UserActions extends Component
                 return;
             }
 
-            $reShared = true;
+            $reposted = true;
         }
 
-        $this->dispatch('feed-message-reshared', id: $feedMessage->id, reshared: $reShared, count: $feedMessage->reShares()->count());
+        $this->dispatch('post-reposted', id: $post->id, reposted: $reposted, count: $post->reposts()->count());
     }
 
     /**
-     * Quote a feed message with the signed-in user's own words.
+     * Quote a post with the signed-in user's own words.
      *
      * @param int    $id
      * @param string $content
      *
      * @return void
      */
-    #[On('feed-message-quote')]
-    public function quoteFeedMessage(int $id, string $content): void
+    #[On('post-quote')]
+    public function quotePost(int $id, string $content): void
     {
         $user = $this->user();
 
@@ -884,15 +887,15 @@ class UserActions extends Component
             return;
         }
 
-        abort_if(FeedMessage::contentLength($content) > FeedMessage::maxContentLength(), 422);
+        abort_if(Post::contentLength($content) > Post::maxContentLength(), 422);
 
-        $feedMessage = FeedMessage::withinAudienceOf($user)->findOrFail($id);
+        $post = Post::withinAudienceOf($user)->findOrFail($id);
 
         try {
-            FeedMessage::createFor($user, [
-                'parent_id' => $feedMessage->id,
+            Post::createFor($user, [
+                'parent_id' => $post->id,
                 'content' => $content,
-                'is_reshare' => true,
+                'is_repost' => true,
                 'is_reply' => false,
                 'is_nsfw' => false,
                 'is_spoiler' => false,
@@ -902,23 +905,23 @@ class UserActions extends Component
             return;
         }
 
-        $reShared = $feedMessage->simpleReShares()
+        $reposted = $post->simpleReposts()
             ->where('user_id', '=', $user->id)
             ->exists();
 
-        $this->dispatch('feed-message-reshared', id: $feedMessage->id, reshared: $reShared, count: $feedMessage->reShares()->count());
+        $this->dispatch('post-reposted', id: $post->id, reposted: $reposted, count: $post->reposts()->count());
     }
 
     /**
-     * Replace the content of a feed message the signed-in user wrote.
+     * Replace the content of a post the signed-in user wrote.
      *
      * @param int    $id
      * @param string $content
      *
      * @return void
      */
-    #[On('feed-message-edit')]
-    public function editFeedMessage(int $id, string $content): void
+    #[On('post-edit')]
+    public function editPost(int $id, string $content): void
     {
         $user = $this->user();
 
@@ -926,21 +929,21 @@ class UserActions extends Component
             return;
         }
 
-        abort_if(FeedMessage::contentLength($content) > FeedMessage::maxContentLength(), 422);
+        abort_if(Post::contentLength($content) > Post::maxContentLength(), 422);
 
-        $feedMessage = FeedMessage::find($id);
+        $post = Post::find($id);
 
-        if ($feedMessage === null || !$user->can('update', $feedMessage)) {
+        if ($post === null || !$user->can('update', $post)) {
             return;
         }
 
-        $feedMessage->update(['content' => $content]);
+        $post->update(['content' => $content]);
 
-        $this->dispatch('feed-message-edited', id: $id, content: $content);
+        $this->dispatch('post-edited', id: $id, content: $content);
     }
 
     /**
-     * File the signed-in user's report of a feed message.
+     * File the signed-in user's report of a post.
      *
      * @param int    $id
      * @param string $reason
@@ -948,8 +951,8 @@ class UserActions extends Component
      *
      * @return void
      */
-    #[On('feed-message-report')]
-    public function reportFeedMessage(int $id, string $reason, string $details): void
+    #[On('post-report')]
+    public function reportPost(int $id, string $reason, string $details): void
     {
         $user = $this->user();
 
@@ -957,32 +960,32 @@ class UserActions extends Component
             return;
         }
 
-        $feedMessage = FeedMessage::withinAudienceOf($user)->findOrFail($id);
+        $post = Post::withinAudienceOf($user)->findOrFail($id);
         $validator = Validator::make(['reason' => $reason, 'details' => $details], [
-            'reason' => ['bail', 'required', 'string', Rule::in(ReportReason::offeredForFeedMessage())],
+            'reason' => ['bail', 'required', 'string', Rule::in(ReportReason::offeredForPost())],
             'details' => ['bail', 'nullable', 'string', 'max:1000', 'required_if:reason,' . ReportReason::Other],
         ]);
 
         if ($validator->fails()) {
-            $this->dispatch('feed-message-report-failed', id: $id, message: $validator->errors()->first());
+            $this->dispatch('post-report-failed', id: $id, message: $validator->errors()->first());
             return;
         }
 
-        $this->report($user, $feedMessage, $reason, $details);
+        $this->report($user, $post, $reason, $details);
 
-        $this->dispatch('feed-message-reported', id: $id);
+        $this->dispatch('post-reported', id: $id);
     }
 
     /**
-     * Toggle whether a feed message the signed-in user wrote is pinned to their profile.
+     * Toggle whether a post the signed-in user wrote is pinned to their profile.
      *
      * @param int $id
      *
      * @return void
      * @throws Throwable
      */
-    #[On('feed-message-pin')]
-    public function toggleFeedMessagePin(int $id): void
+    #[On('post-pin')]
+    public function togglePostPin(int $id): void
     {
         $user = $this->user();
 
@@ -990,24 +993,24 @@ class UserActions extends Component
             return;
         }
 
-        $feedMessage = FeedMessage::withinAudienceOf($user)->findOrFail($id);
+        $post = Post::withinAudienceOf($user)->findOrFail($id);
 
-        abort_unless($user->can('update', $feedMessage), 403);
+        abort_unless($user->can('update', $post), 403);
 
-        $pinned = $user->togglePin($feedMessage);
+        $pinned = $user->togglePin($post);
 
-        $this->dispatch('feed-message-pinned', id: $id, pinned: $pinned);
+        $this->dispatch('post-pinned', id: $id, pinned: $pinned);
     }
 
     /**
-     * Delete a feed message the signed-in user wrote or moderates.
+     * Delete a post the signed-in user wrote or moderates.
      *
      * @param int $id
      *
      * @return void
      */
-    #[On('feed-message-delete')]
-    public function deleteFeedMessage(int $id): void
+    #[On('post-delete')]
+    public function deletePost(int $id): void
     {
         $user = $this->user();
 
@@ -1015,15 +1018,15 @@ class UserActions extends Component
             return;
         }
 
-        $feedMessage = FeedMessage::find($id);
+        $post = Post::find($id);
 
-        if ($feedMessage === null || !$user->can('delete', $feedMessage)) {
+        if ($post === null || !$user->can('delete', $post)) {
             return;
         }
 
-        $feedMessage->delete();
+        $post->delete();
 
-        $this->dispatch('feed-message-deleted', id: $id);
+        $this->dispatch('post-deleted', id: $id);
     }
 
     /**
@@ -1818,16 +1821,16 @@ class UserActions extends Component
     }
 
     /**
-     * File one report per user on a review or feed message that isn't their own.
+     * File one report per user on a review or post that isn't their own.
      *
-     * @param User                    $user
-     * @param MediaRating|FeedMessage $reportable
-     * @param string                  $reason
-     * @param string                  $details
+     * @param User             $user
+     * @param MediaRating|Post $reportable
+     * @param string           $reason
+     * @param string           $details
      *
      * @return void
      */
-    protected function report(User $user, MediaRating|FeedMessage $reportable, string $reason, string $details): void
+    protected function report(User $user, MediaRating|Post $reportable, string $reason, string $details): void
     {
         if ((int) $reportable->user_id === $user->id) {
             return;

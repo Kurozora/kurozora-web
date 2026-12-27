@@ -8,9 +8,9 @@ use App\Enums\ReportReason;
 use App\Enums\ReportResolution;
 use App\Enums\StaffActionKind;
 use App\Models\Comment;
-use App\Models\FeedMessage;
 use App\Models\MediaRating;
 use App\Models\ParentalGuideEntry;
+use App\Models\Post;
 use App\Models\Report;
 use App\Models\StaffAction;
 use App\Models\User;
@@ -32,7 +32,7 @@ class ModerationService
      */
     const array KINDS = [
         'reviews' => MediaRating::class,
-        'feed-messages' => FeedMessage::class,
+        'feed-messages' => Post::class,
         'comments' => Comment::class,
         'parental-guide' => ParentalGuideEntry::class,
     ];

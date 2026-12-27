@@ -20,8 +20,8 @@ use App\Models\Episode;
 use App\Models\EpisodeTranslation;
 use App\Models\ExploreCategory;
 use App\Models\ExploreCategoryItem;
-use App\Models\FeedMessage;
-use App\Models\FeedMessageHashtag;
+use App\Models\Post;
+use App\Models\Hashtaggable;
 use App\Models\Franchise;
 use App\Models\Game;
 use App\Models\GameTranslation;
@@ -85,7 +85,7 @@ use App\Models\View;
 use App\Observers\AnimeObserver;
 use App\Observers\ContributionObserver;
 use App\Observers\ContributionTranslationObserver;
-use App\Observers\FeedMessageObserver;
+use App\Observers\PostObserver;
 use App\Observers\MediaRatingObserver;
 use App\Observers\ModerationObserver;
 use App\Observers\ReactionObserver;
@@ -448,7 +448,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Register observers
         Anime::observe(AnimeObserver::class);
-        FeedMessage::observe(FeedMessageObserver::class);
+        Post::observe(PostObserver::class);
         UserLibrary::observe(UserStateObserver::class);
         MediaRating::observe(MediaRatingObserver::class);
         MediaRating::observe(UserStateObserver::class);
@@ -458,11 +458,11 @@ class AppServiceProvider extends ServiceProvider
         UserFollow::observe(UserStateObserver::class);
         UserBlock::observe(UserStateObserver::class);
         UserWatchedEpisode::observe(UserStateObserver::class);
-        FeedMessage::observe(UserStateObserver::class);
+        Post::observe(UserStateObserver::class);
         Reaction::observe(UserStateObserver::class);
         Reaction::observe(ReactionObserver::class);
         Comment::observe(ModerationObserver::class);
-        FeedMessage::observe(ModerationObserver::class);
+        Post::observe(ModerationObserver::class);
         MediaRating::observe(ModerationObserver::class);
         ParentalGuideEntry::observe(ModerationObserver::class);
         Timeout::observe(TimeoutObserver::class);
@@ -696,7 +696,7 @@ class AppServiceProvider extends ServiceProvider
             ],
             ModerationPolicy::class => [
                 Comment::class,
-                FeedMessageHashtag::class,
+                Hashtaggable::class,
                 Hashtag::class,
                 LinkPreview::class,
                 Mention::class,

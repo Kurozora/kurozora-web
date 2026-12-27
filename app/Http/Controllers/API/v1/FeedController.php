@@ -6,9 +6,9 @@ use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GetPaginatedRequest;
 use App\Http\Requests\PostFeedRequest;
-use App\Http\Resources\FeedMessageResource;
-use App\Models\FeedMessage;
+use App\Http\Resources\PostResource;
 use App\Models\Hashtag;
+use App\Models\Post;
 use App\Models\User;
 use App\Support\FeedRanking;
 use App\Support\GlyphCatalog;
@@ -21,7 +21,7 @@ use Illuminate\Pagination\CursorPaginator;
 class FeedController extends Controller
 {
     /**
-     * Post a new message to the feed.
+     * Adds a new post to the feed.
      *
      * @param PostFeedRequest $request
      *
@@ -33,12 +33,12 @@ class FeedController extends Controller
         $data = $request->validated();
         $user = auth()->user();
 
-        $feedMessage = FeedMessage::createFor($user, [
+        $post = Post::createFor($user, [
             'parent_id' => $data['parent_id'] ?? null,
             'content' => $request->input('content') ?? $request->input('body'),
             'is_nsfw' => $data['is_nsfw'] ?? false,
             'is_reply' => $data['is_reply'] ?? false,
-            'is_reshare' => $data['is_reshare'] ?? false,
+            'is_repost' => $data['is_reshare'] ?? false,
             'is_spoiler' => $data['is_spoiler'] ?? false,
             'mentions' => $data['mentions'] ?? [],
             'poll' => $data['poll'] ?? null,
@@ -47,12 +47,12 @@ class FeedController extends Controller
         ]);
 
         if (isset($data['draft_id'])) {
-            $user->feedMessageDrafts()->whereKey($data['draft_id'])->delete();
+            $user->postDrafts()->whereKey($data['draft_id'])->delete();
         }
 
         return JSONResult::success([
-            'data' => FeedMessageResource::collection([
-                FeedMessage::forResource($user)->findOrFail($feedMessage->id),
+            'data' => PostResource::collection([
+                Post::forResource($user)->findOrFail($post->id),
             ]),
         ]);
     }
@@ -73,7 +73,7 @@ class FeedController extends Controller
             ->pluck(User::TABLE_NAME . '.id')
             ->add($user->id);
 
-        $feed = FeedMessage::noReplies()
+        $feed = Post::noReplies()
             ->notMutedBy($user)
             ->forResource($user)
             ->whereIn('user_id', $userIDs)
@@ -95,7 +95,7 @@ class FeedController extends Controller
         $data = $request->validated();
         $user = auth()->user();
 
-        $feed = FeedMessage::noReplies()
+        $feed = Post::noReplies()
             ->notMutedBy($user)
             ->forResource($user)
             ->orderByDesc('created_at')
@@ -105,7 +105,7 @@ class FeedController extends Controller
     }
 
     /**
-     * Returns the feed messages ranked for the user.
+     * Returns the posts ranked for the user.
      *
      * @param GetPaginatedRequest $request
      *
@@ -122,7 +122,7 @@ class FeedController extends Controller
     }
 
     /**
-     * Returns the feed messages the user bookmarked.
+     * Returns the posts the user bookmarked.
      *
      * @param GetPaginatedRequest $request
      *
@@ -133,7 +133,7 @@ class FeedController extends Controller
         $data = $request->validated();
         $user = auth()->user();
 
-        $feed = $user->bookmarkedFeedMessages()
+        $feed = $user->bookmarkedPosts()
             ->visibleTo($user)
             ->forResource($user)
             ->orderByPivot('id', 'desc')
@@ -175,7 +175,7 @@ class FeedController extends Controller
     }
 
     /**
-     * Returns the feed messages tagged with the given hashtag.
+     * Returns the posts tagged with the given hashtag.
      *
      * @param GetPaginatedRequest $request
      * @param Hashtag             $hashtag
@@ -187,7 +187,7 @@ class FeedController extends Controller
         $data = $request->validated();
         $user = auth()->user();
 
-        $feed = $hashtag->feedMessages()
+        $feed = $hashtag->posts()
             ->notMutedBy($user)
             ->forResource($user)
             ->orderByDesc('created_at')
@@ -197,7 +197,7 @@ class FeedController extends Controller
     }
 
     /**
-     * Returns the response of a page of feed messages.
+     * Returns the response of a page of posts.
      *
      * @param Request         $request
      * @param CursorPaginator $feed
@@ -209,7 +209,7 @@ class FeedController extends Controller
         $nextPageURL = str_replace($request->root(), '', $feed->nextPageUrl() ?? '');
 
         return JSONResult::success([
-            'data' => FeedMessageResource::collection($feed),
+            'data' => PostResource::collection($feed),
             'next' => empty($nextPageURL) ? null : $nextPageURL,
         ]);
     }

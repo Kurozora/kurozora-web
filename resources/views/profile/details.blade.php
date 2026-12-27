@@ -192,19 +192,19 @@
                     </section>
                 @endif
 
-                <x-user.feed-messages-section :user="$user" />
+                <x-user.posts-section :user="$user" />
             </div>
         </div>
 
         @auth
             @if (!$isBlockedBy)
                 <div x-show="!blocked" @if ($isBlocked) style="display: none;" @endif>
-                    <livewire:components.feed-message-composer presentation="sheet" :prefill="$isOwner ? '' : '@' . $user->slug . ' '" />
+                    <livewire:components.post-composer presentation="sheet" :prefill="$isOwner ? '' : '@' . $user->slug . ' '" />
                 </div>
             @endif
         @endauth
 
-        <x-feed.message-modals />
+        <x-feed.post-modals />
 
         <x-share-modal
             id="share"

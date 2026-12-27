@@ -1,7 +1,7 @@
 <?php
 
 use App\Http\Controllers\API\v1\FeedController;
-use App\Http\Controllers\API\v1\FeedMessageDraftController;
+use App\Http\Controllers\API\v1\PostDraftController;
 
 Route::prefix('/feed')
     ->name('.feed')
@@ -26,22 +26,22 @@ Route::prefix('/feed')
             ->middleware('auth.kurozora')
             ->name('.bookmarks');
 
-        Route::get('/drafts', [FeedMessageDraftController::class, 'index'])
+        Route::get('/drafts', [PostDraftController::class, 'index'])
             ->middleware('auth.kurozora')
             ->name('.drafts');
 
-        Route::post('/drafts', [FeedMessageDraftController::class, 'create'])
+        Route::post('/drafts', [PostDraftController::class, 'create'])
             ->middleware(['auth.kurozora', 'user.not-timed-out'])
             ->name('.drafts.create');
 
-        Route::post('/drafts/{feedMessageDraft}/update', [FeedMessageDraftController::class, 'update'])
+        Route::post('/drafts/{postDraft}/update', [PostDraftController::class, 'update'])
             ->middleware(['auth.kurozora', 'user.not-timed-out'])
-            ->can('update', 'feedMessageDraft')
+            ->can('update', 'postDraft')
             ->name('.drafts.update');
 
-        Route::post('/drafts/{feedMessageDraft}/delete', [FeedMessageDraftController::class, 'delete'])
+        Route::post('/drafts/{postDraft}/delete', [PostDraftController::class, 'delete'])
             ->middleware('auth.kurozora')
-            ->can('delete', 'feedMessageDraft')
+            ->can('delete', 'postDraft')
             ->name('.drafts.delete');
 
         Route::get('/glyphs', [FeedController::class, 'glyphs'])

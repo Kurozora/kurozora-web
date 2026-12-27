@@ -7,10 +7,10 @@ use App\Http\Controllers\Web\SearchSuggestionsController;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
-use App\Models\FeedMessage;
 use App\Models\Game;
 use App\Models\Manga;
 use App\Models\Person;
+use App\Models\Post;
 use App\Models\SearchQuery;
 use App\Models\Song;
 use App\Models\Studio;
@@ -198,7 +198,7 @@ class SearchResults extends Component
             Anime::class, Game::class, Manga::class => fn (Builder $query) => $this->hydrateTitles($query),
             Character::class, Song::class => fn (Builder $query) => $query->with(['media', 'translation']),
             Episode::class => fn (Builder $query) => $this->hydrateEpisodes($query),
-            FeedMessage::class => fn (Builder $query) => $query->visibleTo(auth()->user())
+            Post::class => fn (Builder $query) => $query->visibleTo(auth()->user())
                 ->forLockup(auth()->user()),
             User::class => fn (Builder $query) => $query->with(['media'])
                 ->withCount(['followers'])
@@ -222,7 +222,7 @@ class SearchResults extends Component
             'lockup' => match ($this->model) {
                 Episode::class => 'episode',
                 Character::class, Person::class => 'person',
-                FeedMessage::class => 'message',
+                Post::class => 'message',
                 Song::class => 'music',
                 Studio::class => 'studio',
                 User::class => 'user',

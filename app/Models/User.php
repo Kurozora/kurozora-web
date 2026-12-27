@@ -3,7 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ContributorTier;
-use App\Enums\FeedMessageReplyPermission;
+use App\Enums\PostReplyPermission;
 use App\Enums\Language;
 use App\Enums\MediaCollection;
 use App\Enums\StaffActionKind;
@@ -33,6 +33,7 @@ use App\Traits\Model\HasSlug;
 use App\Traits\Model\HasViews;
 use App\Traits\Model\Impersonatable;
 use App\Traits\Model\MediaRater;
+use App\Traits\Model\Muteable;
 use App\Traits\Model\Noter;
 use App\Traits\Model\Reacts;
 use App\Traits\Model\Reminder;
@@ -57,6 +58,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
+use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Foundation\Auth\Access\Authorizable;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -104,6 +106,7 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
         InteractsWithMedia,
         InteractsWithMediaExtension,
         MediaRater,
+        Muteable,
         Noter,
         Notifiable,
         PasskeyAuthenticatable,
@@ -664,45 +667,45 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     }
 
     /**
-     * Returns the associated feed messages for the user.
+     * Returns the associated posts for the user.
      *
      * @return HasMany
      */
-    public function feedMessages(): HasMany
+    public function posts(): HasMany
     {
-        return $this->hasMany(FeedMessage::class);
+        return $this->hasMany(Post::class);
     }
 
     /**
-     * Toggle the pinned state of a feed message.
+     * Toggle the pinned state of a post.
      *
-     * @param FeedMessage $feedMessage
+     * @param Post $post
      *
      * @return bool
      * @throws Throwable
      */
-    public function togglePin(FeedMessage $feedMessage): bool
+    public function togglePin(Post $post): bool
     {
         // Database transaction for atomicity
-        return DB::transaction(function () use ($feedMessage) {
-            // Unpin if the same message already pinned
-            if ($feedMessage->is_pinned) {
-                $feedMessage->updateQuietly([
+        return DB::transaction(function () use ($post) {
+            // Unpin if the same post already pinned
+            if ($post->is_pinned) {
+                $post->updateQuietly([
                     'is_pinned' => false,
                 ]);
                 return false;
             }
 
-            // Unpin any currently pinned message
-            $this->feedMessages()
+            // Unpin any currently pinned post
+            $this->posts()
                 ->where('is_pinned', true)
                 ->update([
                     'is_pinned' => false,
                 ]);
 
-            // Pin the new message
+            // Pin the new post
             // Saving with events would parse the content again and notify everyone it mentions.
-            $feedMessage->updateQuietly([
+            $post->updateQuietly([
                 'is_pinned' => true,
             ]);
 
@@ -1223,27 +1226,27 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     }
 
     /**
-     * Returns the messages the user bookmarked.
+     * Returns the posts the user bookmarked.
      *
-     * @return BelongsToMany
+     * @return MorphToMany
      */
-    public function bookmarkedFeedMessages(): BelongsToMany
+    public function bookmarkedPosts(): MorphToMany
     {
-        return $this->belongsToMany(FeedMessage::class, FeedMessageBookmark::TABLE_NAME)
+        return $this->morphedByMany(Post::class, 'bookmarkable', UserBookmark::TABLE_NAME)
             ->withPivot('id')
             ->withTimestamps();
     }
 
     /**
-     * Adds or removes a bookmark of the given message.
+     * Adds or removes a bookmark of the given post.
      *
-     * @param FeedMessage $feedMessage
+     * @param Post $post
      *
-     * @return bool Whether the message is bookmarked after the toggle.
+     * @return bool Whether the post is bookmarked after the toggle.
      */
-    public function toggleBookmark(FeedMessage $feedMessage): bool
+    public function toggleBookmark(Post $post): bool
     {
-        return $this->bookmarkedFeedMessages()->toggle($feedMessage)['attached'] !== [];
+        return $this->bookmarkedPosts()->toggle($post)['attached'] !== [];
     }
 
     /**
@@ -1251,20 +1254,20 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
      *
      * @return HasMany
      */
-    public function feedMessageDrafts(): HasMany
+    public function postDrafts(): HasMany
     {
-        return $this->hasMany(FeedMessageDraft::class);
+        return $this->hasMany(PostDraft::class);
     }
 
     /**
      * Whether the author of the conversation lets the user reply.
      *
-     * @param int                        $rootID
-     * @param FeedMessageReplyPermission $permission
+     * @param int                 $rootID
+     * @param PostReplyPermission $permission
      *
      * @return bool
      */
-    public function canReplyInConversation(int $rootID, FeedMessageReplyPermission $permission): bool
+    public function canReplyInConversation(int $rootID, PostReplyPermission $permission): bool
     {
         return $this->conversationAccess[$rootID] ??= $this->loadConversationAccess($rootID, $permission);
     }
@@ -1272,28 +1275,28 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     /**
      * Loads whether the author of the conversation lets the user reply.
      *
-     * @param int                        $rootID
-     * @param FeedMessageReplyPermission $permission
+     * @param int                 $rootID
+     * @param PostReplyPermission $permission
      *
      * @return bool
      */
-    private function loadConversationAccess(int $rootID, FeedMessageReplyPermission $permission): bool
+    private function loadConversationAccess(int $rootID, PostReplyPermission $permission): bool
     {
-        $rootMessage = FeedMessage::select(['id', 'user_id'])->find($rootID);
+        $rootPost = Post::select(['id', 'user_id'])->find($rootID);
 
-        if ($rootMessage === null) {
+        if ($rootPost === null) {
             return false;
         }
 
-        if ((int) $rootMessage->user_id === $this->id) {
+        if ((int) $rootPost->user_id === $this->id) {
             return true;
         }
 
-        if ($permission->is(FeedMessageReplyPermission::Verified) && $this->is_verified) {
+        if ($permission->is(PostReplyPermission::Verified) && $this->is_verified) {
             return true;
         }
 
-        $isMentioned = $rootMessage->mentionModels()
+        $isMentioned = $rootPost->mentionModels()
             ->where('recipient_type', '=', $this->getMorphClass())
             ->where('recipient_id', '=', $this->id)
             ->exists();
@@ -1302,12 +1305,12 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
             return true;
         }
 
-        $followedByAuthor = UserFollow::where('user_id', '=', $rootMessage->user_id)
+        $followedByAuthor = UserFollow::where('user_id', '=', $rootPost->user_id)
             ->where('followable_type', '=', $this->getMorphClass());
 
         return match ($permission->value) {
-            FeedMessageReplyPermission::Following => $followedByAuthor->where('followable_id', '=', $this->id)->exists(),
-            FeedMessageReplyPermission::FollowingNetwork => $followedByAuthor->clone()->where('followable_id', '=', $this->id)->exists()
+            PostReplyPermission::Following => $followedByAuthor->where('followable_id', '=', $this->id)->exists(),
+            PostReplyPermission::FollowingNetwork => $followedByAuthor->clone()->where('followable_id', '=', $this->id)->exists()
                 || UserFollow::whereIn('user_id', $followedByAuthor->select('followable_id'))
                     ->where('followable_type', '=', $this->getMorphClass())
                     ->where('followable_id', '=', $this->id)
@@ -1689,21 +1692,21 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
             ->setLastModificationDate($this->updated_at);
     }
 
-    public function resharesReceived(): HasMany
+    public function repostsReceived(): HasMany
     {
-        return $this->feedMessages()
-            ->whereHas('reShares');
+        return $this->posts()
+            ->whereHas('reposts');
     }
 
     public function repliesReceived(): HasMany
     {
-        return $this->feedMessages()
+        return $this->posts()
             ->whereHas('replies');
     }
 
     public function heartsReceived(): HasMany
     {
-        return $this->feedMessages()
+        return $this->posts()
             ->where('reactions_count', '>', 0);
     }
 
@@ -1732,7 +1735,7 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     }
 
     /**
-     * Whether the user can engage with the given user (follow, heart, reply, reshare).
+     * Whether the user can engage with the given user (follow, heart, reply, repost).
      *
      * @param User $other
      * @return bool

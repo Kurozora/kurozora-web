@@ -4,8 +4,8 @@ namespace App\Models;
 
 use App\Enums\MediaCollection;
 use App\Traits\InteractsWithMediaExtension;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -64,25 +64,25 @@ class Hashtag extends KModel implements HasMedia
     }
 
     /**
-     * Get the feed message hashtags associated with the hashtag.
+     * The uses of the hashtag.
      *
      * @return HasMany
      */
-    public function feedMessageHashtags(): HasMany
+    public function hashtaggables(): HasMany
     {
-        return $this->hasMany(FeedMessageHashtag::class, 'hashtag_id');
+        return $this->hasMany(Hashtaggable::class);
     }
 
     /**
-     * Get the feed messages associated with the hashtag.
+     * The posts with the hashtag.
      *
-     * @return BelongsToMany
+     * @return MorphToMany
      */
-    public function feedMessages(): BelongsToMany
+    public function posts(): MorphToMany
     {
-        return $this->belongsToMany(FeedMessage::class, FeedMessageHashtag::TABLE_NAME)
+        return $this->morphedByMany(Post::class, 'hashtaggable', Hashtaggable::TABLE_NAME)
             ->withTimestamps()
-            ->select(FeedMessage::TABLE_NAME . '.*')
+            ->select(Post::TABLE_NAME . '.*')
             ->distinct();
     }
 }

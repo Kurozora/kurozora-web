@@ -2,7 +2,7 @@
 
 namespace App\Support;
 
-use App\Models\FeedMessage;
+use App\Models\Post;
 use App\Models\User;
 use Illuminate\Support\Collection;
 
@@ -30,7 +30,7 @@ final class ReplyThreads
             return;
         }
 
-        $feedMessages = FeedMessage::forResource($viewer, 0)
+        $posts = Post::forResource($viewer, 0)
             ->notMutedBy($viewer, false)
             ->visibleTo($viewer)
             ->whereKey(array_merge(...$threads))
@@ -38,19 +38,19 @@ final class ReplyThreads
             ->keyBy('id');
 
         foreach ($replies as $reply) {
-            // A hidden message ends the exchange.
+            // A hidden post ends the exchange.
             $thread = collect($threads[$reply->id] ?? [])
-                ->takeWhile(fn (int $id) => $feedMessages->has($id))
-                ->map(fn (int $id) => $feedMessages[$id]);
+                ->takeWhile(fn (int $id) => $posts->has($id))
+                ->map(fn (int $id) => $posts[$id]);
 
             if ($thread->isNotEmpty()) {
-                $reply->setRelation('threadMessages', $thread->values());
+                $reply->setRelation('threadPosts', $thread->values());
             }
         }
     }
 
     /**
-     * The message ids of the exchange under each reply.
+     * The post ids of the exchange under each reply.
      *
      * @param Collection $replies
      * @param int        $authorID
@@ -64,13 +64,13 @@ final class ReplyThreads
         $threads = [];
 
         for ($length = 0; $length < self::MAXIMUM_LENGTH && $lastIDs !== []; $length++) {
-            $answers = FeedMessage::repliesOnly()
-                ->whereIn('parent_feed_message_id', $lastIDs)
+            $answers = Post::repliesOnly()
+                ->whereIn('parent_post_id', $lastIDs)
                 ->whereIn('user_id', array_unique([$authorID, ...array_values(array_intersect_key($authors, $lastIDs))]))
                 ->orderBy('id')
                 ->toBase()
-                ->get(['id', 'user_id', 'parent_feed_message_id'])
-                ->groupBy('parent_feed_message_id');
+                ->get(['id', 'user_id', 'parent_post_id'])
+                ->groupBy('parent_post_id');
 
             foreach ($lastIDs as $replyID => $lastID) {
                 // The author has to answer first.

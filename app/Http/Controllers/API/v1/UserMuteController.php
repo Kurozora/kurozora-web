@@ -6,7 +6,7 @@ use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GetPaginatedRequest;
 use App\Http\Requests\MuteWordRequest;
-use App\Http\Resources\FeedMessageResource;
+use App\Http\Resources\PostResource;
 use App\Http\Resources\UserResourceIdentity;
 use App\Models\User;
 use App\Models\UserMutedWord;
@@ -74,15 +74,15 @@ class UserMuteController extends Controller
     {
         $data = $request->validated();
         $user = $request->user();
-        $feedMessages = $user->mutedFeedMessages()
+        $posts = $user->mutedPosts()
             ->forResource($user)
             ->orderByPivot('id', 'desc')
             ->cursorPaginate($data['limit'] ?? 25);
 
-        $nextPageURL = str_replace($request->root(), '', $feedMessages->nextPageUrl() ?? '');
+        $nextPageURL = str_replace($request->root(), '', $posts->nextPageUrl() ?? '');
 
         return JSONResult::success([
-            'data' => FeedMessageResource::collection($feedMessages),
+            'data' => PostResource::collection($posts),
             'next' => empty($nextPageURL) ? null : $nextPageURL,
         ]);
     }

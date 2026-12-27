@@ -2,8 +2,8 @@
 
 namespace App\Parsers;
 
-use App\Models\FeedMessageHashtag;
 use App\Models\Hashtag;
+use App\Models\Hashtaggable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
@@ -35,9 +35,8 @@ class HashtagParser
      */
     public function parse(?string $input): void
     {
-        if (empty($input)) {
-            return;
-        }
+        $input ??= '';
+        $recordedIDs = [];
 
         preg_match_all('/#([\p{L}\p{N}_]+)/u', $input, $matches, PREG_OFFSET_CAPTURE);
 
@@ -46,33 +45,64 @@ class HashtagParser
             $startIndex = mb_strlen(substr($input, 0, $byteOffset), 'UTF-8');
             $endIndex = $startIndex + mb_strlen($fullMatch, 'UTF-8');
 
-            $this->recordHashtag($tag, $startIndex, $endIndex);
+            $recordedIDs[] = $this->recordHashtag($tag, $startIndex, $endIndex)->id;
         }
+
+        $this->removeHashtags($recordedIDs);
     }
 
     /**
-     * Creates the hashtag and feed message hashtag rows, and bumps the hashtag's usage.
+     * Removes the model's hashtags that are no longer in the text.
+     *
+     * @param int[] $recordedIDs
+     *
+     * @return void
+     */
+    private function removeHashtags(array $recordedIDs): void
+    {
+        $removed = Hashtaggable::whereMorphedTo('hashtaggable', $this->model)
+            ->whereNotIn('id', $recordedIDs)
+            ->get();
+
+        if ($removed->isEmpty()) {
+            return;
+        }
+
+        foreach ($removed->countBy('hashtag_id') as $hashtagID => $uses) {
+            Hashtag::whereKey($hashtagID)
+                ->where('usage_count', '>=', $uses)
+                ->decrement('usage_count', $uses);
+        }
+
+        Hashtaggable::whereKey($removed->modelKeys())->delete();
+    }
+
+    /**
+     * Records the hashtag and its place in the text, and bumps its usage.
      *
      * @param string $tag
      * @param int    $startIndex
      * @param int    $endIndex
      *
-     * @return void
+     * @return Hashtaggable
      */
-    private function recordHashtag(string $tag, int $startIndex, int $endIndex): void
+    private function recordHashtag(string $tag, int $startIndex, int $endIndex): Hashtaggable
     {
         $hashtag = Hashtag::query()->firstOrCreate(['name' => Str::lower($tag)]);
 
-        $feedMessageHashtag = FeedMessageHashtag::query()->firstOrCreate([
-            'feed_message_id' => $this->model->getKey(),
+        $hashtaggable = Hashtaggable::query()->firstOrCreate([
+            'hashtaggable_type' => $this->model->getMorphClass(),
+            'hashtaggable_id' => $this->model->getKey(),
             'hashtag_id' => $hashtag->getKey(),
             'start_index' => $startIndex,
             'end_index' => $endIndex,
         ]);
 
-        if ($feedMessageHashtag->wasRecentlyCreated) {
+        if ($hashtaggable->wasRecentlyCreated) {
             $hashtag->increment('usage_count');
             $hashtag->update(['last_used_at' => now()]);
         }
+
+        return $hashtaggable;
     }
 }

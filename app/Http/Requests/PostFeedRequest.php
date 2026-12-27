@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests;
 
-use App\Models\FeedMessage;
+use App\Models\Post;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -26,9 +26,9 @@ class PostFeedRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'content' => ['bail', 'required_without_all:body,is_reshare', 'nullable', 'string', FeedMessage::contentLengthRule()],
-            'body' => ['bail', 'required_without_all:content,is_reshare', 'nullable', 'string', FeedMessage::contentLengthRule()],
-            'parent_id' => ['bail', 'required_with:is_reply,is_reshare', 'integer', 'exists:' . FeedMessage::TABLE_NAME . ',id'],
+            'content' => ['bail', 'required_without_all:body,is_reshare', 'nullable', 'string', Post::contentLengthRule()],
+            'body' => ['bail', 'required_without_all:content,is_reshare', 'nullable', 'string', Post::contentLengthRule()],
+            'parent_id' => ['bail', 'required_with:is_reply,is_reshare', 'integer', 'exists:' . Post::TABLE_NAME . ',id'],
             'is_nsfw' => ['bail', 'required', 'integer', 'in:0,1', 'nullable'],
             'is_reply' => ['bail', 'required_with:parent_id', 'different:is_reshare', 'integer', 'in:0,1', 'nullable'],
             'is_reshare' => ['bail', 'required_with:parent_id', 'different:is_reply', 'integer', 'in:0,1', 'nullable'],
@@ -37,8 +37,8 @@ class PostFeedRequest extends FormRequest
             'mentions.*.type' => ['bail', 'required', Rule::in(['anime', 'manga', 'game', 'character', 'person', 'studio', 'song'])],
             'mentions.*.id' => ['bail', 'required', 'integer'],
             'draft_id' => ['bail', 'sometimes', 'nullable', 'integer'],
-            ...FeedMessage::accessRules(),
-            ...FeedMessage::pollRules(),
+            ...Post::accessRules(),
+            ...Post::pollRules(),
         ];
     }
 }

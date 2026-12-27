@@ -1,5 +1,5 @@
 <section class="mt-4 xl:safe-area-inset">
-    <div @class(['relative flex flex-col', 'gap-4 pl-4 pr-4' => $tab === 'reshares'])>
+    <div @class(['relative flex flex-col', 'gap-4 pl-4 pr-4' => $tab === 'reposts'])>
         @island(name: 'activity')
             @if ($this->startsList)
                 <x-load-previous :paginator="$this->activity" island="activity" />
@@ -7,9 +7,9 @@
 
             @foreach ($this->activity as $message)
                 @if ($tab === 'quotes')
-                    <x-feed.message-lockup :feed-message="$message" key="quote-{{ $message->id }}" />
+                    <x-feed.post-lockup :post="$message" key="quote-{{ $message->id }}" />
                 @elseif ($message->user)
-                    <x-lockups.user-lockup :user="$message->user" :is-row="false" key="reshare-user-{{ $message->user->id }}" />
+                    <x-lockups.user-lockup :user="$message->user" :is-row="false" key="repost-user-{{ $message->user->id }}" />
                 @endif
             @endforeach
 

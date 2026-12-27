@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 class UserMute extends KModel
 {
@@ -11,7 +12,7 @@ class UserMute extends KModel
     protected $table = self::TABLE_NAME;
 
     /**
-     * The user who muted someone.
+     * The user the mute belongs to.
      *
      * @return BelongsTo
      */
@@ -21,12 +22,12 @@ class UserMute extends KModel
     }
 
     /**
-     * The user who is muted.
+     * The muted model.
      *
-     * @return BelongsTo
+     * @return MorphTo
      */
-    public function mutedUser(): BelongsTo
+    public function muteable(): MorphTo
     {
-        return $this->belongsTo(User::class);
+        return $this->morphTo();
     }
 }

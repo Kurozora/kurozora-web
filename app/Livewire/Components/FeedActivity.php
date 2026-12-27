@@ -2,7 +2,7 @@
 
 namespace App\Livewire\Components;
 
-use App\Models\FeedMessage;
+use App\Models\Post;
 use App\Traits\Livewire\WithScrollPagination;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Pagination\Paginator;
@@ -19,19 +19,19 @@ class FeedActivity extends Component
     use WithScrollPagination;
 
     /**
-     * The number of quotes or re-shares loaded at a time.
+     * The number of quotes or reposts loaded at a time.
      *
      * @var int
      */
     const int PER_PAGE = 25;
 
     /**
-     * The message whose activity is listed.
+     * The post whose activity is listed.
      *
-     * @var FeedMessage $feedMessage
+     * @var Post $post
      */
     #[Locked]
-    public FeedMessage $feedMessage;
+    public Post $post;
 
     /**
      * The tab being shown.
@@ -52,21 +52,21 @@ class FeedActivity extends Component
     /**
      * Prepare the component.
      *
-     * @param FeedMessage $feedMessage
-     * @param string      $tab
-     * @param string      $sort
+     * @param Post   $post
+     * @param string $tab
+     * @param string $sort
      *
      * @return void
      */
-    public function mount(FeedMessage $feedMessage, string $tab, string $sort): void
+    public function mount(Post $post, string $tab, string $sort): void
     {
-        $this->feedMessage = $feedMessage;
+        $this->post = $post;
         $this->tab = $tab;
         $this->sort = $sort;
     }
 
     /**
-     * The page of quotes or re-shares loaded last.
+     * The page of quotes or reposts loaded last.
      *
      * @return Paginator
      */
@@ -75,8 +75,8 @@ class FeedActivity extends Component
     {
         $authUser = auth()->user();
 
-        if ($this->tab === 'reshares') {
-            $query = $this->feedMessage->simpleReShares()
+        if ($this->tab === 'reposts') {
+            $query = $this->post->simpleReposts()
                 ->with([
                     'user' => function (BelongsTo $belongsTo) use ($authUser) {
                         $belongsTo->with(['media'])
@@ -89,7 +89,7 @@ class FeedActivity extends Component
                     },
                 ]);
         } else {
-            $query = $this->feedMessage->quoteReShares()
+            $query = $this->post->quoteReposts()
                 ->forLockup($authUser);
         }
 

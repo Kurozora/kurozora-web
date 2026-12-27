@@ -2,34 +2,23 @@
 
 namespace App\Traits\Model;
 
-use App\Models\FeedMessage;
-use App\Models\FeedMessageMute;
+use App\Models\Post;
 use App\Models\User;
 use App\Models\UserMute;
 use App\Models\UserMutedWord;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphToMany;
 
 trait HasMuting
 {
     /**
-     * The mutes of other users.
+     * The user's mutes.
      *
      * @return HasMany
      */
     public function userMutes(): HasMany
     {
         return $this->hasMany(UserMute::class);
-    }
-
-    /**
-     * The mutes of conversations.
-     *
-     * @return HasMany
-     */
-    public function conversationMutes(): HasMany
-    {
-        return $this->hasMany(FeedMessageMute::class);
     }
 
     /**
@@ -45,23 +34,23 @@ trait HasMuting
     /**
      * The users the user muted.
      *
-     * @return BelongsToMany
+     * @return MorphToMany
      */
-    public function mutedUsers(): BelongsToMany
+    public function mutedUsers(): MorphToMany
     {
-        return $this->belongsToMany(User::class, UserMute::TABLE_NAME, 'user_id', 'muted_user_id')
+        return $this->morphedByMany(User::class, 'muteable', UserMute::TABLE_NAME)
             ->withPivot('id')
             ->withTimestamps();
     }
 
     /**
-     * The messages whose conversations the user muted.
+     * The posts whose conversations the user muted.
      *
-     * @return BelongsToMany
+     * @return MorphToMany
      */
-    public function mutedFeedMessages(): BelongsToMany
+    public function mutedPosts(): MorphToMany
     {
-        return $this->belongsToMany(FeedMessage::class, FeedMessageMute::TABLE_NAME)
+        return $this->morphedByMany(Post::class, 'muteable', UserMute::TABLE_NAME)
             ->withPivot('id')
             ->withTimestamps();
     }
@@ -87,39 +76,42 @@ trait HasMuting
     {
         return $this->loadMissing('userMutes')
             ->userMutes
-            ->contains('muted_user_id', '=', $user->id);
+            ->where('muteable_type', '=', $user->getMorphClass())
+            ->contains('muteable_id', '=', $user->id);
     }
 
     /**
-     * Whether the user muted the conversation the message belongs to.
+     * Whether the user muted the conversation the post belongs to.
      *
-     * @param FeedMessage $feedMessage
+     * @param Post $post
      *
      * @return bool
      */
-    public function hasMutedConversation(FeedMessage $feedMessage): bool
+    public function hasMutedConversation(Post $post): bool
     {
-        $mutes = $this->loadMissing('conversationMutes')->conversationMutes;
+        $mutes = $this->loadMissing('userMutes')
+            ->userMutes
+            ->where('muteable_type', '=', $post->getMorphClass());
 
-        return $mutes->isNotEmpty() && $mutes->contains('feed_message_id', '=', $feedMessage->conversationID());
+        return $mutes->isNotEmpty() && $mutes->contains('muteable_id', '=', $post->conversationID());
     }
 
     /**
-     * Whether the user muted the message's author, conversation or words.
+     * Whether the user muted the post's author, conversation or words.
      *
-     * @param FeedMessage $feedMessage
+     * @param Post $post
      *
      * @return bool
      */
-    public function silences(FeedMessage $feedMessage): bool
+    public function silences(Post $post): bool
     {
-        if ($this->hasMuted($feedMessage->user) || $this->hasMutedConversation($feedMessage)) {
+        if ($this->hasMuted($post->user) || $this->hasMutedConversation($post)) {
             return true;
         }
 
         $pattern = $this->mutedWordsPattern();
 
-        return $pattern !== null && preg_match("/$pattern/iu", (string) $feedMessage->content) === 1;
+        return $pattern !== null && preg_match("/$pattern/iu", (string) $post->content) === 1;
     }
 
     /**
@@ -138,24 +130,24 @@ trait HasMuting
     }
 
     /**
-     * Mutes or unmutes the conversation the message belongs to.
+     * Mutes or unmutes the conversation the post belongs to.
      *
-     * @param FeedMessage $feedMessage
-     * @param bool        $isMuted
+     * @param Post $post
+     * @param bool $isMuted
      *
      * @return void
      */
-    public function setConversationMuted(FeedMessage $feedMessage, bool $isMuted): void
+    public function setConversationMuted(Post $post, bool $isMuted): void
     {
-        $conversationID = $feedMessage->conversationID();
+        $conversationID = $post->conversationID();
 
         if ($isMuted) {
-            $this->mutedFeedMessages()->syncWithoutDetaching([$conversationID]);
+            $this->mutedPosts()->syncWithoutDetaching([$conversationID]);
         } else {
-            $this->mutedFeedMessages()->detach($conversationID);
+            $this->mutedPosts()->detach($conversationID);
         }
 
-        $this->unsetRelation('conversationMutes');
+        $this->unsetRelation('userMutes');
     }
 
     /**

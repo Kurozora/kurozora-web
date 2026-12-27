@@ -4,7 +4,7 @@ namespace App\Observers;
 
 use App\Enums\ReactionType;
 use App\Jobs\UpdateLikeNotification;
-use App\Models\FeedMessage;
+use App\Models\Post;
 use App\Models\Reaction;
 
 class ReactionObserver
@@ -36,7 +36,7 @@ class ReactionObserver
     }
 
     /**
-     * Brings the message author's like notification up to date.
+     * Brings the post author's like notification up to date.
      *
      * @param Reaction $reaction
      *
@@ -44,7 +44,7 @@ class ReactionObserver
      */
     private function updateLikeNotification(Reaction $reaction): void
     {
-        if ($reaction->reactable_type !== FeedMessage::class || !$reaction->reaction_type->is(ReactionType::Heart)) {
+        if ($reaction->reactable_type !== Post::class || !$reaction->reaction_type->is(ReactionType::Heart)) {
             return;
         }
 

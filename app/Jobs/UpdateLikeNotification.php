@@ -3,7 +3,7 @@
 namespace App\Jobs;
 
 use App\Enums\ReactionType;
-use App\Models\FeedMessage;
+use App\Models\Post;
 use App\Models\User;
 use App\Services\LikeNotificationService;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -15,29 +15,29 @@ class UpdateLikeNotification implements ShouldQueue
     use Dispatchable, Queueable;
 
     /**
-     * The id of the user who liked or unliked the message.
+     * The id of the user who liked or unliked the post.
      *
      * @var int
      */
     protected int $likerID;
 
     /**
-     * The id of the message.
+     * The id of the post.
      *
      * @var int
      */
-    protected int $feedMessageID;
+    protected int $postID;
 
     /**
      * Create a new job instance.
      *
      * @param int $likerID
-     * @param int $feedMessageID
+     * @param int $postID
      */
-    public function __construct(int $likerID, int $feedMessageID)
+    public function __construct(int $likerID, int $postID)
     {
         $this->likerID = $likerID;
-        $this->feedMessageID = $feedMessageID;
+        $this->postID = $postID;
     }
 
     /**
@@ -50,17 +50,17 @@ class UpdateLikeNotification implements ShouldQueue
     public function handle(LikeNotificationService $likeNotifications): void
     {
         $liker = User::find($this->likerID);
-        $feedMessage = FeedMessage::with('user')->find($this->feedMessageID);
+        $post = Post::with('user')->find($this->postID);
 
-        if ($liker === null || $feedMessage === null) {
+        if ($liker === null || $post === null) {
             return;
         }
 
         // Jobs of quick taps can run out of order.
-        if ($liker->hasReactedTo($feedMessage, ReactionType::Heart())) {
-            $likeNotifications->add($liker, $feedMessage);
+        if ($liker->hasReactedTo($post, ReactionType::Heart())) {
+            $likeNotifications->add($liker, $post);
         } else {
-            $likeNotifications->remove($liker, $feedMessage);
+            $likeNotifications->remove($liker, $post);
         }
     }
 }

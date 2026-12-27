@@ -256,16 +256,16 @@ class MeController extends Controller
     }
 
     /**
-     * Returns a list of the user's feed messages.
+     * Returns a list of the user's posts.
      *
      * @param GetPaginatedRequest $request
      *
      * @return JsonResponse
      */
-    function getFeedMessages(GetPaginatedRequest $request): JsonResponse
+    function getPosts(GetPaginatedRequest $request): JsonResponse
     {
         return (new UserController())
-            ->getFeedMessages($request, auth()->user());
+            ->getPosts($request, auth()->user());
     }
 
     /**
@@ -331,7 +331,7 @@ class MeController extends Controller
     {
         $data = $request->validated();
 
-        // Get the feed messages
+        // Get the posts
         $upNextEpisodes = auth()->user()?->up_next_episodes($data['model_id'] ?? null)
             ->cursorPaginate($data['limit'] ?? 25);
 

@@ -13,13 +13,13 @@ use App\Models\Achievement;
 use App\Models\Anime;
 use App\Models\Comment;
 use App\Models\Episode;
-use App\Models\FeedMessage;
 use App\Models\Game;
 use App\Models\Manga;
 use App\Models\MediaRating;
 use App\Models\MediaRelation;
 use App\Models\MediaTheme;
 use App\Models\PatreonConnection;
+use App\Models\Post;
 use App\Models\Reaction;
 use App\Models\Season;
 use App\Models\Theme;
@@ -356,10 +356,10 @@ class AchievementService
             'review_count' => MediaRating::withoutGlobalScopes()->where('user_id', '=', $user->id)->whereNotNull('description')->where('description', '!=', '')->count(),
             'reputation_count' => (int) $user->reputation_count,
             'feed_hearts_received' => DB::table('reactions')
-                ->join(FeedMessage::TABLE_NAME, FeedMessage::TABLE_NAME . '.id', '=', 'reactions.reactable_id')
-                ->where('reactions.reactable_type', '=', FeedMessage::class)
+                ->join(Post::TABLE_NAME, Post::TABLE_NAME . '.id', '=', 'reactions.reactable_id')
+                ->where('reactions.reactable_type', '=', Post::class)
                 ->where('reactions.reaction_type', '=', ReactionType::Heart)
-                ->where(FeedMessage::TABLE_NAME . '.user_id', '=', $user->id)
+                ->where(Post::TABLE_NAME . '.user_id', '=', $user->id)
                 ->count(),
             default => 0,
         };
@@ -402,13 +402,13 @@ class AchievementService
                 ->where('reputation_count', '>=', $threshold)
                 ->pluck('id'),
             'feed_hearts_received' => DB::table('reactions')
-                ->join(FeedMessage::TABLE_NAME, FeedMessage::TABLE_NAME . '.id', '=', 'reactions.reactable_id')
-                ->whereIn(FeedMessage::TABLE_NAME . '.user_id', $userIDs)
-                ->where('reactions.reactable_type', '=', FeedMessage::class)
+                ->join(Post::TABLE_NAME, Post::TABLE_NAME . '.id', '=', 'reactions.reactable_id')
+                ->whereIn(Post::TABLE_NAME . '.user_id', $userIDs)
+                ->where('reactions.reactable_type', '=', Post::class)
                 ->where('reactions.reaction_type', '=', ReactionType::Heart)
-                ->groupBy(FeedMessage::TABLE_NAME . '.user_id')
+                ->groupBy(Post::TABLE_NAME . '.user_id')
                 ->havingRaw('COUNT(*) >= ?', [$threshold])
-                ->pluck(FeedMessage::TABLE_NAME . '.user_id'),
+                ->pluck(Post::TABLE_NAME . '.user_id'),
             default => collect(),
         };
     }
@@ -435,10 +435,10 @@ class AchievementService
             ),
             'feed_hearts_received' => $this->nthDate(
                 DB::table('reactions')
-                    ->join(FeedMessage::TABLE_NAME, FeedMessage::TABLE_NAME . '.id', '=', 'reactions.reactable_id')
-                    ->where('reactions.reactable_type', '=', FeedMessage::class)
+                    ->join(Post::TABLE_NAME, Post::TABLE_NAME . '.id', '=', 'reactions.reactable_id')
+                    ->where('reactions.reactable_type', '=', Post::class)
                     ->where('reactions.reaction_type', '=', ReactionType::Heart)
-                    ->where(FeedMessage::TABLE_NAME . '.user_id', '=', $user->id)
+                    ->where(Post::TABLE_NAME . '.user_id', '=', $user->id)
                     ->pluck('reactions.created_at'),
                 $threshold
             ),

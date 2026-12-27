@@ -26,15 +26,15 @@ Route::prefix('feed')
         Route::get('/tags/{hashtag}', [FeedController::class, 'tag'])
             ->name('.tags');
 
-        Route::get('/{feedMessage}/share', [FeedController::class, 'share'])
-            ->can('view', 'feedMessage')
+        Route::get('/{post}/share', [FeedController::class, 'share'])
+            ->can('view', 'post')
             ->name('.share');
 
-        Route::get('/{feedMessage}/activity', [FeedController::class, 'activity'])
-            ->can('view', 'feedMessage')
+        Route::get('/{post}/activity', [FeedController::class, 'activity'])
+            ->can('view', 'post')
             ->name('.activity');
 
-        Route::get('/{feedMessage}', [FeedController::class, 'show'])
-            ->can('view', 'feedMessage')
+        Route::get('/{post}', [FeedController::class, 'show'])
+            ->can('view', 'post')
             ->name('.details');
     });

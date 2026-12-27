@@ -2,7 +2,7 @@
 namespace App\Notifications;
 
 use App\Models\Comment;
-use App\Models\FeedMessage;
+use App\Models\Post;
 use App\Models\User;
 use App\Notifications\Concerns\BroadcastsAsNotification;
 use Illuminate\Bus\Queueable;
@@ -19,16 +19,16 @@ class NewUserMention extends Notification
     /**
      * The model instance.
      *
-     * @var Comment|FeedMessage $model
+     * @var Comment|Post $model
      */
-    public Comment|FeedMessage $model;
+    public Comment|Post $model;
 
     /**
      * Create a new notification instance.
      *
-     * @param Comment|FeedMessage $model
+     * @param Comment|Post $model
      */
-    public function __construct(Comment|FeedMessage $model)
+    public function __construct(Comment|Post $model)
     {
         $this->model = $model;
     }
@@ -65,7 +65,7 @@ class NewUserMention extends Notification
             return false;
         }
 
-        if ($this->model instanceof FeedMessage) {
+        if ($this->model instanceof Post) {
             if ($notifiable->silences($this->model)) {
                 return false;
             }
@@ -85,18 +85,18 @@ class NewUserMention extends Notification
     }
 
     /**
-     * Walks the parent chain and returns the author of the root message.
+     * Walks the parent chain and returns the author of the root post.
      *
-     * @param FeedMessage $feedMessage
+     * @param Post $post
      *
      * @return User|null
      */
-    private function resolveRootAuthor(FeedMessage $feedMessage): ?User
+    private function resolveRootAuthor(Post $post): ?User
     {
-        $current = $feedMessage;
+        $current = $post;
 
-        while ($current->parent_feed_message_id !== null) {
-            $parent = $current->parentMessage()->first();
+        while ($current->parent_post_id !== null) {
+            $parent = $current->parentPost()->first();
 
             if ($parent === null) {
                 break;
@@ -169,7 +169,7 @@ class NewUserMention extends Notification
     {
         $customValues = ['notification_id' => $this->id];
 
-        if ($this->model instanceof FeedMessage) {
+        if ($this->model instanceof Post) {
             $customValues['path'] = 'feed/' . $this->model->getKey();
         }
 

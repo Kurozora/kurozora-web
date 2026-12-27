@@ -1,12 +1,12 @@
 <template x-if="poll !== null">
     <div class="flex flex-col gap-2 max-w-prose p-3 border border-primary rounded-lg" role="group" aria-label="{{ __('Poll') }}">
-        @for ($index = 0; $index < \App\Models\FeedPoll::MAX_OPTIONS; $index++)
-            @php($optionLabel = $index < \App\Models\FeedPoll::MIN_OPTIONS ? __('Option :x', ['x' => $index + 1]) : __('Option :x (optional)', ['x' => $index + 1]))
+        @for ($index = 0; $index < \App\Models\PostPoll::MAX_OPTIONS; $index++)
+            @php($optionLabel = $index < \App\Models\PostPoll::MIN_OPTIONS ? __('Option :x', ['x' => $index + 1]) : __('Option :x (optional)', ['x' => $index + 1]))
 
             <x-input
                 class="w-full"
                 type="text"
-                maxlength="{{ \App\Models\FeedPollOption::MAX_LENGTH }}"
+                maxlength="{{ \App\Models\PostPollOption::MAX_LENGTH }}"
                 placeholder="{{ $optionLabel }}"
                 aria-label="{{ $optionLabel }}"
                 x-model="poll.options[{{ $index }}]"
@@ -15,7 +15,7 @@
 
         <div class="flex items-center justify-between gap-2">
             <x-select width="w-auto" aria-label="{{ __('Poll length') }}" x-model.number="poll.duration">
-                @foreach (\App\Models\FeedPoll::DURATIONS as $minutes)
+                @foreach (\App\Models\PostPoll::DURATIONS as $minutes)
                     <option value="{{ $minutes }}">{{ \Carbon\CarbonInterval::minutes($minutes)->cascade()->forHumans(['skip' => 'week']) }}</option>
                 @endforeach
             </x-select>

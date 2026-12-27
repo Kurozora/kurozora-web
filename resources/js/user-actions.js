@@ -986,7 +986,7 @@ document.addEventListener('alpine:init', () => {
         },
     }))
 
-    Alpine.data('feedMessageLockup', ({ id, content, mentions, glyphs, hashtagIcons, hasLinkPreview, hearted, hearts, reshared, reshares, own, pinned, bookmarked, muted, author, detailsUrl, shareUrl, authenticated, signInUrl }) => ({
+    Alpine.data('postLockup', ({ id, content, mentions, glyphs, hashtagIcons, hasLinkPreview, hearted, hearts, reposted, reposts, own, pinned, bookmarked, muted, author, detailsUrl, shareUrl, authenticated, signInUrl }) => ({
         displayContent: '',
         author,
         pinned,
@@ -994,8 +994,8 @@ document.addEventListener('alpine:init', () => {
         muted,
         hearted,
         hearts,
-        reshared,
-        reshares,
+        reposted,
+        reposts,
         deleted: false,
         busy: false,
         bursting: false,
@@ -1067,16 +1067,16 @@ document.addEventListener('alpine:init', () => {
             }
 
             this.busy = true
-            window.Livewire.dispatch('feed-message-heart', { id })
+            window.Livewire.dispatch('post-heart', { id })
         },
 
-        reshare() {
+        repost() {
             if (!this.signedIn()) {
                 return
             }
 
             this.busy = true
-            window.Livewire.dispatch('feed-message-reshare', { id })
+            window.Livewire.dispatch('post-repost', { id })
         },
 
         bookmark() {
@@ -1085,7 +1085,7 @@ document.addEventListener('alpine:init', () => {
             }
 
             this.bookmarked = !this.bookmarked
-            window.Livewire.dispatch('feed-message-bookmark', { id })
+            window.Livewire.dispatch('post-bookmark', { id })
         },
 
         mute() {
@@ -1094,7 +1094,7 @@ document.addEventListener('alpine:init', () => {
             }
 
             this.busy = true
-            window.Livewire.dispatch('feed-message-mute', { id, muted: !this.muted })
+            window.Livewire.dispatch('post-mute', { id, muted: !this.muted })
         },
 
         muteAuthor() {
@@ -1124,7 +1124,7 @@ document.addEventListener('alpine:init', () => {
                 return
             }
 
-            this.$dispatch('feed-message-modal', { type, id, content, author: { ...this.author } })
+            this.$dispatch('post-modal', { type, id, content, author: { ...this.author } })
         },
 
         report() {
@@ -1132,7 +1132,7 @@ document.addEventListener('alpine:init', () => {
                 return
             }
 
-            this.$dispatch('feed-message-report-modal', { id })
+            this.$dispatch('post-report-modal', { id })
         },
 
         share() {
@@ -1196,13 +1196,13 @@ document.addEventListener('alpine:init', () => {
             this.busy = false
         },
 
-        syncReShare({ id: updatedId, reshared, count }) {
+        syncRepost({ id: updatedId, reposted, count }) {
             if (updatedId !== id) {
                 return
             }
 
-            this.reshared = reshared
-            this.reshares = count
+            this.reposted = reposted
+            this.reposts = count
             this.busy = false
         },
 
@@ -1231,7 +1231,7 @@ document.addEventListener('alpine:init', () => {
         },
     }))
 
-    Alpine.data('feedPoll', ({ id, poll, authenticated, signInUrl }) => ({
+    Alpine.data('postPoll', ({ id, poll, authenticated, signInUrl }) => ({
         poll,
         busy: false,
 
@@ -1246,7 +1246,7 @@ document.addEventListener('alpine:init', () => {
             }
 
             this.busy = true
-            window.Livewire.dispatch('feed-poll-vote', { id, optionID: Number(this.poll.options[index].id) })
+            window.Livewire.dispatch('post-poll-vote', { id, optionID: Number(this.poll.options[index].id) })
         },
 
         sync({ id: updatedId, poll }) {
@@ -1310,7 +1310,7 @@ document.addEventListener('alpine:init', () => {
         },
     }))
 
-    Alpine.data('feedMessageModals', () => ({
+    Alpine.data('postModals', () => ({
         type: null,
         id: null,
         content: '',
@@ -1323,7 +1323,7 @@ document.addEventListener('alpine:init', () => {
             this.author = author
             this.content = type === 'edit' ? content : ''
             this.busy = false
-            this.$dispatch('open-modal', { id: 'feed-message-' + type })
+            this.$dispatch('open-modal', { id: 'post-' + type })
         },
 
         close() {
@@ -1331,18 +1331,18 @@ document.addEventListener('alpine:init', () => {
                 return
             }
 
-            this.$dispatch('close-modal', { id: 'feed-message-' + this.type })
+            this.$dispatch('close-modal', { id: 'post-' + this.type })
             this.type = null
         },
 
         confirmEdit() {
             this.busy = true
-            window.Livewire.dispatch('feed-message-edit', { id: this.id, content: this.content })
+            window.Livewire.dispatch('post-edit', { id: this.id, content: this.content })
         },
 
         confirmDelete() {
             this.busy = true
-            window.Livewire.dispatch('feed-message-delete', { id: this.id })
+            window.Livewire.dispatch('post-delete', { id: this.id })
         },
 
         confirmBlock() {
@@ -1358,12 +1358,12 @@ document.addEventListener('alpine:init', () => {
 
         confirmPin() {
             this.busy = true
-            window.Livewire.dispatch('feed-message-pin', { id: this.id })
+            window.Livewire.dispatch('post-pin', { id: this.id })
         },
 
         confirmQuote() {
             this.busy = true
-            window.Livewire.dispatch('feed-message-quote', { id: this.id, content: this.content })
+            window.Livewire.dispatch('post-quote', { id: this.id, content: this.content })
         },
 
         settle({ id: updatedId }) {

@@ -29,8 +29,8 @@ class ReputationService
                 $user->user_rewatched_episodes_count,
                 $user->library_count,
                 $user->view_count,
-                $user->feed_messages_count,
-                $user->reshares_received_count,
+                $user->posts_count,
+                $user->reposts_received_count,
                 $user->replies_received_count,
                 $user->hearts_received_count,
                 $user->media_ratings_without_description_count,
@@ -71,7 +71,7 @@ class ReputationService
         $reviewRate = min($user->media_ratings_with_description_count / max($completedCount, 1), 1.0);
 
         // Community participation rate: is the user active in the feed?
-        $feedRate = min($user->feed_messages_count, 100) / 100;
+        $feedRate = min($user->posts_count, 100) / 100;
 
         // Rating engagement: are consumed titles at least rated?
         $ratingRate = min($user->media_ratings_without_description_count, 20) / 20;
@@ -99,7 +99,7 @@ class ReputationService
         // Social tier (sqrt-compressed)
         // =====================================================================
         $socialScore =
-            2 * sqrt(min($user->reshares_received_count, 500)) +
+            2 * sqrt(min($user->reposts_received_count, 500)) +
             1.5 * sqrt(min($user->replies_received_count, 500)) +
             1.5 * sqrt(min($user->hearts_received_count, 1000)) +
             1.5 * sqrt(min($user->followers_count, 1000)) +
