@@ -44,7 +44,7 @@
         </article>
     </div>
 
-    <a class="absolute bottom-0 w-full h-full" href="{{ route('anime.details', $anime) }}" wire:navigate></a>
+    <x-catalog-link class="absolute bottom-0 w-full h-full" :model="$anime" />
 
     <div class="absolute bottom-0 right-0 pt-3 pr-3 pl-3 pb-3">
         <div class="flex h-10 mt-auto">

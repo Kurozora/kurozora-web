@@ -4,7 +4,6 @@
     <x-lockups.media-lockup
         :model="$anime"
         :kind="\App\Enums\UserLibraryKind::Anime"
-        :href="route('anime.details', $anime)"
         :schedule-date="$showsSchedule ? $anime->broadcast_date : null"
         :schedule-duration="$anime->duration"
         :schedule-title="$showsSchedule ? __('Broadcasts at :x', ['x' => $anime->broadcast_date?->format('H:i T')]) : null"
@@ -24,7 +23,6 @@
     <x-lockups.media-lockup
         :model="$game"
         :kind="\App\Enums\UserLibraryKind::Game"
-        :href="route('games.details', $game)"
         :schedule-date="$game->publication_date"
         :schedule-title="__('Publishes at :x', ['x' => $game->publication_date?->format('H:i T')])"
         :clamp="1"
@@ -44,7 +42,6 @@
     <x-lockups.media-lockup
         :model="$manga"
         :kind="\App\Enums\UserLibraryKind::Manga"
-        :href="route('manga.details', $manga)"
         :schedule-date="$manga->publication_date"
         :relation="$relation ?? null"
         :rank="$rank ?? null"

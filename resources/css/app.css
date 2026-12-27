@@ -27,6 +27,10 @@
   [role='button']:not(:disabled) {
     cursor: pointer;
   }
+
+  [data-catalog-item] {
+    -webkit-touch-callout: none;
+  }
 }
 
 @custom-variant hover (&:hover);
@@ -701,6 +705,16 @@
   .prompt-actions > :first-child:nth-last-child(2),
   .prompt-actions > :first-child:nth-last-child(2) ~ * {
     flex-basis: calc(50% - 0.25rem);
+  }
+
+  /* Separates the sections of a menu that have visible options. */
+  [data-menu-divider],
+  [data-menu-section]:not(:has(> :not([hidden], [data-menu-divider]))) {
+    display: none;
+  }
+
+  [data-menu-section]:not([hidden]):has(> :not([hidden], [data-menu-divider])) ~ [data-menu-section] > [data-menu-divider] {
+    display: block;
   }
 
   /* Presents a submenu as an overlay above its dimmed parent menu. */

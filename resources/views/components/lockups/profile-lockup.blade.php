@@ -1,4 +1,4 @@
-@props(['name', 'media' => null, 'imageUrl', 'href', 'role' => null, 'rank', 'isRanked' => false, 'isRow' => true, 'isWide' => false])
+@props(['model', 'name', 'media' => null, 'imageUrl', 'role' => null, 'rank', 'isRanked' => false, 'isRow' => true, 'isWide' => false])
 
 @php
     $class = match (true) {
@@ -10,8 +10,6 @@
 @endphp
 
 <div {{ $attributes->merge(['class' => $class]) }}>
-    <a class="absolute w-full h-full" href="{{ $href }}" wire:navigate></a>
-
     <div class="flex flex-col">
         <picture
             @class(['relative aspect-square rounded-full overflow-hidden'])
@@ -22,7 +20,7 @@
             <div class="absolute top-0 left-0 h-full w-full border border-solid border-black/20 rounded-full"></div>
         </picture>
 
-        <a class="absolute w-full h-full" href="{{ $href }}" wire:navigate></a>
+        <x-catalog-link class="absolute top-0 left-0 w-full h-full" :model="$model" />
     </div>
 
     <div class="flex grow mt-2">

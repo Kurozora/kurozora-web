@@ -320,7 +320,7 @@ document.addEventListener('alpine:init', () => {
         },
     }))
 
-    Alpine.data('episodeWatchButton', ({ id, count, number, title, link, shareUrl, season, knowsWatchedRange, firstWatchedNumber, firstUnwatchedNumber, viewingsUrl, countTemplate, showsRange, rangeTemplate, authenticated, signInUrl }) => ({
+    Alpine.data('episodeWatchButton', ({ id, count, number, title, link, shareUrl, editUrl, season, knowsWatchedRange, firstWatchedNumber, firstUnwatchedNumber, viewingsUrl, countTemplate, showsRange, rangeTemplate, authenticated, signInUrl }) => ({
         count,
         watched: count > 0,
         seasonKey: season ?? `episode-${id}`,
@@ -329,6 +329,9 @@ document.addEventListener('alpine:init', () => {
         busy: false,
         menuOpen: false,
         menuTrigger: null,
+        stopFollowing: null,
+        pinned: false,
+        pinnable: false,
         holdTimer: null,
         pendingTap: false,
         held: false,
@@ -370,7 +373,17 @@ document.addEventListener('alpine:init', () => {
                 Alpine.store('episodeSeasonRanges')[this.seasonKey] = { firstWatchedNumber, firstUnwatchedNumber }
             }
 
-            this.$watch('menuOpen', (isOpen) => this.setExpanded(this.menuTrigger, isOpen))
+            this.$watch('menuOpen', (isOpen) => {
+                this.setExpanded(this.menuTrigger, isOpen)
+
+                if (!isOpen) {
+                    this.stopFollowing?.()
+                }
+            })
+        },
+
+        destroy() {
+            this.stopFollowing?.()
         },
 
         tap() {
@@ -494,7 +507,7 @@ document.addEventListener('alpine:init', () => {
             }
         },
 
-        openMenu(trigger = this.$refs.trigger) {
+        openMenu(trigger = this.$refs.trigger, point = null) {
             this.ensurePanel()
 
             const isKeyboard = trigger.matches(':focus-visible')
@@ -504,12 +517,14 @@ document.addEventListener('alpine:init', () => {
             }
 
             this.menuTrigger = trigger
+            this.updatePinState()
             this.menuOpen = true
             this.openedAt = Date.now()
             this.setExpanded(trigger, true)
             window.dispatchEvent(new CustomEvent('menu-opened', { detail: { source: this.$root } }))
             this.$nextTick(() => {
-                Position.placeDropdown(this.$refs.panel, trigger, { alignToTrigger: true })
+                this.stopFollowing?.()
+                this.stopFollowing = Position.follow(this.$refs.panel, trigger, point)
 
                 if (isKeyboard) {
                     this.menuItems()[0]?.focus()
@@ -517,19 +532,39 @@ document.addEventListener('alpine:init', () => {
             })
         },
 
-        toggleMenuFrom(trigger) {
-            const lockup = this.$root.closest('[data-episode-lockup]')
+        pinTarget() {
+            return this.menuTrigger.matches('[data-sidebar-pin]')
+                ? this.menuTrigger
+                : this.$root.closest('[data-episode-lockup]')?.querySelector('[data-catalog-item^="9."]') ?? null
+        },
 
-            if (!lockup || trigger?.closest('[data-episode-lockup]') !== lockup) {
+        updatePinState() {
+            const state = { target: this.pinTarget(), isPinned: false, isPinnable: false }
+
+            if (state.target) {
+                window.dispatchEvent(new CustomEvent('episode-pin-state', { detail: state }))
+            }
+
+            this.pinned = state.isPinned
+            this.pinnable = state.isPinnable
+        },
+
+        toggleMenuFrom({ trigger, point = null, host = null }) {
+            const lockup = this.$root.closest('[data-episode-lockup]')
+            const isOwnTrigger = host === null
+                ? lockup !== null && trigger?.closest('[data-episode-lockup]') === lockup
+                : host === this.$root
+
+            if (!isOwnTrigger) {
                 return
             }
 
-            if (this.menuOpen && this.menuTrigger === trigger) {
+            if (this.menuOpen && this.menuTrigger === trigger && !point) {
                 this.closeMenu()
                 return
             }
 
-            this.openMenu(trigger)
+            this.openMenu(trigger, point)
         },
 
         closeMenu(restoresFocus = false) {
@@ -545,7 +580,7 @@ document.addEventListener('alpine:init', () => {
         },
 
         setExpanded(trigger, isExpanded) {
-            if (trigger && trigger !== this.$refs.trigger) {
+            if (trigger?.hasAttribute('aria-expanded')) {
                 trigger.setAttribute('aria-expanded', String(isExpanded))
             }
         },
@@ -613,6 +648,9 @@ document.addEventListener('alpine:init', () => {
                 case 'share':
                     window.dispatchEvent(new CustomEvent('episode-share-dialog', { detail: { url: shareUrl } }))
                     break
+                case 'edit':
+                    window.Livewire.navigate(editUrl)
+                    break
                 case 'watch':
                     this.busy = true
                     window.Livewire.dispatch('episode-watch', { id })
@@ -626,6 +664,9 @@ document.addEventListener('alpine:init', () => {
                     break
                 case 'unwatch':
                     this.tap()
+                    break
+                case 'pin':
+                    window.dispatchEvent(new CustomEvent('episode-pin-toggled', { detail: { target: this.pinTarget() } }))
                     break
                 default:
                     this.openDialog(action)
@@ -653,6 +694,7 @@ document.addEventListener('alpine:init', () => {
             this.watched = watched
             this.count = updatedCount ?? (watched ? Math.max(this.count, 1) : 0)
             this.busy = false
+            this.$root.dataset.episode = JSON.stringify({ ...JSON.parse(this.$root.dataset.episode), count: this.count })
             this.$dispatch('episode-synced', { id })
         },
     }))
@@ -673,14 +715,6 @@ document.addEventListener('alpine:init', () => {
             try {
                 const template = document.createElement('template')
                 template.innerHTML = (await this.$wire.nextEpisodeRow(id)).trim()
-
-                // The page's only copy of the watch menu may live in this row.
-                const menuTemplate = row.querySelector('#episode-watch-menu')
-
-                if (menuTemplate) {
-                    document.body.append(menuTemplate)
-                }
-
                 row.replaceWith(...template.content.childNodes)
             } finally {
                 delete this.replacing[id]

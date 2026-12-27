@@ -34,9 +34,9 @@
                     @endphp
 
                     <div class="flex items-center gap-3" style="height: 136px;">
-                        <a class="shrink-0" @if ($anime) href="{{ route('anime.details', $anime) }}" wire:navigate @endif>
+                        <x-catalog-link class="shrink-0" :model="$anime">
                             <x-journal.poster :anime="$anime" />
-                        </a>
+                        </x-catalog-link>
 
                         <button
                             class="hidden md:block self-stretch min-w-0 text-sm font-semibold text-left"

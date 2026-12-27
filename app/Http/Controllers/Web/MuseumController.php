@@ -69,8 +69,8 @@ class MuseumController extends Controller
                 'translation',
                 'media' => fn ($query) => $query->where('collection_name', '=', MediaCollection::Poster),
             ])
-            ->when($user, fn ($query) => $query->withCount([
-                'trackers as in_library' => fn ($trackers) => $trackers->whereKey($user->getKey()),
+            ->when($user, fn ($query) => $query->with([
+                'library' => fn ($library) => $library->where('user_id', '=', $user->id),
             ]))
             ->orderBy($dateColumn)
             ->orderBy('id')
@@ -78,12 +78,14 @@ class MuseumController extends Controller
 
         return response()->json(
             $entries->map(fn (KModel $entry) => [
+                'item' => $kind . '.' . $entry->slug,
                 'title' => $entry->title,
                 'url' => $this->detailsUrl($kind, $entry),
                 'poster' => $entry->getFirstMediaFullUrl(MediaCollection::Poster()) ?? asset('images/placeholders/anime_poster.webp'),
                 'posterSrcset' => $entry->getFirstMedia(MediaCollection::Poster)?->srcset(),
                 'backgroundColor' => $entry->getFirstMedia(MediaCollection::Poster)?->cssColor('background_color') ?? '#244630',
-                'inLibrary' => (bool) ($entry->in_library ?? false),
+                'status' => $user ? $entry->library->first()?->status : null,
+                'isHidden' => $user && $entry->library->first()?->is_hidden,
             ])
         );
     }

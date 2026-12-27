@@ -53,6 +53,13 @@ export default class MusicManager {
     #nowPlaying = null
 
     /**
+     * The song the shared menu belongs to.
+     *
+     * @type {{url: string, key: string, services: Object}|null}
+     */
+    #menuSong = null
+
+    /**
      * The persistent player's marquee labels.
      *
      * @type {{title: Marquee, artist: Marquee}|null}
@@ -130,7 +137,7 @@ export default class MusicManager {
      * @returns {boolean}
      */
     get isPlaying() {
-        return this.#shared?.playbackState === MusicKit.PlaybackStates.playing
+        return this.#shared !== null && this.#shared.playbackState === MusicKit.PlaybackStates.playing
     }
 
     /**
@@ -317,7 +324,7 @@ export default class MusicManager {
     }
 
     /**
-     * Whether the given root holds a music surface outside the persistent player.
+     * Whether the given root holds a music surface outside the persistent player and the shared menu.
      *
      * @param {Document|Element} root
      * @returns {boolean}
@@ -326,7 +333,7 @@ export default class MusicManager {
         const elements = root instanceof Element && root.matches(this.#surfaceSelector) ? [root] : []
         elements.push(...root.querySelectorAll(this.#surfaceSelector))
 
-        return elements.some((element) => !element.closest('[data-music-player]'))
+        return elements.some((element) => !element.closest('[data-music-player], [data-sidebar-menu]'))
     }
 
     /**
@@ -382,6 +389,7 @@ export default class MusicManager {
     #bindInterface() {
         document.addEventListener('click', (event) => this.#onClick(event))
         document.addEventListener('input', (event) => this.#onInput(event))
+        window.addEventListener('music-menu-requested', (event) => this.#prepareMenu(event.detail))
         document.addEventListener('livewire:navigated', () => this.#shared && this.#resync())
         document.addEventListener('kurozora:settings-pane-loaded', () => this.#shared && this.#resync())
         document.addEventListener('livewire:init', () => {
@@ -633,28 +641,79 @@ export default class MusicManager {
      * @param {HTMLElement} root - the song surface playback started from
      */
     #captureNowPlaying(root) {
-        if (!root) {
+        if (!root || root.hasAttribute('data-music-player')) {
             return
         }
 
-        const services = {}
-        root.querySelectorAll('[data-music-service]').forEach((link) => {
-            const href = link.getAttribute('href')
-            if (link.dataset.musicService !== 'appleMusic' && href && href !== '#') {
-                services[link.dataset.musicService] = link.href
-            }
-        })
-
+        const { url, services, key } = this.#songContext(root)
         const cached = this.#songCache.get(root.dataset.amId)
 
         this.#nowPlaying = {
             amID: root.dataset.amId ?? '',
-            songID: root.dataset.musicSongId ?? '',
-            url: document.querySelector('link[rel="canonical"]')?.href ?? '',
+            songID: key ?? '',
+            url: url ?? document.querySelector('link[rel="canonical"]')?.href ?? '',
             title: cached?.attributes?.name ?? root.querySelector('[data-music-name]')?.textContent?.trim() ?? '',
             appleMusicURL: cached?.attributes?.url ?? '',
-            services
+            services: services ?? {}
         }
+    }
+
+    /**
+     * Returns the page and service links of a surface's song.
+     *
+     * @param {HTMLElement} root - the song surface
+     *
+     * @returns {{url: string|undefined, services: Object|undefined, key: string|undefined}}
+     */
+    #songContext(root) {
+        if (root.hasAttribute('data-sidebar-menu')) {
+            return this.#menuSong ?? {}
+        }
+
+        const element = root.querySelector('[data-catalog-music]')
+
+        if (!element) {
+            return {}
+        }
+
+        const { catalogItem, catalogUrl, catalogMusic } = element.dataset
+
+        return {
+            url: new URL(catalogUrl ?? element.href, window.location.origin).href,
+            services: JSON.parse(catalogMusic).services,
+            key: catalogItem.slice(catalogItem.indexOf('.') + 1)
+        }
+    }
+
+    /**
+     * Fills the shared menu with a song's playback state and links.
+     *
+     * @param {{menu: HTMLElement, url: string, key: string, amID: string|null, services: Object}} song
+     */
+    #prepareMenu({ menu, url, key, amID, services }) {
+        const cached = this.#songCache.get(amID)
+
+        this.#menuSong = { url, key, services }
+        menu.dataset.amId = amID ?? ''
+        menu.dataset.musicInLibrary = (cached?.relationships?.library?.data?.length ?? 0) > 0 ? '1' : ''
+
+        this.#applyServices(menu, { appleMusic: cached?.attributes?.url, ...services })
+        this.#updateLibraryState(menu)
+        this.#refreshPlayButtons()
+    }
+
+    /**
+     * Points a surface's "View on" links at the song's services.
+     *
+     * @param {HTMLElement} root - the song surface
+     * @param {Object} services - the service links
+     */
+    #applyServices(root, services) {
+        root.querySelectorAll('[data-music-service]').forEach((link) => {
+            link.href = services[link.dataset.musicService] || '#'
+        })
+
+        this.#updateServicesVisibility(root)
     }
 
     /**
@@ -713,15 +772,11 @@ export default class MusicManager {
      */
     #populatePlayerMenu(player) {
         const context = this.#nowPlaying ?? {}
-        const services = { appleMusic: context.appleMusicURL, ...(context.services ?? {}) }
 
-        player.querySelectorAll('[data-music-service]').forEach((link) => {
-            link.href = services[link.dataset.musicService] || '#'
-        })
         player.querySelectorAll('[data-music-copy-title]').forEach((entry) => entry.dataset.copyValue = context.title ?? '')
         player.querySelectorAll('[data-music-copy-link]').forEach((entry) => entry.dataset.copyValue = context.url ?? '')
 
-        this.#updateServicesVisibility(player)
+        this.#applyServices(player, { appleMusic: context.appleMusicURL, ...(context.services ?? {}) })
     }
 
     // MARK: - Interaction
@@ -761,9 +816,10 @@ export default class MusicManager {
             return
         }
 
-        if (event.target.closest('[data-music-goto]')) {
+        const goToButton = event.target.closest('[data-music-goto]')
+        if (goToButton) {
             event.preventDefault()
-            const url = this.#nowPlaying?.url
+            const url = goToButton.closest('[data-sidebar-menu]') ? this.#menuSong?.url : this.#nowPlaying?.url
             if (url) {
                 window.Livewire?.navigate ? Livewire.navigate(url) : (window.location.href = url)
             }

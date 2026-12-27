@@ -11,7 +11,7 @@
 
 <div {{ $attributes->merge(['class' => 'pb-4']) }}>
     <div class="flex">
-        <a class="flex flex-1 items-center gap-3 min-w-0 pl-4" @if ($anime) href="{{ route('anime.details', $anime) }}" wire:navigate @endif>
+        <x-catalog-link class="flex flex-1 items-center gap-3 min-w-0 pl-4" :model="$anime">
             <x-journal.poster :anime="$anime" />
 
             <span class="flex flex-col flex-1 gap-1 min-w-0">
@@ -39,7 +39,7 @@
                     </span>
                 @endif
             </span>
-        </a>
+        </x-catalog-link>
 
         <button
             class="flex items-center shrink-0 pl-4 pr-4 text-secondary hover:text-primary"

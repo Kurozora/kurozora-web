@@ -20,7 +20,7 @@
                     <div class="absolute top-0 left-0 h-full w-full border border-solid border-black/20 rounded-lg"></div>
                 </picture>
 
-                <a class="absolute w-full h-full" href="{{ route('anime.details', $mediaRating->model) }}" wire:navigate></a>
+                <x-catalog-link class="absolute w-full h-full" :model="$mediaRating->model" />
 
                 <div class="flex flex-col items-baseline w-full">
                     <div class="flex justify-between gap-2 w-full">
@@ -54,7 +54,7 @@
                     <div class="absolute top-0 left-0 h-full w-full border border-solid border-black/20 rounded-full"></div>
                 </picture>
 
-                <a class="absolute w-full h-full" href="{{ route('characters.details', $mediaRating->model) }}" wire:navigate></a>
+                <x-catalog-link class="absolute w-full h-full" :model="$mediaRating->model" />
 
                 <div class="flex flex-col items-baseline w-full">
                     <div class="flex justify-between gap-2 w-full">
@@ -122,7 +122,7 @@
                     <div class="absolute top-0 left-0 h-full w-full border border-solid border-black/20 rounded-3xl"></div>
                 </picture>
 
-                <a class="absolute w-full h-full" href="{{ route('games.details', $mediaRating->model) }}" wire:navigate></a>
+                <x-catalog-link class="absolute w-full h-full" :model="$mediaRating->model" />
 
                 <div class="flex flex-col items-baseline w-full">
                     <div class="flex justify-between gap-2 w-full">
@@ -147,24 +147,9 @@
             @break
         @case(\App\Models\Manga::class)
             <div class="flex flex-nowrap gap-2">
-                <svg
-                    class="relative shrink-0 w-28 h-40 overflow-hidden"
-                    style="{{ $mediaRating->model->getFirstMedia(\App\Enums\MediaCollection::Poster)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
-                >
-                    <rect width="100%" height="100%" style="{{ $mediaRating->model->getFirstMedia(\App\Enums\MediaCollection::Poster)?->cssColorDeclarations('fill', 'background_color') ?? 'fill: var(--bg-secondary-color);' }}" mask="url(#svg-mask-book-cover)" />
+                <x-lockups.media-poster :model="$mediaRating->model" :kind="\App\Enums\UserLibraryKind::Manga" />
 
-                    <foreignObject width="112" height="160" mask="url(#svg-mask-book-cover)">
-                        <img class="h-full w-full object-cover lazyload" data-sizes="auto" data-src="{{ $mediaRating->model->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/placeholders/anime_poster.webp') }}" @if ($posterSrcset) data-srcset="{{ $posterSrcset }}" @endif alt="{{ $mediaRating->model->title }} Poster" title="{{ $mediaRating->model->title }}" />
-                    </foreignObject>
-
-                    <g opacity="0.40">
-                        <use fill-opacity="0.03" fill="url(#svg-pattern-book-cover-1)" fill-rule="evenodd" xlink:href="#svg-rect-book-cover" />
-                        <use fill-opacity="1" fill="url(#svg-linearGradient-book-cover-1)" fill-rule="evenodd" style="mix-blend-mode: lighten;" xlink:href="#svg-rect-book-cover" />
-                        <use fill-opacity="1" fill="black" filter="url(#svg-filter-book-cover-1)" xlink:href="#svg-rect-book-cover" />
-                    </g>
-                </svg>
-
-                <a class="absolute w-full h-full" href="{{ route('manga.details', $mediaRating->model) }}" wire:navigate></a>
+                <x-catalog-link class="absolute w-full h-full" :model="$mediaRating->model" />
 
                 <div class="flex flex-col items-baseline w-full">
                     <div class="flex justify-between gap-2 w-full">
@@ -198,7 +183,7 @@
                     <div class="absolute top-0 left-0 h-full w-full border border-solid border-black/20 rounded-full"></div>
                 </picture>
 
-                <a class="absolute w-full h-full" href="{{ route('people.details', $mediaRating->model) }}" wire:navigate></a>
+                <x-catalog-link class="absolute w-full h-full" :model="$mediaRating->model" />
 
                 <div class="flex flex-col items-baseline w-full">
                     <div class="flex justify-between gap-2 w-full">
@@ -254,7 +239,7 @@
                 </x-picture>
 
                 <div class="relative flex flex-col items-baseline w-full">
-                    <a class="absolute w-full h-full" href="{{ route('songs.details', $mediaRating->model) }}" wire:navigate></a>
+                    <x-catalog-link class="absolute w-full h-full" :model="$mediaRating->model" />
 
                     <div class="flex justify-between gap-2 w-full">
                         <p class="inline-flex items-center text-sm font-semibold break-all overflow-hidden">{{ $mediaRating->model->title }}</p>
@@ -287,7 +272,7 @@
                     <div class="absolute top-0 left-0 h-full w-full border-2 border-solid border-black/20 rounded-full"></div>
                 </picture>
 
-                <a class="absolute w-full h-full" href="{{ route('studios.details', $mediaRating->model) }}" wire:navigate></a>
+                <x-catalog-link class="absolute w-full h-full" :model="$mediaRating->model" />
 
                 <div class="flex flex-col items-baseline w-full">
                     <div class="flex justify-between gap-2 w-full">

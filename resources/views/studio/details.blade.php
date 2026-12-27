@@ -63,6 +63,8 @@
                     </div>
                 </div>
 
+                <x-catalog-more-button :model="$studio" />
+
                 <div class="absolute bottom-0 left-0 mb-4 ml-4 xl:safe-area-inset">
                     <div class="flex gap-2">
                         <p class="text-3xl font-bold">{{ $studio->name }}</p>

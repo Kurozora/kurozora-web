@@ -15,8 +15,10 @@
                 <a class="flex bg-secondary no-external-icon rounded-md overflow-hidden" href="{{ $url }}" target="_blank"
                    rel="noopener noreferrer">
                     @if ($media_url)
-                        <img class="w-28 object-cover aspect-square" src="{{ $media_url }}"
-                             alt="{{ $author }}">
+                        <x-picture class="shrink-0">
+                            <img class="w-28 object-cover aspect-square" src="{{ $media_url }}"
+                                 alt="{{ $author }}">
+                        </x-picture>
                     @endif
 
                     <div class="flex flex-col gap-1 pt-3 pb-3 pr-3 pl-3">

@@ -29,8 +29,10 @@
     <main>
         <div class="pt-4 pb-6">
             <section class="relative mb-8 ml-4 mr-4 rounded-lg shadow-md overflow-hidden" style="{{ $backgroundColor }}">
-                <picture class="flex justify-center">
+                <picture class="relative flex justify-center">
                     <img class="aspect-square lazyload" width="250px" data-sizes="auto" data-src="{{ $genre->getFirstMediaFullUrl(\App\Enums\MediaCollection::Symbol()) ?? asset('images/logos/logo.webp') }}" alt="{{ $genre->name }} Symbol" title="{{ $genre->name }}">
+
+                    <div class="absolute top-0 left-0 h-full w-full"></div>
                 </picture>
 
                 <div class="pr-3 pl-3 pt-4 pb-4 bg-black/30 backdrop-blur-sm text-center">
@@ -38,8 +40,8 @@
                     <p class="text-sm text-white/90 leading-tight">{{ $genre->description }}</p>
                 </div>
 
-                @can('edit-catalog')
-                    <div class="absolute top-0 right-0 flex gap-2 mt-4 mr-4">
+                <div class="absolute top-0 right-0 flex gap-2 mt-4 mr-4">
+                    @can('edit-catalog')
                         <x-circle-link href="{{ route('genres.edit', $genre) }}" rel="nofollow" :title="__('Edit')" wire:navigate>
                             @svg('pencil', 'fill-current', ['width' => '44'])
                         </x-circle-link>
@@ -47,8 +49,10 @@
                         <x-circle-link href="{{ route('genres.history', $genre) }}" rel="nofollow" :title="__('History')" wire:navigate>
                             @svg('list_bullet_rectangle', 'fill-current', ['width' => '44'])
                         </x-circle-link>
-                    </div>
-                @endcan
+                    @endcan
+
+                    <x-catalog-more-button :model="$genre" is-inline />
+                </div>
             </section>
 
             <section>

@@ -31,7 +31,7 @@
                 <div class="absolute top-0 left-0 h-full w-full border border-solid border-black/20 rounded-lg"></div>
             </picture>
 
-            <a class="absolute w-full h-full" href="{{ $characterUrl }}" wire:navigate></a>
+            <x-catalog-link class="absolute w-full h-full" :model="$character" />
         </section>
 
         <section class="flex flex-col justify-between gap-2 grow min-w-0">
@@ -61,7 +61,7 @@
             </picture>
 
             @if (!empty($person))
-                <a class="absolute w-full h-full" href="{{ $personUrl }}" wire:navigate></a>
+                <x-catalog-link class="absolute w-full h-full" :model="$person" />
             @endif
         </section>
     </div>

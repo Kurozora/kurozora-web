@@ -1,7 +1,6 @@
 @props([
     'model',
     'kind',
-    'href',
     'scheduleDate' => null,
     'scheduleDuration' => 25,
     'scheduleTitle' => null,
@@ -45,7 +44,7 @@
 
         <x-lockups.media-poster :model="$model" :kind="$kind" :title="$title" />
 
-        <a class="absolute w-full h-full" href="{{ $href }}" wire:navigate></a>
+        <x-catalog-link class="absolute w-full h-full" :model="$model" />
 
         <div class="flex flex-col w-full gap-2 justify-between">
             <div>

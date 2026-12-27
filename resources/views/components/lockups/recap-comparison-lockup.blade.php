@@ -71,7 +71,7 @@
             <div class="relative h-px ml-4 secondary-separator-color" aria-hidden="true"></div>
         @endif
 
-        <a
+        <x-catalog-link
             @class([
                 'relative flex items-center gap-4 pl-4 pr-4',
                 'flex-row justify-between pt-8 pb-6' => $index === 0,
@@ -79,12 +79,7 @@
                 'pb-8' => $index === 1 && empty($shareKey),
                 'pb-2' => $index === 1 && !empty($shareKey),
             ])
-            href="{{ match (true) {
-                $model instanceof \App\Models\Manga => route('manga.details', $model),
-                $model instanceof \App\Models\Game => route('games.details', $model),
-                default => route('anime.details', $model),
-            } }}"
-            wire:navigate
+            :model="$model"
         >
             @if ($index === 1)
                 <div class="recap-comparison-gradient recap-comparison-gradient--previous" aria-hidden="true">
@@ -101,25 +96,35 @@
                 @endif
             </div>
 
-            <picture
-                @class([
-                    'relative shrink-0 h-28 overflow-hidden',
-                    'rounded-3xl' => $isGame,
-                    'rounded-lg' => !$isGame,
-                ])
-                style="aspect-ratio: {{ $isGame ? '1 / 1' : '3 / 4.23' }}; {{ $model->getFirstMedia(\App\Enums\MediaCollection::Poster)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
-            >
-                <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $model->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/placeholders/anime_poster.webp') }}" @if ($posterSrcset) data-srcset="{{ $posterSrcset }}" @endif alt="{{ $model->title }} Poster" title="{{ $model->title }}">
-
-                <div
+            @if ($model instanceof \App\Models\Manga)
+                <x-book-cover
+                    class="h-28"
+                    style="aspect-ratio: 3 / 4.23;"
+                    :fill-style="$model->getFirstMedia(\App\Enums\MediaCollection::Poster)?->cssColorDeclarations('fill', 'background_color') ?? 'fill: var(--bg-secondary-color);'"
+                >
+                    <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $model->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/placeholders/anime_poster.webp') }}" @if ($posterSrcset) data-srcset="{{ $posterSrcset }}" @endif alt="{{ $model->title }} Poster" title="{{ $model->title }}">
+                </x-book-cover>
+            @else
+                <picture
                     @class([
-                        'absolute top-0 left-0 h-full w-full border border-solid border-black/20',
+                        'relative shrink-0 h-28 overflow-hidden',
                         'rounded-3xl' => $isGame,
                         'rounded-lg' => !$isGame,
                     ])
-                ></div>
-            </picture>
-        </a>
+                    style="aspect-ratio: {{ $isGame ? '1 / 1' : '3 / 4.23' }}; {{ $model->getFirstMedia(\App\Enums\MediaCollection::Poster)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
+                >
+                    <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $model->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/placeholders/anime_poster.webp') }}" @if ($posterSrcset) data-srcset="{{ $posterSrcset }}" @endif alt="{{ $model->title }} Poster" title="{{ $model->title }}">
+
+                    <div
+                        @class([
+                            'absolute top-0 left-0 h-full w-full border border-solid border-black/20',
+                            'rounded-3xl' => $isGame,
+                            'rounded-lg' => !$isGame,
+                        ])
+                    ></div>
+                </picture>
+            @endif
+        </x-catalog-link>
     @endforeach
 
     @if ($shareKey)

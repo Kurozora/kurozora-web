@@ -29,7 +29,7 @@
 
                     <div class="relative max-w-2xl mx-auto text-center drop-shadow-sm">
                         <div class="flex flex-col items-center">
-                            <img class="mt-10 mb-4" width="82" height="82" src="{{ asset('images/logos/app_icon.gif') }}" alt="{{ config('app.name') }}">
+                            <x-picture class="mt-10 mb-4"><img width="82" height="82" src="{{ asset('images/logos/app_icon.gif') }}" alt="{{ config('app.name') }}"></x-picture>
 
                             <p class="text-xl font-semibold">{{ config('app.name') }}</p>
 
@@ -61,6 +61,8 @@
                         >
                             <img class="mt-8 mb-8 pr-5 pl-5" src="https://raw.githubusercontent.com/Kurozora/kurozora-press-kit/master/Logos/4_Full_Logo_Lockup_Monochrome/full_logo_orange_RGB_monochrome.png" alt="{{ __(':x full logo orange RGB monochrome', ['x' => config('app.name')]) }}">
 
+                            <div class="absolute top-0 left-0 h-full w-full"></div>
+
                             <div class="absolute right-0 bottom-0 pr-2 pb-2 pl-2">
                                 <x-link href="https://github.com/Kurozora/kurozora-press-kit/raw/master/Logos/4_Full_Logo_Lockup_Monochrome/full_logo_orange_RGB_monochrome.svg" target="_blank" class="relative no-external-icon">.svg</x-link>
                                 <x-link href="https://github.com/Kurozora/kurozora-press-kit/raw/master/Logos/4_Full_Logo_Lockup_Monochrome/full_logo_orange_RGB_monochrome.png" target="_blank" class="relative no-external-icon">.png</x-link>
@@ -72,6 +74,8 @@
                             style="background: url('{{ asset('images/patterns/checkerboard_light.svg') }}'); background-size: 24px;"
                         >
                             <img class="mt-8 mb-8 pr-5 pl-5" src="https://raw.githubusercontent.com/Kurozora/kurozora-press-kit/master/Logos/4_Full_Logo_Lockup_Monochrome/full_logo_blueberry_RGB_monochrome.png" alt="{{ __(':x full logo blueberry RGB monochrome', ['x' => config('app.name')]) }}">
+
+                            <div class="absolute top-0 left-0 h-full w-full"></div>
 
                             <div class="absolute right-0 bottom-0 pr-2 pb-2 pl-2">
                                 <x-link href="https://github.com/Kurozora/kurozora-press-kit/raw/master/Logos/4_Full_Logo_Lockup_Monochrome/full_logo_blueberry_RGB_monochrome.svg" target="_blank" class="relative no-external-icon">.svg</x-link>
@@ -85,6 +89,8 @@
                         >
                             <img class="mt-8 mb-8 pr-5 pl-5" src="https://raw.githubusercontent.com/Kurozora/kurozora-press-kit/master/Logos/4_Full_Logo_Lockup_Monochrome/full_logo_white_RGB_monochrome.png" alt="{{ __(':x full logo white RGB monochrome', ['x' => config('app.name')]) }}">
 
+                            <div class="absolute top-0 left-0 h-full w-full"></div>
+
                             <div class="absolute right-0 bottom-0 pr-2 pb-2 pl-2">
                                 <x-link href="https://github.com/Kurozora/kurozora-press-kit/raw/master/Logos/4_Full_Logo_Lockup_Monochrome/full_logo_white_RGB_monochrome.svg" target="_blank" class="relative no-external-icon">.svg</x-link>
                                 <x-link href="https://github.com/Kurozora/kurozora-press-kit/raw/master/Logos/4_Full_Logo_Lockup_Monochrome/full_logo_white_RGB_monochrome.png" target="_blank" class="relative no-external-icon">.png</x-link>
@@ -96,6 +102,8 @@
                             style="background: url('{{ asset('images/patterns/checkerboard_light.svg') }}'); background-size: 24px;"
                         >
                             <img class="mt-8 mb-8 pr-5 pl-5" src="https://raw.githubusercontent.com/Kurozora/kurozora-press-kit/master/Logos/4_Full_Logo_Lockup_Monochrome/full_logo_black_RGB_monochrome.png" alt="{{ __(':x full logo black RGB monochrome', ['x' => config('app.name')]) }}">
+
+                            <div class="absolute top-0 left-0 h-full w-full"></div>
 
                             <div class="absolute right-0 bottom-0 pr-2 pb-2 pl-2">
                                 <x-link href="https://github.com/Kurozora/kurozora-press-kit/raw/master/Logos/4_Full_Logo_Lockup_Monochrome/full_logo_black_RGB_monochrome.svg" target="_blank" class="relative no-external-icon">.svg</x-link>
@@ -123,6 +131,8 @@
                     <div class="flex flex-wrap gap-4 m-auto mt-16 max-w-7xl">
                         <div class="relative flex items-center justify-center grow w-64 md:w-80 pl-4 pr-4 pt-4 pb-4">
                             <img src="{{ asset('images/logos/spacing_guide.webp') }}" alt="{{ __(':x spacing guide', ['x' => config('app.name')]) }}">
+
+                            <div class="absolute top-0 left-0 h-full w-full"></div>
                         </div>
                     </div>
                 </div>
@@ -247,7 +257,7 @@
             <section class="pt-36 pb-10 bg-secondary xl:safe-area-inset">
                 <div class="pl-4 pr-4">
                     <div class="flex flex-col items-center mx-auto max-w-7xl text-center">
-                        <img class="mt-10 mb-4" width="82" height="82" src="{{ asset('images/logos/app_icon.webp') }}" alt="{{ config('app.name') }}">
+                        <x-picture class="mt-10 mb-4"><img width="82" height="82" src="{{ asset('images/logos/app_icon.webp') }}" alt="{{ config('app.name') }}"></x-picture>
 
                         <p class="mt-2 text-4xl font-bold leading-tight tracking-tight">{{ __('Get Started') }}</p>
                     </div>

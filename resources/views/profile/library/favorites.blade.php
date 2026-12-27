@@ -16,7 +16,20 @@
 
     <main>
         <div class="pt-4 pb-6" data-paginated="favorites">
-            <section class="mb-4 xl:safe-area-inset">
+            <div class="xl:safe-area-inset">
+                <div class="flex flex-nowrap gap-4 justify-between pl-4 pr-4 text-center whitespace-nowrap overflow-x-scroll no-scrollbar">
+                    @foreach ($kindLinks as $linkKind => $link)
+                        <a
+                            class="grow pl-4 pr-4 pb-2 border-b hover:border-tint {{ $linkKind === $kind ? 'border-tint' : 'border-primary' }}"
+                            href="{{ $link['url'] }}"
+                            @if ($linkKind === $kind) aria-current="page" @endif
+                            wire:navigate
+                        >{{ $link['title'] }}</a>
+                    @endforeach
+                </div>
+            </div>
+
+            <section class="mt-4 mb-4 xl:safe-area-inset">
                 <div>
                     <div class="flex gap-1 pl-4 pr-4">
                         <div class="flex flex-wrap items-center w-full">

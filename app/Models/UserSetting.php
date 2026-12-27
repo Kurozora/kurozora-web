@@ -20,6 +20,7 @@ class UserSetting extends KModel
     {
         return [
             'rating_style' => RatingStyle::class,
+            'sidebar_pins' => 'array',
         ];
     }
 

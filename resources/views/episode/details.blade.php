@@ -233,15 +233,7 @@
                                     @endcan
 
                                     {{-- More Options --}}
-                                    <x-circle-button
-                                        title="{{ __('More') }}"
-                                        aria-label="{{ __('More') }}"
-                                        aria-haspopup="menu"
-                                        aria-expanded="false"
-                                        x-on:click="$dispatch('episode-menu-requested', { trigger: $el })"
-                                    >
-                                        @svg('ellipsis', 'fill-current', ['width' => '28'])
-                                    </x-circle-button>
+                                    <x-catalog-more-button :model="$episode" :color="null" is-inline />
 
 {{--                                        <button class="block w-full pl-4 pr-4 pt-2 pb-2 bg-secondary text-red-500 text-xs text-center font-semibold hover:bg-tertiary focus:bg-secondary">--}}
 {{--                                            {{ __('Report') }}--}}

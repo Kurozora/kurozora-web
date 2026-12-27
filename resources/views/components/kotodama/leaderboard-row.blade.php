@@ -16,6 +16,6 @@
     </span>
 
     @if($entry->user)
-        <a class="absolute top-0 left-0 h-full w-full" href="{{ route('profile.details', $entry->user) }}" wire:navigate></a>
+        <x-catalog-link class="absolute top-0 left-0 h-full w-full" :model="$entry->user" />
     @endif
 </div>

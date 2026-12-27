@@ -117,8 +117,9 @@
                 <x-segmented-control class="w-64" :label="__('Audio')" :options="['apple-music' => __('Apple Music'), 'file' => __('Your File')]" selected="apple-music" variant="primary" data-lyrics-editor-source />
 
                 <div class="flex flex-1 items-center gap-3 min-w-0 min-h-11 text-sm" data-lyrics-editor-source-panel="apple-music">
-                    <span class="shrink-0 w-10 h-10 bg-tertiary rounded-md overflow-hidden">
+                    <span class="relative shrink-0 w-10 h-10 bg-tertiary rounded-md overflow-hidden">
                         <img class="w-full h-full object-cover" alt="" data-lyrics-editor-track-artwork hidden>
+                        <span class="absolute inset-0"></span>
                     </span>
 
                     <span class="flex flex-col min-w-0">
@@ -453,8 +454,9 @@
         <template data-lyrics-editor-result-template>
             <li class="list-none">
                 <button type="button" class="flex items-center gap-3 w-full pt-2 pb-2 pl-4 pr-4 text-left cursor-pointer hover:bg-tertiary">
-                    <span class="shrink-0 w-11 h-11 bg-tertiary rounded-md overflow-hidden">
+                    <span class="relative shrink-0 w-11 h-11 bg-tertiary rounded-md overflow-hidden">
                         <img class="w-full h-full object-cover" alt="" loading="lazy" data-result-artwork>
+                        <span class="absolute inset-0"></span>
                     </span>
 
                     <span class="flex flex-col flex-1 min-w-0">

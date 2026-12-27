@@ -7,6 +7,7 @@ use App\Enums\KTheme;
 use App\Enums\ParentalGuideReaction;
 use App\Enums\ParentalGuideReportReason;
 use App\Enums\ReportReason;
+use App\Enums\SidebarPinKind;
 use App\Enums\ThemeSlot;
 use App\Enums\UserLibraryStatus;
 use App\Enums\ViewingDatePrecision;
@@ -158,6 +159,53 @@ class UserActions extends Component
         if ($reminded !== null && $model instanceof Anime) {
             $this->dispatch('title-reminded', type: $model->getMorphClass(), id: $model->id, reminded: $reminded);
         }
+    }
+
+    /**
+     * Update the signed-in user's library entry for a pinned title.
+     *
+     * @param int    $kind
+     * @param string $slug
+     * @param int    $status
+     *
+     * @return void
+     */
+    #[On('pinned-title-update')]
+    public function updatePinnedTitle(int $kind, string $slug, int $status): void
+    {
+        $model = $this->pinnedTitle($kind, $slug);
+
+        $this->updateLibrary($model->getMorphClass(), $model->id, $status);
+    }
+
+    /**
+     * Hide a title in the signed-in user's library from the public or show it again.
+     *
+     * @param int    $kind
+     * @param string $slug
+     * @param bool   $isHidden
+     *
+     * @return void
+     */
+    #[On('pinned-title-visibility')]
+    public function updatePinnedTitleVisibility(int $kind, string $slug, bool $isHidden): void
+    {
+        $user = $this->user();
+
+        if ($user === null) {
+            return;
+        }
+
+        $model = $this->pinnedTitle($kind, $slug);
+
+        DB::transaction(function () use ($user, $model, $isHidden) {
+            $user->library()
+                ->where('trackable_type', '=', $model->getMorphClass())
+                ->where('trackable_id', '=', $model->id)
+                ->update(['is_hidden' => $isHidden]);
+
+            $user->bumpStateVersion();
+        });
     }
 
     /**
@@ -1737,6 +1785,23 @@ class UserActions extends Component
         abort_unless(in_array($class, [Anime::class, Manga::class, Game::class], true), 422);
 
         return $this->query($class)->findOrFail($id);
+    }
+
+    /**
+     * The anime, manga, or game with the given pin kind and slug.
+     *
+     * @param int    $kind
+     * @param string $slug
+     *
+     * @return Anime|Manga|Game
+     */
+    protected function pinnedTitle(int $kind, string $slug): Anime|Manga|Game
+    {
+        abort_unless(SidebarPinKind::hasValue($kind) && SidebarPinKind::fromValue($kind)->libraryKind() !== null, 422);
+
+        return $this->query(SidebarPinKind::fromValue($kind)->modelClass())
+            ->where('slug', '=', $slug)
+            ->firstOrFail();
     }
 
     /**

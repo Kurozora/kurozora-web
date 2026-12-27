@@ -114,15 +114,11 @@
     <ol class="relative flex flex-col gap-3">
         @foreach ($recap->recapItems->take(5) as $key => $recapItem)
             <li style="opacity: {{ 1 - ($key * 0.12) }};">
-                <a
-                    class="flex flex-row items-center gap-4"
-                    href="{{ $recapItem->model_type === \App\Models\Theme::class ? route('themes.details', $recapItem->model) : route('genres.details', $recapItem->model) }}"
-                    wire:navigate
-                >
+                <x-catalog-link class="flex flex-row items-center gap-4" :model="$recapItem->model">
                     <p class="w-6 text-2xl font-semibold" aria-hidden="true">{{ $key + 1 }}</p>
 
                     <p class="text-4xl font-bold whitespace-nowrap">{{ $recapItem->model->name }}</p>
-                </a>
+                </x-catalog-link>
             </li>
         @endforeach
     </ol>

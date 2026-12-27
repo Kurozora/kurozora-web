@@ -45,6 +45,8 @@
                     </div>
                 </div>
 
+                <x-catalog-more-button :model="$character" />
+
                 <div class="flex gap-2 absolute bottom-0 left-0 mb-4 ml-4 xl:safe-area-inset">
                     <p class="text-3xl font-bold">{{ $character->name }}</p>
 

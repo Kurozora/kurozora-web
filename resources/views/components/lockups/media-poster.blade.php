@@ -24,27 +24,17 @@
         </picture>
         @break
     @case(\App\Enums\UserLibraryKind::Manga)
-        <svg class="relative shrink-0 w-28 h-40 overflow-hidden">
-            <rect width="100%" height="100%" style="{{ $fillStyle }}" mask="url(#svg-mask-book-cover)" />
-
-            <foreignObject width="112" height="160" mask="url(#svg-mask-book-cover)">
-                <img
-                    class="h-full w-full object-cover lazyload"
-                    style="{{ $backgroundColorStyle }}"
-                    data-sizes="auto"
-                    data-src="{{ $posterUrl }}"
-                    @if ($posterSrcset) data-srcset="{{ $posterSrcset }}" @endif
-                    alt="{{ $title }} Poster"
-                    title="{{ $title }}"
-                >
-            </foreignObject>
-
-            <g opacity="0.40">
-                <use fill-opacity="0.03" fill="url(#svg-pattern-book-cover-1)" fill-rule="evenodd" xlink:href="#svg-rect-book-cover" />
-                <use fill-opacity="1" fill="url(#svg-linearGradient-book-cover-1)" fill-rule="evenodd" style="mix-blend-mode: lighten;" xlink:href="#svg-rect-book-cover" />
-                <use fill-opacity="1" fill="black" filter="url(#svg-filter-book-cover-1)" xlink:href="#svg-rect-book-cover" />
-            </g>
-        </svg>
+        <x-book-cover class="w-28 h-40" :fill-style="$fillStyle">
+            <img
+                class="h-full w-full object-cover lazyload"
+                style="{{ $backgroundColorStyle }}"
+                data-sizes="auto"
+                data-src="{{ $posterUrl }}"
+                @if ($posterSrcset) data-srcset="{{ $posterSrcset }}" @endif
+                alt="{{ $title }} Poster"
+                title="{{ $title }}"
+            >
+        </x-book-cover>
         @break
     @default
         <picture

@@ -58,6 +58,10 @@
                                     @endforeach
                                 </x-select-button>
                             </form>
+
+                            @if ($selectedRecap = $period->recapYears()->firstWhere('year', $period->year))
+                                <x-catalog-more-button :model="$selectedRecap" size="lg" is-inline />
+                            @endif
                         </div>
                     </div>
                 </header>

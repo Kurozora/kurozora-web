@@ -82,12 +82,6 @@ class SongController extends Controller
             'song' => $song,
             'userRating' => $song->mediaRatings,
             'reviewBoxID' => str()->random(20),
-            'musicLinks' => [
-                'amazon' => $song->amazon_id ? config('services.amazon.music.albums') . $song->amazon_id : null,
-                'deezer' => $song->deezer_id ? config('services.deezer.track') . $song->deezer_id : null,
-                'spotify' => $song->spotify_id ? config('services.spotify.track') . $song->spotify_id : null,
-                'youtube' => $song->youtube_id ? config('services.youtube.music.watch') . $song->youtube_id : null,
-            ],
         ]);
     }
 }

@@ -34,10 +34,22 @@
         x-on:user-muted.window="syncMute($event.detail)"
         x-on:followers-badge-refresh.window="syncFollowers($event.detail)"
         x-on:user-actions-failed.window="busy = false"
+        x-on:catalog-mute.window="busy || toggleMute()"
     >
         <div>
-            <section>
+            <section class="relative">
                 <x-user.banner-image :user="$user" :on-profile="true" />
+
+                @if (auth()->check() && !$isOwner)
+                    <x-catalog-more-button
+                        :model="$user"
+                        data-catalog-share="share"
+                        x-bind:data-catalog-muted="String(muted)"
+                        x-bind:data-catalog-blocked="String(blocked)"
+                    />
+                @else
+                    <x-catalog-more-button :model="$user" data-catalog-share="share" />
+                @endif
             </section>
 
             <section class="relative z-10 xl:safe-area-inset">
@@ -75,47 +87,6 @@
                                     </div>
                                 @endif
                             @endif
-
-                            {{-- More Options --}}
-                            <x-dropdown align="right" width="48">
-                                <x-slot:trigger>
-                                    <x-circle-button
-                                        title="{{ __('More') }}"
-                                    >
-                                        @svg('ellipsis', 'fill-current', ['width' => '28'])
-                                    </x-circle-button>
-                                </x-slot:trigger>
-
-                                <x-slot:content>
-                                    <button
-                                        class="block w-full pl-4 pr-4 pt-2 pb-2 text-primary text-xs text-center font-semibold hover:bg-tertiary focus:bg-secondary"
-                                        x-on:click="$dispatch('open-modal', { id: 'share' })"
-                                    >
-                                        {{ __('Share') }}
-                                    </button>
-
-                                    @auth
-                                        @if (!$isOwner)
-                                            <button
-                                                class="block w-full pl-4 pr-4 pt-2 pb-2 text-primary text-xs text-center font-semibold hover:bg-tertiary focus:bg-secondary"
-                                                x-on:click="toggleMute()"
-                                                x-bind:disabled="busy"
-                                                x-text="muted ? {{ Js::from(__('Unmute')) }} : {{ Js::from(__('Mute')) }}"
-                                            >
-                                                {{ $isMuted ? __('Unmute') : __('Mute') }}
-                                            </button>
-
-                                            <button
-                                                class="block w-full pl-4 pr-4 pt-2 pb-2 text-red-500 text-xs text-center font-semibold hover:bg-tertiary focus:bg-secondary"
-                                                x-on:click="$dispatch('open-modal', { id: 'block-user' })"
-                                                x-text="blocked ? {{ Js::from(__('Blocked')) }} : {{ Js::from(__('Block')) }}"
-                                            >
-                                                {{ $isBlocked ? __('Blocked') : __('Block') }}
-                                            </button>
-                                        @endif
-                                    @endauth
-                                </x-slot:content>
-                            </x-dropdown>
                         </div>
                     </div>
 

@@ -243,7 +243,7 @@
                     },
 
                     goToNextSlide() {
-                        if (!this.isPlaying) return
+                        if (!this.isPlaying || this.isMenuOpen()) return
 
                         this.activeSlide++
 
@@ -258,6 +258,10 @@
                                 behavior: 'smooth'
                             })
                         }
+                    },
+
+                    isMenuOpen() {
+                        return [...document.querySelectorAll('[data-dropdown-surface]')].some((menu) => menu.checkVisibility())
                     },
 
                     pauseAutoScroll() {

@@ -65,26 +65,18 @@
                     @endif
                 </div>
 
+                <x-catalog-more-button :model="$manga" />
+
                 <div class="md:absolute md:bottom-0 md:left-0 md:right-0 lg:pl-4 lg:pr-4 xl:safe-area-inset">
                     <div class="relative flex flex-nowrap pt-4 pb-8 pl-4 pr-4 md:mx-auto md:mb-8 md:p-2 md:max-w-lg md:bg-blur md:backdrop-filter md:backdrop-blur-sm md:rounded-lg">
                         <div class="absolute top-0 right-0 left-0 h-full rounded-lg md:bg-blur md:backdrop-filter md:backdrop-blur-sm"></div>
 
-                        <svg
-                            class="relative shrink-0 w-28 h-40 mr-2 overflow-hidden"
-                            style="min-width: 7rem; max-height: 10rem;"
+                        <x-book-cover
+                            class="w-28 h-40 mr-2"
+                            :fill-style="$manga->getFirstMedia(\App\Enums\MediaCollection::Poster)?->cssColorDeclarations('fill', 'background_color') ?? 'fill: var(--bg-secondary-color);'"
                         >
-                            <rect width="100%" height="100%" style="{{ $manga->getFirstMedia(\App\Enums\MediaCollection::Poster)?->cssColorDeclarations('fill', 'background_color') ?? 'fill: var(--bg-secondary-color);' }}" mask="url(#svg-mask-book-cover)" />
-
-                            <foreignObject width="112" height="160" mask="url(#svg-mask-book-cover)">
-                                <img class="h-full w-full object-cover lazyload" data-sizes="auto" data-src="{{ $manga->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/placeholders/anime_poster.webp') }}" @if ($posterSrcset) data-srcset="{{ $posterSrcset }}" @endif alt="{{ $manga->title }} Poster" title="{{ $manga->title }}" />
-                            </foreignObject>
-
-                            <g opacity="0.40">
-                                <use fill-opacity="0.03" fill="url(#svg-pattern-book-cover-1)" fill-rule="evenodd" xlink:href="#svg-rect-book-cover" />
-                                <use fill-opacity="1" fill="url(#svg-linearGradient-book-cover-1)" fill-rule="evenodd" style="mix-blend-mode: lighten;" xlink:href="#svg-rect-book-cover" />
-                                <use fill-opacity="1" fill="black" filter="url(#svg-filter-book-cover-1)" xlink:href="#svg-rect-book-cover" />
-                            </g>
-                        </svg>
+                            <img class="h-full w-full object-cover lazyload" data-sizes="auto" data-src="{{ $manga->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/placeholders/anime_poster.webp') }}" @if ($posterSrcset) data-srcset="{{ $posterSrcset }}" @endif alt="{{ $manga->title }} Poster" title="{{ $manga->title }}" />
+                        </x-book-cover>
 
                         <div class="relative flex flex-col gap-2 justify-between w-full">
                             <div>

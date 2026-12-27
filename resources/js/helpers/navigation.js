@@ -33,5 +33,7 @@ export default class NavigationManager {
                 current.replaceWith(replacement)
             }
         }
+
+        window.sidebarManager.render()
     }
 }

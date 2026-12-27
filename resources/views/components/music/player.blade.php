@@ -44,7 +44,16 @@
             </x-slot:trigger>
 
             <x-slot:content>
-                <x-menu.music :goto="true" />
+                <x-menu.music />
+
+                <x-menu.section>
+                    <x-menu.submenu icon="document_on_document_fill" :label="__('Copy')">
+                        <x-menu.item icon="document_on_document_fill" data-music-copy data-music-copy-title>{{ __('Copy Title') }}</x-menu.item>
+                        <x-menu.item icon="document_on_document_fill" data-music-copy data-music-copy-link>{{ __('Copy Link') }}</x-menu.item>
+                    </x-menu.submenu>
+
+                    <x-menu.item icon="square_and_arrow_up_fill" data-music-share>{{ __('Share') }}</x-menu.item>
+                </x-menu.section>
             </x-slot:content>
         </x-dropdown>
     </div>

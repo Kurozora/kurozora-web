@@ -1,5 +1,5 @@
 @props(['mediaUrl', 'description'])
 
-<div>
+<x-picture>
     <img class="w-full" src="{{ $mediaUrl }}" alt="{{ $description }}">
-</div>
+</x-picture>

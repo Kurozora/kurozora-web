@@ -1,6 +1,6 @@
 @props(['genre'])
 
-<a class="relative" href="{{ route('genres.details', ['genre' => $genre]) }}" wire:navigate>
+<x-catalog-link class="relative" :model="$genre">
     <div class="flex">
         <picture
             class="relative rounded-lg overflow-hidden"
@@ -76,4 +76,4 @@
             <div class="absolute top-0 left-0 h-full w-full rounded-lg"></div>
         </picture>
     </div>
-</a>
+</x-catalog-link>

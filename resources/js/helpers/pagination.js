@@ -123,6 +123,8 @@ export default class PaginationManager {
                     ? window.history.pushState(state, '', url)
                     : window.history.replaceState(state, '', url)
             }
+
+            window.dispatchEvent(new CustomEvent('kurozora:page-changed'))
         } catch (error) {
             if (error.name !== 'AbortError') {
                 throw error

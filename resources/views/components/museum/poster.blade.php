@@ -3,19 +3,9 @@
 @switch($kind)
 @case(\App\Enums\UserLibraryKind::Manga)
     <div class="relative w-28 h-40">
-        <svg class="relative block h-full w-full overflow-hidden">
-            <rect data-museum-poster-bg width="100%" height="100%" mask="url(#svg-mask-book-cover)" />
-
-            <foreignObject width="112" height="160" mask="url(#svg-mask-book-cover)">
-                <img data-museum-poster-bg class="w-full h-full object-cover lazyload" data-sizes="auto" alt="">
-            </foreignObject>
-
-            <g opacity="0.40">
-                <use fill-opacity="0.03" fill="url(#svg-pattern-book-cover-1)" fill-rule="evenodd" xlink:href="#svg-rect-book-cover" />
-                <use fill-opacity="1" fill="url(#svg-linearGradient-book-cover-1)" fill-rule="evenodd" style="mix-blend-mode: lighten;" xlink:href="#svg-rect-book-cover" />
-                <use fill-opacity="1" fill="black" filter="url(#svg-filter-book-cover-1)" xlink:href="#svg-rect-book-cover" />
-            </g>
-        </svg>
+        <x-book-cover class="w-full h-full">
+            <img data-museum-poster-bg class="w-full h-full object-cover lazyload" data-sizes="auto" alt="">
+        </x-book-cover>
 
         <a data-museum-poster-link class="absolute top-0 left-0 w-full h-full" wire:navigate></a>
     </div>

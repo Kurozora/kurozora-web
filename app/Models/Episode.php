@@ -408,6 +408,40 @@ class Episode extends KModel implements HasMedia, Sitemapable
     }
 
     /**
+     * The configuration of the episode's menu and watch button.
+     *
+     * @param bool $showsEpisodeRange
+     *
+     * @return array
+     */
+    public function menuConfiguration(bool $showsEpisodeRange = false): array
+    {
+        $user = auth()->user();
+        $showsEpisodeRange = $showsEpisodeRange && $this->number > 1;
+        $knowsWatchedRange = $showsEpisodeRange && array_key_exists('firstWatchedNumber', $this->getAttributes());
+
+        return [
+            'id' => $this->id,
+            'count' => (int) ($this->viewingsCount ?? (($this->isWatched ?? false) ? 1 : 0)),
+            'number' => (int) $this->number,
+            'title' => $this->title,
+            'link' => route('episodes.details', $this),
+            'shareUrl' => route('episodes.share', $this, false),
+            'editUrl' => $user?->can('contribute') ? route('episodes.edit', $this, false) : null,
+            'season' => $showsEpisodeRange && $this->relationLoaded('season') && $this->season ? route('seasons.episodes', $this->season, false) : null,
+            'knowsWatchedRange' => $knowsWatchedRange,
+            'firstWatchedNumber' => $knowsWatchedRange && $this->firstWatchedNumber !== null ? (int) $this->firstWatchedNumber : null,
+            'firstUnwatchedNumber' => $knowsWatchedRange && $this->firstUnwatchedNumber !== null ? (int) $this->firstUnwatchedNumber : null,
+            'viewingsUrl' => $user === null ? null : route('episodes.section', [$this, 'viewings'], false),
+            'countTemplate' => __(':count×'),
+            'showsRange' => $showsEpisodeRange,
+            'rangeTemplate' => __('Episodes 1 to :number'),
+            'authenticated' => $user !== null,
+            'signInUrl' => route('sign-in'),
+        ];
+    }
+
+    /**
      * The orderable properties.
      *
      * @return array[]

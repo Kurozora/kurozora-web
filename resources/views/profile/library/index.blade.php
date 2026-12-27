@@ -39,6 +39,10 @@
                 <section class="xl:safe-area-inset">
                     <x-search-bar :criteria="$criteria" :action="$canonicalUrl" :hidden="['status' => $status === $defaultStatus ? '' : $status]">
                         <x-slot:rightBarButtonItems>
+                            @if ($sidebarPin)
+                                <x-sidebar.pin-button :pin="$sidebarPin" />
+                            @endif
+
                             <x-square-link href="{{ $randomUrl }}?status={{ $status }}" wire:navigate>
                                 @svg('dice', 'fill-current', ['aria-labelledby' => $randomLabel, 'width' => '28'])
                             </x-square-link>

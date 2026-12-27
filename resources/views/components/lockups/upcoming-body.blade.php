@@ -1,4 +1,4 @@
-@props(['model', 'href'])
+@props(['model'])
 
 @php
     $backgroundColorStyle = $model->getFirstMedia(\App\Enums\MediaCollection::Poster)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);';
@@ -32,7 +32,7 @@
         </picture>
     </div>
 
-    <a class="absolute bottom-0 w-full h-full" href="{{ $href }}" wire:navigate></a>
+    <x-catalog-link class="absolute bottom-0 w-full h-full" :model="$model" />
 
     <div class="absolute bottom-2 left-0 right-0 pt-3 pr-3 pl-3 pb-5 rounded-b-lg overflow-hidden" style="padding-top: 15%;">
         <div

@@ -20,7 +20,7 @@
             <section class="relative pl-4 pr-4 pt-36 pb-10 overflow-hidden xl:safe-area-inset">
                 <div class="relative max-w-2xl mx-auto text-center">
                     <div class="flex flex-col items-center">
-                        <img class="mt-10 mb-4" width="82" height="82" src="{{ asset('images/logos/app_icon.webp') }}" alt="{{ config('app.name') }}">
+                        <x-picture class="mt-10 mb-4"><img width="82" height="82" src="{{ asset('images/logos/app_icon.webp') }}" alt="{{ config('app.name') }}"></x-picture>
 
                         <h1 class="text-4xl font-bold leading-tight tracking-tight">{{ __('Contact :x', ['x' => config('app.name')]) }}</h1>
                     </div>

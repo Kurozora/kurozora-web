@@ -23,12 +23,7 @@
                             $rank = $tile['rank'];
                         @endphp
 
-                        <a
-                            class="flex flex-col items-center text-center"
-                            href="{{ route('profile.details', $podiumUser) }}"
-                            wire:navigate
-                            @if ($podiumUser->id === auth()->id()) data-own-rank @endif
-                        >
+                        <x-catalog-link class="flex flex-col items-center text-center" :model="$podiumUser" :data-own-rank="$podiumUser->id === auth()->id()">
                             <x-user.avatar class="{{ $tile['imageClass'] }}" :user="$podiumUser" lazy />
 
                             <p class="mt-2 font-bold">{{ '#' . $rank }}</p>
@@ -36,7 +31,7 @@
                             <p class="text-sm leading-tight line-clamp-2 max-w-32" title="{{ $podiumUser->username }}">{{ $podiumUser->username }}</p>
 
                             <p class="text-xs leading-tight text-secondary">{{ number_shorten($podiumUser->reputation_count, 0, true) }}</p>
-                        </a>
+                        </x-catalog-link>
                     @endforeach
                 </div>
             </section>

@@ -80,6 +80,33 @@ class Recap extends KModel
     }
 
     /**
+     * The CSS declarations of the colors the recap’s artwork is drawn with.
+     *
+     * @return string
+     */
+    public function artworkStyle(): string
+    {
+        return implode(' ', [
+            '--recap-color-1: ' . $this->background_color1 . ';',
+            '--recap-color-2: ' . $this->background_color2 . ';',
+            '--recap-cool-fringe: ' . $this->cool_fringe_color . ';',
+            '--recap-warm-fringe: ' . $this->warm_fringe_color . ';',
+            '--recap-foreground: ' . ($this->is_light ? 'rgb(0 0 0 / 55%)' : 'rgb(255 255 255 / 94%)') . ';',
+            '--recap-bloom: ' . ($this->is_light ? '0 0 0' : '255 255 255') . ';',
+        ]);
+    }
+
+    /**
+     * The last two digits of the recap’s year.
+     *
+     * @return string
+     */
+    public function shortYear(): string
+    {
+        return __('’:x', ['x' => substr((string) $this->year, -2)]);
+    }
+
+    /**
      * The recap’s month’s name.
      *
      * @return string

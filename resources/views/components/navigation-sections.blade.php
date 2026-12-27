@@ -1,81 +1,57 @@
 @props(['user' => null, 'hasUnreadNotifications' => false])
 
-<div {{ $attributes }}>
+<div {{ $attributes }} data-sidebar-sections>
     <section class="mt-4">
-        <x-sidebar-nav-link href="{{ route('home') }}" wire:navigate :active="request()->routeIs('home')">
-            @svg('house', 'fill-current', ['width' => '18']) {{ __('Explore') }}
-        </x-sidebar-nav-link>
+        <x-sidebar.row :title="__('Explore')" icon="house" :href="route('home')" :active="request()->routeIs('home')" />
 
-        <x-sidebar-nav-link href="{{ $user ? route('kotodama.daily') : route('kotodama.unlimited') }}" wire:navigate :active="request()->routeIs('kotodama.*')">
-            @svg('gamecontroller', 'fill-current', ['width' => '18']) {{ __('Kotodama') }}
-        </x-sidebar-nav-link>
+        <x-sidebar.row name="schedule" :title="__('Schedule')" icon="calendar" :href="route('schedule')" :active="request()->routeIs('schedule')" />
+
+        <x-sidebar.row name="charts" :title="__('Charts')" icon="chart_bar" :href="route('charts.index')" :active="request()->routeIs('charts.*')" hidden-by-default />
+
+        <x-sidebar.row name="kotodama" :title="__('Kotodama')" icon="gamecontroller" :href="$user ? route('kotodama.daily') : route('kotodama.unlimited')" :active="request()->routeIs('kotodama.*')" hidden-by-default />
     </section>
 
-    @auth
-        <section class="mt-4">
-            <h2 class="pt-2 pb-2 pl-2 pr-2 text-secondary text-xs font-semibold">{{ __('Library') }}</h2>
+    <section class="mt-4">
+        <div
+            class="flex items-center justify-between pt-2 pb-2 pl-2 pr-2 text-xs font-semibold select-none"
+            style="-webkit-touch-callout: none;"
+            tabindex="0"
+            aria-haspopup="menu"
+            data-sidebar-heading
+        >
+            <h2 class="text-secondary">{{ __('Library') }}</h2>
 
-            <x-sidebar-nav-link href="{{ route('profile.anime.library', $user) }}" wire:navigate :active="request()->routeIs('profile.anime.library')">
-                @svg('tv', 'fill-current', ['width' => '18']) {{ __('Anime') }}
-            </x-sidebar-nav-link>
+            <button type="button" class="invisible text-primary cursor-pointer" data-sidebar-done>{{ __('Done') }}</button>
+        </div>
 
-            <x-sidebar-nav-link href="{{ route('profile.manga.library', $user) }}" wire:navigate :active="request()->routeIs('profile.manga.library')">
-                @svg('book', 'fill-current', ['width' => '18']) {{ __('Manga') }}
-            </x-sidebar-nav-link>
+        @if ($user)
+            <x-sidebar.pins name="library" />
+        @endif
 
-            <x-sidebar-nav-link href="{{ route('profile.games.library', $user) }}" wire:navigate :active="request()->routeIs('profile.games.library')">
-                @svg('gamecontroller', 'fill-current', ['width' => '18']) {{ __('Games') }}
-            </x-sidebar-nav-link>
+        <x-sidebar.row name="up-next" :title="__('Up Next')" icon="play_circle" :href="route('up-next.episodes')" :active="request()->routeIs('up-next.*')" />
 
-            <div
-                x-data="{ isFavoritesOpen: $persist(false).as('sidebar.favorites.open') }"
-                @if (request()->routeIs('profile.*.favorites')) x-init="isFavoritesOpen = true" @endif
-            >
-                <button
-                    type="button"
-                    class="flex items-center gap-2 w-full pl-2 pr-2 pt-2 pb-2 text-base text-secondary rounded-xl cursor-pointer transition duration-150 ease-in-out hover:bg-tint-800 hover:btn-text-tinted"
-                    x-on:click="isFavoritesOpen = !isFavoritesOpen"
-                    x-bind:aria-expanded="isFavoritesOpen"
-                >
-                    @svg('heart', 'fill-current', ['width' => '18']) {{ __('Favorites') }}
+        <x-sidebar.row :title="__('Anime')" icon="tv" :href="$user ? route('profile.anime.library', $user) : route('animelist')" :active="$user && request()->routeIs('profile.anime.library')" :count-key="\App\Enums\UserLibraryKind::Anime" />
 
-                    <span class="ml-auto transform transition duration-300 ease-in-out" x-bind:class="{ 'rotate-90': isFavoritesOpen }">
-                        @svg('chevron_forward', 'fill-current', ['width' => 10])
-                    </span>
-                </button>
+        <x-sidebar.row :title="__('Manga')" icon="book" :href="$user ? route('profile.manga.library', $user) : route('mangalist')" :active="$user && request()->routeIs('profile.manga.library')" :count-key="\App\Enums\UserLibraryKind::Manga" />
 
-                <div class="pl-4" x-show="isFavoritesOpen" x-collapse x-cloak>
-                    <x-sidebar-nav-link href="{{ route('profile.anime.favorites', $user) }}" wire:navigate :active="request()->routeIs('profile.anime.favorites')">
-                        @svg('tv', 'fill-current', ['width' => '18']) {{ __('Anime') }}
-                    </x-sidebar-nav-link>
+        <x-sidebar.row :title="__('Games')" icon="gamecontroller" :href="$user ? route('profile.games.library', $user) : route('gamelist')" :active="$user && request()->routeIs('profile.games.library')" :count-key="\App\Enums\UserLibraryKind::Game" />
 
-                    <x-sidebar-nav-link href="{{ route('profile.manga.favorites', $user) }}" wire:navigate :active="request()->routeIs('profile.manga.favorites')">
-                        @svg('book', 'fill-current', ['width' => '18']) {{ __('Manga') }}
-                    </x-sidebar-nav-link>
+        <x-sidebar.row name="favorites" :title="__('Favorites')" icon="heart" :href="$user ? route('profile.anime.favorites', $user) : route('me.favorites')" :active="$user && request()->routeIs('profile.*.favorites')" />
 
-                    <x-sidebar-nav-link href="{{ route('profile.games.favorites', $user) }}" wire:navigate :active="request()->routeIs('profile.games.favorites')">
-                        @svg('gamecontroller', 'fill-current', ['width' => '18']) {{ __('Games') }}
-                    </x-sidebar-nav-link>
-                </div>
-            </div>
-
-            <x-sidebar-nav-link href="{{ route('profile.anime.reminders', $user) }}" wire:navigate :active="request()->routeIs('profile.anime.reminders')">
-                @svg('bell', 'fill-current', ['width' => '18']) {{ __('Reminders') }}
-            </x-sidebar-nav-link>
-        </section>
-    @endauth
+        <x-sidebar.row name="reminders" :title="__('Reminders')" icon="bell" :href="$user ? route('profile.anime.reminders', $user) : route('me.reminders')" :active="$user && request()->routeIs('profile.anime.reminders')" />
+    </section>
 
     <section class="mt-4">
-        <x-sidebar-nav-link href="{{ route('feed.index') }}" wire:navigate :active="request()->routeIs('feed.index')">
-            @svg('bubble_left_and_bubble_right', 'fill-current', ['width' => '18']) {{ __('Feed') }}
-        </x-sidebar-nav-link>
+        <x-sidebar.row :title="__('Feed')" icon="bubble_left_and_bubble_right" :href="route('feed.index')" :active="request()->routeIs('feed.index')" />
 
-        @auth
-            <x-sidebar-nav-link href="{{ route('notifications.index') }}" wire:navigate data-release-reminders-ask :active="request()->routeIs('notifications.index')">
-                @svg('app_badge', 'fill-current', ['width' => '18']) {{ __('Notifications') }}
+        <x-sidebar.row :title="__('Notifications')" icon="app_badge" :href="route('notifications.index')" :active="request()->routeIs('notifications.index')" :data-release-reminders-ask="$user !== null">
+            <span class="ml-auto bg-tint aspect-square rounded-full" style="width: 0.40rem;" data-nav-notification-badge @if (!$hasUnreadNotifications) hidden @endif></span>
+        </x-sidebar.row>
 
-                <span class="ml-auto bg-tint aspect-square rounded-full" style="width: 0.40rem;" data-nav-notification-badge @if (!$hasUnreadNotifications) hidden @endif></span>
-            </x-sidebar-nav-link>
-        @endauth
+        <x-sidebar.row :title="__('Settings')" icon="gear" :href="route('profile.settings')" :active="request()->routeIs('profile.settings*')" data-settings-open />
     </section>
+
+    @if ($user)
+        <x-sidebar.pins class="mt-4" name="pages" is-section />
+    @endif
 </div>

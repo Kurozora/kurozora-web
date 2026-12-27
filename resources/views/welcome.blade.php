@@ -144,7 +144,7 @@
             <section class="pl-4 pr-4 pt-36">
                 <div class="xl:safe-area-inset">
                     <div class="flex flex-col items-center mx-auto max-w-2xl text-center">
-                        <img class="mt-10 mb-4" width="82" height="82" src="{{ asset('images/logos/app_icon.webp') }}" alt="{{ config('app.name') }}">
+                        <x-picture class="mt-10 mb-4"><img width="82" height="82" src="{{ asset('images/logos/app_icon.webp') }}" alt="{{ config('app.name') }}"></x-picture>
 
                         <p class="my-2 text-xl font-semibold">{{ config('app.name') }}</p>
 
@@ -159,7 +159,9 @@
                         </div>
                     </div>
 
-                    <img src="{{ asset('images/promotional/kurozora_on_device.webp') }}" alt="{{ __(':x on device', ['x' => config('app.name')]) }}">
+                    <x-picture>
+                        <img src="{{ asset('images/promotional/kurozora_on_device.webp') }}" alt="{{ __(':x on device', ['x' => config('app.name')]) }}">
+                    </x-picture>
                 </div>
             </section>
 
@@ -459,7 +461,7 @@
             {{-- Call to Action --}}
             <section class="pl-4 pr-4 pt-36 pb-10 bg-secondary xl:safe-area-inset">
                 <div class="flex flex-col items-center m-auto max-w-2xl text-center">
-                    <img class="mt-10 mb-4" width="82" height="82" src="{{ asset('images/logos/app_icon.webp') }}" alt="{{ config('app.name') }}">
+                    <x-picture class="mt-10 mb-4"><img width="82" height="82" src="{{ asset('images/logos/app_icon.webp') }}" alt="{{ config('app.name') }}"></x-picture>
 
                     <p class="my-2 text-4xl font-bold leading-tight md:text-6xl">{{ __('Use :x anywhere you go.', ['x' => config('app.name')]) }}</p>
 

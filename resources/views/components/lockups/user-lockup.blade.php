@@ -65,7 +65,11 @@
             </div>
         </div>
 
-        <a class="absolute w-full h-full" href="{{ $url ?? route('profile.details', $user) }}" wire:navigate></a>
+        @if ($url === null)
+            <x-catalog-link class="absolute w-full h-full" :model="$user" />
+        @else
+            <a class="absolute w-full h-full" href="{{ $url }}" wire:navigate></a>
+        @endif
 
         <div class="flex flex-row flex-nowrap items-center justify-between z-10 whitespace-nowrap">
             @if ($trailingAction)

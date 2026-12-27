@@ -1,7 +1,7 @@
 @props(['anime' => null, 'manga' => null, 'game' => null])
 
 @if (!empty($anime))
-    <x-lockups.upcoming-body :model="$anime" :href="route('anime.details', $anime)">
+    <x-lockups.upcoming-body :model="$anime">
         @auth
             <x-reminder-button :model="$anime" />
         @else
@@ -9,7 +9,7 @@
         @endauth
     </x-lockups.upcoming-body>
 @elseif (!empty($game))
-    <x-lockups.upcoming-body :model="$game" :href="route('games.details', $game)">
+    <x-lockups.upcoming-body :model="$game">
         @auth
 {{--            <x-reminder-button :model="$game" />--}}
             <x-library-button :model="$game" />
@@ -18,7 +18,7 @@
         @endauth
     </x-lockups.upcoming-body>
 @elseif (!empty($manga))
-    <x-lockups.upcoming-body :model="$manga" :href="route('manga.details', $manga)">
+    <x-lockups.upcoming-body :model="$manga">
         @auth
 {{--            <x-reminder-button :model="$manga" />--}}
             <x-library-button :model="$manga" />

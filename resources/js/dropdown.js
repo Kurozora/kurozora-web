@@ -4,70 +4,87 @@ document.addEventListener('alpine:init', () => {
     window.Alpine.data('dropdown', (autoPlacement = false) => ({
         open: false,
         autoPlacement,
-        reposition: null,
+        anchor: null,
+        point: null,
+        stopFollowing: null,
 
         init() {
-            this.$watch('open', (value) => {
-                if (value && this.autoPlacement) {
-                    this.$nextTick(() => {
-                        this.place()
-                        this.trackReposition()
-                    })
+            this.$watch('open', (isOpen) => {
+                this.setExpanded(isOpen)
+
+                if (isOpen) {
+                    this.follow()
                 } else {
-                    this.untrackReposition()
+                    this.unfollow()
                 }
             })
         },
 
         destroy() {
-            this.untrackReposition()
+            this.unfollow()
         },
 
         toggle() {
             this.open = !this.open
 
             if (this.open) {
-                window.dispatchEvent(new CustomEvent('menu-opened', { detail: { source: this.$root } }))
+                this.announce()
             }
         },
 
-        place() {
-            Position.placeDropdown(this.$refs.panel, this.$refs.trigger, { fixed: true })
+        openAt(anchor, point = null) {
+            this.setExpanded(false)
+            this.anchor = anchor
+            this.point = point
+            this.announce()
+
+            if (this.open) {
+                this.setExpanded(true)
+                this.follow()
+            }
+
+            this.open = true
         },
 
-        trackReposition() {
-            if (this.reposition) {
+        announce() {
+            window.dispatchEvent(new CustomEvent('menu-opened', { detail: { source: this.$root } }))
+        },
+
+        setExpanded(isExpanded) {
+            if (this.anchor?.hasAttribute('aria-expanded')) {
+                this.anchor.setAttribute('aria-expanded', String(isExpanded))
+            }
+        },
+
+        follow() {
+            if (!this.autoPlacement) {
                 return
             }
 
-            let ticking = false
-            this.reposition = () => {
-                if (ticking) {
-                    return
+            this.$nextTick(() => {
+                this.unfollow()
+
+                if (this.open) {
+                    this.stopFollowing = Position.follow(this.$refs.panel, this.anchor ?? this.$refs.trigger, this.point)
                 }
-                ticking = true
-                requestAnimationFrame(() => {
-                    this.place()
-                    ticking = false
-                })
-            }
-
-            window.addEventListener('scroll', this.reposition, { capture: true, passive: true })
-            window.addEventListener('resize', this.reposition, { passive: true })
+            })
         },
 
-        untrackReposition() {
-            if (!this.reposition) {
-                return
-            }
-
-            window.removeEventListener('scroll', this.reposition, { capture: true })
-            window.removeEventListener('resize', this.reposition)
-            this.reposition = null
+        unfollow() {
+            this.stopFollowing?.()
+            this.stopFollowing = null
         },
 
         closeUnless(event) {
             if (event.detail?.source !== this.$root) {
+                this.open = false
+            }
+        },
+
+        closeFromOutside(event) {
+            const isTrigger = this.point === null && this.anchor?.contains(event.target)
+
+            if (!isTrigger) {
                 this.open = false
             }
         },

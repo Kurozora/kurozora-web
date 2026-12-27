@@ -71,10 +71,9 @@ export default class Position {
      * @param {HTMLElement} panel - the dropdown panel
      * @param {HTMLElement} trigger - the element the panel is anchored to
      * @param {Object} [options]
-     * @param {boolean} [options.alignToTrigger]
      * @param {boolean} [options.fixed]
      */
-    static placeDropdown(panel, trigger, { alignToTrigger = false, fixed = false } = {}) {
+    static placeDropdown(panel, trigger, { fixed = false } = {}) {
         if (!panel || !trigger) {
             return
         }
@@ -82,9 +81,7 @@ export default class Position {
         panel.style.top = panel.style.bottom = panel.style.left = panel.style.right = panel.style.marginTop = panel.style.marginBottom = ''
 
         const anchor = trigger.getBoundingClientRect()
-        const container = fixed
-            ? Position.fixedContainer(panel)
-            : (alignToTrigger ? panel.offsetParent?.getBoundingClientRect() : null)
+        const container = fixed ? Position.fixedContainer(panel) : null
         const width = panel.getBoundingClientRect().width
         const margin = 8
 
@@ -120,5 +117,46 @@ export default class Position {
         }
 
         panel.style.transformOrigin = `${openUp ? 'bottom' : 'top'} ${alignLeft ? 'left' : 'right'}`
+    }
+
+    /**
+     * Keeps a fixed panel beside its trigger while the page scrolls or resizes.
+     *
+     * @param {HTMLElement} panel - the fixed panel
+     * @param {HTMLElement} trigger - the element the panel is anchored to
+     * @param {?{x: number, y: number}} [point] - the point in the trigger the panel opens at
+     *
+     * @returns {() => void} the action that stops following the trigger
+     */
+    static follow(panel, trigger, point = null) {
+        const start = trigger.getBoundingClientRect()
+        const anchor = point === null ? trigger : {
+            getBoundingClientRect: () => {
+                const { left, top } = trigger.getBoundingClientRect()
+
+                return new DOMRect(left + point.x - start.left, top + point.y - start.top)
+            },
+        }
+        const controller = new AbortController()
+        let frame = null
+
+        const reposition = () => {
+            frame ??= requestAnimationFrame(() => {
+                frame = null
+
+                if (trigger.isConnected) {
+                    Position.placeDropdown(panel, anchor, { fixed: true })
+                }
+            })
+        }
+
+        window.addEventListener('scroll', reposition, { capture: true, passive: true, signal: controller.signal })
+        window.addEventListener('resize', reposition, { passive: true, signal: controller.signal })
+        Position.placeDropdown(panel, anchor, { fixed: true })
+
+        return () => {
+            controller.abort()
+            cancelAnimationFrame(frame)
+        }
     }
 }

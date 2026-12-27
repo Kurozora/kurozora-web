@@ -35,6 +35,7 @@ class UserSettingResource extends JsonResource
                 'discordPresenceImage' => (int) $this->resource->discord_presence_image,
                 'discordActivityName' => (int) $this->resource->discord_activity_name,
                 'ratingStyle' => (int) ($this->resource->rating_style?->value ?? RatingStyle::Standard),
+                'sidebarPins' => $this->resource->sidebar_pins,
             ],
         ];
     }

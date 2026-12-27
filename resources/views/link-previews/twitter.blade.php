@@ -3,8 +3,10 @@
        rel="noopener noreferrer">
         <div class="flex items-center gap-2">
             @if ($media_url)
-                <img class="w-8 object-cover aspect-square rounded-full" src="{{ 'https://cdn.kurozora.app/178480/014c1439-cdc6-4f9d-8df7-a77512981820.webp?v=1681498696' }}"
-                     alt="{{ $author }}">
+                <x-picture class="shrink-0">
+                    <img class="w-8 object-cover aspect-square rounded-full" src="{{ 'https://cdn.kurozora.app/178480/014c1439-cdc6-4f9d-8df7-a77512981820.webp?v=1681498696' }}"
+                         alt="{{ $author }}">
+                </x-picture>
             @endif
 
             <p class="font-bold text-sm">{{ $author }}</p>

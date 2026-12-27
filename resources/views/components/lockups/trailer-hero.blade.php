@@ -23,6 +23,8 @@
                     <div class="trailer-hero-stage" data-trailer-hero-stage wire:ignore.self>
                         <div class="relative bg-secondary w-full h-full overflow-hidden rounded-2xl" data-trailer-hero-frame wire:ignore>
                             <img class="w-full h-full object-cover" src="{{ $bannerUrl }}" @if ($bannerSrcset) srcset="{{ $bannerSrcset }}" sizes="(min-width: 1536px) 60vw, 100vw" @endif alt="{{ $title->title }}" title="{{ $title->title }}">
+
+                            <div class="absolute inset-0"></div>
                         </div>
 
                         <button

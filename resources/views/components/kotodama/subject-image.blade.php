@@ -9,26 +9,14 @@
 
 @switch($word->getSubjectKind())
     @case('literatures')
-        <div class="relative {{ $portrait }} shrink-0">
-            <svg class="relative block h-full w-full overflow-hidden" viewBox="0 0 112 160">
-                <rect width="100%" height="100%" fill="var(--bg-secondary-color)" mask="url(#svg-mask-book-cover)" />
-
-                <foreignObject width="112" height="160" mask="url(#svg-mask-book-cover)">
-                    <img
-                        class="w-full h-full object-cover"
-                        src="{{ $word->getHintImageUrl() }}"
-                        title="{{ $word->getSubjectTitle() }}"
-                        alt="{{ $word->getSubjectTitle() }}"
-                    >
-                </foreignObject>
-
-                <g opacity="0.40">
-                    <use fill-opacity="0.03" fill="url(#svg-pattern-book-cover-1)" fill-rule="evenodd" xlink:href="#svg-rect-book-cover" />
-                    <use fill-opacity="1" fill="url(#svg-linearGradient-book-cover-1)" fill-rule="evenodd" style="mix-blend-mode: lighten;" xlink:href="#svg-rect-book-cover" />
-                    <use fill-opacity="1" fill="black" filter="url(#svg-filter-book-cover-1)" xlink:href="#svg-rect-book-cover" />
-                </g>
-            </svg>
-        </div>
+        <x-book-cover class="{{ $portrait }}">
+            <img
+                class="w-full h-full object-cover"
+                src="{{ $word->getHintImageUrl() }}"
+                title="{{ $word->getSubjectTitle() }}"
+                alt="{{ $word->getSubjectTitle() }}"
+            >
+        </x-book-cover>
         @break
     @case('games')
         <x-picture class="shrink-0 {{ $square }} {{ $squareRoundness }} overflow-hidden" :border="true" :borderRoundness="$squareRoundness">

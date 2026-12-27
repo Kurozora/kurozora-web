@@ -4,7 +4,6 @@
     $class = $isRow ? 'lockup-wide' : 'lockup-wide-grid';
     $title = $episode->title;
     $animeTitle = $episode->anime->title;
-    $detailsUrl = route('episodes.details', $episode);
     $seasonUrl = route('seasons.episodes', $episode->season);
     $bannerMedia = $episode->getFirstMedia(\App\Enums\MediaCollection::Banner);
     $bannerFullUrl = $bannerMedia === null
@@ -25,7 +24,7 @@
         </picture>
     </div>
 
-    <a class="absolute bottom-0 w-full h-full" href="{{ $detailsUrl }}" wire:navigate></a>
+    <x-catalog-link class="absolute bottom-0 w-full h-full" :model="$episode"></x-catalog-link>
 
     <div class="absolute top-0 left-0 w-full aspect-video pointer-events-none">
         <div class="absolute bottom-2 right-2">
@@ -58,7 +57,7 @@
                         <a class="text-xs line-clamp-2" href="{{ $seasonUrl }}" wire:navigate>{{ __('S:x · E:y', ['x' => $episode->season->number, 'y' => $episode->number]) }}</a>
                     @endif
 
-                    <a class="line-clamp-2" title="{{ $title }}" href="{{ $detailsUrl }}" wire:navigate>{{ $title }}</a>
+                    <x-catalog-link class="line-clamp-2" :title="$title" :model="$episode">{{ $title }}</x-catalog-link>
                 </div>
 
                 <div class="mt-1">

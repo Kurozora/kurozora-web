@@ -77,6 +77,11 @@ class FavoriteController extends Controller
             'criteria' => $criteria,
             'query' => $request->safe()->except('page'),
             'searchTypes' => $searchTypes,
+            'kindLinks' => [
+                UserLibraryKind::Anime => ['title' => __('Anime'), 'url' => route('profile.anime.favorites', $user)],
+                UserLibraryKind::Manga => ['title' => __('Manga'), 'url' => route('profile.manga.favorites', $user)],
+                UserLibraryKind::Game => ['title' => __('Games'), 'url' => route('profile.games.favorites', $user)],
+            ],
         ]);
     }
 

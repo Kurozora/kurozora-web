@@ -20,8 +20,10 @@
                     <img src="{{ $image }}" width="112" height="112" alt="" class="w-full h-full">
 
                     @if ($badge)
-                        <img src="{{ $badge }}" width="56" height="56" alt="" class="absolute w-6" style="bottom: -0.25rem; right: -0.25rem">
+                        <img src="{{ $badge }}" width="56" height="56" alt="" class="absolute w-6 pointer-events-none" style="bottom: -0.25rem; right: -0.25rem">
                     @endif
+
+                    <div class="absolute top-0 left-0 h-full w-full"></div>
                 </div>
             @elseif ($icon)
                 <div class="flex items-center justify-center mb-6 w-14 h-14 rounded-2xl bg-tint">

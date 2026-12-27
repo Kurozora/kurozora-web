@@ -102,6 +102,7 @@ return Application::configure(basePath: dirname(__DIR__))
             ->encryptCookies(except: [
                 'journal_view',
                 'library_sort',
+                'sidebar_account',
             ])
             ->use([
                 ValidatePathEncoding::class,

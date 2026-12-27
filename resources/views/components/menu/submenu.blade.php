@@ -1,18 +1,16 @@
-@props(['icon' => null, 'label', 'isMenu' => false])
+@props(['icon' => null, 'label', 'states' => [], 'isMenu' => false])
 
 @php
-    $hasIcon = $icon && file_exists(public_path("images/symbols/$icon.svg"));
+    $states = $states ?: [['icon' => $icon, 'label' => $label, 'when' => null]];
 @endphp
 
-<div class="relative" data-submenu>
+<div class="relative" data-submenu {{ $attributes }}>
     <button type="button" data-submenu-trigger @if ($isMenu) role="menuitem" aria-haspopup="menu" tabindex="-1" @endif class="flex items-center gap-2 w-full pl-2 pr-2 pt-1.5 pb-1.5 text-xs text-left rounded-lg focus:outline-hidden focus-visible:bg-tint focus-visible:btn-text-tinted">
-        @if ($hasIcon)
-            <span class="shrink-0">
-                @svg($icon, 'fill-current', ['width' => 12])
+        @foreach ($states as $state)
+            <span class="flex grow items-center gap-2" @if ($state['when']) data-sidebar-when="{{ $state['when'] }}" @endif>
+                <x-menu.label :icon="$state['icon']">{{ $state['label'] }}</x-menu.label>
             </span>
-        @endif
-
-        <span class="grow whitespace-nowrap">{{ $label }}</span>
+        @endforeach
 
         <span class="shrink-0">
             @svg('chevron_forward', 'fill-current', ['width' => 10])
@@ -21,13 +19,11 @@
 
     <div data-submenu-flyout @if ($isMenu) role="menu" aria-label="{{ $label }}" @endif class="invisible opacity-0 transition-opacity duration-150 absolute z-10 p-1 w-max max-w-xs rounded-xl border border-primary shadow-xl bg-secondary">
         <button type="button" data-submenu-header class="hidden items-center gap-2 w-full pl-2 pr-2 pt-1.5 pb-1.5 text-xs text-left rounded-lg">
-            @if ($hasIcon)
-                <span class="shrink-0">
-                    @svg($icon, 'fill-current', ['width' => 12])
+            @foreach ($states as $state)
+                <span class="flex grow items-center gap-2" @if ($state['when']) data-sidebar-when="{{ $state['when'] }}" @endif>
+                    <x-menu.label :icon="$state['icon']">{{ $state['label'] }}</x-menu.label>
                 </span>
-            @endif
-
-            <span class="grow whitespace-nowrap">{{ $label }}</span>
+            @endforeach
 
             <span data-submenu-chevron class="shrink-0 rotate-90">
                 @svg('chevron_forward', 'fill-current', ['width' => 10])

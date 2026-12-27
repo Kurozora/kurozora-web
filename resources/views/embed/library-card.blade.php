@@ -100,7 +100,7 @@
         . '.logo{color:' . $colors['text'] . '}';
     $star = '5,0.5 6.4,3.6 9.8,3.9 7.2,6.1 8,9.5 5,7.7 2,9.5 2.8,6.1 0.2,3.9 3.6,3.6';
 @endphp
-<svg xmlns="http://www.w3.org/2000/svg" width="{{ $width }}" height="{{ $height }}" viewBox="0 0 {{ $width }} {{ $height }}" role="img" aria-label="{{ $libraryEmbed->libraryTitle() }}">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{{ $width }}" height="{{ $height }}" viewBox="0 0 {{ $width }} {{ $height }}" role="img" aria-label="{{ $libraryEmbed->libraryTitle() }}">
     <title>{{ $libraryEmbed->libraryTitle() }}</title>
 
     <style>
@@ -126,6 +126,10 @@
         </linearGradient>
     </defs>
 
+    @if ($isManga)
+        <x-book-cover-definitions />
+    @endif
+
     @unless ($libraryEmbed->has_transparent_background)
         <rect class="background" width="{{ $width }}" height="{{ $height }}" rx="12" />
     @endunless
@@ -146,7 +150,8 @@
         @switch ($cellStyle)
             @case (\App\Enums\LibraryCellStyle::Detailed)
                 @php
-                    $detailPosterHeight = $isGame ? 70 : 105;
+                    $detailPosterHeight = $isGame ? 70 : 100;
+                    $detailPosterRadius = $isGame ? 15 : ($isManga ? 2.5 : 5);
                     $textX = $cellX + 94;
                     $informationBaseline = $cellY + 180 - 15;
                     $titleBottom = $cell['hasInformation'] ? $informationBaseline - 16 : $cellY + 180 - 12;
@@ -158,7 +163,7 @@
                 </clipPath>
 
                 <clipPath id="poster-{{ $index }}">
-                    <rect x="{{ $cellX + 12 }}" y="{{ $cellY + 180 - 12 - $detailPosterHeight }}" width="70" height="{{ $detailPosterHeight }}" rx="{{ $isGame ? 12 : 8 }}" />
+                    <rect x="{{ $cellX + 12 }}" y="{{ $cellY + 180 - 12 - $detailPosterHeight }}" width="70" height="{{ $detailPosterHeight }}" rx="{{ $detailPosterRadius }}" />
                 </clipPath>
 
                 <g clip-path="url(#cell-{{ $index }})">
@@ -166,8 +171,12 @@
                     <image href="{{ $banners[$trackable->id] }}" x="{{ $cellX }}" y="{{ $cellY }}" width="{{ $cellWidth }}" height="180" preserveAspectRatio="xMidYMid slice" />
                     <rect x="{{ $cellX }}" y="{{ $cellY }}" width="{{ $cellWidth }}" height="180" fill="url(#banner-shade)" />
 
-                    <rect class="cell" x="{{ $cellX + 12 }}" y="{{ $cellY + 180 - 12 - $detailPosterHeight }}" width="70" height="{{ $detailPosterHeight }}" rx="{{ $isGame ? 12 : 8 }}" />
+                    <rect class="cell" x="{{ $cellX + 12 }}" y="{{ $cellY + 180 - 12 - $detailPosterHeight }}" width="70" height="{{ $detailPosterHeight }}" rx="{{ $detailPosterRadius }}" />
                     <image href="{{ $posters[$trackable->id] }}" x="{{ $cellX + 12 }}" y="{{ $cellY + 180 - 12 - $detailPosterHeight }}" width="70" height="{{ $detailPosterHeight }}" preserveAspectRatio="xMidYMid slice" clip-path="url(#poster-{{ $index }})" />
+
+                    @if ($isManga)
+                        <svg x="{{ $cellX + 12 }}" y="{{ $cellY + 180 - 12 - $detailPosterHeight }}" width="70" height="{{ $detailPosterHeight }}" viewBox="0 0 112 160"><x-book-cover-sheen /></svg>
+                    @endif
 
                     @foreach ($cell['titleLines'] as $lineIndex => $line)
                         <text x="{{ $textX }}" y="{{ $titleTop + $lineIndex * $cell['titleLineHeight'] + 16 }}" font-size="16" font-weight="600" fill="#FFFFFF">{{ $line }}</text>
@@ -199,6 +208,10 @@
                 <rect class="cell" x="{{ $cellX }}" y="{{ $cellY }}" width="{{ $posterWidth }}" height="{{ $posterHeight }}" rx="{{ $posterRadius }}" />
                 <image href="{{ $posters[$trackable->id] }}" x="{{ $cellX }}" y="{{ $cellY }}" width="{{ $posterWidth }}" height="{{ $posterHeight }}" preserveAspectRatio="xMidYMid slice" clip-path="url(#poster-{{ $index }})" />
 
+                @if ($isManga)
+                    <svg x="{{ $cellX }}" y="{{ $cellY }}" width="{{ $posterWidth }}" height="{{ $posterHeight }}" viewBox="0 0 112 160"><x-book-cover-sheen /></svg>
+                @endif
+
                 @foreach ($cell['titleLines'] as $lineIndex => $line)
                     <text class="text" x="{{ $cellX }}" y="{{ $textTop + $lineIndex * $cell['titleLineHeight'] + 14 }}" font-size="14">{{ $line }}</text>
                 @endforeach
@@ -225,6 +238,10 @@
 
                 <rect class="cell" x="{{ $cellX }}" y="{{ $cellY }}" width="{{ $posterWidth }}" height="{{ $posterHeight }}" rx="{{ $posterRadius }}" />
                 <image href="{{ $posters[$trackable->id] }}" x="{{ $cellX }}" y="{{ $cellY }}" width="{{ $posterWidth }}" height="{{ $posterHeight }}" preserveAspectRatio="xMidYMid slice" clip-path="url(#poster-{{ $index }})" />
+
+                @if ($isManga)
+                    <svg x="{{ $cellX }}" y="{{ $cellY }}" width="{{ $posterWidth }}" height="{{ $posterHeight }}" viewBox="0 0 112 160"><x-book-cover-sheen /></svg>
+                @endif
 
                 @foreach ($cell['titleLines'] as $lineIndex => $line)
                     <text class="text" x="{{ $textX }}" y="{{ $cellY + $lineIndex * $cell['titleLineHeight'] + 16 }}" font-size="16">{{ $line }}</text>

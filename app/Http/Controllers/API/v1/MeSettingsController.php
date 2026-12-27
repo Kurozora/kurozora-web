@@ -57,6 +57,10 @@ class MeSettingsController extends Controller
             $settings->rating_style = (int) $data['ratingStyle'];
         }
 
+        if (array_key_exists('sidebarPins', $data)) {
+            $settings->sidebar_pins = $data['sidebarPins'];
+        }
+
         $settings->save();
 
         return JSONResult::success([

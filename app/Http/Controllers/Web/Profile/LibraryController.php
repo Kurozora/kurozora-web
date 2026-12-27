@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\GetProfileLibraryRequest;
 use App\Http\Requests\GetSearchIndexRequest;
 use App\Models\User;
+use App\Services\SidebarPinService;
 use App\Services\UserListRandomService;
 use App\Support\SearchCriteria;
 use App\Traits\Controller\ResolvesKind;
@@ -122,6 +123,9 @@ class LibraryController extends Controller
             'status' => $statusSlug,
             'defaultStatus' => strtolower($this->statusDescription($kind, UserLibraryStatus::InProgress)),
             'statuses' => $this->statuses($kind),
+            'sidebarPin' => auth()->id() === $user->id
+                ? app(SidebarPinService::class)->libraryPin($user, $kind . '.' . $status->value)
+                : null,
             'canonicalUrl' => match ($kind) {
                 UserLibraryKind::Anime => route('profile.anime.library', $user),
                 UserLibraryKind::Manga => route('profile.manga.library', $user),

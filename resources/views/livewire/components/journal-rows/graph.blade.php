@@ -31,9 +31,9 @@
                         <x-journal.lanes :segments="$segments" :lane-count="$arrangement->laneCount" :node="$arrangement->node($index)" />
 
                         <div class="flex flex-1 items-center gap-3 min-w-0 pl-2 pr-4 pt-2 pb-2">
-                            <a class="shrink-0" @if ($anime) href="{{ route('anime.details', $anime) }}" wire:navigate @endif>
+                            <x-catalog-link class="shrink-0" :model="$anime">
                                 <x-journal.poster :anime="$anime" />
-                            </a>
+                            </x-catalog-link>
 
                             <button
                                 class="flex flex-col flex-1 self-stretch justify-center gap-1 min-w-0 text-left"

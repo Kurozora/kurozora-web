@@ -34,12 +34,20 @@
             <div class="absolute top-0 left-0 w-full h-full" style="background: linear-gradient(transparent 35%, rgba(0, 0, 0, 0.85));"></div>
 
             <div class="absolute bottom-0 left-0 right-0 flex items-end gap-3 pt-2 pr-3 pb-3 pl-3">
-                <picture
-                    class="relative shrink-0 overflow-hidden {{ $isGame ? 'rounded-xl' : 'rounded-lg' }}"
-                    style="width: 70px; height: {{ $isGame ? 70 : 105 }}px; {{ $posterMedia?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
-                >
-                    <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $posterURL }}" @if ($posterMedia?->srcset()) data-srcset="{{ $posterMedia->srcset() }}" @endif alt="{{ $model->title }} Poster">
-                </picture>
+                @if ($kind === \App\Enums\UserLibraryKind::Manga)
+                    <x-book-cover style="width: 70px; height: 100px;">
+                        <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $posterURL }}" @if ($posterMedia?->srcset()) data-srcset="{{ $posterMedia->srcset() }}" @endif alt="{{ $model->title }} Poster">
+                    </x-book-cover>
+                @else
+                    <picture
+                        class="relative shrink-0 overflow-hidden {{ $isGame ? 'rounded-xl' : 'rounded-lg' }}"
+                        style="width: 70px; height: {{ $isGame ? 70 : 100 }}px; {{ $posterMedia?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
+                    >
+                        <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $posterURL }}" @if ($posterMedia?->srcset()) data-srcset="{{ $posterMedia->srcset() }}" @endif alt="{{ $model->title }} Poster">
+
+                        <div class="absolute top-0 left-0 h-full w-full border border-solid border-black/20 {{ $isGame ? 'rounded-xl' : 'rounded-lg' }}"></div>
+                    </picture>
+                @endif
 
                 <div class="flex flex-col gap-1 w-full min-w-0" style="color: #FFFFFF;">
                     <p class="font-semibold leading-tight {{ $titleClamp }}" title="{{ $model->title }}">{{ $model->title }}</p>

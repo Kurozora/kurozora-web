@@ -196,22 +196,6 @@
                         </div>
                     @endauth
 
-                    {{-- Manage Account --}}
-                    <div class="pt-4">
-                        @auth
-                            <div class="block pl-2 pr-2 pt-2 pb-2 text-xs text-secondary font-semibold">
-                                {{ __('Manage Account') }}
-                            </div>
-                        @endauth
-
-                        <x-sidebar-nav-link href="{{ route('profile.settings') }}"
-                                               wire:navigate
-                                               data-settings-open
-                                               :active="request()->routeIs('profile.settings*')">
-                            {{ __('Settings') }}
-                        </x-sidebar-nav-link>
-                    </div>
-
                     <x-hr class="mt-4 mb-4" />
 
                     {{-- Authentication --}}

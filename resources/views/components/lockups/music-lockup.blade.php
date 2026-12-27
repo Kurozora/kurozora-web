@@ -28,7 +28,7 @@
             <div class="absolute top-0 left-0 h-full w-full border border-solid border-black/20 rounded-lg"></div>
         </x-picture>
 
-        <a class="absolute bottom-0 w-full h-full" href="{{ route('songs.details', $song) }}" wire:navigate></a>
+        <x-catalog-link class="absolute bottom-0 w-full h-full" :model="$song" />
 
         @if (!empty($song->am_id))
             <div class="absolute bottom-2 right-2">
@@ -54,13 +54,13 @@
                 <p class="text-sm leading-tight font-semibold" title="{{ __('Ranked #:x', ['x' => $rank]) }}">{{ __('#:x', ['x' => $rank]) }}</p>
             @endif
 
-            <a class="flex gap-2 justify-between" href="{{ route('songs.details', $song) }}" wire:navigate>
+            <x-catalog-link class="flex gap-2 justify-between" :model="$song">
                 <p class="line-clamp-2" title="{{ $song->original_title }}">{{ $song->original_title }}</p>
 
                 @if ($type && !$showModel || $type && $anime)
                     <span class="ml-1 pl-2 pr-2 pt-1 pb-1 h-full {{ $typeColor }} text-white text-xs font-semibold whitespace-nowrap rounded-full" title="{{ __(':x #:y', ['x' => $type->description, 'y' => $position]) }}">{{ __(':x #:y', ['x' => $type->abbreviated(), 'y' => $position]) }}</span>
                 @endif
-            </a>
+            </x-catalog-link>
 
             <p class="opacity-75 line-clamp-2" title="{{ $song->artist ?? __('Unknown') }}">{{ $song->artist ?? __('Unknown') }}</p>
 

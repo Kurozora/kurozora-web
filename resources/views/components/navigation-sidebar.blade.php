@@ -72,17 +72,6 @@
                             {{ __('Profile') }}
                         </x-dropdown-link>
 
-                        @auth
-                            {{-- Account Management --}}
-                            <div class="block pl-2 pr-2 pt-4 pb-2 text-xs text-secondary font-semibold">
-                                {{ __('Manage Account') }}
-                            </div>
-                        @endauth
-
-                        <x-dropdown-link href="{{ route('profile.settings') }}" wire:navigate data-settings-open>
-                            {{ __('Settings') }}
-                        </x-dropdown-link>
-
                         <x-hr class="mt-2 mb-2" />
 
                         {{-- Authentication --}}

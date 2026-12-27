@@ -470,6 +470,21 @@ class Song extends KModel implements HasMedia, Sitemapable
     }
 
     /**
+     * The addresses of the song on music services.
+     *
+     * @return array
+     */
+    public function serviceLinks(): array
+    {
+        return array_filter([
+            'amazon' => $this->amazon_id ? config('services.amazon.music.albums') . $this->amazon_id : null,
+            'deezer' => $this->deezer_id ? config('services.deezer.track') . $this->deezer_id : null,
+            'spotify' => $this->spotify_id ? config('services.spotify.track') . $this->spotify_id : null,
+            'youtube' => $this->youtube_id ? config('services.youtube.music.watch') . $this->youtube_id : null,
+        ]);
+    }
+
+    /**
      * The media rating relationship of the song.
      *
      * @return MorphMany

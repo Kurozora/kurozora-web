@@ -263,7 +263,7 @@ export default class Submenu {
         const surface = trigger.closest('[data-dropdown-surface]')
         if (surface) {
             flyout.style.maxWidth = 'none'
-            flyout.style.width = `${surface.getBoundingClientRect().width}px`
+            flyout.style.minWidth = `${surface.getBoundingClientRect().width}px`
         }
 
         const direction = Position.resolveOpenDirection(this.#rectOf(trigger), this.#rectOf(flyout), { rtl: Position.isRTL() })
@@ -383,13 +383,15 @@ export default class Submenu {
         const panelRect = panel.getBoundingClientRect()
         const triggerRect = trigger.getBoundingClientRect()
 
-        flyout.style.left = `${surfaceRect.left - panelRect.left}px`
-        flyout.style.width = `${surfaceRect.width}px`
-
-        const fullHeight = flyout.getBoundingClientRect().height
-        const collapsedHeight = header ? header.getBoundingClientRect().height + 8 : fullHeight
+        flyout.style.minWidth = `${surfaceRect.width}px`
 
         const margin = 8
+        const { width: fullWidth, height: fullHeight } = flyout.getBoundingClientRect()
+        const collapsedHeight = header ? header.getBoundingClientRect().height + 8 : fullHeight
+        const left = Math.max(margin, Math.min(surfaceRect.left, window.innerWidth - margin - fullWidth))
+
+        flyout.style.left = `${left - panelRect.left}px`
+
         let finalTop = triggerRect.top
         if (finalTop + fullHeight > window.innerHeight - margin) {
             finalTop = window.innerHeight - margin - fullHeight
@@ -451,7 +453,7 @@ export default class Submenu {
 
             flyout.classList.add('invisible', 'opacity-0')
             flyout.classList.remove('is-overlay')
-            flyout.style.position = flyout.style.zIndex = flyout.style.maxWidth = flyout.style.left = flyout.style.width = flyout.style.top = flyout.style.overflow = flyout.style.maxHeight = flyout.style.transform = ''
+            flyout.style.position = flyout.style.zIndex = flyout.style.maxWidth = flyout.style.left = flyout.style.minWidth = flyout.style.top = flyout.style.overflow = flyout.style.maxHeight = flyout.style.transform = ''
 
             if (placeholder.parentNode) {
                 placeholder.parentNode.insertBefore(flyout, placeholder)

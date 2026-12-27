@@ -620,7 +620,7 @@ export default class Museum {
     /**
      * Clones the poster shell and fills it with an entry's image, color, and link.
      *
-     * @param {{title: string, url: string, poster: string, posterSrcset: ?string, backgroundColor: ?string, inLibrary: ?boolean}} item - the poster payload
+     * @param {{item: string, title: string, url: string, poster: string, posterSrcset: ?string, backgroundColor: ?string, status: ?number, isHidden: boolean}} item - the poster payload
      *
      * @returns {HTMLElement}
      */
@@ -640,14 +640,17 @@ export default class Museum {
 
         for (const element of node.querySelectorAll('[data-museum-poster-bg]')) {
             element.style.backgroundColor = backgroundColor
-            element.style.fill = backgroundColor
         }
 
         const link = node.querySelector('[data-museum-poster-link]')
         link.href = item.url
         link.setAttribute('aria-label', item.title)
+        link.dataset.catalogItem = item.item
+        link.dataset.catalogTitle = item.title
+        link.toggleAttribute('data-catalog-hidden', item.isHidden)
 
-        if (item.inLibrary) {
+        if (item.status !== null) {
+            link.dataset.catalogStatus = item.status
             node.dataset.museumInLibrary = 'true'
 
             if (this.#dimLibrary) {

@@ -30,11 +30,10 @@
     <main x-data>
         <div
             data-music-song
-            data-music-song-id="{{ $song->id }}"
             @if (!empty($song->am_id)) data-am-id="{{ $song->am_id }}" data-music-detail @endif
         >
             <div class="pt-4 pb-6">
-                <section class="xl:safe-area-inset-scroll">
+                <section class="relative xl:safe-area-inset-scroll">
                     <div class="flex flex-col items-center gap-4 pb-8 pl-4 pr-4">
                         <div style="max-width: 320px">
                             <x-picture class="aspect-square rounded-lg natural-shadow overflow-hidden">
@@ -90,26 +89,10 @@
                                 @svg('list_bullet_rectangle', 'fill-current', ['width' => '44'])
                             </x-circle-link>
                         @endcan
-
-                        <x-dropdown align="right" width="64" :overflow="false" contentClasses="bg-secondary p-1" :auto-placement="true">
-                            <x-slot:trigger>
-                                <x-circle-button
-                                    title="{{ __('More Settings') }}"
-                                >
-                                    @svg('ellipsis', 'fill-current', ['width' => '28'])
-                                </x-circle-button>
-                            </x-slot:trigger>
-
-                            <x-slot:content>
-                                <x-menu.music :playable="!empty($song->am_id)" :links="$musicLinks" :title="$song->original_title" :link="route('songs.details', $song)">
-                                    <x-slot:share>
-                                        <x-menu.item icon="square_and_arrow_up_fill" x-on:click="$dispatch('open-modal', { id: 'share' })">{{ __('Share') }}</x-menu.item>
-                                    </x-slot:share>
-                                </x-menu.music>
-                            </x-slot:content>
-                        </x-dropdown>
                     </div>
                     </div>
+
+                    <x-catalog-more-button :model="$song" data-catalog-share="share" />
                 </section>
 
                 @if (!empty($song->original_lyrics))

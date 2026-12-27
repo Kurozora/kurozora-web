@@ -22,7 +22,7 @@
         :profile-media="$profileMedia"
     />
 
-    <a class="absolute bottom-0 w-full h-full" href="{{ route('studios.details', $studio) }}" wire:navigate></a>
+    <x-catalog-link class="absolute bottom-0 w-full h-full" :model="$studio" />
 
     <div class="relative flex grow mt-2">
         <div class="flex flex-col w-full gap-2 justify-between">

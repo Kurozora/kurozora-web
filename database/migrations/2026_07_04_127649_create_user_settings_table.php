@@ -24,6 +24,7 @@ return new class extends Migration
             $table->unsignedTinyInteger('discord_presence_image')->default(0);
             $table->unsignedTinyInteger('discord_activity_name')->default(0);
             $table->unsignedTinyInteger('rating_style')->default(RatingStyle::Standard);
+            $table->json('sidebar_pins')->nullable();
             $table->timestamps();
         });
 

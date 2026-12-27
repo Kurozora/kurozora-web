@@ -15,7 +15,7 @@
 @endphp
 
 <div {{ $attributes->merge(['class' => 'lockup-relationship']) }}>
-    <a class="absolute inset-0 z-10" href="{{ route('people.details', $relatedPerson) }}" wire:navigate></a>
+    <x-catalog-link class="absolute inset-0 z-10" :model="$relatedPerson" />
 
     <div class="flex items-center gap-3">
         <picture
