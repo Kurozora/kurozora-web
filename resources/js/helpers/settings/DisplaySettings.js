@@ -1,3 +1,5 @@
+import RadioRows from './RadioRows'
+
 export default class DisplaySettings {
     #settings
     #revealedStage = null
@@ -26,13 +28,18 @@ export default class DisplaySettings {
         const scheduleOption = event.target.closest('[data-appearance-schedule-option]')
 
         if (scheduleOption) {
-            const schedule = scheduleOption.dataset.appearanceScheduleOption
+            this.#settings.updateAppearance({ schedule: scheduleOption.value })
 
-            this.#settings.updateAppearance({ schedule })
-
-            if (schedule === 'sunset') {
+            if (scheduleOption.value === 'sunset') {
                 this.#settings.locate()
             }
+        }
+
+        const scrollEdgeEffectOption = event.target.closest('[data-scroll-edge-effect-option]')
+
+        if (scrollEdgeEffectOption) {
+            this.#settings.setScrollEdgeEffect(scrollEdgeEffectOption.value)
+            this.#render()
         }
     }
 
@@ -100,6 +107,7 @@ export default class DisplaySettings {
             container.querySelector('[data-appearance-automatic]').checked = appearance.automatic
             container.querySelector('[data-appearance-true-black]').checked = appearance.trueBlack
             container.querySelector('[data-large-titles]').checked = this.#settings.largeTitles
+            RadioRows.pick(container.querySelectorAll('[data-scroll-edge-effect-option]'), this.#settings.scrollEdgeEffect)
             container.querySelector('[data-appearance-dynamic-location-footer]').hidden = !appearance.dynamic || !usesTimeZone
 
             const optionsRow = container.querySelector('[data-appearance-options]')
@@ -115,13 +123,7 @@ export default class DisplaySettings {
         }
 
         for (const container of document.querySelectorAll('[data-appearance-schedule]')) {
-            for (const option of container.querySelectorAll('[data-appearance-schedule-option]')) {
-                const isChecked = option.dataset.appearanceScheduleOption === appearance.schedule
-
-                option.setAttribute('aria-checked', String(isChecked))
-                option.querySelector('[data-appearance-schedule-check]').classList.toggle('invisible', !isChecked)
-            }
-
+            RadioRows.pick(container.querySelectorAll('[data-appearance-schedule-option]'), appearance.schedule)
             container.querySelector('[data-appearance-location-footer]').hidden = appearance.schedule !== 'sunset' || !usesTimeZone
             container.querySelector('[data-appearance-custom-schedule]').hidden = appearance.schedule !== 'custom'
             container.querySelector('[data-appearance-light-start]').value = appearance.lightStart

@@ -1,5 +1,7 @@
 // title-editor.js
 
+import Motion from './motion'
+
 export default class TitleEditor {
     /**
      * The edit form's root element.
@@ -143,7 +145,7 @@ export default class TitleEditor {
         }
 
         this.#heldSectionKey = sectionKey
-        this.#isHeldScrollAnimated = isAnimated && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        this.#isHeldScrollAnimated = isAnimated && !Motion.isReduced
         this.#mark(sectionKey)
         panel.scrollIntoView({ behavior: this.#isHeldScrollAnimated ? 'smooth' : 'instant', block: 'start' })
     }

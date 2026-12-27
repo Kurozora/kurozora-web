@@ -47,11 +47,17 @@ Route::prefix('/profile')
                 Route::get('/library', [SettingsController::class, 'library'])
                     ->name('.settings.library');
 
+                Route::get('/motion', [SettingsController::class, 'motion'])
+                    ->name('.settings.motion');
+
                 Route::get('/music', [SettingsController::class, 'music'])
                     ->name('.settings.music');
 
                 Route::get('/theme', [ThemeStoreController::class, 'settings'])
                     ->name('.settings.theme');
+
+                Route::get('/notifications', [SettingsController::class, 'notifications'])
+                    ->name('.settings.notifications');
 
                 Route::get('/reminders', [SettingsController::class, 'reminders'])
                     ->name('.settings.reminders');

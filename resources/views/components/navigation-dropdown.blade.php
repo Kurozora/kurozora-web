@@ -258,6 +258,7 @@
     <x-edge-blur
         style="z-index: 1;"
         position="fixed"
+        solid-height="env(safe-area-inset-top, 0px)"
         x-show="showScrollEdgeEffect"
         x-cloak
         x-transition:enter-start="edge-blur-hidden"

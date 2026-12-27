@@ -26,13 +26,17 @@
 
         <x-settings.row :href="route('profile.settings.library')" key="library" image="rectangle.stack.fill" :title="__('Library')" :separated="true" />
 
+        <x-settings.row :href="route('profile.settings.motion')" key="motion" image="motion" :title="__('Motion')" :separated="true" />
+
         <x-settings.row :href="route('profile.settings.music')" key="music" image="music" :title="__('Music')" :separated="true" />
 
         <x-settings.row :href="route('profile.settings.theme')" key="theme" image="theme" :title="__('Theme')" :separated="true" />
     </x-settings.section>
 
     <x-settings.section :title="__('Alerts')">
-        <x-settings.row :href="route('profile.settings.reminders')" key="reminders" image="reminder" :title="__('Reminders')" />
+        <x-settings.row :href="route('profile.settings.notifications')" key="notifications" image="notifications" :title="__('Notifications')" />
+
+        <x-settings.row :href="route('profile.settings.reminders')" key="reminders" image="reminder" :title="__('Reminders')" :separated="true" />
     </x-settings.section>
 
     <x-settings.section :title="__('Stickers')">

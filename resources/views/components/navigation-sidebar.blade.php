@@ -13,7 +13,7 @@
 
         <div class="absolute top-0 left-0 right-0 z-20">
             {{-- Scroll Edge Effect --}}
-            <x-edge-blur class="rounded-t-xl" :tint="false" plateau="96px" />
+            <x-edge-blur class="rounded-t-xl" :tint="false" plateau="96px" solid-height="112px" surface="sidebar" />
 
             <div class="relative flex flex-col gap-4 mt-4 mr-4 ml-4">
                 <a
@@ -45,7 +45,7 @@
         </div>
 
         <div class="absolute bottom-0 left-0 right-0 z-10">
-            <x-edge-blur class="rounded-b-xl" edge="bottom" :tint="false" height="80px" />
+            <x-edge-blur class="rounded-b-xl" edge="bottom" :tint="false" height="80px" solid-height="72px" surface="sidebar" />
 
             <x-dropdown align="top" width="48" content-classes="left-4 bg-secondary" class="left-4">
                 <x-slot:trigger>

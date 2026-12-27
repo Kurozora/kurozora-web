@@ -1,3 +1,5 @@
+import Motion from './motion'
+
 export default class Marquee {
     /**
      * Scroll speed in pixels per second.
@@ -66,6 +68,8 @@ export default class Marquee {
 
         this.resizeObserver = new ResizeObserver(() => this.measure())
         this.resizeObserver.observe(this.element)
+        this.onReduceMotionChanged = () => this.measure()
+        window.addEventListener('reduce-motion-changed', this.onReduceMotionChanged)
     }
 
     /**
@@ -113,6 +117,10 @@ export default class Marquee {
      * Schedules the next scroll after the restart delay.
      */
     scheduleAnimation() {
+        if (Motion.isReduced) {
+            return
+        }
+
         this.timer = setTimeout(() => this.run(), Marquee.restartDelay)
     }
 
@@ -154,5 +162,6 @@ export default class Marquee {
     destroy() {
         this.stop()
         this.resizeObserver.disconnect()
+        window.removeEventListener('reduce-motion-changed', this.onReduceMotionChanged)
     }
 }

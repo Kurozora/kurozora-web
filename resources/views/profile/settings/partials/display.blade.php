@@ -90,5 +90,21 @@
 
             <p class="pl-4 pr-4 text-sm text-secondary">{{ __('Disable this option if you hate the large titles at the top of pages #annoying #too_ugly_for_me') }}</p>
         </div>
+
+        <div class="flex flex-col gap-2">
+            <x-settings.section :title="__('Scroll Edge Effect')" role="radiogroup" :aria-label="__('Scroll Edge Effect')">
+                @foreach (['blur' => __('Blur'), 'solid' => __('Solid'), 'alwaysSolid' => __('Always Solid')] as $scrollEdgeEffect => $scrollEdgeEffectTitle)
+                    <x-settings.radio-row
+                        :title="$scrollEdgeEffectTitle"
+                        :value="$scrollEdgeEffect"
+                        :checked="$loop->first"
+                        :separated="!$loop->first"
+                        data-scroll-edge-effect-option
+                    />
+                @endforeach
+            </x-settings.section>
+
+            <p class="pl-4 pr-4 text-sm text-secondary">{{ __('Pick how content fades out behind the bars. Soft and dreamy, a clean hard line, or always there. Your eyes, your call.') }}</p>
+        </div>
     </div>
 </div>

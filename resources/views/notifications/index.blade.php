@@ -100,10 +100,14 @@
             </section>
 
             <section class="xl:safe-area-inset" data-paginated="notifications" data-paginated-refresh-on="notifications-updated">
-                @if ($notifications->count())
-                    <div class="bg-secondary rounded-xl ml-4 mr-4">
+                @forelse ($groupedNotifications as $groupTitle => $notifications)
+                    @if ($groupTitle !== '')
+                        <h2 class="mb-2 pl-8 pr-8 text-xs font-semibold text-secondary" key="notification-group-title-{{ $loop->index }}">{{ $groupTitle }}</h2>
+                    @endif
+
+                    <div class="mb-6 ml-4 mr-4 bg-secondary rounded-xl" key="notification-group-{{ $loop->index }}">
                         <ul class="flex flex-col m-0">
-                            @foreach ($notifications as $key => $notification)
+                            @foreach ($notifications as $notification)
                                 <li
                                     class="relative group rounded-md"
                                     key="notification-{{ $notification->id }}"
@@ -119,21 +123,21 @@
                                         <x-notifications.row-actions :notification="$notification" />
                                     </div>
 
-                                    @if ($key !== $notifications->count() - 1)
+                                    @unless ($loop->last)
                                         <x-hr class="m-0" />
-                                    @endif
+                                    @endunless
                                 </li>
                             @endforeach
                         </ul>
                     </div>
-                @else
+                @empty
                     <section class="flex flex-col items-center gap-2 mt-10 mb-10 pr-2 pl-2">
                         @svg('app_badge', 'fill-current', ['width' => 64])
                         <p class="text-center font-semibold">{{ __('No Notifications') }}</p>
 
                         <p class="text-sm text-center">{{ __('When you have notifications, you will see them here!') }}</p>
                     </section>
-                @endif
+                @endforelse
             </section>
 
             <div

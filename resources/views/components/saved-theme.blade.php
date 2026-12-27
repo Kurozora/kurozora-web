@@ -1,23 +1,32 @@
 <script>
     (() => {
-        let settings;
+        const root = document.documentElement;
+        let settings = {};
 
         try {
             const binary = atob(localStorage.getItem('settings') ?? '');
-            settings = JSON.parse(new TextDecoder().decode(Uint8Array.from(binary, (character) => character.charCodeAt(0))));
+            settings = JSON.parse(new TextDecoder().decode(Uint8Array.from(binary, (character) => character.charCodeAt(0)))) ?? {};
         } catch {
-            return;
+            settings = {};
         }
 
-        if (settings?.largeTitles === false) {
-            document.documentElement.setAttribute('data-small-titles', '');
+        const reducesMotion = settings.reduceMotionSync === false
+            ? settings.reduceMotion === true
+            : matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        root.toggleAttribute('data-small-titles', settings.largeTitles === false);
+        root.toggleAttribute('data-reduce-motion', reducesMotion);
+        root.toggleAttribute('data-notification-badges-hidden', settings.notificationBadges === false);
+
+        if (['solid', 'alwaysSolid'].includes(settings.scrollEdgeEffect)) {
+            root.setAttribute('data-scroll-edge-effect', settings.scrollEdgeEffect);
         }
 
         if (document.getElementById('kurozora-theme-style')) {
             return;
         }
 
-        const theme = settings?.theme;
+        const theme = settings.theme;
         const css = theme?.blackCSS && settings.appearance?.trueBlack ? theme.blackCSS : theme?.css;
 
         if (!css) {

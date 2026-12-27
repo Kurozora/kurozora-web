@@ -1,5 +1,7 @@
 // journal.js
 
+import Motion from './motion'
+
 export default class JournalManager {
     #viewModeCookie = 'journal_view'
     #cookieLifetime = 34560000
@@ -381,7 +383,7 @@ export default class JournalManager {
         }
 
         const latestEnd = Math.max(...extents.map(([, end]) => end))
-        timeline.scrollTo({ left: Math.max(latestEnd - timeline.clientWidth + 48, 0), behavior: 'smooth' })
+        timeline.scrollTo({ left: Math.max(latestEnd - timeline.clientWidth + 48, 0), behavior: Motion.scrollBehavior })
     }
 
     // MARK: - Lane colors

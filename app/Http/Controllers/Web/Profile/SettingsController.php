@@ -201,6 +201,16 @@ class SettingsController extends Controller
     }
 
     /**
+     * Show the motion settings.
+     *
+     * @return Application|Factory|View
+     */
+    public function motion(): Application|Factory|View
+    {
+        return view('profile.settings.motion');
+    }
+
+    /**
      * Show the music settings.
      *
      * @return Application|Factory|View
@@ -282,6 +292,16 @@ class SettingsController extends Controller
         return view('profile.settings.library-embed', [
             'libraryEmbed' => $libraryEmbed,
         ]);
+    }
+
+    /**
+     * Show the notification settings.
+     *
+     * @return Application|Factory|View
+     */
+    public function notifications(): Application|Factory|View
+    {
+        return view('profile.settings.notifications');
     }
 
     /**

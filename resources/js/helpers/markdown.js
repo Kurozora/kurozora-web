@@ -1,3 +1,5 @@
+import Motion from './motion'
+
 export default class Markdown {
     constructor() {
     }
@@ -774,8 +776,7 @@ export default class Markdown {
      */
     #renderEmoji(name, glyphs = {}) {
         if (glyphs[name]) {
-            const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-            const src = reduceMotion && glyphs[name].staticUrl ? glyphs[name].staticUrl : glyphs[name].url
+            const src = Motion.isReduced &&glyphs[name].staticUrl ? glyphs[name].staticUrl : glyphs[name].url
 
             return `<img src="${src}" alt="${this.#escapeHTML(glyphs[name].alt ?? '')}" data-emoji-token="${this.#escapeHTML(name)}" class="inline-block w-6 h-6 align-middle pointer-events-none" draggable="false" oncontextmenu="return false">\u200B`
         }

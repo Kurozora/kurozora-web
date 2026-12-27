@@ -23,6 +23,7 @@ export default class KSettings {
     #appIconManager
     #appearanceManager
     #settingsData
+    #reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
     #pendingThemeUse = null
     #animatesThemeChanges = false
 
@@ -52,7 +53,7 @@ export default class KSettings {
                 this.#applyAppIcon(this.#settingsData.appIcon)
             }
 
-            this.#applyLargeTitles()
+            this.#applyRootAttributes()
             this.#onDefaultThemesListed()
         })
 
@@ -69,7 +70,8 @@ export default class KSettings {
             this.#applyAppIcon(this.#settingsData.appIcon)
         }
 
-        this.#applyLargeTitles()
+        this.#applyRootAttributes()
+        this.#reducedMotionQuery.addEventListener('change', () => this.#onReduceMotionChanged())
         this.#appearanceManager.check()
         this.#animatesThemeChanges = true
     }
@@ -450,7 +452,107 @@ export default class KSettings {
      */
     setLargeTitles(isEnabled) {
         this.save('largeTitles', isEnabled)
-        this.#applyLargeTitles()
+        this.#applyRootAttributes()
+    }
+
+    // MARK: - Scroll Edge Effect
+    /**
+     * How content fades out behind the bars.
+     *
+     * @returns {string}
+     */
+    get scrollEdgeEffect() {
+        return this.#settingsData.scrollEdgeEffect ?? 'blur'
+    }
+
+    /**
+     * Changes how content fades out behind the bars.
+     *
+     * @param {string} effect
+     */
+    setScrollEdgeEffect(effect) {
+        this.save('scrollEdgeEffect', effect)
+        this.#applyRootAttributes()
+        window.dispatchEvent(new CustomEvent('scroll-edge-effect-changed'))
+    }
+
+    // MARK: - Motion
+    /**
+     * Whether animations and motion effects are kept to a minimum.
+     *
+     * @returns {boolean}
+     */
+    get reduceMotion() {
+        return this.reduceMotionSync ? this.#reducedMotionQuery.matches : this.#settingsData.reduceMotion === true
+    }
+
+    /**
+     * Whether Reduce Motion follows the device.
+     *
+     * @returns {boolean}
+     */
+    get reduceMotionSync() {
+        return this.#settingsData.reduceMotionSync !== false
+    }
+
+    /**
+     * Turns Reduce Motion on or off, and stops following a device that's set differently.
+     *
+     * @param {boolean} isEnabled
+     */
+    setReduceMotion(isEnabled) {
+        this.save('reduceMotion', isEnabled)
+
+        if (isEnabled !== this.#reducedMotionQuery.matches) {
+            this.save('reduceMotionSync', false)
+        }
+
+        this.#onReduceMotionChanged()
+    }
+
+    /**
+     * Makes Reduce Motion follow the device, or keeps it as it is now.
+     *
+     * @param {boolean} isEnabled
+     */
+    setReduceMotionSync(isEnabled) {
+        this.save('reduceMotion', this.#reducedMotionQuery.matches)
+        this.save('reduceMotionSync', isEnabled)
+        this.#onReduceMotionChanged()
+    }
+
+    #onReduceMotionChanged() {
+        this.#applyRootAttributes()
+        window.dispatchEvent(new CustomEvent('reduce-motion-changed'))
+    }
+
+    // MARK: - Notifications
+    /**
+     * Whether new notifications show while the website is open.
+     *
+     * @returns {boolean}
+     */
+    get allowsNotifications() {
+        return this.#settingsData.notificationsAllowed !== false
+    }
+
+    /**
+     * Whether the notification icon shows a badge for unread notifications.
+     *
+     * @returns {boolean}
+     */
+    get notificationBadges() {
+        return this.#settingsData.notificationBadges !== false
+    }
+
+    /**
+     * Shows or hides the badge on the notification icon.
+     *
+     * @param {boolean} isEnabled
+     */
+    setNotificationBadges(isEnabled) {
+        this.save('notificationBadges', isEnabled)
+        this.#applyRootAttributes()
     }
 
     // MARK: - Apply Settings
@@ -465,7 +567,17 @@ export default class KSettings {
         this.#appIconManager.apply(appIcon)
     }
 
-    #applyLargeTitles() {
-        document.documentElement.toggleAttribute('data-small-titles', !this.largeTitles)
+    #applyRootAttributes() {
+        const root = document.documentElement
+
+        root.toggleAttribute('data-small-titles', !this.largeTitles)
+        root.toggleAttribute('data-reduce-motion', this.reduceMotion)
+        root.toggleAttribute('data-notification-badges-hidden', !this.notificationBadges)
+
+        if (this.scrollEdgeEffect === 'blur') {
+            root.removeAttribute('data-scroll-edge-effect')
+        } else {
+            root.setAttribute('data-scroll-edge-effect', this.scrollEdgeEffect)
+        }
     }
 }

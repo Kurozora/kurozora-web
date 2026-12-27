@@ -1,3 +1,4 @@
+import Motion from './motion'
 import AudioAnalysis from './timing-editor/audio-analysis'
 import CueTimeline from './timing-editor/cue-timeline'
 import FilePlayback from './timing-editor/file-playback'
@@ -2948,7 +2949,7 @@ export default class LyricsEditor {
         this.#renderChecks()
 
         if (this.#checks.errors.length > 0) {
-            this.#element('[data-lyrics-editor-checks]').scrollIntoView({ behavior: 'smooth', block: 'center' })
+            this.#element('[data-lyrics-editor-checks]').scrollIntoView({ behavior: Motion.scrollBehavior, block: 'center' })
             return
         }
 
@@ -2960,7 +2961,7 @@ export default class LyricsEditor {
         if (response?.error) {
             this.#checks.errors.unshift({ index: null, message: response.error })
             this.#renderChecks()
-            this.#element('[data-lyrics-editor-checks]').scrollIntoView({ behavior: 'smooth', block: 'center' })
+            this.#element('[data-lyrics-editor-checks]').scrollIntoView({ behavior: Motion.scrollBehavior, block: 'center' })
         }
     }
 

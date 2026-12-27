@@ -1,3 +1,5 @@
+import Motion from './motion'
+
 /**
  * Pins the signed-in user's leaderboard row until the list reaches it.
  */
@@ -111,7 +113,7 @@ export default class Leaderboard {
 
         if (sessionStorage.getItem(Leaderboard.#jumpKey)) {
             sessionStorage.removeItem(Leaderboard.#jumpKey)
-            requestAnimationFrame(() => row.scrollIntoView({ behavior: 'smooth', block: 'center' }))
+            requestAnimationFrame(() => row.scrollIntoView({ behavior: Motion.scrollBehavior, block: 'center' }))
         }
     }
 
@@ -144,6 +146,6 @@ export default class Leaderboard {
         }
 
         event.preventDefault()
-        this.#row.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        this.#row.scrollIntoView({ behavior: Motion.scrollBehavior, block: 'center' })
     }
 }

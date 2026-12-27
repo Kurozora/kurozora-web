@@ -104,14 +104,8 @@
             }
         }
 
-        @media (prefers-reduced-motion: reduce) {
-            [data-heart-burst] {
-                display: none;
-            }
-
-            [data-heart-burst-heart] {
-                animation: none !important;
-            }
+        html[data-reduce-motion] [data-heart-burst] {
+            display: none;
         }
     </style>
 @endonce

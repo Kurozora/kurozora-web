@@ -245,18 +245,17 @@
                     goToNextSlide() {
                         if (!this.isPlaying || this.isMenuOpen()) return
 
+                        const behavior = document.documentElement.hasAttribute('data-reduce-motion') ? 'instant' : 'smooth'
+
                         this.activeSlide++
 
-                        // If we reach the last item, smoothly scroll back to the first
+                        // If we reach the last item, scroll back to the first
                         if (this.activeSlide >= this.totalSlides) {
                             this.activeSlide = 0
-                            this.scrollContainer.scrollTo({ left: 0, behavior: 'smooth' })
+                            this.scrollContainer.scrollTo({ left: 0, behavior })
                         } else {
                             let nextItem = this.scrollContainer.children[this.activeSlide]
-                            this.scrollContainer.scrollTo({
-                                left: nextItem.offsetLeft,
-                                behavior: 'smooth'
-                            })
+                            this.scrollContainer.scrollTo({ left: nextItem.offsetLeft, behavior })
                         }
                     },
 

@@ -9,7 +9,7 @@
     <div class="absolute top-0 right-0 bottom-0 left-0 bg-blur backdrop-blur-sm navigation-tint rounded-xl"></div>
 
     <div class="absolute top-0 left-0 right-0 z-20">
-        <x-edge-blur class="rounded-t-xl" :tint="false" height="80px" plateau="48px" />
+        <x-edge-blur class="rounded-t-xl" :tint="false" height="80px" plateau="48px" solid-height="64px" surface="sidebar" />
 
         <header class="relative flex items-center gap-3 mt-4 mr-4 ml-4">
             <x-settings.close-button :href="$closeUrl" :standalone="$standalone" />
@@ -74,6 +74,8 @@
 
                     <x-settings.sidebar-link :href="route('profile.settings.library')" key="library" image="rectangle.stack.fill" :title="__('Library')" :active="$active === 'library'" />
 
+                    <x-settings.sidebar-link :href="route('profile.settings.motion')" key="motion" image="motion" :title="__('Motion')" :active="$active === 'motion'" />
+
                     <x-settings.sidebar-link :href="route('profile.settings.music')" key="music" image="music" :title="__('Music')" :active="$active === 'music'" />
 
                     <x-settings.sidebar-link :href="route('profile.settings.theme')" key="theme" image="theme" :title="__('Theme')" :active="$active === 'theme'" />
@@ -86,6 +88,8 @@
                 </div>
 
                 <div class="ml-2 mr-2">
+                    <x-settings.sidebar-link :href="route('profile.settings.notifications')" key="notifications" image="notifications" :title="__('Notifications')" :active="$active === 'notifications'" />
+
                     <x-settings.sidebar-link :href="route('profile.settings.reminders')" key="reminders" image="reminder" :title="__('Reminders')" :active="$active === 'reminders'" />
                 </div>
             </section>

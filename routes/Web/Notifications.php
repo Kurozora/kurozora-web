@@ -14,4 +14,7 @@ Route::prefix('/notifications')
             return ['hasUnread' => auth()->user()->unreadNotifications()->exists()];
         })
             ->name('.unread');
+
+        Route::get('/{notification}/banner', [NotificationController::class, 'banner'])
+            ->name('.banner');
     });

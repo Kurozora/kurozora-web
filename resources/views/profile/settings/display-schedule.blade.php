@@ -18,23 +18,13 @@
 
             <x-settings.section role="radiogroup" :aria-label="__('Appearance Schedule')">
                 @foreach ($scheduleOptions as $scheduleValue => $scheduleTitle)
-                    @unless ($loop->first)
-                        <x-settings.separator />
-                    @endunless
-
-                    <button
-                        class="flex items-center gap-3 w-full h-11 pl-4 pr-4 text-left transition duration-150 ease-in-out hover:bg-tertiary"
-                        type="button"
-                        role="radio"
-                        aria-checked="{{ $scheduleValue === 'system' ? 'true' : 'false' }}"
-                        data-appearance-schedule-option="{{ $scheduleValue }}"
-                    >
-                        <span class="flex-1">{{ $scheduleTitle }}</span>
-
-                        <span @class(['shrink-0 text-tint', 'invisible' => $scheduleValue !== 'system']) data-appearance-schedule-check>
-                            @svg('checkmark', 'fill-current', ['width' => 16])
-                        </span>
-                    </button>
+                    <x-settings.radio-row
+                        :title="$scheduleTitle"
+                        :value="$scheduleValue"
+                        :checked="$scheduleValue === 'system'"
+                        :separated="!$loop->first"
+                        data-appearance-schedule-option
+                    />
                 @endforeach
             </x-settings.section>
 

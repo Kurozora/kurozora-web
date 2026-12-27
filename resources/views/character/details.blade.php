@@ -30,7 +30,7 @@
                 class="flex items-center justify-center relative pt-10 pb-10 pl-4 pr-4"
                 style="height: 24rem; {{ $profileMedia?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
             >
-                <x-edge-blur edge="bottom" />
+                <x-edge-blur edge="bottom" :bar="false" />
 
                 <div class="relative xl:safe-area-inset">
                     <div class="flex flex-col flex-wrap text-center items-center">

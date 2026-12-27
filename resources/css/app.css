@@ -567,9 +567,61 @@
   html[data-small-titles] :is(h1.text-2xl, header h2.text-2xl) {
     @apply text-lg font-semibold;
   }
+
+  html[data-notification-badges-hidden] [data-nav-notification-badge] {
+    display: none !important;
+  }
+
+  html[data-reduce-motion] :not(.animate-spin),
+  html[data-reduce-motion] ::before,
+  html[data-reduce-motion] ::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
 }
 
 @layer components {
+  html[data-scroll-edge-effect] [data-scroll-edge-bar] {
+    & > .edge-blur-layer,
+    & > .edge-blur-tint {
+      display: none;
+    }
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: var(--edge-blur-solid-height);
+      opacity: var(--edge-blur-strength, 1);
+      background-color: var(--edge-blur-solid-color, var(--bg-primary-color));
+      background-image: linear-gradient(
+        var(--edge-blur-solid-tint, transparent),
+        var(--edge-blur-solid-tint, transparent)
+      );
+    }
+  }
+
+  html[data-scroll-edge-effect] [data-scroll-edge-bar='bottom']::before {
+    top: auto;
+    bottom: 0;
+  }
+
+  html[data-scroll-edge-effect] [data-scroll-edge-bar='bottom']::before {
+    box-shadow: 0 -1px var(--border-color);
+  }
+
+  html[data-scroll-edge-effect='alwaysSolid']
+    [data-scroll-edge-bar='top']:not(.fixed)::before,
+  html[data-scroll-edge-effect]
+    [data-scroll-edge-bar='top'][data-content-behind]:not(.fixed)::before {
+    box-shadow: 0 1px var(--border-color);
+  }
+
   /**
  * Here you would add any of your custom component classes; stuff that you'd
  * want loaded *before* the utilities so that the utilities could still

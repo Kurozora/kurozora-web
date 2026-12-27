@@ -31,7 +31,7 @@
         <h1 class="sr-only">{{ __('Feed') }}</h1>
 
         <section class="sticky top-0 z-10 xl:safe-area-inset" data-page-header>
-            <x-edge-blur height="100%" plateau="100%" />
+            <x-edge-blur height="100%" plateau="100%" solid-height="100%" />
 
             <nav class="relative flex pl-4 pr-4 border-b border-primary" aria-label="{{ __('Feed') }}">
                 <x-underlined-tab :href="route('feed.index')" :selected="!$following" data-feed-tab="for-you">{{ __('For you') }}</x-underlined-tab>

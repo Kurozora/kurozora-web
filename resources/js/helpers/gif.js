@@ -1,4 +1,5 @@
 import {decompressFrames, ParsedFrame, parseGIF} from 'gifuct-js'
+import Motion from './motion'
 
 /**
  * GIF Player class to handle loading and rendering GIFs on a canvas.
@@ -166,8 +167,7 @@ export class GIF {
                 return sum + delay
             }, 0)
 
-        const isReduced = window.matchMedia(`(prefers-reduced-motion: reduce)`) === true || window.matchMedia(`(prefers-reduced-motion: reduce)`).matches === true;
-        if (!isReduced) {
+        if (!Motion.isReduced) {
             this.play()
         }
     }

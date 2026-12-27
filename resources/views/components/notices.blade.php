@@ -23,3 +23,13 @@
         <x-notice icon="calendar" :title="__('Scheduled')" />
     </template>
 </div>
+
+@auth
+    <div
+        class="fixed z-1000 pointer-events-none"
+        style="top: calc(env(safe-area-inset-top, 0px) + 1rem); right: 1rem; width: min(24rem, calc(100vw - 2rem));"
+        role="status"
+        aria-live="polite"
+        data-notification-banners
+    ></div>
+@endauth

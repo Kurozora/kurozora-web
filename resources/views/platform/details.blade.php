@@ -26,7 +26,7 @@
                 class="flex items-center justify-center relative pt-10 pb-10 pl-4 pr-4"
                 style="height: 24rem; {{ $platform->getFirstMedia(\App\Enums\MediaCollection::Profile)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
             >
-                <x-edge-blur edge="bottom" />
+                <x-edge-blur edge="bottom" :bar="false" />
 
                 <div class="relative">
                     <div class="flex flex-col flex-wrap text-center items-center">

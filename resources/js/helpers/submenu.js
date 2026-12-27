@@ -1,3 +1,4 @@
+import Motion from './motion'
 import Position from './position'
 
 export default class Submenu {
@@ -406,12 +407,13 @@ export default class Submenu {
         surface.classList.add('is-dimmed')
         flyout.style.overflow = 'hidden'
 
+        const duration = Motion.isReduced ? 0 : 240
         const expand = flyout.animate(
             [
                 { maxHeight: `${collapsedHeight}px`, transform: `translateY(${shiftY}px)` },
                 { maxHeight: `${fullHeight}px`, transform: 'translateY(0px)' },
             ],
-            { duration: 240, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
+            { duration,easing: 'cubic-bezier(0.2, 0, 0, 1)' },
         )
         expand.onfinish = () => {
             flyout.style.overflow = ''
@@ -420,7 +422,7 @@ export default class Submenu {
 
         chevron?.animate(
             [{ transform: 'rotate(0deg)' }, { transform: 'rotate(90deg)' }],
-            { duration: 240, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
+            { duration, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
         )
 
         this.#overlay = { flyout, chevron, surface, backdrop, placeholder, shiftY, collapsedHeight }
@@ -463,12 +465,13 @@ export default class Submenu {
         }
         this.#finalizeClose = finalize
 
+        const duration = Motion.isReduced ? 0 : 200
         const collapse = flyout.animate(
             [
                 { maxHeight: `${fullHeight}px`, transform: 'translateY(0px)' },
                 { maxHeight: `${collapsedHeight}px`, transform: `translateY(${shiftY}px)` },
             ],
-            { duration: 200, easing: 'cubic-bezier(0.4, 0, 1, 1)' },
+            { duration, easing: 'cubic-bezier(0.4, 0, 1, 1)' },
         )
         collapse.onfinish = finalize
         collapse.oncancel = finalize
@@ -477,7 +480,7 @@ export default class Submenu {
         if (chevron) {
             this.#closingAnimations.push(chevron.animate(
                 [{ transform: 'rotate(90deg)' }, { transform: 'rotate(0deg)' }],
-                { duration: 200, easing: 'cubic-bezier(0.4, 0, 1, 1)' },
+                { duration, easing: 'cubic-bezier(0.4, 0, 1, 1)' },
             ))
         }
     }

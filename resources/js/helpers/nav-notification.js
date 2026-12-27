@@ -1,6 +1,9 @@
 // nav-notification.js
 
+import NotificationBanner from './notification-banner'
+
 export default class NavNotificationManager {
+    #banner = new NotificationBanner()
     #events = ['.notification.created', '.notification.read', '.notification.deleted']
 
     constructor() {
@@ -24,6 +27,8 @@ export default class NavNotificationManager {
         for (const event of this.#events) {
             channel.listen(event, () => this.refresh())
         }
+
+        channel.listen('.notification.created', ({ id }) => this.#banner.present(id))
     }
 
     async refresh() {

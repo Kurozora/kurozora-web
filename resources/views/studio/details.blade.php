@@ -48,7 +48,7 @@
                     <x-background-extension :source="$bannerUrl" :srcset="$bannerSrcset" />
                 @endif
 
-                <x-edge-blur edge="bottom" />
+                <x-edge-blur edge="bottom" :bar="false" />
 
                 <div class="relative xl:safe-area-inset">
                     <div class="flex flex-col flex-wrap text-center items-center">

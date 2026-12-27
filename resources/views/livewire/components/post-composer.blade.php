@@ -457,7 +457,7 @@
         </div>
 
         <div class="absolute top-0 left-0 right-0 z-20">
-            <x-edge-blur class="rounded-t-xl" :tint="false" height="120px" plateau="90px" />
+            <x-edge-blur class="rounded-t-xl" :tint="false" height="120px" plateau="90px" solid-height="112px" surface="sheet" />
 
             <div class="relative flex flex-col gap-2 pt-2">
                 <div id="picker-handle" class="flex justify-center">
@@ -1057,7 +1057,7 @@
                 },
 
                 get prefersReducedMotion() {
-                    return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                    return document.documentElement.hasAttribute('data-reduce-motion')
                 },
 
                 displayUrl(item) {
@@ -2369,11 +2369,6 @@
                 height: min(32rem, 80vh);
                 margin-left: calc(min(40rem, 100vw - 2rem) / -2);
                 border-radius: 1rem;
-            }
-        }
-        @media (prefers-reduced-motion: reduce) {
-            [data-composer-surface] {
-                transition: none;
             }
         }
     </style>

@@ -1,4 +1,5 @@
 import CSSColor from './css-color'
+import Motion from './motion'
 
 export default class Museum {
     /**
@@ -243,20 +244,6 @@ export default class Museum {
     #baseHeight = ''
 
     /**
-     * Whether the viewer prefers reduced motion.
-     *
-     * @type {boolean}
-     */
-    #reducedMotion = false
-
-    /**
-     * The reduced-motion media query being observed.
-     *
-     * @type {?MediaQueryList}
-     */
-    #reducedMotionQuery = null
-
-    /**
      * Whether the timeline is currently being scrubbed.
      *
      * @type {boolean}
@@ -362,9 +349,6 @@ export default class Museum {
             return
         }
 
-        this.#reducedMotionQuery = matchMedia('(prefers-reduced-motion: reduce)')
-        this.#reducedMotion = this.#reducedMotionQuery.matches
-
         this.#layout()
         this.#observe()
         this.#bind()
@@ -400,8 +384,6 @@ export default class Museum {
             this.#track.removeEventListener('pointercancel', this.#onTimelinePointerUp)
             this.#track.removeEventListener('pointerleave', this.#onTimelinePointerLeave)
         }
-
-        this.#reducedMotionQuery?.removeEventListener('change', this.#onReducedMotionChange)
 
         cancelAnimationFrame(this.#scrollFrame)
         clearTimeout(this.#resizeTimer)
@@ -729,7 +711,7 @@ export default class Museum {
 
         this.#scroller.scrollTo({
             left: this.#lefts[index],
-            behavior: smooth && !this.#reducedMotion ? 'smooth' : 'auto',
+            behavior: smooth ? Motion.scrollBehavior : 'instant',
         })
     }
 
@@ -766,7 +748,6 @@ export default class Museum {
             this.#track.addEventListener('pointerleave', this.#onTimelinePointerLeave)
         }
 
-        this.#reducedMotionQuery.addEventListener('change', this.#onReducedMotionChange)
         window.addEventListener('resize', this.#onResize)
     }
 
@@ -978,10 +959,10 @@ export default class Museum {
 
         switch (event.key) {
             case 'ArrowRight':
-                this.#scroller.scrollBy({ left: step, behavior: this.#reducedMotion ? 'auto' : 'smooth' })
+                this.#scroller.scrollBy({ left: step, behavior: Motion.scrollBehavior })
                 break
             case 'ArrowLeft':
-                this.#scroller.scrollBy({ left: -step, behavior: this.#reducedMotion ? 'auto' : 'smooth' })
+                this.#scroller.scrollBy({ left: -step, behavior: Motion.scrollBehavior })
                 break
             case 'PageDown':
                 this.#stepYear(1)
@@ -1127,14 +1108,5 @@ export default class Museum {
         const index = this.#indexByYear.get(year)
 
         return index === undefined ? '0' : (this.#columns[index].dataset.museumCount ?? '0')
-    }
-
-    /**
-     * Tracks the viewer's reduced-motion preference.
-     *
-     * @param {MediaQueryListEvent} event - the media query event
-     */
-    #onReducedMotionChange = (event) => {
-        this.#reducedMotion = event.matches
     }
 }

@@ -1,3 +1,4 @@
+import Motion from './motion'
 import PlyrManager from './plyr'
 
 export default class TrailerHero {
@@ -461,6 +462,6 @@ export default class TrailerHero {
 
         const top = window.scrollY + this.#slot.getBoundingClientRect().top - this.#headerBottom() - TrailerHero.pinGap
 
-        window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
+        window.scrollTo({ top: Math.max(0, top), behavior: Motion.scrollBehavior })
     }
 }
