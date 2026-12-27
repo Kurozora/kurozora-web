@@ -58,7 +58,7 @@
 
                 <x-settings.row
                     :href="route('profile.settings.account.patreon')"
-                    image="star.fill"
+                    brand="patreon"
                     :title="__('Patreon')"
                     :detail="$user->patreonConnection === null ? __('Off') : __('On')"
                     separated

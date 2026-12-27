@@ -336,37 +336,37 @@ class SettingsController extends Controller
             'calendarApps' => [
                 [
                     'title' => __('Calendar'),
-                    'brand' => 'apple-calendar',
+                    'brand' => 'apple-calendar.webp',
                     'url' => $subscriptionURL,
                     'opensInNewTab' => false,
                 ],
                 [
                     'title' => 'Fantastical',
-                    'brand' => 'fantastical',
+                    'brand' => 'fantastical.webp',
                     'url' => 'x-fantastical3://addcalendar?' . http_build_query(['url' => $subscriptionURL]),
                     'opensInNewTab' => false,
                 ],
                 [
                     'title' => 'Google Calendar',
-                    'brand' => 'google-calendar',
+                    'brand' => 'google-calendar.webp',
                     'url' => 'https://calendar.google.com/calendar/r?' . http_build_query(['cid' => $subscriptionURL]),
                     'opensInNewTab' => true,
                 ],
                 [
                     'title' => 'Outlook',
-                    'brand' => 'outlook',
+                    'brand' => 'outlook.webp',
                     'url' => 'https://outlook.live.com/calendar/0/addfromweb?' . http_build_query(['url' => $subscriptionURL, 'name' => config('app.name')]),
                     'opensInNewTab' => true,
                 ],
                 [
                     'title' => 'Proton Calendar',
-                    'brand' => 'proton-calendar',
+                    'brand' => 'proton-calendar.webp',
                     'url' => 'protoncalendar://',
                     'opensInNewTab' => false,
                 ],
                 [
                     'title' => 'Yahoo Calendar',
-                    'brand' => 'yahoo-mail',
+                    'brand' => 'yahoo-mail.webp',
                     'url' => 'https://calendar.yahoo.com/?' . http_build_query(['v' => 60, 'view' => 'cal', 'type' => 24, 'url' => $subscriptionURL]),
                     'opensInNewTab' => true,
                 ],

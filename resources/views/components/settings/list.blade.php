@@ -65,7 +65,7 @@
 
     <div class="flex flex-col gap-2">
         <x-settings.section :title="__('About')">
-            <x-settings.row :href="route('stats.index')" image="chart.bar" :title="__(':x in Numbers', ['x' => config('app.name')])" />
+            <x-settings.row :href="route('stats.index')" image="chart.bar.fill" :title="__(':x in Numbers', ['x' => config('app.name')])" />
         </x-settings.section>
 
         <x-settings.credit class="pl-4 pr-4" />

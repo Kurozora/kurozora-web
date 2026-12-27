@@ -23,7 +23,7 @@
                 rel="noopener"
                 title="{{ __('Add to Messages') }}"
             >
-                <x-settings.icon brand="messages" size="64px" />
+                <x-settings.icon brand="messages.webp" size="64px" />
                 <p class="text-center leading-tight line-clamp-2">{{ __('Messages') }}</p>
             </a>
 

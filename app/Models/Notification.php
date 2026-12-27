@@ -258,7 +258,7 @@ class Notification extends DatabaseNotification
             UserTimedOut::class, UserTimeoutExpired::class => 'shield.checkered',
             NewEpisode::class, NewEpisodes::class => 'tv.sparkle',
             NewDigest::class => 'library.chart.bar.xaxis.ascending.badge.clock',
-            AchievementUnlocked::class => 'rosette.star.fill.webp',
+            AchievementUnlocked::class => 'rosette.star.fill',
             default => 'notifications',
         };
     }
