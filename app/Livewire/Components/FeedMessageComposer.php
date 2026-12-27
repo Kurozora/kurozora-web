@@ -2,20 +2,30 @@
 
 namespace App\Livewire\Components;
 
+use App\Enums\FeedMessageAudience;
+use App\Enums\FeedMessageReplyPermission;
 use App\Models\FeedMessage;
+use App\Models\FeedMessageDraft;
 use App\Services\GifSearchService;
+use App\Support\GifProxyUrl;
 use App\Support\GlyphCatalog;
+use App\Traits\Livewire\PresentsAlert;
+use BenSampo\Enum\Rules\EnumValue;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Renderless;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
 class FeedMessageComposer extends Component
 {
-    use WithFileUploads;
+    use PresentsAlert,
+        WithFileUploads;
 
     /**
      * The content of the message.
@@ -67,6 +77,44 @@ class FeedMessageComposer extends Component
     public ?string $parentUsername = null;
 
     /**
+     * Who can see the post.
+     *
+     * @var int $audience
+     */
+    public int $audience = FeedMessageAudience::Everyone;
+
+    /**
+     * Who can reply to the post.
+     *
+     * @var int $replyPermission
+     */
+    public int $replyPermission = FeedMessageReplyPermission::Everyone;
+
+    /**
+     * The ID of the draft the user continues with.
+     *
+     * @var int|null $draftID
+     */
+    #[Locked]
+    public ?int $draftID = null;
+
+    /**
+     * How the composer is shown on wide and narrow screens.
+     *
+     * @var string $presentation
+     */
+    #[Locked]
+    public string $presentation = 'inline';
+
+    /**
+     * The text a new post starts with.
+     *
+     * @var string $prefill
+     */
+    #[Locked]
+    public string $prefill = '';
+
+    /**
      * The rules of the component.
      *
      * @return string[][]
@@ -76,6 +124,8 @@ class FeedMessageComposer extends Component
         return [
             'content' => ['bail', 'string', 'min:1', FeedMessage::contentLengthRule()],
             'attachments.*' => 'image|max:2048',
+            'audience' => ['bail', 'required', new EnumValue(FeedMessageAudience::class)],
+            'replyPermission' => ['bail', 'required', new EnumValue(FeedMessageReplyPermission::class)],
             ...FeedMessage::pollRules(),
         ];
     }
@@ -84,11 +134,15 @@ class FeedMessageComposer extends Component
      * Prepare the component.
      *
      * @param FeedMessage|null $parentMessage
+     * @param string           $presentation
+     * @param string           $prefill
      *
      * @return void
      */
-    public function mount(?FeedMessage $parentMessage = null): void
+    public function mount(?FeedMessage $parentMessage = null, string $presentation = 'inline', string $prefill = ''): void
     {
+        $this->presentation = $parentMessage === null ? $presentation : 'reply';
+        $this->prefill = $prefill;
         $this->parentID = $parentMessage?->id;
         $this->parentUsername = $parentMessage?->user->slug;
         $this->charLimit = FeedMessage::maxContentLength();
@@ -233,7 +287,6 @@ class FeedMessageComposer extends Component
      * Post the message, or the reply to the parent message.
      *
      * @return void
-     * @throws AuthorizationException
      */
     public function submit(): void
     {
@@ -244,17 +297,224 @@ class FeedMessageComposer extends Component
 
         $this->validate();
 
-        FeedMessage::createFor(auth()->user(), [
-            'parent_id' => $this->parentID,
-            'content' => $this->content,
-            'is_reply' => $this->isReply,
-            'mentions' => $this->mentions,
-            'poll' => $this->poll,
-        ]);
+        $user = auth()->user();
+        $draft = $this->draft();
 
-        $this->poll = null;
+        try {
+            FeedMessage::createFor($user, [
+                'parent_id' => $draft->parent_feed_message_id ?? $this->parentID,
+                'content' => $this->content,
+                'is_reply' => $draft?->is_reply || $this->isReply,
+                'is_reshare' => $draft?->is_reshare ?? false,
+                'is_nsfw' => $draft?->is_nsfw ?? false,
+                'is_spoiler' => $draft?->is_spoiler ?? false,
+                'mentions' => $this->mentions,
+                'poll' => $this->poll,
+                'audience' => $this->audience,
+                'reply_permission' => $this->replyPermission,
+            ]);
+        } catch (AuthorizationException $exception) {
+            $this->presentAlert(title: __('Post'), message: $exception->getMessage());
+            return;
+        }
+
+        $draft?->delete();
+        $this->reset(['poll', 'draftID', 'audience', 'replyPermission']);
 
         $this->dispatch('postSubmitted', ['content' => $this->content, 'attachments' => $this->attachments, 'meta' => $this->meta]);
+    }
+
+    /**
+     * Returns the signed-in user's drafts or scheduled posts.
+     *
+     * @param bool $isScheduled
+     *
+     * @return array
+     */
+    #[Renderless]
+    public function drafts(bool $isScheduled): array
+    {
+        $user = auth()->user();
+
+        if ($user === null) {
+            return [];
+        }
+
+        return $user->feedMessageDrafts()
+            ->with($this->draftParentLoader())
+            ->scheduled($isScheduled)
+            ->get()
+            ->map(fn (FeedMessageDraft $draft) => $this->draftForClient($draft))
+            ->all();
+    }
+
+    /**
+     * Continues with a saved draft.
+     *
+     * @param int $id
+     *
+     * @return array|null
+     */
+    #[Renderless]
+    public function openDraft(int $id): ?array
+    {
+        $draft = auth()->user()?->feedMessageDrafts()
+            ->with($this->draftParentLoader())
+            ->find($id);
+        $this->draftID = $draft?->id;
+
+        return $draft === null ? null : $this->draftForClient($draft);
+    }
+
+    /**
+     * Stops working on the opened draft.
+     *
+     * @return void
+     */
+    #[Renderless]
+    public function leaveDraft(): void
+    {
+        $this->draftID = null;
+    }
+
+    /**
+     * Saves the post as a draft, or schedules it when it has a date.
+     *
+     * @param array $attributes
+     *
+     * @return bool Whether the post was saved.
+     */
+    #[Renderless]
+    public function saveDraft(array $attributes): bool
+    {
+        $user = auth()->user();
+
+        if ($user === null) {
+            $this->redirectRoute('sign-in', navigate: true);
+            return false;
+        }
+
+        $isScheduled = isset($attributes['scheduled_at']);
+        $title = $isScheduled ? __('Schedule Post') : __('Drafts');
+
+        if ($user->isTimedOut()) {
+            $this->presentAlert(title: $title, message: __('You can’t post while your account is timed out.'));
+            return false;
+        }
+
+        $draft = $this->draft();
+        $validator = Validator::make([
+            ...$attributes,
+            'parent_id' => $draft->parent_feed_message_id ?? $this->parentID,
+            'is_reply' => $draft?->is_reply || $this->isReply,
+            'is_reshare' => $draft?->is_reshare ?? false,
+            'is_nsfw' => $draft?->is_nsfw ?? false,
+            'is_spoiler' => $draft?->is_spoiler ?? false,
+        ], FeedMessageDraft::rules($isScheduled));
+
+        if ($validator->fails()) {
+            $this->presentAlert(title: $title, message: $validator->errors()->first());
+            return false;
+        }
+
+        if (FeedMessageDraft::keep($user, $validator->validated(), $draft) === null) {
+            $this->presentAlert(title: $title, message: __('You can keep up to :x drafts and scheduled posts.', ['x' => FeedMessageDraft::MAX_DRAFTS_PER_USER]));
+            return false;
+        }
+
+        $this->draftID = null;
+
+        return true;
+    }
+
+    /**
+     * Deletes a draft or scheduled post.
+     *
+     * @param int $id
+     *
+     * @return void
+     */
+    #[Renderless]
+    public function deleteDraft(int $id): void
+    {
+        auth()->user()?->feedMessageDrafts()->whereKey($id)->delete();
+
+        if ($this->draftID === $id) {
+            $this->draftID = null;
+        }
+    }
+
+    /**
+     * Returns the draft the user continues with.
+     *
+     * @return FeedMessageDraft|null
+     */
+    protected function draft(): ?FeedMessageDraft
+    {
+        return $this->draftID === null
+            ? null
+            : auth()->user()->feedMessageDrafts()->find($this->draftID);
+    }
+
+    /**
+     * Returns the eager load of the message a draft replies to or quotes.
+     *
+     * @return array
+     */
+    protected function draftParentLoader(): array
+    {
+        return ['parentMessage' => fn ($query) => $query->withinAudienceOf(auth()->user())->with('user')];
+    }
+
+    /**
+     * Returns what the composer shows of a draft.
+     *
+     * @param FeedMessageDraft $draft
+     *
+     * @return array
+     */
+    protected function draftForClient(FeedMessageDraft $draft): array
+    {
+        $parentMessage = $draft->parentMessage;
+        [$content, $imageURLs] = $this->splitImages($draft->content ?? '');
+
+        return [
+            'id' => $draft->id,
+            'content' => $content,
+            'gifs' => array_map(fn (string $url) => ['url' => $url, 'previewUrl' => GifProxyUrl::display($url), 'description' => ''], $imageURLs),
+            'mentions' => $draft->mentions ?? [],
+            'poll' => $draft->poll,
+            'audience' => $draft->audience->value,
+            'replyPermission' => $draft->reply_permission->value,
+            'scheduledAt' => $draft->scheduled_at?->timestamp,
+            'updatedAt' => $draft->updated_at->timestamp,
+            'parent' => $parentMessage === null ? null : [
+                'isReply' => $draft->is_reply,
+                'label' => $draft->is_reply
+                    ? __('Replying to @:x', ['x' => $parentMessage->user->slug])
+                    : __('Quoting @:x', ['x' => $parentMessage->user->slug]),
+                'excerpt' => Str::limit($parentMessage->plainContent(), 140),
+            ],
+        ];
+    }
+
+    /**
+     * Separates the image links at the end of the content from its text.
+     *
+     * @param string $content
+     *
+     * @return array
+     */
+    protected function splitImages(string $content): array
+    {
+        $lines = explode("\n", $content);
+        $imageURLs = [];
+
+        while (count($imageURLs) < FeedMessage::MAX_IMAGE_COUNT && preg_match('/^https?:\/\/\S+\.(?:gif|png|jpe?g|webp)(?:\?\S*)?$/i', trim(end($lines) ?: ''))) {
+            array_unshift($imageURLs, trim(array_pop($lines)));
+        }
+
+        return [implode("\n", $lines), $imageURLs];
     }
 
     public function render()

@@ -65,7 +65,7 @@ final class TrendingHashtags
         return FeedMessageHashtag::query()
             ->join($hashtags, $hashtags . '.id', '=', $feedMessageHashtags . '.hashtag_id')
             ->join($feedMessages, $feedMessages . '.id', '=', $feedMessageHashtags . '.feed_message_id')
-            ->whereNull([$hashtags . '.deleted_at', $feedMessageHashtags . '.deleted_at'])
+            ->whereNull([$hashtags . '.deleted_at', $feedMessageHashtags . '.deleted_at', $feedMessages . '.audience_user_id'])
             ->where($feedMessages . '.is_nsfw', '=', false)
             ->where($feedMessages . '.created_at', '>=', $baselineSince)
             ->groupBy($hashtags . '.id', $hashtags . '.name')

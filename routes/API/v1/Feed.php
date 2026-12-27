@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\API\v1\FeedController;
+use App\Http\Controllers\API\v1\FeedMessageDraftController;
 
 Route::prefix('/feed')
     ->name('.feed')
@@ -24,6 +25,24 @@ Route::prefix('/feed')
         Route::get('/bookmarks', [FeedController::class, 'bookmarks'])
             ->middleware('auth.kurozora')
             ->name('.bookmarks');
+
+        Route::get('/drafts', [FeedMessageDraftController::class, 'index'])
+            ->middleware('auth.kurozora')
+            ->name('.drafts');
+
+        Route::post('/drafts', [FeedMessageDraftController::class, 'create'])
+            ->middleware(['auth.kurozora', 'user.not-timed-out'])
+            ->name('.drafts.create');
+
+        Route::post('/drafts/{feedMessageDraft}/update', [FeedMessageDraftController::class, 'update'])
+            ->middleware(['auth.kurozora', 'user.not-timed-out'])
+            ->can('update', 'feedMessageDraft')
+            ->name('.drafts.update');
+
+        Route::post('/drafts/{feedMessageDraft}/delete', [FeedMessageDraftController::class, 'delete'])
+            ->middleware('auth.kurozora')
+            ->can('delete', 'feedMessageDraft')
+            ->name('.drafts.delete');
 
         Route::get('/glyphs', [FeedController::class, 'glyphs'])
             ->middleware('auth.kurozora')

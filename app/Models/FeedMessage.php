@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\FeedMessageAudience;
+use App\Enums\FeedMessageReplyPermission;
 use App\Enums\MentionableType;
 use App\Enums\ReactionType;
 use App\Jobs\ResolveLinkPreviewJob;
@@ -72,6 +74,7 @@ class FeedMessage extends KModel
             'is_reply' => 'bool',
             'is_reshare' => 'bool',
             'is_spoiler' => 'bool',
+            'reply_permission' => FeedMessageReplyPermission::class,
         ];
     }
 
@@ -144,8 +147,8 @@ class FeedMessage extends KModel
         if ($parentID !== null && ($isReply || $isReShare)) {
             $parentMessage = FeedMessage::with('user')->find($parentID);
 
-            if ($parentMessage !== null && !$user->canInteractWith($parentMessage->user)) {
-                throw new AuthorizationException(__('You are not allowed to engage with this user.'));
+            if ($parentMessage !== null) {
+                static::authorizeResponse($user, $parentMessage, $isReply);
             }
         }
 
@@ -155,7 +158,7 @@ class FeedMessage extends KModel
                 ->exists();
 
             if ($alreadyReShared) {
-                throw new AuthorizationException(__('You are not allowed to re-share a message more than once.'));
+                throw new AuthorizationException(__('You are not allowed to repost a post more than once.'));
             }
         }
 
@@ -167,6 +170,7 @@ class FeedMessage extends KModel
             'is_reply' => $isReply,
             'is_reshare' => $isReShare,
             'is_spoiler' => (bool) ($attributes['is_spoiler'] ?? false),
+            ...static::accessAttributes($user, $attributes, $isReply ? $parentMessage : null, $isSimpleReShare),
         ]);
         $feedMessage->mentionCandidates = $attributes['mentions'] ?? [];
         $feedMessage->save();
@@ -184,6 +188,141 @@ class FeedMessage extends KModel
         }
 
         return $feedMessage;
+    }
+
+    /**
+     * Checks whether the user can reply to, re-share or quote the given message.
+     *
+     * @param User        $user
+     * @param FeedMessage $parentMessage
+     * @param bool        $isReply
+     *
+     * @return void
+     * @throws AuthorizationException
+     */
+    private static function authorizeResponse(User $user, FeedMessage $parentMessage, bool $isReply): void
+    {
+        if (!$user->canInteractWith($parentMessage->user) || !$parentMessage->isVisibleTo($user)) {
+            throw new AuthorizationException(__('You are not allowed to engage with this user.'));
+        }
+
+        if ($isReply && !$parentMessage->canBeRepliedToBy($user)) {
+            throw new AuthorizationException(__('The author limited who can reply to this post.'));
+        }
+
+        if (!$isReply && !$parentMessage->canBeReShared()) {
+            throw new AuthorizationException(__('Posts for followers can’t be reposted.'));
+        }
+    }
+
+    /**
+     * Returns who can see and reply to a new message.
+     *
+     * @param User             $user
+     * @param array            $attributes
+     * @param FeedMessage|null $repliedMessage
+     * @param bool             $isSimpleReShare
+     *
+     * @return array
+     */
+    private static function accessAttributes(User $user, array $attributes, ?FeedMessage $repliedMessage, bool $isSimpleReShare): array
+    {
+        if ($repliedMessage !== null) {
+            return [
+                'root_feed_message_id' => $repliedMessage->conversationID(),
+                'audience_user_id' => $repliedMessage->audience_user_id,
+                'reply_permission' => $repliedMessage->reply_permission,
+            ];
+        }
+
+        $isForFollowers = !$isSimpleReShare
+            && (int) ($attributes['audience'] ?? FeedMessageAudience::Everyone) === FeedMessageAudience::Followers;
+
+        return [
+            'audience_user_id' => $isForFollowers ? $user->id : null,
+            'reply_permission' => $isSimpleReShare
+                ? FeedMessageReplyPermission::Everyone
+                : (int) ($attributes['reply_permission'] ?? FeedMessageReplyPermission::Everyone),
+        ];
+    }
+
+    /**
+     * Returns the validation rules of who can see and reply to a new message.
+     *
+     * @return array
+     */
+    public static function accessRules(): array
+    {
+        return [
+            'audience' => ['bail', 'sometimes', 'nullable', 'integer', Rule::in(FeedMessageAudience::getValues())],
+            'reply_permission' => ['bail', 'sometimes', 'nullable', 'integer', Rule::in(FeedMessageReplyPermission::getValues())],
+        ];
+    }
+
+    /**
+     * Returns who can see the message.
+     *
+     * @return FeedMessageAudience
+     */
+    public function audience(): FeedMessageAudience
+    {
+        return $this->audience_user_id === null
+            ? FeedMessageAudience::Everyone()
+            : FeedMessageAudience::Followers();
+    }
+
+    /**
+     * Whether the given user is part of the message's audience.
+     *
+     * @param User|null $user
+     *
+     * @return bool
+     */
+    public function isVisibleTo(?User $user): bool
+    {
+        if ($this->audience_user_id === null) {
+            return true;
+        }
+
+        if ($user === null) {
+            return false;
+        }
+
+        return in_array($user->id, [(int) $this->audience_user_id, (int) $this->user_id], true)
+            || UserFollow::where('user_id', '=', $user->id)
+                ->where('followable_type', '=', $user->getMorphClass())
+                ->where('followable_id', '=', $this->audience_user_id)
+                ->exists();
+    }
+
+    /**
+     * Whether the message can be re-shared and quoted.
+     *
+     * @return bool
+     */
+    public function canBeReShared(): bool
+    {
+        return $this->audience_user_id === null;
+    }
+
+    /**
+     * Whether the author of the conversation lets the given user reply.
+     *
+     * @param User|null $user
+     *
+     * @return bool
+     */
+    public function canBeRepliedToBy(?User $user): bool
+    {
+        if ($user === null || $this->reply_permission->is(FeedMessageReplyPermission::Everyone)) {
+            return true;
+        }
+
+        if ($this->root_feed_message_id === null && (int) $this->user_id === $user->id) {
+            return true;
+        }
+
+        return $user->canReplyInConversation($this->root_feed_message_id ?? $this->id, $this->reply_permission);
     }
 
     /**
@@ -264,6 +403,8 @@ class FeedMessage extends KModel
                     'hashtags.media',
                     'parentMessage.user.media',
                 ]));
+
+                $query->withinAudienceOf($authUser);
 
                 if ($authUser !== null) {
                     $query->withExists(static::viewerStates($authUser));
@@ -795,7 +936,7 @@ class FeedMessage extends KModel
      */
     public function shouldBeSearchable(): bool
     {
-        return $this->plainContent() !== '';
+        return $this->audience_user_id === null && $this->plainContent() !== '';
     }
 
     /**
@@ -856,7 +997,8 @@ class FeedMessage extends KModel
      */
     public function scopeForLockup(Builder $query, ?User $user): Builder
     {
-        return $query->with(static::lockupEagerLoads($user))
+        return $query->withinAudienceOf($user)
+            ->with(static::lockupEagerLoads($user))
             ->withCount(['replies', 'reShares'])
             ->when($user, fn ($query, $user) => $query->withExists(static::viewerStates($user)));
     }
@@ -872,7 +1014,7 @@ class FeedMessage extends KModel
      */
     public function scopeForResource(Builder $query, ?User $user, int $parentDepth = self::MAX_PARENT_DEPTH): Builder
     {
-        return $query->with(array_filter([
+        return $query->withinAudienceOf($user)->with(array_filter([
             'user' => fn (BelongsTo $belongsTo) => $belongsTo->withProfileEagerLoad($user),
             'reactions' => static::reactionsLoader($user),
             'poll' => fn (HasOne $poll) => $poll->with(FeedPoll::resultEagerLoads($user)),
@@ -885,6 +1027,32 @@ class FeedMessage extends KModel
                 $query->withExists(static::viewerStates($user))
                     ->withMax(['simpleReShares as my_reshare_id' => fn ($query) => $query->where('user_id', '=', $user->id)], 'id');
             });
+    }
+
+    /**
+     * Filters out the messages whose audience doesn't include the given user.
+     *
+     * @param Builder   $query
+     * @param User|null $user
+     *
+     * @return Builder
+     */
+    public function scopeWithinAudienceOf(Builder $query, ?User $user): Builder
+    {
+        $audienceColumn = $query->qualifyColumn('audience_user_id');
+
+        if ($user === null) {
+            return $query->whereNull($audienceColumn);
+        }
+
+        return $query->where(function (Builder $query) use ($user, $audienceColumn) {
+            $query->whereNull($audienceColumn)
+                ->orWhere($audienceColumn, '=', $user->id)
+                ->orWhere($query->qualifyColumn('user_id'), '=', $user->id)
+                ->orWhereIn($audienceColumn, UserFollow::where('user_id', '=', $user->id)
+                    ->where('followable_type', '=', $user->getMorphClass())
+                    ->select('followable_id'));
+        });
     }
 
     /**
@@ -965,6 +1133,8 @@ class FeedMessage extends KModel
      */
     public function scopeVisibleTo(Builder $query, ?User $user): Builder
     {
+        $query->withinAudienceOf($user);
+
         if ($user === null) {
             return $query;
         }

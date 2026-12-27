@@ -53,9 +53,7 @@
         @endauth
 
         <div class="pb-6 xl:safe-area-inset">
-            <section class="flex flex-row gap-2 pt-4 pl-4 pr-4">
-                <x-profile-image-view class="w-12 h-12" :user="auth()->user()" />
-
+            <section class="pt-4 pl-4 pr-4" data-composer-section>
                 <div class="flex flex-col gap-2 w-full">
                     <livewire:components.feed-message-composer />
 

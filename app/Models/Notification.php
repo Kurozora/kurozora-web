@@ -69,12 +69,12 @@ class Notification extends DatabaseNotification
             // Feed notifications
             case NewFeedMessageReply::class:
                 return self::hasData('username')
-                    ? __(':username replied to your message.', ['username' => self::getData('username')])
-                    : __('Someone replied to your message.');
+                    ? __(':username replied to your post.', ['username' => self::getData('username')])
+                    : __('Someone replied to your post.');
             case NewFeedMessageReShare::class:
                 return self::hasData('username')
-                    ? __(':username reshared your message.', ['username' => self::getData('username')])
-                    : __('Someone reshared your message.');
+                    ? __(':username reposted your post.', ['username' => self::getData('username')])
+                    : __('Someone reposted your post.');
             case NewFeedMessageLike::class:
                 return $this->likeDescription();
             // Anime import notifications
@@ -195,22 +195,22 @@ class Notification extends DatabaseNotification
         $messageCount = count($this->getData('feedMessageIDs') ?? []);
 
         if ($people === []) {
-            return __('Someone liked your message.');
+            return __('Someone liked your post.');
         }
 
         if ($messageCount > 1) {
-            return __(':username liked :count of your messages.', ['username' => $people[0]['username'], 'count' => $messageCount]);
+            return __(':username liked :count of your posts.', ['username' => $people[0]['username'], 'count' => $messageCount]);
         }
 
         if ($likerCount === 1) {
-            return __(':username liked your message.', ['username' => $people[0]['username']]);
+            return __(':username liked your post.', ['username' => $people[0]['username']]);
         }
 
         if ($likerCount === 2 && isset($people[1])) {
-            return __(':username and :otherUsername liked your message.', ['username' => $people[0]['username'], 'otherUsername' => $people[1]['username']]);
+            return __(':username and :otherUsername liked your post.', ['username' => $people[0]['username'], 'otherUsername' => $people[1]['username']]);
         }
 
-        return trans_choice('{1} :username and :count other liked your message.|[2,*] :username and :count others liked your message.', $likerCount - 1, ['username' => $people[0]['username']]);
+        return trans_choice('{1} :username and :count other liked your post.|[2,*] :username and :count others liked your post.', $likerCount - 1, ['username' => $people[0]['username']]);
     }
 
     /**
@@ -223,7 +223,7 @@ class Notification extends DatabaseNotification
         return match ($this->type) {
             NewSession::class => __('New Session'),
             NewFollower::class => __('Follower'),
-            NewFeedMessageReply::class, NewFeedMessageReShare::class => __('Message'),
+            NewFeedMessageReply::class, NewFeedMessageReShare::class => __('Post'),
             NewFeedMessageLike::class => __('Like'),
             LibraryImportFinished::class, LocalLibraryImportFinished::class, LibraryImportUnsupported::class => __('Library Import'),
             NewUserMention::class => __('Mention'),

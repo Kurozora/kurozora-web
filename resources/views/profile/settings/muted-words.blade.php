@@ -20,7 +20,7 @@
                     <x-button x-bind:disabled="busy || word.trim() === ''">{{ __('Mute') }}</x-button>
                 </form>
 
-                <p class="text-sm text-secondary">{{ __('You won’t see messages with these words in your feed, or get notifications for them.') }}</p>
+                <p class="text-sm text-secondary">{{ __('You won’t see posts with these words in your feed, or get notifications for them.') }}</p>
             </div>
 
             <div x-show="words.length > 0" @if ($words->isEmpty()) style="display: none;" @endif>

@@ -3,6 +3,7 @@
 namespace App\Parsers;
 
 use App\Enums\MentionableType;
+use App\Models\FeedMessage;
 use App\Models\Mention;
 use App\Models\User;
 use App\Notifications\NewUserMention;
@@ -185,9 +186,15 @@ class MentionParser
             'recipient_id' => $recipient->getKey(),
         ]);
 
-        if ($mention->wasRecentlyCreated && $type->is(MentionableType::User)) {
-            $recipient->notify(new NewUserMention($this->model));
+        if (!$mention->wasRecentlyCreated || !$type->is(MentionableType::User)) {
+            return;
         }
+
+        if ($this->model instanceof FeedMessage && !$this->model->isVisibleTo($recipient)) {
+            return;
+        }
+
+        $recipient->notify(new NewUserMention($this->model));
     }
 
     /**

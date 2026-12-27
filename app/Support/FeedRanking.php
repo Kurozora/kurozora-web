@@ -284,8 +284,10 @@ final class FeedRanking extends RankedFeedMessages
             return false;
         }
 
-        // Plain re-shares only come from people the viewer follows.
-        return !$signal['is_plain_re_share'] || $this->isInNetwork($signal['user_id'], $viewer);
+        // Plain re-shares and posts for followers only come from people the viewer follows.
+        $needsFollow = $signal['is_plain_re_share'] || ($signal['is_for_followers'] ?? false);
+
+        return !$needsFollow || $this->isInNetwork($signal['user_id'], $viewer);
     }
 
     /**
@@ -364,7 +366,7 @@ final class FeedRanking extends RankedFeedMessages
             ->orderByDesc('id')
             ->limit(self::POOL_SIZE)
             ->toBase()
-            ->select(['id', 'user_id', 'parent_feed_message_id', 'hearts_count', 'created_at'])
+            ->select(['id', 'user_id', 'parent_feed_message_id', 'audience_user_id', 'hearts_count', 'created_at'])
             ->selectRaw("is_reshare = 1 AND content = '' as is_plain_re_share")
             ->get();
 
@@ -394,6 +396,7 @@ final class FeedRanking extends RankedFeedMessages
                 'id' => (int) $feedMessage->id,
                 'user_id' => (int) $feedMessage->user_id,
                 'parent_id' => (int) $feedMessage->parent_feed_message_id,
+                'is_for_followers' => $feedMessage->audience_user_id !== null,
                 'is_plain_re_share' => (bool) $feedMessage->is_plain_re_share,
                 'is_new_author' => $messageCounts[$feedMessage->user_id] <= self::NEW_AUTHOR_MESSAGES,
                 'created_at' => strtotime($feedMessage->created_at),

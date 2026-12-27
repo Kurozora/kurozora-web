@@ -36,6 +36,8 @@ class PostFeedRequest extends FormRequest
             'mentions' => ['bail', 'sometimes', 'array'],
             'mentions.*.type' => ['bail', 'required', Rule::in(['anime', 'manga', 'game', 'character', 'person', 'studio', 'song'])],
             'mentions.*.id' => ['bail', 'required', 'integer'],
+            'draft_id' => ['bail', 'sometimes', 'nullable', 'integer'],
+            ...FeedMessage::accessRules(),
             ...FeedMessage::pollRules(),
         ];
     }

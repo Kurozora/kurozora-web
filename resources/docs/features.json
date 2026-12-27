@@ -1323,7 +1323,7 @@
             "support": {
                 "kurozora": {
                     "value": true,
-                    "note": "With polls, GIFs, stickers, bookmarks, and muting of people, conversations, and words."
+                    "note": "With polls, GIFs, stickers, scheduled posts, synced drafts, follower-only posts, bookmarks, and muting of people, conversations, and words."
                 },
                 "anidb": {
                     "value": true

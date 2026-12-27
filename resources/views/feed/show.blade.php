@@ -34,7 +34,16 @@
             </section>
 
             <section class="pb-4 pl-4 pr-4">
-                <livewire:components.feed-message-composer :parent-message="$feedMessage" />
+                @if ($feedMessage->reply_permission->isNot(\App\Enums\FeedMessageReplyPermission::Everyone))
+                    <p class="flex items-center gap-2 pb-4 text-sm text-secondary">
+                        @svg($feedMessage->reply_permission->symbol(), 'fill-current shrink-0', ['width' => '14', 'aria-hidden' => 'true'])
+                        <span>{{ $feedMessage->reply_permission->audienceSummary() }}</span>
+                    </p>
+                @endif
+
+                @if ($feedMessage->canBeRepliedToBy(auth()->user()))
+                    <livewire:components.feed-message-composer :parent-message="$feedMessage" />
+                @endif
             </section>
 
             @if ($feedMessage->replies_count)
@@ -43,7 +52,7 @@
                 </section>
             @else
                 <div class="border-t border-primary">
-                    <x-empty-state :inset="false" icon="bubble_left_and_bubble_right_fill" :heading="__('No Replies')" :description="__('Be the first to reply to this message!')" />
+                    <x-empty-state :inset="false" icon="bubble_left_and_bubble_right_fill" :heading="__('No Replies')" :description="__('Be the first to reply to this post!')" />
                 </div>
             @endif
         </div>

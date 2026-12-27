@@ -665,7 +665,7 @@ class UserActions extends Component
             return;
         }
 
-        $user->setConversationMuted(FeedMessage::findOrFail($id), $muted);
+        $user->setConversationMuted(FeedMessage::withinAudienceOf($user)->findOrFail($id), $muted);
 
         $this->dispatch('feed-message-muted', id: $id, muted: $muted);
         $this->dispatch('present-notice', kind: $muted ? 'muted' : 'unmuted');
@@ -718,7 +718,7 @@ class UserActions extends Component
             return;
         }
 
-        $feedMessage = FeedMessage::findOrFail($id);
+        $feedMessage = FeedMessage::withinAudienceOf($user)->findOrFail($id);
         $bookmarked = $user->toggleBookmark($feedMessage);
 
         $this->dispatch('feed-message-bookmarked', id: $feedMessage->id, bookmarked: $bookmarked);
@@ -741,7 +741,7 @@ class UserActions extends Component
             return;
         }
 
-        $feedMessage = FeedMessage::with(['user', 'poll'])->findOrFail($id);
+        $feedMessage = FeedMessage::withinAudienceOf($user)->with(['user', 'poll'])->findOrFail($id);
 
         if ($feedMessage->poll === null) {
             return;
@@ -816,7 +816,7 @@ class UserActions extends Component
             return;
         }
 
-        $feedMessage = FeedMessage::findOrFail($id);
+        $feedMessage = FeedMessage::withinAudienceOf($user)->findOrFail($id);
         $hearted = $user->toggleHeart($feedMessage) === 1;
         $count = (int) $feedMessage->refresh()->hearts_count;
 
@@ -839,7 +839,7 @@ class UserActions extends Component
             return;
         }
 
-        $feedMessage = FeedMessage::findOrFail($id);
+        $feedMessage = FeedMessage::withinAudienceOf($user)->findOrFail($id);
         $reShares = $feedMessage->simpleReShares()
             ->where('user_id', '=', $user->id);
 
@@ -857,7 +857,7 @@ class UserActions extends Component
                     'is_spoiler' => false,
                 ]);
             } catch (AuthorizationException $exception) {
-                $this->presentAlert(title: __('Re-share'), message: $exception->getMessage());
+                $this->presentAlert(title: __('Repost'), message: $exception->getMessage());
                 return;
             }
 
@@ -886,7 +886,7 @@ class UserActions extends Component
 
         abort_if(FeedMessage::contentLength($content) > FeedMessage::maxContentLength(), 422);
 
-        $feedMessage = FeedMessage::findOrFail($id);
+        $feedMessage = FeedMessage::withinAudienceOf($user)->findOrFail($id);
 
         try {
             FeedMessage::createFor($user, [
@@ -957,7 +957,7 @@ class UserActions extends Component
             return;
         }
 
-        $feedMessage = FeedMessage::findOrFail($id);
+        $feedMessage = FeedMessage::withinAudienceOf($user)->findOrFail($id);
         $validator = Validator::make(['reason' => $reason, 'details' => $details], [
             'reason' => ['bail', 'required', 'string', Rule::in(ReportReason::offeredForFeedMessage())],
             'details' => ['bail', 'nullable', 'string', 'max:1000', 'required_if:reason,' . ReportReason::Other],
@@ -990,7 +990,7 @@ class UserActions extends Component
             return;
         }
 
-        $feedMessage = FeedMessage::findOrFail($id);
+        $feedMessage = FeedMessage::withinAudienceOf($user)->findOrFail($id);
 
         abort_unless($user->can('update', $feedMessage), 403);
 

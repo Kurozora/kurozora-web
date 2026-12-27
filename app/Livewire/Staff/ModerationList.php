@@ -160,7 +160,7 @@ class ModerationList extends Component
     {
         return match ($kind) {
             'reviews' => __('Reviews'),
-            'feed-messages' => __('Feed Messages'),
+            'feed-messages' => __('Posts'),
             'comments' => __('Comments'),
             default => __('Parental Guide'),
         };

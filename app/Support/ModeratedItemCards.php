@@ -178,7 +178,7 @@ final class ModeratedItemCards
     {
         return match ($modelClass) {
             MediaRating::class => __('Review'),
-            FeedMessage::class => __('Feed Message'),
+            FeedMessage::class => __('Post'),
             Comment::class => __('Comment'),
             ParentalGuideEntry::class => __('Parental Guide Entry'),
             default => class_basename($modelClass),
@@ -256,7 +256,7 @@ final class ModeratedItemCards
                 ],
                 $item instanceof FeedMessage => [
                     $item->is_reply && $item->parentMessage?->user !== null ? __('Reply to :x', ['x' => $item->parentMessage->user->username]) : null,
-                    $item->is_reshare && $item->parentMessage?->user !== null ? __('Reshare of :x', ['x' => $item->parentMessage->user->username]) : null,
+                    $item->is_reshare && $item->parentMessage?->user !== null ? __('Repost of :x', ['x' => $item->parentMessage->user->username]) : null,
                 ],
                 default => [],
             })),

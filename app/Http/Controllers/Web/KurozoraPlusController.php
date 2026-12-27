@@ -183,7 +183,7 @@ class KurozoraPlusController extends Controller
             [
                 'image' => asset('images/products/character_count_1000.jpg'),
                 'title' => __('Up to :x Characters', ['x' => 1000]),
-                'description' => __('Dive even deeper into discussions with an extended 1000 character limit for your feed messages.'),
+                'description' => __('Dive even deeper into discussions with an extended 1000 character limit for your posts.'),
             ],
             [
                 'image' => asset('images/products/subscriber_badge.jpg'),

@@ -8,8 +8,8 @@
     <div
         data-feed-list="{{ $following ? 'following' : 'for-you' }}"
         data-feed-url="{{ route('feed.section', $following ? ['tab' => 'following'] : [], false) }}"
-        data-feed-label-one="{{ __('Show :x message', ['x' => ':x']) }}"
-        data-feed-label-many="{{ __('Show :x messages', ['x' => ':x']) }}"
+        data-feed-label-one="{{ __('Show :x post', ['x' => ':x']) }}"
+        data-feed-label-many="{{ __('Show :x posts', ['x' => ':x']) }}"
         @if ($deferred) hidden @endif
     >
         <div class="text-center" data-feed-newer hidden>

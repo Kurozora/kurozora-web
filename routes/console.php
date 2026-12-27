@@ -23,6 +23,14 @@ Schedule::call(fn () => Artisan::call('calculate:feed_message_ranking'))
     ->onOneServer();
 
 /**********************************************/
+// Publish scheduled posts whose time has come every minute
+Schedule::call(fn () => Artisan::call('feed:publish-scheduled'))
+    ->everyMinute()
+    ->name('Publish scheduled posts')
+    ->withoutOverlapping(5)
+    ->onOneServer();
+
+/**********************************************/
 // Delete stale cache every two hours
 Schedule::command('delete:stale_cache')
     ->everyTwoHours()

@@ -14,4 +14,12 @@
     <template data-notice="unmuted">
         <x-notice icon="speaker_wave_2_fill" :title="__('Unmuted')" />
     </template>
+
+    <template data-notice="posted">
+        <x-notice icon="checkmark" :title="__('Posted')" />
+    </template>
+
+    <template data-notice="scheduled">
+        <x-notice icon="calendar" :title="__('Scheduled')" />
+    </template>
 </div>

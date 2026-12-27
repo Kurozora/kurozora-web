@@ -29,7 +29,7 @@ class FeedMessageResource extends JsonResource
         // Add relationships
         $relationships = $resource['relationships'];
 
-        if ($this->resource->is_reshare || $this->resource->is_reply) {
+        if ($this->resource->parentMessage !== null && ($this->resource->is_reshare || $this->resource->is_reply)) {
             $relationships = array_merge($relationships, $this->getParentMessage());
         }
 

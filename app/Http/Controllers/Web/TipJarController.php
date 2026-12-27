@@ -121,7 +121,7 @@ class TipJarController extends Controller
             [
                 'image' => asset('images/products/character_count_500.jpg'),
                 'title' => __('Up to :x Characters', ['x' => 500]),
-                'description' => __('Have more to say? Express yourself fully with a 500 character limit for your feed messages.'),
+                'description' => __('Have more to say? Express yourself fully with a 500 character limit for your posts.'),
             ],
             [
                 'image' => asset('images/products/pro_badge.jpg'),

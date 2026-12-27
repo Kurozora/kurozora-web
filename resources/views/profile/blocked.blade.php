@@ -1,5 +1,5 @@
 @php
-    $blockedAccountsDescription = __('When you block someone, they will be able to see your public messages, but will no longer be able to engage with them. They will also not be able to follow or message you, and you will not see notifications from them.');
+    $blockedAccountsDescription = __('When you block someone, they will be able to see your public posts, but will no longer be able to engage with them. They will also not be able to follow or message you, and you will not see notifications from them.');
 @endphp
 
 <x-base-layout>

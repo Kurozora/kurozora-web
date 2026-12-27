@@ -40,7 +40,9 @@ class FeedMessagesSection extends Component
      */
     public function shouldRender(): bool
     {
-        return $this->user->feedMessages()->exists();
+        return $this->user->feedMessages()
+            ->withinAudienceOf(auth()->user())
+            ->exists();
     }
 
     /**

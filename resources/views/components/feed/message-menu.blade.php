@@ -1,4 +1,4 @@
-@props(['feedMessage', 'own', 'canDelete', 'hearted', 'reShared', 'isBookmarked', 'isMuted', 'isAuthorMuted'])
+@props(['feedMessage', 'own', 'canDelete', 'canReply', 'canReShare', 'hearted', 'reShared', 'isBookmarked', 'isMuted', 'isAuthorMuted'])
 
 @php
     $author = $feedMessage->user;
@@ -49,11 +49,15 @@
         <span x-text="muted ? {{ Js::from(__('Unmute Conversation')) }} : {{ Js::from(__('Mute Conversation')) }}">{{ $isMuted ? __('Unmute Conversation') : __('Mute Conversation') }}</span>
     </x-menu.item>
 
-    <x-menu.item icon="bubble_left_and_bubble_right_fill" x-on:click="reply()">{{ __('Reply') }}</x-menu.item>
+    @if ($canReply)
+        <x-menu.item icon="bubble_left_and_bubble_right_fill" x-on:click="reply()">{{ __('Reply') }}</x-menu.item>
+    @endif
 
-    <x-menu.submenu icon="square_and_arrow_up_on_square_fill" :label="__('Re-share')">
-        <x-feed.re-share-items :feed-message="$feedMessage" :re-shared="$reShared" />
-    </x-menu.submenu>
+    @if ($canReShare)
+        <x-menu.submenu icon="square_and_arrow_up_on_square_fill" :label="__('Repost')">
+            <x-feed.re-share-items :feed-message="$feedMessage" :re-shared="$reShared" />
+        </x-menu.submenu>
+    @endif
 
     @if ($own)
         <x-menu.item icon="pencil" x-on:click="openModal('edit')">{{ __('Edit') }}</x-menu.item>
@@ -61,7 +65,7 @@
 
     @if ($canDelete)
         <x-menu.submenu icon="trash" :label="__('Delete')">
-            <x-menu.item icon="trash" x-on:click="openModal('delete')">{{ __('Delete Message') }}</x-menu.item>
+            <x-menu.item icon="trash" x-on:click="openModal('delete')">{{ __('Delete Post') }}</x-menu.item>
         </x-menu.submenu>
     @endif
 @endauth
@@ -72,14 +76,14 @@
 
 <x-menu.item icon="document_on_document_fill" x-on:click="copyLink()">{{ __('Copy Link') }}</x-menu.item>
 
-<x-menu.item icon="square_and_arrow_up_fill" x-on:click="share()">{{ __('Share Message') }}</x-menu.item>
+<x-menu.item icon="square_and_arrow_up_fill" x-on:click="share()">{{ __('Share Post') }}</x-menu.item>
 
 @auth
     @unless ($own)
         <x-hr class="my-1" />
 
         <x-menu.submenu icon="exclamationmark_circle" :label="__('Report')">
-            <x-menu.item icon="exclamationmark_circle" x-on:click="report()">{{ __('Report Message') }}</x-menu.item>
+            <x-menu.item icon="exclamationmark_circle" x-on:click="report()">{{ __('Report Post') }}</x-menu.item>
         </x-menu.submenu>
     @endunless
 @endauth

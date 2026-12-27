@@ -25,13 +25,13 @@ class FeedMessagePolicy
     /**
      * Determine whether the user can view the model.
      *
-     * @param User $user
+     * @param User|null $user
      * @param FeedMessage $feedMessage
      * @return Response|bool
      */
-    public function view(User $user, FeedMessage $feedMessage): Response|bool
+    public function view(?User $user, FeedMessage $feedMessage): Response|bool
     {
-        return true;
+        return $feedMessage->isVisibleTo($user) ?: Response::denyAsNotFound(__('This post doesn’t exist.'));
     }
 
     /**

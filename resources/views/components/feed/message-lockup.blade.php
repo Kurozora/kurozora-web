@@ -29,6 +29,8 @@
     $isMuted = $authUser?->hasMutedConversation($displayMessage) ?? false;
     $isAuthorMuted = $authUser?->hasMuted($displayMessage->user) ?? false;
     $reSharesCount = (int) $displayMessage->re_shares_count;
+    $canReply = $displayMessage->canBeRepliedToBy($authUser);
+    $canReShare = $displayMessage->canBeReShared();
     $canEdit = $authUser?->can('update', $displayMessage) ?? false;
     $canDelete = $authUser?->can('delete', $displayMessage) ?? false;
     $linkPreview = $displayMessage->linkPreview;
@@ -96,7 +98,7 @@
     >
         @svg('square_and_arrow_up_on_square_fill', 'fill-current', ['width' => '12'])
 
-        <span>{{ $isSelfReShare ? __('You re-shared') : __('Re-shared by :user', ['user' => '@' . $resharer->slug]) }}</span>
+        <span>{{ $isSelfReShare ? __('You reposted') : __('Reposted by :user', ['user' => '@' . $resharer->slug]) }}</span>
     </a>
     @endif
 
@@ -137,6 +139,13 @@
                         </span>
                     @endif
 
+                    @if (!$canReShare)
+                        <span class="relative" title="{{ __('Only followers can see this post') }}">
+                            @svg('person_fill', 'fill-current', ['width' => '12', 'aria-hidden' => 'true'])
+                            <span class="sr-only">{{ __('Only followers can see this post') }}</span>
+                        </span>
+                    @endif
+
                     <a class="relative hover:underline" title="{{ $displayMessage->created_at }}"
                        href="{{ route('feed.details', $displayMessage) }}" wire:navigate>{{ $displayMessage->created_at->shortAbsoluteDiffForHumans() }}</a>
                 </div>
@@ -164,11 +173,11 @@
                     @if (!($displayMessage->is_spoiler || $displayMessage->is_nsfw)) style="display: none;" @endif
                 >
                     @if ($displayMessage->is_spoiler && !$displayMessage->is_nsfw)
-                        <p>{{ __('This message contains spoilers — click to view') }}</p>
+                        <p>{{ __('This post contains spoilers. Click to view.') }}</p>
                     @elseif (!$displayMessage->is_spoiler && $displayMessage->is_nsfw)
-                        <p>{{ __('This message is NSFW — click to view') }}</p>
+                        <p>{{ __('This post is NSFW. Click to view.') }}</p>
                     @elseif ($displayMessage->is_spoiler && $displayMessage->is_nsfw)
-                        <p>{{ __('This message is NSFW and contains spoilers — click to view') }}</p>
+                        <p>{{ __('This post is NSFW and contains spoilers. Click to view.') }}</p>
                     @endif
                 </button>
 
@@ -209,7 +218,9 @@
             <div class="flex gap-2 justify-between w-full">
                 <div class="relative flex justify-between">
                     <x-square-button
-                        title="{{ __('Reply') }}"
+                        :class="$canReply ? '' : 'opacity-50'"
+                        :title="$canReply ? __('Reply') : __('You can’t reply to this post')"
+                        :disabled="!$canReply"
                         x-on:click="reply()"
                     >
                         @svg('bubble_left_and_bubble_right_fill', 'fill-current', ['width' => '18'])
@@ -220,10 +231,11 @@
                         <x-dropdown id="feed-message-re-share-{{ $displayMessage->id }}" align="left" width="48" :overflow="false" contentClasses="bg-secondary p-1" :auto-placement="true">
                             <x-slot:trigger>
                                 <x-square-button
-                                    :class="$isReShared ? 'text-tint' : ''"
+                                    :class="$canReShare ? ($isReShared ? 'text-tint' : '') : 'opacity-50'"
                                     x-bind:class="{ 'text-tint': reshared }"
                                     x-bind:style="reshared ? { color: 'var(--tint-color)' } : {}"
-                                    title="{{ __('Re-share') }}"
+                                    :title="$canReShare ? __('Repost') : __('You can’t repost a post for followers')"
+                                    :disabled="!$canReShare"
                                 >
                                     @svg('square_and_arrow_up_on_square_fill', 'fill-current', ['width' => '18'])
 
@@ -295,6 +307,8 @@
                                 :feed-message="$displayMessage"
                                 :own="$canEdit"
                                 :can-delete="$canDelete"
+                                :can-reply="$canReply"
+                                :can-re-share="$canReShare"
                                 :hearted="$isHearted"
                                 :re-shared="$isReShared"
                                 :is-bookmarked="$isBookmarked"

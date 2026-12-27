@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\FeedMessageReplyPermission;
 use App\Models\FeedMessage;
 use App\Models\User;
 use Illuminate\Database\Migrations\Migration;
@@ -19,6 +20,9 @@ return new class extends Migration
             $table->id();
             $table->unsignedBigInteger('user_id');
             $table->unsignedBigInteger('parent_feed_message_id')->nullable();
+            $table->unsignedBigInteger('root_feed_message_id')->nullable();
+            $table->unsignedBigInteger('audience_user_id')->nullable();
+            $table->unsignedTinyInteger('reply_permission')->default(FeedMessageReplyPermission::Everyone);
             $table->text('content');
             $table->text('content_html');
             $table->text('content_markdown');
@@ -54,6 +58,16 @@ return new class extends Migration
             $table->foreign('parent_feed_message_id')
                 ->references('id')
                 ->on(FeedMessage::TABLE_NAME)
+                ->cascadeOnDelete()
+                ->cascadeOnUpdate();
+            $table->foreign('root_feed_message_id')
+                ->references('id')
+                ->on(FeedMessage::TABLE_NAME)
+                ->cascadeOnDelete()
+                ->cascadeOnUpdate();
+            $table->foreign('audience_user_id')
+                ->references('id')
+                ->on(User::TABLE_NAME)
                 ->cascadeOnDelete()
                 ->cascadeOnUpdate();
         });

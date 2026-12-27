@@ -255,7 +255,7 @@ class FeedMessageController extends Controller
         $feedMessage->load(['user', 'poll']);
 
         if ($feedMessage->poll === null) {
-            throw new NotFoundHttpException(__('This message doesn’t have a poll.'));
+            throw new NotFoundHttpException(__('This post doesn’t have a poll.'));
         }
 
         if (!$user->canInteractWith($feedMessage->user)) {
@@ -342,7 +342,7 @@ class FeedMessageController extends Controller
         $user = auth()->user();
 
         if ((int) $feedMessage->user_id === $user->id) {
-            throw new AuthorizationException(__('Reporting your own message is not allowed.'));
+            throw new AuthorizationException(__('Reporting your own post is not allowed.'));
         }
 
         $data = $request->validated();

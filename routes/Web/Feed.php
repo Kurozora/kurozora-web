@@ -27,11 +27,14 @@ Route::prefix('feed')
             ->name('.tags');
 
         Route::get('/{feedMessage}/share', [FeedController::class, 'share'])
+            ->can('view', 'feedMessage')
             ->name('.share');
 
         Route::get('/{feedMessage}/activity', [FeedController::class, 'activity'])
+            ->can('view', 'feedMessage')
             ->name('.activity');
 
         Route::get('/{feedMessage}', [FeedController::class, 'show'])
+            ->can('view', 'feedMessage')
             ->name('.details');
     });

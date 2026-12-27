@@ -10,7 +10,7 @@
 >
     <x-dialog-modal id="feed-message-edit" maxWidth="md">
         <x-slot:title>
-            {{ __('Edit Message') }}
+            {{ __('Edit Post') }}
         </x-slot:title>
 
         <x-slot:content>
@@ -34,12 +34,12 @@
 
     <x-dialog-modal id="feed-message-pin" maxWidth="md">
         <x-slot:title>
-            {{ __('Pin Message') }}
+            {{ __('Pin Post') }}
         </x-slot:title>
 
         <x-slot:content>
             <div class="pt-4 pb-4 pl-4 pr-4">
-                <p>{{ __('This will appear at the top of your profile and replace any previously pinned message.') }}</p>
+                <p>{{ __('This will appear at the top of your profile and replace any previously pinned post.') }}</p>
             </div>
         </x-slot:content>
 
@@ -58,7 +58,7 @@
 
     <x-dialog-modal id="feed-message-unpin" maxWidth="md">
         <x-slot:title>
-            {{ __('Unpin Message') }}
+            {{ __('Unpin Post') }}
         </x-slot:title>
 
         <x-slot:content>
@@ -82,12 +82,12 @@
 
     <x-dialog-modal id="feed-message-delete" maxWidth="md">
         <x-slot:title>
-            {{ __('Delete Message') }}
+            {{ __('Delete Post') }}
         </x-slot:title>
 
         <x-slot:content>
             <div class="pt-4 pb-4 pl-4 pr-4">
-                <p>{{ __('Are you sure you want to delete this message?') }}</p>
+                <p>{{ __('Are you sure you want to delete this post?') }}</p>
             </div>
         </x-slot:content>
 
@@ -106,7 +106,7 @@
 
     <x-dialog-modal id="feed-message-quote" maxWidth="md">
         <x-slot:title>
-            {{ __('Quote Message') }}
+            {{ __('Quote Post') }}
         </x-slot:title>
 
         <x-slot:content>
@@ -135,7 +135,7 @@
 
         <x-slot:content>
             <div class="pt-4 pb-4 pl-4 pr-4">
-                <p x-text="author.blocked ? {{ Js::from(__('They will be able to follow you and view your messages.')) }} : {{ Js::from(__('They will be able to see your public messages, but will no longer be able to engage with them. They will also not be able to follow or message you, and you will not see notifications from them.')) }}"></p>
+                <p x-text="author.blocked ? {{ Js::from(__('They will be able to follow you and view your posts.')) }} : {{ Js::from(__('They will be able to see your public posts, but will no longer be able to engage with them. They will also not be able to follow or message you, and you will not see notifications from them.')) }}"></p>
             </div>
         </x-slot:content>
 
@@ -154,5 +154,5 @@
 </div>
 
 @auth
-    <x-report-modal subject="feed-message" max-width="md" :title="__('Report Message')" :reasons="App\Enums\ReportReason::offeredForFeedMessage()" />
+    <x-report-modal subject="feed-message" max-width="md" :title="__('Report Post')" :reasons="App\Enums\ReportReason::offeredForFeedMessage()" />
 @endauth

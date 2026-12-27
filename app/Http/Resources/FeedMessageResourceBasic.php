@@ -50,6 +50,9 @@ class FeedMessageResourceBasic extends JsonResource
                 'isReShare' => $this->resource->is_reshare,
                 'isReShared' => (bool) $this->resource->isReShared,
                 'isSpoiler' => $this->resource->is_spoiler,
+                'audience' => $this->resource->audience()->value,
+                'replyPermission' => $this->resource->reply_permission->value,
+                'canReply' => $this->resource->canBeRepliedToBy(auth()->user()),
                 'createdAt' => $this->resource->created_at->timestamp,
             ]
         ];

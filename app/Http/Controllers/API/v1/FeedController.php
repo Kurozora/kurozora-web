@@ -42,7 +42,13 @@ class FeedController extends Controller
             'is_spoiler' => $data['is_spoiler'] ?? false,
             'mentions' => $data['mentions'] ?? [],
             'poll' => $data['poll'] ?? null,
+            'audience' => $data['audience'] ?? null,
+            'reply_permission' => $data['reply_permission'] ?? null,
         ]);
+
+        if (isset($data['draft_id'])) {
+            $user->feedMessageDrafts()->whereKey($data['draft_id'])->delete();
+        }
 
         return JSONResult::success([
             'data' => FeedMessageResource::collection([

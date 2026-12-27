@@ -21,7 +21,7 @@
     </x-slot:styles>
 
     <x-slot:scripts>
-        @vite(['resources/js/gif.js', 'resources/js/markdown.js', 'resources/js/watch.js'])
+        @vite(['resources/js/gif.js', 'resources/js/markdown.js', 'resources/js/emoji.js', 'resources/js/watch.js'])
     </x-slot:scripts>
 
     <x-slot:appArgument>
@@ -196,6 +196,14 @@
             </div>
         </div>
 
+        @auth
+            @if (!$isBlockedBy)
+                <div x-show="!blocked" @if ($isBlocked) style="display: none;" @endif>
+                    <livewire:components.feed-message-composer presentation="sheet" :prefill="$isOwner ? '' : '@' . $user->slug . ' '" />
+                </div>
+            @endif
+        @endauth
+
         <x-feed.message-modals />
 
         <x-share-modal
@@ -231,7 +239,7 @@
 
                     <x-slot:content>
                         <div class="pt-4 pb-4 pl-4 pr-4">
-                            <p x-text="blocked ? {{ Js::from(__('They will be able to follow you and view your messages.')) }} : {{ Js::from(__('They will be able to see your public messages, but will no longer be able to engage with them. They will also not be able to follow or message you, and you will not see notifications from them.')) }}">{{ $isBlocked ? __('They will be able to follow you and view your messages.') : __('They will be able to see your public messages, but will no longer be able to engage with them. They will also not be able to follow or message you, and you will not see notifications from them.') }}</p>
+                            <p x-text="blocked ? {{ Js::from(__('They will be able to follow you and view your posts.')) }} : {{ Js::from(__('They will be able to see your public posts, but will no longer be able to engage with them. They will also not be able to follow or message you, and you will not see notifications from them.')) }}">{{ $isBlocked ? __('They will be able to follow you and view your posts.') : __('They will be able to see your public posts, but will no longer be able to engage with them. They will also not be able to follow or message you, and you will not see notifications from them.') }}</p>
                         </div>
                     </x-slot:content>
 

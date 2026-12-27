@@ -2,19 +2,56 @@
     x-data="composer({
         charLimit: @js($charLimit),
         content: @entangle('content').defer,
+        audience: @js($audience),
+        replyPermission: @js($replyPermission),
         stickers: @js($this->stickers),
-        emoji: @js($this->customEmoji)
+        emoji: @js($this->customEmoji),
+        presentation: @js($presentation),
+        prefill: @js($prefill),
+        signInUrl: @js(auth()->check() ? null : route('sign-in'))
     })"
-    x-init="init()"
-    class="relative space-y-4"
+    class="relative"
+    data-composer="{{ $presentation }}"
+    x-bind:data-composer-sheet="isSheet ? '' : null"
+    x-bind:data-composer-open="sheetOpen ? '' : null"
     x-on:keydown="handleShortcuts($event)"
-    x-on:post-submitted.camel="clear()"
+    x-on:keydown.escape.window="onEscape()"
+    x-on:resize.window="updatePresentation()"
+    x-on:post-submitted.camel="onPosted()"
     @if ($this->isReply)
         x-on:focusout="if (!$el.contains($event.relatedTarget)) replyFocused = false"
     @endif
 >
+    @unless ($this->isReply)
+        <div class="fixed inset-0 bg-black opacity-75" data-composer-backdrop x-on:click="requestClose()"></div>
+    @endunless
+
+    <div
+        class="space-y-4"
+        data-composer-surface
+        x-ref="surface"
+        x-bind:role="isSheet ? 'dialog' : null"
+        x-bind:aria-modal="isSheet ? 'true' : null"
+        aria-label="{{ $this->isReply ? __('Reply') : __('New Post') }}"
+    >
+    @unless ($this->isReply)
+        <header class="flex items-center gap-4 shrink-0 h-14 pr-4 pl-4" data-composer-header>
+            <x-circle-button type="button" title="{{ __('Close') }}" aria-label="{{ __('Close') }}" x-on:click="requestClose()">
+                @svg('xmark', 'fill-current', ['width' => '14'])
+            </x-circle-button>
+
+            <button type="button" class="ml-auto font-semibold text-tint" x-on:click="showDrafts()">{{ __('Drafts') }}</button>
+
+            <x-feed.composer.submit-button />
+        </header>
+    @endunless
+
+    <div class="{{ $this->isReply ? '' : 'flex gap-2' }}" data-composer-body>
+    @unless ($this->isReply)
+        <x-profile-image-view class="w-12 h-12 shrink-0" :user="auth()->user()" />
+    @endunless
+
     @if ($this->isReply)
-        <div>
         <div
             class="pb-0.5 text-sm text-secondary transition-opacity duration-200"
             style="padding-left: 3.5rem"
@@ -27,7 +64,31 @@
             <x-profile-image-view class="w-12 h-12 shrink-0" :user="auth()->user()" />
     @endif
 
-    <div class="flex-1 {{ $this->isReply ? 'space-y-1' : 'space-y-4' }}">
+    <div class="flex-1 min-w-0 {{ $this->isReply ? 'space-y-1' : 'space-y-4' }}">
+        @unless ($this->isReply)
+            <div class="flex items-center justify-between gap-2 h-9">
+                <button
+                    type="button"
+                    class="flex items-center gap-1 h-8 pl-3 pr-3 border border-primary rounded-full text-sm font-semibold text-tint"
+                    aria-haspopup="dialog"
+                    x-on:click="dialog = 'audience'"
+                >
+                    @foreach (\App\Enums\FeedMessageAudience::getInstances() as $option)
+                        <span x-show="audience === {{ $option->value }}" @if ($option->value !== $audience) style="display: none;" @endif>{{ $option->title() }}</span>
+                    @endforeach
+
+                    @svg('chevron_down_stroke', 'stroke-current', ['width' => '16', 'fill' => 'none', 'aria-hidden' => 'true'])
+                </button>
+
+                <button type="button" class="text-sm font-semibold text-tint" data-composer-inline-only x-on:click="showDrafts()">{{ __('Drafts') }}</button>
+            </div>
+
+            <div class="p-3 border border-primary rounded-lg" style="display: none;" x-show="draftParent !== null">
+                <p class="text-sm text-tint" x-text="draftParent?.label"></p>
+                <p class="text-sm text-secondary line-clamp-2" x-text="draftParent?.excerpt"></p>
+            </div>
+        @endunless
+
         <div
             id="comment-box-message-box"
             class="w-full rounded-sm whitespace-pre-wrap wrap-break-word focus:ring-0 focus:ring-offset-0 {{ $this->isReply ? 'transition-all duration-200 ease-in-out' : '' }}"
@@ -54,6 +115,7 @@
             x-show="mentionDropdownOpen"
             x-cloak
             class="absolute z-9 bg-secondary border border-primary rounded-lg shadow-xl overflow-y-auto"
+            data-composer-mentions
             x-bind:style="mentionDropdownStyle"
             x-on:click.away="closeMentionDropdown()"
             x-on:resize.window="if (mentionDropdownOpen) positionMentionDropdown()"
@@ -161,18 +223,6 @@
         </template>
     </div>
 
-    <div
-        class="flex flex-wrap justify-between gap-x-4 gap-y-2 {{ $this->isReply ? '' : 'pt-2' }}"
-        @if($this->isReply)
-            x-show="replyExpanded" x-cloak
-            x-transition:enter="transition ease-out duration-200"
-            x-transition:enter-start="opacity-0"
-            x-transition:enter-end="opacity-100"
-        @else
-            x-bind:class="'border-t ' + (charCount !== 0 ? 'border-primary' : 'border-transparent')"
-        @endif
-    >
-        <div class="flex flex-wrap gap-2" role="toolbar" aria-label="{{ __('Formatting') }}">
 {{--            <div>--}}
 {{--                <x-circle-button tabindex="0" title="{{ __('Add media') }}" x-ref="filesButton" x-on:click="$refs.files.click()">--}}
 {{--                    @svg('photo_on_rectangle_angled', 'fill-current', ['width' => '24'])--}}
@@ -181,132 +231,95 @@
 {{--                <x-input-file class="hidden" x-ref="files" multiple accept="image/*,video/gif" x-on:change="Array.from($event.target.files).forEach(file => addAttachment($wire, file))" />--}}
 {{--            </div>--}}
 
-            <x-circle-button type="button" tabindex="0" title="{{ __('Make text bold') }}" aria-label="{{ __('Make text bold') }}" aria-keyshortcuts="Meta+B Control+B" x-on:mousedown.prevent x-on:click="insertWrappedText('**')">
-                @svg('bold', 'fill-current shrink-0', ['width' => '14'])
-            </x-circle-button>
+        @if ($this->isReply)
+            <div
+                class="flex flex-wrap justify-between gap-x-4 gap-y-2"
+                x-show="replyExpanded"
+                x-cloak
+                x-transition:enter="transition ease-out duration-200"
+                x-transition:enter-start="opacity-0"
+                x-transition:enter-end="opacity-100"
+            >
+                <x-feed.composer.toolbar :is-reply="true" />
 
-            <x-circle-button type="button" tabindex="0" title="{{ __('Make text italic') }}" aria-label="{{ __('Make text italic') }}" aria-keyshortcuts="Meta+I Control+I" x-on:mousedown.prevent x-on:click="insertWrappedText('_')">
-                @svg('italic', 'fill-current shrink-0', ['width' => '14'])
-            </x-circle-button>
+                <div class="flex gap-4 items-center ml-auto">
+                    <span class="text-sm tabular-nums" x-bind:class="charCount > charLimit ? 'text-red-600' : 'text-secondary'" x-text="charLimit - charCount">{{ $charLimit }}</span>
 
-            <x-circle-button type="button" tabindex="0" title="{{ __('Underline text') }}" aria-label="{{ __('Underline text') }}" aria-keyshortcuts="Meta+U Control+U" x-on:mousedown.prevent x-on:click="insertWrappedText('__')">
-                @svg('underline', 'fill-current shrink-0', ['width' => '14'])
-            </x-circle-button>
-
-            <x-circle-button type="button" tabindex="0" title="{{ __('Strike through text') }}" aria-label="{{ __('Strike through text') }}" aria-keyshortcuts="Meta+S Control+S" x-on:mousedown.prevent x-on:click="insertWrappedText('~~')">
-                @svg('strikethrough', 'fill-current shrink-0', ['width' => '16'])
-            </x-circle-button>
-
-            <x-circle-button type="button" tabindex="0" title="{{ __('Format text as code') }}" aria-label="{{ __('Format text as code') }}" x-on:mousedown.prevent x-on:click="insertWrappedText('`')">
-                @svg('code', 'fill-current shrink-0', ['width' => '16'])
-            </x-circle-button>
-
-            <x-circle-button type="button" tabindex="0" title="{{ __('Add list') }}" aria-label="{{ __('Add list') }}" x-on:mousedown.prevent x-on:click="toggleList('- ')">
-                @svg('list_bullet', 'fill-current shrink-0', ['width' => '16'])
-            </x-circle-button>
-
-            <x-circle-button type="button" tabindex="0" title="{{ __('Add checklist') }}" aria-label="{{ __('Add checklist') }}" x-on:mousedown.prevent x-on:click="toggleList('- [ ] ')">
-                @svg('checklist', 'fill-current shrink-0', ['width' => '16'])
-            </x-circle-button>
-
-            <x-circle-button type="button" tabindex="0" title="{{ __('Add table') }}" aria-label="{{ __('Add table') }}" x-on:mousedown.prevent x-on:click="insertTable({{ Js::from(__('Column 1')) }}, {{ Js::from(__('Column 2')) }})">
-                @svg('tablecells', 'fill-current shrink-0', ['width' => '16'])
-            </x-circle-button>
-
-            <x-dropdown id="composer-link" align="left" width="48" :auto-placement="true">
-                <x-slot:trigger>
-                    <x-circle-button type="button" tabindex="0" title="{{ __('Add link') }}" aria-label="{{ __('Add link') }}" x-on:mousedown.prevent="saveSelection()">
-                        @svg('link', 'fill-current shrink-0', ['width' => '14'])
-                    </x-circle-button>
-                </x-slot:trigger>
-
-                <x-slot:content>
-                    <div class="p-3 space-y-2" x-data="{ linkUrl: '' }">
-                        <x-input
-                            type="url"
-                            class="w-full text-sm"
-                            placeholder="{{ __('Paste a link') }}"
-                            x-model="linkUrl"
-                            x-on:keydown.enter.prevent="insertLink(linkUrl); linkUrl = ''; $dispatch('close')"
-                        />
-
-                        <x-button
-                            type="button"
-                            class="w-full"
-                            x-on:click="insertLink(linkUrl); linkUrl = ''; $dispatch('close')"
-                        >{{ __('Add link') }}</x-button>
-                    </div>
-                </x-slot:content>
-            </x-dropdown>
-
-            <x-circle-button type="button" tabindex="0" title="{{ __('Add GIF') }}" aria-label="{{ __('Add GIF') }}" data-picker-trigger x-bind:disabled="selectedGifs.length >= 4" x-on:click="activeTab === 'gifs' && pickerOpen ? closePicker() : openPicker('gifs', $event.currentTarget)">
-                @svg('gif', 'fill-current shrink-0', ['width' => '20'])
-            </x-circle-button>
-
-            <x-circle-button type="button" tabindex="0" title="{{ __('Add sticker') }}" aria-label="{{ __('Add sticker') }}" data-picker-trigger x-on:click="activeTab === 'stickers' && pickerOpen ? closePicker() : openPicker('stickers', $event.currentTarget)">
-                @svg('face_smiling_square_inverse', 'fill-current shrink-0', ['width' => '16'])
-            </x-circle-button>
-
-            <x-circle-button type="button" tabindex="0" title="{{ __('Add emoji') }}" aria-label="{{ __('Add emoji') }}" data-picker-trigger x-on:click="activeTab === 'emoji' && pickerOpen ? closePicker() : openPicker('emoji', $event.currentTarget)">
-                @svg('face_smiling_inverse', 'fill-current shrink-0', ['width' => '16'])
-            </x-circle-button>
-
-            <x-circle-button type="button" tabindex="0" title="{{ __('Add poll') }}" aria-label="{{ __('Add poll') }}" x-bind:aria-expanded="poll !== null" x-on:click="togglePoll()">
-                @svg('chart_bar', 'fill-current shrink-0', ['width' => '16'])
-            </x-circle-button>
-        </div>
-
-        <div class="flex gap-4 items-center ml-auto">
-            <div class="text-sm" :class="charCount > charLimit ? 'text-red-600' : 'text-secondary'" x-text="`${charLimit - charCount}`">
-                {{ $charLimit }}</div>
-
-            <div class="h-full border-e border-primary"></div>
-
-            <x-button
-                x-on:click="submit()"
-                x-bind:disabled="(charCount == 0 && selectedGifs.length == 0) || charCount > charLimit || !pollIsValid"
-            >{{ $this->isReply ? __('Reply') : __('Post') }}</x-button>
-        </div>
-    </div>
-
-    <template x-if="poll !== null">
-        <div class="flex flex-col gap-2 max-w-prose p-3 border border-primary rounded-lg" role="group" aria-label="{{ __('Poll') }}">
-            @for ($index = 0; $index < \App\Models\FeedPoll::MAX_OPTIONS; $index++)
-                @php($optionLabel = $index < \App\Models\FeedPoll::MIN_OPTIONS ? __('Option :x', ['x' => $index + 1]) : __('Option :x (optional)', ['x' => $index + 1]))
-
-                <x-input
-                    class="w-full"
-                    type="text"
-                    maxlength="{{ \App\Models\FeedPollOption::MAX_LENGTH }}"
-                    placeholder="{{ $optionLabel }}"
-                    aria-label="{{ $optionLabel }}"
-                    x-model="poll.options[{{ $index }}]"
-                />
-            @endfor
-
-            <div class="flex items-center justify-between gap-2">
-                <x-select width="w-auto" aria-label="{{ __('Poll length') }}" x-model.number="poll.duration">
-                    @foreach (\App\Models\FeedPoll::DURATIONS as $minutes)
-                        <option value="{{ $minutes }}">{{ \Carbon\CarbonInterval::minutes($minutes)->cascade()->forHumans(['skip' => 'week']) }}</option>
-                    @endforeach
-                </x-select>
-
-                <x-outlined-button x-on:click="togglePoll()">{{ __('Remove Poll') }}</x-outlined-button>
+                    <x-feed.composer.submit-button :is-reply="true" />
+                </div>
             </div>
 
-            <p class="h-4 text-xs text-red-500" role="alert" x-text="pollHasDuplicates ? {{ Js::from(__('Each option needs to be different.')) }} : ''"></p>
-        </div>
-    </template>
-    @if ($this->isReply)
+            <x-feed.composer.poll-editor />
+        @endif
         </div>
 
+        @if ($this->isReply)
             <x-button
                 x-show="!replyExpanded"
                 :disabled="true"
             >{{ __('Reply') }}</x-button>
         </div>
+        @endif
         </div>
-    @endif
+
+        @unless ($this->isReply)
+            <div class="flex flex-col bg-primary" data-composer-footer>
+                <div class="flex items-center justify-between gap-2 pb-2 border-b border-primary">
+                    <button type="button" class="flex items-center gap-1 min-w-0 text-sm font-semibold text-tint" aria-haspopup="dialog" x-on:click="showReplies()">
+                        @foreach (\App\Enums\FeedMessageReplyPermission::getInstances() as $option)
+                            <span class="flex items-center gap-1 min-w-0" x-show="replyPermission === {{ $option->value }}" @if ($option->value !== $replyPermission) style="display: none;" @endif>
+                                @svg($option->symbol(), 'fill-current shrink-0', ['width' => '14', 'aria-hidden' => 'true'])
+                                <span class="truncate">{{ $option->summary() }}</span>
+                            </span>
+                        @endforeach
+                    </button>
+
+                    <div class="flex gap-2 shrink-0">
+                        <x-circle-button type="button" title="{{ __('Undo') }}" aria-label="{{ __('Undo') }}" x-bind:disabled="historyIndex <= 0" x-on:mousedown.prevent x-on:click="undo()">
+                            @svg('arrow_uturn_backward', 'fill-current shrink-0', ['width' => '14'])
+                        </x-circle-button>
+
+                        <x-circle-button type="button" title="{{ __('Redo') }}" aria-label="{{ __('Redo') }}" x-bind:disabled="historyIndex >= history.length - 1" x-on:mousedown.prevent x-on:click="redo()">
+                            @svg('arrow_uturn_forward', 'fill-current shrink-0', ['width' => '14'])
+                        </x-circle-button>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between gap-4 pt-2">
+                    <x-feed.composer.toolbar />
+
+                    <div class="flex items-center gap-4 shrink-0">
+                        <span class="text-sm tabular-nums" x-bind:class="charCount > charLimit ? 'text-red-600' : 'text-secondary'" x-text="charLimit - charCount">{{ $charLimit }}</span>
+
+                        <x-feed.composer.submit-button data-composer-inline-only />
+                    </div>
+                </div>
+            </div>
+        @endunless
+
+        @unless ($this->isReply)
+            <div class="flex flex-col gap-4" data-composer-extras>
+                <x-feed.composer.poll-editor />
+
+                <div class="flex items-center gap-3 max-w-prose p-3 border border-primary rounded-lg" style="display: none;" x-show="scheduledAt !== null">
+                    <span class="shrink-0 text-tint">
+                        @svg('calendar_badge_clock', 'fill-current', ['width' => '24', 'aria-hidden' => 'true'])
+                    </span>
+
+                    <div class="flex flex-col grow min-w-0">
+                        <span class="font-semibold">{{ __('Scheduled') }}</span>
+                        <span class="text-sm text-secondary" x-text="scheduledAt === null ? '' : formatDate(scheduledAt)"></span>
+                    </div>
+
+                    <button type="button" class="font-semibold text-tint" x-on:click="showSchedule()">{{ __('Edit') }}</button>
+
+                    <x-circle-button type="button" title="{{ __('Remove Schedule') }}" aria-label="{{ __('Remove Schedule') }}" x-on:click="scheduledAt = null">
+                        @svg('xmark', 'fill-current', ['width' => '12'])
+                    </x-circle-button>
+                </div>
+            </div>
+        @endunless
+    </div>
 
     <div
         id="picker-panel"
@@ -490,9 +503,38 @@
         </div>
     </div>
 
+    <x-feed.composer.link-dialog />
+
+    @unless ($this->isReply)
+        <x-feed.composer.access-dialogs />
+        <x-feed.composer.drafts-dialog />
+        <x-feed.composer.schedule-dialog />
+        <x-feed.composer.floating-button :prefill="$prefill" />
+    @endunless
+
     <script>
-        function composer({ charLimit, content, stickers, emoji }) {
+        function composer({ charLimit, content, audience, replyPermission, stickers, emoji, presentation, prefill, signInUrl }) {
             return {
+                presentation: presentation,
+                prefill: prefill,
+                signInUrl: signInUrl,
+                isPhone: window.matchMedia('(max-width: 639px)').matches,
+                sheetOpen: false,
+                dialog: null,
+                menuOpen: false,
+                holdTimer: null,
+                didHold: false,
+                picksGifFirst: false,
+                audience: audience,
+                replyPermission: replyPermission,
+                pendingReplyPermission: 0,
+                scheduledAt: null,
+                draftID: null,
+                draftParent: null,
+                drafts: null,
+                draftsRequest: 0,
+                showsScheduled: false,
+                isSaving: false,
                 content: content || '',
                 displayContent: '',
                 charLimit: charLimit,
@@ -562,9 +604,290 @@
                 },
 
                 get draftKey() {
-                    const parentID = this.$wire.parentID
+                    const suffix = this.$wire.parentID ?? this.prefill.trim()
 
-                    return parentID ? `_x_feed_message_composer_draft_${parentID}` : '_x_feed_message_composer_draft'
+                    return suffix ? `_x_feed_message_composer_draft_${suffix}` : '_x_feed_message_composer_draft'
+                },
+
+                get isSheet() {
+                    return this.presentation === 'sheet' || (this.presentation === 'inline' && this.isPhone)
+                },
+
+                get isEmpty() {
+                    const text = (this.content ?? '').trim()
+
+                    return (text === '' || text === this.prefill.trim()) && this.selectedGifs.length === 0 && this.poll === null
+                },
+
+                get canSubmit() {
+                    return (this.charCount > 0 || this.selectedGifs.length > 0) && this.charCount <= this.charLimit && this.pollIsValid && !this.isSaving
+                },
+
+                get fullContent() {
+                    return [this.content, ...this.selectedGifs.map(gif => gif.url)].filter(Boolean).join('\n')
+                },
+
+                updatePresentation() {
+                    this.isPhone = window.matchMedia('(max-width: 639px)').matches
+
+                    if (this.sheetOpen && !this.isSheet) {
+                        this.hideSheet()
+                    }
+                },
+
+                fitSheet() {
+                    const viewport = window.visualViewport
+
+                    if (viewport && this.$root) {
+                        this.$root.style.setProperty('--composer-top', `${viewport.offsetTop}px`)
+                        this.$root.style.setProperty('--composer-height', `${viewport.height}px`)
+                    }
+                },
+
+                openSheet() {
+                    if (this.signInUrl !== null) {
+                        window.location.assign(this.signInUrl)
+                        return
+                    }
+
+                    if (!this.content && this.prefill !== '') {
+                        this.setContent(this.prefill)
+                    }
+
+                    if (this.isSheet) {
+                        this.fitSheet()
+                        this.sheetOpen = true
+                        this.$root.dataset.composerOpen = ''
+                        document.body.classList.add('overflow-y-hidden')
+                    }
+
+                    this.placeCaretAtEnd()
+                },
+
+                hideSheet() {
+                    this.dialog = null
+                    this.sheetOpen = false
+                    this.closePicker()
+                    this.closeMentionDropdown()
+                    this.$refs.editor.blur()
+                    document.body.classList.remove('overflow-y-hidden')
+                },
+
+                requestClose() {
+                    if (this.isEmpty) {
+                        this.discard()
+                    } else {
+                        this.dialog = 'close'
+                    }
+                },
+
+                discard() {
+                    if (this.draftID !== null) {
+                        this.$wire.leaveDraft()
+                    }
+
+                    this.clear()
+                    this.hideSheet()
+                },
+
+                onEscape() {
+                    if (this.dialog !== null) {
+                        this.closeDialog()
+                    } else if (this.menuOpen) {
+                        this.menuOpen = false
+                    } else if (this.sheetOpen && !this.pickerOpen && !this.mentionDropdownOpen) {
+                        this.requestClose()
+                    }
+                },
+
+                onPosted() {
+                    this.clear()
+                    this.hideSheet()
+
+                    if (!this.$wire.parentID) {
+                        this.$dispatch('present-notice', { kind: 'posted' })
+                    }
+                },
+
+                closeDialog() {
+                    this.dialog = null
+                },
+
+                showReplies() {
+                    this.pendingReplyPermission = this.replyPermission
+                    this.dialog = 'replies'
+                },
+
+                showSchedule() {
+                    if (this.signInUrl !== null) {
+                        window.location.assign(this.signInUrl)
+                        return
+                    }
+
+                    this.dialog = 'schedule'
+                },
+
+                showDrafts() {
+                    if (this.signInUrl !== null) {
+                        window.location.assign(this.signInUrl)
+                        return
+                    }
+
+                    this.dialog = 'drafts'
+                    this.loadDrafts(false)
+                },
+
+                loadDrafts(isScheduled) {
+                    const request = ++this.draftsRequest
+
+                    this.showsScheduled = isScheduled
+                    this.drafts = null
+
+                    return this.$wire.drafts(isScheduled).then(drafts => {
+                        if (request === this.draftsRequest) {
+                            this.drafts = drafts
+                        }
+                    })
+                },
+
+                saveDraft(scheduledAt = null) {
+                    this.isSaving = true
+
+                    return this.$wire.saveDraft({
+                        content: this.fullContent,
+                        mentions: JSON.parse(JSON.stringify(this.mentions)),
+                        poll: this.poll === null ? null : { options: this.pollOptions, duration: this.poll.duration },
+                        audience: this.audience,
+                        reply_permission: this.replyPermission,
+                        ...(scheduledAt === null ? {} : { scheduled_at: scheduledAt }),
+                    }).then(isSaved => {
+                        if (isSaved) {
+                            this.clear()
+                        }
+
+                        if (isSaved && this.dialog === 'drafts') {
+                            this.loadDrafts(false)
+                        }
+
+                        return isSaved
+                    }).finally(() => {
+                        this.isSaving = false
+                    })
+                },
+
+                async openDraft(id) {
+                    if (this.draftID === id) {
+                        this.closeDialog()
+                        this.openSheet()
+                        return
+                    }
+
+                    if (!this.isEmpty && !await this.saveDraft(this.scheduledAt)) {
+                        return
+                    }
+
+                    const draft = await this.$wire.openDraft(id)
+
+                    if (draft === null) {
+                        this.loadDrafts(this.showsScheduled)
+                        return
+                    }
+
+                    this.clear()
+                    this.draftID = draft.id
+                    this.draftParent = draft.parent
+                    this.audience = draft.audience
+                    this.replyPermission = draft.replyPermission
+                    this.scheduledAt = draft.scheduledAt
+                    this.selectedGifs = draft.gifs
+                    this.mentions = draft.mentions
+                    this.poll = draft.poll === null ? null : {
+                        options: Array.from({ length: {{ \App\Models\FeedPoll::MAX_OPTIONS }} }, (_, index) => draft.poll.options?.[index] ?? ''),
+                        duration: draft.poll.duration ?? {{ \App\Models\FeedPoll::DEFAULT_DURATION }},
+                    }
+                    this.setContent(draft.content)
+                    this.closeDialog()
+                    this.openSheet()
+                },
+
+                deleteDraft(id) {
+                    this.drafts = this.drafts.filter(draft => draft.id !== id)
+                    this.$wire.deleteDraft(id)
+
+                    if (this.draftID === id) {
+                        this.draftID = null
+                    }
+                },
+
+                draftSummary(draft) {
+                    if (draft.content.trim() !== '') {
+                        return draft.content
+                    }
+
+                    if (draft.gifs.length > 0) {
+                        return {{ Js::from(__('GIF')) }}
+                    }
+
+                    return draft.poll === null ? '' : {{ Js::from(__('Poll')) }}
+                },
+
+                formatDate(timestamp) {
+                    const locale = document.documentElement.lang || undefined
+                    const date = new Date(timestamp * 1000)
+                    const startOfDay = value => new Date(value.getFullYear(), value.getMonth(), value.getDate())
+                    const dayDifference = Math.round((startOfDay(date) - startOfDay(new Date())) / 86400000)
+                    const day = Math.abs(dayDifference) <= 1
+                        ? new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(dayDifference, 'day')
+                        : date.toLocaleDateString(locale, { dateStyle: 'medium' })
+
+                    return {{ Js::from(__(':date at :time')) }}
+                        .replace(':date', () => day.charAt(0).toLocaleUpperCase(locale) + day.slice(1))
+                        .replace(':time', () => date.toLocaleTimeString(locale, { timeStyle: 'short' }))
+                },
+
+                startHolding(event) {
+                    this.stopHolding()
+                    this.didHold = false
+
+                    if (event.button !== 0 || this.menuOpen) return
+
+                    this.holdTimer = setTimeout(() => {
+                        this.didHold = true
+                        this.openMenu()
+                    }, 400)
+                },
+
+                stopHolding() {
+                    clearTimeout(this.holdTimer)
+                },
+
+                openMenu() {
+                    if (this.signInUrl === null) {
+                        this.menuOpen = true
+                    }
+                },
+
+                onFloatingButtonClick() {
+                    if (this.didHold) {
+                        this.didHold = false
+                    } else if (this.menuOpen) {
+                        this.menuOpen = false
+                    } else {
+                        this.openSheet()
+                    }
+                },
+
+                startWithGif() {
+                    this.picksGifFirst = true
+                    this.openPicker('gifs', this.$refs.floatingButton)
+                },
+
+                setContent(text) {
+                    this.content = text
+                    this.lastSelection = null
+                    this.renderEditMode()
+                    this.history = [text]
+                    this.historyIndex = 0
                 },
 
                 get favoritedGifUrls() {
@@ -697,9 +1020,28 @@
 
                     this.selectionListener = () => this.syncGlyphSelection()
                     document.addEventListener('selectionchange', this.selectionListener)
+
+                    this.viewportListener = () => this.sheetOpen && this.fitSheet()
+                    window.visualViewport?.addEventListener('resize', this.viewportListener)
+                    window.visualViewport?.addEventListener('scroll', this.viewportListener)
                 },
                 destroy() {
                     document.removeEventListener('selectionchange', this.selectionListener)
+                    window.visualViewport?.removeEventListener('resize', this.viewportListener)
+                    window.visualViewport?.removeEventListener('scroll', this.viewportListener)
+
+                    if (this.sheetOpen) {
+                        document.body.classList.remove('overflow-y-hidden')
+                    }
+                },
+                keepUnsentText() {
+                    if (this.draftID !== null) return
+
+                    if (this.content) {
+                        localStorage.setItem(this.draftKey, this.content)
+                    } else {
+                        localStorage.removeItem(this.draftKey)
+                    }
                 },
                 onInput() {
                     this.saveSelection()
@@ -709,12 +1051,7 @@
                 commitContent() {
                     this.detectMentionTrigger()
 
-                    // Save draft to localStorage
-                    if (this.content) {
-                        localStorage.setItem(this.draftKey, this.content)
-                    } else {
-                        localStorage.removeItem(this.draftKey)
-                    }
+                    this.keepUnsentText()
 
                     // Only push to history if not undo/redo
                     if (!this.isComposing) {
@@ -755,14 +1092,28 @@
                     this.selectedGifs = []
                     this.mentions = []
                     this.poll = null
+                    this.audience = 0
+                    this.replyPermission = 0
+                    this.scheduledAt = null
+                    this.draftID = null
+                    this.draftParent = null
                     this.closeMentionDropdown()
                     localStorage.removeItem(this.draftKey)
                 },
                 submit() {
-                    const gifLines = this.selectedGifs.map(gif => gif.url).join('\n')
-                    const fullContent = gifLines === '' ? this.content : [this.content, gifLines].filter(Boolean).join('\n')
+                    if (this.scheduledAt !== null) {
+                        this.saveDraft(this.scheduledAt).then(isSaved => {
+                            if (isSaved) {
+                                this.hideSheet()
+                                this.$dispatch('present-notice', { kind: 'scheduled' })
+                            }
+                        })
+                        return
+                    }
 
-                    this.$wire.set('content', fullContent)
+                    this.$wire.set('content', this.fullContent)
+                    this.$wire.set('audience', this.audience)
+                    this.$wire.set('replyPermission', this.replyPermission)
                     this.$wire.set('mentions', this.mentions)
                     this.$wire.set('poll', this.poll === null ? null : { options: this.pollOptions, duration: this.poll.duration })
                     this.$wire.submit()
@@ -1342,6 +1693,10 @@
                     if (this.selectedGifs.length >= 4) return
 
                     this.selectedGifs.push(gif)
+
+                    if (this.picksGifFirst) {
+                        this.openSheet()
+                    }
                 },
                 removeGif(index) {
                     this.selectedGifs.splice(index, 1)
@@ -1413,11 +1768,12 @@
                     const margin = 8
                     const panelWidth = 280
                     const panelHeight = 280
-                    const rootRect = this.$root.getBoundingClientRect()
-                    const headerBottom = document.querySelector('[data-page-header]')?.getBoundingClientRect().bottom ?? 0
+                    const rootRect = this.isSheet ? { top: 0, left: 0 } : this.$root.getBoundingClientRect()
+                    const headerBottom = this.isSheet ? 0 : document.querySelector('[data-page-header]')?.getBoundingClientRect().bottom ?? 0
+                    const viewportHeight = window.visualViewport?.height ?? window.innerHeight
 
                     let top = rect.bottom + margin
-                    if (top + panelHeight > window.innerHeight - margin) {
+                    if (top + panelHeight > viewportHeight - margin && !this.isPhone) {
                         top = rect.top - panelHeight - margin
                     }
                     top = Math.max(headerBottom + margin, top)
@@ -1434,7 +1790,7 @@
                         top: `${top - rootRect.top}px`,
                         left: `${left - rootRect.left}px`,
                         width: `${panelWidth}px`,
-                        maxHeight: `${panelHeight}px`,
+                        maxHeight: `${this.isPhone ? Math.max(120, Math.min(panelHeight, viewportHeight - top - margin)) : panelHeight}px`,
                     }
                 },
                 insertMentionCandidate(candidate) {
@@ -1449,9 +1805,7 @@
                         this.mentions.push({ type: candidate.type, id: candidate.id })
                     }
 
-                    if (this.content) {
-                        localStorage.setItem(this.draftKey, this.content)
-                    }
+                    this.keepUnsentText()
                     this.pushHistory(this.content)
 
                     const newOffset = this.mentionQueryStart + token.length
@@ -1487,6 +1841,7 @@
                 },
                 closePicker() {
                     this.pickerOpen = false
+                    this.picksGifFirst = false
                 },
                 switchTab(tab) {
                     this.activeTab = tab
@@ -1498,7 +1853,7 @@
                 },
                 computePickerPosition(buttonEl) {
                     const margin = 8
-                    const pageHeader = document.querySelector('[data-page-header]')
+                    const pageHeader = this.sheetOpen ? this.$root.querySelector('[data-composer-header]') : document.querySelector('[data-page-header]')
                     const minTop = (pageHeader ? pageHeader.getBoundingClientRect().bottom : 0) + margin
 
                     if (window.innerWidth < 640) {
@@ -1514,7 +1869,7 @@
                     const panelWidth = 384
                     const panelHeight = 384
                     const buttonRect = buttonEl.getBoundingClientRect()
-                    const rootRect = this.$root.getBoundingClientRect()
+                    const rootRect = this.isSheet ? { top: 0, left: 0 } : this.$root.getBoundingClientRect()
 
                     let top = buttonRect.top - panelHeight - margin
                     if (top < minTop) {
@@ -1636,6 +1991,192 @@
             }
             #picker-handle {
                 display: none;
+            }
+        }
+        [data-composer-surface] {
+            display: flex;
+            flex-direction: column;
+        }
+        [data-composer-header], [data-composer-backdrop] {
+            display: none;
+        }
+        [data-composer-extras] {
+            order: 2;
+        }
+        [data-composer-labels] {
+            display: inline-grid;
+        }
+        [data-composer-labels] > span {
+            grid-area: 1 / 1;
+        }
+        [data-composer-dialog] {
+            margin: 0;
+            justify-content: flex-end;
+        }
+        [data-composer-dialog-panel] {
+            border-radius: 1rem 1rem 0 0;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        [data-composer-calendar] {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            justify-items: center;
+        }
+        [data-composer-schedule] {
+            height: 19.5rem;
+        }
+        [data-composer-wheels] {
+            margin: auto 0;
+        }
+        [data-composer-wheel-marker] {
+            top: 5rem;
+        }
+        [data-composer-wheel] {
+            height: 12.5rem;
+            scroll-snap-type: y mandatory;
+        }
+        [data-composer-wheel]::before, [data-composer-wheel]::after {
+            content: '';
+            display: block;
+            height: 5rem;
+        }
+        [data-composer-wheel] > div {
+            scroll-snap-align: center;
+        }
+        [data-composer-floating-stack] {
+            bottom: calc(1rem + env(safe-area-inset-bottom));
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            touch-action: manipulation;
+        }
+        body:has([data-music-player]:not(.translate-y-full)) [data-composer-floating-stack] {
+            bottom: calc(6rem + env(safe-area-inset-bottom));
+        }
+        [data-composer="sheet"] [data-composer-inline-only] {
+            display: none;
+        }
+        [data-composer="sheet"] [data-composer-header] {
+            display: flex;
+            position: sticky;
+            top: 0;
+            z-index: 1;
+            background-color: var(--bg-primary-color);
+        }
+        [data-composer="sheet"] [data-composer-surface] {
+            position: fixed;
+            z-index: 999;
+            overflow-y: auto;
+            background-color: var(--bg-primary-color);
+            visibility: hidden;
+        }
+        [data-composer="sheet"][data-composer-open] [data-composer-surface] {
+            visibility: visible;
+        }
+        [data-composer="sheet"] [data-composer-body], [data-composer="sheet"] [data-composer-extras] {
+            padding: 0 1rem;
+        }
+        [data-composer="sheet"] [data-composer-extras] {
+            order: 0;
+        }
+        [data-composer="sheet"] [data-composer-footer] {
+            order: 1;
+            position: sticky;
+            bottom: 0;
+            margin-top: auto;
+            padding: 0.5rem 1rem;
+        }
+        [data-composer="sheet"] [data-composer-mentions] {
+            position: fixed;
+            z-index: 999;
+        }
+        [data-composer="sheet"] #picker-panel {
+            position: fixed;
+            z-index: 999;
+        }
+        @media (max-width: 639px) {
+            [data-composer-section] {
+                margin-bottom: calc(-1rem - 1px);
+                padding-top: 0;
+            }
+            [data-composer="inline"] [data-composer-inline-only] {
+                display: none;
+            }
+            [data-composer="inline"] [data-composer-header] {
+                display: flex;
+                position: sticky;
+                top: 0;
+                z-index: 1;
+                background-color: var(--bg-primary-color);
+            }
+            [data-composer="inline"] [data-composer-surface], [data-composer="sheet"] [data-composer-surface] {
+                position: fixed;
+                top: var(--composer-top, 0);
+                left: 0;
+                right: 0;
+                z-index: 999;
+                height: var(--composer-height, 100dvh);
+                padding-top: env(safe-area-inset-top);
+                overflow-y: auto;
+                background-color: var(--bg-primary-color);
+                visibility: hidden;
+                transform: translateY(100%);
+                transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s 0.3s;
+            }
+            [data-composer="inline"][data-composer-open] [data-composer-surface], [data-composer="sheet"][data-composer-open] [data-composer-surface] {
+                visibility: visible;
+                transform: none;
+                transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+            }
+            [data-composer="inline"] [data-composer-body], [data-composer="inline"] [data-composer-extras] {
+                padding: 0 1rem;
+            }
+            [data-composer="inline"] [data-composer-extras] {
+                order: 0;
+            }
+            [data-composer="inline"] [data-composer-footer] {
+                order: 1;
+                position: sticky;
+                bottom: 0;
+                margin-top: auto;
+                padding: 0.5rem 1rem;
+            }
+            [data-composer="inline"] [data-composer-mentions], [data-composer="inline"] #picker-panel {
+                position: fixed;
+                z-index: 999;
+            }
+        }
+        @media (min-width: 640px) {
+            [data-composer-dialog] {
+                justify-content: center;
+            }
+            [data-composer-dialog-panel] {
+                max-width: 26rem;
+                border-radius: 1rem;
+                padding-bottom: 0;
+            }
+            [data-composer="inline"] [data-composer-floating-button] {
+                display: none;
+            }
+            [data-composer="inline"] [data-composer-footer], [data-composer="inline"] [data-composer-extras] {
+                margin-left: 3.5rem;
+            }
+            [data-composer="sheet"][data-composer-open] [data-composer-backdrop] {
+                display: block;
+                z-index: 999;
+            }
+            [data-composer="sheet"] [data-composer-surface] {
+                top: 10vh;
+                left: 50%;
+                width: min(40rem, calc(100vw - 2rem));
+                height: min(32rem, 80vh);
+                margin-left: calc(min(40rem, 100vw - 2rem) / -2);
+                border-radius: 1rem;
+            }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            [data-composer-surface] {
+                transition: none;
             }
         }
     </style>

@@ -4,12 +4,12 @@
     </x-slot:title>
 
     <x-slot:description>
-        {{ __('Quotes and re-shares of this post.') }}
+        {{ __('Quotes and reposts of this post.') }}
     </x-slot:description>
 
     <x-slot:meta>
         <meta property="og:title" content="{{ __('Post activity') }}" />
-        <meta property="og:description" content="{{ __('Quotes and re-shares of this post.') }}" />
+        <meta property="og:description" content="{{ __('Quotes and reposts of this post.') }}" />
         <meta property="og:type" content="website" />
         <meta name="robots" content="noindex" />
         <link rel="canonical" href="{{ canonical_url(route('feed.activity', $feedMessage)) }}">
@@ -32,13 +32,7 @@
                 <input type="hidden" name="sort" value="{{ $sort === 'recent' ? '' : $sort }}">
             </form>
 
-            <x-page-header :title="__('Post activity')">
-                <x-slot:navigation>
-                    <a href="{{ route('feed.details', $feedMessage) }}" class="text-secondary text-sm hover:underline" onclick="event.preventDefault(); historyManager.back('{{ route('feed.details', $feedMessage) }}')">
-                        ← {{ __('Post') }}
-                    </a>
-                </x-slot:navigation>
-
+            <x-back-link :url="route('feed.details', $feedMessage)" :label="__('Post')" :title="__('Post activity')" :keeps-scroll="true">
                 <x-slot:actions>
                     <x-dropdown align="right" width="48">
                         <x-slot:trigger>
@@ -71,29 +65,13 @@
                         </x-slot:content>
                     </x-dropdown>
                 </x-slot:actions>
-            </x-page-header>
+            </x-back-link>
 
             <section class="xl:safe-area-inset">
                 <div class="flex pl-4 pr-4 border-b border-primary">
-                    <button
-                        class="flex-1 pt-3 pb-3 text-sm font-semibold border-b-2 {{ $tab === 'quotes' ? 'border-tint text-tint' : 'border-transparent text-secondary' }}"
-                        type="button"
-                        form="feed-activity-form"
-                        data-search-choice="tab"
-                        value=""
-                    >
-                        {{ __('Quotes') }}
-                    </button>
+                    <x-underlined-tab :selected="$tab === 'quotes'" form="feed-activity-form" data-search-choice="tab" value="">{{ __('Quotes') }}</x-underlined-tab>
 
-                    <button
-                        class="flex-1 pt-3 pb-3 text-sm font-semibold border-b-2 {{ $tab === 'reshares' ? 'border-tint text-tint' : 'border-transparent text-secondary' }}"
-                        type="button"
-                        form="feed-activity-form"
-                        data-search-choice="tab"
-                        value="reshares"
-                    >
-                        {{ __('Re-shares') }}
-                    </button>
+                    <x-underlined-tab :selected="$tab === 'reshares'" form="feed-activity-form" data-search-choice="tab" value="reshares">{{ __('Reposts') }}</x-underlined-tab>
                 </div>
             </section>
 
@@ -103,29 +81,26 @@
                 @if ($tab === 'quotes')
                     <x-empty-state icon="bubble_left_and_bubble_right_fill" :heading="__('No Quotes')" :description="__('Add your take when sharing someone else\'s post and it\'ll show up here.')">
                         @auth
-                            <a
-                                class="pl-6 pr-6 pt-2 pb-2 mt-4 rounded-full bg-tint text-white font-semibold hover:opacity-90"
-                                href="{{ route('feed.details', $feedMessage) }}"
-                                wire:navigate.hover
-                            >
+                            <x-link-button class="mt-4" :href="route('feed.details', $feedMessage)" wire:navigate.hover>
                                 {{ __('Quote') }}
-                            </a>
+                            </x-link-button>
                         @endauth
                     </x-empty-state>
                 @else
                     <x-empty-state icon="square_and_arrow_up_on_square_fill" :heading="__('Amplify posts you like')" :description="__('Share someone else\'s post on your timeline by reposting it. When you do, it\'ll show up here.')">
                         @auth
-                            <button
-                                class="pl-6 pr-6 pt-2 pb-2 mt-4 rounded-full bg-tint text-white font-semibold hover:opacity-90"
+                            <x-button
+                                type="button"
+                                class="mt-4"
                                 x-data="{ reshared: {{ Js::from((bool) $feedMessage->isReShared) }}, busy: false }"
                                 x-on:feed-message-reshared.window="if ($event.detail.id === {{ $feedMessage->id }}) { reshared = $event.detail.reshared; busy = false }"
                                 x-on:user-actions-failed.window="busy = false"
                                 x-on:click="busy = true; Livewire.dispatch('feed-message-reshare', { id: {{ $feedMessage->id }} })"
                                 x-bind:disabled="busy"
-                                x-text="reshared ? {{ Js::from(__('Undo Re-share')) }} : {{ Js::from(__('Re-share')) }}"
+                                x-text="reshared ? {{ Js::from(__('Undo Repost')) }} : {{ Js::from(__('Repost')) }}"
                             >
-                                {{ $feedMessage->isReShared ? __('Undo Re-share') : __('Re-share') }}
-                            </button>
+                                {{ $feedMessage->isReShared ? __('Undo Repost') : __('Repost') }}
+                            </x-button>
                         @endauth
                     </x-empty-state>
                 @endif

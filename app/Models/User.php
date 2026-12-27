@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ContributorTier;
+use App\Enums\FeedMessageReplyPermission;
 use App\Enums\Language;
 use App\Enums\MediaCollection;
 use App\Enums\StaffActionKind;
@@ -147,6 +148,13 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
      * @var bool|null
      */
     protected ?bool $hasPasskeys = null;
+
+    /**
+     * Whether the user can reply in each checked conversation.
+     *
+     * @var array<int, bool>
+     */
+    protected array $conversationAccess = [];
 
     /**
      * Get the attributes that should be cast.
@@ -1236,6 +1244,76 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     public function toggleBookmark(FeedMessage $feedMessage): bool
     {
         return $this->bookmarkedFeedMessages()->toggle($feedMessage)['attached'] !== [];
+    }
+
+    /**
+     * Returns the posts the user hasn't published yet.
+     *
+     * @return HasMany
+     */
+    public function feedMessageDrafts(): HasMany
+    {
+        return $this->hasMany(FeedMessageDraft::class);
+    }
+
+    /**
+     * Whether the author of the conversation lets the user reply.
+     *
+     * @param int                        $rootID
+     * @param FeedMessageReplyPermission $permission
+     *
+     * @return bool
+     */
+    public function canReplyInConversation(int $rootID, FeedMessageReplyPermission $permission): bool
+    {
+        return $this->conversationAccess[$rootID] ??= $this->loadConversationAccess($rootID, $permission);
+    }
+
+    /**
+     * Loads whether the author of the conversation lets the user reply.
+     *
+     * @param int                        $rootID
+     * @param FeedMessageReplyPermission $permission
+     *
+     * @return bool
+     */
+    private function loadConversationAccess(int $rootID, FeedMessageReplyPermission $permission): bool
+    {
+        $rootMessage = FeedMessage::select(['id', 'user_id'])->find($rootID);
+
+        if ($rootMessage === null) {
+            return false;
+        }
+
+        if ((int) $rootMessage->user_id === $this->id) {
+            return true;
+        }
+
+        if ($permission->is(FeedMessageReplyPermission::Verified) && $this->is_verified) {
+            return true;
+        }
+
+        $isMentioned = $rootMessage->mentionModels()
+            ->where('recipient_type', '=', $this->getMorphClass())
+            ->where('recipient_id', '=', $this->id)
+            ->exists();
+
+        if ($isMentioned) {
+            return true;
+        }
+
+        $followedByAuthor = UserFollow::where('user_id', '=', $rootMessage->user_id)
+            ->where('followable_type', '=', $this->getMorphClass());
+
+        return match ($permission->value) {
+            FeedMessageReplyPermission::Following => $followedByAuthor->where('followable_id', '=', $this->id)->exists(),
+            FeedMessageReplyPermission::FollowingNetwork => $followedByAuthor->clone()->where('followable_id', '=', $this->id)->exists()
+                || UserFollow::whereIn('user_id', $followedByAuthor->select('followable_id'))
+                    ->where('followable_type', '=', $this->getMorphClass())
+                    ->where('followable_id', '=', $this->id)
+                    ->exists(),
+            default => false,
+        };
     }
 
     /**
