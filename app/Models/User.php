@@ -18,6 +18,7 @@ use App\Notifications\VerifyEmail as VerifyEmailNotification;
 use App\Observers\UserStateObserver;
 use App\Parsers\MentionParser;
 use App\Services\AchievementService;
+use App\Support\GifProxyUrl;
 use App\Support\OwnerAlert;
 use App\Traits\HeartActionTrait;
 use App\Traits\HelpfulnessActionTrait;
@@ -26,6 +27,7 @@ use App\Traits\Model\Favoriter;
 use App\Traits\Model\Followable;
 use App\Traits\Model\Follower;
 use App\Traits\Model\HasBlocking;
+use App\Traits\Model\HasMuting;
 use App\Traits\Model\HasSlug;
 use App\Traits\Model\HasViews;
 use App\Traits\Model\Impersonatable;
@@ -90,6 +92,7 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
         HasBlocking,
         HasFactory,
         HasJsonRelationships,
+        HasMuting,
         HasPushSubscriptions,
         HasSlug,
         HasUuids,
@@ -1167,6 +1170,72 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     public function favoriteGifs(): HasMany
     {
         return $this->hasMany(UserFavoriteGif::class);
+    }
+
+    /**
+     * Returns the user's favorite GIFs as the pickers show them, newest first.
+     *
+     * @return array
+     */
+    public function favoriteGifItems(): array
+    {
+        return $this->favoriteGifs()
+            ->latest()
+            ->get()
+            ->map(fn (UserFavoriteGif $gif) => [
+                'id' => (string) $gif->id,
+                'url' => $gif->url,
+                'previewUrl' => GifProxyUrl::display($gif->url),
+                'description' => $gif->description ?? '',
+            ])
+            ->all();
+    }
+
+    /**
+     * Adds or removes the GIF with the given URL from the user's favorites.
+     *
+     * @param string      $url
+     * @param string|null $description
+     *
+     * @return bool Whether the GIF is favorited after the toggle.
+     */
+    public function toggleFavoriteGif(string $url, ?string $description): bool
+    {
+        $gif = $this->favoriteGifs()->firstWhere('url', '=', $url);
+
+        if ($gif !== null) {
+            $gif->delete();
+
+            return false;
+        }
+
+        $this->favoriteGifs()->create(['url' => $url, 'description' => $description]);
+
+        return true;
+    }
+
+    /**
+     * Returns the messages the user bookmarked.
+     *
+     * @return BelongsToMany
+     */
+    public function bookmarkedFeedMessages(): BelongsToMany
+    {
+        return $this->belongsToMany(FeedMessage::class, FeedMessageBookmark::TABLE_NAME)
+            ->withPivot('id')
+            ->withTimestamps();
+    }
+
+    /**
+     * Adds or removes a bookmark of the given message.
+     *
+     * @param FeedMessage $feedMessage
+     *
+     * @return bool Whether the message is bookmarked after the toggle.
+     */
+    public function toggleBookmark(FeedMessage $feedMessage): bool
+    {
+        return $this->bookmarkedFeedMessages()->toggle($feedMessage)['attached'] !== [];
     }
 
     /**

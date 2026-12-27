@@ -3,9 +3,7 @@
 namespace App\Livewire\Components;
 
 use App\Models\FeedMessage;
-use App\Models\UserFavoriteGif;
 use App\Services\GifSearchService;
-use App\Support\GifProxyUrl;
 use App\Support\GlyphCatalog;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Cache;
@@ -46,6 +44,13 @@ class FeedMessageComposer extends Component
     public array $mentions = []; // [{ type, id }]
 
     /**
+     * The options and duration of the message's poll.
+     *
+     * @var array|null $poll
+     */
+    public ?array $poll = null;
+
+    /**
      * The ID of the message being replied to.
      *
      * @var int|null $parentID
@@ -69,8 +74,9 @@ class FeedMessageComposer extends Component
     protected function rules(): array
     {
         return [
-            'content' => ['bail', 'string', 'min:1', 'max:' . FeedMessage::maxContentLength()],
-            'attachments.*' => 'image|max:2048'
+            'content' => ['bail', 'string', 'min:1', FeedMessage::contentLengthRule()],
+            'attachments.*' => 'image|max:2048',
+            ...FeedMessage::pollRules(),
         ];
     }
 
@@ -208,20 +214,7 @@ class FeedMessageComposer extends Component
      */
     public function favoriteGifs(): array
     {
-        if (!auth()->check()) {
-            return [];
-        }
-
-        return auth()->user()->favoriteGifs()
-            ->latest()
-            ->get()
-            ->map(fn (UserFavoriteGif $gif) => [
-                'id' => (string) $gif->id,
-                'url' => $gif->url,
-                'previewUrl' => GifProxyUrl::display($gif->url),
-                'description' => $gif->description ?? '',
-            ])
-            ->all();
+        return auth()->user()?->favoriteGifItems() ?? [];
     }
 
     /**
@@ -233,23 +226,7 @@ class FeedMessageComposer extends Component
      */
     public function toggleFavoriteGif(array $gif): bool
     {
-        if (!auth()->check()) {
-            return false;
-        }
-
-        $existing = auth()->user()->favoriteGifs()->where('url', $gif['url'])->first();
-
-        if ($existing !== null) {
-            $existing->delete();
-            return false;
-        }
-
-        auth()->user()->favoriteGifs()->create([
-            'url' => $gif['url'],
-            'description' => $gif['description'] ?? null,
-        ]);
-
-        return true;
+        return auth()->user()?->toggleFavoriteGif($gif['url'], $gif['description'] ?? null) ?? false;
     }
 
     /**
@@ -272,7 +249,10 @@ class FeedMessageComposer extends Component
             'content' => $this->content,
             'is_reply' => $this->isReply,
             'mentions' => $this->mentions,
+            'poll' => $this->poll,
         ]);
+
+        $this->poll = null;
 
         $this->dispatch('postSubmitted', ['content' => $this->content, 'attachments' => $this->attachments, 'meta' => $this->meta]);
     }

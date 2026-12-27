@@ -77,11 +77,7 @@ class FeedController extends Controller
             ->loadCount(['replies', 'reShares']);
 
         if ($authUser !== null) {
-            $feedMessage->loadExists([
-                'simpleReShares as isReShared' => function ($query) use ($authUser) {
-                    $query->where('user_id', '=', $authUser->id);
-                },
-            ]);
+            $feedMessage->loadExists(FeedMessage::viewerStates($authUser));
         }
 
         return view('feed.show', [
@@ -93,6 +89,16 @@ class FeedController extends Controller
                 'url' => url()->current(),
             ]),
         ]);
+    }
+
+    /**
+     * Show the feed messages the signed-in user bookmarked.
+     *
+     * @return Application|Factory|View
+     */
+    public function bookmarks(): Application|Factory|View
+    {
+        return view('feed.bookmarks');
     }
 
     /**
@@ -133,11 +139,7 @@ class FeedController extends Controller
         }
 
         if ($authUser !== null) {
-            $feedMessage->loadExists([
-                'simpleReShares as isReShared' => function ($query) use ($authUser) {
-                    $query->where('user_id', '=', $authUser->id);
-                },
-            ]);
+            $feedMessage->loadExists(FeedMessage::viewerStates($authUser));
         }
 
         $hasActivity = $tab === 'reshares'

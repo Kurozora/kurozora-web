@@ -185,11 +185,9 @@ class MentionParser
             'recipient_id' => $recipient->getKey(),
         ]);
 
-        if (!$mention->wasRecentlyCreated || !$type->is(MentionableType::User)) {
-            return;
+        if ($mention->wasRecentlyCreated && $type->is(MentionableType::User)) {
+            $recipient->notify(new NewUserMention($this->model));
         }
-
-        $recipient->notify(new NewUserMention($this->model));
     }
 
     /**

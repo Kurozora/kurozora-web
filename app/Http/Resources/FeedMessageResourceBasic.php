@@ -34,6 +34,9 @@ class FeedMessageResourceBasic extends JsonResource
                 'content' => $this->resource->content,
                 'contentHTML' => $this->resource->content_html ?? '',
                 'contentMarkdown' => $this->resource->content_markdown ?? '',
+                ...$this->resource->glyphAttributes(),
+                'mentions' => $this->resource->mentionsForResource(),
+                'poll' => $this->resource->poll?->resultsFor(auth()->user()),
                 'metrics' => [
                     'heartCount' => $this->getHeartCount(),
                     'replyCount' => (int) $this->resource->replies_count,
@@ -72,6 +75,8 @@ class FeedMessageResourceBasic extends JsonResource
 
         return [
             'isHearted' => $user->getCurrentHeartValueFor($this->resource) == FeedVoteType::Heart,
+            'isBookmarked' => (bool) $this->resource->isBookmarked,
+            'isMuted' => $user->hasMutedConversation($this->resource),
             'myReShareID' => $myReshareID !== null ? (string) $myReshareID : null,
         ];
     }

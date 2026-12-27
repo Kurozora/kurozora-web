@@ -1,3 +1,6 @@
+import './emoji'
+import './gif'
+import './markdown'
 import Position from './helpers/position'
 
 const EPISODE_WATCH_HOLD_DELAY = 450
@@ -923,8 +926,9 @@ document.addEventListener('alpine:init', () => {
         },
     }))
 
-    Alpine.data('profileActions', ({ id, blocked, followersCount }) => ({
+    Alpine.data('profileActions', ({ id, blocked, muted, followersCount }) => ({
         blocked,
+        muted,
         followersCount,
         showBlockedPosts: false,
         busy: false,
@@ -943,6 +947,20 @@ document.addEventListener('alpine:init', () => {
             this.showBlockedPosts = false
             this.busy = false
             this.$dispatch('close-modal', { id: 'block-user' })
+        },
+
+        toggleMute() {
+            this.busy = true
+            window.Livewire.dispatch('user-mute', { id })
+        },
+
+        syncMute({ id: updatedId, muted }) {
+            if (updatedId !== id) {
+                return
+            }
+
+            this.muted = muted
+            this.busy = false
         },
 
         syncFollowers({ userID, followersCount }) {
@@ -965,10 +983,12 @@ document.addEventListener('alpine:init', () => {
         },
     }))
 
-    Alpine.data('feedMessageLockup', ({ id, content, mentions, glyphs, hashtagIcons, hasLinkPreview, hearted, hearts, reshared, reshares, own, pinned, author, detailsUrl, shareUrl, authenticated, signInUrl }) => ({
+    Alpine.data('feedMessageLockup', ({ id, content, mentions, glyphs, hashtagIcons, hasLinkPreview, hearted, hearts, reshared, reshares, own, pinned, bookmarked, muted, author, detailsUrl, shareUrl, authenticated, signInUrl }) => ({
         displayContent: '',
         author,
         pinned,
+        bookmarked,
+        muted,
         hearted,
         hearts,
         reshared,
@@ -1054,6 +1074,33 @@ document.addEventListener('alpine:init', () => {
             window.Livewire.dispatch('feed-message-reshare', { id })
         },
 
+        bookmark() {
+            if (!this.signedIn()) {
+                return
+            }
+
+            this.bookmarked = !this.bookmarked
+            window.Livewire.dispatch('feed-message-bookmark', { id })
+        },
+
+        mute() {
+            if (!this.signedIn()) {
+                return
+            }
+
+            this.busy = true
+            window.Livewire.dispatch('feed-message-mute', { id, muted: !this.muted })
+        },
+
+        muteAuthor() {
+            if (!this.signedIn()) {
+                return
+            }
+
+            this.busy = true
+            window.Livewire.dispatch('user-mute', { id: this.author.id })
+        },
+
         reply() {
             const focusReplyBox = () => document.getElementById('comment-box-message-box')?.focus()
 
@@ -1113,6 +1160,26 @@ document.addEventListener('alpine:init', () => {
             }
         },
 
+        syncAuthorMute({ id: userID, muted }) {
+            if (userID === this.author.id) {
+                this.author.muted = muted
+                this.busy = false
+            }
+        },
+
+        syncMute({ id: updatedId, muted }) {
+            if (updatedId === id) {
+                this.muted = muted
+                this.busy = false
+            }
+        },
+
+        syncBookmark({ id: updatedId, bookmarked }) {
+            if (updatedId === id) {
+                this.bookmarked = bookmarked
+            }
+        },
+
         syncHeart({ id: updatedId, hearted, count }) {
             if (updatedId !== id) {
                 return
@@ -1156,6 +1223,85 @@ document.addEventListener('alpine:init', () => {
             }
 
             this.deleted = true
+        },
+    }))
+
+    Alpine.data('feedPoll', ({ id, poll, authenticated, signInUrl }) => ({
+        poll,
+        busy: false,
+
+        vote(index) {
+            if (this.busy || this.showsResults) {
+                return
+            }
+
+            if (!authenticated) {
+                window.Livewire.navigate(signInUrl)
+                return
+            }
+
+            this.busy = true
+            window.Livewire.dispatch('feed-poll-vote', { id, optionID: Number(this.poll.options[index].id) })
+        },
+
+        sync({ id: updatedId, poll }) {
+            if (updatedId !== id) {
+                return
+            }
+
+            this.poll = poll
+            this.busy = false
+        },
+
+        percentage(index) {
+            return this.poll.voteCount === 0 ? 0 : Math.round(this.poll.options[index].voteCount / this.poll.voteCount * 100)
+        },
+
+        voteLabel(singular, plural) {
+            return (this.poll.voteCount === 1 ? singular : plural).replace(':x', () => this.poll.voteCount.toLocaleString())
+        },
+
+        get showsResults() {
+            return this.poll.showsResults
+        },
+
+        get votedOptionID() {
+            return this.poll.votedOptionID
+        },
+    }))
+
+    Alpine.data('mutedWords', (words) => ({
+        words,
+        word: '',
+        busy: false,
+
+        add() {
+            this.set(this.word, true)
+        },
+
+        toggle(entry) {
+            this.set(entry.word, !entry.muted)
+        },
+
+        set(word, muted) {
+            this.busy = true
+            window.Livewire.dispatch('word-mute', { word, muted })
+        },
+
+        sync({ word, muted }) {
+            const entry = this.words.find((entry) => entry.word === word)
+
+            if (entry) {
+                entry.muted = muted
+            } else if (muted) {
+                this.words.unshift({ word, muted })
+            }
+
+            if (muted) {
+                this.word = ''
+            }
+
+            this.busy = false
         },
     }))
 

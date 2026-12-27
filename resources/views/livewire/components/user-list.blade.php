@@ -35,6 +35,41 @@
             <div class="w-64 md:w-80 grow"></div>
             <div class="w-64 md:w-80 grow"></div>
         </div>
+    @elseif ($list === 'muted')
+        <div class="relative flex flex-wrap gap-4 justify-between pl-4 pr-4">
+            @island(name: 'muted')
+                @if ($this->startsList)
+                    <x-load-previous :paginator="$this->entries" island="muted" />
+                @endif
+
+                @foreach ($this->entries as $mutedUser)
+                    <div
+                        class="contents"
+                        x-data="{ muted: true, busy: false }"
+                        x-on:user-muted.window="if ($event.detail.id === {{ $mutedUser->id }}) { muted = $event.detail.muted; busy = false }"
+                        x-on:user-actions-failed.window="busy = false"
+                    >
+                        <x-lockups.user-lockup :user="$mutedUser" :is-row="false">
+                            <x-slot:trailingAction>
+                                <x-outlined-button
+                                    x-on:click="busy = true; Livewire.dispatch('user-mute', { id: {{ $mutedUser->id }} })"
+                                    x-bind:disabled="busy"
+                                >
+                                    <span x-text="muted ? {{ Js::from(__('Unmute')) }} : {{ Js::from(__('Mute')) }}">{{ __('Unmute') }}</span>
+                                </x-outlined-button>
+                            </x-slot:trailingAction>
+                        </x-lockups.user-lockup>
+                    </div>
+                @endforeach
+
+                @if ($this->endsList)
+                    <x-load-more :paginator="$this->entries" island="muted" />
+                @endif
+            @endisland
+
+            <div class="w-64 md:w-80 grow"></div>
+            <div class="w-64 md:w-80 grow"></div>
+        </div>
     @else
         <x-rows.container :lockup="$list === 'achievements' ? 'achievement' : 'user'" :is-row="false" class="relative">
             @island(name: 'entries')

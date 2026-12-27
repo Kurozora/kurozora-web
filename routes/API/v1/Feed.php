@@ -17,6 +17,22 @@ Route::prefix('/feed')
             ->middleware('auth.kurozora:optional')
             ->name('.global');
 
+        Route::get('/for-you', [FeedController::class, 'forYou'])
+            ->middleware('auth.kurozora:optional')
+            ->name('.for-you');
+
+        Route::get('/bookmarks', [FeedController::class, 'bookmarks'])
+            ->middleware('auth.kurozora')
+            ->name('.bookmarks');
+
+        Route::get('/glyphs', [FeedController::class, 'glyphs'])
+            ->middleware('auth.kurozora')
+            ->name('.glyphs');
+
+        Route::get('/hashtags', [FeedController::class, 'trendingHashtags'])
+            ->middleware('auth.kurozora:optional')
+            ->name('.hashtags.trending');
+
         Route::get('/hashtags/{hashtag}', [FeedController::class, 'tag'])
             ->middleware('auth.kurozora:optional')
             ->name('.hashtags');

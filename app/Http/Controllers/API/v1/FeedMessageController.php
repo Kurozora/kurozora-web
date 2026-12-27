@@ -9,13 +9,16 @@ use App\Http\Requests\FeedMessageUpdateRequest;
 use App\Http\Requests\GetPaginatedRequest;
 use App\Http\Requests\GetSortedPaginatedRequest;
 use App\Http\Requests\ReportFeedMessageRequest;
+use App\Http\Requests\VoteFeedPollRequest;
 use App\Http\Resources\FeedMessageResource;
 use App\Models\FeedMessage;
+use App\Models\FeedPoll;
 use App\Models\Report;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\JsonResponse;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Throwable;
 
 class FeedMessageController extends Controller
@@ -29,32 +32,10 @@ class FeedMessageController extends Controller
      */
     function details(FeedMessage $feedMessage): JsonResponse
     {
-        $authUser = auth()->user();
-        $reactionsLoader = FeedMessage::reactionsLoader($authUser);
-
-        $feedMessage->load(array_filter([
-            'user' => fn($query) => $this->eagerLoadUser($query),
-            'reactions' => $reactionsLoader,
-            'parentMessage' => function ($query) use ($reactionsLoader, $authUser) {
-                $query->with(array_filter([
-                    'user' => fn($query) => $this->eagerLoadUser($query),
-                    'reactions' => $reactionsLoader,
-                ]))
-                    ->when($authUser, $this->authReShareState());
-            }
-        ]));
-
-        if ($authUser !== null) {
-            $feedMessage->loadExists(['simpleReShares as isReShared' => function ($query) use ($authUser) {
-                $query->where('user_id', '=', $authUser->id);
-            }])
-                ->loadMax(['simpleReShares as my_reshare_id' => function ($query) use ($authUser) {
-                    $query->where('user_id', '=', $authUser->id);
-                }], 'id');
-        }
-
         return JSONResult::success([
-            'data' => FeedMessageResource::collection([$feedMessage])
+            'data' => FeedMessageResource::collection([
+                FeedMessage::forResource(auth()->user())->findOrFail($feedMessage->id),
+            ])
         ]);
     }
 
@@ -84,6 +65,7 @@ class FeedMessageController extends Controller
                 'content' => $feedMessage->content,
                 'contentHTML' => $feedMessage->content_html,
                 'contentMarkdown' => $feedMessage->content_markdown,
+                ...$feedMessage->glyphAttributes(),
                 'isNSFW' => (bool) $data['is_nsfw'],
                 'isSpoiler' => (bool) $data['is_spoiler']
             ]
@@ -102,21 +84,10 @@ class FeedMessageController extends Controller
     {
         $data = $request->validated();
         $authUser = auth()->user();
-        $reactionsLoader = FeedMessage::reactionsLoader($authUser);
 
         $feedMessageReplies = $feedMessage->replies()
-            ->with(array_filter([
-                'user' => fn($query) => $this->eagerLoadUser($query),
-                'reactions' => $reactionsLoader,
-                'parentMessage' => function ($query) use ($reactionsLoader, $authUser) {
-                    $query->with(array_filter([
-                        'user' => fn($query) => $this->eagerLoadUser($query),
-                        'reactions' => $reactionsLoader,
-                    ]))
-                        ->when($authUser, $this->authReShareState());
-                }
-            ]))
-            ->when($authUser, $this->authReShareState())
+            ->notMutedBy($authUser, false)
+            ->forResource($authUser)
             ->orderByDesc('created_at')
             ->cursorPaginate($data['limit'] ?? 25);
 
@@ -167,22 +138,7 @@ class FeedMessageController extends Controller
     {
         $data = $request->validated();
         $sort = $data['sort'] ?? 'recent';
-        $authUser = auth()->user();
-        $reactionsLoader = FeedMessage::reactionsLoader($authUser);
-
-        $query = $reShares
-            ->with(array_filter([
-                'user' => fn($query) => $this->eagerLoadUser($query),
-                'reactions' => $reactionsLoader,
-                'parentMessage' => function ($query) use ($reactionsLoader, $authUser) {
-                    $query->with(array_filter([
-                        'user' => fn($query) => $this->eagerLoadUser($query),
-                        'reactions' => $reactionsLoader,
-                    ]))
-                        ->when($authUser, $this->authReShareState());
-                }
-            ]))
-            ->when($authUser, $this->authReShareState());
+        $query = $reShares->forResource(auth()->user());
 
         match ($sort) {
             'top' => $query->orderByDesc('ranking_score')->orderByDesc('created_at'),
@@ -200,31 +156,73 @@ class FeedMessageController extends Controller
     }
 
     /**
-     * Returns the closure for eager loading the auth user's re-share state.
+     * Bookmark a feed message.
      *
-     * @return callable
+     * @param FeedMessage $feedMessage
+     *
+     * @return JsonResponse
      */
-    private function authReShareState(): callable
+    function bookmark(FeedMessage $feedMessage): JsonResponse
     {
-        return function ($query, $user) {
-            $query
-                ->withExists(['simpleReShares as isReShared' => function ($query) use ($user) {
-                    $query->where('user_id', '=', $user->id);
-                }])
-                ->withMax(['simpleReShares as my_reshare_id' => function ($query) use ($user) {
-                    $query->where('user_id', '=', $user->id);
-                }], 'id');
-        };
+        return JSONResult::success([
+            'data' => [
+                'isBookmarked' => auth()->user()->toggleBookmark($feedMessage),
+            ]
+        ]);
     }
 
     /**
-     * The closure for eager loading user relations on feed messages.
+     * Mute the conversation of a feed message.
      *
-     * @param BelongsTo $belongsTo
+     * @param FeedMessage $feedMessage
+     *
+     * @return JsonResponse
      */
-    private function eagerLoadUser(BelongsTo $belongsTo)
+    function mute(FeedMessage $feedMessage): JsonResponse
     {
-        $belongsTo->withProfileEagerLoad(auth()->user());
+        $user = auth()->user();
+        $isMuted = !$user->hasMutedConversation($feedMessage);
+        $user->setConversationMuted($feedMessage, $isMuted);
+
+        return JSONResult::success([
+            'data' => [
+                'isMuted' => $isMuted,
+            ]
+        ]);
+    }
+
+    /**
+     * Vote in the poll of a feed message.
+     *
+     * @param VoteFeedPollRequest $request
+     * @param FeedMessage         $feedMessage
+     *
+     * @return JsonResponse
+     * @throws AuthorizationException
+     */
+    function vote(VoteFeedPollRequest $request, FeedMessage $feedMessage): JsonResponse
+    {
+        $data = $request->validated();
+        $user = auth()->user();
+        $feedMessage->load(['user', 'poll']);
+
+        if ($feedMessage->poll === null) {
+            throw new NotFoundHttpException(__('This message doesn’t have a poll.'));
+        }
+
+        if (!$user->canInteractWith($feedMessage->user)) {
+            throw new AuthorizationException(__('You are not allowed to engage with this user.'));
+        }
+
+        if (!$feedMessage->poll->vote($user, $data['option_id'])) {
+            throw new ConflictHttpException(__('This poll can’t take your vote.'));
+        }
+
+        $feedMessage->poll->load(FeedPoll::resultEagerLoads($user));
+
+        return JSONResult::success([
+            'data' => $feedMessage->poll->resultsFor($user),
+        ]);
     }
 
     /**

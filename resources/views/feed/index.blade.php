@@ -38,6 +38,16 @@
                     <x-underlined-tab :href="route('feed.index')" :selected="!$following" data-feed-tab="for-you">{{ __('For you') }}</x-underlined-tab>
 
                     <x-underlined-tab :href="route('feed.index', ['tab' => 'following'])" :selected="$following" data-feed-tab="following">{{ __('Following') }}</x-underlined-tab>
+
+                    <a
+                        class="flex items-center pl-4 pr-2 text-secondary hover:text-primary"
+                        href="{{ route('feed.bookmarks') }}"
+                        title="{{ __('Bookmarks') }}"
+                        wire:navigate
+                    >
+                        @svg('bookmark', 'fill-current', ['width' => '18', 'aria-hidden' => 'true'])
+                        <span class="sr-only">{{ __('Bookmarks') }}</span>
+                    </a>
                 </nav>
             </section>
         @endauth

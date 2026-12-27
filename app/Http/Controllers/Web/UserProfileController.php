@@ -40,6 +40,7 @@ class UserProfileController extends Controller
             'isBlocked' => $authUser !== null && $user->blockers()
                 ->where('user_id', '=', $authUser->id)
                 ->exists(),
+            'isMuted' => $authUser?->hasMuted($user) ?? false,
             'isBlockedBy' => $authUser !== null && $user->hasBlocked($authUser),
             'isFollowed' => $authUser !== null && $user->followers()
                 ->where('user_id', '=', $authUser->id)

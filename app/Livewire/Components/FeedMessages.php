@@ -63,17 +63,29 @@ class FeedMessages extends Component
     public bool $following = false;
 
     /**
+     * Whether the signed-in user's bookmarks are listed.
+     *
+     * @var bool $bookmarked
+     */
+    #[Locked]
+    public bool $bookmarked = false;
+
+    /**
      * Prepare the component.
      *
      * @param FeedMessage|null $parentMessage
      * @param User|null        $user
      * @param Hashtag|null     $hashtag
      * @param bool             $following
+     * @param bool             $bookmarked
      *
      * @return void
      */
-    public function mount(?FeedMessage $parentMessage = null, ?User $user = null, ?Hashtag $hashtag = null, bool $following = false): void
+    public function mount(?FeedMessage $parentMessage = null, ?User $user = null, ?Hashtag $hashtag = null, bool $following = false, bool $bookmarked = false): void
     {
+        abort_if($bookmarked && !auth()->check(), 403);
+
+        $this->bookmarked = $bookmarked;
         $this->parentMessage = $parentMessage;
         $this->user = $user;
         $this->hashtag = $hashtag;
@@ -119,12 +131,17 @@ class FeedMessages extends Component
         }
 
         $query = match (true) {
+            $this->bookmarked => $authUser->bookmarkedFeedMessages()
+                ->visibleTo($authUser)
+                ->orderByPivot('id', 'desc'),
             $this->parentMessage !== null => $this->parentMessage->replies()
+                ->notMutedBy($authUser, false)
                 ->orderBy('created_at', 'desc'),
             $this->user !== null => $this->user->feedMessages()
                 ->orderBy('is_pinned', 'desc')
                 ->orderBy('created_at', 'desc'),
             $this->hashtag !== null => $this->hashtag->feedMessages()
+                ->notMutedBy($authUser)
                 ->orderBy('created_at', 'desc'),
             default => MessageList::query($this->following)
                 ->orderByDesc('id'),
@@ -156,6 +173,7 @@ class FeedMessages extends Component
     protected function isRanked(): bool
     {
         return !$this->following
+            && !$this->bookmarked
             && $this->parentMessage === null
             && $this->user === null
             && $this->hashtag === null;

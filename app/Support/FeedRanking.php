@@ -110,13 +110,22 @@ final class FeedRanking
     private ?User $viewer;
 
     /**
+     * Whether the messages are loaded for the API.
+     *
+     * @var bool $forResource
+     */
+    private bool $forResource;
+
+    /**
      * Create a new ranking.
      *
      * @param User|null $viewer
+     * @param bool      $forResource
      */
-    public function __construct(?User $viewer)
+    public function __construct(?User $viewer, bool $forResource = false)
     {
         $this->viewer = $viewer;
+        $this->forResource = $forResource;
     }
 
     /**
@@ -152,7 +161,7 @@ final class FeedRanking
         $ranking = $this->ranking($rankedAt);
         $feedMessages = collect();
 
-        // Fill the gaps deleted messages leave.
+        // Fill the gaps deleted and muted messages leave.
         do {
             $ids = $this->idsAt($ranking, $position, $perPage + 1 - $feedMessages->count());
             $positions = array_flip($ids);
@@ -187,7 +196,11 @@ final class FeedRanking
             return new EloquentCollection();
         }
 
-        return FeedMessage::forLockup($this->viewer)
+        $query = $this->forResource
+            ? FeedMessage::forResource($this->viewer)
+            : FeedMessage::forLockup($this->viewer);
+
+        return $query->notMutedBy($this->viewer)
             ->whereKey($ids)
             ->get();
     }

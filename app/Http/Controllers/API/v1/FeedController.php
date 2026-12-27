@@ -10,9 +10,13 @@ use App\Http\Resources\FeedMessageResource;
 use App\Models\FeedMessage;
 use App\Models\Hashtag;
 use App\Models\User;
+use App\Support\FeedRanking;
+use App\Support\GlyphCatalog;
+use App\Support\TrendingHashtags;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Pagination\CursorPaginator;
 
 class FeedController extends Controller
 {
@@ -28,7 +32,6 @@ class FeedController extends Controller
     {
         $data = $request->validated();
         $user = auth()->user();
-        $reactionsLoader = FeedMessage::reactionsLoader($user);
 
         $feedMessage = FeedMessage::createFor($user, [
             'parent_id' => $data['parent_id'] ?? null,
@@ -38,51 +41,14 @@ class FeedController extends Controller
             'is_reshare' => $data['is_reshare'] ?? false,
             'is_spoiler' => $data['is_spoiler'] ?? false,
             'mentions' => $data['mentions'] ?? [],
+            'poll' => $data['poll'] ?? null,
         ]);
-
-        $feedMessage->load(array_filter([
-            'user' => fn($query) => $this->eagerLoadUser($query),
-            'reactions' => $reactionsLoader,
-            'parentMessage' => function ($query) use ($reactionsLoader, $user) {
-                $query->with(array_filter([
-                    'user' => fn($query) => $this->eagerLoadUser($query),
-                    'reactions' => $reactionsLoader,
-                ]))
-                    ->when($user, $this->authReShareState());
-            }
-        ]));
 
         return JSONResult::success([
-            'data' => FeedMessageResource::collection([$feedMessage]),
+            'data' => FeedMessageResource::collection([
+                FeedMessage::forResource($user)->findOrFail($feedMessage->id),
+            ]),
         ]);
-    }
-
-    /**
-     * Returns the closure for eager loading the auth user's re-share state.
-     *
-     * @return callable
-     */
-    private function authReShareState(): callable
-    {
-        return function ($query, $user) {
-            $query
-                ->withExists(['simpleReShares as isReShared' => function ($query) use ($user) {
-                    $query->where('user_id', '=', $user->id);
-                }])
-                ->withMax(['simpleReShares as my_reshare_id' => function ($query) use ($user) {
-                    $query->where('user_id', '=', $user->id);
-                }], 'id');
-        };
-    }
-
-    /**
-     * The closure for eager loading user relations on feed messages.
-     *
-     * @param BelongsTo $belongsTo
-     */
-    private function eagerLoadUser(BelongsTo $belongsTo)
-    {
-        $belongsTo->withProfileEagerLoad(auth()->user());
     }
 
     /**
@@ -95,39 +61,20 @@ class FeedController extends Controller
     function home(GetPaginatedRequest $request): JsonResponse
     {
         $data = $request->validated();
-
-        // Get the auth user
         $user = auth()->user();
-        $reactionsLoader = FeedMessage::reactionsLoader($user);
 
         $userIDs = $user->following()
             ->pluck(User::TABLE_NAME . '.id')
             ->add($user->id);
 
         $feed = FeedMessage::noReplies()
-            ->with(array_filter([
-                'user' => fn($query) => $this->eagerLoadUser($query),
-                'reactions' => $reactionsLoader,
-                'parentMessage' => function ($query) use ($reactionsLoader, $user) {
-                    $query->with(array_filter([
-                        'user' => fn($query) => $this->eagerLoadUser($query),
-                        'reactions' => $reactionsLoader,
-                    ]))
-                        ->when($user, $this->authReShareState());
-                }
-            ]))
-            ->when($user, $this->authReShareState())
+            ->notMutedBy($user)
+            ->forResource($user)
             ->whereIn('user_id', $userIDs)
             ->orderByDesc('created_at')
             ->cursorPaginate($data['limit'] ?? 25);
 
-        // Get next page url minus domain
-        $nextPageURL = str_replace($request->root(), '', $feed->nextPageUrl() ?? '');
-
-        return JSONResult::success([
-            'data' => FeedMessageResource::collection($feed),
-            'next' => empty($nextPageURL) ? null : $nextPageURL
-        ]);
+        return $this->paginated($request, $feed);
     }
 
     /**
@@ -141,29 +88,83 @@ class FeedController extends Controller
     {
         $data = $request->validated();
         $user = auth()->user();
-        $reactionsLoader = FeedMessage::reactionsLoader($user);
 
         $feed = FeedMessage::noReplies()
-            ->with(array_filter([
-                'user' => fn($query) => $this->eagerLoadUser($query),
-                'reactions' => $reactionsLoader,
-                'parentMessage' => function ($query) use ($reactionsLoader, $user) {
-                    $query->with(array_filter([
-                        'user' => fn($query) => $this->eagerLoadUser($query),
-                        'reactions' => $reactionsLoader,
-                    ]))
-                        ->when($user, $this->authReShareState());
-                }
-            ]))
-            ->when($user, $this->authReShareState())
+            ->notMutedBy($user)
+            ->forResource($user)
             ->orderByDesc('created_at')
             ->cursorPaginate($data['limit'] ?? 25);
 
-        $nextPageURL = str_replace($request->root(), '', $feed->nextPageUrl() ?? '');
+        return $this->paginated($request, $feed);
+    }
+
+    /**
+     * Returns the feed messages ranked for the user.
+     *
+     * @param GetPaginatedRequest $request
+     *
+     * @return JsonResponse
+     */
+    function forYou(GetPaginatedRequest $request): JsonResponse
+    {
+        $data = $request->validated();
+
+        $feed = (new FeedRanking(auth()->user(), true))
+            ->paginate(CursorPaginator::resolveCurrentCursor(), $data['limit'] ?? 25, 'cursor');
+
+        return $this->paginated($request, $feed);
+    }
+
+    /**
+     * Returns the feed messages the user bookmarked.
+     *
+     * @param GetPaginatedRequest $request
+     *
+     * @return JsonResponse
+     */
+    function bookmarks(GetPaginatedRequest $request): JsonResponse
+    {
+        $data = $request->validated();
+        $user = auth()->user();
+
+        $feed = $user->bookmarkedFeedMessages()
+            ->visibleTo($user)
+            ->forResource($user)
+            ->orderByPivot('id', 'desc')
+            ->cursorPaginate($data['limit'] ?? 25);
+
+        return $this->paginated($request, $feed);
+    }
+
+    /**
+     * Returns the stickers and custom emoji the user can post.
+     *
+     * @return JsonResponse
+     */
+    function glyphs(): JsonResponse
+    {
+        $user = auth()->user();
 
         return JSONResult::success([
-            'data' => FeedMessageResource::collection($feed),
-            'next' => empty($nextPageURL) ? null : $nextPageURL
+            'data' => [
+                'stickers' => GlyphCatalog::stickersFor($user),
+                'emoji' => GlyphCatalog::emojiFor($user),
+            ],
+        ]);
+    }
+
+    /**
+     * Returns the hashtags trending in the feed.
+     *
+     * @return JsonResponse
+     */
+    function trendingHashtags(): JsonResponse
+    {
+        return JSONResult::success([
+            'data' => array_map(fn (array $hashtag) => [
+                'name' => $hashtag['name'],
+                'messageCount' => $hashtag['count'],
+            ], TrendingHashtags::get()),
         ]);
     }
 
@@ -179,29 +180,31 @@ class FeedController extends Controller
     {
         $data = $request->validated();
         $user = auth()->user();
-        $reactionsLoader = FeedMessage::reactionsLoader($user);
 
         $feed = $hashtag->feedMessages()
-            ->with(array_filter([
-                'user' => fn($query) => $this->eagerLoadUser($query),
-                'reactions' => $reactionsLoader,
-                'parentMessage' => function ($query) use ($reactionsLoader, $user) {
-                    $query->with(array_filter([
-                        'user' => fn($query) => $this->eagerLoadUser($query),
-                        'reactions' => $reactionsLoader,
-                    ]))
-                        ->when($user, $this->authReShareState());
-                }
-            ]))
-            ->when($user, $this->authReShareState())
+            ->notMutedBy($user)
+            ->forResource($user)
             ->orderByDesc('created_at')
             ->cursorPaginate($data['limit'] ?? 25);
 
+        return $this->paginated($request, $feed);
+    }
+
+    /**
+     * Returns the response of a page of feed messages.
+     *
+     * @param Request         $request
+     * @param CursorPaginator $feed
+     *
+     * @return JsonResponse
+     */
+    private function paginated(Request $request, CursorPaginator $feed): JsonResponse
+    {
         $nextPageURL = str_replace($request->root(), '', $feed->nextPageUrl() ?? '');
 
         return JSONResult::success([
             'data' => FeedMessageResource::collection($feed),
-            'next' => empty($nextPageURL) ? null : $nextPageURL
+            'next' => empty($nextPageURL) ? null : $nextPageURL,
         ]);
     }
 }

@@ -250,6 +250,10 @@
             <x-circle-button type="button" tabindex="0" title="{{ __('Add emoji') }}" aria-label="{{ __('Add emoji') }}" data-picker-trigger x-on:click="activeTab === 'emoji' && pickerOpen ? closePicker() : openPicker('emoji', $event.currentTarget)">
                 @svg('face_smiling_inverse', 'fill-current shrink-0', ['width' => '16'])
             </x-circle-button>
+
+            <x-circle-button type="button" tabindex="0" title="{{ __('Add poll') }}" aria-label="{{ __('Add poll') }}" x-bind:aria-expanded="poll !== null" x-on:click="togglePoll()">
+                @svg('chart_bar', 'fill-current shrink-0', ['width' => '16'])
+            </x-circle-button>
         </div>
 
         <div class="flex gap-4 items-center ml-auto">
@@ -260,10 +264,39 @@
 
             <x-button
                 x-on:click="submit()"
-                x-bind:disabled="(charCount == 0 && selectedGifs.length == 0) || charCount > charLimit"
+                x-bind:disabled="(charCount == 0 && selectedGifs.length == 0) || charCount > charLimit || !pollIsValid"
             >{{ $this->isReply ? __('Reply') : __('Post') }}</x-button>
         </div>
     </div>
+
+    <template x-if="poll !== null">
+        <div class="flex flex-col gap-2 max-w-prose p-3 border border-primary rounded-lg" role="group" aria-label="{{ __('Poll') }}">
+            @for ($index = 0; $index < \App\Models\FeedPoll::MAX_OPTIONS; $index++)
+                @php($optionLabel = $index < \App\Models\FeedPoll::MIN_OPTIONS ? __('Option :x', ['x' => $index + 1]) : __('Option :x (optional)', ['x' => $index + 1]))
+
+                <x-input
+                    class="w-full"
+                    type="text"
+                    maxlength="{{ \App\Models\FeedPollOption::MAX_LENGTH }}"
+                    placeholder="{{ $optionLabel }}"
+                    aria-label="{{ $optionLabel }}"
+                    x-model="poll.options[{{ $index }}]"
+                />
+            @endfor
+
+            <div class="flex items-center justify-between gap-2">
+                <x-select width="w-auto" aria-label="{{ __('Poll length') }}" x-model.number="poll.duration">
+                    @foreach (\App\Models\FeedPoll::DURATIONS as $minutes)
+                        <option value="{{ $minutes }}">{{ \Carbon\CarbonInterval::minutes($minutes)->cascade()->forHumans(['skip' => 'week']) }}</option>
+                    @endforeach
+                </x-select>
+
+                <x-outlined-button x-on:click="togglePoll()">{{ __('Remove Poll') }}</x-outlined-button>
+            </div>
+
+            <p class="h-4 text-xs text-red-500" role="alert" x-text="pollHasDuplicates ? {{ Js::from(__('Each option needs to be different.')) }} : ''"></p>
+        </div>
+    </template>
     @if ($this->isReply)
         </div>
 
@@ -504,9 +537,28 @@
                 mentionQueryText: '',
                 mentionSearchTimeout: null,
                 mentionSearchToken: 0,
+                poll: null,
 
                 get replyExpanded() {
-                    return this.replyFocused || this.charCount > 0 || this.selectedGifs.length > 0 || this.attachments.length > 0
+                    return this.replyFocused || this.charCount > 0 || this.selectedGifs.length > 0 || this.attachments.length > 0 || this.poll !== null
+                },
+
+                get pollOptions() {
+                    return this.poll === null ? [] : this.poll.options.map(option => option.replace(/[<>]/g, '').trim()).filter(Boolean)
+                },
+
+                get pollHasDuplicates() {
+                    return new Set(this.pollOptions.map(option => option.toLowerCase())).size !== this.pollOptions.length
+                },
+
+                get pollIsValid() {
+                    return this.poll === null || (this.pollOptions.length >= {{ \App\Models\FeedPoll::MIN_OPTIONS }} && !this.pollHasDuplicates)
+                },
+
+                togglePoll() {
+                    this.poll = this.poll === null
+                        ? { options: Array({{ \App\Models\FeedPoll::MAX_OPTIONS }}).fill(''), duration: {{ \App\Models\FeedPoll::DEFAULT_DURATION }} }
+                        : null
                 },
 
                 get draftKey() {
@@ -702,6 +754,7 @@
                     this.historyIndex = 0
                     this.selectedGifs = []
                     this.mentions = []
+                    this.poll = null
                     this.closeMentionDropdown()
                     localStorage.removeItem(this.draftKey)
                 },
@@ -711,6 +764,7 @@
 
                     this.$wire.set('content', fullContent)
                     this.$wire.set('mentions', this.mentions)
+                    this.$wire.set('poll', this.poll === null ? null : { options: this.pollOptions, duration: this.poll.duration })
                     this.$wire.submit()
                 },
                 onPaste(e) {

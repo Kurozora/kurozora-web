@@ -7,6 +7,7 @@ use App\Http\Controllers\Web\LegalController;
 use App\Http\Controllers\Web\MeController;
 use App\Http\Controllers\Web\Profile\AchievementController;
 use App\Http\Controllers\Web\Profile\BlockedController;
+use App\Http\Controllers\Web\Profile\MutedController;
 use App\Http\Controllers\Web\Profile\FavoriteController;
 use App\Http\Controllers\Web\Profile\FollowerController;
 use App\Http\Controllers\Web\Profile\FollowingController;
@@ -127,6 +128,15 @@ Route::prefix('/profile')
 
                         Route::get('/privacy/blocked', [BlockedController::class, 'settings'])
                             ->name('.settings.privacy.blocked');
+
+                        Route::get('/privacy/muted/users', [MutedController::class, 'users'])
+                            ->name('.settings.privacy.muted.users');
+
+                        Route::get('/privacy/muted/words', [MutedController::class, 'words'])
+                            ->name('.settings.privacy.muted.words');
+
+                        Route::get('/privacy/muted/conversations', [MutedController::class, 'conversations'])
+                            ->name('.settings.privacy.muted.conversations');
 
                         Route::get('/contributions', [SettingsController::class, 'contributions'])
                             ->name('.settings.contributions');

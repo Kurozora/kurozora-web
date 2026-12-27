@@ -82,6 +82,7 @@ class MessageList extends Component
 
         return FeedMessage::noReplies()
             ->visibleTo($authUser)
+            ->notMutedBy($authUser)
             ->when($following && $authUser, fn ($query) => $query->followedBy($authUser));
     }
 

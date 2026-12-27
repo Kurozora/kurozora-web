@@ -1322,7 +1322,8 @@
             "description": "Follow people, post updates, and write reviews.",
             "support": {
                 "kurozora": {
-                    "value": true
+                    "value": true,
+                    "note": "With polls, GIFs, stickers, bookmarks, and muting of people, conversations, and words."
                 },
                 "anidb": {
                     "value": true

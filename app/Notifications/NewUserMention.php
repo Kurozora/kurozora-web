@@ -61,11 +61,15 @@ class NewUserMention extends Notification
 
         $actor = $this->model->user;
 
-        if ($actor instanceof User && $notifiable->hasBlocked($actor)) {
+        if ($actor instanceof User && ($notifiable->hasBlocked($actor) || $notifiable->hasMuted($actor))) {
             return false;
         }
 
         if ($this->model instanceof FeedMessage) {
+            if ($notifiable->silences($this->model)) {
+                return false;
+            }
+
             $rootAuthor = $this->resolveRootAuthor($this->model);
 
             if ($rootAuthor instanceof User

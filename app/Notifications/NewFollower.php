@@ -47,7 +47,7 @@ class NewFollower extends Notification implements ShouldQueue
     }
 
     /**
-     * Suppress delivery if the notifiable user has blocked the actor.
+     * Suppress delivery if the notifiable user has blocked or muted the actor.
      *
      * @param mixed  $notifiable
      * @param string $channel
@@ -56,7 +56,11 @@ class NewFollower extends Notification implements ShouldQueue
      */
     public function shouldSend(mixed $notifiable, string $channel): bool
     {
-        return !($notifiable instanceof User) || !$notifiable->hasBlocked($this->follower);
+        if (!($notifiable instanceof User)) {
+            return true;
+        }
+
+        return !$notifiable->hasBlocked($this->follower) && !$notifiable->hasMuted($this->follower);
     }
 
     /**

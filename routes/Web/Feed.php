@@ -15,6 +15,10 @@ Route::prefix('feed')
         Route::get('/mentions/search', [FeedController::class, 'searchMentions'])
             ->name('.mentions.search');
 
+        Route::get('/bookmarks', [FeedController::class, 'bookmarks'])
+            ->middleware('auth')
+            ->name('.bookmarks');
+
         Route::get('/tags/{hashtag}', [FeedController::class, 'tag'])
             ->name('.tags');
 

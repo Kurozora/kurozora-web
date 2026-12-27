@@ -90,13 +90,7 @@ class FeedActivity extends Component
                 ]);
         } else {
             $query = $this->feedMessage->quoteReShares()
-                ->with(FeedMessage::lockupEagerLoads($authUser))
-                ->withCount(['replies', 'reShares'])
-                ->when($authUser, function ($query, $user) {
-                    $query->withExists(['simpleReShares as isReShared' => function ($query) use ($user) {
-                        $query->where('user_id', '=', $user->id);
-                    }]);
-                });
+                ->forLockup($authUser);
         }
 
         match ($this->sort) {

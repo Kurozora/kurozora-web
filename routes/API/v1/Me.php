@@ -6,6 +6,7 @@ use App\Http\Controllers\API\v1\MeEmailVerificationNotificationController;
 use App\Http\Controllers\API\v1\MePasswordController;
 use App\Http\Controllers\API\v1\MeTimeoutAppealController;
 use App\Http\Controllers\API\v1\UserAppThemeController;
+use App\Http\Controllers\API\v1\UserMuteController;
 
 Route::prefix('/me')
     ->name('.me')
@@ -36,6 +37,26 @@ Route::prefix('/me')
         Route::get('/blocked', [MeController::class, 'getBlocked'])
             ->middleware('auth.kurozora')
             ->name('.blocked');
+
+        Route::get('/muted/users', [UserMuteController::class, 'users'])
+            ->middleware('auth.kurozora')
+            ->name('.muted.users');
+
+        Route::get('/muted/conversations', [UserMuteController::class, 'conversations'])
+            ->middleware('auth.kurozora')
+            ->name('.muted.conversations');
+
+        Route::get('/muted/words', [UserMuteController::class, 'words'])
+            ->middleware('auth.kurozora')
+            ->name('.muted.words');
+
+        Route::post('/muted/words', [UserMuteController::class, 'muteWord'])
+            ->middleware('auth.kurozora')
+            ->name('.muted.words.store');
+
+        Route::post('/muted/words/delete', [UserMuteController::class, 'unmuteWord'])
+            ->middleware('auth.kurozora')
+            ->name('.muted.words.delete');
 
         Route::get('/followers', [MeController::class, 'getFollowers'])
             ->middleware('auth.kurozora')

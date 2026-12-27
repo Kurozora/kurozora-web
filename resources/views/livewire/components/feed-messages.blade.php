@@ -24,6 +24,10 @@
         </div>
     @endif
 
+    @if ($bookmarked && $this->feedMessages->isEmpty())
+        <x-empty-state :inset="false" icon="bookmark_fill" :heading="__('No Bookmarks')" :description="__('Bookmark a message to find it here later.')" />
+    @endif
+
     <div class="flex justify-center {{ $user !== null ? 'xl:safe-area-inset' : '' }}">
         <x-spinner class="pt-4 pb-4" wire:target="loadMore" />
     </div>

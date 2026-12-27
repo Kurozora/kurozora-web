@@ -29,8 +29,9 @@
     </x-slot:appArgument>
 
     <main
-        x-data="profileActions({{ Js::from(['id' => $user->id, 'blocked' => $isBlocked, 'followersCount' => $user->followers_count]) }})"
+        x-data="profileActions({{ Js::from(['id' => $user->id, 'blocked' => $isBlocked, 'muted' => $isMuted, 'followersCount' => $user->followers_count]) }})"
         x-on:user-blocked.window="syncBlock($event.detail)"
+        x-on:user-muted.window="syncMute($event.detail)"
         x-on:followers-badge-refresh.window="syncFollowers($event.detail)"
         x-on:user-actions-failed.window="busy = false"
     >
@@ -95,6 +96,15 @@
 
                                     @auth
                                         @if (!$isOwner)
+                                            <button
+                                                class="block w-full pl-4 pr-4 pt-2 pb-2 text-primary text-xs text-center font-semibold hover:bg-tertiary focus:bg-secondary"
+                                                x-on:click="toggleMute()"
+                                                x-bind:disabled="busy"
+                                                x-text="muted ? {{ Js::from(__('Unmute')) }} : {{ Js::from(__('Mute')) }}"
+                                            >
+                                                {{ $isMuted ? __('Unmute') : __('Mute') }}
+                                            </button>
+
                                             <button
                                                 class="block w-full pl-4 pr-4 pt-2 pb-2 text-red-500 text-xs text-center font-semibold hover:bg-tertiary focus:bg-secondary"
                                                 x-on:click="$dispatch('open-modal', { id: 'block-user' })"

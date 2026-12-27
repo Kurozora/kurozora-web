@@ -46,6 +46,10 @@ class LikeNotificationService
             return;
         }
 
+        if ($author->hasMuted($liker) || $author->hasMutedConversation($feedMessage)) {
+            return;
+        }
+
         [$notification, $isNews] = $this->locked($author, function () use ($author, $liker, $feedMessage) {
             $notifications = $this->notificationsOf($author);
             $likerID = (string) $liker->id;

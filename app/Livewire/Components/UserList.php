@@ -76,6 +76,7 @@ class UserList extends Component
                 ->orderBy(UserAchievement::TABLE_NAME . '.created_at')
                 ->orderBy(Achievement::TABLE_NAME . '.name'),
             'blocked' => $this->blockedUsers(),
+            'muted' => $this->mutedUsers(),
         };
 
         return $query->simplePaginate(self::PER_PAGE)
@@ -114,6 +115,21 @@ class UserList extends Component
             ->with(['media'])
             ->withCount(['followers'])
             ->orderBy(UserBlock::TABLE_NAME . '.created_at', 'desc');
+    }
+
+    /**
+     * The accounts the user muted.
+     *
+     * @return Relation
+     */
+    protected function mutedUsers(): Relation
+    {
+        abort_unless(auth()->id() === $this->user->id, 403);
+
+        return $this->user->mutedUsers()
+            ->with(['media'])
+            ->withCount(['followers'])
+            ->orderByPivot('id', 'desc');
     }
 
     /**

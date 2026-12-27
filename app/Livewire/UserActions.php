@@ -21,6 +21,7 @@ use App\Models\AppTheme;
 use App\Models\ContributionChange;
 use App\Models\Episode;
 use App\Models\FeedMessage;
+use App\Models\FeedPoll;
 use App\Models\FieldLock;
 use App\Models\Game;
 use App\Models\LibraryEmbed;
@@ -31,6 +32,7 @@ use App\Models\Report;
 use App\Models\Season;
 use App\Models\User;
 use App\Models\UserLibrary;
+use App\Models\UserMutedWord;
 use App\Notifications\NewFollower;
 use App\Services\AchievementService;
 use App\Services\ContributionService;
@@ -619,6 +621,144 @@ class UserActions extends Component
     }
 
     /**
+     * Toggle whether the signed-in user mutes another user.
+     *
+     * @param int $id
+     *
+     * @return void
+     */
+    #[On('user-mute')]
+    public function toggleMute(int $id): void
+    {
+        $authUser = $this->user();
+
+        if ($authUser === null) {
+            return;
+        }
+
+        $user = User::findOrFail($id);
+
+        if ($user->is($authUser)) {
+            return;
+        }
+
+        $muted = $authUser->toggleMute($user);
+
+        $this->dispatch('user-muted', id: $user->id, muted: $muted);
+        $this->dispatch('present-notice', kind: $muted ? 'muted' : 'unmuted');
+    }
+
+    /**
+     * Mute or unmute the conversation of a feed message for the signed-in user.
+     *
+     * @param int  $id
+     * @param bool $muted
+     *
+     * @return void
+     */
+    #[On('feed-message-mute')]
+    public function setFeedMessageMuted(int $id, bool $muted): void
+    {
+        $user = $this->user();
+
+        if ($user === null) {
+            return;
+        }
+
+        $user->setConversationMuted(FeedMessage::findOrFail($id), $muted);
+
+        $this->dispatch('feed-message-muted', id: $id, muted: $muted);
+        $this->dispatch('present-notice', kind: $muted ? 'muted' : 'unmuted');
+    }
+
+    /**
+     * Mute or unmute a word for the signed-in user.
+     *
+     * @param string $word
+     * @param bool   $muted
+     *
+     * @return void
+     */
+    #[On('word-mute')]
+    public function setWordMuted(string $word, bool $muted): void
+    {
+        $user = $this->user();
+
+        if ($user === null) {
+            return;
+        }
+
+        $word = UserMutedWord::normalize($word);
+
+        abort_if($word === '' || mb_strlen($word) > UserMutedWord::MAX_LENGTH, 422);
+
+        if (!$muted) {
+            $user->mutedWords()->where('word', '=', $word)->delete();
+        } else if ($user->muteWord($word) === null) {
+            $this->presentAlert(title: __('Muted Words'), message: __('You can mute up to :x words.', ['x' => UserMutedWord::MAX_COUNT]));
+            $muted = false;
+        }
+
+        $this->dispatch('word-muted', word: $word, muted: $muted);
+    }
+
+    /**
+     * Toggle whether the signed-in user bookmarks a feed message.
+     *
+     * @param int $id
+     *
+     * @return void
+     */
+    #[On('feed-message-bookmark')]
+    public function toggleFeedMessageBookmark(int $id): void
+    {
+        $user = $this->user();
+
+        if ($user === null) {
+            return;
+        }
+
+        $feedMessage = FeedMessage::findOrFail($id);
+        $bookmarked = $user->toggleBookmark($feedMessage);
+
+        $this->dispatch('feed-message-bookmarked', id: $feedMessage->id, bookmarked: $bookmarked);
+    }
+
+    /**
+     * Vote in the poll of a feed message.
+     *
+     * @param int $id
+     * @param int $optionID
+     *
+     * @return void
+     */
+    #[On('feed-poll-vote')]
+    public function voteInFeedPoll(int $id, int $optionID): void
+    {
+        $user = $this->user();
+
+        if ($user === null) {
+            return;
+        }
+
+        $feedMessage = FeedMessage::with(['user', 'poll'])->findOrFail($id);
+
+        if ($feedMessage->poll === null) {
+            return;
+        }
+
+        if (!$user->canInteractWith($feedMessage->user)) {
+            $this->presentAlert(title: __('Poll'), message: __('You are not allowed to engage with this user.'));
+        } else {
+            $feedMessage->poll->vote($user, $optionID);
+        }
+
+        $feedMessage->poll->load(FeedPoll::resultEagerLoads($user));
+
+        $this->dispatch('feed-poll-voted', id: $feedMessage->id, poll: $feedMessage->poll->resultsFor($user));
+    }
+
+    /**
      * Toggle whether the signed-in user follows another user.
      *
      * @param int $id
@@ -744,7 +884,7 @@ class UserActions extends Component
             return;
         }
 
-        abort_if(mb_strlen($content) > FeedMessage::maxContentLength(), 422);
+        abort_if(FeedMessage::contentLength($content) > FeedMessage::maxContentLength(), 422);
 
         $feedMessage = FeedMessage::findOrFail($id);
 
@@ -786,7 +926,7 @@ class UserActions extends Component
             return;
         }
 
-        abort_if(mb_strlen($content) > FeedMessage::maxContentLength(), 422);
+        abort_if(FeedMessage::contentLength($content) > FeedMessage::maxContentLength(), 422);
 
         $feedMessage = FeedMessage::find($id);
 

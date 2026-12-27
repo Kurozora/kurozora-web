@@ -8,6 +8,7 @@ use App\Http\Controllers\API\v1\PasskeyController;
 use App\Http\Controllers\API\v1\RegistrationController;
 use App\Http\Controllers\API\v1\TwoFactorChallengeController;
 use App\Http\Controllers\API\v1\UserBlockController;
+use App\Http\Controllers\API\v1\UserMuteController;
 use App\Http\Controllers\API\v1\UserController;
 use App\Http\Controllers\API\v1\UserFavoriteController;
 use App\Http\Controllers\API\v1\UserListRandomController;
@@ -75,6 +76,10 @@ Route::prefix('/users')
                 Route::post('/block', [UserBlockController::class, 'blockUser'])
                     ->middleware(['auth.kurozora', 'user.not-timed-out'])
                     ->name('.block');
+
+                Route::post('/mute', [UserMuteController::class, 'muteUser'])
+                    ->middleware('auth.kurozora')
+                    ->name('.mute');
 
                 Route::get('/timeout', [UserTimeoutController::class, 'show'])
                     ->middleware(['auth.kurozora', 'can:moderate'])

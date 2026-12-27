@@ -25,6 +25,9 @@
     $totalHearts = (int) $displayMessage->hearts_count;
     $isHearted = $authUser && $authUser->getCurrentHeartValueFor($displayMessage) == \App\Enums\FeedVoteType::Heart;
     $isReShared = (bool) $displayMessage->isReShared;
+    $isBookmarked = (bool) $displayMessage->isBookmarked;
+    $isMuted = $authUser?->hasMutedConversation($displayMessage) ?? false;
+    $isAuthorMuted = $authUser?->hasMuted($displayMessage->user) ?? false;
     $reSharesCount = (int) $displayMessage->re_shares_count;
     $canEdit = $authUser?->can('update', $displayMessage) ?? false;
     $canDelete = $authUser?->can('delete', $displayMessage) ?? false;
@@ -49,7 +52,10 @@
             'name' => $displayMessage->user->username,
             'followed' => (bool) $displayMessage->user->isFollowed,
             'blocked' => (bool) $displayMessage->user->isBlocked,
+            'muted' => $isAuthorMuted,
         ],
+        'bookmarked' => $isBookmarked,
+        'muted' => $isMuted,
         'detailsUrl' => route('feed.details', $displayMessage),
         'shareUrl' => route('feed.share', $displayMessage),
         'signInUrl' => route('sign-in'),
@@ -70,6 +76,9 @@
     x-on:feed-message-deleted.window="syncDelete($event.detail)"
     x-on:user-followed.window="syncFollow($event.detail)"
     x-on:user-blocked.window="syncBlock($event.detail)"
+    x-on:user-muted.window="syncAuthorMute($event.detail)"
+    x-on:feed-message-muted.window="syncMute($event.detail)"
+    x-on:feed-message-bookmarked.window="syncBookmark($event.detail)"
     x-on:user-actions-failed.window="busy = false"
     x-show="!deleted"
     role="article"
@@ -175,6 +184,10 @@
                     </div>
                 @endif
 
+                @if ($displayMessage->poll)
+                    <x-feed.poll class="mt-2 pointer-events-auto" :feed-message="$displayMessage" />
+                @endif
+
                 @if ($quoteParent)
                     <a class="relative flex flex-col mt-2 p-3 border border-primary rounded-lg bg-secondary hover:bg-tertiary pointer-events-auto"
                        href="{{ route('feed.details', $quoteParent) }}"
@@ -248,7 +261,25 @@
                     </x-square-button>
                 </div>
 
-                <div class="relative">
+                <div class="relative flex">
+                    <x-square-button
+                        :class="$isBookmarked ? 'text-tint' : ''"
+                        x-bind:class="{ 'text-tint': bookmarked }"
+                        x-bind:style="bookmarked ? { color: 'var(--tint-color)' } : {}"
+                        :title="$isBookmarked ? __('Remove Bookmark') : __('Bookmark')"
+                        x-bind:title="bookmarked ? {{ Js::from(__('Remove Bookmark')) }} : {{ Js::from(__('Bookmark')) }}"
+                        x-bind:aria-pressed="bookmarked"
+                        x-on:click="bookmark()"
+                    >
+                        <span x-show="!bookmarked" @if ($isBookmarked) style="display: none;" @endif>
+                            @svg('bookmark', 'fill-current', ['width' => '18'])
+                        </span>
+
+                        <span x-show="bookmarked" @if (!$isBookmarked) style="display: none;" @endif>
+                            @svg('bookmark_fill', 'fill-current', ['width' => '18'])
+                        </span>
+                    </x-square-button>
+
                     {{-- More Options --}}
                     <x-dropdown id="feed-message-menu-{{ $displayMessage->id }}" align="right" width="48" :overflow="false" contentClasses="bg-secondary p-1" :auto-placement="true">
                         <x-slot:trigger>
@@ -266,6 +297,9 @@
                                 :can-delete="$canDelete"
                                 :hearted="$isHearted"
                                 :re-shared="$isReShared"
+                                :is-bookmarked="$isBookmarked"
+                                :is-muted="$isMuted"
+                                :is-author-muted="$isAuthorMuted"
                             />
                         </x-slot:content>
                     </x-dropdown>

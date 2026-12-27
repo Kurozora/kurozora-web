@@ -16,7 +16,6 @@ use App\Http\Resources\FeedMessageResource;
 use App\Http\Resources\MediaRatingResource;
 use App\Http\Resources\UserResource;
 use App\Http\Resources\UserResourceIdentity;
-use App\Models\FeedMessage;
 use App\Models\MediaRating;
 use App\Models\User;
 use App\Traits\Controller\WithStateVersionETag;
@@ -136,22 +135,8 @@ class UserController extends Controller
     public function getFeedMessages(GetPaginatedRequest $request, User $user): JsonResponse
     {
         $data = $request->validated();
-        $authUser = auth()->user();
-        $reactionsLoader = FeedMessage::reactionsLoader($authUser);
-
         $feedMessages = $user->feedMessages()
-            ->with(array_filter([
-                'user' => fn($query) => $this->eagerLoadUser($query),
-                'reactions' => $reactionsLoader,
-                'parentMessage' => function ($query) use ($reactionsLoader, $authUser) {
-                    $query->with(array_filter([
-                        'user' => fn($query) => $this->eagerLoadUser($query),
-                        'reactions' => $reactionsLoader,
-                    ]))
-                        ->when($authUser, $this->authReShareState());
-                }
-            ]))
-            ->when($authUser, $this->authReShareState())
+            ->forResource(auth()->user())
             ->orderBy('is_pinned', 'desc')
             ->orderBy('created_at', 'desc')
             ->cursorPaginate($data['limit'] ?? 25);
@@ -244,24 +229,6 @@ class UserController extends Controller
             'data' => MediaRatingResource::collection($mediaRatings),
             'next' => $nextPageURL
         ])->withHeaders($this->stateVersionHeaders($etag, $user));
-    }
-
-    /**
-     * Returns the closure for eager loading the auth user's re-share state.
-     *
-     * @return callable
-     */
-    private function authReShareState(): callable
-    {
-        return function ($query, $user) {
-            $query
-                ->withExists(['simpleReShares as isReShared' => function ($query) use ($user) {
-                    $query->where('user_id', '=', $user->id);
-                }])
-                ->withMax(['simpleReShares as my_reshare_id' => function ($query) use ($user) {
-                    $query->where('user_id', '=', $user->id);
-                }], 'id');
-        };
     }
 
     /**

@@ -31,6 +31,18 @@ Route::prefix('/messages')
             ->can('heart', 'feedMessage')
             ->name('.heart');
 
+        Route::post('/{feedMessage}/bookmark', [FeedMessageController::class, 'bookmark'])
+            ->middleware('auth.kurozora')
+            ->name('.bookmark');
+
+        Route::post('/{feedMessage}/mute', [FeedMessageController::class, 'mute'])
+            ->middleware('auth.kurozora')
+            ->name('.mute');
+
+        Route::post('/{feedMessage}/vote', [FeedMessageController::class, 'vote'])
+            ->middleware(['auth.kurozora', 'user.not-timed-out'])
+            ->name('.vote');
+
         Route::post('/{feedMessage}/report', [FeedMessageController::class, 'report'])
             ->middleware(['auth.kurozora', 'user.not-timed-out'])
             ->name('.report');

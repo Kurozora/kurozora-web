@@ -11,6 +11,7 @@ use App\Parsers\HashtagParser;
 use App\Parsers\MentionParser;
 use App\Support\GlyphCatalog;
 use App\Traits\Model\Reactable;
+use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -21,7 +22,9 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Laravel\Scout\Searchable;
 use Markdown;
 
@@ -39,6 +42,9 @@ class FeedMessage extends KModel
     const int MAX_CONTENT_LENGTH = 280;
     const int MAX_CONTENT_LENGTH_PRO = 500;
     const int MAX_CONTENT_LENGTH_PLUS = 1000;
+
+    // Number of images shown below the text
+    const int MAX_IMAGE_COUNT = 4;
 
     /**
      * The client-supplied mention candidates for the pending save.
@@ -88,7 +94,10 @@ class FeedMessage extends KModel
             $feedMessage->content = strip_tags(trim($feedMessage->content));
 
             // Parse mentions
-            $parser = new MentionParser($feedMessage, $feedMessage->mentionCandidates ?? []);
+            $parser = new MentionParser($feedMessage, [
+                ...$feedMessage->existingMentionCandidates(),
+                ...($feedMessage->mentionCandidates ?? []),
+            ]);
             $feedMessage->content_markdown = $parser->parse($feedMessage->content);
 
             // Render markdown
@@ -156,6 +165,10 @@ class FeedMessage extends KModel
         $feedMessage->mentionCandidates = $attributes['mentions'] ?? [];
         $feedMessage->save();
 
+        if (!empty($attributes['poll']) && !$isReShare) {
+            $feedMessage->attachPoll($attributes['poll']);
+        }
+
         if ($parentMessage !== null && $parentMessage->user->id !== $user->id) {
             if ($isReply) {
                 $parentMessage->user->notify(new NewFeedMessageReply($feedMessage));
@@ -165,6 +178,41 @@ class FeedMessage extends KModel
         }
 
         return $feedMessage;
+    }
+
+    /**
+     * Adds a poll to the message.
+     *
+     * @param array $poll
+     *
+     * @return void
+     */
+    protected function attachPoll(array $poll): void
+    {
+        DB::transaction(function () use ($poll) {
+            $this->poll()
+                ->create(['ends_at' => now()->addMinutes((int) $poll['duration'])])
+                ->options()
+                ->createMany(collect($poll['options'])->values()->map(fn (string $title, int $position) => [
+                    'position' => $position,
+                    'title' => Str::squish(strip_tags($title)),
+                ]));
+        });
+    }
+
+    /**
+     * Returns the validation rules of a new message's poll.
+     *
+     * @return array
+     */
+    public static function pollRules(): array
+    {
+        return [
+            'poll' => ['bail', 'sometimes', 'nullable', 'array'],
+            'poll.options' => ['bail', 'required_with:poll', 'array', 'min:' . FeedPoll::MIN_OPTIONS, 'max:' . FeedPoll::MAX_OPTIONS],
+            'poll.options.*' => ['bail', 'required', 'string', 'max:' . FeedPollOption::MAX_LENGTH, 'distinct:ignore_case', 'regex:/^[^<>]*$/'],
+            'poll.duration' => ['bail', 'required_with:poll', 'integer', Rule::in(FeedPoll::DURATIONS)],
+        ];
     }
 
     /**
@@ -191,29 +239,45 @@ class FeedMessage extends KModel
                     ]);
                 });
         };
+        $pollLoader = fn (HasOne $poll) => $poll->with(FeedPoll::resultEagerLoads($authUser));
 
         return array_filter([
             'user' => $userLoader,
             'reactions' => $reactionsLoader,
+            'poll' => $pollLoader,
             'linkPreview',
             'mentionModels',
             'hashtags.media',
-            'parentMessage' => function ($query) use ($userLoader, $reactionsLoader, $authUser) {
+            'parentMessage' => function ($query) use ($userLoader, $reactionsLoader, $pollLoader, $authUser) {
                 $query->with(array_filter([
                     'user' => $userLoader,
                     'reactions' => $reactionsLoader,
+                    'poll' => $pollLoader,
                     'linkPreview',
                     'mentionModels',
                     'hashtags.media',
                 ]));
 
                 if ($authUser !== null) {
-                    $query->withExists(['simpleReShares as isReShared' => function ($query) use ($authUser) {
-                        $query->where('user_id', '=', $authUser->id);
-                    }]);
+                    $query->withExists(static::viewerStates($authUser));
                 }
             },
         ]);
+    }
+
+    /**
+     * Returns the existence checks of what the given user did with a message.
+     *
+     * @param User $user
+     *
+     * @return array
+     */
+    public static function viewerStates(User $user): array
+    {
+        return [
+            'simpleReShares as isReShared' => fn ($query) => $query->where('user_id', '=', $user->id),
+            'bookmarks as isBookmarked' => fn ($query) => $query->where('user_id', '=', $user->id),
+        ];
     }
 
     /**
@@ -248,6 +312,36 @@ class FeedMessage extends KModel
         return auth()->user()?->is_subscribed
             ? FeedMessage::MAX_CONTENT_LENGTH_PLUS
             : (auth()->user()?->is_pro ? FeedMessage::MAX_CONTENT_LENGTH_PRO : FeedMessage::MAX_CONTENT_LENGTH);
+    }
+
+    /**
+     * Returns the number of characters in the given content, without its image links.
+     *
+     * @param string $content
+     *
+     * @return int
+     */
+    static function contentLength(string $content): int
+    {
+        $text = preg_replace('/^\h*https?:\/\/\S+\.(?:gif|png|jpe?g|webp)(?:\?\S*)?\h*$/im', '', $content, self::MAX_IMAGE_COUNT);
+
+        return mb_strlen(trim((string) $text));
+    }
+
+    /**
+     * Returns the validation rule that limits the length of a feed message's content.
+     *
+     * @return Closure
+     */
+    static function contentLengthRule(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) {
+            $maxLength = self::maxContentLength();
+
+            if (self::contentLength((string) $value) > $maxLength) {
+                $fail('validation.max.string')->translate(['max' => $maxLength]);
+            }
+        };
     }
 
     /**
@@ -341,6 +435,51 @@ class FeedMessage extends KModel
     }
 
     /**
+     * Returns the poll of the feed message.
+     *
+     * @return HasOne
+     */
+    public function poll(): HasOne
+    {
+        return $this->hasOne(FeedPoll::class)
+            ->chaperone('feedMessage');
+    }
+
+    /**
+     * Returns the bookmarks of the feed message.
+     *
+     * @return HasMany
+     */
+    public function bookmarks(): HasMany
+    {
+        return $this->hasMany(FeedMessageBookmark::class);
+    }
+
+    /**
+     * Returns the id of the message that started the conversation.
+     *
+     * @return int
+     */
+    public function conversationID(): int
+    {
+        $feedMessage = $this;
+
+        while ($feedMessage->isReply()) {
+            $parentMessage = $feedMessage->relationLoaded('parentMessage')
+                ? $feedMessage->parentMessage
+                : FeedMessage::select(['id', 'parent_feed_message_id', 'is_reply'])->find($feedMessage->parent_feed_message_id);
+
+            if ($parentMessage === null) {
+                break;
+            }
+
+            $feedMessage = $parentMessage;
+        }
+
+        return $feedMessage->id;
+    }
+
+    /**
      * Returns the link preview the current feed message has.
      *
      * @return HasOne
@@ -387,14 +526,76 @@ class FeedMessage extends KModel
                 continue;
             }
 
-            $result += Cache::remember(
-                implode(':', ['feed:mention', $type->value, $mention->recipient_id, app()->getLocale()]),
-                now()->addMinutes(10),
-                fn () => static::resolveMentionForClient($type, $mention->recipient_id)
-            );
+            $result += static::cachedMentionForClient($type, $mention->recipient_id);
         }
 
         return $result;
+    }
+
+    /**
+     * Returns the titles the saved message already mentions as candidates.
+     *
+     * @return array
+     */
+    protected function existingMentionCandidates(): array
+    {
+        if (!$this->exists) {
+            return [];
+        }
+
+        return $this->mentionModels()
+            ->where('recipient_type', '!=', User::class)
+            ->get(['recipient_type', 'recipient_id'])
+            ->map(fn (Mention $mention) => [
+                'type' => MentionableType::fromModelClass($mention->recipient_type)?->key,
+                'id' => $mention->recipient_id,
+            ])
+            ->all();
+    }
+
+    /**
+     * Returns the titles mentioned in the message for the API.
+     *
+     * @return array
+     */
+    public function mentionsForResource(): array
+    {
+        $result = [];
+
+        foreach ($this->mentionModels as $mention) {
+            $type = MentionableType::fromModelClass($mention->recipient_type);
+
+            if ($type === null || $type->is(MentionableType::User)) {
+                continue;
+            }
+
+            foreach (static::cachedMentionForClient($type, $mention->recipient_id) as $details) {
+                $result[] = [
+                    'type' => Str::lower($type->key),
+                    'id' => (string) $mention->recipient_id,
+                    'url' => $details['url'],
+                ];
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Returns a mentioned title's cached link details keyed by lowercase slug.
+     *
+     * @param MentionableType $type
+     * @param int             $id
+     *
+     * @return array
+     */
+    private static function cachedMentionForClient(MentionableType $type, int $id): array
+    {
+        return Cache::remember(
+            implode(':', ['feed:mention', $type->value, $id, app()->getLocale()]),
+            now()->addMinutes(10),
+            fn () => static::resolveMentionForClient($type, $id)
+        );
     }
 
     /**
@@ -424,7 +625,7 @@ class FeedMessage extends KModel
         return [
             Str::lower($model->slug) => [
                 'title' => $type->displayName($model),
-                'url' => route($type->routeName(), $model),
+                'url' => $type->url($model),
                 'icon' => $type->icon(),
             ],
         ];
@@ -478,6 +679,25 @@ class FeedMessage extends KModel
             fn (array $glyph) => Arr::only($glyph, ['url', 'alt', 'staticUrl']),
             GlyphCatalog::find($tokens)
         );
+    }
+
+    /**
+     * Returns the stickers, custom emoji and hashtag icons for the API.
+     *
+     * @return array
+     */
+    public function glyphAttributes(): array
+    {
+        return [
+            'glyphs' => collect($this->glyphsForClient())
+                ->map(fn (array $glyph, string $token) => ['token' => $token] + $glyph)
+                ->values()
+                ->all(),
+            'hashtagIcons' => collect($this->hashtagIconsForClient())
+                ->map(fn (string $url, string $name) => ['name' => $name, 'url' => $url])
+                ->values()
+                ->all(),
+        ];
     }
 
     /**
@@ -567,11 +787,63 @@ class FeedMessage extends KModel
     {
         return $query->with(static::lockupEagerLoads($user))
             ->withCount(['replies', 'reShares'])
-            ->when($user, function ($query, $user) {
-                $query->withExists(['simpleReShares as isReShared' => function ($query) use ($user) {
-                    $query->where('user_id', '=', $user->id);
-                }]);
+            ->when($user, fn ($query, $user) => $query->withExists(static::viewerStates($user)));
+    }
+
+    /**
+     * Loads everything the message's API resource shows.
+     *
+     * @param Builder   $query
+     * @param User|null $user
+     * @param bool      $loadsParent
+     *
+     * @return Builder
+     */
+    public function scopeForResource(Builder $query, ?User $user, bool $loadsParent = true): Builder
+    {
+        return $query->with(array_filter([
+            'user' => fn (BelongsTo $belongsTo) => $belongsTo->withProfileEagerLoad($user),
+            'reactions' => static::reactionsLoader($user),
+            'poll' => fn (HasOne $poll) => $poll->with(FeedPoll::resultEagerLoads($user)),
+            'mentionModels',
+            'hashtags.media',
+            'parentMessage' => $loadsParent ? fn (HasOne $hasOne) => $hasOne->forResource($user, false) : null,
+        ]))
+            ->when($user, function (Builder $query, User $user) {
+                $query->withExists(static::viewerStates($user))
+                    ->withMax(['simpleReShares as my_reshare_id' => fn ($query) => $query->where('user_id', '=', $user->id)], 'id');
             });
+    }
+
+    /**
+     * Filters out the messages the given user muted.
+     *
+     * @param Builder   $query
+     * @param User|null $user
+     * @param bool      $checksParent
+     *
+     * @return Builder
+     */
+    public function scopeNotMutedBy(Builder $query, ?User $user, bool $checksParent = true): Builder
+    {
+        if ($user === null) {
+            return $query;
+        }
+
+        $pattern = $user->mutedWordsPattern();
+        $isMuted = function (Builder $query) use ($user, $pattern) {
+            $query->where($query->qualifyColumn('user_id'), '!=', $user->id)
+                ->where(function (Builder $query) use ($user, $pattern) {
+                    $query->whereIn($query->qualifyColumn('user_id'), UserMute::where('user_id', '=', $user->id)->select('muted_user_id'))
+                        ->orWhereIn($query->qualifyColumn('id'), FeedMessageMute::where('user_id', '=', $user->id)->select('feed_message_id'))
+                        ->when($pattern !== null, function (Builder $query) use ($pattern) {
+                            $query->orWhereRaw("REGEXP_LIKE(COALESCE({$query->qualifyColumn('content')}, ''), ?, 'i')", [$pattern]);
+                        });
+                });
+        };
+
+        return $query->whereNot($isMuted)
+            ->when($checksParent, fn (Builder $query) => $query->whereDoesntHave('parentMessage', $isMuted));
     }
 
     /**

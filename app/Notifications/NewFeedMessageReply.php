@@ -48,7 +48,7 @@ class NewFeedMessageReply extends Notification implements ShouldQueue
     }
 
     /**
-     * Suppress delivery if the notifiable user has blocked the message author.
+     * Suppress delivery if the notifiable user has blocked or muted the message.
      *
      * @param mixed  $notifiable
      * @param string $channel
@@ -57,7 +57,11 @@ class NewFeedMessageReply extends Notification implements ShouldQueue
      */
     public function shouldSend(mixed $notifiable, string $channel): bool
     {
-        return !($notifiable instanceof User) || !$notifiable->hasBlocked($this->feedMessage->user);
+        if (!($notifiable instanceof User)) {
+            return true;
+        }
+
+        return !$notifiable->hasBlocked($this->feedMessage->user) && !$notifiable->silences($this->feedMessage);
     }
 
     /**

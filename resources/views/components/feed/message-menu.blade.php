@@ -1,4 +1,4 @@
-@props(['feedMessage', 'own', 'canDelete', 'hearted', 'reShared'])
+@props(['feedMessage', 'own', 'canDelete', 'hearted', 'reShared', 'isBookmarked', 'isMuted', 'isAuthorMuted'])
 
 @php
     $author = $feedMessage->user;
@@ -16,6 +16,10 @@
 
 @auth
     @unless ($own)
+        <x-menu.item icon="speaker_slash_fill" x-on:click="muteAuthor()" x-bind:disabled="busy">
+            <span x-text="author.muted ? {{ Js::from(__('Unmute')) }} : {{ Js::from(__('Mute')) }}">{{ $isAuthorMuted ? __('Unmute') : __('Mute') }}</span>
+        </x-menu.item>
+
         <x-menu.item icon="hand_raised_fill" x-on:click="openModal('block')">
             <span x-text="author.blocked ? {{ Js::from(__('Unblock')) }} : {{ Js::from(__('Block')) }}">{{ $author->isBlocked ? __('Unblock') : __('Block') }}</span>
         </x-menu.item>
@@ -35,6 +39,14 @@
 
     <x-menu.item icon="heart_fill" x-on:click="heart()">
         <span x-text="hearted ? {{ Js::from(__('Unlike')) }} : {{ Js::from(__('Like')) }}">{{ $hearted ? __('Unlike') : __('Like') }}</span>
+    </x-menu.item>
+
+    <x-menu.item icon="bookmark_fill" x-on:click="bookmark()">
+        <span x-text="bookmarked ? {{ Js::from(__('Remove Bookmark')) }} : {{ Js::from(__('Bookmark')) }}">{{ $isBookmarked ? __('Remove Bookmark') : __('Bookmark') }}</span>
+    </x-menu.item>
+
+    <x-menu.item icon="speaker_slash_fill" x-on:click="mute()" x-bind:disabled="busy">
+        <span x-text="muted ? {{ Js::from(__('Unmute Conversation')) }} : {{ Js::from(__('Mute Conversation')) }}">{{ $isMuted ? __('Unmute Conversation') : __('Mute Conversation') }}</span>
     </x-menu.item>
 
     <x-menu.item icon="bubble_left_and_bubble_right_fill" x-on:click="reply()">{{ __('Reply') }}</x-menu.item>

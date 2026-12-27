@@ -6,4 +6,12 @@
     <template data-notice="rated">
         <x-notice icon="star_fill" :title="__('Rated')" />
     </template>
+
+    <template data-notice="muted">
+        <x-notice icon="speaker_slash_fill" :title="__('Muted')" />
+    </template>
+
+    <template data-notice="unmuted">
+        <x-notice icon="speaker_wave_2_fill" :title="__('Unmuted')" />
+    </template>
 </div>

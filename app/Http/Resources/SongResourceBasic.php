@@ -28,6 +28,7 @@ class SongResourceBasic extends JsonResource
 
         $resource = array_merge($resource, [
             'attributes' => [
+                'slug' => $this->resource->slug,
                 'amazonID' => $this->resource->amazon_id,
                 'amID' => $this->resource->am_id,
                 'deezerID' => $this->resource->deezer_id,

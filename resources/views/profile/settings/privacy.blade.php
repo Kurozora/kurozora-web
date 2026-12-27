@@ -4,6 +4,9 @@
             @auth
                 <x-settings.section>
                     <x-settings.row :href="route('profile.settings.privacy.blocked')" :title="__('Blocked Users')" />
+                    <x-settings.row :href="route('profile.settings.privacy.muted.users')" :title="__('Muted Users')" :separated="true" />
+                    <x-settings.row :href="route('profile.settings.privacy.muted.words')" :title="__('Muted Words')" :separated="true" />
+                    <x-settings.row :href="route('profile.settings.privacy.muted.conversations')" :title="__('Muted Conversations')" :separated="true" />
                 </x-settings.section>
             @endauth
 
