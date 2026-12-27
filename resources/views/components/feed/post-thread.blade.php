@@ -20,7 +20,6 @@
         @foreach ($followUps as $followUp)
             <x-feed.post-lockup
                 :post="$followUp"
-                :preceding-ids="$precedingIDs"
                 :is-connected-above="true"
                 :is-connected-below="!$loop->last || $post->hasMoreThreadPosts"
             />

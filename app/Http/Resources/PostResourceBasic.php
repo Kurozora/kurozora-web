@@ -51,6 +51,7 @@ class PostResourceBasic extends JsonResource
                 'isReply' => $this->resource->is_reply,
                 'isRepost' => $this->resource->is_repost,
                 'isReposted' => (bool) $this->resource->isReposted,
+                'isParentDeleted' => $this->resource->isParentDeleted(),
                 // Read by app versions up to 1.16.0.
                 'isReShare' => $this->resource->is_repost,
                 'isReShared' => (bool) $this->resource->isReposted,

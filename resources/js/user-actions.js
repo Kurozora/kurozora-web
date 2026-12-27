@@ -986,7 +986,7 @@ document.addEventListener('alpine:init', () => {
         },
     }))
 
-    Alpine.data('postLockup', ({ id, precedingIDs = [], content, mentions, glyphs, hashtagIcons, hasLinkPreview, hearted, hearts, reposted, reposts, own, pinned, bookmarked, muted, author, detailsUrl, shareUrl, authenticated, signInUrl }) => ({
+    Alpine.data('postLockup', ({ id, content, mentions, glyphs, hashtagIcons, hasLinkPreview, hearted, hearts, reposted, reposts, own, pinned, bookmarked, muted, author, detailsUrl, shareUrl, authenticated, signInUrl }) => ({
         displayContent: '',
         author,
         pinned,
@@ -1222,13 +1222,10 @@ document.addEventListener('alpine:init', () => {
             this.render(text)
         },
 
-        // Deleting a post also deletes the posts after it in its thread.
         syncDelete({ id: updatedId }) {
-            if (updatedId !== id && !precedingIDs.includes(updatedId)) {
-                return
+            if (updatedId === id) {
+                this.deleted = true
             }
-
-            this.deleted = true
         },
     }))
 

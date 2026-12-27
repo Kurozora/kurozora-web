@@ -39,12 +39,14 @@ class PostObserver
      */
     public function deleting(Post $post): void
     {
-        // The database deletes replies and reposts without their events.
-        Post::where('parent_post_id', '=', $post->id)
+        // A plain repost has nothing to show without the original.
+        $post->simpleReposts()
             ->lazyById()
-            ->each(function (Post $child) {
-                $child->delete();
+            ->each(function (Post $repost) {
+                $repost->delete();
             });
+
+        $this->detachResponses($post);
 
         foreach ($post->hashtaggables()->get()->countBy('hashtag_id') as $hashtagID => $uses) {
             Hashtag::whereKey($hashtagID)
@@ -79,6 +81,33 @@ class PostObserver
         Post::whereKey($post->parent_post_id)
             ->where($column, '>', 0)
             ->decrement($column);
+    }
+
+    /**
+     * Keeps the replies and quotes of a post that is being deleted.
+     *
+     * @param Post $post
+     *
+     * @return void
+     */
+    private function detachResponses(Post $post): void
+    {
+        // The start of the conversation can be deleted after the post was loaded.
+        $conversationID = $post->fresh()?->conversationID() ?? $post->id;
+
+        if ($conversationID !== $post->id) {
+            $post->replies()
+                ->whereNull('root_post_id')
+                ->toBase()
+                ->update(['root_post_id' => $conversationID]);
+        }
+
+        Post::where('root_post_id', '=', $post->id)
+            ->toBase()
+            ->update(['root_post_id' => null]);
+        Post::where('parent_post_id', '=', $post->id)
+            ->toBase()
+            ->update(['parent_post_id' => null]);
     }
 
     /**

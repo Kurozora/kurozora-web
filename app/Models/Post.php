@@ -612,6 +612,16 @@ class Post extends KModel
     }
 
     /**
+     * Returns whether the post answers or quotes a deleted post.
+     *
+     * @return bool
+     */
+    public function isParentDeleted(): bool
+    {
+        return $this->parent_post_id === null && ($this->is_reply || $this->is_repost);
+    }
+
+    /**
      * Returns the user that posted the post.
      *
      * @return BelongsTo
@@ -778,7 +788,7 @@ class Post extends KModel
         while ($post->isReply()) {
             $parentPost = $post->relationLoaded('parentPost')
                 ? $post->parentPost
-                : Post::select(['id', 'parent_post_id', 'is_reply'])->find($post->parent_post_id);
+                : Post::select(['id', 'parent_post_id', 'root_post_id', 'is_reply'])->find($post->parent_post_id);
 
             if ($parentPost === null) {
                 break;
@@ -787,7 +797,7 @@ class Post extends KModel
             $post = $parentPost;
         }
 
-        return $post->id;
+        return (int) ($post->root_post_id ?? $post->id);
     }
 
     /**

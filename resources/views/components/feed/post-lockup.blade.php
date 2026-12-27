@@ -1,4 +1,4 @@
-@props(['post', 'isDetailPage' => false, 'threadParentId' => null, 'isThreadParent' => false, 'isOnProfile' => false, 'isConnectedAbove' => false, 'isConnectedBelow' => false, 'precedingIds' => []])
+@props(['post', 'isDetailPage' => false, 'threadParentId' => null, 'isThreadParent' => false, 'isOnProfile' => false, 'isConnectedAbove' => false, 'isConnectedBelow' => false])
 
 @php
     $authUser = auth()->user();
@@ -18,6 +18,7 @@
     $isReplyInViewedThread = $threadParentId !== null && (int) $displayPost->parent_post_id === (int) $threadParentId;
     $replyParent = $displayPost->isReply() && !$isReplyInViewedThread && !$isThreadParent && !$isConnectedAbove ? $displayPost->parentPost : null;
     $isConnectedBelow = $isConnectedBelow || $isThreadParent;
+    $isRepliedPostDeleted = $displayPost->is_reply && $displayPost->isParentDeleted() && !$isThreadParent;
 
     $articleClasses = 'relative flex flex-col pr-4 pl-4 pb-2'
         . ($replyParent || $isConnectedAbove ? ' pt-2' : ' pt-4')
@@ -38,7 +39,6 @@
     $hasLinkPreview = $linkPreview && ($linkPreview->title || $linkPreview->media_url || $linkPreview->embed_html);
     $lockup = [
         'id' => $displayPost->id,
-        'precedingIDs' => $precedingIds,
         'content' => (string) $displayPost->content,
         'mentions' => $displayPost->candidateMentionsForClient(),
         'glyphs' => $displayPost->glyphsForClient(),
@@ -90,6 +90,10 @@
 >
     @if (!$isDetailPage)
         <a class="absolute top-0 left-0 w-full h-full" href="{{ route('feed.details', $displayPost) }}" wire:navigate.hover></a>
+    @endif
+
+    @if ($isRepliedPostDeleted)
+        <x-feed.deleted-post class="mb-4" />
     @endif
 
     @if ($reposter)
@@ -214,6 +218,8 @@
 
                         <div class="text-sm" style="white-space: pre-wrap; overflow-wrap: break-word;">{{ $quoteParent->content }}</div>
                     </a>
+                @elseif ($displayPost->is_repost && $displayPost->isParentDeleted())
+                    <x-feed.deleted-post class="mt-2" />
                 @endif
             </div>
 
@@ -324,3 +330,15 @@
         </div>
     </div>
 </article>
+
+@if ($isConnectedBelow)
+    <div
+        class="pt-2 pr-4 pb-2 pl-4"
+        style="display: none;"
+        x-data="{ deleted: false }"
+        x-on:post-deleted.window="deleted = deleted || $event.detail.id === {{ Js::from($displayPost->id) }}"
+        x-show="deleted"
+    >
+        <x-feed.deleted-post />
+    </div>
+@endif
