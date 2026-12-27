@@ -30,15 +30,15 @@
     <main>
         <h1 class="sr-only">{{ __('Feed') }}</h1>
 
-        @auth
-            <section class="sticky top-0 z-10 xl:safe-area-inset" data-page-header>
-                <x-edge-blur height="100%" plateau="100%" />
+        <section class="sticky top-0 z-10 xl:safe-area-inset" data-page-header>
+            <x-edge-blur height="100%" plateau="100%" />
 
-                <nav class="relative flex pl-4 pr-4 border-b border-primary" aria-label="{{ __('Feed') }}">
-                    <x-underlined-tab :href="route('feed.index')" :selected="!$following" data-feed-tab="for-you">{{ __('For you') }}</x-underlined-tab>
+            <nav class="relative flex pl-4 pr-4 border-b border-primary" aria-label="{{ __('Feed') }}">
+                <x-underlined-tab :href="route('feed.index')" :selected="!$following" data-feed-tab="for-you">{{ __('For you') }}</x-underlined-tab>
 
-                    <x-underlined-tab :href="route('feed.index', ['tab' => 'following'])" :selected="$following" data-feed-tab="following">{{ __('Following') }}</x-underlined-tab>
+                <x-underlined-tab :href="route('feed.index', ['tab' => 'following'])" :selected="$following" data-feed-tab="following">{{ __('Following') }}</x-underlined-tab>
 
+                @auth
                     <a
                         class="flex items-center pl-4 pr-2 text-secondary hover:text-primary"
                         href="{{ route('feed.bookmarks') }}"
@@ -48,9 +48,9 @@
                         @svg('bookmark', 'fill-current', ['width' => '18', 'aria-hidden' => 'true'])
                         <span class="sr-only">{{ __('Bookmarks') }}</span>
                     </a>
-                </nav>
-            </section>
-        @endauth
+                @endauth
+            </nav>
+        </section>
 
         <div class="pb-6 xl:safe-area-inset">
             <section class="pt-4 pl-4 pr-4" data-composer-section>
@@ -95,6 +95,14 @@
 
                 @auth
                     <x-feed.post-list :following="true" :deferred="!$following" />
+                @else
+                    <div data-feed-list="following" @if (!$following) hidden @endif>
+                        <x-empty-state class="pl-4 pr-4" :heading="__('Following')" :description="__('Sign in to see posts from the people you follow.')" :inset="false">
+                            <x-link-button class="mt-4" :href="route('sign-in')" wire:navigate>
+                                {{ __('Sign In') }}
+                            </x-link-button>
+                        </x-empty-state>
+                    </div>
                 @endauth
             </section>
         </div>

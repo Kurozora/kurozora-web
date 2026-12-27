@@ -1,25 +1,7 @@
-(function() {
-    initializeLibraryDatabase()
+import LocalLibrary from './helpers/local-library'
 
-    function initializeLibraryDatabase() {
-        // Open or create the IndexedDB database
-        let request = indexedDB.open('library', 1)
+const localLibrary = new LocalLibrary()
 
-        // Handle database upgrade (create object store)
-        request.onupgradeneeded = function(event) {
-            let libraryDB = event.target.result
-            libraryDB.createObjectStore('libraryData', { keyPath: 'id' })
-        }
+window.localLibrary = localLibrary
 
-        // Handle successful database opening
-        request.onsuccess = function(event) {
-            window.libraryDB = event.target.result
-            window.dispatchEvent(new Event('librarydbloaded'))
-        }.bind(this)
-
-        // Handle errors
-        request.onerror = function(event) {
-            console.error('Error opening IndexedDB for library database:', event.target.error)
-        }
-    }
-})()
+export default localLibrary

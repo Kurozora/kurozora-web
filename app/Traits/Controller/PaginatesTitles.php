@@ -26,6 +26,21 @@ trait PaginatesTitles
     }
 
     /**
+     * The keys of the titles with the given slugs.
+     *
+     * @param string $modelClass
+     * @param array  $slugs
+     *
+     * @return array
+     */
+    protected function titleIDs(string $modelClass, array $slugs): array
+    {
+        return $modelClass::whereIn('slug', $slugs)
+            ->pluck('id')
+            ->all();
+    }
+
+    /**
      * Eager load the relations the lockups of the episodes of a query need.
      *
      * @param Builder|Relation $query

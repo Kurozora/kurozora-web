@@ -2,12 +2,13 @@
 
 Route::prefix('/library')
     ->name('library')
-    ->middleware(['auth'])
     ->group(function () {
         Route::get('/', function (\Illuminate\Http\Request $request) {
-            $parameters = $request->all();
-            $parameters['user'] = auth()->user();
-            return to_route('profile.anime.library', $parameters);
+            $user = auth()->user();
+
+            return $user
+                ? to_route('profile.anime.library', ['user' => $user] + $request->query())
+                : to_route('animelist', $request->except('user'));
         })
             ->name('.index');
     });

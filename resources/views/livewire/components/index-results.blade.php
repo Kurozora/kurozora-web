@@ -1,7 +1,7 @@
 <div>
     @if ($this->results->isEmpty() && $this->getPage() === 1)
         @if (isset($emptyState['libraryStatus']))
-            <x-library-empty-state :kind="$emptyState['libraryKind']" :status="$emptyState['libraryStatus']" />
+            <x-library-empty-state :kind="$emptyState['libraryKind']" :status="$emptyState['libraryStatus']" :is-local="$listing === 'guest-library'" />
         @else
             <x-empty-state :image="$emptyState['image']" :alt="$emptyState['alt'] ?? null" :heading="$emptyState['heading']" :description="$emptyState['description']" />
         @endif

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Web;
 use App\Enums\SearchScope;
 use App\Enums\SearchSource;
 use App\Enums\SearchType;
+use App\Enums\UserLibraryKind;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GetSearchIndexRequest;
 use App\Models\Anime;
@@ -21,7 +22,6 @@ use App\Support\SearchCriteria;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
-use Illuminate\Http\RedirectResponse;
 
 class SearchController extends Controller
 {
@@ -30,18 +30,13 @@ class SearchController extends Controller
      *
      * @param GetSearchIndexRequest $request
      *
-     * @return Application|Factory|View|RedirectResponse
+     * @return Application|Factory|View
      */
-    public function index(GetSearchIndexRequest $request): Application|Factory|View|RedirectResponse
+    public function index(GetSearchIndexRequest $request): Application|Factory|View
     {
-        $user = $request->user();
         $scope = $request->string('scope')->value() === SearchScope::Library
             ? SearchScope::Library
             : SearchScope::Kurozora;
-
-        if ($scope === SearchScope::Library && $user === null) {
-            return to_route('sign-in');
-        }
 
         $searchTypes = SearchType::asWebSelectArray($scope);
         $searchType = SearchCriteria::fromRequest($request, searchTypes: $searchTypes, defaultType: 'anime')->typeValue
@@ -60,9 +55,15 @@ class SearchController extends Controller
             'entities' => $criteria->search === '' ? SearchSuggestionsController::suggestedEntities() : null,
             'criteria' => $criteria,
             'scope' => $scope,
-            'model' => $modelClass,
-            'query' => $request->safe()->except('page'),
-            'searchTypes' => $searchTypes,
+            'guestLibraryKind' => $scope === SearchScope::Library && $request->user() === null
+                ? UserLibraryKind::fromMorphClass($modelClass)
+                : null,
+            'results' => [
+                'model' => $modelClass,
+                'query' => $request->safe()->except('page'),
+                'searchTypes' => $searchTypes,
+                'scope' => $scope,
+            ],
             'schema' => [
                 '@type' => 'WebSite',
                 'url' => config('app.url'),

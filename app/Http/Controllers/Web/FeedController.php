@@ -44,8 +44,14 @@ class FeedController extends Controller
      */
     public function index(Request $request): Application|Factory|View
     {
+        $isFollowing = $request->query('tab') === 'following';
+
+        if ($isFollowing && $request->user() === null) {
+            redirect()->setIntendedUrl(route('feed.index', ['tab' => 'following']));
+        }
+
         return view('feed.index', [
-            'following' => $request->user() !== null && $request->query('tab') === 'following',
+            'following' => $isFollowing,
             'trendingHashtags' => TrendingHashtags::get(),
         ]);
     }

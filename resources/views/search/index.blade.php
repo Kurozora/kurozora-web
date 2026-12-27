@@ -65,13 +65,10 @@
                 <div class="xl:safe-area-inset">
                     <x-search.landing :entities="$entities" />
                 </div>
+            @elseif ($guestLibraryKind !== null)
+                <livewire:components.guest-library :kind="$guestLibraryKind" results="components.search-results" :options="$results" />
             @else
-                <livewire:components.search-results
-                    :model="$model"
-                    :query="$query"
-                    :search-types="$searchTypes"
-                    :scope="$scope"
-                />
+                @livewire('components.search-results', $results)
             @endif
         </div>
 

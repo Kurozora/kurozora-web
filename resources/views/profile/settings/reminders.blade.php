@@ -7,7 +7,7 @@
                         <x-checkbox :trailing="true" data-release-reminders-checkbox>{{ __('Release Reminders') }}</x-checkbox>
                     </div>
 
-                    @if (config('app.debug'))
+                    @if (config('app.debug') && auth()->check())
                         <x-settings.row
                             title="Send Test Reminder"
                             :navigates="false"
@@ -28,7 +28,7 @@
 
             <div class="flex flex-col gap-2">
                 <x-settings.section>
-                    @if (auth()->user()->is_subscribed)
+                    @if (auth()->user()?->is_subscribed)
                         <x-settings.row :href="route('profile.settings.reminders.subscription')" :title="__('Subscribe to Reminders')" />
                     @else
                         <x-settings.row

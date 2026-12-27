@@ -46,15 +46,15 @@
                 </template>
 
                 <x-hr class="my-1" />
-
-                <template x-if="!pinned">
-                    <x-menu.item role="menuitem" tabindex="-1" icon="pin" x-bind:disabled="!pinnable" x-on:click="menuAction('pin')">{{ \App\Enums\SidebarPinKind::Episode()->pinLabel() }}</x-menu.item>
-                </template>
-
-                <template x-if="pinned">
-                    <x-menu.item role="menuitem" tabindex="-1" icon="pin_slash" x-on:click="menuAction('pin')">{{ \App\Enums\SidebarPinKind::Episode()->unpinLabel() }}</x-menu.item>
-                </template>
             @endauth
+
+            <template x-if="!pinned">
+                <x-menu.item role="menuitem" tabindex="-1" icon="pin" x-bind:disabled="!pinnable" x-on:click="menuAction('pin')">{{ \App\Enums\SidebarPinKind::Episode()->pinLabel() }}</x-menu.item>
+            </template>
+
+            <template x-if="pinned">
+                <x-menu.item role="menuitem" tabindex="-1" icon="pin_slash" x-on:click="menuAction('pin')">{{ \App\Enums\SidebarPinKind::Episode()->unpinLabel() }}</x-menu.item>
+            </template>
 
             <x-menu.submenu icon="document_on_document_fill" :label="__('Copy')" :is-menu="true">
                 <x-menu.item role="menuitem" tabindex="-1" icon="document_on_document_fill" x-on:click="menuAction('copy-title')">{{ __('Copy Title') }}</x-menu.item>

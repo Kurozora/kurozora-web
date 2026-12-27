@@ -72,9 +72,7 @@
                         </x-slot:accessory>
                     </x-settings.sidebar-link>
 
-                    @if ($user)
-                        <x-settings.sidebar-link :href="route('profile.settings.library')" key="library" image="rectangle.stack.fill" :title="__('Library')" :active="$active === 'library'" />
-                    @endif
+                    <x-settings.sidebar-link :href="route('profile.settings.library')" key="library" image="rectangle.stack.fill" :title="__('Library')" :active="$active === 'library'" />
 
                     <x-settings.sidebar-link :href="route('profile.settings.music')" key="music" image="music" :title="__('Music')" :active="$active === 'music'" />
 
@@ -82,17 +80,15 @@
                 </div>
             </section>
 
-            @if ($user)
-                <section class="mt-4">
-                    <div class="mb-2 pl-2 pr-2">
-                        <h3 class="text-secondary text-xs font-semibold">{{ __('Alerts') }}</h3>
-                    </div>
+            <section class="mt-4">
+                <div class="mb-2 pl-2 pr-2">
+                    <h3 class="text-secondary text-xs font-semibold">{{ __('Alerts') }}</h3>
+                </div>
 
-                    <div class="ml-2 mr-2">
-                        <x-settings.sidebar-link :href="route('profile.settings.reminders')" key="reminders" image="reminder" :title="__('Reminders')" :active="$active === 'reminders'" />
-                    </div>
-                </section>
-            @endif
+                <div class="ml-2 mr-2">
+                    <x-settings.sidebar-link :href="route('profile.settings.reminders')" key="reminders" image="reminder" :title="__('Reminders')" :active="$active === 'reminders'" />
+                </div>
+            </section>
 
             <section class="mt-4">
                 <div class="mb-2 pl-2 pr-2">

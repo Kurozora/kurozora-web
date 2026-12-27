@@ -19,7 +19,7 @@
 
             <section class="pt-4 pl-4 pr-4 xl:safe-area-inset-scroll">
                 @if(!$stats)
-                    <p class="text-secondary">{{ __('Sign in to track your streak and stats.') }}</p>
+                    <p class="text-secondary">{{ __('Solve today\'s puzzle to start your streak.') }}</p>
                 @else
                     <x-kotodama.stat-tiles class="mb-6" :stats="$stats" :winRate="$winRate" />
 

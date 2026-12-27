@@ -146,14 +146,14 @@ class SidebarPinService
     }
 
     /**
-     * The pin of a library filtered to a status.
+     * The pin of a user's or guest's library filtered to a status.
      *
-     * @param User   $user
-     * @param string $key
+     * @param User|null $user
+     * @param string    $key
      *
      * @return array|null
      */
-    public function libraryPin(User $user, string $key): ?array
+    public function libraryPin(?User $user, string $key): ?array
     {
         $title = $this->libraryTitle($key);
 
@@ -162,7 +162,7 @@ class SidebarPinService
         }
 
         [$libraryKind, $status] = $this->libraryFilter($key);
-        $parameters = ['user' => $user->slug];
+        $parameters = $user ? ['user' => $user->slug] : [];
 
         if ($status !== UserLibraryStatus::InProgress) {
             $parameters['status'] = strtolower($title);
@@ -174,9 +174,15 @@ class SidebarPinService
             'title' => __($title),
             'imageURL' => null,
             'url' => match ($libraryKind) {
-                UserLibraryKind::Manga => route('profile.manga.library', $parameters, absolute: false),
-                UserLibraryKind::Game => route('profile.games.library', $parameters, absolute: false),
-                default => route('profile.anime.library', $parameters, absolute: false),
+                UserLibraryKind::Manga => $user
+                    ? route('profile.manga.library', $parameters, absolute: false)
+                    : route('mangalist', $parameters, absolute: false),
+                UserLibraryKind::Game => $user
+                    ? route('profile.games.library', $parameters, absolute: false)
+                    : route('gamelist', $parameters, absolute: false),
+                default => $user
+                    ? route('profile.anime.library', $parameters, absolute: false)
+                    : route('animelist', $parameters, absolute: false),
             },
             'status' => $status,
         ];

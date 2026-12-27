@@ -1,5 +1,7 @@
 // sidebar.js
 
+import localLibrary from '../db'
+
 export default class SidebarManager {
     #url = '/me/sidebar'
     #pinsURL = '/me/sidebar/pins'
@@ -105,6 +107,7 @@ export default class SidebarManager {
         window.addEventListener('online', () => this.#sync())
         window.addEventListener('storage', (event) => this.#onStorage(event))
         window.addEventListener('kurozora:page-changed', () => this.render())
+        window.addEventListener('local-library-changed', () => this.#updateFromLocalLibrary())
     }
 
     // MARK: - Rendering
@@ -220,7 +223,7 @@ export default class SidebarManager {
 
     #replacePins(pins) {
         this.#changeCount += 1
-        this.#saveAccount(this.#account, { pins, isPending: true })
+        this.#saveAccount(this.#account, { pins, isPending: this.#account !== '' })
         this.render()
         this.#uploadPins()
     }
@@ -390,6 +393,19 @@ export default class SidebarManager {
         this.render()
     }
 
+    /**
+     * Updates the counts and pins of a guest with the library kept in the browser.
+     */
+    #updateFromLocalLibrary() {
+        if (!this.#account) {
+            this.#saveAccount('', {
+                counts: localLibrary.counts(),
+                pins: this.#pins.map((pin) => ({ ...pin, status: this.#status(pin) })),
+            })
+            this.render()
+        }
+    }
+
     // MARK: - Menus
     /**
      * Returns the element whose menu opens at the pointer.
@@ -488,7 +504,7 @@ export default class SidebarManager {
         const item = (action) => menu.querySelector(`[data-sidebar-action="${action}"]`)
 
         item('customize').hidden = isCustomizing
-        item('toggle-counts').hidden = isCustomizing || !this.#account
+        item('toggle-counts').hidden = isCustomizing
         item('reset').hidden = !isCustomizing
         item('done').hidden = !isCustomizing
         this.#setChecked(item('toggle-counts'), showsCounts)
@@ -532,7 +548,6 @@ export default class SidebarManager {
         const { catalogMuted, catalogBlocked, catalogMusic } = target.dataset
 
         return {
-            trackable: this.#account !== '' || this.#librarySelect(identifier) !== null,
             tracked: isTracked,
             untracked: !isTracked,
             visible: isTracked && !item.isHidden,
@@ -624,6 +639,10 @@ export default class SidebarManager {
     }
 
     #status(item) {
+        if (!this.#account && this.#trackableKinds.includes(item.kind)) {
+            return localLibrary.status(item.kind, item.key)
+        }
+
         const select = this.#librarySelect(this.#identifier(item))
 
         if (!select) {
@@ -725,6 +744,11 @@ export default class SidebarManager {
     }
 
     #updateStatus(pin, status) {
+        if (!this.#account) {
+            localLibrary.save(pin.kind, pin.key, status)
+            return
+        }
+
         const identifier = this.#identifier(pin)
         const select = this.#librarySelect(identifier)
 
@@ -761,7 +785,7 @@ export default class SidebarManager {
     #onMouseDown(event) {
         if (this.#ignoresClick) {
             event.stopPropagation()
-        } else if (this.#account && event.target.closest(this.#catalogLinkSelector) && this.#hasVisibleSidebar) {
+        } else if (event.target.closest(this.#catalogLinkSelector) && this.#hasVisibleSidebar) {
             // Livewire's own link handling cancels dragging.
             event.preventDefault = () => {}
         }
@@ -889,7 +913,7 @@ export default class SidebarManager {
     #onDragStart(event) {
         const link = event.target.closest?.(this.#catalogLinkSelector)
 
-        if (link && this.#account) {
+        if (link) {
             this.#startDraggingItem(link, event)
             return
         }

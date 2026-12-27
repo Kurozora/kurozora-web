@@ -1,6 +1,6 @@
 <x-base-layout>
     <x-slot:title>
-        {{ __(':x’s :y', ['x' => $user->username, 'y' => $titleSuffix]) }}
+        {{ $title }}
     </x-slot:title>
 
     <x-slot:description>
@@ -8,10 +8,14 @@
     </x-slot:description>
 
     <x-slot:meta>
-        <meta property="og:title" content="{{ __(':x’s :y', ['x' => $user->username, 'y' => $titleSuffix]) }} — {{ config('app.name') }}" />
+        <meta property="og:title" content="{{ $title }} — {{ config('app.name') }}" />
         <meta property="og:description" content="{{ __('Join :x and build your own anime, manga and game library for free. Keep track of the series you love, and the ones you will love next.', ['x' => config('app.name')]) }}" />
         <meta property="og:image" content="{{ asset('images/promotional/social_preview_icon_only.webp') }}" />
         <meta property="og:type" content="website" />
+
+        @if (!$user)
+            <meta name="robots" content="noindex" />
+        @endif
     </x-slot:meta>
 
     <main>
@@ -43,22 +47,24 @@
                                 <x-sidebar.pin-button :pin="$sidebarPin" />
                             @endif
 
-                            <x-square-link href="{{ $randomUrl }}?status={{ $status }}" wire:navigate>
-                                @svg('dice', 'fill-current', ['aria-labelledby' => $randomLabel, 'width' => '28'])
-                            </x-square-link>
+                            @if ($user)
+                                <x-square-link href="{{ $randomUrl }}?status={{ $status }}" wire:navigate>
+                                    @svg('dice', 'fill-current', ['aria-labelledby' => $randomLabel, 'width' => '28'])
+                                </x-square-link>
+                            @else
+                                <x-square-button x-data x-on:click="window.localLibrary.openRandom({{ $kind }}, {{ $statusValue }}, '{{ $randomUrl }}')">
+                                    @svg('dice', 'fill-current', ['aria-labelledby' => $randomLabel, 'width' => '28'])
+                                </x-square-button>
+                            @endif
                         </x-slot:rightBarButtonItems>
                     </x-search-bar>
                 </section>
 
-                <livewire:components.index-results
-                    :model="$model"
-                    :query="$query"
-                    :search-types="$searchTypes"
-                    :empty-state="['libraryKind' => $kind, 'libraryStatus' => $status]"
-                    listing="library"
-                    :parameters="['status' => $statusValue]"
-                    :owner="$user"
-                />
+                @if ($user)
+                    @livewire('components.index-results', $results + ['parameters' => ['status' => $statusValue], 'owner' => $user])
+                @else
+                    <livewire:components.guest-library :kind="$kind" :status="$statusValue" results="components.index-results" :options="$results" />
+                @endif
             </div>
         </div>
     </main>

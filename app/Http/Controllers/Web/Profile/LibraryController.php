@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Web\Profile;
 use App\Enums\UserLibraryKind;
 use App\Enums\UserLibraryStatus;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\GetProfileLibraryRequest;
 use App\Http\Requests\GetSearchIndexRequest;
 use App\Models\User;
 use App\Services\SidebarPinService;
@@ -23,28 +22,25 @@ class LibraryController extends Controller
     use ResolvesKind;
 
     /**
-     * Sends the user to the library overview for the active kind.
+     * Sends the user to their library of a kind, or shows guests the library their browser keeps.
      *
-     * @param GetProfileLibraryRequest $request
-     * @param int $kind
-     * @param User|null $user
-     * @return RedirectResponse
+     * @param GetSearchIndexRequest $request
+     * @param int                   $kind
+     * @param User|null             $user
+     *
+     * @return Application|Factory|View|RedirectResponse
      */
-    public function index(GetProfileLibraryRequest $request, int $kind, ?User $user)
+    public function index(GetSearchIndexRequest $request, int $kind, ?User $user): Application|Factory|View|RedirectResponse
     {
-        $data = $request->validated();
         $user = $user->id ? $user : auth()->user();
-        $data['user'] = $user;
 
         if (empty($user)) {
-            $intendedRoute = match ($kind) {
-                UserLibraryKind::Anime => route('animelist'),
-                UserLibraryKind::Manga => route('mangalist'),
-                UserLibraryKind::Game  => route('gamelist'),
-            };
-            $request->session()->put('url.intended', $intendedRoute);
-            return to_route('sign-in');
+            redirect()->setIntendedUrl(url()->current());
+
+            return $this->library($request, null, $kind);
         }
+
+        $data = $request->only('status') + ['user' => $user];
 
         return match ($kind) {
             UserLibraryKind::Anime => to_route('profile.anime.library', $data),
@@ -64,6 +60,20 @@ class LibraryController extends Controller
      */
     public function show(GetSearchIndexRequest $request, User $user, int $kind): Application|Factory|View
     {
+        return $this->library($request, $user, $kind);
+    }
+
+    /**
+     * The library page of a user or a guest.
+     *
+     * @param GetSearchIndexRequest $request
+     * @param User|null             $user
+     * @param int                   $kind
+     *
+     * @return Application|Factory|View
+     */
+    protected function library(GetSearchIndexRequest $request, ?User $user, int $kind): Application|Factory|View
+    {
         $modelClass = $this->modelClass($kind);
         $status = $this->status($request, $kind);
         $statusSlug = strtolower($this->statusDescription($kind, $status->value));
@@ -71,7 +81,7 @@ class LibraryController extends Controller
         $filters = $modelClass::webSearchFilters();
         unset($filters['library_status']);
 
-        $defaultOrder = auth()->id() === $user->id && !$request->has('order')
+        $defaultOrder = auth()->id() === $user?->id && !$request->has('order')
             ? $this->defaultOrder($request, $kind, $status->value)
             : null;
 
@@ -96,41 +106,47 @@ class LibraryController extends Controller
 
         $copy = match ($kind) {
             UserLibraryKind::Anime => [
-                'titleSuffix' => __('Anime Library'),
-                'randomUrl' => route('profile.anime.library.random', $user),
+                'title' => __('Anime Library'),
+                'randomUrl' => $user ? route('profile.anime.library.random', $user) : route('anime.details', '__key__', false),
                 'randomLabel' => 'random anime from ' . $statusSlug . ' library',
+                'canonicalUrl' => $user ? route('profile.anime.library', $user) : route('animelist'),
             ],
             UserLibraryKind::Manga => [
-                'titleSuffix' => __('Manga Library'),
-                'randomUrl' => route('profile.manga.library.random', $user),
+                'title' => __('Manga Library'),
+                'randomUrl' => $user ? route('profile.manga.library.random', $user) : route('manga.details', '__key__', false),
                 'randomLabel' => 'random manga from ' . $statusSlug . ' library',
+                'canonicalUrl' => $user ? route('profile.manga.library', $user) : route('mangalist'),
             ],
             UserLibraryKind::Game => [
-                'titleSuffix' => __('Game Library'),
-                'randomUrl' => route('profile.games.library.random', $user),
+                'title' => __('Game Library'),
+                'randomUrl' => $user ? route('profile.games.library.random', $user) : route('games.details', '__key__', false),
                 'randomLabel' => 'random game from ' . $statusSlug . ' library',
+                'canonicalUrl' => $user ? route('profile.games.library', $user) : route('gamelist'),
             ],
         };
+
+        if ($user) {
+            $copy['title'] = __(':x’s :y', ['x' => $user->username, 'y' => $copy['title']]);
+        }
 
         return view('profile.library.index', $copy + [
             'kind' => $kind,
             'user' => $user,
-            'model' => $modelClass,
             'criteria' => $criteria,
-            'query' => $query,
-            'searchTypes' => $searchTypes,
+            'results' => [
+                'model' => $modelClass,
+                'query' => $query,
+                'searchTypes' => $searchTypes,
+                'emptyState' => ['libraryKind' => $kind, 'libraryStatus' => $statusSlug],
+                'listing' => $user ? 'library' : 'guest-library',
+            ],
             'statusValue' => $status->value,
             'status' => $statusSlug,
             'defaultStatus' => strtolower($this->statusDescription($kind, UserLibraryStatus::InProgress)),
             'statuses' => $this->statuses($kind),
-            'sidebarPin' => auth()->id() === $user->id
+            'sidebarPin' => auth()->id() === $user?->id
                 ? app(SidebarPinService::class)->libraryPin($user, $kind . '.' . $status->value)
                 : null,
-            'canonicalUrl' => match ($kind) {
-                UserLibraryKind::Anime => route('profile.anime.library', $user),
-                UserLibraryKind::Manga => route('profile.manga.library', $user),
-                UserLibraryKind::Game => route('profile.games.library', $user),
-            },
         ]);
     }
 

@@ -24,20 +24,16 @@
             </x-slot:accessory>
         </x-settings.row>
 
-        @if ($user)
-            <x-settings.row :href="route('profile.settings.library')" key="library" image="rectangle.stack.fill" :title="__('Library')" :separated="true" />
-        @endif
+        <x-settings.row :href="route('profile.settings.library')" key="library" image="rectangle.stack.fill" :title="__('Library')" :separated="true" />
 
         <x-settings.row :href="route('profile.settings.music')" key="music" image="music" :title="__('Music')" :separated="true" />
 
         <x-settings.row :href="route('profile.settings.theme')" key="theme" image="theme" :title="__('Theme')" :separated="true" />
     </x-settings.section>
 
-    @if ($user)
-        <x-settings.section :title="__('Alerts')">
-            <x-settings.row :href="route('profile.settings.reminders')" key="reminders" image="reminder" :title="__('Reminders')" />
-        </x-settings.section>
-    @endif
+    <x-settings.section :title="__('Alerts')">
+        <x-settings.row :href="route('profile.settings.reminders')" key="reminders" image="reminder" :title="__('Reminders')" />
+    </x-settings.section>
 
     <x-settings.section :title="__('Stickers')">
         <x-settings.row :href="route('profile.settings.stickers')" key="stickers" image="stickers" :title="__('Kuro-chan Stickers')" />

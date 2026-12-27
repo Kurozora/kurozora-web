@@ -40,7 +40,6 @@
                 ]"
                 is-menu
                 data-sidebar-kind="{{ $kind }}"
-                data-sidebar-when="trackable"
             >
                 @foreach ($kindStatuses as $status => $title)
                     <x-menu.item role="menuitemradio" data-sidebar-action="update-status" data-sidebar-status="{{ $status }}">

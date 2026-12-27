@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\Minigames\Kotodama\GameCoordinator;
 use App\Services\Minigames\Kotodama\PuzzleResolver;
 use App\Services\Minigames\Kotodama\StatsService;
+use App\Traits\Controller\ShowsSignedOutPage;
 use App\View\Components\Kotodama\Countdown;
 use App\View\Components\Kotodama\Summary;
 use Illuminate\Contracts\Foundation\Application;
@@ -27,6 +28,8 @@ use Illuminate\View\Component;
 
 class KotodamaController extends Controller
 {
+    use ShowsSignedOutPage;
+
     /**
      * The list of valid leaderboard tabs.
      */
@@ -61,6 +64,10 @@ class KotodamaController extends Controller
      */
     public function daily(Request $request): Application|Factory|View
     {
+        if (!$request->user()) {
+            return $this->signInToPlayPage(__('Kotodama'), 'kotodama');
+        }
+
         $state = $this->dailyState($request->user());
 
         return view('minigames.kotodama.daily', [
@@ -220,6 +227,10 @@ class KotodamaController extends Controller
      */
     public function stats(Request $request): Application|Factory|View
     {
+        if (!$request->user()) {
+            return $this->signInToPlayPage(__('My Stats'), 'kotodama/me/stats');
+        }
+
         $stats = $this->userStats($request->user());
 
         return view('minigames.kotodama.stats', [
@@ -242,6 +253,25 @@ class KotodamaController extends Controller
         return view('minigames.kotodama.archive', [
             'entries' => $this->archiveEntries($request->user()),
         ]);
+    }
+
+    /**
+     * The page guests see in place of their own puzzles and stats.
+     *
+     * @param string $title
+     * @param string $appArgument
+     *
+     * @return Application|Factory|View
+     */
+    private function signInToPlayPage(string $title, string $appArgument): Application|Factory|View
+    {
+        return $this->signedOutPage(
+            title: $title,
+            icon: 'gamecontroller',
+            heading: __('Sign in to play'),
+            description: __('Kotodama keeps your streak and stats on your account.'),
+            appArgument: $appArgument,
+        );
     }
 
     /**

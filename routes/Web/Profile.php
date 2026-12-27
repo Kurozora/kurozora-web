@@ -44,11 +44,17 @@ Route::prefix('/profile')
                 Route::get('/icon', [AppIconController::class, 'settings'])
                     ->name('.settings.icon');
 
+                Route::get('/library', [SettingsController::class, 'library'])
+                    ->name('.settings.library');
+
                 Route::get('/music', [SettingsController::class, 'music'])
                     ->name('.settings.music');
 
                 Route::get('/theme', [ThemeStoreController::class, 'settings'])
                     ->name('.settings.theme');
+
+                Route::get('/reminders', [SettingsController::class, 'reminders'])
+                    ->name('.settings.reminders');
 
                 Route::get('/stickers', [StickerController::class, 'settings'])
                     ->name('.settings.stickers');
@@ -97,9 +103,6 @@ Route::prefix('/profile')
                         Route::get('/sessions', [SessionController::class, 'index'])
                             ->name('.settings.sessions');
 
-                        Route::get('/library', [SettingsController::class, 'library'])
-                            ->name('.settings.library');
-
                         Route::get('/library/import', [SettingsController::class, 'libraryImport'])
                             ->name('.settings.library.import');
 
@@ -108,9 +111,6 @@ Route::prefix('/profile')
 
                         Route::get('/library/embeds/{libraryEmbed}', [SettingsController::class, 'libraryEmbed'])
                             ->name('.settings.library.embed');
-
-                        Route::get('/reminders', [SettingsController::class, 'reminders'])
-                            ->name('.settings.reminders');
 
                         Route::get('/reminders/subscription', [SettingsController::class, 'remindersSubscription'])
                             ->name('.settings.reminders.subscription');

@@ -24,17 +24,15 @@
             <button type="button" class="invisible text-primary cursor-pointer" data-sidebar-done>{{ __('Done') }}</button>
         </div>
 
-        @if ($user)
-            <x-sidebar.pins name="library" />
-        @endif
+        <x-sidebar.pins name="library" />
 
         <x-sidebar.row name="up-next" :title="__('Up Next')" icon="play_circle" :href="route('up-next.episodes')" :active="request()->routeIs('up-next.*')" />
 
-        <x-sidebar.row :title="__('Anime')" icon="tv" :href="$user ? route('profile.anime.library', $user) : route('animelist')" :active="$user && request()->routeIs('profile.anime.library')" :count-key="\App\Enums\UserLibraryKind::Anime" />
+        <x-sidebar.row :title="__('Anime')" icon="tv" :href="$user ? route('profile.anime.library', $user) : route('animelist')" :active="request()->routeIs($user ? 'profile.anime.library' : 'animelist')" :count-key="\App\Enums\UserLibraryKind::Anime" />
 
-        <x-sidebar.row :title="__('Manga')" icon="book" :href="$user ? route('profile.manga.library', $user) : route('mangalist')" :active="$user && request()->routeIs('profile.manga.library')" :count-key="\App\Enums\UserLibraryKind::Manga" />
+        <x-sidebar.row :title="__('Manga')" icon="book" :href="$user ? route('profile.manga.library', $user) : route('mangalist')" :active="request()->routeIs($user ? 'profile.manga.library' : 'mangalist')" :count-key="\App\Enums\UserLibraryKind::Manga" />
 
-        <x-sidebar.row :title="__('Games')" icon="gamecontroller" :href="$user ? route('profile.games.library', $user) : route('gamelist')" :active="$user && request()->routeIs('profile.games.library')" :count-key="\App\Enums\UserLibraryKind::Game" />
+        <x-sidebar.row :title="__('Games')" icon="gamecontroller" :href="$user ? route('profile.games.library', $user) : route('gamelist')" :active="request()->routeIs($user ? 'profile.games.library' : 'gamelist')" :count-key="\App\Enums\UserLibraryKind::Game" />
 
         <x-sidebar.row name="favorites" :title="__('Favorites')" icon="heart" :href="$user ? route('profile.anime.favorites', $user) : route('me.favorites')" :active="$user ? request()->routeIs('profile.*.favorites') : request()->routeIs('me.favorites')" />
 
@@ -51,7 +49,5 @@
         <x-sidebar.row :title="__('Settings')" icon="gear" :href="route('profile.settings')" :active="request()->routeIs('profile.settings*')" data-settings-open />
     </section>
 
-    @if ($user)
-        <x-sidebar.pins class="mt-4" name="pages" is-section />
-    @endif
+    <x-sidebar.pins class="mt-4" name="pages" is-section />
 </div>

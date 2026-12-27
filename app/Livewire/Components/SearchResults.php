@@ -29,6 +29,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator as SimplePaginator;
+use Laravel\Scout\Builder as ScoutBuilder;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -72,17 +73,27 @@ class SearchResults extends Component
     public string $scope;
 
     /**
+     * The values the search narrows by.
+     *
+     * @var array $parameters
+     */
+    #[Locked]
+    public array $parameters;
+
+    /**
      * Prepare the component.
      *
      * @param string $model
      * @param array  $query
      * @param array  $searchTypes
      * @param string $scope
+     * @param array  $parameters
      *
      * @return void
      */
-    public function mount(string $model, array $query, array $searchTypes, string $scope): void
+    public function mount(string $model, array $query, array $searchTypes, string $scope, array $parameters = []): void
     {
+        $this->parameters = $parameters;
         $this->model = $model;
         $this->query = $query;
         $this->searchTypes = $searchTypes;
@@ -145,7 +156,9 @@ class SearchResults extends Component
             return new SimplePaginator([], $criteria->perPage);
         }
 
-        if ($this->scope === SearchScope::Library && $user === null) {
+        $searchesGuestLibrary = $this->scope === SearchScope::Library && $user === null;
+
+        if ($searchesGuestLibrary && empty($this->parameters['slugs'])) {
             return new SimplePaginator([], $criteria->perPage);
         }
 
@@ -160,6 +173,10 @@ class SearchResults extends Component
 
             if ($searchesLibrary) {
                 $searchIndex->library($user, $libraryStatuses);
+            }
+
+            if ($searchesGuestLibrary) {
+                $searchIndex->search(fn (ScoutBuilder $query) => $query->whereIn('id', $this->titleIDs($this->model, $this->parameters['slugs'])));
             }
 
             $results = $searchIndex->simplePaginate()

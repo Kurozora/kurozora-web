@@ -6,7 +6,6 @@ Route::prefix('/kotodama')
     ->name('kotodama')
     ->group(function () {
         Route::get('/', [KotodamaController::class, 'daily'])
-            ->middleware('auth')
             ->name('.daily');
 
         Route::get('/unlimited', [KotodamaController::class, 'unlimited'])
@@ -16,7 +15,6 @@ Route::prefix('/kotodama')
             ->name('.leaderboards');
 
         Route::get('/me/stats', [KotodamaController::class, 'stats'])
-            ->middleware('auth')
             ->name('.stats');
 
         Route::get('/sections/{section}', [KotodamaController::class, 'section'])

@@ -1,6 +1,7 @@
 import './emoji'
 import './gif'
 import './markdown'
+import localLibrary from './db'
 import FeedViewTracker from './helpers/feed-view-tracker'
 import Position from './helpers/position'
 
@@ -190,59 +191,20 @@ document.addEventListener('alpine:init', () => {
         busy: false,
 
         init() {
-            if (!authenticated) {
-                this.readLocal()
-            }
-        },
-
-        localStore(mode, callback) {
-            if (!window.libraryDB) {
-                window.addEventListener('librarydbloaded', () => this.localStore(mode, callback), { once: true })
-                return
-            }
-
-            callback(window.libraryDB.transaction(['libraryData'], mode).objectStore('libraryData'))
+            this.readLocal()
         },
 
         readLocal() {
-            this.localStore('readonly', (store) => {
-                const request = store.get(kind + ',' + slug)
-
-                request.onsuccess = () => {
-                    if (request.result) {
-                        this.status = String(request.result.libraryCategory)
-                    }
-                }
-                request.onerror = () => console.error('Error fetching entry from library database:', request.error)
-            })
-        },
-
-        writeLocal() {
-            this.localStore('readwrite', (store) => {
-                const entryId = kind + ',' + slug
-                const request = Number(this.status) < 0
-                    ? store.delete(entryId)
-                    : store.put({
-                        id: entryId,
-                        slug,
-                        libraryKind: kind,
-                        libraryCategory: this.status,
-                        creationDate: Math.floor(Date.now() / 1000),
-                    })
-
-                request.onerror = () => console.error('Error updating entry in library database:', request.error)
-            })
+            if (!authenticated) {
+                this.status = String(localLibrary.status(kind, slug) ?? -1)
+            }
         },
 
         update() {
             const status = Number(this.status)
 
             if (!authenticated) {
-                if (status < 0) {
-                    this.status = '-1'
-                }
-
-                this.writeLocal()
+                localLibrary.save(kind, slug, status)
                 return
             }
 
@@ -257,6 +219,24 @@ document.addEventListener('alpine:init', () => {
 
             this.status = String(status)
             this.busy = false
+        },
+    }))
+
+    Alpine.data('guestLibrary', ({ kind, status }) => ({
+        isEmpty: false,
+
+        async init() {
+            if (this.$wire.isLoaded) {
+                return
+            }
+
+            const slugs = await localLibrary.slugs(kind, status)
+
+            this.isEmpty = slugs.length === 0 && status !== null
+
+            if (!this.isEmpty) {
+                this.$wire.load(slugs)
+            }
         },
     }))
 

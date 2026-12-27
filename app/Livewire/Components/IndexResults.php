@@ -129,7 +129,7 @@ class IndexResults extends Component
     {
         $filters = $this->model::webSearchFilters();
 
-        if ($this->listing === 'library') {
+        if (in_array($this->listing, ['library', 'guest-library'], true)) {
             unset($filters['library_status']);
         }
 
@@ -191,6 +191,11 @@ class IndexResults extends Component
             'library' => $searchIndex
                 ->hydrate(fn (Builder $query) => $this->hydrateTitles($query))
                 ->library($this->owner, [$this->parameters['status']], excludeHidden: auth()->id() !== $this->owner->id),
+            'guest-library' => $searchIndex
+                ->from($this->model::whereIn($table . '.slug', $this->parameters['slugs']))
+                ->hydrate(fn (Builder $query) => $this->hydrateTitles($query))
+                ->index(fn (Builder $query) => $query->orderBy($table . '.id'))
+                ->search(fn (ScoutBuilder $query) => $query->whereIn('id', $this->titleIDs($this->model, $this->parameters['slugs']))),
             'favorites' => $this->narrowToOwnerList($searchIndex, fn () => $this->owner->whereFavorited($this->model), 'favorable_id', $criteria),
             'reminders' => $this->narrowToOwnerList($searchIndex, fn () => $this->owner->whereReminded($this->model), 'remindable_id', $criteria),
             'upcoming' => $searchIndex

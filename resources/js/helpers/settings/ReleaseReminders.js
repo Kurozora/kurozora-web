@@ -44,8 +44,13 @@ export default class ReleaseReminders {
             hint.hidden = !this.#needsHomeScreen
         }
 
-        if (!element || !this.#isSupported) {
+        if (!this.#isSupported) {
             this.#updateControls(false, false)
+            return
+        }
+
+        if (!element) {
+            this.#updateControls(true, Notification.permission === 'granted' && this.#isOn)
             return
         }
 
@@ -115,7 +120,7 @@ export default class ReleaseReminders {
     async #onChange(event) {
         const checkbox = event.target.closest?.('[data-release-reminders-checkbox]')
 
-        if (!checkbox || !this.#element) {
+        if (!checkbox) {
             return
         }
 
@@ -152,6 +157,11 @@ export default class ReleaseReminders {
             return false
         }
 
+        // Guests are subscribed after signing in.
+        if (!this.#element) {
+            return true
+        }
+
         const subscription = await this.#subscribe()
 
         try {
@@ -168,11 +178,14 @@ export default class ReleaseReminders {
         const subscription = await this.#subscription()
 
         if (subscription) {
-            await this.#request('DELETE', this.#element.dataset.releaseRemindersUrl, { endpoint: subscription.endpoint })
+            if (this.#element) {
+                await this.#request('DELETE', this.#element.dataset.releaseRemindersUrl, { endpoint: subscription.endpoint })
+            }
+
             await subscription.unsubscribe()
         }
 
-        this.#element.removeAttribute('data-release-reminders-attached')
+        this.#element?.removeAttribute('data-release-reminders-attached')
 
         return true
     }
