@@ -36,9 +36,9 @@
 
         <x-sidebar.row :title="__('Games')" icon="gamecontroller" :href="$user ? route('profile.games.library', $user) : route('gamelist')" :active="$user && request()->routeIs('profile.games.library')" :count-key="\App\Enums\UserLibraryKind::Game" />
 
-        <x-sidebar.row name="favorites" :title="__('Favorites')" icon="heart" :href="$user ? route('profile.anime.favorites', $user) : route('me.favorites')" :active="$user && request()->routeIs('profile.*.favorites')" />
+        <x-sidebar.row name="favorites" :title="__('Favorites')" icon="heart" :href="$user ? route('profile.anime.favorites', $user) : route('me.favorites')" :active="$user ? request()->routeIs('profile.*.favorites') : request()->routeIs('me.favorites')" />
 
-        <x-sidebar.row name="reminders" :title="__('Reminders')" icon="bell" :href="$user ? route('profile.anime.reminders', $user) : route('me.reminders')" :active="$user && request()->routeIs('profile.anime.reminders')" />
+        <x-sidebar.row name="reminders" :title="__('Reminders')" icon="bell" :href="$user ? route('profile.anime.reminders', $user) : route('me.reminders')" :active="$user ? request()->routeIs('profile.anime.reminders') : request()->routeIs('me.reminders')" />
     </section>
 
     <section class="mt-4">

@@ -10,9 +10,11 @@ Route::prefix('/up-next')
         Route::get('/', function() {
             return to_route('up-next.episodes');
         })
+            ->withoutMiddleware('auth')
             ->name('.index');
 
         Route::get('/episodes', [UpNextController::class, 'episodes'])
+            ->withoutMiddleware('auth')
             ->name('.episodes');
 
         Route::get('/section/{section}', [SectionController::class, 'upNext'])

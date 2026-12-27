@@ -14,14 +14,12 @@ Route::prefix('/me')
         })
             ->name('me.navigation');
 
-        Route::get('/favorites', function () {
-            return to_route('profile.anime.favorites', auth()->user());
-        })
+        Route::get('/favorites', [MeController::class, 'favorites'])
+            ->withoutMiddleware('auth')
             ->name('me.favorites');
 
-        Route::get('/reminders', function () {
-            return to_route('profile.anime.reminders', auth()->user());
-        })
+        Route::get('/reminders', [MeController::class, 'reminders'])
+            ->withoutMiddleware('auth')
             ->name('me.reminders');
 
         Route::get('/sidebar', [SidebarController::class, 'show'])

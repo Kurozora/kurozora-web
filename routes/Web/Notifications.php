@@ -7,6 +7,7 @@ Route::prefix('/notifications')
     ->middleware('auth')
     ->group(function () {
         Route::get('/', [NotificationController::class, 'index'])
+            ->withoutMiddleware('auth')
             ->name('.index');
 
         Route::get('/unread', function () {

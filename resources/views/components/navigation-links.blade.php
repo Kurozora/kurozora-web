@@ -7,7 +7,7 @@
 
     <x-nav-link href="{{ $user ? route('kotodama.daily') : route('kotodama.unlimited') }}" wire:navigate :active="request()->routeIs('kotodama.*')">{{ __('Kotodama') }}</x-nav-link>
 
-    <x-nav-menu id="nav-library" :label="__('Library')" :active="$user && request()->routeIs('profile.*.library', 'profile.*.favorites', 'profile.*.reminders')">
+    <x-nav-menu id="nav-library" :label="__('Library')" :active="$user ? request()->routeIs('profile.*.library', 'profile.*.favorites', 'profile.*.reminders') : request()->routeIs('me.favorites', 'me.reminders')">
         <x-nav-menu-item icon="tv" href="{{ $user ? route('profile.anime.library', $user) : route('animelist') }}" :active="$user && request()->routeIs('profile.anime.library')">{{ __('Anime') }}</x-nav-menu-item>
         <x-nav-menu-item icon="book" href="{{ $user ? route('profile.manga.library', $user) : route('mangalist') }}" :active="$user && request()->routeIs('profile.manga.library')">{{ __('Manga') }}</x-nav-menu-item>
         <x-nav-menu-item icon="gamecontroller" href="{{ $user ? route('profile.games.library', $user) : route('gamelist') }}" :active="$user && request()->routeIs('profile.games.library')">{{ __('Games') }}</x-nav-menu-item>
@@ -22,10 +22,10 @@
 
             <x-hr class="my-1" />
         @else
-            <x-nav-menu-item icon="heart" href="{{ route('me.favorites') }}">{{ __('Favorites') }}</x-nav-menu-item>
+            <x-nav-menu-item icon="heart" href="{{ route('me.favorites') }}" :active="request()->routeIs('me.favorites')">{{ __('Favorites') }}</x-nav-menu-item>
         @endif
 
-        <x-nav-menu-item icon="bell" href="{{ $user ? route('profile.anime.reminders', $user) : route('me.reminders') }}" :active="$user && request()->routeIs('profile.anime.reminders')">{{ __('Reminders') }}</x-nav-menu-item>
+        <x-nav-menu-item icon="bell" href="{{ $user ? route('profile.anime.reminders', $user) : route('me.reminders') }}" :active="$user ? request()->routeIs('profile.anime.reminders') : request()->routeIs('me.reminders')">{{ __('Reminders') }}</x-nav-menu-item>
     </x-nav-menu>
 
     <x-nav-link href="{{ route('feed.index') }}" wire:navigate :active="request()->routeIs('feed.index')">{{ __('Feed') }}</x-nav-link>
