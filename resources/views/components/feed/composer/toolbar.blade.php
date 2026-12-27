@@ -18,7 +18,7 @@
     </x-circle-button>
 
     @unless ($isReply)
-        <x-circle-button type="button" class="shrink-0" tabindex="0" title="{{ __('Schedule post') }}" aria-label="{{ __('Schedule post') }}" aria-haspopup="dialog" x-on:click="showSchedule()">
+        <x-circle-button type="button" class="shrink-0" tabindex="0" title="{{ __('Schedule post') }}" aria-label="{{ __('Schedule post') }}" aria-haspopup="dialog" data-schedule-trigger x-on:click="showSchedule($event.currentTarget)">
             @svg('calendar', 'fill-current shrink-0', ['width' => '16'])
         </x-circle-button>
     @endunless

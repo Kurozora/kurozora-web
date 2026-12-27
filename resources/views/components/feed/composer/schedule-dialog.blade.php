@@ -7,40 +7,7 @@
         back-action="step = 'day'"
     >
         <div class="flex flex-col pr-4 pl-4" data-composer-schedule>
-            <div class="flex flex-col grow" x-show="step === 'day'">
-                <div class="flex items-center justify-between pb-2">
-                    <x-circle-button type="button" title="{{ __('Previous month') }}" aria-label="{{ __('Previous month') }}" x-bind:disabled="!canShowPreviousMonth" x-on:click="showMonth(-1)">
-                        @svg('chevron_backward', 'fill-current', ['width' => '12'])
-                    </x-circle-button>
-
-                    <p class="font-semibold" aria-live="polite" x-text="monthLabel"></p>
-
-                    <x-circle-button type="button" title="{{ __('Next month') }}" aria-label="{{ __('Next month') }}" x-bind:disabled="!canShowNextMonth" x-on:click="showMonth(1)">
-                        @svg('chevron_forward', 'fill-current', ['width' => '12'])
-                    </x-circle-button>
-                </div>
-
-                <div data-composer-calendar aria-hidden="true">
-                    <template x-for="weekday in weekdays" :key="weekday">
-                        <span class="text-xs text-center text-secondary" x-text="weekday"></span>
-                    </template>
-                </div>
-
-                <div data-composer-calendar>
-                    <template x-for="day in days" :key="day.key">
-                        <button
-                            type="button"
-                            class="flex items-center justify-center w-10 h-10 rounded-full tabular-nums"
-                            x-bind:class="{ 'invisible': day.date === null, 'bg-tint btn-text-tinted': day.isSelected, 'text-tint': day.isToday && !day.isSelected, 'opacity-50': day.isDisabled }"
-                            x-bind:disabled="day.isDisabled"
-                            x-bind:aria-label="day.label"
-                            x-bind:aria-pressed="day.isSelected"
-                            x-text="day.number"
-                            x-on:click="selectDay(day.date)"
-                        ></button>
-                    </template>
-                </div>
-            </div>
+            <x-feed.composer.schedule-calendar x-show="step === 'day'" />
 
             <div class="flex flex-col grow" x-show="step === 'time'">
                 <p class="text-sm text-center text-secondary" aria-live="polite" x-text="isValid ? summary : {{ Js::from(__('Choose a time in the future.')) }}"></p>
@@ -80,6 +47,8 @@
             <x-button type="button" class="w-full" x-show="step === 'time'" x-bind:disabled="!isValid" x-on:click="confirm()">{{ __('Schedule') }}</x-button>
         </div>
     </x-feed.composer.dialog>
+
+    <x-feed.composer.schedule-popover />
 </div>
 
 <script>
@@ -93,20 +62,61 @@
             month: startOfDay(new Date()),
             day: startOfDay(new Date()),
             minutes: 0,
+            listedMinutes: 0,
+            yearsOpen: false,
+            position: {},
             wheelTimers: {},
 
             init() {
-                this.$watch('dialog', (dialog) => dialog === 'schedule' && this.prepare())
+                this.$watch('dialog', (dialog) => ['schedule', 'schedule-popover'].includes(dialog) && this.prepare())
             },
 
             prepare() {
                 const isUsable = this.scheduledAt !== null && this.scheduledAt * 1000 > Date.now()
-                const date = new Date(isUsable ? this.scheduledAt * 1000 : Math.ceil((Date.now() + 3600000) / 300000) * 300000)
+                const date = new Date(isUsable ? this.scheduledAt * 1000 : Math.ceil((Date.now() + 3600000) / 900000) * 900000)
 
                 this.step = 'day'
+                this.yearsOpen = false
                 this.day = startOfDay(date)
                 this.month = new Date(date.getFullYear(), date.getMonth(), 1)
                 this.minutes = date.getHours() * 60 + date.getMinutes()
+                this.listedMinutes = this.minutes
+
+                if (this.dialog === 'schedule-popover') {
+                    this.place()
+                    this.whenShown('[data-composer-times]', () => this.showSelectedTime())
+                }
+            },
+
+            // Waits for the element to have a size.
+            whenShown(selector, callback) {
+                const element = this.$root.querySelector(selector)
+                const observer = new ResizeObserver(() => {
+                    if (element.clientHeight > 0) {
+                        observer.disconnect()
+                        callback()
+                    }
+                })
+
+                observer.observe(element)
+            },
+
+            place() {
+                const margin = 8
+                const width = 496
+                const height = 400
+                const anchor = this.scheduleAnchor.getBoundingClientRect()
+                const root = this.isSheet ? { top: 0, left: 0 } : this.scheduleAnchor.closest('[data-composer]').getBoundingClientRect()
+                const pageHeader = document.querySelector('[data-page-header]')
+                const above = anchor.top - margin - height
+                const below = anchor.bottom + margin
+                const fitsBelow = below + height + margin <= window.innerHeight
+                const fitsAbove = above >= (this.isSheet || !pageHeader ? margin : pageHeader.getBoundingClientRect().bottom + margin)
+                const lowestTop = this.isSheet ? Math.max(margin, window.innerHeight - height - margin) : below
+                const top = fitsBelow || !fitsAbove ? Math.min(below, lowestTop) : above
+                const left = Math.max(margin, Math.min(anchor.left, document.documentElement.clientWidth - width - margin))
+
+                this.position = { top: `${top - root.top}px`, left: `${left - root.left}px` }
             },
 
             get today() {
@@ -145,22 +155,54 @@
 
             get days() {
                 const offset = (this.month.getDay() - this.firstWeekday + 7) % 7
-                const count = new Date(this.month.getFullYear(), this.month.getMonth() + 1, 0).getDate()
 
                 return Array.from({ length: 42 }, (_, index) => {
-                    const number = index - offset + 1
-                    const date = number < 1 || number > count ? null : new Date(this.month.getFullYear(), this.month.getMonth(), number)
+                    const date = new Date(this.month.getFullYear(), this.month.getMonth(), index - offset + 1)
+                    const isOutside = date.getMonth() !== this.month.getMonth()
 
                     return {
                         key: `${this.month.getTime()}-${index}`,
                         date,
-                        number: date === null ? '0' : number.toLocaleString(locale),
-                        label: date?.toLocaleDateString(locale, { dateStyle: 'full' }) ?? '',
-                        isToday: date?.getTime() === this.today.getTime(),
-                        isSelected: date?.getTime() === this.day.getTime(),
-                        isDisabled: date === null || date < this.today || date > this.lastDate,
+                        number: date.getDate().toLocaleString(locale),
+                        label: date.toLocaleDateString(locale, { dateStyle: 'full' }),
+                        isToday: !isOutside && date.getTime() === this.today.getTime(),
+                        isSelected: !isOutside && date.getTime() === this.day.getTime(),
+                        isDisabled: isOutside || date < this.today || date > this.lastDate,
                     }
                 })
+            },
+
+            get years() {
+                const firstYear = this.today.getFullYear()
+
+                return Array.from({ length: this.lastDate.getFullYear() - firstYear + 1 }, (_, index) => firstYear + index)
+            },
+
+            get times() {
+                const formatter = new Intl.DateTimeFormat(locale, { timeStyle: 'short' })
+                const now = new Date()
+                const quarters = Array.from({ length: 96 }, (_, index) => index * 15)
+
+                return [...new Set([...quarters, this.listedMinutes])].sort((first, second) => first - second).map((minutes) => {
+                    const date = this.dateAt(minutes)
+
+                    return {
+                        minutes,
+                        label: formatter.format(date),
+                        isSelected: minutes === this.minutes,
+                        isDisabled: date <= now || date > this.lastDate,
+                    }
+                })
+            },
+
+            get timeValue() {
+                return [Math.floor(this.minutes / 60), this.minutes % 60].map((value) => String(value).padStart(2, '0')).join(':')
+            },
+
+            get timeZoneLabel() {
+                return new Intl.DateTimeFormat(locale, { timeZoneName: 'short' })
+                    .formatToParts(this.date)
+                    .find((part) => part.type === 'timeZoneName')?.value ?? ''
             },
 
             get usesTwelveHours() {
@@ -201,7 +243,7 @@
             },
 
             get date() {
-                return new Date(this.day.getFullYear(), this.day.getMonth(), this.day.getDate(), Math.floor(this.minutes / 60), this.minutes % 60)
+                return this.dateAt(this.minutes)
             },
 
             get isValid() {
@@ -220,8 +262,40 @@
                     .find((part) => part.type === 'dayPeriod')?.value ?? (hour < 12 ? 'AM' : 'PM')
             },
 
+            dateAt(minutes) {
+                return new Date(this.day.getFullYear(), this.day.getMonth(), this.day.getDate(), Math.floor(minutes / 60), minutes % 60)
+            },
+
             showMonth(change) {
                 this.month = new Date(this.month.getFullYear(), this.month.getMonth() + change, 1)
+            },
+
+            showYear(year) {
+                const firstMonth = new Date(this.today.getFullYear(), this.today.getMonth(), 1)
+                const lastMonth = new Date(this.lastDate.getFullYear(), this.lastDate.getMonth(), 1)
+
+                this.month = new Date(Math.min(lastMonth, Math.max(firstMonth, new Date(year, this.month.getMonth(), 1))))
+                this.yearsOpen = false
+            },
+
+            typeTime(input) {
+                const [hour, minute] = input.value.split(':').map(Number)
+
+                if (Number.isNaN(hour) || Number.isNaN(minute)) {
+                    input.value = this.timeValue
+                    return
+                }
+
+                this.minutes = hour * 60 + minute
+                this.listedMinutes = this.minutes
+                this.$nextTick(() => this.showSelectedTime())
+            },
+
+            showSelectedTime() {
+                const list = this.$root.querySelector('[data-composer-times]')
+                const button = list?.querySelector('[aria-pressed="true"]')
+
+                list?.scrollTo({ top: (button?.offsetTop ?? 0) - (list.clientHeight - itemHeight) / 2, behavior: 'instant' })
             },
 
             selectDay(date) {
@@ -230,7 +304,7 @@
 
             showTime() {
                 this.step = 'time'
-                this.$nextTick(() => this.wheels.forEach((wheel) => this.scrollWheel(wheel.name, 'instant')))
+                this.whenShown('[data-composer-wheels]', () => this.wheels.forEach((wheel) => this.scrollWheel(wheel.name, 'instant')))
             },
 
             scrollWheel(name, behavior) {

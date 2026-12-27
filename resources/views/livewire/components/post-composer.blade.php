@@ -298,7 +298,7 @@
             <div class="flex flex-col gap-4" data-composer-extras>
                 <x-feed.composer.poll-editor />
 
-                <div class="flex items-center gap-3 max-w-prose p-3 border border-primary rounded-lg" style="display: none;" x-show="scheduledAt !== null">
+                <div class="flex items-center gap-3 max-w-prose p-3 border border-primary rounded-lg" style="display: none;" x-show="scheduledAt !== null && isPhone">
                     <span class="shrink-0 text-tint">
                         @svg('calendar_badge_clock', 'fill-current', ['width' => '24', 'aria-hidden' => 'true'])
                     </span>
@@ -308,7 +308,7 @@
                         <span class="text-sm text-secondary" x-text="scheduledAt === null ? '' : formatDate(scheduledAt)"></span>
                     </div>
 
-                    <button type="button" class="font-semibold text-tint" x-on:click="showSchedule()">{{ __('Edit') }}</button>
+                    <button type="button" class="font-semibold text-tint" x-on:click="showSchedule($event.currentTarget)">{{ __('Edit') }}</button>
 
                     <x-circle-button type="button" title="{{ __('Remove Schedule') }}" aria-label="{{ __('Remove Schedule') }}" x-on:click="scheduledAt = null">
                         @svg('xmark', 'fill-current', ['width' => '12'])
@@ -530,6 +530,7 @@
                 replyPermission: replyPermission,
                 pendingReplyPermission: 0,
                 scheduledAt: null,
+                scheduleAnchor: null,
                 draftID: null,
                 draftParent: null,
                 drafts: null,
@@ -755,7 +756,13 @@
                 },
 
                 updatePresentation() {
-                    this.isPhone = window.matchMedia('(max-width: 639px)').matches
+                    const isPhone = window.matchMedia('(max-width: 639px)').matches
+
+                    if (isPhone !== this.isPhone && ['schedule', 'schedule-popover'].includes(this.dialog)) {
+                        this.closeDialog()
+                    }
+
+                    this.isPhone = isPhone
 
                     if (this.sheetOpen && !this.isSheet) {
                         this.hideSheet()
@@ -848,23 +855,43 @@
                     this.dialog = 'replies'
                 },
 
-                showSchedule() {
+                get scheduleLabel() {
+                    if (this.scheduledAt === null) {
+                        return ''
+                    }
+
+                    const locale = document.documentElement.lang || undefined
+                    const date = new Date(this.scheduledAt * 1000)
+
+                    return {{ Js::from(__('Will send on :date at :time')) }}
+                        .replace(':date', () => date.toLocaleDateString(locale, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }))
+                        .replace(':time', () => date.toLocaleTimeString(locale, { timeStyle: 'short' }))
+                },
+
+                showSchedule(anchor) {
                     if (this.signInUrl !== null) {
                         window.location.assign(this.signInUrl)
                         return
                     }
 
-                    this.dialog = 'schedule'
+                    if (this.dialog === 'schedule-popover') {
+                        this.closeDialog()
+                        return
+                    }
+
+                    this.closePicker()
+                    this.scheduleAnchor = anchor
+                    this.dialog = this.isPhone ? 'schedule' : 'schedule-popover'
                 },
 
-                showDrafts() {
+                showDrafts(isScheduled = false) {
                     if (this.signInUrl !== null) {
                         window.location.assign(this.signInUrl)
                         return
                     }
 
                     this.dialog = 'drafts'
-                    this.loadDrafts(false)
+                    this.loadDrafts(isScheduled)
                 },
 
                 loadDrafts(isScheduled) {
@@ -2171,6 +2198,29 @@
         }
         [data-composer-schedule] {
             height: 19.5rem;
+        }
+        [data-composer-years] {
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        [data-composer-schedule-popover] {
+            width: 31rem;
+            height: 25rem;
+            margin: 0;
+        }
+        [data-composer-schedule-popover] input::-webkit-calendar-picker-indicator {
+            display: none;
+        }
+        [data-composer-schedule-columns], [data-composer-times] {
+            min-height: 0;
+        }
+        [data-composer-times] {
+            mask-image: linear-gradient(transparent, black 2.5rem, black calc(100% - 2.5rem), transparent);
+        }
+        [data-composer="sheet"] [data-composer-schedule-popover] {
+            position: fixed;
+            z-index: 999;
         }
         [data-composer-wheels] {
             margin: auto 0;

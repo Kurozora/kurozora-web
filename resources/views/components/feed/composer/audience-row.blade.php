@@ -1,8 +1,8 @@
 <div {{ $attributes->merge(['class' => 'flex flex-col gap-4']) }}>
-    <div class="flex items-center justify-between gap-2 h-9">
+    <div class="flex items-center gap-2 h-9">
         <button
             type="button"
-            class="flex items-center gap-1 h-8 pl-3 pr-3 border border-primary rounded-full text-sm font-semibold text-tint"
+            class="flex items-center gap-1 shrink-0 h-8 pl-3 pr-3 border border-primary rounded-full text-sm font-semibold text-tint"
             aria-haspopup="dialog"
             x-on:click="dialog = 'audience'"
         >
@@ -13,7 +13,21 @@
             @svg('chevron_down_stroke', 'stroke-current', ['width' => '16', 'fill' => 'none', 'aria-hidden' => 'true'])
         </button>
 
-        <button type="button" class="text-sm font-semibold text-tint" data-composer-inline-only x-on:click="showDrafts()">{{ __('Drafts') }}</button>
+        <button
+            type="button"
+            class="flex items-center gap-1 min-w-0 h-8 pl-3 pr-3 bg-secondary rounded-full text-sm font-semibold text-secondary"
+            style="display: none;"
+            aria-haspopup="dialog"
+            title="{{ __('Edit') }}"
+            data-schedule-trigger
+            x-show="scheduledAt !== null && !isPhone"
+            x-on:click="showSchedule($event.currentTarget)"
+        >
+            @svg('calendar_badge_clock', 'fill-current shrink-0', ['width' => '16', 'aria-hidden' => 'true'])
+            <span class="truncate" x-text="scheduleLabel"></span>
+        </button>
+
+        <button type="button" class="shrink-0 ml-auto text-sm font-semibold text-tint" data-composer-inline-only x-on:click="showDrafts()">{{ __('Drafts') }}</button>
     </div>
 
     <div class="p-3 border border-primary rounded-lg" style="display: none;" x-show="draftParent !== null">
