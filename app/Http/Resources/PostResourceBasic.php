@@ -28,7 +28,7 @@ class PostResourceBasic extends JsonResource
         $resource = [
             'id' => (string) $this->resource->id,
             'type' => 'feed-messages',
-            'href' => route('api.feed.messages.details', $this->resource, false),
+            'href' => route('api.feed.posts.details', $this->resource, false),
             'attributes' => [
                 'body' => $this->resource->content,
                 'content' => $this->resource->content,
@@ -40,6 +40,8 @@ class PostResourceBasic extends JsonResource
                 'metrics' => [
                     'heartCount' => $this->getHeartCount(),
                     'replyCount' => (int) $this->resource->replies_count,
+                    'repostCount' => (int) $this->resource->reposts_count,
+                    // Read by app versions up to 1.16.0.
                     'reShareCount' => (int) $this->resource->reposts_count,
                     'bookmarkCount' => (int) $this->resource->bookmarks_count,
                     'viewCount' => (int) $this->resource->views_count,
@@ -47,6 +49,9 @@ class PostResourceBasic extends JsonResource
                 'isNSFW' => $this->resource->is_nsfw,
                 'isPinned' => $this->resource->is_pinned,
                 'isReply' => $this->resource->is_reply,
+                'isRepost' => $this->resource->is_repost,
+                'isReposted' => (bool) $this->resource->isReposted,
+                // Read by app versions up to 1.16.0.
                 'isReShare' => $this->resource->is_repost,
                 'isReShared' => (bool) $this->resource->isReposted,
                 'isSpoiler' => $this->resource->is_spoiler,
@@ -76,13 +81,15 @@ class PostResourceBasic extends JsonResource
     protected function getUserSpecificDetails(): array
     {
         $user = auth()->user();
-        $myRepostID = $this->resource->my_repost_id;
+        $myRepostID = $this->resource->my_repost_id === null ? null : (string) $this->resource->my_repost_id;
 
         return [
             'isHearted' => $user->getCurrentHeartValueFor($this->resource) == FeedVoteType::Heart,
             'isBookmarked' => (bool) $this->resource->isBookmarked,
             'isMuted' => $user->hasMutedConversation($this->resource),
-            'myReShareID' => $myRepostID !== null ? (string) $myRepostID : null,
+            'myRepostID' => $myRepostID,
+            // Read by app versions up to 1.16.0.
+            'myReShareID' => $myRepostID,
         ];
     }
 

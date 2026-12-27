@@ -97,10 +97,10 @@ class PostDraft extends KModel
     {
         return [
             'content' => ['bail', $isScheduled ? 'required' : 'nullable', 'string', Post::contentLengthRule()],
-            'parent_id' => ['bail', 'nullable', 'integer', 'required_if_accepted:is_reply', 'required_if_accepted:is_reshare', 'exists:' . Post::TABLE_NAME . ',id'],
+            'parent_id' => ['bail', 'nullable', 'integer', 'required_if_accepted:is_reply', 'required_if_accepted:is_repost', 'exists:' . Post::TABLE_NAME . ',id'],
             'is_nsfw' => ['bail', 'nullable', 'boolean'],
             'is_reply' => ['bail', 'nullable', 'boolean'],
-            'is_reshare' => ['bail', 'nullable', 'boolean'],
+            'is_repost' => ['bail', 'nullable', 'boolean'],
             'is_spoiler' => ['bail', 'nullable', 'boolean'],
             'mentions' => ['bail', 'nullable', 'array', 'max:50'],
             'mentions.*.type' => ['bail', 'required', Rule::in(['anime', 'manga', 'game', 'character', 'person', 'studio', 'song'])],
@@ -170,7 +170,7 @@ class PostDraft extends KModel
             'reply_permission' => (int) ($attributes['reply_permission'] ?? PostReplyPermission::Everyone),
             'is_nsfw' => (bool) ($attributes['is_nsfw'] ?? false),
             'is_reply' => $parentID !== null && ($attributes['is_reply'] ?? false),
-            'is_repost' => $parentID !== null && ($attributes['is_reshare'] ?? false),
+            'is_repost' => $parentID !== null && ($attributes['is_repost'] ?? false),
             'is_spoiler' => (bool) ($attributes['is_spoiler'] ?? false),
             'scheduled_at' => $scheduledAt === null ? null : now()->setTimestamp((int) $scheduledAt),
         ]);

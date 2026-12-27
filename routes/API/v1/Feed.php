@@ -56,5 +56,8 @@ Route::prefix('/feed')
             ->middleware('auth.kurozora:optional')
             ->name('.hashtags');
 
+        require 'Feed/Posts.php';
+
+        // Used by app versions up to 1.16.0.
         require 'Feed/Messages.php';
     });

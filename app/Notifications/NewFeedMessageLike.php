@@ -64,7 +64,10 @@ class NewFeedMessageLike extends Notification
      */
     public function toBroadcast(mixed $notifiable): BroadcastMessage
     {
-        return new BroadcastMessage(Arr::only($this->storedNotification->data, ['userID', 'username', 'profileImageURL', 'feedMessageID']));
+        return new BroadcastMessage([
+            ...Arr::only($this->storedNotification->data, ['userID', 'username', 'profileImageURL', 'feedMessageID']),
+            'postID' => $this->storedNotification->getData('feedMessageID'),
+        ]);
     }
 
     /**

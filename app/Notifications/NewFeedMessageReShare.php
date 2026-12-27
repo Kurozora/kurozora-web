@@ -94,6 +94,8 @@ class NewFeedMessageReShare extends Notification implements ShouldQueue
             'userID' => (string) $this->post->user->id,
             'username' => $this->post->user->username,
             'profileImageURL' => $this->post->user->getFirstMediaFullUrl(MediaCollection::Profile()),
+            'postID' => (string) $this->post->id,
+            // Read by app versions up to 1.16.0.
             'feedMessageID' => (string) $this->post->id,
         ]);
     }

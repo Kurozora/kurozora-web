@@ -407,7 +407,7 @@ class PostComposer extends Component
             ...$attributes,
             'parent_id' => $draft->parent_post_id ?? $this->parentID,
             'is_reply' => $draft?->is_reply || $this->isReply,
-            'is_reshare' => $draft?->is_repost ?? false,
+            'is_repost' => $draft?->is_repost ?? false,
             'is_nsfw' => $draft?->is_nsfw ?? false,
             'is_spoiler' => $draft?->is_spoiler ?? false,
         ], PostDraft::rules($isScheduled));

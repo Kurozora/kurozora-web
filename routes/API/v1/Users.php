@@ -113,6 +113,11 @@ Route::prefix('/users')
                     ->middleware('auth.kurozora:optional')
                     ->name('.favorites.random');
 
+                Route::get('/posts', [UserController::class, 'getPosts'])
+                    ->middleware('auth.kurozora:optional')
+                    ->name('.posts');
+
+                // Used by app versions up to 1.16.0.
                 Route::get('/feed-messages', [UserController::class, 'getPosts'])
                     ->middleware('auth.kurozora:optional')
                     ->name('.feed-messages');

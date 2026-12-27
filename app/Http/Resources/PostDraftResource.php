@@ -41,7 +41,7 @@ class PostDraftResource extends JsonResource
                 'replyPermission' => $this->resource->reply_permission->value,
                 'isNSFW' => $this->resource->is_nsfw,
                 'isReply' => $this->resource->is_reply,
-                'isReShare' => $this->resource->is_repost,
+                'isRepost' => $this->resource->is_repost,
                 'isSpoiler' => $this->resource->is_spoiler,
                 'scheduledAt' => $this->resource->scheduled_at?->timestamp,
                 'updatedAt' => $this->resource->updated_at->timestamp,

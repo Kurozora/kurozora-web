@@ -104,12 +104,13 @@ Route::prefix('/me')
         require 'Me/Episodes.php';
         require 'Me/Family.php';
         require 'Me/Favorites.php';
-        require 'Me/Feed-Messages.php';
+        require 'Me/Feed-Messages.php'; // Used by app versions up to 1.16.0.
         require 'Me/Library.php';
         require 'Me/Notes.php';
         require 'Me/Notifications.php';
         require 'Me/Passkeys.php';
         require 'Me/Patreon.php';
+        require 'Me/Posts.php';
         require 'Me/Recap.php';
         require 'Me/Reminders.php';
         require 'Me/Scrobble.php';

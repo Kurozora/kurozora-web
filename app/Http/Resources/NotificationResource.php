@@ -31,10 +31,24 @@ class NotificationResource extends JsonResource
             'attributes' => [
                 'type' => class_basename($this->resource->type),
                 'description' => $this->resource->description,
-                'payload' => $this->resource->data,
+                'payload' => $this->payload(),
                 'isRead' => ($this->resource->read_at != null),
                 'createdAt' => $this->resource->created_at->timestamp,
             ]
         ];
+    }
+
+    /**
+     * Returns the data of the notification, with the post's identifier under its current name.
+     *
+     * @return array|null
+     */
+    private function payload(): ?array
+    {
+        $postID = $this->resource->getData('feedMessageID');
+
+        return $postID === null
+            ? $this->resource->data
+            : [...$this->resource->data, 'postID' => $postID];
     }
 }

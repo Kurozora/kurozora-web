@@ -38,7 +38,7 @@ class FeedController extends Controller
             'content' => $request->input('content') ?? $request->input('body'),
             'is_nsfw' => $data['is_nsfw'] ?? false,
             'is_reply' => $data['is_reply'] ?? false,
-            'is_repost' => $data['is_reshare'] ?? false,
+            'is_repost' => $data['is_repost'] ?? false,
             'is_spoiler' => $data['is_spoiler'] ?? false,
             'mentions' => $data['mentions'] ?? [],
             'poll' => $data['poll'] ?? null,
@@ -169,7 +169,7 @@ class FeedController extends Controller
         return JSONResult::success([
             'data' => array_map(fn (array $hashtag) => [
                 'name' => $hashtag['name'],
-                'messageCount' => $hashtag['count'],
+                'postCount' => $hashtag['count'],
             ], TrendingHashtags::get()),
         ]);
     }

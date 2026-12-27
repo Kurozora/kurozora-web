@@ -67,43 +67,8 @@ class PostResource extends JsonResource
     private function getThreadPosts(): array
     {
         return [
-            'messages' => [
+            'posts' => [
                 'data' => PostResourceBasic::collection($this->resource->threadPosts)
-            ]
-        ];
-    }
-
-    /**
-     * Get the reposts belonging to the post.
-     *
-     * @return array
-     */
-    private function getReposts(): array
-    {
-        return [
-            'messages' => [
-                'data' => PostResourceBasic::collection(
-                   $this->resource->reposts()
-                       ->orderByDesc('created_at')
-                       ->paginate(25)
-                )
-            ]
-        ];
-    }
-
-    /**
-     * Get the replies belonging to the post.
-     *
-     * @return array
-     */
-    private function getReplies(): array
-    {
-        return [
-            'messages' => [
-                'data' => PostResource::collection(
-                    $this->resource->replies()
-                        ->orderByDesc('created_at')
-                        ->paginate(25))
             ]
         ];
     }
