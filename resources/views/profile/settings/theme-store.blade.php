@@ -8,5 +8,5 @@
         <x-theme-creator.create-button />
     </x-slot:headerActions>
 
-    @include('theme-store.partials.content', ['searchAction' => route('profile.settings.theme'), 'slot' => $slot, 'embed' => $embed, 'embedThemeId' => $embedThemeId, 'showsHeader' => false])
+    @include('theme-store.partials.content', ['slot' => $slot, 'embed' => $embed, 'embedThemeId' => $embedThemeId, 'showsHeader' => false])
 </x-settings-layout>

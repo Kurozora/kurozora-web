@@ -4,20 +4,18 @@ namespace App\Http\Controllers\Web;
 
 use App\Enums\ThemeSlot;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\GetSearchIndexRequest;
 use App\Http\Requests\UpdateUserAppThemeRequest;
 use App\Http\Resources\UserAppThemeResource;
 use App\Models\AppTheme;
 use App\Models\UserAppTheme;
 use App\Services\AchievementService;
-use App\Support\SearchCriteria;
-use App\Support\SearchIndex;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 class ThemeStoreController extends Controller
@@ -25,23 +23,23 @@ class ThemeStoreController extends Controller
     /**
      * Show the theme store.
      *
-     * @param GetSearchIndexRequest $request
-     *
      * @return Application|Factory|View
      */
-    public function index(GetSearchIndexRequest $request): Application|Factory|View
+    public function index(): Application|Factory|View
     {
-        return view('theme-store.index', $this->viewData($request));
+        return view('theme-store.index', [
+            'themes' => $this->themes(),
+        ]);
     }
 
     /**
      * Show the theme store in settings.
      *
-     * @param GetSearchIndexRequest $request
+     * @param Request $request
      *
      * @return Application|Factory|View
      */
-    public function settings(GetSearchIndexRequest $request): Application|Factory|View
+    public function settings(Request $request): Application|Factory|View
     {
         $slot = $request->query('slot');
         $slot = ThemeSlot::hasValue($slot) ? $slot : null;
@@ -51,7 +49,7 @@ class ThemeStoreController extends Controller
             : null;
 
         return view('profile.settings.theme-store', [
-            ...$this->viewData($request),
+            'themes' => $this->themes(),
             'slot' => $slot,
             'embed' => $libraryEmbed?->public_id,
             'embedThemeId' => $libraryEmbed?->themeIdentifier($slot),
@@ -59,33 +57,16 @@ class ThemeStoreController extends Controller
     }
 
     /**
-     * The search criteria and the themes matching them.
+     * The premium themes in the store.
      *
-     * @param GetSearchIndexRequest $request
-     *
-     * @return array
+     * @return Collection
      */
-    private function viewData(GetSearchIndexRequest $request): array
+    private function themes(): Collection
     {
-        $criteria = SearchCriteria::fromRequest(
-            $request,
-            filters: AppTheme::webSearchFilters(),
-            orders: AppTheme::webSearchOrders(),
-        );
-
-        $themes = (new SearchIndex(AppTheme::class, $criteria))
-            ->hydrate(function (Builder $query) {
-                $query->with(['media' => function ($query) {
-                    $query->orderBy('order_column');
-                }]);
-            })
-            ->letter('name')
+        return AppTheme::with(['media' => function ($query) {
+            $query->orderBy('order_column');
+        }])
             ->get();
-
-        return [
-            'criteria' => $criteria,
-            'themes' => $themes,
-        ];
     }
 
     /**

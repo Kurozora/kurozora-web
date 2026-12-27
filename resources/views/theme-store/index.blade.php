@@ -20,6 +20,6 @@
     </x-slot:appArgument>
 
     <main>
-        @include('theme-store.partials.content', ['searchAction' => route('theme-store.index'), 'slot' => null])
+        @include('theme-store.partials.content', ['slot' => null])
     </main>
 </x-base-layout>

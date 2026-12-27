@@ -20,6 +20,23 @@ export default class SubscriptionSheetManager {
         }
     }
 
+    /**
+     * Presents the sheet when the page asks for a subscription before using its premium items.
+     *
+     * @param {HTMLElement} element
+     * @returns {boolean} whether the sheet was presented
+     */
+    presentIfRequired(element) {
+        const page = element.closest('[data-premium-subscription-sheet]')
+
+        if (!page) {
+            return false
+        }
+
+        this.present(JSON.parse(page.dataset.premiumSubscriptionSheet))
+        return true
+    }
+
     present(payload) {
         const { title, message, tipJarEnabled } = Array.isArray(payload) ? payload[0] ?? {} : payload ?? {}
 

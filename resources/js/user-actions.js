@@ -1436,7 +1436,7 @@ document.addEventListener('alpine:init', () => {
         },
     }))
 
-    Alpine.data('themeGetButton', function ({ id, name, slot, embed, embedThemeID, authenticated, signInUrl }) {
+    Alpine.data('themeGetButton', function ({ id, name, slot, embed, embedThemeID }) {
         return {
             currentThemeID: embed === null ? window.settings.themeID(slot) : String(embedThemeID),
             busy: false,
@@ -1448,19 +1448,18 @@ document.addEventListener('alpine:init', () => {
                     return
                 }
 
+                const defaultTheme = window.settings.defaultTheme(id)
+
+                if (!defaultTheme && window.subscriptionSheetManager.presentIfRequired(this.$root)) {
+                    return
+                }
+
                 if (slot === null && !(await window.settings.confirmThemeUse(id, name))) {
                     return
                 }
 
-                const defaultTheme = window.settings.defaultTheme(id)
-
                 if (defaultTheme) {
                     window.settings.useTheme(defaultTheme, slot)
-                    return
-                }
-
-                if (!authenticated) {
-                    window.Livewire.navigate(signInUrl)
                     return
                 }
 
@@ -1737,7 +1736,7 @@ document.addEventListener('alpine:init', () => {
         },
     }))
 
-    Alpine.data('appIconButton', function ({ name, url, premium, authenticated, signInUrl }) {
+    Alpine.data('appIconButton', function ({ name, url, premium }) {
         return {
             currentAppIconName: this.$persist('Kurozora').as('currentAppIconName'),
             busy: false,
@@ -1752,8 +1751,7 @@ document.addEventListener('alpine:init', () => {
                     return
                 }
 
-                if (!authenticated) {
-                    window.Livewire.navigate(signInUrl)
+                if (window.subscriptionSheetManager.presentIfRequired(this.$root)) {
                     return
                 }
 

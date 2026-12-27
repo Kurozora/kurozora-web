@@ -1,4 +1,9 @@
-<div class="{{ ($showsHeader ?? true) ? 'pt-4 pb-6' : 'pb-6' }}">
+<div
+    class="{{ ($showsHeader ?? true) ? 'pt-4 pb-6' : 'pb-6' }}"
+    @unless (auth()->user()?->is_pro || auth()->user()?->is_subscribed)
+        data-premium-subscription-sheet="{{ json_encode(['title' => __('Stylish App Icons'), 'message' => __('Make your home screen stand out with premium and limited time app icons.'), 'tipJarEnabled' => true]) }}"
+    @endunless
+>
     @if ($showsHeader ?? true)
         <section class="mb-4 xl:safe-area-inset">
             <div>
@@ -31,8 +36,9 @@
                                 style="width: 128px"
                                 title="{{ $appIcon->name }}"
                                 key="app-icon-{{ str($appIcon->name)->slug() }}"
-                                x-data="appIconButton({{ Js::from(['name' => $appIcon->name, 'url' => $appIcon->getImage(), 'premium' => $appIcon->isPremium(), 'authenticated' => auth()->check(), 'signInUrl' => route('sign-in')]) }})"
+                                x-data="appIconButton({{ Js::from(['name' => $appIcon->name, 'url' => $appIcon->getImage(), 'premium' => $appIcon->isPremium()]) }})"
                                 x-on:app-icon-changed.window="sync($event.detail)"
+                                x-on:present-subscription-sheet.window="busy = false"
                                 x-on:user-actions-failed.window="busy = false"
                                 x-on:click="select()"
                                 x-bind:class="{ 'bg-secondary': selected }"
