@@ -46,7 +46,7 @@
     <p class="pr-4 pb-4 pl-4 text-center text-secondary">{{ __('You can post it later from your drafts, here or in the app.') }}</p>
 
     <div class="flex flex-col gap-2 pr-4 pb-4 pl-4">
-        <x-button type="button" class="w-full" x-bind:disabled="isSaving || isOverLimit" x-on:click="saveDraft().then(isSaved => isSaved && finish())">{{ __('Save Draft') }}</x-button>
+        <x-button type="button" class="w-full" x-bind:disabled="isSaving || isOverLimit" x-on:click="saveDraft(wasScheduled ? scheduledAt : null).then(isSaved => isSaved && finish())">{{ __('Save Draft') }}</x-button>
         <x-button type="button" variant="secondary" class="w-full" x-on:click="discard()">{{ __('Discard') }}</x-button>
     </div>
 </x-feed.composer.dialog>

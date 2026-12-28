@@ -1,3 +1,4 @@
+import DialogStack from './dialog-stack'
 import Motion from './motion'
 import AudioAnalysis from './timing-editor/audio-analysis'
 import CueTimeline from './timing-editor/cue-timeline'
@@ -889,7 +890,7 @@ export default class LyricsEditor {
             return
         }
 
-        if (document.body.classList.contains('overflow-y-hidden')) {
+        if (DialogStack.isOpen) {
             return
         }
 

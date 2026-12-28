@@ -497,7 +497,7 @@
         <livewire:components.review-box :review-box-id="$reviewBoxID" :model-id="$game->id" :model-type="$game->getMorphClass()" :user-rating="$userRating?->first()" :rating-restriction="$ratingRestriction" />
 
         @if (!empty($game->video_url))
-            <x-dialog-modal id="trailer-video" maxWidth="md">
+            <x-dialog-modal id="trailer-video" maxWidth="2xl">
                 <x-slot:title>
                     {{ $game->title . ' Official Trailer' }}
                 </x-slot:title>

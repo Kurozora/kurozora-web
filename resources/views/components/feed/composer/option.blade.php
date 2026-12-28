@@ -6,8 +6,8 @@
     role="radio"
     x-bind:aria-checked="{{ $selected }}"
 >
-    <span class="flex items-center justify-center w-10 h-10 shrink-0 rounded-full bg-tint btn-text-tinted">
-        @svg($option->symbol(), 'fill-current', ['width' => '18', 'aria-hidden' => 'true'])
+    <span class="flex items-center justify-center w-6 shrink-0">
+        @svg($option->symbol(), 'fill-current', ['width' => '20', 'aria-hidden' => 'true'])
     </span>
 
     <span class="flex flex-col grow">

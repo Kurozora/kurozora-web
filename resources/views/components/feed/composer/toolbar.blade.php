@@ -55,7 +55,7 @@
         @svg('tablecells', 'fill-current shrink-0', ['width' => '16'])
     </x-circle-button>
 
-    <x-circle-button type="button" class="shrink-0" tabindex="0" title="{{ __('Add link') }}" aria-label="{{ __('Add link') }}" aria-haspopup="dialog" x-on:mousedown.prevent="saveSelection()" x-on:click="dialog = 'link'">
+    <x-circle-button type="button" class="shrink-0" tabindex="0" title="{{ __('Add link') }}" aria-label="{{ __('Add link') }}" aria-haspopup="dialog" x-on:mousedown.prevent="saveSelection()" x-on:click="openDialog('link', $event.currentTarget)">
         @svg('link', 'fill-current shrink-0', ['width' => '14'])
     </x-circle-button>
 </div>

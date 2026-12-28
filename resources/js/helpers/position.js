@@ -120,6 +120,49 @@ export default class Position {
     }
 
     /**
+     * Opens a fixed panel below or above its trigger, or in the middle without one.
+     *
+     * @param {HTMLElement} panel - the fixed panel
+     * @param {?{element: HTMLElement, getBoundingClientRect: () => DOMRect}} trigger - what the panel opens beside
+     * @param {Object} [options]
+     * @param {?HTMLElement} [options.below] - the page header the panel stays clear of
+     */
+    static placePanel(panel, trigger, { below = null } = {}) {
+        const margin = 8
+        const viewportWidth = document.documentElement.clientWidth
+        const isInHeader = trigger !== null && below !== null && below.contains(trigger.element)
+        const headerBottom = below === null || isInHeader ? 0 : Math.max(0, below.getBoundingClientRect().bottom)
+        const highestTop = headerBottom + margin
+        const lowestBottom = window.innerHeight - margin
+
+        panel.style.right = panel.style.bottom = 'auto'
+        panel.style.maxHeight = `${lowestBottom - highestTop}px`
+
+        const width = panel.offsetWidth
+        const height = panel.offsetHeight
+
+        if (trigger === null) {
+            panel.style.left = `${(viewportWidth - width) / 2}px`
+            panel.style.top = `${Math.max(highestTop, (window.innerHeight - height) / 2)}px`
+            panel.style.transformOrigin = 'center'
+
+            return
+        }
+
+        const anchor = trigger.getBoundingClientRect()
+        const lower = anchor.bottom + margin
+        const upper = anchor.top - margin - height
+        const opensDown = lower + height <= lowestBottom
+        const opensUp = !opensDown && upper >= highestTop
+        const alignsLeft = Position.isRTL() ? anchor.right - width < margin : anchor.left + width <= viewportWidth - margin
+        const left = alignsLeft ? anchor.left : anchor.right - width
+
+        panel.style.left = `${Math.max(margin, Math.min(left, viewportWidth - width - margin))}px`
+        panel.style.top = `${opensDown ? lower : opensUp ? upper : Math.max(highestTop, lowestBottom - height)}px`
+        panel.style.transformOrigin = `${opensUp ? 'bottom' : 'top'} ${alignsLeft ? 'left' : 'right'}`
+    }
+
+    /**
      * Keeps a fixed panel beside its trigger while the page scrolls or resizes.
      *
      * @param {HTMLElement} panel - the fixed panel

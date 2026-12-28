@@ -64,7 +64,6 @@
             minutes: 0,
             listedMinutes: 0,
             yearsOpen: false,
-            position: {},
             wheelTimers: {},
 
             init() {
@@ -83,7 +82,6 @@
                 this.listedMinutes = this.minutes
 
                 if (this.dialog === 'schedule-popover') {
-                    this.place()
                     this.whenShown('[data-composer-times]', () => this.showSelectedTime())
                 }
             },
@@ -99,24 +97,6 @@
                 })
 
                 observer.observe(element)
-            },
-
-            place() {
-                const margin = 8
-                const width = 496
-                const height = 400
-                const anchor = this.scheduleAnchor.getBoundingClientRect()
-                const root = this.isSheet ? { top: 0, left: 0 } : this.scheduleAnchor.closest('[data-composer]').getBoundingClientRect()
-                const pageHeader = document.querySelector('[data-page-header]')
-                const above = anchor.top - margin - height
-                const below = anchor.bottom + margin
-                const fitsBelow = below + height + margin <= window.innerHeight
-                const fitsAbove = above >= (this.isSheet || !pageHeader ? margin : pageHeader.getBoundingClientRect().bottom + margin)
-                const lowestTop = this.isSheet ? Math.max(margin, window.innerHeight - height - margin) : below
-                const top = fitsBelow || !fitsAbove ? Math.min(below, lowestTop) : above
-                const left = Math.max(margin, Math.min(anchor.left, document.documentElement.clientWidth - width - margin))
-
-                this.position = { top: `${top - root.top}px`, left: `${left - root.left}px` }
             },
 
             get today() {

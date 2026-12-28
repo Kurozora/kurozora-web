@@ -186,7 +186,7 @@
         />
 
         @if ($isOwner)
-            <x-dialog-modal id="edit-profile">
+            <x-dialog-modal id="edit-profile" maxWidth="xl">
                 <x-slot:title>
                     {{ __('Edit Profile') }}
                 </x-slot:title>

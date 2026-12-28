@@ -1,11 +1,10 @@
 <div
     class="absolute flex flex-col bg-primary border border-primary rounded-2xl shadow-xl overflow-hidden z-9"
     style="display: none;"
+    x-init="followDialog($el)"
     x-show="dialog === 'schedule-popover'"
     x-trap="dialog === 'schedule-popover'"
-    x-bind:style="position"
-    x-on:click.outside="if (dialog === 'schedule-popover' && !$event.target.closest('[data-schedule-trigger]')) closeDialog()"
-    x-on:resize.window="if (dialog === 'schedule-popover') place()"
+    data-composer-dialog="schedule-popover"
     data-composer-schedule-popover
     role="dialog"
     aria-label="{{ __('Schedule post') }}"
@@ -37,7 +36,7 @@
     </div>
 
     <div class="flex items-center gap-2 shrink-0 h-16 pr-4 pl-4 border-t border-primary">
-        <button type="button" class="flex-1 min-w-0 truncate text-left font-semibold text-tint" x-on:click="showDrafts(true)">{{ __('View Scheduled Posts') }}</button>
+        <button type="button" class="flex-1 min-w-0 truncate text-left font-semibold text-tint" x-on:click="showDrafts(scheduleAnchor, true)">{{ __('View Scheduled Posts') }}</button>
 
         <x-button type="button" variant="secondary" x-show="scheduledAt !== null" x-on:click="closeDialog(); scheduledAt = null">{{ __('Clear') }}</x-button>
 

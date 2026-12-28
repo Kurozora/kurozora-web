@@ -4,7 +4,8 @@
             type="button"
             class="flex items-center gap-1 shrink-0 h-8 pl-3 pr-3 border border-primary rounded-full text-sm font-semibold text-tint"
             aria-haspopup="dialog"
-            x-on:click="dialog = 'audience'"
+            x-bind:aria-expanded="dialog === 'audience'"
+            x-on:click="openDialog('audience', $event.currentTarget)"
         >
             @foreach (\App\Enums\PostAudience::getInstances() as $option)
                 <span x-show="audience === {{ $option->value }}" @if ($option->isNot(\App\Enums\PostAudience::Everyone)) style="display: none;" @endif>{{ $option->title() }}</span>
@@ -27,7 +28,7 @@
             <span class="truncate" x-text="scheduleLabel"></span>
         </button>
 
-        <button type="button" class="shrink-0 ml-auto text-sm font-semibold text-tint" data-composer-inline-only x-on:click="showDrafts()">{{ __('Drafts') }}</button>
+        <button type="button" class="shrink-0 ml-auto text-sm font-semibold text-tint" data-composer-inline-only aria-haspopup="dialog" x-on:click="showDrafts($event.currentTarget)">{{ __('Drafts') }}</button>
     </div>
 
     <div class="p-3 border border-primary rounded-lg" style="display: none;" x-show="draftParent !== null">

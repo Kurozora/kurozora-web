@@ -1,5 +1,7 @@
 // search-overlay.js
 
+import DialogStack from './dialog-stack'
+
 export default class SearchOverlay {
     #overlaySelector = '[data-search-overlay]'
     #contentSelector = '[data-page-content]'
@@ -138,7 +140,7 @@ export default class SearchOverlay {
     }
 
     #isCovered() {
-        return document.body.classList.contains('overflow-y-hidden') || document.querySelector('[data-settings-overlay]:not([hidden])') !== null
+        return DialogStack.isOpen || document.body.classList.contains('overflow-y-hidden') || document.querySelector('[data-settings-overlay]:not([hidden])') !== null
     }
 
     #onInput(event) {

@@ -20,30 +20,28 @@
     x-on:keydown="handleShortcuts($event)"
     x-on:keydown.escape.window="onEscape()"
     x-on:resize.window="updatePresentation()"
+    x-on:mousedown.window.capture="holdPressOutside($event)"
+    x-on:click.window.capture="closeDialogFromOutside($event)"
     x-on:post-submitted.camel="onPosted()"
     @if ($this->isReply)
         x-on:focusout="if (!$el.contains($event.relatedTarget)) replyFocused = false"
     @endif
 >
-    @unless ($this->isReply)
-        <div class="fixed inset-0 bg-black opacity-75" data-composer-backdrop x-on:click="requestClose()"></div>
-    @endunless
-
     <div
         class="space-y-4"
         data-composer-surface
         x-ref="surface"
         x-bind:role="isSheet ? 'dialog' : null"
-        x-bind:aria-modal="isSheet ? 'true' : null"
+        x-bind:aria-modal="isSheet && isPhone ? 'true' : null"
         aria-label="{{ $this->isReply ? __('Reply') : __('New Post') }}"
     >
     @unless ($this->isReply)
         <header class="flex items-center gap-4 shrink-0 h-14 pr-4 pl-4" data-composer-header>
-            <x-circle-button type="button" title="{{ __('Close') }}" aria-label="{{ __('Close') }}" x-on:click="requestClose()">
+            <x-circle-button type="button" title="{{ __('Close') }}" aria-label="{{ __('Close') }}" data-composer-close x-on:click="requestClose()">
                 @svg('xmark', 'fill-current', ['width' => '14'])
             </x-circle-button>
 
-            <button type="button" class="ml-auto font-semibold text-tint" x-on:click="showDrafts()">{{ __('Drafts') }}</button>
+            <button type="button" class="ml-auto font-semibold text-tint" aria-haspopup="dialog" x-on:click="showDrafts($event.currentTarget)">{{ __('Drafts') }}</button>
 
             <x-feed.composer.submit-button />
         </header>
@@ -274,7 +272,7 @@
         @unless ($this->isReply)
             <div class="flex flex-col bg-primary" data-composer-footer>
                 <div class="flex items-center justify-between gap-2 pb-2 border-b border-primary">
-                    <button type="button" class="flex items-center gap-1 min-w-0 text-sm font-semibold text-tint" aria-haspopup="dialog" x-on:click="showReplies()">
+                    <button type="button" class="flex items-center gap-1 min-w-0 text-sm font-semibold text-tint" aria-haspopup="dialog" x-bind:aria-expanded="dialog === 'replies'" x-on:click="openDialog('replies', $event.currentTarget)">
                         @foreach (\App\Enums\PostReplyPermission::getInstances() as $option)
                             <span class="flex items-center gap-1 min-w-0" x-show="replyPermission === {{ $option->value }}" @if ($option->value !== $replyPermission) style="display: none;" @endif>
                                 @svg($option->symbol(), 'fill-current shrink-0', ['width' => '14', 'aria-hidden' => 'true'])
@@ -549,9 +547,10 @@
                 picksGifFirst: false,
                 audience: audience,
                 replyPermission: replyPermission,
-                pendingReplyPermission: 0,
                 scheduledAt: null,
+                wasScheduled: false,
                 scheduleAnchor: null,
+                dialogAnchor: null,
                 draftID: null,
                 draftParent: null,
                 drafts: null,
@@ -787,7 +786,11 @@
 
                     if (this.sheetOpen && !this.isSheet) {
                         this.hideSheet()
+                    } else if (this.sheetOpen) {
+                        document.body.classList.toggle('overflow-y-hidden', isPhone)
                     }
+
+                    this.placeDialog()
                 },
 
                 fitSheet() {
@@ -813,7 +816,7 @@
                         this.fitSheet()
                         this.sheetOpen = true
                         this.$root.dataset.composerOpen = ''
-                        document.body.classList.add('overflow-y-hidden')
+                        document.body.classList.toggle('overflow-y-hidden', this.isPhone)
                     }
 
                     this.placeCaretAtEnd()
@@ -832,7 +835,7 @@
                     if (this.isEmpty) {
                         this.discard()
                     } else {
-                        this.dialog = 'close'
+                        this.openDialog('close', this.$root.querySelector('[data-composer-close]'))
                     }
                 },
 
@@ -908,9 +911,79 @@
                     this.dialog = null
                 },
 
-                showReplies() {
-                    this.pendingReplyPermission = this.replyPermission
-                    this.dialog = 'replies'
+                openDialog(name, anchor) {
+                    if (this.dialog === name && this.dialogAnchor === anchor) {
+                        this.closeDialog()
+                        return
+                    }
+
+                    this.closePicker()
+                    this.dialogAnchor = anchor
+                    this.dialog = name
+
+                    // Focusing the panel would scroll the page if it wasn't in place yet.
+                    const panel = this.$root.querySelector(`[data-composer-dialog="${name}"]`)
+
+                    if (panel) {
+                        panel.style.display = ''
+                        this.placeDialog()
+                        panel.style.display = 'none'
+                    }
+                },
+
+                holdPressOutside(event) {
+                    if (this.$root.querySelector(`[data-composer-dialog="${this.dialog}"]`) && !event.composedPath().includes(this.$root)) {
+                        event.stopImmediatePropagation()
+                    }
+                },
+
+                closeDialogFromOutside(event) {
+                    const panel = this.$root.querySelector(`[data-composer-dialog="${this.dialog}"]`)
+                    const path = event.composedPath()
+
+                    if (!panel || path.includes(panel) || path.includes(this.dialogAnchor)) {
+                        return
+                    }
+
+                    this.closeDialog()
+
+                    // Pressing outside the composer only closes the dialog.
+                    if (!path.includes(this.$root)) {
+                        event.preventDefault()
+                        event.stopImmediatePropagation()
+                    }
+                },
+
+                followDialog(panel) {
+                    new ResizeObserver(() => this.placeDialog()).observe(panel)
+                },
+
+                placeDialog() {
+                    const panel = this.$root.querySelector(`[data-composer-dialog="${this.dialog}"]`)
+
+                    if (!panel?.offsetWidth || !this.dialogAnchor) {
+                        return
+                    }
+
+                    const margin = 8
+                    const viewport = window.visualViewport ?? { offsetTop: 0, height: window.innerHeight }
+                    const pageHeader = this.isSheet ? null : document.querySelector('[data-page-header]')
+                    const root = this.isSheet ? { top: 0, left: 0 } : this.dialogAnchor.closest('[data-composer]').getBoundingClientRect()
+                    const anchor = this.dialogAnchor.getBoundingClientRect()
+                    const highestTop = Math.max(viewport.offsetTop, pageHeader?.getBoundingClientRect().bottom ?? 0) + margin
+                    const lowestBottom = viewport.offsetTop + viewport.height - margin
+
+                    panel.style.maxHeight = `${lowestBottom - highestTop}px`
+
+                    const below = anchor.bottom + margin
+                    const above = anchor.top - margin - panel.offsetHeight
+                    const fitsBelow = below + panel.offsetHeight <= lowestBottom
+                    const top = fitsBelow ? below : above >= highestTop ? above : Math.max(highestTop, lowestBottom - panel.offsetHeight)
+                    const rightmostLeft = document.documentElement.clientWidth - panel.offsetWidth - margin
+                    const left = Math.max(margin, Math.min(anchor.left, rightmostLeft))
+
+                    panel.style.top = `${top - root.top}px`
+                    panel.style.left = `${left - root.left}px`
                 },
 
                 get scheduleLabel() {
@@ -937,19 +1010,21 @@
                         return
                     }
 
-                    this.closePicker()
                     this.scheduleAnchor = anchor
-                    this.dialog = this.isPhone ? 'schedule' : 'schedule-popover'
+                    this.openDialog(this.isPhone ? 'schedule' : 'schedule-popover', anchor)
                 },
 
-                showDrafts(isScheduled = false) {
+                showDrafts(anchor, isScheduled = false) {
                     if (this.signInUrl !== null) {
                         window.location.assign(this.signInUrl)
                         return
                     }
 
-                    this.dialog = 'drafts'
-                    this.loadDrafts(isScheduled)
+                    this.openDialog('drafts', anchor)
+
+                    if (this.dialog === 'drafts') {
+                        this.loadDrafts(isScheduled)
+                    }
                 },
 
                 loadDrafts(isScheduled) {
@@ -1015,6 +1090,7 @@
                     this.audience = draft.audience
                     this.replyPermission = draft.replyPermission
                     this.scheduledAt = draft.scheduledAt
+                    this.wasScheduled = draft.scheduledAt !== null
 
                     const posts = [draft, ...draft.thread].map(post => this.makePost(post))
 
@@ -1085,6 +1161,8 @@
                         this.didHold = false
                     } else if (this.menuOpen) {
                         this.menuOpen = false
+                    } else if (this.sheetOpen) {
+                        this.requestClose()
                     } else {
                         this.openSheet()
                     }
@@ -1227,7 +1305,13 @@
                     this.selectionListener = () => this.syncGlyphSelection()
                     document.addEventListener('selectionchange', this.selectionListener)
 
-                    this.viewportListener = () => this.sheetOpen && this.fitSheet()
+                    this.viewportListener = () => {
+                        if (this.sheetOpen) {
+                            this.fitSheet()
+                        }
+
+                        this.placeDialog()
+                    }
                     window.visualViewport?.addEventListener('resize', this.viewportListener)
                     window.visualViewport?.addEventListener('scroll', this.viewportListener)
                 },
@@ -1315,6 +1399,7 @@
                     this.audience = 0
                     this.replyPermission = 0
                     this.scheduledAt = null
+                    this.wasScheduled = false
                     this.draftID = null
                     this.draftParent = null
                     this.forgetUnsentText()
@@ -2229,7 +2314,7 @@
             display: flex;
             flex-direction: column;
         }
-        [data-composer-header], [data-composer-backdrop] {
+        [data-composer-header] {
             display: none;
         }
         [data-composer-extras] {
@@ -2242,12 +2327,11 @@
             grid-area: 1 / 1;
         }
         [data-composer-dialog] {
+            width: min(24rem, calc(100vw - 1rem));
             margin: 0;
-            justify-content: flex-end;
         }
-        [data-composer-dialog-panel] {
-            border-radius: 1rem 1rem 0 0;
-            padding-bottom: env(safe-area-inset-bottom);
+        [data-composer-dialog="replies"], [data-composer-dialog="link"], [data-composer-dialog="close"] {
+            width: min(20rem, calc(100vw - 1rem));
         }
         [data-composer-calendar] {
             display: grid;
@@ -2276,7 +2360,7 @@
         [data-composer-times] {
             mask-image: linear-gradient(transparent, black 2.5rem, black calc(100% - 2.5rem), transparent);
         }
-        [data-composer="sheet"] [data-composer-schedule-popover] {
+        [data-composer="sheet"] [data-composer-schedule-popover], [data-composer="sheet"] [data-composer-dialog] {
             position: fixed;
             z-index: 999;
         }
@@ -2396,37 +2480,30 @@
                 margin-top: auto;
                 padding: 0.5rem 1rem;
             }
-            [data-composer="inline"] [data-composer-mentions], [data-composer="inline"] #picker-panel {
+            [data-composer="inline"] [data-composer-mentions], [data-composer="inline"] #picker-panel, [data-composer="inline"] [data-composer-dialog] {
                 position: fixed;
                 z-index: 999;
             }
         }
         @media (min-width: 640px) {
-            [data-composer-dialog] {
-                justify-content: center;
-            }
-            [data-composer-dialog-panel] {
-                max-width: 26rem;
-                border-radius: 1rem;
-                padding-bottom: 0;
-            }
             [data-composer="inline"] [data-composer-floating-button] {
                 display: none;
             }
             [data-composer="inline"] [data-composer-footer], [data-composer="inline"] [data-composer-extras] {
                 margin-left: 3.5rem;
             }
-            [data-composer="sheet"][data-composer-open] [data-composer-backdrop] {
-                display: block;
-                z-index: 999;
-            }
             [data-composer="sheet"] [data-composer-surface] {
-                top: 10vh;
-                left: 50%;
-                width: min(40rem, calc(100vw - 2rem));
-                height: min(32rem, 80vh);
-                margin-left: calc(min(40rem, 100vw - 2rem) / -2);
+                right: 1rem;
+                bottom: 5.5rem;
+                width: min(36rem, calc(100vw - 2rem));
+                height: min(32rem, calc(100vh - 7rem));
+                border: 1px solid var(--border-color);
                 border-radius: 1rem;
+                box-shadow: 0 1.25rem 2rem rgb(0 0 0 / 0.25);
+            }
+            body:has([data-music-player]:not(.translate-y-full)) [data-composer="sheet"] [data-composer-surface] {
+                bottom: 10.5rem;
+                height: min(32rem, calc(100vh - 12rem));
             }
         }
     </style>

@@ -4,16 +4,8 @@
     $title = $prefill === '' ? __('New Post') : __('Mention :x', ['x' => trim($prefill)]);
 @endphp
 
-<div data-composer-floating-button>
-    <div
-        class="fixed inset-0 bg-black"
-        style="display: none; z-index: 999; background-color: rgb(0 0 0 / 0.75);"
-        x-show="menuOpen"
-        x-transition.opacity.duration.200ms
-        x-on:click="menuOpen = false"
-    ></div>
-
-    <div class="fixed right-0 flex flex-col items-end gap-4 mr-4 z-50" data-composer-floating-stack x-bind:style="menuOpen ? { zIndex: 999 } : {}">
+<div data-composer-floating-button x-on:click.outside="menuOpen = false">
+    <div class="fixed right-0 flex flex-col items-end gap-4 mr-4 z-50" data-composer-floating-stack>
         <div
             class="flex flex-col items-end gap-4"
             role="menu"
@@ -26,16 +18,16 @@
             x-transition:leave-start="opacity-100"
             x-transition:leave-end="opacity-0"
         >
-            <button type="button" class="flex items-center gap-3" role="menuitem" x-on:click="menuOpen = false; showDrafts()">
-                <span class="font-semibold text-white">{{ __('Drafts') }}</span>
-                <span class="flex items-center justify-center w-12 h-12 rounded-full bg-secondary text-tint shadow-lg">
+            <button type="button" class="flex items-center gap-3 h-12 pr-4 pl-4 bg-secondary border border-primary rounded-full shadow-lg" role="menuitem" x-on:click="menuOpen = false; showDrafts($refs.floatingButton)">
+                <span class="font-semibold">{{ __('Drafts') }}</span>
+                <span class="flex items-center justify-center w-6 text-tint">
                     @svg('text_page_fill', 'fill-current', ['width' => '20', 'aria-hidden' => 'true'])
                 </span>
             </button>
 
-            <button type="button" class="flex items-center gap-3" role="menuitem" data-picker-trigger x-on:click="menuOpen = false; startWithGif()">
-                <span class="font-semibold text-white">{{ __('GIF') }}</span>
-                <span class="flex items-center justify-center w-12 h-12 rounded-full bg-secondary text-tint shadow-lg">
+            <button type="button" class="flex items-center gap-3 h-12 pr-4 pl-4 bg-secondary border border-primary rounded-full shadow-lg" role="menuitem" data-picker-trigger x-on:click="menuOpen = false; startWithGif()">
+                <span class="font-semibold">{{ __('GIF') }}</span>
+                <span class="flex items-center justify-center w-6 text-tint">
                     @svg('gif', 'fill-current', ['width' => '24', 'aria-hidden' => 'true'])
                 </span>
             </button>
