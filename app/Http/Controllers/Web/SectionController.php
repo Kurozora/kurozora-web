@@ -221,7 +221,7 @@ class SectionController extends Controller
             'anime-favorites' => new FavoritesSection($user, Anime::class),
             'manga-favorites' => new FavoritesSection($user, Manga::class),
             'games-favorites' => new FavoritesSection($user, Game::class),
-            'feed-messages' => new PostsSection($user),
+            'posts' => new PostsSection($user),
         });
     }
 

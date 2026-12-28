@@ -80,6 +80,22 @@ class Posts extends Component
     public ?int $followUpID = null;
 
     /**
+     * The kind of posts listed on a profile.
+     *
+     * @var string $filter
+     */
+    #[Locked]
+    public string $filter = 'posts';
+
+    /**
+     * The order of the posts listed on a profile.
+     *
+     * @var string $sort
+     */
+    #[Locked]
+    public string $sort = 'recent';
+
+    /**
      * Prepare the component.
      *
      * @param Post|null    $parentPost
@@ -126,6 +142,23 @@ class Posts extends Component
     }
 
     /**
+     * Lists another kind of posts of the profile from the start.
+     *
+     * @param string $filter
+     * @param string $sort
+     *
+     * @return void
+     */
+    public function showPosts(string $filter, string $sort): void
+    {
+        abort_unless(in_array($filter, Post::PROFILE_FILTERS, true) && in_array($sort, Post::PROFILE_SORTS, true), 422);
+
+        $this->filter = $filter;
+        $this->sort = $sort;
+        $this->setPage('', 'fmc');
+    }
+
+    /**
      * The page of posts loaded last.
      *
      * @return CursorPaginator
@@ -150,9 +183,7 @@ class Posts extends Component
                 ->when($this->followUpID, fn ($query, $followUpID) => $query->whereKeyNot($followUpID))
                 ->orderBy('created_at', 'desc'),
             $this->user !== null => $this->user->posts()
-                ->notContinuingThread()
-                ->orderBy('is_pinned', 'desc')
-                ->orderBy('created_at', 'desc'),
+                ->forProfile($this->filter, $this->sort),
             $this->hashtag !== null => $this->hashtag->posts()
                 ->notMutedBy($authUser)
                 ->orderBy('created_at', 'desc'),

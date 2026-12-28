@@ -30,7 +30,7 @@ class PostsSection extends Component
     public function __construct(User $user)
     {
         $this->user = $user;
-        $this->refreshUrl = route('profile.section', [$user, 'feed-messages', 'fmc' => request()->query('fmc')], false);
+        $this->refreshUrl = route('profile.section', [$user, 'posts', 'fmc' => request()->query('fmc')], false);
     }
 
     /**
@@ -40,8 +40,10 @@ class PostsSection extends Component
      */
     public function shouldRender(): bool
     {
-        return $this->user->posts()
-            ->withinAudienceOf(auth()->user())
+        $authUser = auth()->user();
+
+        return $authUser?->is($this->user) || $this->user->posts()
+            ->withinAudienceOf($authUser)
             ->exists();
     }
 

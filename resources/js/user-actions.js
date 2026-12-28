@@ -1000,6 +1000,46 @@ document.addEventListener('alpine:init', () => {
         },
     }))
 
+    Alpine.data('profilePosts', ({ filter, sort }) => ({
+        filter,
+        sort,
+        postsFilter: filter,
+        loading: false,
+
+        get showsPosts() {
+            return this.filter === this.postsFilter
+        },
+
+        async show(filter, sort = this.sort) {
+            this.filter = filter
+            this.sort = sort
+
+            if (['all', 'posts'].includes(filter)) {
+                this.postsFilter = filter
+            }
+
+            await this.reload()
+        },
+
+        async reload() {
+            this.holdHeight()
+            this.loading = true
+
+            try {
+                await this.$wire.$island('posts').showPosts(this.filter, this.sort)
+            } finally {
+                this.loading = false
+            }
+        },
+
+        // Keeps the tabs in place when the next list is shorter.
+        holdHeight() {
+            const list = this.$refs.list
+
+            list.style.minHeight = `${Math.max(0, window.innerHeight - list.getBoundingClientRect().top)}px`
+        },
+    }))
+
     Alpine.data('postLockup', ({ id, content, mentions, glyphs, hashtagIcons, hasLinkPreview, hearted, hearts, reposted, reposts, own, pinned, bookmarked, muted, author, detailsUrl, shareUrl, authenticated, signInUrl }) => ({
         displayContent: '',
         author,

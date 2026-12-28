@@ -62,6 +62,10 @@ class Post extends KModel
     // Number of posts that can be posted at once
     const int MAX_THREAD_LENGTH = 25;
 
+    // Kinds and orders of the posts on a profile
+    const array PROFILE_FILTERS = ['all', 'posts', 'replies', 'reposts'];
+    const array PROFILE_SORTS = ['recent', 'popular'];
+
     /**
      * Whether the thread goes on after the loaded posts.
      *
@@ -1237,6 +1241,50 @@ class Post extends KModel
     public function scopeRepliesOnly(Builder $query): Builder
     {
         return $query->where('is_reply', '=', true);
+    }
+
+    /**
+     * Filters out the posts that aren't reposts without a text of their own.
+     *
+     * @param Builder $query
+     *
+     * @return Builder
+     */
+    public function scopeSimpleRepostsOnly(Builder $query): Builder
+    {
+        return $query->where('is_repost', '=', true)
+            ->where(function (Builder $query) {
+                $query->whereNull('content')
+                    ->orWhere('content', '=', '');
+            });
+    }
+
+    /**
+     * Limits and orders the posts the way a tab of a profile shows them.
+     *
+     * @param Builder $query
+     * @param string  $filter
+     * @param string  $sort
+     *
+     * @return Builder
+     */
+    public function scopeForProfile(Builder $query, string $filter, string $sort): Builder
+    {
+        match ($filter) {
+            'posts' => $query->noReplies()->whereNot(fn (Builder $query) => $query->simpleRepostsOnly()),
+            'replies' => $query->repliesOnly(),
+            'reposts' => $query->simpleRepostsOnly(),
+            default => $query,
+        };
+
+        $query->notContinuingThread();
+
+        return match ($sort) {
+            'popular' => $query->orderByDesc('hearts_count')
+                ->orderByDesc('id'),
+            default => $query->orderByDesc('is_pinned')
+                ->orderByDesc('created_at'),
+        };
     }
 
     /**

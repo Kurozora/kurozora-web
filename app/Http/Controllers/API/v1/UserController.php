@@ -8,8 +8,8 @@ use App\Events\ModelViewed;
 use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\DeleteUserRequest;
-use App\Http\Requests\GetPaginatedRequest;
 use App\Http\Requests\GetUserIndexRequest;
+use App\Http\Requests\GetUserPostsRequest;
 use App\Http\Requests\GetUserReviewsRequest;
 use App\Http\Requests\ResetPassword;
 use App\Http\Resources\MediaRatingResource;
@@ -25,6 +25,7 @@ use BenSampo\Enum\Exceptions\InvalidEnumMemberException;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Password;
 
 class UserController extends Controller
@@ -129,19 +130,19 @@ class UserController extends Controller
     /**
      * Returns the posts for a user.
      *
-     * @param GetPaginatedRequest $request
-     * @param User $user
+     * @param GetUserPostsRequest $request
+     * @param User                $user
+     *
      * @return JsonResponse
      */
-    public function getPosts(GetPaginatedRequest $request, User $user): JsonResponse
+    public function getPosts(GetUserPostsRequest $request, User $user): JsonResponse
     {
         $data = $request->validated();
         $posts = $user->posts()
-            ->notContinuingThread()
+            ->forProfile($data['filter'] ?? 'all', $data['sort'] ?? 'recent')
             ->forResource(auth()->user())
-            ->orderBy('is_pinned', 'desc')
-            ->orderBy('created_at', 'desc')
-            ->cursorPaginate($data['limit'] ?? 25);
+            ->cursorPaginate($data['limit'] ?? 25)
+            ->appends(Arr::only($data, ['filter', 'sort']));
 
         PostThreads::attach($posts->getCollection(), auth()->user(), true);
 

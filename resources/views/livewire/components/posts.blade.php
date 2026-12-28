@@ -1,20 +1,61 @@
-<div>
+<div
+    @if ($user !== null)
+        x-data="profilePosts({{ Js::from(['filter' => $filter, 'sort' => $sort]) }})"
+        @if (auth()->user()?->is($user))
+            x-on:post-submitted.camel.window="reload()"
+        @endif
+    @endif
+>
+    @if ($user !== null)
+        <div class="mb-4 pl-4 pr-4 xl:safe-area-inset-scroll">
+            <x-user.post-tabs :filter="$filter" :sort="$sort" />
+        </div>
+    @endif
+
     <div
         @class([
             'relative flex flex-col',
-            'gap-6 pl-4 pr-4 xl:safe-area-inset-scroll' => $user !== null,
+            'gap-6 pl-4 pr-4 xl:safe-area-inset-scroll transition duration-200' => $user !== null,
         ])
-        @if ($parentPost === null && $user === null)
+        @if ($user !== null)
+            x-ref="list"
+            x-bind:class="{ 'opacity-50': loading }"
+            x-bind:aria-busy="loading"
+        @elseif ($parentPost === null)
             data-posts
             data-feed-latest="{{ $this->latestID }}"
         @endif
     >
         @island(name: 'posts')
             @foreach ($this->posts as $post)
-                <x-feed.post-thread :post="$post" :thread-parent-id="$parentPost?->id" :is-on-profile="$user !== null" />
+                @if ($user !== null)
+                    <div class="flex flex-col" wire:key="{{ $filter }}-{{ $sort }}-{{ $post->id }}">
+                        <x-feed.post-thread :post="$post" :is-on-profile="true" />
+                    </div>
+                @else
+                    <x-feed.post-thread :post="$post" :thread-parent-id="$parentPost?->id" />
+                @endif
             @endforeach
 
-            <x-load-more :paginator="$this->posts" island="posts" :action="'loadMore(' . \Illuminate\Support\Js::from($this->posts->nextCursor()?->encode()) . ')'" />
+            @if ($user !== null && $this->posts->isEmpty() && $this->posts->onFirstPage())
+                <x-empty-state
+                    wire:key="empty-{{ $filter }}"
+                    :inset="false"
+                    icon="bubble_left_and_bubble_right_fill"
+                    :heading="match ($filter) {
+                        'replies' => __('No Replies'),
+                        'reposts' => __('No Reposts'),
+                        default => __('No Posts'),
+                    }"
+                />
+            @endif
+
+            <x-load-more
+                wire:key="more-{{ $filter }}-{{ $sort }}-{{ $this->posts->cursor()?->encode() }}"
+                :paginator="$this->posts"
+                island="posts"
+                :action="'loadMore(' . \Illuminate\Support\Js::from($this->posts->nextCursor()?->encode()) . ')'"
+            />
         @endisland
     </div>
 
