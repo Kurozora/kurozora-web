@@ -45,7 +45,13 @@ class SeasonResource extends JsonResource
                 'startedAt' => $this->resource->started_at?->timestamp,
                 'firstAired' => $this->resource->started_at?->timestamp,
                 'endedAt' => $this->resource->ended_at?->timestamp,
-            ]
+                'airSeason' => $this->resource->started_at === null ? null : season_of_year($this->resource->started_at)->description,
+            ],
+            'relationships' => [
+                'shows' => [
+                    'data' => AnimeResourceIdentity::collection([$this->resource->anime]),
+                ],
+            ],
         ]);
 
         if (auth()->check()) {
@@ -67,13 +73,16 @@ class SeasonResource extends JsonResource
 
         // Get watch status
         $watchStatus = WatchStatus::Disabled();
+        $watchedEpisodeCount = 0;
         if ($user->hasTracked($anime)) {
-            $watchStatus = WatchStatus::fromBool($user->hasWatchedSeason($this->resource));
+            $watchedEpisodeCount = $user->watchedEpisodeCount($this->resource);
+            $watchStatus = WatchStatus::fromBool($watchedEpisodeCount === $this->resource->episodes()->withoutGlobalScopes()->count());
         }
 
         // Return the array
         return [
-            'isWatched' => $watchStatus->boolValue
+            'isWatched' => $watchStatus->boolValue,
+            'watchedEpisodeCount' => $watchedEpisodeCount,
         ];
     }
 }

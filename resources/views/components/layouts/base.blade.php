@@ -160,8 +160,6 @@
                     @endif
                 ></div>
             @endauth
-
-            <x-episode.share-dialog />
         </div>
 
         <x-music.connect-prompt />
@@ -188,6 +186,7 @@
         @endauth
 
         <div data-lyrics-root></div>
+        <x-share-dialog />
 
         @vite(['resources/js/listen.js', 'resources/js/lyrics.js'])
         {{ $scripts ?? '' }}

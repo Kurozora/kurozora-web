@@ -1042,7 +1042,7 @@
             "support": {
                 "kurozora": {
                     "value": true,
-                    "note": "Free in the iPhone, iPad, and Mac app, in three looks, for anime, manga, games, characters, people, studios, profiles, songs, and lines of lyrics you pick. Cards sent in Messages are interactive on iPhone and iPad, so you can add a title, follow someone, or play a song in the chat."
+                    "note": "Free on the website and in the iPhone, iPad, and Mac app, in three looks, for anime, manga, games, seasons, episodes, characters, people, studios, profiles, songs, and lines of lyrics you pick. Cards save as images and can be embedded on other websites. Cards sent in Messages are interactive on iPhone and iPad, so you can add a title, follow someone, or play a song in the chat."
                 },
                 "anidb": {
                     "value": false
@@ -1138,7 +1138,7 @@
             "support": {
                 "kurozora": {
                     "value": true,
-                    "note": "The yearly Re:CAP includes your taste age, based on the era of titles you're into more than most people."
+                    "note": "The yearly Re:CAP includes your taste age, based on the era of titles you're into more than most people. Its stats can be shared as cards in three sizes."
                 },
                 "anidb": {
                     "value": false

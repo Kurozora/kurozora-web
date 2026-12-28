@@ -23,7 +23,7 @@ class HttpContentSecurityPolicy
         $response = $next($request);
         $rules = [];
 
-        if ($request->routeIs('embed.songs') || $request->routeIs('embed.episodes')) {
+        if ($request->routeIs('embed.songs', 'embed.episodes', 'embed.cards')) {
             $rules[] = 'frame-ancestors *';
         } else if ($request->routeIs('embed.library.card')) {
             $rules[] = "default-src 'none'";

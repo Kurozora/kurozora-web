@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Web;
 
 use App\Enums\VideoSource;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ShareCardRequest;
 use App\Http\Resources\LibraryEmbedListResource;
 use App\Models\Episode;
 use App\Models\LibraryEmbed;
 use App\Models\Song;
 use App\Services\LibraryEmbedCardService;
+use App\Support\ShareCardContent;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -82,6 +84,27 @@ class EmbedController extends Controller
 
         return view('embed.song', [
             'song' => $song,
+        ]);
+    }
+
+    /**
+     * Show the card of a page.
+     *
+     * @param ShareCardRequest $request
+     *
+     * @return Application|Factory|View
+     */
+    public function card(ShareCardRequest $request): Application|Factory|View
+    {
+        $content = new ShareCardContent($request->sharedModel(), $request->lineKeys());
+        $content->showState(
+            $request->filled('status') ? $request->integer('status') : null,
+            $request->filled('rating') ? $request->float('rating') : null,
+        );
+
+        return view('embed.card', [
+            'content' => $content,
+            'style' => $request->integer('style'),
         ]);
     }
 

@@ -3,6 +3,7 @@
  * Normalize.css and some additional base styles.
  */
 @import 'tailwindcss' source(none);
+@import './share-card.css';
 
 @config '../../tailwind.config.cjs';
 

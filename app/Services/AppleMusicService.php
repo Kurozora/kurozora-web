@@ -92,6 +92,14 @@ class AppleMusicService
                 'albumName' => (string) ($attributes['albumName'] ?? ''),
                 'durationMs' => isset($attributes['durationInMillis']) ? (int) $attributes['durationInMillis'] : null,
                 'storefront' => $storefront,
+                'artwork' => isset($attributes['artwork']['url']) ? [
+                    'url' => (string) $attributes['artwork']['url'],
+                    'colors' => collect($attributes['artwork'])
+                        ->only(['bgColor', 'textColor1', 'textColor2', 'textColor3', 'textColor4'])
+                        ->map(fn (string $color) => '#' . $color)
+                        ->values()
+                        ->all(),
+                ] : null,
             ];
             Cache::put($cacheKey, $song, now()->addDay());
 

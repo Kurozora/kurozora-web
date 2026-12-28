@@ -50,6 +50,23 @@ if (!function_exists('icu_locale')) {
     }
 }
 
+if (!function_exists('localized_date')) {
+    /**
+     * Get the parts of a date in the order of the application's current locale.
+     *
+     * @param DateTimeInterface $date
+     * @param string            $skeleton
+     *
+     * @return string
+     */
+    function localized_date(DateTimeInterface $date, string $skeleton): string
+    {
+        $pattern = (new IntlDatePatternGenerator(icu_locale()))->getBestPattern($skeleton);
+
+        return (new IntlDateFormatter(icu_locale(), timezone: $date->getTimezone(), pattern: $pattern))->format($date);
+    }
+}
+
 if (!function_exists('origin_language')) {
     /**
      * Get the ISO 639-1 language most likely spoken in a country.

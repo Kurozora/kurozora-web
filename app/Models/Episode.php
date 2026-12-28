@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ContributionRisk;
 use App\Enums\EpisodeFillerKind;
 use App\Enums\MediaCollection;
+use App\Enums\ShareCardKind;
 use App\Support\BreadcrumbNode;
 use App\Support\ContributionField;
 use App\Support\MediaContributionFields;
@@ -426,7 +427,7 @@ class Episode extends KModel implements HasMedia, Sitemapable
             'number' => (int) $this->number,
             'title' => $this->title,
             'link' => route('episodes.details', $this),
-            'shareUrl' => route('episodes.share', $this, false),
+            'shareItem' => ShareCardKind::Episode . '.' . $this->public_id,
             'editUrl' => $user?->can('contribute') ? route('episodes.edit', $this, false) : null,
             'season' => $showsEpisodeRange && $this->relationLoaded('season') && $this->season ? route('seasons.episodes', $this->season, false) : null,
             'knowsWatchedRange' => $knowsWatchedRange,

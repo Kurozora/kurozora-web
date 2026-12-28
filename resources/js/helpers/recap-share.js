@@ -1,4 +1,6 @@
+import CardCanvas from './card-canvas'
 import CSSColor from './css-color'
+import ShareLink from './share-link'
 
 export default class RecapShare {
     /**
@@ -27,13 +29,6 @@ export default class RecapShare {
     }
 
     /**
-     * How far a pixel read back from a canvas may drift before the canvas counts as blocked.
-     *
-     * @type {number}
-     */
-    static canvasTolerance = 8
-
-    /**
      * The lowest point the summary's list may reach.
      *
      * @type {number}
@@ -46,17 +41,6 @@ export default class RecapShare {
      * @type {number}
      */
     static summaryArtworkOverlap = 0.3
-
-    /**
-     * The paths of the Kurozora logo in its 44-point box.
-     *
-     * @type {string[]}
-     */
-    static logoPaths = [
-        'M4.26356589,25.6953027 C4.25865611,30.1220323 6.11477477,34.3424354 9.36940612,37.3048315 C6.04486859,33.8984502 5.89762765,28.4720384 9.03244888,24.886623 C12.1672701,21.3012076 17.5136377,20.7811787 21.2674782,23.6965497 C25.0213187,26.6119208 25.9007262,31.9671163 23.2799805,35.9517818 C20.6592348,39.9364472 15.4332991,41.1898517 11.3205565,38.8201669 C13.8256676,40.4665942 16.7506698,41.3407107 19.7388593,41.3359375 C28.2881704,41.3359375 35.2170543,34.3335972 35.2170543,25.6953027 C35.2170543,17.0570082 28.2881704,10.0546875 19.7388593,10.0546875 C11.1924595,10.0546875 4.26356589,17.0575967 4.26356589,25.6953027 Z',
-        'M1.02325581,22.9450189 C1.02325581,24.4181799 1.17548672,25.8873356 1.47831164,27.3285372 C1.40322831,26.6431228 1.36549315,25.9540748 1.36527611,25.2644961 C1.36527611,14.9125812 9.69261577,6.5201841 19.9642832,6.5201841 C30.2359506,6.5201841 38.5632903,14.9143428 38.5632903,25.2644961 C38.5632903,35.2634982 30.7941364,43.4333429 21.0084053,43.9788605 C21.3090565,43.9917791 21.610873,44 21.9150202,44 C33.4516369,44 42.8062016,34.5735271 42.8062016,22.9450189 C42.8062016,11.3165107 33.4528022,1.890625 21.9150202,1.890625 C10.3784035,1.890625 1.02325581,11.3170979 1.02325581,22.9450189 Z',
-        'M0.937984496,12.890625 C3.00055919,6.51588805 8.78568735,1.96729358 15.0930233,0 C7.6776734,0 0.937984496,4.79560892 0.937984496,12.890625 Z',
-    ]
 
     /**
      * The worker that paints the glows.
@@ -140,6 +124,18 @@ export default class RecapShare {
     }
 
     /**
+     * Returns the picture of the given card, or `null` when the browser blocks the canvas.
+     *
+     * @param {string} key
+     * @returns {Promise<?File>}
+     */
+    async picture(key) {
+        const payload = this.#payload()
+
+        return payload?.cards[key] && CardCanvas.canRead() ? this.#file(key, payload) : null
+    }
+
+    /**
      * Shares the card of the given button.
      *
      * @param {HTMLElement} button
@@ -153,7 +149,7 @@ export default class RecapShare {
         }
 
         // Reading the canvas during the tap lets a browser that blocks it ask for access.
-        if (!RecapShare.#canReadCanvas()) {
+        if (!CardCanvas.canRead()) {
             this.#pendingKey = key
             this.#setCanvasPromptShown(true)
             return
@@ -188,7 +184,7 @@ export default class RecapShare {
      * Shares the card that waited on canvas access once the browser allows it.
      */
     #retry() {
-        if (!RecapShare.#canReadCanvas()) {
+        if (!CardCanvas.canRead()) {
             return
         }
 
@@ -207,33 +203,6 @@ export default class RecapShare {
      */
     #setCanvasPromptShown(isShown) {
         window.dispatchEvent(new CustomEvent(isShown ? 'open-modal' : 'close-modal', { detail: { id: 'recap-canvas-access' } }))
-    }
-
-    /**
-     * Returns whether the page can read back what it draws on a canvas.
-     *
-     * @returns {boolean}
-     */
-    static #canReadCanvas() {
-        const canvas = document.createElement('canvas')
-        canvas.width = 4
-        canvas.height = 4
-        const context = canvas.getContext('2d', { willReadFrequently: true })
-        const expected = [40, 160, 220]
-        context.fillStyle = `rgb(${expected.join(', ')})`
-        context.fillRect(0, 0, 4, 4)
-
-        try {
-            const data = context.getImageData(0, 0, 4, 4).data
-            for (let index = 0; index < data.length; index += 4) {
-                if (data[index + 3] !== 255 || expected.some((value, channel) => Math.abs(data[index + channel] - value) > RecapShare.canvasTolerance)) {
-                    return false
-                }
-            }
-            return true
-        } catch {
-            return false
-        }
     }
 
     /**
@@ -275,22 +244,8 @@ export default class RecapShare {
         if (navigator.canShare?.({ files: [file] })) {
             await navigator.share({ files: [file] })
         } else {
-            this.#download(file)
+            ShareLink.save(file)
         }
-    }
-
-    /**
-     * Saves the given file through a temporary link.
-     *
-     * @param {File} file
-     */
-    #download(file) {
-        const url = URL.createObjectURL(file)
-        const link = document.createElement('a')
-        link.href = url
-        link.download = file.name
-        link.click()
-        setTimeout(() => URL.revokeObjectURL(url), 1000)
     }
 
     /**
@@ -542,12 +497,7 @@ export default class RecapShare {
         context.fillText(brand.name, nameX, center + context.measureText('H').actualBoundingBoxAscent / 2)
 
         const logoSize = 42
-        context.save()
-        context.translate(nameX - 10 - logoSize, center - logoSize / 2)
-        context.scale(logoSize / 44, logoSize / 44)
-        context.translate(0.5, 0)
-        RecapShare.logoPaths.forEach((path) => context.fill(new Path2D(path)))
-        context.restore()
+        CardCanvas.drawLogo(context, nameX - 10 - logoSize, center - logoSize / 2, logoSize)
     }
 
     /**
@@ -603,7 +553,7 @@ export default class RecapShare {
     async #drawComparison(context, card) {
         this.#drawTitleBlock(context, card.title, card.subtitle)
 
-        const artworks = await Promise.all(card.entries.map((entry) => this.#loadImage(entry.artwork.url)))
+        const artworks = await Promise.all(card.entries.map((entry) => CardCanvas.loadImage(entry.artwork.url)))
         const layouts = [
             { imageTop: 580, imageX: 704, textX: 56 },
             { imageTop: 1200, imageX: 56, textX: 424 },
@@ -660,7 +610,7 @@ export default class RecapShare {
         const layout = this.#layoutSummary(context, card.sections)
         this.#drawSummaryList(context, card.sections, layout)
 
-        const artworks = await Promise.all(card.sections.map((section) => this.#loadImage(section.artwork.url)))
+        const artworks = await Promise.all(card.sections.map((section) => CardCanvas.loadImage(section.artwork.url)))
         let top = 580
         let previousHeight = null
         card.sections.slice(0, 4).forEach((section, index) => {
@@ -817,49 +767,6 @@ export default class RecapShare {
     }
 
     /**
-     * Returns the outline of an artwork shape.
-     *
-     * @param {string} shape
-     * @param {number} x
-     * @param {number} y
-     * @param {number} width
-     * @param {number} height
-     * @returns {Path2D}
-     */
-    static #artworkPath(shape, x, y, width, height) {
-        const path = new Path2D()
-
-        if (shape === 'circle') {
-            path.arc(x + width / 2, y + height / 2, width / 2, 0, Math.PI * 2)
-            return path
-        }
-
-        const radius = { square: 0.2133, book: 4 / 112, poster: 0.07 }[shape] * width
-        path.roundRect(x, y, width, height, radius)
-        return path
-    }
-
-    /**
-     * Loads an image that can be drawn into an exportable canvas.
-     *
-     * @param {?string} url
-     * @returns {Promise<?HTMLImageElement>}
-     */
-    #loadImage(url) {
-        if (!url) {
-            return Promise.resolve(null)
-        }
-
-        return new Promise((resolve) => {
-            const image = new Image()
-            image.crossOrigin = 'anonymous'
-            image.onload = () => resolve(image)
-            image.onerror = () => resolve(null)
-            image.src = url
-        })
-    }
-
-    /**
      * Draws an artwork in its shape.
      *
      * @param {CanvasRenderingContext2D} context
@@ -872,7 +779,7 @@ export default class RecapShare {
      * @param {boolean} isStacked
      */
     #drawArtwork(context, image, artwork, x, y, width, height, isStacked) {
-        const path = RecapShare.#artworkPath(artwork.shape, x, y, width, height)
+        const path = CardCanvas.roundedPath(x, y, width, height, CardCanvas.radii[artwork.shape] * width)
         const fill = CSSColor.supported(artwork.color) || this.#theme.secondaryBackground
 
         context.save()
@@ -893,27 +800,8 @@ export default class RecapShare {
             context.restore()
         }
 
-        context.save()
-        context.clip(path)
         if (image) {
-            const coverScale = Math.max(width / image.naturalWidth, height / image.naturalHeight)
-            const sourceWidth = width / coverScale
-            const sourceHeight = height / coverScale
-            context.drawImage(image, (image.naturalWidth - sourceWidth) / 2, (image.naturalHeight - sourceHeight) / 2, sourceWidth, sourceHeight, x, y, width, height)
+            CardCanvas.drawArtwork(context, image, artwork.shape, [x, y, width, height], [0.5, 0.5])
         }
-
-        if (artwork.shape === 'book') {
-            // The spine and sheen of the site's book covers.
-            const spine = context.createLinearGradient(x + width, y, x + width * 0.0036, y)
-            spine.addColorStop(0, 'rgba(223, 218, 218, 0.318)')
-            spine.addColorStop(0.952, 'rgba(227, 227, 227, 0.12)')
-            spine.addColorStop(0.956, 'rgb(21, 21, 20)')
-            spine.addColorStop(1, 'rgb(255, 255, 255)')
-            context.globalAlpha = 0.4
-            context.globalCompositeOperation = 'lighten'
-            context.fillStyle = spine
-            context.fillRect(x, y, width, height)
-        }
-        context.restore()
     }
 }

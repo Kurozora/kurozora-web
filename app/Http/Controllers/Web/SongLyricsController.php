@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Enums\ShareCardKind;
 use App\Http\Controllers\Controller;
 use App\Models\Song;
 use App\Models\SongLyric;
@@ -39,7 +40,10 @@ class SongLyricsController extends Controller
     {
         $this->songID = $song->id;
 
-        return view('song.lyrics', ['lyrics' => $this->lyrics()]);
+        return view('song.lyrics', ['lyrics' => [
+            ...$this->lyrics(),
+            'shareItem' => ShareCardKind::Song . '.' . $song->id,
+        ]]);
     }
 
     /**
@@ -153,6 +157,7 @@ class SongLyricsController extends Controller
 
         return [
             'type' => 'line',
+            'key' => $line->line_key,
             'beginMs' => $line->begin_ms,
             'endMs' => $line->end_ms,
             'agent' => $line->agent,

@@ -989,11 +989,23 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
      */
     public function hasWatchedSeason(Season $season): bool
     {
+        return $this->watchedEpisodeCount($season) === $season->episodes()->withoutGlobalScopes()->count();
+    }
+
+    /**
+     * The number of episodes of a season the user has watched.
+     *
+     * @param Season $season
+     *
+     * @return int
+     */
+    public function watchedEpisodeCount(Season $season): int
+    {
         return $this->userWatchedEpisodes()
-                ->completed()
-                ->whereIn('episode_id', $season->episodes()->withoutGlobalScopes()->select('id'))
-                ->distinct()
-                ->count('episode_id') === $season->episodes()->withoutGlobalScopes()->count();
+            ->completed()
+            ->whereIn('episode_id', $season->episodes()->withoutGlobalScopes()->select('id'))
+            ->distinct()
+            ->count('episode_id');
     }
 
     /**

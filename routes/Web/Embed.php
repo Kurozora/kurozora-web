@@ -26,6 +26,12 @@ Route::prefix('/embed')
                     ->name('.songs');
             });
 
+        Route::prefix('/cards/{item}')
+            ->group(function () {
+                Route::get('/', [EmbedController::class, 'card'])
+                    ->name('.cards');
+            });
+
         Route::get('/library/{libraryEmbed}.json', [EmbedController::class, 'libraryJson'])
             ->name('.library.json');
 

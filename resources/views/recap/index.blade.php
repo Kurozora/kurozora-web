@@ -37,7 +37,17 @@
 
                         <div class="flex items-center gap-2">
                             @if (isset($shareCards['cards']['summary']))
-                                <x-recap-share-button share-key="summary" :label="__('Share your Re:CAP')" />
+                                <x-circle-button
+                                    color="glass"
+                                    size="lg"
+                                    type="button"
+                                    x-data=""
+                                    x-on:click="$dispatch('open-modal', { id: 'recap-cards' })"
+                                    aria-label="{{ __('Share your Re:CAP') }}"
+                                    title="{{ __('Share your Re:CAP') }}"
+                                >
+                                    @svg('square_and_arrow_up_fill', 'fill-current', ['width' => 14])
+                                </x-circle-button>
                             @endif
 
                             <form id="recap-form" method="get" action="{{ route('recap.index') }}" data-search-bar>
@@ -449,6 +459,10 @@
                     <p class="animate-pulse text-5xl font-black">{{ __('This is your Re:CAP.') }}</p>
                 </div>
             </div>
+
+            @if ($period->recapYears()->count() && isset($period->shareCards()['cards']['summary']))
+                <x-recap-card-picker :period="$period" :cards="$recapCards" />
+            @endif
 
             <x-dialog-modal id="recap-canvas-access" maxWidth="sm">
                 <x-slot:title>

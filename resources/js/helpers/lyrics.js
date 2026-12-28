@@ -204,12 +204,24 @@ export default class LyricsManager {
      */
     #clock = null
 
+    /**
+     * Whether a tap picks a line to share.
+     *
+     * @type {boolean}
+     */
+    #isPicking = false
+
     // MARK: - Initializers
     constructor() {
         window.addEventListener('lyrics-opened', (event) => requestAnimationFrame(() => this.#open(event.detail?.clock ?? null)))
         window.addEventListener('lyrics-closed', () => this.#teardown())
 
-        document.addEventListener('livewire:navigated', () => this.#teardown())
+        document.addEventListener('livewire:navigated', () => {
+            this.#teardown()
+            this.#openLinkedLyrics()
+        })
+
+        this.#openLinkedLyrics()
     }
 
     // MARK: - Accessors
@@ -282,6 +294,41 @@ export default class LyricsManager {
 
     // MARK: - Open
     /**
+     * Loads the lyrics at the given address into the overlay.
+     *
+     * @param {string} url
+     * @param {string[]} linkedLines - the keys of the lines to mark
+     */
+    async load(url, linkedLines = []) {
+        const root = document.querySelector('[data-lyrics-root]')
+        const response = await fetch(url, { headers: { Accept: 'text/html' } })
+
+        if (!root?.isConnected || !response.ok) {
+            return
+        }
+
+        root.innerHTML = await response.text()
+
+        for (const key of linkedLines) {
+            root.querySelector(`[data-line][data-key="${CSS.escape(key)}"]`)?.setAttribute('data-linked', '')
+        }
+
+        window.dispatchEvent(new CustomEvent('lyrics-opened'))
+    }
+
+    /**
+     * Opens the lyrics when the page's address points to lines.
+     */
+    #openLinkedLyrics() {
+        const link = document.querySelector('[data-linked-lyrics]')
+
+        if (link) {
+            link.remove()
+            this.load(link.dataset.linkedLyrics, link.dataset.lines.split('.')).catch(console.error)
+        }
+    }
+
+    /**
      * Binds to the rendered overlay and begins the sync.
      */
     #open(clock = null) {
@@ -319,6 +366,12 @@ export default class LyricsManager {
             this.#start()
         } else {
             this.#list.dataset.static = ''
+        }
+
+        const linkedLine = this.#list.querySelector('[data-linked]')
+
+        if (linkedLine) {
+            this.#scrollTo(linkedLine, false)
         }
 
         requestAnimationFrame(() => this.#root?.setAttribute('data-open', ''))
@@ -509,7 +562,8 @@ export default class LyricsManager {
      * Wires the overlay's controls.
      */
     #bindEvents() {
-        this.#root.querySelector('[data-lyrics-close]')?.addEventListener('click', () => this.#close())
+        this.#root.querySelector('[data-lyrics-close]')?.addEventListener('click', () => this.#dismiss())
+        this.#root.querySelector('[data-lyrics-share]')?.addEventListener('click', () => this.#share())
 
         const optionsButton = this.#root.querySelector('[data-lyrics-options]')
         const menu = this.#root.querySelector('[data-lyrics-options-menu]')
@@ -533,7 +587,9 @@ export default class LyricsManager {
 
         this.#list.addEventListener('click', (event) => {
             const lineElement = event.target.closest('[data-line]')
-            if (lineElement) {
+            if (lineElement && this.#isPicking) {
+                this.#togglePick(lineElement)
+            } else if (lineElement) {
                 this.#seekToLine(this.#items[parseInt(lineElement.dataset.index, 10)])
             }
         })
@@ -558,8 +614,89 @@ export default class LyricsManager {
         if (this.#onKeyDown) {
             document.removeEventListener('keydown', this.#onKeyDown)
         }
-        this.#onKeyDown = (event) => event.key === 'Escape' && this.#close()
+        this.#onKeyDown = (event) => event.key === 'Escape' && !event.target.closest?.('[role="dialog"]') && this.#dismiss()
         document.addEventListener('keydown', this.#onKeyDown)
+    }
+
+    // MARK: - Sharing
+    /**
+     * Starts picking lines, or shares the picked ones.
+     */
+    #share() {
+        if (!this.#isPicking) {
+            this.#setPicking(true)
+            return
+        }
+
+        window.dispatchEvent(new CustomEvent('share', {
+            detail: {
+                item: this.#root.querySelector('[data-lyrics-share]').dataset.lyricsShare,
+                lines: this.#pickedLines.map((line) => line.dataset.key),
+            },
+        }))
+    }
+
+    /**
+     * The lines picked to share.
+     *
+     * @returns {HTMLElement[]}
+     */
+    get #pickedLines() {
+        return [...this.#list.querySelectorAll('[data-picked]')]
+    }
+
+    /**
+     * Starts or stops picking lines.
+     *
+     * @param {boolean} isPicking
+     */
+    #setPicking(isPicking) {
+        this.#isPicking = isPicking
+        this.#list.toggleAttribute('data-picking', isPicking)
+        this.#pickedLines.forEach((line) => line.removeAttribute('data-picked'))
+        this.#updatePicks()
+    }
+
+    /**
+     * Picks a line, or removes it from the picked ones.
+     *
+     * @param {HTMLElement} line
+     */
+    #togglePick(line) {
+        const maximum = Number(this.#root.querySelector('[data-lyrics-share]').dataset.maximumLines)
+
+        if (line.hasAttribute('data-picked') || this.#pickedLines.length < maximum) {
+            line.toggleAttribute('data-picked')
+            this.#updatePicks()
+        }
+    }
+
+    /**
+     * Shows how many lines are picked.
+     */
+    #updatePicks() {
+        const button = this.#root.querySelector('[data-lyrics-share]')
+        const title = this.#root.querySelector('[data-lyrics-title]')
+        const count = this.#pickedLines.length
+
+        title.dataset.title ??= title.textContent
+        title.textContent = !this.#isPicking
+            ? title.dataset.title
+            : count === 0
+                ? title.dataset.pickTitle
+                : title.dataset.pickedTitle.replace(':x', String(count)).replace(':y', button.dataset.maximumLines)
+        button.disabled = this.#isPicking && count === 0
+    }
+
+    /**
+     * Stops picking lines, or closes the overlay.
+     */
+    #dismiss() {
+        if (this.#isPicking) {
+            this.#setPicking(false)
+        } else {
+            this.#close()
+        }
     }
 
     /**
@@ -874,12 +1011,20 @@ export default class LyricsManager {
         }
 
         const item = this.#rowToCenter()
-        if (!item) {
-            return
+        if (item) {
+            this.#scrollTo(item.element, animated)
         }
+    }
 
+    /**
+     * Scrolls a line to the focal point.
+     *
+     * @param {HTMLElement} element - the line
+     * @param {boolean} animated - whether to animate the scroll
+     */
+    #scrollTo(element, animated) {
         const listRect = this.#list.getBoundingClientRect()
-        const elementRect = item.element.getBoundingClientRect()
+        const elementRect = element.getBoundingClientRect()
         const target = Math.max(0, this.#list.scrollTop + (elementRect.top - listRect.top) - this.#list.clientHeight * 0.35)
 
         if (!animated) {
@@ -1078,5 +1223,6 @@ export default class LyricsManager {
         this.#activeIndex = -1
         this.#closing = false
         this.#clock = null
+        this.#isPicking = false
     }
 }

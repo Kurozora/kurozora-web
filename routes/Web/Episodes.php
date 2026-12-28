@@ -25,9 +25,6 @@ Route::prefix('/episodes')
             Route::get('/', [EpisodeController::class, 'show'])
                 ->name('.details');
 
-            Route::get('/sections/share', [SectionController::class, 'episodeShare'])
-                ->name('.share');
-
             Route::get('/sections/{section}', [SectionController::class, 'episode'])
                 ->where('section', 'cast|staff|reviews|suggested-episodes|viewings')
                 ->middleware('auth')

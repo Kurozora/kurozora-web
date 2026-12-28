@@ -287,20 +287,7 @@ document.addEventListener('alpine:init', () => {
 
     Alpine.store('episodeSeasonRanges', {})
 
-    Alpine.data('episodeShareDialog', () => ({
-        shareHTML: '',
-
-        open({ url }) {
-            this.shareHTML = ''
-            this.$dispatch('open-modal', { id: 'episode-share-panel' })
-
-            fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
-                .then((response) => response.ok ? response.text() : '')
-                .then((html) => this.shareHTML = html)
-        },
-    }))
-
-    Alpine.data('episodeWatchButton', ({ id, count, number, title, link, shareUrl, editUrl, season, knowsWatchedRange, firstWatchedNumber, firstUnwatchedNumber, viewingsUrl, countTemplate, showsRange, rangeTemplate, authenticated, signInUrl }) => ({
+    Alpine.data('episodeWatchButton', ({ id, count, number, title, link, shareItem, editUrl, season, knowsWatchedRange, firstWatchedNumber, firstUnwatchedNumber, viewingsUrl, countTemplate, showsRange, rangeTemplate, authenticated, signInUrl }) => ({
         count,
         watched: count > 0,
         seasonKey: season ?? `episode-${id}`,
@@ -626,7 +613,7 @@ document.addEventListener('alpine:init', () => {
                     navigator.clipboard?.writeText(link)
                     break
                 case 'share':
-                    window.dispatchEvent(new CustomEvent('episode-share-dialog', { detail: { url: shareUrl } }))
+                    window.dispatchEvent(new CustomEvent('share', { detail: { item: shareItem, url: link, title } }))
                     break
                 case 'edit':
                     window.Livewire.navigate(editUrl)
@@ -1040,7 +1027,7 @@ document.addEventListener('alpine:init', () => {
         },
     }))
 
-    Alpine.data('postLockup', ({ id, content, mentions, glyphs, hashtagIcons, hasLinkPreview, hearted, hearts, reposted, reposts, own, pinned, bookmarked, muted, author, detailsUrl, shareUrl, authenticated, signInUrl }) => ({
+    Alpine.data('postLockup', ({ id, content, mentions, glyphs, hashtagIcons, hasLinkPreview, hearted, hearts, reposted, reposts, own, pinned, bookmarked, muted, author, detailsUrl, shareTitle, authenticated, signInUrl }) => ({
         displayContent: '',
         author,
         pinned,
@@ -1190,7 +1177,7 @@ document.addEventListener('alpine:init', () => {
         },
 
         share() {
-            this.$dispatch('episode-share-dialog', { url: shareUrl })
+            this.$dispatch('share', { url: detailsUrl, title: shareTitle })
         },
 
         copyLink() {

@@ -14,7 +14,7 @@
                     @svg('xmark', 'fill-current', ['width' => 16])
                 </button>
 
-                <p class="font-semibold text-primary">{{ __('Lyrics') }}</p>
+                <p class="font-semibold text-primary" data-lyrics-title data-pick-title="{{ __('Pick Lines') }}" data-picked-title="{{ __(':x of :y lines') }}">{{ __('Lyrics') }}</p>
 
                 @if (!empty($lyrics['editURL']))
                     <a href="{{ $lyrics['editURL'] }}" class="absolute right-4 text-sm text-tint hover:underline" wire:navigate>{{ __('Fix Timing') }}</a>
@@ -35,6 +35,7 @@
                         <div
                             class="lyrics-line"
                             data-line
+                            data-key="{{ $item['key'] }}"
                             data-index="{{ $index }}"
                             @if (!is_null($item['beginMs'])) data-begin="{{ $item['beginMs'] }}" @endif
                             @if (!is_null($item['endMs'])) data-end="{{ $item['endMs'] }}" @endif
@@ -71,6 +72,12 @@
             </div>
 
             @if (!empty($lyrics['items']))
+                @isset($lyrics['shareItem'])
+                    <button type="button" data-lyrics-share="{{ $lyrics['shareItem'] }}" data-maximum-lines="{{ \App\Http\Requests\ShareCardRequest::MAXIMUM_LINES }}" class="absolute bottom-6 inline-flex h-11 w-11 items-center justify-center rounded-full bg-secondary text-primary shadow-md disabled:opacity-40" style="right: 5rem;" title="{{ __('Share') }}">
+                        @svg('square_and_arrow_up_fill', 'fill-current', ['width' => 20])
+                    </button>
+                @endisset
+
                 <button type="button" data-lyrics-options class="absolute bottom-6 right-6 inline-flex h-11 w-11 items-center justify-center rounded-full bg-secondary text-primary shadow-md" title="{{ __('Options') }}">
                     @svg('character_bubble', 'fill-current', ['width' => 22])
                 </button>

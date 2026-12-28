@@ -58,6 +58,7 @@ class EpisodeResourceBasic extends JsonResource
                 'previousEpisodeTitle' => $this->resource->previousEpisode?->title,
                 'nextEpisodeTitle' => $this->resource->nextEpisode?->title,
                 'duration' => $this->resource->duration_string,
+                'durationCount' => $this->resource->duration,
                 'stats' => MediaStatsResource::make($this->resource->mediaStat),
                 'videos' => VideoResource::collection($this->resource->videos),
                 'fillerKind' => $this->resource->filler_kind->value,

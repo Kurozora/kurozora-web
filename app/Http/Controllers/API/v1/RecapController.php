@@ -5,6 +5,7 @@ namespace App\Http\Controllers\API\v1;
 use App\Enums\RecapStatType;
 use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
+use App\Http\Resources\RecapCardResource;
 use App\Http\Resources\RecapItemResource;
 use App\Http\Resources\RecapResource;
 use App\Http\Resources\RecapStatResource;
@@ -16,9 +17,11 @@ use App\Models\Provider;
 use App\Models\Recap;
 use App\Models\RecapStat;
 use App\Models\Theme;
+use App\Support\RecapCards;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class RecapController extends Controller
 {
@@ -172,6 +175,24 @@ class RecapController extends Controller
 
         return JSONResult::success([
             'data' => RecapStatResource::collection($recapStats)
+        ]);
+    }
+
+    /**
+     * Returns the Re:CAP cards of the given period.
+     *
+     * @param Request    $request
+     * @param int|string $year
+     * @param int|string $month
+     *
+     * @return JsonResponse
+     */
+    public function cards(Request $request, int|string $year, int|string $month): JsonResponse
+    {
+        $cards = (new RecapCards($request->user(), (int) $year, (int) $month))->cards();
+
+        return JSONResult::success([
+            'data' => RecapCardResource::collection($cards)
         ]);
     }
 }

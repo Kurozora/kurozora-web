@@ -23,7 +23,6 @@ use App\View\Components\CastSection;
 use App\View\Components\Character\MediaSection as CharacterMediaSection;
 use App\View\Components\Chart\Section as ChartSection;
 use App\View\Components\Episode\RecentlyWatchedEpisodes;
-use App\View\Components\Episode\ShareSection;
 use App\View\Components\Episode\SuggestedEpisodes;
 use App\View\Components\Episode\ViewingsSection;
 use App\View\Components\Feed\PostList as PostList;
@@ -302,18 +301,6 @@ class SectionController extends Controller
             'suggested-episodes' => new SuggestedEpisodes($episode->title, $episode->next_episode_id, route('episodes.section', [$episode, 'suggested-episodes'], false)),
             'viewings' => new ViewingsSection($episode),
         });
-    }
-
-    /**
-     * Render the share panel of an episode.
-     *
-     * @param Episode $episode
-     *
-     * @return Response
-     */
-    public function episodeShare(Episode $episode): Response
-    {
-        return $this->render(new ShareSection($episode));
     }
 
     /**

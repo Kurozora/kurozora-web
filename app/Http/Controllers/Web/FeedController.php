@@ -71,20 +71,6 @@ class FeedController extends Controller
     }
 
     /**
-     * Show the share options of a post.
-     *
-     * @param Post $post
-     *
-     * @return Application|Factory|View
-     */
-    public function share(Post $post): Application|Factory|View
-    {
-        return view('feed.share', [
-            'post' => $post->loadMissing('user'),
-        ]);
-    }
-
-    /**
      * Show a post with its replies.
      *
      * @param Request $request

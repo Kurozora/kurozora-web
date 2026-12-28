@@ -905,37 +905,24 @@ export default class MusicManager {
      * Opens the lyrics overlay for the now playing song.
      */
     async #openLyrics() {
-        const root = document.querySelector('[data-lyrics-root]')
-
-        if (!root || !this.#nowPlaying?.songID) {
-            return
+        if (this.#nowPlaying?.songID) {
+            await window.lyricsManager.load('/songs/' + this.#nowPlaying.songID + '/lyrics')
         }
-
-        const response = await fetch('/songs/' + this.#nowPlaying.songID + '/lyrics', {
-            headers: { Accept: 'text/html' },
-        })
-
-        if (!response.ok) {
-            return
-        }
-
-        root.innerHTML = await response.text()
-
-        window.dispatchEvent(new CustomEvent('lyrics-opened'))
     }
 
     /**
-     * Shares the now playing song, falling back to copying its link.
+     * Shares the now playing song.
      */
     #share() {
-        const url = this.#nowPlaying?.url || window.location.href
-        const title = this.#nowPlaying?.title || document.title
+        const { songID, url, title } = this.#nowPlaying ?? {}
 
-        if (navigator.share) {
-            navigator.share({ title, url }).catch(() => {})
-        } else {
-            this.#copyText(url)
-        }
+        window.dispatchEvent(new CustomEvent('share', {
+            detail: {
+                item: songID ? `${document.querySelector('[data-music-player]').dataset.shareKind}.${songID}` : undefined,
+                url: url || window.location.href,
+                title: title || document.title,
+            },
+        }))
     }
 
     /**

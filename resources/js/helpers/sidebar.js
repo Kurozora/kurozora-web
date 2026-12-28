@@ -654,7 +654,6 @@ export default class SidebarManager {
 
     #perform(element) {
         const pin = this.#openMenu?.item
-        const target = this.#openMenu?.target
 
         switch (element.dataset.sidebarAction) {
             case 'customize':
@@ -677,7 +676,9 @@ export default class SidebarManager {
                 navigator.clipboard?.writeText(this.#link(pin))
                 break
             case 'share':
-                this.#share(pin, target)
+                window.dispatchEvent(new CustomEvent('share', {
+                    detail: { item: this.#identifier(pin), url: this.#link(pin), title: pin.title },
+                }))
                 break
             case 'hide':
             case 'show':
@@ -708,19 +709,6 @@ export default class SidebarManager {
 
     #presentModal(id) {
         window.dispatchEvent(new CustomEvent('open-modal', { detail: { id } }))
-    }
-
-    /**
-     * Shares an item or copies its link.
-     */
-    #share(pin, target) {
-        if (target.dataset.catalogShare) {
-            this.#presentModal(target.dataset.catalogShare)
-        } else if (navigator.share) {
-            navigator.share({ title: pin.title, url: this.#link(pin) }).catch(() => {})
-        } else {
-            navigator.clipboard?.writeText(this.#link(pin))
-        }
     }
 
     #updateVisibility(pin, isHidden) {

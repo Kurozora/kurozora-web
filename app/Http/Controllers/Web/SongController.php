@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Web;
 use App\Events\ModelViewed;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GetSearchIndexRequest;
+use App\Http\Requests\ShareCardRequest;
 use App\Models\Song;
 use App\Support\SearchCriteria;
+use App\Support\ShareCardContent;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -78,8 +80,13 @@ class SongController extends Controller
             $song->setRelation('mediaRatings', collect());
         }
 
+        $lineKeys = array_slice(ShareCardRequest::splitLineKeys($request->query('lines')), 0, ShareCardRequest::MAXIMUM_LINES);
+        $linkedLyrics = $lineKeys === [] ? null : new ShareCardContent($song, $lineKeys);
+
         return view('song.details', [
             'song' => $song,
+            'lineKeys' => $lineKeys,
+            'linkedLyrics' => $linkedLyrics?->lines ? $linkedLyrics : null,
             'userRating' => $song->mediaRatings,
             'reviewBoxID' => str()->random(20),
         ]);

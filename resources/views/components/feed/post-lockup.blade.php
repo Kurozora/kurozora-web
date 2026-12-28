@@ -61,7 +61,7 @@
         'bookmarked' => $isBookmarked,
         'muted' => $isMuted,
         'detailsUrl' => route('feed.details', $displayPost),
-        'shareUrl' => route('feed.share', $displayPost),
+        'shareTitle' => Str::limit($displayPost->content, 100) . ' - ' . $displayPost->user->username,
         'signInUrl' => route('sign-in'),
     ];
 @endphp

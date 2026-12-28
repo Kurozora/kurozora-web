@@ -31,6 +31,10 @@
                 <x-slot:actions>
                     <x-season-watch-button :season="$season" />
 
+                    <x-circle-button :title="__('Share')" data-share-item="{{ \App\Enums\ShareCardKind::Season }}.{{ $season->public_id }}">
+                        @svg('square_and_arrow_up_fill', 'fill-current', ['width' => '44'])
+                    </x-circle-button>
+
                     @if ($canUpdateEpisodes && app()->isLocal())
                         <x-circle-button x-data x-on:click="window.Livewire.dispatch('episodes-update', { id: {{ $season->id }} })">
                             @svg('arrow_clockwise', 'fill-current', ['width' => '44'])

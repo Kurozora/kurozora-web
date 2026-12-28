@@ -26,10 +26,6 @@ Route::prefix('feed')
         Route::get('/tags/{hashtag}', [FeedController::class, 'tag'])
             ->name('.tags');
 
-        Route::get('/{post}/share', [FeedController::class, 'share'])
-            ->can('view', 'post')
-            ->name('.share');
-
         Route::get('/{post}/activity', [FeedController::class, 'activity'])
             ->can('view', 'post')
             ->name('.activity');

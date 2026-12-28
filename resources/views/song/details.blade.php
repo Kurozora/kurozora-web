@@ -9,10 +9,10 @@
 
     <x-slot:meta>
         <meta property="og:title" content="{{ $song->original_title }} — {{ config('app.name') }}" />
-        <meta property="og:description" content="{{ __('Listen to :x songs for free. Only on :y, the largest, free online anime, manga, game & music database in the world.', ['x' => $song->original_title, 'y' => config('app.name')]) }}" />
-        <meta property="og:image" content="{{ $song->getFirstMediaFullUrl(\App\Enums\MediaCollection::Artwork()) ?? asset('images/placeholders/music_album.webp') }}" />
+        <meta property="og:description" content="{{ $linkedLyrics !== null ? implode("\n", array_column($linkedLyrics->lines, 'text')) : __('Listen to :x songs for free. Only on :y, the largest, free online anime, manga, game & music database in the world.', ['x' => $song->original_title, 'y' => config('app.name')]) }}" />
+        <meta property="og:image" content="{{ $linkedLyrics?->artwork['url'] ?? $song->getFirstMediaFullUrl(\App\Enums\MediaCollection::Artwork()) ?? asset('images/placeholders/music_album.webp') }}" />
         <meta property="og:type" content="music.song" />
-        <meta property="og:url" content="{{ route('embed.songs', $song) }}">
+        <meta property="og:url" content="{{ $linkedLyrics?->url ?? route('embed.songs', $song) }}">
         <meta property="twitter:title" content="{{ $song->original_title }} — {{ config('app.name') }}" />
 
         <link rel="canonical" href="{{ route('songs.details', $song) }}">
@@ -28,6 +28,10 @@
     </x-slot:appArgument>
 
     <main x-data>
+        @if ($linkedLyrics !== null)
+            <span hidden data-linked-lyrics="{{ route('songs.lyrics', $song, false) }}" data-lines="{{ implode('.', $lineKeys) }}"></span>
+        @endif
+
         <div
             data-music-song
             @if (!empty($song->am_id)) data-am-id="{{ $song->am_id }}" data-music-detail @endif
@@ -92,7 +96,7 @@
                     </div>
                     </div>
 
-                    <x-catalog-more-button :model="$song" data-catalog-share="share" />
+                    <x-catalog-more-button :model="$song" />
                 </section>
 
                 @if (!empty($song->original_lyrics))
@@ -369,14 +373,6 @@
                 @endif
             </div>
         </div>
-
-        <x-share-modal
-            id="share"
-            :link="route('songs.details', $song)"
-            :embed-link="route('embed.songs', $song)"
-            :title="$song->original_title"
-            :type="'song'"
-        />
 
         <x-reviews.report-modal />
 

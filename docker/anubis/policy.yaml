@@ -48,6 +48,11 @@ bots:
         - '"url" in query'
         - 'query["url"].matches("^https?://[^/?#]+/embed/library/[A-Za-z0-9]+/?([?#].*)?$")'
 
+  # Shared cards load inside other websites, where the challenge can't run.
+  - name: allow-shared-cards
+    path_regex: ^/embed/cards/[^/]+/?$
+    action: ALLOW
+
   # A residential-proxy scraper solves the normal challenge with a real browser.
   - name: challenge-proxy-scraper-hard
     action: CHALLENGE

@@ -14,6 +14,7 @@ import './page-header'
 import './scroll-edge'
 import './back-navigation'
 import './search'
+import './share'
 import './minigames/kotodama'
 
 document.addEventListener('livewire:init', () => {

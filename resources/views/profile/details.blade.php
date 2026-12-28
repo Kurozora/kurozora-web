@@ -43,12 +43,11 @@
                 @if (auth()->check() && !$isOwner)
                     <x-catalog-more-button
                         :model="$user"
-                        data-catalog-share="share"
                         x-bind:data-catalog-muted="String(muted)"
                         x-bind:data-catalog-blocked="String(blocked)"
                     />
                 @else
-                    <x-catalog-more-button :model="$user" data-catalog-share="share" />
+                    <x-catalog-more-button :model="$user" />
                 @endif
             </section>
 
@@ -176,14 +175,6 @@
         @endauth
 
         <x-feed.post-modals />
-
-        <x-share-modal
-            id="share"
-            :link="route('profile.details', $user)"
-            :title="$user->username"
-            :image-url="$user->getFirstMediaFullUrl(\App\Enums\MediaCollection::Profile())"
-            :type="'user'"
-        />
 
         @if ($isOwner)
             <x-dialog-modal id="edit-profile" maxWidth="xl">

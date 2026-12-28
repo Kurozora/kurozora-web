@@ -25,5 +25,8 @@ Route::prefix('/recap')
 
                 Route::get('/stats', [RecapController::class, 'stats'])
                     ->name('.stats');
+
+                Route::get('/cards', [RecapController::class, 'cards'])
+                    ->name('.cards');
             });
     });
