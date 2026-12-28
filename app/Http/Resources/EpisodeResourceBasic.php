@@ -97,10 +97,33 @@ class EpisodeResourceBasic extends JsonResource
         }
 
         // Return the array
-        return [
+        return array_merge([
             'givenRating' => (float) $givenRating?->rating,
             'givenReview' => $givenRating?->description,
             'isWatched' => $watchStatus->boolValue
+        ], $this->getResumeDetails());
+    }
+
+    /**
+     * Returns the details of the user's unfinished viewing.
+     *
+     * @return array
+     */
+    protected function getResumeDetails(): array
+    {
+        if (!$this->resource->relationLoaded('userWatchedEpisodes')) {
+            return [];
+        }
+
+        $viewing = $this->resource->userWatchedEpisodes
+            ->where('user_id', '=', auth()->id())
+            ->whereNull('completed_at')
+            ->first();
+
+        return [
+            'resumePosition' => $viewing?->position,
+            'watchedFromURL' => $viewing?->watched_from_url,
+            'watchedFromName' => $viewing?->provider?->name,
         ];
     }
 }
