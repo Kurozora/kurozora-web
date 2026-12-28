@@ -30,7 +30,7 @@ class FollowingController extends Controller
         }
 
         $isFollowed = DB::transaction(function () use ($authUser, $user) {
-            $result = !is_bool($authUser->toggleFollow($user));
+            $result = $authUser->toggleFollow($user);
             $authUser->bumpStateVersion();
             return $result;
         });
