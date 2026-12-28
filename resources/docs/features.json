@@ -1415,6 +1415,62 @@
             }
         },
         {
+            "id": "social.spoilers",
+            "label": "Spoilers that know your progress",
+            "description": "Posts about an episode or title stay covered until you're past it, then open by themselves.",
+            "support": {
+                "kurozora": {
+                    "value": true,
+                    "note": "The cover names the episode or title, so you know what you'd spoil."
+                },
+                "anidb": {
+                    "value": false,
+                    "note": "Spoiler tags stay closed until you click them."
+                },
+                "myanimelist": {
+                    "value": false,
+                    "note": "Spoiler buttons stay closed until you click them."
+                },
+                "anilist": {
+                    "value": false,
+                    "note": "Spoiler text stays hidden until you click it."
+                },
+                "anime-planet": {
+                    "value": false,
+                    "note": "Forum spoiler tags stay closed until you click them."
+                },
+                "kitsu": {
+                    "value": "partial",
+                    "note": "Posts can be tagged with an episode, but stay covered after you've watched it."
+                },
+                "notify-moe": {
+                    "value": false
+                },
+                "imdb": {
+                    "value": false,
+                    "note": "Spoiler tags stay closed until you click them."
+                },
+                "livechart": {
+                    "value": false,
+                    "note": "No posts or comments."
+                },
+                "simkl": {
+                    "value": "partial",
+                    "note": "Hides episode titles, images, and descriptions until you've watched. Spoilers in reviews stay covered until you click them."
+                },
+                "thetvdb": {
+                    "value": false
+                },
+                "tmdb": {
+                    "value": false
+                },
+                "trakt": {
+                    "value": true,
+                    "note": "For comments on movies, shows, and episodes."
+                }
+            }
+        },
+        {
             "id": "account.passkeys",
             "label": "Sign in with a passkey",
             "description": "Sign in with Face ID, Touch ID, or your device's screen lock instead of a password.",
