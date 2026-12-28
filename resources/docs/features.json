@@ -1036,6 +1036,55 @@
             }
         },
         {
+            "id": "experience.share-cards",
+            "label": "Share titles as designed cards",
+            "description": "Turn a title into a picture made for sharing, with its artwork and your status and rating.",
+            "support": {
+                "kurozora": {
+                    "value": true,
+                    "note": "Free in the iPhone, iPad, and Mac app, in three looks, for anime, manga, games, characters, people, studios, profiles, songs, and lines of lyrics you pick. Cards sent in Messages are interactive on iPhone and iPad, so you can add a title, follow someone, or play a song in the chat."
+                },
+                "anidb": {
+                    "value": false
+                },
+                "myanimelist": {
+                    "value": false
+                },
+                "anilist": {
+                    "value": false
+                },
+                "anime-planet": {
+                    "value": false
+                },
+                "kitsu": {
+                    "value": false
+                },
+                "notify-moe": {
+                    "value": false
+                },
+                "imdb": {
+                    "value": false
+                },
+                "livechart": {
+                    "value": false
+                },
+                "simkl": {
+                    "value": "paid",
+                    "note": "Turns titles, episodes, lists, and stats into images in its new app, in beta for PRO and VIP members."
+                },
+                "thetvdb": {
+                    "value": false
+                },
+                "tmdb": {
+                    "value": false
+                },
+                "trakt": {
+                    "value": "partial",
+                    "note": "The app can share a title's images alongside its link."
+                }
+            }
+        },
+        {
             "id": "experience.title-language",
             "label": "Titles in your preferred language",
             "description": "Choose between English, romaji, and Japanese titles.",
