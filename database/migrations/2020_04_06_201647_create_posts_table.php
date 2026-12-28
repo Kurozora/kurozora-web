@@ -52,6 +52,7 @@ return new class extends Migration
             $table->index(['is_reply', 'created_at'], 'posts_reply_created_index');
             $table->index(['user_id', 'is_pinned', 'created_at'], 'posts_user_pinned_created_index');
             $table->index(['user_id', 'highlighted_at'], 'posts_user_highlighted_index');
+            $table->index(['spoiler_type', 'spoiler_id'], 'posts_spoiler_index');
 
             // Set foreign key constraints
             $table->foreign('user_id')

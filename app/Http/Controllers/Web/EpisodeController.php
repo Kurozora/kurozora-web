@@ -7,8 +7,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\GetSearchIndexRequest;
 use App\Models\Anime;
 use App\Models\Episode;
+use App\Models\Post;
 use App\Models\Video;
 use App\Support\SearchCriteria;
+use App\Support\SpoilerSubjects;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -146,6 +148,25 @@ class EpisodeController extends Controller
             'suggestedRefreshUrl' => route('episodes.section', [$episode, 'suggested-episodes'], false),
             'pageTitle' => $this->pageTitle($episode, $anime, $videos->isNotEmpty()),
             'metaDescription' => $this->metaDescription($episode, $anime, $videos->isNotEmpty()),
+        ]);
+    }
+
+    /**
+     * Show the posts about an episode.
+     *
+     * @param Request $request
+     * @param Episode $episode
+     *
+     * @return Application|Factory|View
+     */
+    public function posts(Request $request, Episode $episode): Application|Factory|View
+    {
+        $episode->loadMissing(['translations', 'season.anime.translations', 'season.anime.media']);
+
+        return view('episode.posts', [
+            'episode' => $episode,
+            'subject' => SpoilerSubjects::forClient($episode),
+            'hasPosts' => Post::spoiling($episode, $request->user())->exists(),
         ]);
     }
 

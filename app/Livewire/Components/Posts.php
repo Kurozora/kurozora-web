@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Components;
 
+use App\Models\Episode;
 use App\Models\Hashtag;
 use App\Models\Post;
 use App\Models\User;
@@ -56,6 +57,14 @@ class Posts extends Component
     public ?Hashtag $hashtag = null;
 
     /**
+     * The episode whose posts are listed.
+     *
+     * @var Episode|null $episode
+     */
+    #[Locked]
+    public ?Episode $episode = null;
+
+    /**
      * Whether only posts from followed users are listed.
      *
      * @var bool $following
@@ -104,13 +113,15 @@ class Posts extends Component
      * @param bool         $following
      * @param bool         $bookmarked
      * @param int|null     $followUpID
+     * @param Episode|null $episode
      *
      * @return void
      */
-    public function mount(?Post $parentPost = null, ?User $user = null, ?Hashtag $hashtag = null, bool $following = false, bool $bookmarked = false, ?int $followUpID = null): void
+    public function mount(?Post $parentPost = null, ?User $user = null, ?Hashtag $hashtag = null, bool $following = false, bool $bookmarked = false, ?int $followUpID = null, ?Episode $episode = null): void
     {
         abort_if($bookmarked && !auth()->check(), 403);
 
+        $this->episode = $episode;
         $this->followUpID = $followUpID;
         $this->bookmarked = $bookmarked;
         $this->parentPost = $parentPost;
@@ -187,6 +198,8 @@ class Posts extends Component
             $this->hashtag !== null => $this->hashtag->posts()
                 ->notMutedBy($authUser)
                 ->orderBy('created_at', 'desc'),
+            $this->episode !== null => Post::spoiling($this->episode, $authUser)
+                ->orderByDesc('id'),
             default => PostList::query($this->following)
                 ->orderByDesc('id'),
         };
@@ -237,7 +250,8 @@ class Posts extends Component
             && !$this->bookmarked
             && $this->parentPost === null
             && $this->user === null
-            && $this->hashtag === null;
+            && $this->hashtag === null
+            && $this->episode === null;
     }
 
     /**

@@ -17,13 +17,16 @@ use App\Http\Resources\LanguageResource;
 use App\Http\Resources\MediaRatingResource;
 use App\Http\Resources\MediaRatingResourceIdentity;
 use App\Http\Resources\MediaStaffResource;
+use App\Http\Resources\PostResource;
 use App\Http\Resources\ShowCastResourceIdentity;
 use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\MediaRating;
+use App\Models\Post;
 use App\Scopes\PublicScope;
 use App\Services\EpisodeViewingService;
 use App\Services\ScrobbleService;
+use App\Support\PostThreads;
 use App\Traits\Controller\WithCatalogCacheHeaders;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
@@ -455,6 +458,34 @@ class EpisodeController extends Controller
 
         return JSONResult::success([
             'data' => MediaRatingResourceIdentity::collection(array_filter([$mediaRating])),
+        ]);
+    }
+
+    /**
+     * Returns the posts about an episode.
+     *
+     * @param GetPaginatedRequest $request
+     * @param Episode             $episode
+     *
+     * @return JsonResponse
+     */
+    public function posts(GetPaginatedRequest $request, Episode $episode): JsonResponse
+    {
+        $data = $request->validated();
+        $user = auth()->user();
+
+        $posts = Post::spoiling($episode, $user)
+            ->forResource($user)
+            ->orderByDesc('id')
+            ->cursorPaginate($data['limit'] ?? 25);
+
+        PostThreads::attach($posts->getCollection(), $user, true);
+
+        $nextPageURL = str_replace($request->root(), '', $posts->nextPageUrl() ?? '');
+
+        return JSONResult::success([
+            'data' => PostResource::collection($posts),
+            'next' => empty($nextPageURL) ? null : $nextPageURL
         ]);
     }
 

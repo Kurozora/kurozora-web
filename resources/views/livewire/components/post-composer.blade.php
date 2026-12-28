@@ -9,6 +9,7 @@
         emoji: @js($this->customEmoji),
         presentation: @js($presentation),
         prefill: @js($prefill),
+        subject: @js($subject),
         continuesThread: @js($continuesThread),
         signedInAuthor: @js(auth()->user()?->slug),
         signInUrl: @js(auth()->check() ? null : route('sign-in'))
@@ -523,7 +524,7 @@
     @endunless
 
     <script>
-        function composer({ charLimit, audience, replyPermission, stickers, emoji, presentation, prefill, continuesThread, signedInAuthor, signInUrl }) {
+        function composer({ charLimit, audience, replyPermission, stickers, emoji, presentation, prefill, subject, continuesThread, signedInAuthor, signInUrl }) {
             return {
                 before: [],
                 after: [],
@@ -552,8 +553,8 @@
                 scheduledAt: null,
                 wasScheduled: false,
                 scheduleAnchor: null,
-                isSpoiler: false,
-                spoiler: null,
+                isSpoiler: subject !== null,
+                spoiler: subject,
                 spoilerQuery: '',
                 spoilerAnime: null,
                 spoilerSubjects: null,
@@ -769,7 +770,7 @@
                 },
 
                 get draftKey() {
-                    const suffix = this.$wire.parentID ?? this.prefill.trim()
+                    const suffix = this.$wire.parentID ?? (subject === null ? this.prefill.trim() : `${subject.type}_${subject.id}`)
 
                     return suffix ? `_x_feed_message_composer_draft_${suffix}` : '_x_feed_message_composer_draft'
                 },
@@ -910,8 +911,8 @@
                     this.clear()
                     this.finish()
 
-                    if (this.$wire.parentID) {
-                        // Shows the new reply below the open post
+                    if (this.$wire.parentID || subject !== null) {
+                        // Shows the new post in the list below
                         window.Livewire.navigate(window.location.href, { preserveScroll: true })
                     } else {
                         this.$dispatch('present-notice', { kind: 'posted' })
@@ -1530,8 +1531,8 @@
                     const post = this.makePost()
 
                     this.show(post, [post])
-                    this.isSpoiler = false
-                    this.spoiler = null
+                    this.isSpoiler = subject !== null
+                    this.spoiler = subject
                     this.audience = 0
                     this.replyPermission = 0
                     this.scheduledAt = null

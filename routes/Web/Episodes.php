@@ -33,6 +33,9 @@ Route::prefix('/episodes')
             Route::get('/reviews', [ReviewController::class, 'episode'])
                 ->name('.reviews');
 
+            Route::get('/posts', [EpisodeController::class, 'posts'])
+                ->name('.posts');
+
             Route::get('/edit', [EntryEditController::class, 'episode'])
                 ->middleware(['auth', 'can:contribute'])
                 ->withTrashed()

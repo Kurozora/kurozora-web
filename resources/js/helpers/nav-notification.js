@@ -8,7 +8,10 @@ export default class NavNotificationManager {
 
     constructor() {
         this.#subscribe()
-        document.addEventListener('livewire:init', () => window.Livewire.on('notifications-updated', () => this.refresh()))
+        document.addEventListener('livewire:init', () => {
+            window.Livewire.on('notifications-updated', () => this.refresh())
+            window.Livewire.on('episode-posts-found', ({ html }) => this.#banner.show(html))
+        })
     }
 
     #element() {

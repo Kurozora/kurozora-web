@@ -16,6 +16,7 @@ use App\Traits\Livewire\PresentsAlert;
 use BenSampo\Enum\Rules\EnumValue;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
@@ -155,6 +156,14 @@ class PostComposer extends Component
     public string $prefill = '';
 
     /**
+     * The title or episode a new post is about.
+     *
+     * @var array|null $subject
+     */
+    #[Locked]
+    public ?array $subject = null; // { type, id, label }
+
+    /**
      * The rules of the component.
      *
      * @return string[][]
@@ -175,15 +184,17 @@ class PostComposer extends Component
     /**
      * Prepare the component.
      *
-     * @param Post|null $parentPost
-     * @param string    $presentation
-     * @param string    $prefill
-     * @param bool      $continuesThread
+     * @param Post|null  $parentPost
+     * @param string     $presentation
+     * @param string     $prefill
+     * @param bool       $continuesThread
+     * @param array|null $subject
      *
      * @return void
      */
-    public function mount(?Post $parentPost = null, string $presentation = 'inline', string $prefill = '', bool $continuesThread = false): void
+    public function mount(?Post $parentPost = null, string $presentation = 'inline', string $prefill = '', bool $continuesThread = false, ?array $subject = null): void
     {
+        $this->subject = $subject === null ? null : Arr::only($subject, ['type', 'id', 'label']);
         $this->continuesThread = $continuesThread;
         $this->presentation = $parentPost === null ? $presentation : 'reply';
         $this->prefill = $prefill;

@@ -57,6 +57,10 @@ class MeSettingsController extends Controller
             $settings->rating_style = (int) $data['ratingStyle'];
         }
 
+        if ($request->has('episodePostsPromptEnabled')) {
+            $settings->episode_posts_prompt_enabled = $request->boolean('episodePostsPromptEnabled');
+        }
+
         if (array_key_exists('sidebarPins', $data)) {
             $settings->sidebar_pins = $data['sidebarPins'];
         }

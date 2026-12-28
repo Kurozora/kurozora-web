@@ -612,6 +612,9 @@ document.addEventListener('alpine:init', () => {
                 case 'copy-link':
                     navigator.clipboard?.writeText(link)
                     break
+                case 'posts':
+                    window.Livewire.navigate(`${link}/posts`)
+                    break
                 case 'share':
                     window.dispatchEvent(new CustomEvent('share', { detail: { item: shareItem, url: link, title } }))
                     break

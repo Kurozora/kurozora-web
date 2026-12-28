@@ -22,6 +22,10 @@
     <template data-notice="scheduled">
         <x-notice icon="calendar" :title="__('Scheduled')" />
     </template>
+
+    <template data-notice="turned-off">
+        <x-notice icon="checkmark" :title="__('Turned Off')" />
+    </template>
 </div>
 
 @auth

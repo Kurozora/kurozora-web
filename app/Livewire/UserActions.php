@@ -234,9 +234,48 @@ class UserActions extends Component
         } else {
             $this->ensureEpisodeTracked($user, $episode);
             $viewingService->markWatched($user, [$episode->id], ViewingSource::Manual());
+            $this->offerEpisodePosts($user, $episode);
         }
 
         $this->dispatchEpisodesWatched($user, collect([$episode->id]), $episode->season_id);
+    }
+
+    /**
+     * Offer the posts other people wrote about an episode.
+     *
+     * @param User    $user
+     * @param Episode $episode
+     *
+     * @return void
+     */
+    protected function offerEpisodePosts(User $user, Episode $episode): void
+    {
+        $hasPosts = Post::spoiling($episode, $user)
+            ->where('user_id', '!=', $user->id)
+            ->exists();
+
+        if (!$hasPosts || !$user->seesEpisodePostsPrompt()) {
+            return;
+        }
+
+        $episode->loadMissing(['translations', 'season.anime.translations']);
+
+        $this->dispatch('episode-posts-found', html: view('episode.posts-banner', ['episode' => $episode])->render());
+    }
+
+    /**
+     * Turn the offer to read the posts about a watched episode on or off.
+     *
+     * @param bool $enabled
+     *
+     * @return void
+     */
+    #[On('episode-posts-prompt')]
+    public function setEpisodePostsPrompt(bool $enabled): void
+    {
+        $settings = $this->user()?->settings()->firstOrCreate();
+
+        $settings?->update(['episode_posts_prompt_enabled' => $enabled]);
     }
 
     /**

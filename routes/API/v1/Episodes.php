@@ -57,6 +57,10 @@ Route::prefix('/episodes')
                     ->middleware('auth.kurozora:optional')
                     ->name('.reviews');
 
+                Route::get('/posts', [EpisodeController::class, 'posts'])
+                    ->middleware('auth.kurozora:optional')
+                    ->name('.posts');
+
                 Route::get('/history', [HistoryController::class, 'episode'])
                     ->middleware(['auth.kurozora', 'can:edit-catalog'])
                     ->withTrashed()

@@ -790,6 +790,16 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     }
 
     /**
+     * Whether the user is asked to read the posts about an episode after watching it.
+     *
+     * @return bool
+     */
+    public function seesEpisodePostsPrompt(): bool
+    {
+        return $this->settings()->first()?->episode_posts_prompt_enabled ?? true;
+    }
+
+    /**
      * The user's personal custom themes.
      *
      * @return HasMany

@@ -56,6 +56,8 @@
                 <x-menu.item role="menuitem" tabindex="-1" icon="pin_slash" x-on:click="menuAction('pin')">{{ \App\Enums\SidebarPinKind::Episode()->unpinLabel() }}</x-menu.item>
             </template>
 
+            <x-menu.item role="menuitem" tabindex="-1" icon="bubble_left_and_bubble_right_fill" x-on:click="menuAction('posts')">{{ __('See Posts') }}</x-menu.item>
+
             <x-menu.submenu icon="document_on_document_fill" :label="__('Copy')" :is-menu="true">
                 <x-menu.item role="menuitem" tabindex="-1" icon="document_on_document_fill" x-on:click="menuAction('copy-title')">{{ __('Copy Title') }}</x-menu.item>
                 <x-menu.item role="menuitem" tabindex="-1" icon="document_on_document_fill" x-on:click="menuAction('copy-link')">{{ __('Copy Link') }}</x-menu.item>

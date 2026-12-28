@@ -31,6 +31,7 @@ class UpdateSettingsRequest extends FormRequest
         return [
             'scrobbleThreshold' => ['bail', 'integer', 'min:80', 'max:100'],
             'discordRichPresenceEnabled' => ['bail', 'boolean'],
+            'episodePostsPromptEnabled' => ['bail', 'boolean'],
             'discordPresenceImage' => ['bail', 'integer', new EnumValue(DiscordPresenceImage::class, false)],
             'discordActivityName' => ['bail', 'integer', new EnumValue(DiscordActivityName::class, false)],
             'ratingStyle' => ['bail', 'integer', new EnumValue(RatingStyle::class, false)],

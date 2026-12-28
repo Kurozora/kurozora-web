@@ -29,7 +29,15 @@ export default class NotificationBanner {
             return
         }
 
-        const html = await this.#load(id) ?? await this.#loadLater(id)
+        this.show(await this.#load(id) ?? await this.#loadLater(id))
+    }
+
+    /**
+     * Shows the given banner.
+     *
+     * @param {?string} html
+     */
+    show(html) {
         const region = document.querySelector(this.#regionSelector)
 
         if (!html || !region) {
@@ -89,8 +97,17 @@ export default class NotificationBanner {
             return
         }
 
-        if (event.target.closest('[data-notification-banner-link]')) {
-            window.Livewire.dispatch('notifications-read', { ids: [banner.dataset.notificationBanner], read: true })
+        const mute = event.target.closest('[data-notification-banner-mute]')
+
+        if (mute) {
+            window.Livewire.dispatch(mute.dataset.notificationBannerMute, { enabled: false })
+            window.dispatchEvent(new CustomEvent('present-notice', { detail: { kind: 'turned-off' } }))
+            this.#hide()
+        } else if (event.target.closest('[data-notification-banner-link]')) {
+            if (banner.dataset.notificationBanner) {
+                window.Livewire.dispatch('notifications-read', { ids: [banner.dataset.notificationBanner], read: true })
+            }
+
             this.#hide()
         } else if (event.target.closest('[data-notification-banner-close]')) {
             this.#hide()

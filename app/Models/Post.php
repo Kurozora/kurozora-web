@@ -25,6 +25,7 @@ use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -1487,5 +1488,22 @@ class Post extends KModel
         return $query->whereHas('user', function (Builder $query) use ($user): Builder {
             return $query->visibleTo($user);
         });
+    }
+
+    /**
+     * Filters the posts the given user can see about a title or episode.
+     *
+     * @param Builder   $query
+     * @param Model     $subject
+     * @param User|null $user
+     *
+     * @return Builder
+     */
+    public function scopeSpoiling(Builder $query, Model $subject, ?User $user): Builder
+    {
+        return $query->whereMorphedTo('spoiler', $subject)
+            ->visibleTo($user)
+            ->notMutedBy($user)
+            ->notContinuingThread();
     }
 }

@@ -30,6 +30,22 @@
                     @endforeach
                 </x-settings.section>
             </div>
+
+            @auth
+                <div class="flex flex-col gap-2">
+                    <x-settings.section>
+                        <div class="flex items-center h-11 pl-4 pr-4" x-data>
+                            <x-checkbox
+                                :trailing="true"
+                                :checked="auth()->user()->seesEpisodePostsPrompt()"
+                                x-on:change="$dispatch('episode-posts-prompt', { enabled: $el.checked })"
+                            >{{ __('Suggest Episode Posts') }}</x-checkbox>
+                        </div>
+                    </x-settings.section>
+
+                    <p class="pl-4 pr-4 text-sm text-secondary">{{ __('See what people said about an episode right after you mark it as watched.') }}</p>
+                </div>
+            @endauth
         </div>
     </div>
 </x-settings-layout>
