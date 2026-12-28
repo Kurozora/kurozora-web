@@ -2,7 +2,7 @@
     <div class="flex items-center gap-2 h-9">
         <button
             type="button"
-            class="flex items-center gap-1 shrink-0 h-8 pl-3 pr-3 border border-primary rounded-full text-sm font-semibold text-tint"
+            class="flex items-center gap-1 shrink-0 h-8 pl-3 pr-3 bg-secondary rounded-full text-sm font-semibold text-tint"
             aria-haspopup="dialog"
             x-bind:aria-expanded="dialog === 'audience'"
             x-on:click="openDialog('audience', $event.currentTarget)"

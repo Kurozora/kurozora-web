@@ -15,7 +15,6 @@ use App\Traits\Livewire\PresentsAlert;
 use BenSampo\Enum\Rules\EnumValue;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
@@ -266,28 +265,15 @@ class PostComposer extends Component
     }
 
     /**
-     * Returns a representative thumbnail GIF for trending and for each given category.
+     * Returns the GIF that stands for trending and for each category.
      *
-     * @param array            $categories
      * @param GifSearchService $gifSearchService
      *
      * @return array
      */
-    public function gifTileThumbnails(array $categories, GifSearchService $gifSearchService): array
+    public function gifThumbnails(GifSearchService $gifSearchService): array
     {
-        $thumbnails = [
-            'trending' => Cache::remember('gif-tile-thumb:trending', now()->addMinutes(30), function () use ($gifSearchService) {
-                return $gifSearchService->trending(1)[0] ?? null;
-            }),
-        ];
-
-        foreach ($categories as $category) {
-            $thumbnails[$category] = Cache::remember("gif-tile-thumb:{$category}", now()->addMinutes(30), function () use ($category, $gifSearchService) {
-                return $gifSearchService->search($category, 1)[0] ?? null;
-            });
-        }
-
-        return $thumbnails;
+        return $gifSearchService->thumbnails();
     }
 
     /**

@@ -21,7 +21,7 @@
     @foreach ($results['options'] as $index => $option)
         <button
             type="button"
-            class="relative flex items-center justify-between gap-2 w-full h-9 pl-3 pr-3 text-sm text-left border border-primary rounded-md overflow-hidden"
+            class="relative flex items-center justify-between gap-2 w-full h-9 pl-3 pr-3 text-sm text-left bg-secondary rounded-md overflow-hidden"
             x-on:click="vote({{ $index }})"
             x-bind:aria-disabled="busy || showsResults"
             x-bind:style="showsResults && { cursor: 'default' }"

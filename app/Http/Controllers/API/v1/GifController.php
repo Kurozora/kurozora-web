@@ -6,6 +6,7 @@ use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\FavoriteGifRequest;
 use App\Http\Requests\SearchGifsRequest;
+use App\Http\Requests\TrendingGifsRequest;
 use App\Services\GifSearchService;
 use Illuminate\Http\JsonResponse;
 
@@ -23,7 +24,7 @@ class GifController extends Controller
     {
         $data = $request->validated();
 
-        $results = $gifSearchService->search($data['query'], $data['limit'] ?? 20);
+        $results = $gifSearchService->search($data['query'], $data['limit'] ?? 20, $data['page'] ?? 1);
 
         return JSONResult::success([
             'data' => $results,
@@ -33,14 +34,34 @@ class GifController extends Controller
     /**
      * Returns the trending GIFs.
      *
+     * @param TrendingGifsRequest $request
+     * @param GifSearchService    $gifSearchService
+     *
+     * @return JsonResponse
+     */
+    public function trending(TrendingGifsRequest $request, GifSearchService $gifSearchService): JsonResponse
+    {
+        return JSONResult::success([
+            'data' => $gifSearchService->trending(20, $request->validated('page') ?? 1),
+        ]);
+    }
+
+    /**
+     * Returns the GIF that stands for each category.
+     *
      * @param GifSearchService $gifSearchService
      *
      * @return JsonResponse
      */
-    public function trending(GifSearchService $gifSearchService): JsonResponse
+    public function categories(GifSearchService $gifSearchService): JsonResponse
     {
         return JSONResult::success([
-            'data' => $gifSearchService->trending(20),
+            'data' => collect($gifSearchService->thumbnails())
+                ->map(fn (?array $gif, string $category) => [
+                    'id' => $category,
+                    'previewUrl' => $gif['previewUrl'] ?? null,
+                ])
+                ->values(),
         ]);
     }
 

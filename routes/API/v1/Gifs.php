@@ -12,6 +12,9 @@ Route::prefix('gifs')
         Route::get('/trending', [GifController::class, 'trending'])
             ->name('.trending');
 
+        Route::get('/categories', [GifController::class, 'categories'])
+            ->name('.categories');
+
         Route::get('/favorites', [GifController::class, 'favorites'])
             ->name('.favorites');
 

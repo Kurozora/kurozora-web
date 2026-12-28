@@ -3,12 +3,20 @@
 namespace App\Services;
 
 use App\Contracts\GifProviderInterface;
+use Illuminate\Support\Facades\Cache;
 use Throwable;
 
 class GifSearchService
 {
     /**
-     * The ordered providers, last is the fallback.
+     * The categories shown before a search.
+     *
+     * @var string[]
+     */
+    const array CATEGORIES = ['wave', 'hug', 'pat', 'kiss', 'dance', 'cry', 'blush', 'laugh'];
+
+    /**
+     * The providers to ask for GIFs.
      *
      * @var array<int, GifProviderInterface>
      */
@@ -35,25 +43,12 @@ class GifSearchService
      */
     public function search(string $query, int $limit = 20, int $page = 1): array
     {
-        $primaryProviders = array_slice($this->providers, 0, -1);
-        $fallbackProvider = $this->providers === [] ? null : end($this->providers);
-        $perProviderLimit = (int) ceil($limit / max(count($primaryProviders), 1));
-
+        $perProviderLimit = (int) ceil($limit / max(count($this->providers), 1));
         $results = [];
-        $anyPrimarySucceeded = false;
 
-        foreach ($primaryProviders as $provider) {
+        foreach ($this->providers as $provider) {
             try {
                 $results = array_merge($results, $provider->search($query, $perProviderLimit, $page));
-                $anyPrimarySucceeded = true;
-            } catch (Throwable $exception) {
-                report($exception);
-            }
-        }
-
-        if (!$anyPrimarySucceeded && $fallbackProvider !== null) {
-            try {
-                $results = $fallbackProvider->search($query, $limit, $page);
             } catch (Throwable $exception) {
                 report($exception);
             }
@@ -83,5 +78,23 @@ class GifSearchService
         }
 
         return array_slice($results, 0, $limit);
+    }
+
+    /**
+     * Returns the GIF that stands for trending and for each category.
+     *
+     * @return array<string, array{id: string, url: string, previewUrl: string, description: string}|null>
+     */
+    public function thumbnails(): array
+    {
+        $thumbnails = [
+            'trending' => Cache::remember('gif-thumbnails:trending', now()->addMinutes(30), fn () => $this->trending()[0] ?? null),
+        ];
+
+        foreach (self::CATEGORIES as $category) {
+            $thumbnails[$category] = Cache::remember('gif-thumbnails:' . $category, now()->addMinutes(30), fn () => $this->search($category, 1)[0] ?? null);
+        }
+
+        return $thumbnails;
     }
 }

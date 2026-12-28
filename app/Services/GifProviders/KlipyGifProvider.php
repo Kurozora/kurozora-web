@@ -57,7 +57,7 @@ class KlipyGifProvider extends GifProvider
             'per_page' => $limit,
             'page' => $page,
             'customer_id' => 'kurozora',
-            'content_filter' => 'high',
+            'content_filter' => 'medium',
         ]));
 
         if (!$response->successful()) {

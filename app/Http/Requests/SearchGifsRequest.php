@@ -16,6 +16,7 @@ class SearchGifsRequest extends FormRequest
         return [
             'query' => ['bail', 'required', 'string', 'max:100'],
             'limit' => ['bail', 'nullable', 'integer', 'min:1', 'max:50'],
+            'page' => ['bail', 'nullable', 'integer', 'min:1', 'max:50'],
         ];
     }
 }

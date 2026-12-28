@@ -337,7 +337,7 @@
         class="fixed inset-x-0 bottom-0 h-96 bg-secondary border border-primary rounded-t-xl shadow-xl overflow-hidden z-9"
         x-bind:class="{ open: pickerOpen }"
         x-bind:style="pickerStyle"
-        x-on:keydown.escape.window="closePicker()"
+        x-on:keydown.escape.window="previewsGif ? closeGifPreview() : closePicker()"
         x-on:click.away="if (!$event.target.closest('[data-picker-trigger]')) closePicker()"
         x-on:resize.window="if (pickerOpen) positionPicker()"
     >
@@ -368,15 +368,20 @@
 
                 <div class="flex flex-wrap gap-2" x-show="!gifSearching && gifView !== 'categories'">
                     <template x-for="gif in gifResults" :key="gif.id">
-                        <div class="relative grow w-28 aspect-square rounded-lg overflow-hidden group">
-                            <button type="button" class="block w-full h-full hover:opacity-90 transition" x-on:click="addGif(gif); closePicker()" x-on:contextmenu.prevent>
+                        <div class="relative grow w-28 aspect-square rounded-lg overflow-hidden">
+                            <button
+                                type="button"
+                                class="block w-full h-full hover:opacity-90 transition"
+                                data-composer-gif
+                                x-on:pointerdown="startHoldingGif(gif, $event)"
+                                x-on:pointerup="stopHoldingGif()"
+                                x-on:pointerleave="stopHoldingGif()"
+                                x-on:pointercancel="stopHoldingGif()"
+                                x-on:contextmenu.prevent="previewGif(gif)"
+                                x-on:click="onGifClick(gif)"
+                            >
                                 <img :src="gif.previewUrl" :alt="gif.description" class="w-full h-full object-cover pointer-events-none" draggable="false" x-on:error="$event.target.style.display = 'none'">
                             </button>
-
-                            <x-circle-button color="glass" class="absolute top-0 right-0 mt-2 mr-2 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity" tabindex="0" x-on:click="toggleFavoriteGif(gif)">
-                                @svg('star_fill', 'fill-current', ['width' => 16, 'x-show' => 'favoritedGifUrls.includes(gif.url)'])
-                                @svg('star', 'fill-current', ['width' => 16, 'x-show' => '!favoritedGifUrls.includes(gif.url)'])
-                            </x-circle-button>
                         </div>
                     </template>
                     <div class="w-28 grow"></div>
@@ -512,6 +517,8 @@
             <span x-show="glyphPreview?.char" x-text="glyphPreview?.char" class="w-8 h-8 flex items-center justify-center text-2xl"></span>
             <span class="font-semibold" x-text="glyphPreview?.text"></span>
         </div>
+
+        <x-feed.composer.gif-preview />
     </div>
 
     <x-feed.composer.link-dialog />
@@ -544,6 +551,13 @@
                 menuOpen: false,
                 holdTimer: null,
                 didHold: false,
+                heldOption: null,
+                gifHoldTimer: null,
+                didHoldGif: false,
+                previewedGif: null,
+                previewsGif: false,
+                gifPreviewSource: null,
+                copiedGifLink: false,
                 picksGifFirst: false,
                 audience: audience,
                 replyPermission: replyPermission,
@@ -577,7 +591,7 @@
                 gifSearching: false,
                 gifSearchTimeout: null,
                 gifView: 'categories',
-                gifCategories: ['wave', 'hug', 'pat', 'kiss', 'dance', 'cry', 'blush', 'laugh'],
+                gifCategories: {{ Js::from(\App\Services\GifSearchService::CATEGORIES) }},
                 gifPage: 1,
                 gifLoadingMore: false,
                 gifTileThumbnails: {},
@@ -1140,14 +1154,46 @@
 
                     if (event.button !== 0 || this.menuOpen) return
 
+                    // The button keeps getting the moves of the finger after it slides off.
+                    event.currentTarget.setPointerCapture(event.pointerId)
                     this.holdTimer = setTimeout(() => {
                         this.didHold = true
                         this.openMenu()
-                    }, 400)
+                    }, 300)
+                },
+
+                slideHolding(event) {
+                    if (!this.didHold || !this.menuOpen) return
+
+                    this.heldOption = this.optionAt(event.clientX, event.clientY)
+                },
+
+                endHolding() {
+                    const option = this.heldOption
+                    this.stopHolding()
+
+                    if (option !== null) {
+                        this.floatingOptions()[option].click()
+                    }
                 },
 
                 stopHolding() {
                     clearTimeout(this.holdTimer)
+                    this.heldOption = null
+                },
+
+                floatingOptions() {
+                    return Array.from(this.$refs.floatingStack.querySelectorAll('[data-composer-option]'))
+                },
+
+                optionAt(left, top) {
+                    const margin = 12
+                    const index = this.floatingOptions().findIndex(option => {
+                        const rect = option.getBoundingClientRect()
+                        return Math.hypot(rect.left + rect.width / 2 - left, rect.top + rect.height / 2 - top) <= option.offsetWidth / 2 + margin
+                    })
+
+                    return index === -1 ? null : index
                 },
 
                 openMenu() {
@@ -1931,7 +1977,7 @@
                     }
                 },
                 loadGifTileThumbnails() {
-                    this.$wire.gifTileThumbnails(this.gifCategories).then(thumbnails => {
+                    this.$wire.gifThumbnails().then(thumbnails => {
                         this.gifTileThumbnails = thumbnails
                     })
                 },
@@ -1952,6 +1998,45 @@
                     images.forEach(img => {
                         img.style.outline = range.intersectsNode(img) ? outline : ''
                     })
+                },
+                startHoldingGif(gif, event) {
+                    this.stopHoldingGif()
+                    this.didHoldGif = false
+
+                    if (event.button !== 0) return
+
+                    this.gifHoldTimer = setTimeout(() => {
+                        this.didHoldGif = true
+                        this.previewGif(gif)
+                    }, 400)
+                },
+                stopHoldingGif() {
+                    clearTimeout(this.gifHoldTimer)
+                },
+                onGifClick(gif) {
+                    if (this.didHoldGif) {
+                        this.didHoldGif = false
+                        return
+                    }
+
+                    this.addGif(gif)
+                    this.closePicker()
+                },
+                previewGif(gif) {
+                    this.stopHoldingGif()
+                    this.gifPreviewSource = document.activeElement
+                    this.previewedGif = gif
+                    this.copiedGifLink = false
+                    this.previewsGif = true
+                    this.$nextTick(() => this.$refs.gifPreview.focus({ preventScroll: true }))
+                },
+                closeGifPreview() {
+                    this.previewsGif = false
+                    this.gifPreviewSource?.focus({ preventScroll: true })
+                },
+                copyGifLink() {
+                    navigator.clipboard?.writeText(this.previewedGif.url)
+                    this.copiedGifLink = true
                 },
                 toggleFavoriteGif(gif) {
                     const index = this.favoriteGifs.findIndex(favorite => favorite.url === gif.url)
@@ -2159,6 +2244,7 @@
                 closePicker() {
                     this.pickerOpen = false
                     this.picksGifFirst = false
+                    this.previewsGif = false
                 },
                 switchTab(tab) {
                     this.activeTab = tab
@@ -2387,7 +2473,58 @@
             user-select: none;
             -webkit-user-select: none;
             -webkit-touch-callout: none;
-            touch-action: manipulation;
+            touch-action: none;
+        }
+        [data-composer-option], [data-composer-option] svg, [data-composer-floating-icon], [data-composer-floating-close] {
+            transition: transform 0.4s cubic-bezier(0.34, 1.4, 0.64, 1), opacity 0.2s ease-out, visibility 0s 0.4s;
+        }
+        [data-composer-option] {
+            visibility: hidden;
+        }
+        [data-composer-option] svg {
+            opacity: 0;
+            transform: scale(0.4);
+        }
+        [data-composer-floating-close] {
+            opacity: 0;
+            transform: rotate(-90deg);
+        }
+        [data-composer-floating-stack][data-open="true"] [data-composer-option] {
+            visibility: visible;
+            transform: translateY(calc(var(--composer-option-position) * -4.5rem));
+            transition: transform 0.4s cubic-bezier(0.34, 1.4, 0.64, 1), visibility 0s;
+        }
+        [data-composer-floating-stack][data-open="true"] [data-composer-option][data-highlighted="true"] {
+            transform: translateY(calc(var(--composer-option-position) * -4.5rem)) scale(1.25);
+        }
+        [data-composer-floating-stack][data-open="true"] [data-composer-option] svg, [data-composer-floating-stack][data-open="true"] [data-composer-floating-close] {
+            opacity: 1;
+            transform: none;
+        }
+        [data-composer-floating-stack][data-open="true"] [data-composer-floating-icon] {
+            opacity: 0;
+            transform: rotate(90deg);
+        }
+        [data-composer-gif] {
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+        [data-composer-gif-preview] {
+            visibility: hidden;
+            transform: translateY(100%);
+            transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s 0.3s;
+        }
+        [data-composer-gif-preview][data-open="true"] {
+            visibility: visible;
+            transform: none;
+            transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+        }
+        @media (prefers-reduced-motion: reduce) {
+            [data-composer-option], [data-composer-option] svg, [data-composer-floating-icon], [data-composer-floating-close], [data-composer-gif-preview] {
+                transition-duration: 0s;
+                transition-delay: 0s;
+            }
         }
         body:has([data-music-player]:not(.translate-y-full)) [data-composer-floating-stack] {
             bottom: calc(6rem + env(safe-area-inset-bottom));

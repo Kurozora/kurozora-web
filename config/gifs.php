@@ -1,7 +1,6 @@
 <?php
 
 use App\Services\GifProviders\GifukaiGifProvider;
-use App\Services\GifProviders\KlipyGifProvider;
 use App\Services\GifProviders\NekosBestGifProvider;
 
 return [
@@ -11,15 +10,13 @@ return [
     | GIF Search Providers
     |--------------------------------------------------------------------------
     |
-    | Every provider but the last is queried on every search, with the last
-    | one as the fallback for when the others fail.
+    | The providers of anime GIFs asked on every search.
     |
     */
 
     'providers' => [
         NekosBestGifProvider::class,
         GifukaiGifProvider::class,
-        KlipyGifProvider::class,
     ],
 
 ];

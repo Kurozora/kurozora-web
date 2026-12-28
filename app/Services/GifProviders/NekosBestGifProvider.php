@@ -3,6 +3,8 @@
 namespace App\Services\GifProviders;
 
 use App\Support\GifProxyUrl;
+use Illuminate\Http\Client\Pool;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -34,14 +36,69 @@ class NekosBestGifProvider extends GifProvider
             ? $this->request('/' . $category, ['amount' => $limit])
             : $this->request('/search', ['query' => $query, 'type' => 2, 'amount' => $limit]);
 
-        return collect($response->json('results', []))
-            ->map(fn (array $result) => [
-                'id' => (string) Str::uuid7(),
-                'url' => $result['url'],
-                'previewUrl' => GifProxyUrl::build($result['url']),
-                'description' => $result['anime_name'] ?? '',
-            ])
-            ->all();
+        return array_map($this->mapResult(...), $response->json('results', []));
+    }
+
+    /**
+     * Returns a mix of reactions that changes twice an hour.
+     *
+     * @param int $limit The maximum number of results to return.
+     * @param int $page  The page of results to return.
+     *
+     * @return array<int, array{id: string, url: string, previewUrl: string, description: string}>
+     */
+    public function trending(int $limit, int $page = 1): array
+    {
+        $categories = collect($this->gifCategories())
+            ->sortBy(fn (string $category) => crc32($category . intdiv(now()->timestamp, 1800)))
+            ->forPage($page, (int) ceil($limit / 2));
+
+        if ($categories->isEmpty()) {
+            return [];
+        }
+
+        $gifs = Cache::remember('gif-providers:nekos-best:trending:' . md5($categories->implode(',')), now()->addMinutes(30), function () use ($categories) {
+            $responses = Http::pool(fn (Pool $pool) => $categories
+                ->map(fn (string $category) => $pool->as($category)
+                    ->timeout(5)
+                    ->withUserAgent(config('services.nekos_best.user_agent'))
+                    ->get($this->baseUrl . '/' . $category, ['amount' => 2]))
+                ->all());
+            $results = collect($responses)
+                ->filter(fn (mixed $response) => $response instanceof Response && $response->successful())
+                ->map(fn (Response $response) => $response->json('results', []));
+
+            if ($results->isEmpty()) {
+                throw new RuntimeException('nekos.best requests for trending GIFs failed');
+            }
+
+            // Every reaction comes up once before any of them repeats.
+            return $results->pluck(0)
+                ->concat($results->pluck(1))
+                ->filter()
+                ->map($this->mapResult(...))
+                ->values()
+                ->all();
+        });
+
+        return array_slice($gifs, 0, $limit);
+    }
+
+    /**
+     * Maps a nekos.best result to the common shape of the providers.
+     *
+     * @param array $result The raw result.
+     *
+     * @return array{id: string, url: string, previewUrl: string, description: string}
+     */
+    protected function mapResult(array $result): array
+    {
+        return [
+            'id' => (string) Str::uuid7(),
+            'url' => $result['url'],
+            'previewUrl' => GifProxyUrl::build($result['url']),
+            'description' => $result['anime_name'] ?? '',
+        ];
     }
 
     /**
@@ -82,9 +139,9 @@ class NekosBestGifProvider extends GifProvider
      * @param string $path  The path to request.
      * @param array  $query The query parameters.
      *
-     * @return \Illuminate\Http\Client\Response
+     * @return Response
      */
-    protected function request(string $path, array $query = [])
+    protected function request(string $path, array $query = []): Response
     {
         $response = Http::timeout(5)
             ->withUserAgent(config('services.nekos_best.user_agent'))
