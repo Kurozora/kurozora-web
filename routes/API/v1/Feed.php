@@ -48,6 +48,10 @@ Route::prefix('/feed')
             ->middleware('auth.kurozora')
             ->name('.glyphs');
 
+        Route::get('/spoilers', [FeedController::class, 'spoilers'])
+            ->middleware('auth.kurozora')
+            ->name('.spoilers');
+
         Route::get('/hashtags', [FeedController::class, 'trendingHashtags'])
             ->middleware('auth.kurozora:optional')
             ->name('.hashtags.trending');

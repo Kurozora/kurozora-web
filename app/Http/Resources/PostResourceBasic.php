@@ -57,6 +57,7 @@ class PostResourceBasic extends JsonResource
                 'isReShare' => $this->resource->is_repost,
                 'isReShared' => (bool) $this->resource->isReposted,
                 'isSpoiler' => $this->resource->is_spoiler,
+                'spoiler' => $this->resource->spoilerForResource(auth()->user()),
                 'audience' => $this->resource->audience()->value,
                 'replyPermission' => $this->resource->reply_permission->value,
                 'canReply' => $this->resource->canBeRepliedToBy(auth()->user()),

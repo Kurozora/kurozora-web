@@ -47,6 +47,7 @@ class PostDraftResource extends JsonResource
                 'isReply' => $this->resource->is_reply,
                 'isRepost' => $this->resource->is_repost,
                 'isSpoiler' => $this->resource->is_spoiler,
+                'spoiler' => $this->resource->spoiler,
                 'scheduledAt' => $this->resource->scheduled_at?->timestamp,
                 'updatedAt' => $this->resource->updated_at->timestamp,
             ],

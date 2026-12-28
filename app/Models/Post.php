@@ -7,12 +7,14 @@ use App\Enums\PostAudience;
 use App\Enums\PostReplyPermission;
 use App\Enums\ReactionType;
 use App\Enums\ReportReason;
+use App\Enums\SpoilerSubjectType;
 use App\Jobs\ResolveLinkPreviewJob;
 use App\Notifications\NewFeedMessageReply;
 use App\Notifications\NewFeedMessageReShare;
 use App\Parsers\HashtagParser;
 use App\Parsers\MentionParser;
 use App\Support\GlyphCatalog;
+use App\Support\SpoilerSubjects;
 use App\Traits\Model\Bookmarkable;
 use App\Traits\Model\HasViews;
 use App\Traits\Model\Muteable;
@@ -27,6 +29,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
@@ -174,6 +177,7 @@ class Post extends KModel
                 foreach (array_values($followUps) as $followUp) {
                     $posts[] = static::createFor($user, [
                         ...Arr::only($followUp, ['content', 'is_nsfw', 'is_spoiler', 'mentions', 'poll']),
+                        ...Arr::only($attributes, ['spoiler']),
                         'parent_id' => end($posts)->id,
                         'is_reply' => true,
                     ]);
@@ -235,6 +239,7 @@ class Post extends KModel
             'is_repost' => $isRepost,
             'is_spoiler' => (bool) ($attributes['is_spoiler'] ?? false),
             ...static::accessAttributes($user, $attributes, $isReply ? $parentPost : null, $isSimpleRepost),
+            ...($isSimpleRepost ? [] : static::spoilerAttributes($attributes['spoiler'] ?? null)),
         ]);
         $post->mentionCandidates = $attributes['mentions'] ?? [];
         $post->save();
@@ -311,6 +316,42 @@ class Post extends KModel
     }
 
     /**
+     * Returns the columns of what the post spoils.
+     *
+     * @param array|null $spoiler
+     *
+     * @return array
+     */
+    public static function spoilerAttributes(?array $spoiler): array
+    {
+        $subject = SpoilerSubjects::find($spoiler);
+
+        if ($subject === null) {
+            return [];
+        }
+
+        return [
+            'is_spoiler' => true,
+            'spoiler_type' => $subject->getMorphClass(),
+            'spoiler_id' => $subject->getKey(),
+        ];
+    }
+
+    /**
+     * Returns the validation rules of what a post spoils.
+     *
+     * @return array
+     */
+    public static function spoilerRules(): array
+    {
+        return [
+            'spoiler' => ['bail', 'sometimes', 'nullable', 'array'],
+            'spoiler.type' => ['bail', 'required_with:spoiler', 'string', Rule::in(SpoilerSubjectType::getValues())],
+            'spoiler.id' => ['bail', 'required_with:spoiler', 'string', 'max:32'],
+        ];
+    }
+
+    /**
      * Returns the validation rules of who can see and reply to a new post.
      *
      * @return array
@@ -357,6 +398,100 @@ class Post extends KModel
                 ->where('followable_type', '=', $user->getMorphClass())
                 ->where('followable_id', '=', $this->audience_user_id)
                 ->exists();
+    }
+
+    /**
+     * Whether the post hides its spoilers from the given user.
+     *
+     * @param User|null $user
+     *
+     * @return bool
+     */
+    public function hidesSpoilersFrom(?User $user): bool
+    {
+        if (!$this->is_spoiler) {
+            return false;
+        }
+
+        if ($this->spoiler === null) {
+            return true;
+        }
+
+        $isAuthor = $user !== null && (int) $this->user_id === $user->id;
+
+        return !$isAuthor && !SpoilerSubjects::isPast($this->spoiler);
+    }
+
+    /**
+     * Returns the warning shown in place of content the user may not want to see.
+     *
+     * @param User|null $user
+     *
+     * @return string|null
+     */
+    public function contentWarningFor(?User $user): ?string
+    {
+        $hidesSpoilers = $this->hidesSpoilersFrom($user);
+        $subject = $hidesSpoilers && $this->spoiler !== null ? SpoilerSubjects::label($this->spoiler) : null;
+
+        return match (true) {
+            $this->is_nsfw && $subject !== null => __('NSFW and spoilers for :x. Click to view.', ['x' => $subject]),
+            $subject !== null => __('Spoilers for :x. Click to view.', ['x' => $subject]),
+            $this->is_nsfw && $hidesSpoilers => __('This post is NSFW and contains spoilers. Click to view.'),
+            $hidesSpoilers => __('This post contains spoilers. Click to view.'),
+            $this->is_nsfw => __('This post is NSFW. Click to view.'),
+            default => null,
+        };
+    }
+
+    /**
+     * Returns the post's text without the spoilers it hides from the given user.
+     *
+     * @param User|null $user
+     *
+     * @return string
+     */
+    public function contentWithoutSpoilersFor(?User $user): string
+    {
+        return match (true) {
+            !$this->hidesSpoilersFrom($user) => (string) $this->content,
+            $this->spoiler !== null => __('Spoilers for :x', ['x' => SpoilerSubjects::label($this->spoiler)]),
+            default => __('This post contains spoilers.'),
+        };
+    }
+
+    /**
+     * Returns the text of the notification about the post.
+     *
+     * @param User $recipient
+     *
+     * @return string
+     */
+    public function notificationBody(User $recipient): string
+    {
+        return $this->load(['spoiler' => SpoilerSubjects::loader($recipient)])
+            ->contentWithoutSpoilersFor($recipient);
+    }
+
+    /**
+     * Returns what the post spoils in API resources.
+     *
+     * @param User|null $user
+     *
+     * @return array|null
+     */
+    public function spoilerForResource(?User $user): ?array
+    {
+        if (!$this->is_spoiler || $this->spoiler === null) {
+            return null;
+        }
+
+        return [
+            'type' => SpoilerSubjectType::fromModel($this->spoiler)->value,
+            'id' => SpoilerSubjects::clientID($this->spoiler),
+            'title' => SpoilerSubjects::label($this->spoiler),
+            'isHidden' => $this->hidesSpoilersFrom($user),
+        ];
     }
 
     /**
@@ -476,6 +611,16 @@ class Post extends KModel
     }
 
     /**
+     * The anime, manga, game or episode the post spoils.
+     *
+     * @return MorphTo
+     */
+    public function spoiler(): MorphTo
+    {
+        return $this->morphTo();
+    }
+
+    /**
      * Returns the eager-load tree used by the post lockup template.
      *
      * @param ?User $authUser
@@ -501,31 +646,27 @@ class Post extends KModel
         };
         $pollLoader = fn (HasOne $poll) => $poll->with(PostPoll::resultEagerLoads($authUser));
 
-        return array_filter([
+        $postRelations = array_filter([
             'user' => $userLoader,
+            'spoiler' => SpoilerSubjects::loader($authUser),
             'reactions' => $reactionsLoader,
             'poll' => $pollLoader,
             'linkPreview',
             'mentionModels',
             'hashtags.media',
-            'parentPost' => function ($query) use ($userLoader, $reactionsLoader, $pollLoader, $authUser) {
-                $query->with(array_filter([
-                    'user' => $userLoader,
-                    'reactions' => $reactionsLoader,
-                    'poll' => $pollLoader,
-                    'linkPreview',
-                    'mentionModels',
-                    'hashtags.media',
-                    'parentPost.user.media',
-                ]));
-
-                $query->withinAudienceOf($authUser);
-
-                if ($authUser !== null) {
-                    $query->withExists(static::viewerStates($authUser));
-                }
-            },
         ]);
+        $parentLoader = fn (array $relations) => fn (HasOne $parentPost) => $parentPost
+            ->withinAudienceOf($authUser)
+            ->with($relations)
+            ->when($authUser, fn ($query, $user) => $query->withExists(static::viewerStates($user)));
+
+        $quotedPostRelations = array_filter(['user.media', 'spoiler' => SpoilerSubjects::loader($authUser)]);
+        $answeredPostRelations = [...$postRelations, 'parentPost' => $parentLoader($quotedPostRelations)];
+
+        return [
+            ...$postRelations,
+            'parentPost' => $parentLoader([...$postRelations, 'parentPost' => $parentLoader($answeredPostRelations)]),
+        ];
     }
 
     /**
@@ -1131,6 +1272,7 @@ class Post extends KModel
     {
         return $query->withinAudienceOf($user)->with(array_filter([
             'user' => fn (BelongsTo $belongsTo) => $belongsTo->withProfileEagerLoad($user),
+            'spoiler' => SpoilerSubjects::loader($user),
             'reactions' => static::reactionsLoader($user),
             'poll' => fn (HasOne $poll) => $poll->with(PostPoll::resultEagerLoads($user)),
             'mentionModels',

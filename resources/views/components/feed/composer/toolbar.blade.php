@@ -17,6 +17,10 @@
         @svg('chart_bar', 'fill-current shrink-0', ['width' => '16'])
     </x-circle-button>
 
+    <x-circle-button type="button" class="shrink-0" tabindex="0" title="{{ __('Mark as spoiler') }}" aria-label="{{ __('Mark as spoiler') }}" aria-haspopup="dialog" x-bind:aria-pressed="isSpoiler" x-bind:style="isSpoiler && { backgroundColor: 'var(--tint-color)', color: '#fff' }" x-on:click="showSpoiler($event.currentTarget)">
+        @svg('eye_slash_fill', 'fill-current shrink-0', ['width' => '18'])
+    </x-circle-button>
+
     @unless ($isReply)
         <x-circle-button type="button" class="shrink-0" tabindex="0" title="{{ __('Schedule post') }}" aria-label="{{ __('Schedule post') }}" aria-haspopup="dialog" data-schedule-trigger x-on:click="showSchedule($event.currentTarget)">
             @svg('calendar', 'fill-current shrink-0', ['width' => '16'])

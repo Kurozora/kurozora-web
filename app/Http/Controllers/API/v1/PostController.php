@@ -19,6 +19,7 @@ use App\Support\PostThreads;
 use App\Support\RelatedPosts;
 use App\Support\RelevantReplies;
 use App\Support\ReplyThreads;
+use App\Support\SpoilerSubjects;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\JsonResponse;
@@ -64,8 +65,14 @@ class PostController extends Controller
         $post->update([
             'content' => $request->input('content') ?? $request->input('body'),
             'is_nsfw' => $data['is_nsfw'],
-            'is_spoiler' => $data['is_spoiler']
+            'is_spoiler' => $data['is_spoiler'],
+            ...($request->has('spoiler') ? [
+                'spoiler_type' => null,
+                'spoiler_id' => null,
+                ...Post::spoilerAttributes($data['spoiler'] ?? null),
+            ] : []),
         ]);
+        $post->load(['spoiler' => SpoilerSubjects::loader(auth()->user())]);
 
         // Show successful response
         return JSONResult::success([
@@ -75,7 +82,8 @@ class PostController extends Controller
                 'contentMarkdown' => $post->content_markdown,
                 ...$post->glyphAttributes(),
                 'isNSFW' => (bool) $data['is_nsfw'],
-                'isSpoiler' => (bool) $data['is_spoiler']
+                'isSpoiler' => $post->is_spoiler,
+                'spoiler' => $post->spoilerForResource(auth()->user()),
             ]
         ]);
     }

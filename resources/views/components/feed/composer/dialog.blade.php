@@ -10,7 +10,7 @@
     role="dialog"
     aria-label="{{ $title }}"
 >
-    <header class="flex items-center gap-2 shrink-0 pt-4 pr-4 pb-2 pl-4">
+    <header class="flex items-center gap-2 shrink-0 pt-4 pr-4 pb-2 pl-4" @if ($backWhen) style="min-height: 3.5rem" @endif>
         @if ($backWhen)
             <x-circle-button type="button" title="{{ __('Back') }}" aria-label="{{ __('Back') }}" x-show="{{ $backWhen }}" x-on:click="{{ $backAction }}">
                 @svg('chevron_backward', 'fill-current', ['width' => '14'])

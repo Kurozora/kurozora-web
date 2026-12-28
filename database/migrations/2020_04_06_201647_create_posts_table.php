@@ -23,6 +23,8 @@ return new class extends Migration
             $table->unsignedBigInteger('root_post_id')->nullable();
             $table->unsignedBigInteger('audience_user_id')->nullable();
             $table->unsignedTinyInteger('reply_permission')->default(PostReplyPermission::Everyone);
+            $table->string('spoiler_type')->nullable();
+            $table->unsignedBigInteger('spoiler_id')->nullable();
             $table->text('content');
             $table->text('content_html');
             $table->text('content_markdown');

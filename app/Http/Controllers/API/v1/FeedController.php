@@ -5,6 +5,7 @@ namespace App\Http\Controllers\API\v1;
 use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GetPaginatedRequest;
+use App\Http\Requests\GetSpoilerSubjectsRequest;
 use App\Http\Requests\PostFeedRequest;
 use App\Http\Resources\PostResource;
 use App\Models\Hashtag;
@@ -13,6 +14,7 @@ use App\Models\User;
 use App\Support\FeedRanking;
 use App\Support\GlyphCatalog;
 use App\Support\PostThreads;
+use App\Support\SpoilerSubjects;
 use App\Support\TrendingHashtags;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
@@ -45,6 +47,7 @@ class FeedController extends Controller
             'poll' => $data['poll'] ?? null,
             'audience' => $data['audience'] ?? null,
             'reply_permission' => $data['reply_permission'] ?? null,
+            'spoiler' => $data['spoiler'] ?? null,
         ], $data['thread'] ?? []);
 
         if (isset($data['draft_id'])) {
@@ -158,6 +161,22 @@ class FeedController extends Controller
                 'stickers' => GlyphCatalog::stickersFor($user),
                 'emoji' => GlyphCatalog::emojiFor($user),
             ],
+        ]);
+    }
+
+    /**
+     * Returns the titles and episodes the user can mark as spoiled.
+     *
+     * @param GetSpoilerSubjectsRequest $request
+     *
+     * @return JsonResponse
+     */
+    function spoilers(GetSpoilerSubjectsRequest $request): JsonResponse
+    {
+        $data = $request->validated();
+
+        return JSONResult::success([
+            'data' => SpoilerSubjects::suggestions(auth()->user(), $data['query'] ?? '', $data['anime_id'] ?? null),
         ]);
     }
 

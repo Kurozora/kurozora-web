@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\PostAudience;
 use App\Enums\PostReplyPermission;
+use App\Support\SpoilerSubjects;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
@@ -41,6 +42,7 @@ class PostDraft extends KModel
         return [
             'mentions' => 'array',
             'poll' => 'array',
+            'spoiler' => 'array',
             'thread' => 'array',
             'audience' => PostAudience::class,
             'reply_permission' => PostReplyPermission::class,
@@ -106,6 +108,7 @@ class PostDraft extends KModel
             'scheduled_at' => ['bail', 'nullable', 'integer', static::scheduleRule()],
             ...Post::mentionRules(),
             ...Post::accessRules(),
+            ...Post::spoilerRules(),
             ...Post::threadRules(),
             ...($isScheduled ? Post::pollRules() : static::unfinishedRules()),
         ];
@@ -164,6 +167,24 @@ class PostDraft extends KModel
     }
 
     /**
+     * Returns what the draft spoils with its name.
+     *
+     * @param array|null $spoiler
+     *
+     * @return array|null
+     */
+    private static function spoilerToKeep(?array $spoiler): ?array
+    {
+        $subject = SpoilerSubjects::find($spoiler);
+
+        return $subject === null ? null : [
+            'type' => $spoiler['type'],
+            'id' => SpoilerSubjects::clientID($subject),
+            'title' => SpoilerSubjects::label($subject),
+        ];
+    }
+
+    /**
      * Returns the validation rule that limits when a post can be scheduled.
      *
      * @return Closure
@@ -215,6 +236,13 @@ class PostDraft extends KModel
 
         if ($thread !== null || $draft->thread !== null) {
             $draft->thread = $thread;
+        }
+
+        $spoiler = static::spoilerToKeep($attributes['spoiler'] ?? null);
+
+        if ($spoiler !== null || $draft->spoiler !== null) {
+            $draft->spoiler = $spoiler;
+            $draft->is_spoiler = $draft->is_spoiler || $spoiler !== null;
         }
 
         $draft->touch();
@@ -271,6 +299,7 @@ class PostDraft extends KModel
             'is_reply' => $this->is_reply,
             'is_repost' => $this->is_repost,
             'is_spoiler' => $this->is_spoiler,
+            'spoiler' => $this->spoiler,
             'mentions' => $this->mentions ?? [],
             'poll' => $this->poll,
             'audience' => $this->audience->value,

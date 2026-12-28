@@ -137,25 +137,7 @@
                         <img src="/images/symbols/number.svg" class="w-4 h-4 shrink-0" alt="">
                     </template>
 
-                    <template x-if="candidate.type === 'Manga'">
-                        <svg class="relative shrink-0 w-10 h-14" viewBox="0 0 112 160">
-                            <rect width="100%" height="100%" style="fill: var(--bg-secondary-color);" mask="url(#svg-mask-book-cover)" />
-
-                            <foreignObject width="112" height="160" mask="url(#svg-mask-book-cover)">
-                                <img class="h-full w-full object-cover" x-bind:src="candidate.image" alt="">
-                            </foreignObject>
-
-                            <g opacity="0.40">
-                                <use fill-opacity="0.03" fill="url(#svg-pattern-book-cover-1)" fill-rule="evenodd" xlink:href="#svg-rect-book-cover" />
-                                <use fill-opacity="1" fill="url(#svg-linearGradient-book-cover-1)" fill-rule="evenodd" style="mix-blend-mode: lighten;" xlink:href="#svg-rect-book-cover" />
-                                <use fill-opacity="1" fill="black" filter="url(#svg-filter-book-cover-1)" xlink:href="#svg-rect-book-cover" />
-                            </g>
-                        </svg>
-                    </template>
-
-                    <template x-if="candidate.type !== 'Hashtag' && candidate.type !== 'Manga'">
-                        <img x-bind:src="candidate.image" x-bind:class="mentionImageClass(candidate.type)" class="shrink-0 object-cover" alt="">
-                    </template>
+                    <x-feed.composer.title-image type="candidate.type" image="candidate.image" />
 
                     <span class="flex flex-col min-w-0" x-show="candidate.type === 'User'">
                         <span class="truncate font-semibold" x-text="candidate.title"></span>
@@ -527,6 +509,7 @@
     </div>
 
     <x-feed.composer.link-dialog />
+    <x-feed.composer.spoiler-dialog />
 
     @if ($authors->count() > 1)
         <x-feed.composer.author-dialog :authors="$authors" />
@@ -569,6 +552,12 @@
                 scheduledAt: null,
                 wasScheduled: false,
                 scheduleAnchor: null,
+                isSpoiler: false,
+                spoiler: null,
+                spoilerQuery: '',
+                spoilerAnime: null,
+                spoilerSubjects: null,
+                spoilerRequest: 0,
                 dialogAnchor: null,
                 draftID: null,
                 draftParent: null,
@@ -769,6 +758,7 @@
                         content: [post.content, ...post.gifs.map(gif => gif.url)].filter(Boolean).join('\n'),
                         mentions: post.mentions,
                         poll: post.poll === null ? null : { options: this.pollOptions(post.poll), duration: post.poll.duration },
+                        is_spoiler: this.isSpoiler,
                     }))
                 },
 
@@ -1035,6 +1025,80 @@
                     this.openDialog(this.isPhone ? 'schedule' : 'schedule-popover', anchor)
                 },
 
+                get spoilerLabel() {
+                    const label = this.spoiler?.label ?? {{ Js::from(__('Spoiler')) }}
+                    const separator = this.spoiler?.type === 'episode' ? label.lastIndexOf(' · ') : -1
+
+                    return separator === -1 ? [label, ''] : [label.slice(0, separator), label.slice(separator + 1)]
+                },
+
+                get spoilerForServer() {
+                    return this.spoiler === null ? null : { type: this.spoiler.type, id: this.spoiler.id }
+                },
+
+                showSpoiler(anchor) {
+                    if (this.signInUrl !== null) {
+                        window.location.assign(this.signInUrl)
+                        return
+                    }
+
+                    this.openDialog('spoiler', anchor)
+
+                    if (this.dialog === 'spoiler') {
+                        this.leaveSpoilerAnime()
+                    }
+                },
+
+                loadSpoilerSubjects() {
+                    const request = ++this.spoilerRequest
+
+                    return this.$wire.spoilerSubjects(this.spoilerQuery, this.spoilerAnime === null ? null : Number(this.spoilerAnime.id)).then(subjects => {
+                        if (request === this.spoilerRequest) {
+                            this.spoilerSubjects = subjects
+                            this.$refs.spoilerSubjects?.scrollTo(0, 0)
+                        }
+                    })
+                },
+
+                leaveSpoilerAnime() {
+                    this.spoilerAnime = null
+                    this.spoilerQuery = ''
+                    this.spoilerSubjects = null
+                    this.loadSpoilerSubjects()
+                },
+
+                opensEpisodes(subject) {
+                    return subject.type === 'anime'
+                },
+
+                onSpoilerSubjectClick(subject) {
+                    if (!this.opensEpisodes(subject)) {
+                        this.pickSpoiler(subject)
+                        return
+                    }
+
+                    this.spoilerAnime = subject
+                    this.spoilerQuery = ''
+                    this.spoilerSubjects = null
+                    this.loadSpoilerSubjects()
+                },
+
+                isPickedSpoiler(subject) {
+                    return this.spoiler !== null && this.spoiler.type === subject.type && this.spoiler.id === subject.id
+                },
+
+                pickSpoiler(subject) {
+                    this.isSpoiler = true
+                    this.spoiler = { type: subject.type, id: subject.id, label: subject.label }
+                    this.closeDialog()
+                },
+
+                toggleUnnamedSpoiler() {
+                    this.isSpoiler = !this.isSpoiler
+                    this.spoiler = null
+                    this.closeDialog()
+                },
+
                 showDrafts(anchor, isScheduled = false) {
                     if (this.signInUrl !== null) {
                         window.location.assign(this.signInUrl)
@@ -1069,6 +1133,7 @@
                     return this.$wire.saveDraft({
                         ...first,
                         thread: followUps,
+                        spoiler: this.spoilerForServer,
                         audience: this.audience,
                         reply_permission: this.replyPermission,
                         ...(scheduledAt === null ? {} : { scheduled_at: scheduledAt }),
@@ -1108,6 +1173,8 @@
                     this.clear()
                     this.draftID = draft.id
                     this.draftParent = draft.parent
+                    this.isSpoiler = draft.isSpoiler
+                    this.spoiler = draft.spoiler
                     this.audience = draft.audience
                     this.replyPermission = draft.replyPermission
                     this.scheduledAt = draft.scheduledAt
@@ -1463,6 +1530,8 @@
                     const post = this.makePost()
 
                     this.show(post, [post])
+                    this.isSpoiler = false
+                    this.spoiler = null
                     this.audience = 0
                     this.replyPermission = 0
                     this.scheduledAt = null
@@ -1488,6 +1557,8 @@
                     this.$wire.set('content', first.content, false)
                     this.$wire.set('mentions', first.mentions, false)
                     this.$wire.set('poll', first.poll, false)
+                    this.$wire.set('isSpoiler', this.isSpoiler, false)
+                    this.$wire.set('spoiler', this.spoilerForServer, false)
                     this.$wire.set('thread', followUps, false)
                     this.$wire.set('audience', this.audience, false)
                     this.$wire.set('replyPermission', this.replyPermission, false)

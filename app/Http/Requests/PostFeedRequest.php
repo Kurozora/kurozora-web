@@ -50,6 +50,7 @@ class PostFeedRequest extends FormRequest
             'mentions.*.id' => ['bail', 'required', 'integer'],
             'draft_id' => ['bail', 'sometimes', 'nullable', 'integer'],
             ...Post::accessRules(),
+            ...Post::spoilerRules(),
             ...Post::pollRules(),
             ...Post::threadRules(),
         ];

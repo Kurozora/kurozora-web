@@ -28,6 +28,20 @@
             <span class="truncate" x-text="scheduleLabel"></span>
         </button>
 
+        <button
+            type="button"
+            class="flex items-center gap-1 min-w-0 h-8 pl-3 pr-3 bg-secondary rounded-full text-sm font-semibold text-secondary"
+            style="display: none;"
+            aria-haspopup="dialog"
+            title="{{ __('Edit') }}"
+            x-show="isSpoiler"
+            x-on:click="showSpoiler($event.currentTarget)"
+        >
+            @svg('eye_slash_fill', 'fill-current shrink-0', ['width' => '16', 'aria-hidden' => 'true'])
+            <span class="truncate" x-text="spoilerLabel[0]"></span>
+            <span class="shrink-0" x-text="spoilerLabel[1]"></span>
+        </button>
+
         <button type="button" class="shrink-0 ml-auto text-sm font-semibold text-tint" data-composer-inline-only aria-haspopup="dialog" x-on:click="showDrafts($event.currentTarget)">{{ __('Drafts') }}</button>
     </div>
 

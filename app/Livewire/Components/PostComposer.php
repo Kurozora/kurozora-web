@@ -10,6 +10,7 @@ use App\Services\AccountSwitcherService;
 use App\Services\GifSearchService;
 use App\Support\GifProxyUrl;
 use App\Support\GlyphCatalog;
+use App\Support\SpoilerSubjects;
 use App\Traits\Livewire\ActsAsAccount;
 use App\Traits\Livewire\PresentsAlert;
 use BenSampo\Enum\Rules\EnumValue;
@@ -69,6 +70,20 @@ class PostComposer extends Component
      * @var array|null $poll
      */
     public ?array $poll = null;
+
+    /**
+     * Whether the post contains spoilers.
+     *
+     * @var bool $isSpoiler
+     */
+    public bool $isSpoiler = false;
+
+    /**
+     * The title or episode the post spoils.
+     *
+     * @var array|null $spoiler
+     */
+    public ?array $spoiler = null; // { type, id }
 
     /**
      * The posts that follow the first one in its thread.
@@ -152,6 +167,7 @@ class PostComposer extends Component
             'audience' => ['bail', 'required', new EnumValue(PostAudience::class)],
             'replyPermission' => ['bail', 'required', new EnumValue(PostReplyPermission::class)],
             ...Post::pollRules(),
+            ...Post::spoilerRules(),
             ...Post::threadRules(),
         ];
     }
@@ -299,6 +315,24 @@ class PostComposer extends Component
     }
 
     /**
+     * Returns the titles and episodes the user can mark as spoiled.
+     *
+     * @param string   $query
+     * @param int|null $animeID
+     *
+     * @return array
+     */
+    #[Renderless]
+    public function spoilerSubjects(string $query, ?int $animeID = null): array
+    {
+        return $this->asAuthor(function () use ($query, $animeID) {
+            $user = auth()->user();
+
+            return $user === null ? [] : SpoilerSubjects::suggestions($user, $query, $animeID);
+        }, []);
+    }
+
+    /**
      * Continues the post as the given account.
      *
      * @param string $slug
@@ -373,7 +407,8 @@ class PostComposer extends Component
                 'is_reply' => $draft?->is_reply || $this->isReply,
                 'is_repost' => $draft?->is_repost ?? false,
                 'is_nsfw' => $draft?->is_nsfw ?? false,
-                'is_spoiler' => $draft?->is_spoiler ?? false,
+                'is_spoiler' => $this->isSpoiler,
+                'spoiler' => $this->spoiler,
                 'mentions' => $this->mentions,
                 'poll' => $this->poll,
                 'audience' => $this->audience,
@@ -385,7 +420,7 @@ class PostComposer extends Component
         }
 
         $draft?->delete();
-        $this->reset(['poll', 'thread', 'draftID', 'audience', 'replyPermission']);
+        $this->reset(['poll', 'isSpoiler', 'spoiler', 'thread', 'draftID', 'audience', 'replyPermission']);
 
         $this->dispatch('postSubmitted', ['content' => $this->content, 'attachments' => $this->attachments, 'meta' => $this->meta]);
     }
@@ -490,7 +525,6 @@ class PostComposer extends Component
             'is_reply' => $draft?->is_reply || $this->isReply,
             'is_repost' => $draft?->is_repost ?? false,
             'is_nsfw' => $draft?->is_nsfw ?? false,
-            'is_spoiler' => $draft?->is_spoiler ?? false,
         ], PostDraft::rules($isScheduled));
 
         if ($validator->fails()) {
@@ -544,7 +578,9 @@ class PostComposer extends Component
      */
     protected function draftParentLoader(): array
     {
-        return ['parentPost' => fn ($query) => $query->withinAudienceOf(auth()->user())->with('user')];
+        $user = auth()->user();
+
+        return ['parentPost' => fn ($query) => $query->withinAudienceOf($user)->with(['user', 'spoiler' => SpoilerSubjects::loader($user)])];
     }
 
     /**
@@ -556,12 +592,20 @@ class PostComposer extends Component
      */
     protected function draftForClient(PostDraft $draft): array
     {
+        $user = auth()->user();
         $parentPost = $draft->parentPost;
+        $parentContent = $parentPost?->hidesSpoilersFrom($user) ? $parentPost->contentWithoutSpoilersFor($user) : $parentPost?->plainContent();
 
         return [
             'id' => $draft->id,
             ...$this->draftedPostForClient($draft->only(['content', 'mentions', 'poll'])),
             'thread' => array_map($this->draftedPostForClient(...), $draft->thread ?? []),
+            'isSpoiler' => $draft->is_spoiler,
+            'spoiler' => $draft->spoiler === null ? null : [
+                'type' => $draft->spoiler['type'],
+                'id' => $draft->spoiler['id'],
+                'label' => $draft->spoiler['title'],
+            ],
             'audience' => $draft->audience->value,
             'replyPermission' => $draft->reply_permission->value,
             'scheduledAt' => $draft->scheduled_at?->timestamp,
@@ -571,7 +615,7 @@ class PostComposer extends Component
                 'label' => $draft->is_reply
                     ? __('Replying to @:x', ['x' => $parentPost->user->slug])
                     : __('Quoting @:x', ['x' => $parentPost->user->slug]),
-                'excerpt' => Str::limit($parentPost->plainContent(), 140),
+                'excerpt' => Str::limit($parentContent, 140),
             ],
         ];
     }

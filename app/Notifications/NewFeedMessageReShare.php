@@ -115,7 +115,7 @@ class NewFeedMessageReShare extends Notification implements ShouldQueue
         return ApnMessage::create()
             ->title($isQuote ? $username . ' quoted your post' : $username . ' reposted your post')
             ->badge($notifiable->unreadNotifications()->count())
-            ->body($isQuote ? $this->post->content : '')
+            ->body($isQuote ? $this->post->notificationBody($notifiable) : '')
             ->custom([
                 'notification_id' => $this->id,
                 'path' => 'feed/' . $this->post->id,

@@ -112,7 +112,7 @@ class NewFeedMessageReply extends Notification implements ShouldQueue
         return ApnMessage::create()
             ->title($this->post->user->username . ' replied to your post')
             ->badge($notifiable->unreadNotifications()->count())
-            ->body($this->post->content)
+            ->body($this->post->notificationBody($notifiable))
             ->custom([
                 'notification_id' => $this->id,
                 'path' => 'feed/' . $this->post->id,

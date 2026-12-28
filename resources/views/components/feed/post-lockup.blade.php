@@ -38,6 +38,7 @@
     $showsFollowButton = $isDetailPage && (int) $displayPost->user_id !== $authUser?->id;
     $linkPreview = $displayPost->linkPreview;
     $hasLinkPreview = $linkPreview && ($linkPreview->title || $linkPreview->media_url || $linkPreview->embed_html);
+    $contentWarning = $displayPost->contentWarningFor($authUser);
     $lockup = [
         'id' => $displayPost->id,
         'content' => (string) $displayPost->content,
@@ -63,7 +64,7 @@
         'bookmarked' => $isBookmarked,
         'muted' => $isMuted,
         'detailsUrl' => route('feed.details', $displayPost),
-        'shareTitle' => Str::limit($displayPost->content, 100) . ' - ' . $displayPost->user->username,
+        'shareTitle' => Str::limit($displayPost->contentWithoutSpoilersFor($authUser), 100) . ' - ' . $displayPost->user->username,
         'signInUrl' => route('sign-in'),
     ];
 @endphp
@@ -189,24 +190,22 @@
             </div>
 
             <div
-                class="relative w-full max-w-prose pointer-events-none"
-                x-data="{ blurred: {{ Js::from($displayPost->is_spoiler || $displayPost->is_nsfw) }} }"
-                x-bind:style="blurred && { minHeight: '2.25rem' }"
+                class="isolate relative w-full max-w-prose pointer-events-none"
+                @if ($contentWarning !== null)
+                    x-data="{ blurred: true }"
+                    style="min-height: 3.5rem"
+                @endif
             >
-                <button
-                    class="absolute inset-0 flex items-center justify-center pl-2 pr-2 pt-2 pb-2 backdrop-blur-sm bg-tertiary text-sm rounded-md text-center pointer-events-auto"
-                    x-show="blurred"
-                    x-on:click="blurred = false"
-                    @if (!($displayPost->is_spoiler || $displayPost->is_nsfw)) style="display: none;" @endif
-                >
-                    @if ($displayPost->is_spoiler && !$displayPost->is_nsfw)
-                        <p>{{ __('This post contains spoilers. Click to view.') }}</p>
-                    @elseif (!$displayPost->is_spoiler && $displayPost->is_nsfw)
-                        <p>{{ __('This post is NSFW. Click to view.') }}</p>
-                    @elseif ($displayPost->is_spoiler && $displayPost->is_nsfw)
-                        <p>{{ __('This post is NSFW and contains spoilers. Click to view.') }}</p>
-                    @endif
-                </button>
+                @if ($contentWarning !== null)
+                    <button
+                        type="button"
+                        class="absolute inset-0 z-9 flex items-center justify-center pl-2 pr-2 pt-2 pb-2 backdrop-blur-sm bg-tertiary text-sm rounded-md text-center pointer-events-auto"
+                        x-show="blurred"
+                        x-on:click="blurred = false"
+                    >
+                        <span class="line-clamp-2">{{ $contentWarning }}</span>
+                    </button>
+                @endif
 
                 <div
                     class="pointer-events-none"
@@ -237,7 +236,7 @@
                             <span class="text-xs text-secondary">{{ $quoteParent->created_at->shortAbsoluteDiffForHumans() }}</span>
                         </div>
 
-                        <div class="text-sm" style="white-space: pre-wrap; overflow-wrap: break-word;">{{ $quoteParent->content }}</div>
+                        <div class="text-sm" style="white-space: pre-wrap; overflow-wrap: break-word;">{{ $quoteParent->contentWithoutSpoilersFor($authUser) }}</div>
                     </a>
                 @elseif ($displayPost->is_repost && $displayPost->isParentDeleted())
                     <x-feed.deleted-post class="mt-2" />

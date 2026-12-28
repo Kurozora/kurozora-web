@@ -101,7 +101,7 @@ class FeedController extends Controller
             'title' => __(':author on :app: ":content" :url', [
                 'author' => $post->user->username,
                 'app' => config('app.name'),
-                'content' => $post->content,
+                'content' => $post->contentWithoutSpoilersFor($authUser),
                 'url' => url()->current(),
             ]),
         ]);
