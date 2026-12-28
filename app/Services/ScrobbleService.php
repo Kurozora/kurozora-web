@@ -41,6 +41,11 @@ class ScrobbleService
     const string RECONCILE_DEDUPE_KEY = 'scrobble:reconcile:';
 
     /**
+     * The number of times a deadlocked transaction is attempted.
+     */
+    const int TRANSACTION_ATTEMPTS = 3;
+
+    /**
      * The resolver mapping event payloads to episodes.
      *
      * @var EpisodeResolverService $episodeResolver
@@ -178,13 +183,14 @@ class ScrobbleService
         if ($isCommitting) {
             $watchedFromURL = $eventPayload['url'] ?? null;
             $result = DB::transaction(function () use ($user, $episode, $watchedAt, $watchedFromURL) {
+                // Locks the user row before the inserts reference it.
+                $user->bumpStateVersion();
                 $commit = $this->commitPlay($user, $episode, $watchedAt, false, $watchedFromURL);
 
-                $user->bumpStateVersion();
                 EvaluateAchievementsJob::dispatch($user)->afterCommit();
 
                 return $commit;
-            });
+            }, self::TRANSACTION_ATTEMPTS);
         } else {
             $result = $this->upsertSession($user, $episode, $belowState, $eventPayload, $belowAction);
         }
@@ -238,7 +244,7 @@ class ScrobbleService
                 ],
                 'episodeIDs' => $episodeIDs,
             ];
-        });
+        }, self::TRANSACTION_ATTEMPTS);
     }
 
     /**
@@ -253,13 +259,13 @@ class ScrobbleService
     public function commitBackfill(User $user, Episode $episode, Carbon $watchedAt): array
     {
         return DB::transaction(function () use ($user, $episode, $watchedAt) {
+            $user->bumpStateVersion();
             $commit = $this->commitPlay($user, $episode, $watchedAt, true);
 
-            $user->bumpStateVersion();
             EvaluateAchievementsJob::dispatch($user)->afterCommit();
 
             return $commit;
-        });
+        }, self::TRANSACTION_ATTEMPTS);
     }
 
     /**
@@ -607,10 +613,9 @@ class ScrobbleService
         $watchedEpisode->state = $state;
 
         DB::transaction(function () use ($user, $watchedEpisode) {
-            $watchedEpisode->save();
-
             $user->bumpStateVersion();
-        });
+            $watchedEpisode->save();
+        }, self::TRANSACTION_ATTEMPTS);
 
         return [
             'attributes' => [
