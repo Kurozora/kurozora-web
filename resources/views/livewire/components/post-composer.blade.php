@@ -341,7 +341,7 @@
         x-on:click.away="if (!$event.target.closest('[data-picker-trigger]')) closePicker()"
         x-on:resize.window="if (pickerOpen) positionPicker()"
     >
-        <div class="absolute inset-0 overflow-y-auto" style="padding-top: 7.5rem" x-on:scroll="onPickerScroll($event)">
+        <div class="absolute inset-0 overflow-y-auto" style="padding-top: 7.5rem" x-ref="pickerContent" x-on:scroll="loadMoreGifsNearEnd()">
             <div class="pl-4 pr-4 pb-4" x-show="activeTab === 'gifs'">
                 <div class="flex justify-center pt-8" x-show="gifSearching">
                     <x-spinner :width="32" />
@@ -366,31 +366,36 @@
                     </template>
                 </div>
 
-                <div class="flex flex-wrap gap-2" x-show="!gifSearching && gifView !== 'categories'">
-                    <template x-for="gif in gifResults" :key="gif.id">
-                        <div class="relative grow w-28 aspect-square rounded-lg overflow-hidden">
-                            <button
-                                type="button"
-                                class="block w-full h-full hover:opacity-90 transition"
-                                data-composer-gif
-                                x-on:pointerdown="startHoldingGif(gif, $event)"
-                                x-on:pointerup="stopHoldingGif()"
-                                x-on:pointerleave="stopHoldingGif()"
-                                x-on:pointercancel="stopHoldingGif()"
-                                x-on:contextmenu.prevent="previewGif(gif)"
-                                x-on:click="onGifClick(gif)"
-                            >
-                                <img :src="gif.previewUrl" :alt="gif.description" class="w-full h-full object-cover pointer-events-none" draggable="false" x-on:error="$event.target.style.display = 'none'">
-                            </button>
+                <div class="flex items-start gap-2" x-show="!gifSearching && gifView !== 'categories'">
+                    <template x-for="(column, columnIndex) in gifColumns" :key="columnIndex">
+                        <div class="flex flex-col flex-1 gap-2 min-w-0">
+                            <template x-for="gif in column" :key="gif.url">
+                                <div class="relative w-full shrink-0 rounded-lg overflow-hidden bg-tertiary" x-bind:style="{ aspectRatio: `${gif.width} / ${gif.height}` }">
+                                    <button
+                                        type="button"
+                                        class="block w-full h-full hover:opacity-90 transition"
+                                        data-composer-gif
+                                        x-on:pointerdown="startHoldingGif(gif, $event)"
+                                        x-on:pointerup="stopHoldingGif()"
+                                        x-on:pointerleave="stopHoldingGif()"
+                                        x-on:pointercancel="stopHoldingGif()"
+                                        x-on:contextmenu.prevent="previewGif(gif)"
+                                        x-on:click="onGifClick(gif)"
+                                    >
+                                        <img :src="gif.previewUrl" :alt="gif.description" class="w-full h-full object-cover pointer-events-none" draggable="false" x-on:error="$event.target.style.display = 'none'">
+                                    </button>
+                                </div>
+                            </template>
                         </div>
                     </template>
-                    <div class="w-28 grow"></div>
-                    <div class="w-28 grow"></div>
-                    <div class="w-28 grow"></div>
                 </div>
 
                 <div class="flex justify-center pt-4" x-show="gifLoadingMore">
                     <x-spinner :width="24" />
+                </div>
+
+                <div wire:ignore x-show="!gifSearching && gifView !== 'categories' && gifResults.length > 0 && !gifHasMorePages">
+                    <x-end-of-list />
                 </div>
 
                 <div class="text-sm text-secondary text-center pt-8" x-show="!gifSearching && gifView !== 'categories' && gifResults.length === 0">
@@ -593,7 +598,9 @@
                 gifView: 'categories',
                 gifCategories: {{ Js::from(\App\Services\GifSearchService::CATEGORIES) }},
                 gifPage: 1,
+                gifHasMorePages: false,
                 gifLoadingMore: false,
+                gifListToken: null,
                 gifTileThumbnails: {},
                 favoriteGifs: [],
                 stickerQuery: '',
@@ -1225,6 +1232,20 @@
                     this.renderEditMode()
                     this.history = [text]
                     this.historyIndex = 0
+                },
+
+                get gifColumns() {
+                    const columns = [[], []]
+                    const heights = [0, 0]
+
+                    this.gifResults.forEach(gif => {
+                        const shortest = heights[1] < heights[0] ? 1 : 0
+
+                        columns[shortest].push(gif)
+                        heights[shortest] += gif.height / gif.width
+                    })
+
+                    return columns
                 },
 
                 get favoritedGifUrls() {
@@ -1908,73 +1929,86 @@
                     clearTimeout(this.gifSearchTimeout)
 
                     if (query.trim() === '') {
-                        this.gifView = 'categories'
-                        this.gifResults = []
-                        this.gifSearching = false
+                        this.showGifList('categories')
                         return
                     }
 
-                    this.gifView = 'search'
+                    this.showGifList('search')
                     this.gifSearching = true
-                    this.gifPage = 1
-                    this.gifSearchTimeout = setTimeout(() => {
-                        this.$wire.searchGifs(query, this.gifPage).then(results => {
-                            this.gifResults = results
-                            this.gifSearching = false
-                        })
-                    }, 400)
+                    this.gifSearchTimeout = setTimeout(() => this.loadGifPage(), 400)
                 },
                 selectGifTile(tile) {
-                    this.gifPage = 1
-
                     if (tile.kind === 'favorites') {
-                        this.gifView = 'favorites'
-                        this.gifResults = this.favoriteGifs
+                        this.showGifList('favorites')
+                        this.loadGifPage()
                     } else if (tile.kind === 'trending') {
-                        this.gifView = 'trending'
-                        this.gifSearching = true
-                        this.$wire.trendingGifs(this.gifPage).then(results => {
-                            this.gifResults = results
-                            this.gifSearching = false
-                        })
+                        this.showGifList('trending')
+                        this.loadGifPage()
                     } else {
                         this.gifQuery = tile.value
                     }
                 },
                 backToGifCategories() {
                     this.gifQuery = ''
-                    this.gifView = 'categories'
+                    this.showGifList('categories')
+                },
+                showGifList(view) {
+                    this.gifView = view
                     this.gifResults = []
+                    this.gifPage = 1
+                    this.gifHasMorePages = false
+                    this.gifLoadingMore = false
+                    this.gifSearching = false
+                    this.gifListToken = Symbol(view)
+                    this.$refs.pickerContent.scrollTop = 0
                 },
-                onPickerScroll(event) {
-                    if (this.activeTab !== 'gifs' || this.gifView === 'categories' || this.gifSearching || this.gifLoadingMore) {
+                async loadGifPage() {
+                    const token = this.gifListToken
+                    this.gifSearching = this.gifPage === 1
+                    this.gifLoadingMore = this.gifPage > 1
+
+                    let gifs = []
+
+                    try {
+                        gifs = await this.measuredGifs(await {
+                            favorites: () => this.favoriteGifs,
+                            trending: () => this.$wire.trendingGifs(this.gifPage),
+                            search: () => this.$wire.searchGifs(this.gifQuery, this.gifPage),
+                        }[this.gifView]())
+                    } finally {
+                        if (token === this.gifListToken) {
+                            const knownUrls = new Set(this.gifResults.map(gif => gif.url))
+                            const newGifs = gifs.filter(gif => !knownUrls.has(gif.url) && knownUrls.add(gif.url))
+
+                            this.gifResults = this.gifResults.concat(newGifs)
+                            this.gifHasMorePages = this.gifView !== 'favorites' && newGifs.length > 0
+                            this.gifSearching = false
+                            this.gifLoadingMore = false
+                            this.$nextTick(() => this.loadMoreGifsNearEnd())
+                        }
+                    }
+                },
+                loadMoreGifsNearEnd() {
+                    const content = this.$refs.pickerContent
+
+                    if (!this.pickerOpen || this.activeTab !== 'gifs' || !this.gifHasMorePages || this.gifSearching || this.gifLoadingMore) {
                         return
                     }
 
-                    const el = event.target
-                    if (el.scrollTop + el.clientHeight < el.scrollHeight - 200) {
+                    if (content.scrollTop + content.clientHeight < content.scrollHeight - 200) {
                         return
                     }
 
-                    this.loadMoreGifs()
-                },
-                loadMoreGifs() {
-                    this.gifLoadingMore = true
                     this.gifPage++
-
-                    const knownUrls = new Set(this.gifResults.map(gif => gif.url))
-                    const appendUnique = (results) => {
-                        this.gifResults = this.gifResults.concat(results.filter(gif => !knownUrls.has(gif.url)))
-                        this.gifLoadingMore = false
-                    }
-
-                    if (this.gifView === 'trending') {
-                        this.$wire.trendingGifs(this.gifPage).then(appendUnique)
-                    } else if (this.gifView === 'search') {
-                        this.$wire.searchGifs(this.gifQuery, this.gifPage).then(appendUnique)
-                    } else {
-                        this.gifLoadingMore = false
-                    }
+                    this.loadGifPage()
+                },
+                measuredGifs(gifs) {
+                    return Promise.all(gifs.map(gif => gif.width && gif.height ? gif : new Promise(resolve => {
+                        const image = new Image()
+                        image.onload = () => resolve({ ...gif, width: image.naturalWidth, height: image.naturalHeight })
+                        image.onerror = () => resolve({ ...gif, width: 1, height: 1 })
+                        image.src = gif.previewUrl
+                    })))
                 },
                 loadGifTileThumbnails() {
                     this.$wire.gifThumbnails().then(thumbnails => {
@@ -2051,7 +2085,7 @@
                     this.$wire.toggleFavoriteGif(gif)
 
                     if (this.gifView === 'favorites') {
-                        this.gifResults = this.favoriteGifs
+                        this.gifResults = index === -1 ? [gif, ...this.gifResults] : this.gifResults.filter(favorite => favorite.url !== gif.url)
                     }
                 },
                 loadLocalFavoriteGifs() {
@@ -2066,11 +2100,14 @@
                 },
                 syncFavoriteGifs() {
                     this.$wire.favoriteGifs().then(serverFavorites => {
-                        const knownUrls = new Set(this.favoriteGifs.map(gif => gif.url))
-
                         serverFavorites.forEach(gif => {
-                            if (!knownUrls.has(gif.url)) {
+                            const favorite = this.favoriteGifs.find(favorite => favorite.url === gif.url)
+
+                            if (favorite === undefined) {
                                 this.favoriteGifs.push(gif)
+                            } else {
+                                favorite.width ??= gif.width
+                                favorite.height ??= gif.height
                             }
                         })
 

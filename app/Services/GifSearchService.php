@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Contracts\GifProviderInterface;
+use App\Support\GifDimensions;
 use Illuminate\Support\Facades\Cache;
 use Throwable;
 
@@ -39,7 +40,7 @@ class GifSearchService
      * @param int    $limit The maximum number of results to return.
      * @param int    $page  The page of results to return.
      *
-     * @return array<int, array{id: string, url: string, previewUrl: string, description: string}>
+     * @return array<int, array{id: string, url: string, previewUrl: string, description: string, width: int|null, height: int|null}>
      */
     public function search(string $query, int $limit = 20, int $page = 1): array
     {
@@ -54,7 +55,7 @@ class GifSearchService
             }
         }
 
-        return array_slice($results, 0, $limit);
+        return GifDimensions::addTo(array_slice($results, 0, $limit));
     }
 
     /**
@@ -63,7 +64,7 @@ class GifSearchService
      * @param int $limit The maximum number of results to return.
      * @param int $page  The page of results to return.
      *
-     * @return array<int, array{id: string, url: string, previewUrl: string, description: string}>
+     * @return array<int, array{id: string, url: string, previewUrl: string, description: string, width: int|null, height: int|null}>
      */
     public function trending(int $limit = 20, int $page = 1): array
     {
@@ -77,7 +78,7 @@ class GifSearchService
             }
         }
 
-        return array_slice($results, 0, $limit);
+        return GifDimensions::addTo(array_slice($results, 0, $limit));
     }
 
     /**

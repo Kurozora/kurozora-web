@@ -19,6 +19,7 @@ use App\Notifications\VerifyEmail as VerifyEmailNotification;
 use App\Observers\UserStateObserver;
 use App\Parsers\MentionParser;
 use App\Services\AchievementService;
+use App\Support\GifDimensions;
 use App\Support\GifProxyUrl;
 use App\Support\OwnerAlert;
 use App\Traits\HeartActionTrait;
@@ -1202,7 +1203,7 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
      */
     public function favoriteGifItems(): array
     {
-        return $this->favoriteGifs()
+        return GifDimensions::addTo($this->favoriteGifs()
             ->latest()
             ->get()
             ->map(fn (UserFavoriteGif $gif) => [
@@ -1211,7 +1212,7 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
                 'previewUrl' => GifProxyUrl::display($gif->url),
                 'description' => $gif->description ?? '',
             ])
-            ->all();
+            ->all());
     }
 
     /**

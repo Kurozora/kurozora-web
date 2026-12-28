@@ -89,7 +89,7 @@ class NekosBestGifProvider extends GifProvider
      *
      * @param array $result The raw result.
      *
-     * @return array{id: string, url: string, previewUrl: string, description: string}
+     * @return array{id: string, url: string, previewUrl: string, description: string, width: int|null, height: int|null}
      */
     protected function mapResult(array $result): array
     {
@@ -98,6 +98,8 @@ class NekosBestGifProvider extends GifProvider
             'url' => $result['url'],
             'previewUrl' => GifProxyUrl::build($result['url']),
             'description' => $result['anime_name'] ?? '',
+            'width' => $result['dimensions']['width'] ?? null,
+            'height' => $result['dimensions']['height'] ?? null,
         ];
     }
 
