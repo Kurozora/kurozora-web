@@ -35,6 +35,7 @@
     $canRepost = $displayPost->canBeReposted();
     $canEdit = $authUser?->can('update', $displayPost) ?? false;
     $canDelete = $authUser?->can('delete', $displayPost) ?? false;
+    $showsFollowButton = $isDetailPage && (int) $displayPost->user_id !== $authUser?->id;
     $linkPreview = $displayPost->linkPreview;
     $hasLinkPreview = $linkPreview && ($linkPreview->title || $linkPreview->media_url || $linkPreview->embed_html);
     $lockup = [
@@ -125,17 +126,42 @@
 
         <div class="flex flex-col w-full">
             <div class="flex gap-2 justify-between items-baseline w-full">
-                <div class="relative flex gap-1">
-                    <a
-                        class="inline-flex items-center font-semibold whitespace-nowrap overflow-hidden"
-                        href="{{ route('profile.details', $displayPost->user) }}"
-                        wire:navigate
-                    >
-                        {{ $displayPost->user->username }}
-                    </a>
+                <div class="flex flex-col grow min-w-0">
+                    <div class="relative flex gap-1 min-w-0">
+                        <a
+                            class="inline-flex items-center font-semibold whitespace-nowrap overflow-hidden"
+                            href="{{ route('profile.details', $displayPost->user) }}"
+                            wire:navigate
+                        >
+                            {{ $displayPost->user->username }}
+                        </a>
 
-                    <x-user.badge-shelf :user="$displayPost->user" />
+                        <x-user.badge-shelf :user="$displayPost->user" />
+                    </div>
+
+                    <div class="relative flex">
+                        <a
+                            class="inline-flex items-center text-sm text-secondary whitespace-nowrap overflow-hidden hover:underline"
+                            href="{{ route('profile.details', $displayPost->user) }}"
+                            wire:navigate.hover
+                        >
+                            {{ '@' . $displayPost->user->slug }}
+                        </a>
+                    </div>
                 </div>
+
+                @if ($showsFollowButton)
+                    <x-tinted-pill-button
+                        type="button"
+                        class="relative shrink-0"
+                        color="orange"
+                        style="align-self: center; {{ $displayPost->user->isFollowed ? 'display: none;' : '' }}"
+                        title="{{ __('Follow :x', ['x' => $displayPost->user->username]) }}"
+                        x-show="!author.followed"
+                        x-on:click="follow()"
+                        x-bind:disabled="busy"
+                    >{{ __('Follow') }}</x-tinted-pill-button>
+                @endif
 
                 <div class="flex items-center gap-2 text-sm text-secondary whitespace-nowrap">
                     @if ($isOnProfile)
@@ -160,16 +186,6 @@
                     <a class="relative hover:underline" title="{{ $displayPost->created_at }}"
                        href="{{ route('feed.details', $displayPost) }}" wire:navigate>{{ $displayPost->created_at->shortAbsoluteDiffForHumans() }}</a>
                 </div>
-            </div>
-
-            <div class="relative flex">
-                <a
-                    class="inline-flex items-center text-sm text-secondary whitespace-nowrap overflow-hidden hover:underline"
-                    href="{{ route('profile.details', $displayPost->user) }}"
-                    wire:navigate.hover
-                >
-                    {{ '@' . $displayPost->user->slug }}
-                </a>
             </div>
 
             <div
