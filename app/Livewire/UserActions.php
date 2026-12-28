@@ -1049,6 +1049,28 @@ class UserActions extends Component
     }
 
     /**
+     * Report a post as spam and hide it from the signed-in user.
+     *
+     * @param int $id
+     *
+     * @return void
+     */
+    #[On('post-mark-as-spam')]
+    public function markPostAsSpam(int $id): void
+    {
+        $user = $this->user();
+
+        if ($user === null) {
+            return;
+        }
+
+        $this->report($user, Post::withinAudienceOf($user)->findOrFail($id), ReportReason::Spam, '');
+
+        $this->dispatch('post-marked-as-spam', id: $id);
+        $this->presentAlert(title: __('Marked as Spam'), message: __('You won’t see this post again. A moderator takes a look at it.'));
+    }
+
+    /**
      * Toggle whether a post the signed-in user wrote is pinned to their profile.
      *
      * @param int $id
@@ -1950,21 +1972,6 @@ class UserActions extends Component
             return;
         }
 
-        $alreadyReported = Report::where('reportable_type', '=', $reportable->getMorphClass())
-            ->where('reportable_id', '=', $reportable->getKey())
-            ->where('user_id', '=', $user->id)
-            ->exists();
-
-        if ($alreadyReported) {
-            return;
-        }
-
-        Report::create([
-            'reportable_type' => $reportable->getMorphClass(),
-            'reportable_id' => $reportable->getKey(),
-            'user_id' => $user->id,
-            'reason_key' => $reason,
-            'details' => $details !== '' ? $details : null,
-        ]);
+        Report::file($user, $reportable, $reason, $details);
     }
 }

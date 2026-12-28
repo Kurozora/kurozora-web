@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Enums\ReportReason;
 use App\Enums\ReportResolution;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
@@ -24,6 +26,41 @@ class Report extends KModel
             'resolution' => ReportResolution::class,
             'resolved_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Files the only report a user can have on something.
+     *
+     * @param User        $user
+     * @param Model       $reportable
+     * @param string      $reason
+     * @param string|null $details
+     *
+     * @return void
+     */
+    public static function file(User $user, Model $reportable, string $reason, ?string $details = null): void
+    {
+        $report = static::where('reportable_type', '=', $reportable->getMorphClass())
+            ->where('reportable_id', '=', $reportable->getKey())
+            ->where('user_id', '=', $user->id)
+            ->first();
+
+        if ($report !== null) {
+            // Posts are hidden from the people who marked them as spam.
+            if ($reason === ReportReason::Spam) {
+                $report->update(['reason_key' => $reason]);
+            }
+
+            return;
+        }
+
+        static::create([
+            'reportable_type' => $reportable->getMorphClass(),
+            'reportable_id' => $reportable->getKey(),
+            'user_id' => $user->id,
+            'reason_key' => $reason,
+            'details' => $details ?: null,
+        ]);
     }
 
     /**

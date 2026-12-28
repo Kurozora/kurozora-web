@@ -366,22 +366,7 @@ class PostController extends Controller
         }
 
         $data = $request->validated();
-        $alreadyReported = Report::where('reportable_type', '=', $post->getMorphClass())
-            ->where('reportable_id', '=', $post->getKey())
-            ->where('user_id', '=', $user->id)
-            ->exists();
-
-        if ($alreadyReported) {
-            return JSONResult::success();
-        }
-
-        Report::create([
-            'reportable_type' => $post->getMorphClass(),
-            'reportable_id' => $post->getKey(),
-            'user_id' => $user->id,
-            'reason_key' => $data['reason_key'],
-            'details' => $data['details'] ?? null,
-        ]);
+        Report::file($user, $post, $data['reason_key'], $data['details'] ?? null);
 
         return JSONResult::success();
     }

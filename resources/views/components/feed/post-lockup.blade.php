@@ -85,6 +85,9 @@
     x-on:user-muted.window="syncAuthorMute($event.detail)"
     x-on:post-muted.window="syncMute($event.detail)"
     x-on:post-bookmarked.window="syncBookmark($event.detail)"
+    @if (!$isDetailPage)
+        x-on:post-marked-as-spam.window="syncDelete($event.detail)"
+    @endif
     x-on:user-actions-failed.window="busy = false"
     x-show="!deleted"
     role="article"

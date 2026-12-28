@@ -87,6 +87,7 @@
         <x-hr class="my-1" />
 
         <x-menu.submenu icon="exclamationmark_circle" :label="__('Report')">
+            <x-menu.item icon="nosign" x-on:click="markAsSpam()" x-bind:disabled="busy">{{ __('Mark as Spam') }}</x-menu.item>
             <x-menu.item icon="exclamationmark_circle" x-on:click="report()">{{ __('Report Post') }}</x-menu.item>
         </x-menu.submenu>
     @endunless

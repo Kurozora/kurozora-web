@@ -1195,6 +1195,15 @@ document.addEventListener('alpine:init', () => {
             this.$dispatch('post-report-modal', { id })
         },
 
+        markAsSpam() {
+            if (!this.signedIn()) {
+                return
+            }
+
+            this.busy = true
+            window.Livewire.dispatch('post-mark-as-spam', { id })
+        },
+
         share() {
             this.$dispatch('share', { url: detailsUrl, title: shareTitle })
         },
