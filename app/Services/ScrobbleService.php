@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\Status;
 use App\Enums\UserLibraryStatus;
 use App\Enums\ViewingDatePrecision;
 use App\Enums\ViewingSource;
@@ -735,7 +736,7 @@ class ScrobbleService
     }
 
     /**
-     * Whether the episode is the anime's final aired regular episode.
+     * Whether the episode is the last regular episode the anime will have.
      *
      * @param Episode $episode
      *
@@ -748,6 +749,15 @@ class ScrobbleService
         }
 
         $animeID = $episode->season()->withoutGlobalScopes()->value('anime_id');
+        $anime = Anime::withoutGlobalScopes()
+            ->select(['id', 'status_id', 'episode_count'])
+            ->findOrFail($animeID);
+        $hasEnded = in_array((int) $anime->status_id, [Status::AnimeFinishedAiring, Status::AnimeDiscontinued], true);
+        $isLastAnnounced = $anime->episode_count > 0 && $episode->number_total >= $anime->episode_count;
+
+        if (!$hasEnded && !$isLastAnnounced) {
+            return false;
+        }
 
         return !Episode::withoutGlobalScopes()
             ->whereNull(Episode::TABLE_NAME . '.deleted_at')
@@ -756,7 +766,9 @@ class ScrobbleService
                 ->where('anime_id', '=', $animeID)
                 ->select('id'))
             ->where('is_special', '=', false)
-            ->where('started_at', '<=', now())
+            ->when($hasEnded, function ($query) {
+                $query->where('started_at', '<=', now());
+            })
             ->where('number_total', '>', $episode->number_total)
             ->exists();
     }
