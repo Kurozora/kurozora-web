@@ -63,7 +63,7 @@ class Post extends KModel
     const int MAX_THREAD_LENGTH = 25;
 
     // Kinds and orders of the posts on a profile
-    const array PROFILE_FILTERS = ['all', 'posts', 'replies', 'reposts'];
+    const array PROFILE_FILTERS = ['all', 'posts', 'replies', 'highlights', 'reposts'];
     const array PROFILE_SORTS = ['recent', 'popular'];
 
     /**
@@ -88,6 +88,7 @@ class Post extends KModel
     protected function casts(): array
     {
         return [
+            'highlighted_at' => 'datetime',
             'is_nsfw' => 'bool',
             'is_pinned' => 'bool',
             'is_reply' => 'bool',
@@ -1260,6 +1261,18 @@ class Post extends KModel
     }
 
     /**
+     * Limits the posts to those their author highlighted.
+     *
+     * @param Builder $query
+     *
+     * @return Builder
+     */
+    public function scopeHighlighted(Builder $query): Builder
+    {
+        return $query->whereNotNull($query->qualifyColumn('highlighted_at'));
+    }
+
+    /**
      * Limits and orders the posts the way a tab of a profile shows them.
      *
      * @param Builder $query
@@ -1270,6 +1283,12 @@ class Post extends KModel
      */
     public function scopeForProfile(Builder $query, string $filter, string $sort): Builder
     {
+        if ($filter === 'highlights') {
+            return $query->highlighted()
+                ->orderByDesc('highlighted_at')
+                ->orderByDesc('id');
+        }
+
         match ($filter) {
             'posts' => $query->noReplies()->whereNot(fn (Builder $query) => $query->simpleRepostsOnly()),
             'replies' => $query->repliesOnly(),

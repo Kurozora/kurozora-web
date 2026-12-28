@@ -48,6 +48,7 @@ class PostResourceBasic extends JsonResource
                 ],
                 'isNSFW' => $this->resource->is_nsfw,
                 'isPinned' => $this->resource->is_pinned,
+                'isHighlighted' => $this->resource->highlighted_at !== null,
                 'isReply' => $this->resource->is_reply,
                 'isRepost' => $this->resource->is_repost,
                 'isReposted' => (bool) $this->resource->isReposted,

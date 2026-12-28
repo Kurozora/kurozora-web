@@ -333,6 +333,22 @@ class PostController extends Controller
     }
 
     /**
+     * Add a post to the highlights on the profile or remove it from them.
+     *
+     * @param Post $post
+     *
+     * @return JsonResponse
+     */
+    public function highlight(Post $post): JsonResponse
+    {
+        return JSONResult::success([
+            'data' => [
+                'isHighlighted' => auth()->user()->toggleHighlight($post)
+            ]
+        ]);
+    }
+
+    /**
      * File a report against the post.
      *
      * @param ReportPostRequest $request

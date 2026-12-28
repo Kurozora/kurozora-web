@@ -195,7 +195,7 @@ class Posts extends Component
             ->cursorPaginate(self::PER_PAGE, ['*'], 'fmc')
             ->withPath(Livewire::originalUrl());
 
-        if (!$this->bookmarked && $this->hashtag === null) {
+        if (!$this->bookmarked && $this->hashtag === null && $this->filter !== 'highlights') {
             PostThreads::attach($posts->getCollection(), $authUser);
         }
 
@@ -213,6 +213,17 @@ class Posts extends Component
         return $this->isRanked()
             ? Post::noReplies()->max('id')
             : $this->posts->first()?->id;
+    }
+
+    /**
+     * Whether the profile shows the tab with highlights.
+     *
+     * @return bool
+     */
+    #[Computed]
+    public function showsHighlights(): bool
+    {
+        return $this->filter === 'highlights' || $this->user->hasHighlightsFor(auth()->user());
     }
 
     /**

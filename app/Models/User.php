@@ -715,6 +715,39 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     }
 
     /**
+     * Add a post to the user's highlights or remove it from them.
+     *
+     * @param Post $post
+     *
+     * @return bool
+     */
+    public function toggleHighlight(Post $post): bool
+    {
+        // Saving with events would parse the content again and notify everyone it mentions.
+        $post->updateQuietly([
+            'highlighted_at' => $post->highlighted_at === null ? now() : null,
+        ]);
+
+        return $post->highlighted_at !== null;
+    }
+
+    /**
+     * Whether the user has highlights the given user can see.
+     *
+     * @param User|null $viewer
+     *
+     * @return bool
+     */
+    public function hasHighlightsFor(?User $viewer): bool
+    {
+        // The column might not exist yet while a deploy is in progress.
+        return rescue(fn () => $this->posts()
+            ->highlighted()
+            ->withinAudienceOf($viewer)
+            ->exists(), false, false);
+    }
+
+    /**
      * Returns the associated sessions for the user
      *
      * @return HasMany

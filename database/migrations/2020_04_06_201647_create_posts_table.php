@@ -38,6 +38,7 @@ return new class extends Migration
             $table->unsignedBigInteger('views_count')->default(0);
             $table->unsignedBigInteger('reactions_count')->default(0);
             $table->double('ranking_score')->default(0);
+            $table->timestamp('highlighted_at')->nullable();
             $table->timestamps();
         });
 
@@ -48,6 +49,7 @@ return new class extends Migration
             $table->index(['user_id', 'created_at'], 'posts_user_created_index');
             $table->index(['is_reply', 'created_at'], 'posts_reply_created_index');
             $table->index(['user_id', 'is_pinned', 'created_at'], 'posts_user_pinned_created_index');
+            $table->index(['user_id', 'highlighted_at'], 'posts_user_highlighted_index');
 
             // Set foreign key constraints
             $table->foreign('user_id')

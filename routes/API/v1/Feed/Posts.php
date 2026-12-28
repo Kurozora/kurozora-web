@@ -70,6 +70,11 @@ Route::prefix('/posts')
             ->can('update', 'post')
             ->name('.pin');
 
+        Route::post('/{post}/highlight', [PostController::class, 'highlight'])
+            ->middleware(['auth.kurozora', 'user.not-timed-out'])
+            ->can('update', 'post')
+            ->name('.highlight');
+
         Route::post('/{post}/delete', [PostController::class, 'delete'])
             ->middleware(['auth.kurozora', 'user.not-timed-out'])
             ->can('delete', 'post')

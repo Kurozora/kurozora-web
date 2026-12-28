@@ -1,4 +1,4 @@
-@props(['filter', 'sort'])
+@props(['filter', 'sort', 'showsHighlights' => false])
 
 @php
     $kinds = [
@@ -11,9 +11,10 @@
     ];
     $otherTabs = [
         'replies' => ['icon' => 'bubble_left_and_bubble_right', 'title' => __('Replies')],
+        'highlights' => ['icon' => 'star_fill', 'title' => __('Highlights')],
         'reposts' => ['icon' => 'square_and_arrow_up_on_square_fill', 'title' => __('Reposts')],
     ];
-    $tabClasses = 'flex items-center justify-center gap-2 w-full h-12 text-sm font-semibold border-b-2';
+    $tabClasses = 'flex items-center justify-center w-full h-12 text-sm font-semibold border-b-2 transition-colors duration-300';
     $selectedClasses = 'border-tint text-tint';
     $otherClasses = 'border-transparent text-secondary';
     $itemClasses = 'flex items-center gap-2 w-full pl-2 pr-2 pt-2 pb-2 text-sm text-primary rounded-lg hover:bg-tertiary focus:outline-hidden focus:bg-tertiary';
@@ -34,20 +35,21 @@
                     x-bind:aria-label="postsFilter === 'all' ? {{ Js::from($kinds['all']['title']) }} : {{ Js::from($kinds['posts']['title']) }}"
                     x-on:click="showsPosts || ($event.stopPropagation(), show(postsFilter))"
                 >
+                    <span x-bind:class="{ 'hidden sm:flex': showsHighlights && showsPosts }">
+                        @foreach ($kinds as $kind => $details)
+                            <span x-show="postsFilter === '{{ $kind }}'" @if ($kind !== $filter) style="display: none;" @endif>
+                                @svg($details['icon'], 'fill-current', ['width' => '20', 'aria-hidden' => 'true'])
+                            </span>
+                        @endforeach
+                    </span>
+
                     @foreach ($kinds as $kind => $details)
-                        <span
-                            class="flex items-center gap-2"
-                            x-show="postsFilter === '{{ $kind }}'"
-                            @if ($kind !== $filter) style="display: none;" @endif
-                        >
-                            @svg($details['icon'], 'fill-current', ['width' => '20', 'aria-hidden' => 'true'])
-                            <span x-show="showsPosts">{{ $details['title'] }}</span>
-                        </span>
+                        <x-user.post-tab-label expression="(showsPosts && postsFilter === '{{ $kind }}')" :visible="$kind === $filter">{{ $details['title'] }}</x-user.post-tab-label>
                     @endforeach
 
-                    <span class="flex" x-show="showsPosts">
+                    <x-user.post-tab-label expression="showsPosts" :visible="true">
                         @svg('chevron_down_stroke', 'stroke-current', ['width' => '14', 'fill' => 'none', 'aria-hidden' => 'true'])
-                    </span>
+                    </x-user.post-tab-label>
                 </button>
             </x-slot:trigger>
 
@@ -104,9 +106,15 @@
             x-bind:class="{ '{{ $selectedClasses }}': filter === '{{ $tab }}', '{{ $otherClasses }}': filter !== '{{ $tab }}' }"
             x-bind:aria-current="filter === '{{ $tab }}'"
             x-on:click="filter === '{{ $tab }}' || show('{{ $tab }}')"
+            @if ($tab === 'highlights')
+                x-show="showsHighlights"
+                @if (!$showsHighlights) style="display: none;" @endif
+            @endif
         >
-            @svg($details['icon'], 'fill-current', ['width' => '20', 'aria-hidden' => 'true'])
-            <span style="display: none;" x-show="filter === '{{ $tab }}'">{{ $details['title'] }}</span>
+            <span x-bind:class="{ 'hidden sm:flex': showsHighlights && filter === '{{ $tab }}' }">
+                @svg($details['icon'], 'fill-current', ['width' => '20', 'aria-hidden' => 'true'])
+            </span>
+            <x-user.post-tab-label expression="filter === '{{ $tab }}'">{{ $details['title'] }}</x-user.post-tab-label>
         </button>
     @endforeach
 </div>

@@ -90,6 +90,11 @@ class UserResourceBasic extends JsonResource
             ]
         ]);
 
+        // Only loaded for the details of a profile.
+        if ($this->resource->hasHighlights !== null) {
+            $resource['attributes']['hasHighlights'] = $this->resource->hasHighlights;
+        }
+
         if (auth()->check()) {
             $resource['attributes'] = array_merge($resource['attributes'], $this->getUserSpecificDetails());
         }

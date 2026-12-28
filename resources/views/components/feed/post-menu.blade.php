@@ -35,6 +35,10 @@
         <x-menu.item icon="pin_fill" x-on:click="openModal(pinned ? 'unpin' : 'pin')">
             <span x-text="pinned ? {{ Js::from(__('Unpin')) }} : {{ Js::from(__('Pin')) }}">{{ $post->is_pinned ? __('Unpin') : __('Pin') }}</span>
         </x-menu.item>
+
+        <x-menu.item icon="star_fill" x-on:click="highlight()" x-bind:disabled="busy">
+            <span x-text="highlighted ? {{ Js::from(__('Remove from Highlights')) }} : {{ Js::from(__('Add to Highlights')) }}">{{ $post->highlighted_at === null ? __('Add to Highlights') : __('Remove from Highlights') }}</span>
+        </x-menu.item>
     @endif
 
     <x-menu.item icon="heart_fill" x-on:click="heart()">

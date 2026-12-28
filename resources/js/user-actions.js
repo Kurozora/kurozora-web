@@ -987,9 +987,10 @@ document.addEventListener('alpine:init', () => {
         },
     }))
 
-    Alpine.data('profilePosts', ({ filter, sort }) => ({
+    Alpine.data('profilePosts', ({ filter, sort, showsHighlights }) => ({
         filter,
         sort,
+        showsHighlights,
         postsFilter: filter,
         loading: false,
 
@@ -1019,6 +1020,14 @@ document.addEventListener('alpine:init', () => {
             }
         },
 
+        async syncHighlight({ highlighted }) {
+            this.showsHighlights = this.showsHighlights || highlighted
+
+            if (this.filter === 'highlights') {
+                await this.reload()
+            }
+        },
+
         // Keeps the tabs in place when the next list is shorter.
         holdHeight() {
             const list = this.$refs.list
@@ -1027,10 +1036,11 @@ document.addEventListener('alpine:init', () => {
         },
     }))
 
-    Alpine.data('postLockup', ({ id, content, mentions, glyphs, hashtagIcons, hasLinkPreview, hearted, hearts, reposted, reposts, own, pinned, bookmarked, muted, author, detailsUrl, shareTitle, authenticated, signInUrl }) => ({
+    Alpine.data('postLockup', ({ id, content, mentions, glyphs, hashtagIcons, hasLinkPreview, hearted, hearts, reposted, reposts, own, pinned, highlighted, bookmarked, muted, author, detailsUrl, shareTitle, authenticated, signInUrl }) => ({
         displayContent: '',
         author,
         pinned,
+        highlighted,
         bookmarked,
         muted,
         hearted,
@@ -1127,6 +1137,15 @@ document.addEventListener('alpine:init', () => {
 
             this.bookmarked = !this.bookmarked
             window.Livewire.dispatch('post-bookmark', { id })
+        },
+
+        highlight() {
+            if (!this.signedIn()) {
+                return
+            }
+
+            this.busy = true
+            window.Livewire.dispatch('post-highlight', { id })
         },
 
         mute() {
@@ -1252,6 +1271,13 @@ document.addEventListener('alpine:init', () => {
                 this.pinned = pinned
             } else if (own && pinned) {
                 this.pinned = false
+            }
+        },
+
+        syncHighlight({ id: updatedId, highlighted }) {
+            if (updatedId === id) {
+                this.highlighted = highlighted
+                this.busy = false
             }
         },
 

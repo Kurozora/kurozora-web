@@ -1075,6 +1075,31 @@ class UserActions extends Component
     }
 
     /**
+     * Toggle whether a post the signed-in user wrote is in their highlights.
+     *
+     * @param int $id
+     *
+     * @return void
+     */
+    #[On('post-highlight')]
+    public function togglePostHighlight(int $id): void
+    {
+        $user = $this->user();
+
+        if ($user === null) {
+            return;
+        }
+
+        $post = Post::withinAudienceOf($user)->findOrFail($id);
+
+        abort_unless($user->can('update', $post), 403);
+
+        $highlighted = $user->toggleHighlight($post);
+
+        $this->dispatch('post-highlighted', id: $id, highlighted: $highlighted);
+    }
+
+    /**
      * Delete a post the signed-in user wrote or moderates.
      *
      * @param int $id

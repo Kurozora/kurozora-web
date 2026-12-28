@@ -1,14 +1,15 @@
 <div
     @if ($user !== null)
-        x-data="profilePosts({{ Js::from(['filter' => $filter, 'sort' => $sort]) }})"
+        x-data="profilePosts({{ Js::from(['filter' => $filter, 'sort' => $sort, 'showsHighlights' => $this->showsHighlights]) }})"
         @if (auth()->user()?->is($user))
             x-on:post-submitted.camel.window="reload()"
+            x-on:post-highlighted.window="syncHighlight($event.detail)"
         @endif
     @endif
 >
     @if ($user !== null)
         <div class="mb-4 pl-4 pr-4 xl:safe-area-inset-scroll">
-            <x-user.post-tabs :filter="$filter" :sort="$sort" />
+            <x-user.post-tabs :filter="$filter" :sort="$sort" :shows-highlights="$this->showsHighlights" />
         </div>
     @endif
 
@@ -44,6 +45,7 @@
                     icon="bubble_left_and_bubble_right_fill"
                     :heading="match ($filter) {
                         'replies' => __('No Replies'),
+                        'highlights' => __('No Highlights'),
                         'reposts' => __('No Reposts'),
                         default => __('No Posts'),
                     }"

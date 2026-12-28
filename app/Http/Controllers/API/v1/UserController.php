@@ -77,6 +77,7 @@ class UserController extends Controller
         ModelViewed::dispatch($user, $request->ip());
 
         $user->loadProfileEagerLoad(auth()->user());
+        $user->setAttribute('hasHighlights', $user->hasHighlightsFor(auth()->user()));
 
         // Show profile response
         return JSONResult::success([
@@ -144,7 +145,9 @@ class UserController extends Controller
             ->cursorPaginate($data['limit'] ?? 25)
             ->appends(Arr::only($data, ['filter', 'sort']));
 
-        PostThreads::attach($posts->getCollection(), auth()->user(), true);
+        if (($data['filter'] ?? 'all') !== 'highlights') {
+            PostThreads::attach($posts->getCollection(), auth()->user(), true);
+        }
 
         // Get next page url minus domain
         $nextPageURL = str_replace($request->root(), '', $posts->nextPageUrl() ?? '');

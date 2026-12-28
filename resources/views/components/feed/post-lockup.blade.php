@@ -50,6 +50,7 @@
         'reposts' => $repostsCount,
         'own' => $canEdit,
         'pinned' => (bool) $displayPost->is_pinned,
+        'highlighted' => $displayPost->highlighted_at !== null,
         'authenticated' => $authUser !== null,
         'author' => [
             'id' => $displayPost->user->id,
@@ -76,6 +77,7 @@
     x-on:post-hearted.window="syncHeart($event.detail)"
     x-on:post-reposted.window="syncRepost($event.detail)"
     x-on:post-pinned.window="syncPin($event.detail)"
+    x-on:post-highlighted.window="syncHighlight($event.detail)"
     x-on:post-edited.window="syncEdit($event.detail)"
     x-on:post-deleted.window="syncDelete($event.detail)"
     x-on:user-followed.window="syncFollow($event.detail)"
