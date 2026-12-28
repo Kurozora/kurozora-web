@@ -753,20 +753,23 @@ class LibraryController extends Controller
         $userLibraries->searchable();
 
         // Project each row into the LibrarySyncEntry shape for the response.
-        $entries = $userLibraries->map(fn ($library) => $this->buildEntryRow($library))->all();
+        $entries = $this->libraryEntryRowsQuery($user)
+            ->whereIn(UserLibrary::TABLE_NAME . '.id', $userLibraries->pluck('id'))
+            ->get()
+            ->map(fn ($library) => $this->buildEntryRow($library));
 
         // Successful response
         return JSONResult::success([
             'data' => [
                 'attributes' => [
                     'status' => $userLibraryStatus->value,
-                    'isFavorited' => false,
-                    'isReminded' => false,
-                    'isHidden' => false,
-                    'rewatchCount' => 0,
+                    'isFavorited' => $entries->every('isFavorited'),
+                    'isReminded' => $entries->every('isReminded'),
+                    'isHidden' => $entries->every('isHidden'),
+                    'rewatchCount' => $entries->count() === 1 ? $entries->first()['rewatchCount'] : 0,
                 ],
                 'relationships' => [
-                    'libraries' => $entries,
+                    'libraries' => $entries->all(),
                 ],
             ],
         ]);
