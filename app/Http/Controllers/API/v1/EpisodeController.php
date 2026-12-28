@@ -392,7 +392,7 @@ class EpisodeController extends Controller
     }
 
     /**
-     * Clears an episode's watch row.
+     * Clears an episode's unfinished viewing.
      *
      * @param EpisodeViewingService $viewingService
      * @param Episode               $episode
@@ -402,11 +402,18 @@ class EpisodeController extends Controller
      */
     public function clearWatched(EpisodeViewingService $viewingService, Episode $episode): JsonResponse
     {
-        $viewingService->markUnwatched(auth()->user(), [$episode->id]);
+        $user = auth()->user();
+        $viewing = $user->userWatchedEpisodes()
+            ->inProgress()
+            ->firstWhere('episode_id', '=', $episode->id);
+
+        if ($viewing !== null) {
+            $viewingService->removeViewing($user, $viewing);
+        }
 
         return JSONResult::success([
             'data' => [
-                'isWatched' => false
+                'isWatched' => $user->hasWatched($episode)
             ]
         ]);
     }
