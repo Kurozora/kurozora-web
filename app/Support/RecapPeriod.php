@@ -19,6 +19,7 @@ use App\Models\Studio;
 use App\Models\Theme;
 use App\Models\User;
 use App\Models\UserFavorite;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -624,7 +625,7 @@ class RecapPeriod
         }
 
         if ($weekday = $value(RecapStatType::BusiestWeekday)) {
-            $cards['habits'][] = ['title' => __('Busiest Day'), 'value' => now()->startOfWeek()->addDays($weekday - 1)->translatedFormat('l'), 'caption' => null];
+            $cards['habits'][] = ['title' => __('Busiest Day'), 'value' => now()->startOfWeek(CarbonInterface::MONDAY)->addDays($weekday - 1)->translatedFormat('l'), 'caption' => null];
         }
 
         if (($hour = $value(RecapStatType::BusiestHour)) !== null) {
