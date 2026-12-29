@@ -153,6 +153,7 @@ export default defineConfig({
                 'resources/js/glyphs-db.js',
                 'resources/js/history.js',
                 'resources/js/identity-confirmation.js',
+                'resources/js/image-picker.js',
                 'resources/js/journal.js',
                 'resources/js/leaderboard.js',
                 'resources/js/library-embed.js',

@@ -18,6 +18,10 @@
 
     <x-slot:styles>
         @vite(['resources/css/watch.css'])
+
+        @if ($isOwner)
+            @vite(['resources/js/image-picker.js'])
+        @endif
     </x-slot:styles>
 
     <x-slot:scripts>
@@ -173,7 +177,7 @@
         <x-feed.post-modals />
 
         @if ($isOwner)
-            <x-dialog-modal id="edit-profile" maxWidth="xl">
+            <x-dialog-modal id="edit-profile" maxWidth="lg" :is-popover="true">
                 <x-slot:title>
                     {{ __('Edit Profile') }}
                 </x-slot:title>
@@ -183,9 +187,11 @@
                 </x-slot:description>
 
                 <x-slot:content>
-                    <livewire:profile.update-profile-information-form lazy />
+                    <livewire:profile.update-profile-information-form />
                 </x-slot:content>
             </x-dialog-modal>
+
+            <x-image-picker.dialog />
         @endif
 
         @auth

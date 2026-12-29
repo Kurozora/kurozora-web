@@ -4,9 +4,10 @@ import Position from './helpers/position'
 DialogStack.listen()
 
 document.addEventListener('alpine:init', () => {
-    window.Alpine.data('dialogModal', ({ show, isPopover = false }) => ({
+    window.Alpine.data('dialogModal', ({ show, isPopover = false, isCentered = false }) => ({
         show,
         isPopover,
+        isCentered,
         sheetTop: 'calc(env(safe-area-inset-top, 0px) + 2.5rem)',
         popoverHeight: 560,
         isSheet: window.matchMedia('(max-width: 639px)').matches,
@@ -130,6 +131,12 @@ document.addEventListener('alpine:init', () => {
                 return
             }
 
+            if (this.isCentered) {
+                Position.placePanel(panel, null)
+
+                return
+            }
+
             Position.placePanel(panel, this.entry.trigger, {
                 below: document.querySelector('[data-page-header]'),
                 maxHeight: this.isPopover ? this.popoverHeight : null,
@@ -142,7 +149,7 @@ document.addEventListener('alpine:init', () => {
         follow() {
             const { panel, trigger } = this.entry ?? {}
 
-            if (!trigger || this.isSheet || !panel.offsetWidth) {
+            if (!trigger || this.isSheet || this.isCentered || !panel.offsetWidth) {
                 return
             }
 

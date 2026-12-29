@@ -1,4 +1,4 @@
-@props(['id' => null, 'maxWidth' => null, 'open' => false, 'isPopover' => false])
+@props(['id' => null, 'maxWidth' => null, 'open' => false, 'isPopover' => false, 'isCentered' => false])
 
 @php
     $id = $id ?? md5($attributes->wire('model'));
@@ -15,7 +15,8 @@
 <div
     x-data="dialogModal({
         show: @if ($attributes->get('model')) @entangle($attributes->get('model')).live @else {{ $open ? 'true' : 'false' }} @endif,
-        isPopover: {{ $isPopover ? 'true' : 'false' }}
+        isPopover: {{ $isPopover ? 'true' : 'false' }},
+        isCentered: {{ $isCentered ? 'true' : 'false' }}
     })"
     x-on:close.stop="show = false"
     x-on:open-modal.window="if ($event.detail?.id === '{{ $id }}') show = true"
@@ -27,8 +28,8 @@
     role="dialog"
     {{ $attributes->merge(['class' => 'fixed inset-0 pointer-events-none z-1000']) }}
 >
-    @if ($isPopover)
-        <div class="fixed inset-0 bg-black/40 pointer-events-auto sm:hidden" x-show="show" x-on:click="show = false" x-transition.opacity.duration.200ms aria-hidden="true"></div>
+    @if ($isPopover || $isCentered)
+        <div class="fixed inset-0 bg-black/40 pointer-events-auto {{ $isCentered ? '' : 'sm:hidden' }}" x-show="show" x-on:click="show = false" x-transition.opacity.duration.200ms aria-hidden="true"></div>
     @endif
 
     <div

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Web\CatalogImageController;
 use App\Http\Controllers\Web\SearchController;
 use App\Http\Controllers\Web\SearchSuggestionsController;
 use App\Models\Anime;
@@ -14,6 +15,10 @@ Route::prefix('/search')
 
         Route::get('/suggestions', [SearchSuggestionsController::class, 'index'])
             ->name('.suggestions');
+
+        Route::get('/images', [CatalogImageController::class, 'index'])
+            ->middleware('throttle:120,1')
+            ->name('.images');
     });
 
 Route::prefix('/random')
