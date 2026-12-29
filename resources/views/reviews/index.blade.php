@@ -54,7 +54,7 @@
                     <div class="flex flex-row flex-wrap justify-between gap-4 pl-4 pr-4">
                         <div class="flex flex-col justify-end text-center">
                             <p class="font-bold text-6xl">{{ number_format($mediaStat?->rating_average ?? 0, 1) }}</p>
-                            <p class="font-bold text-sm text-secondary">{{ __('out of') }} 5</p>
+                            <p class="font-bold text-sm text-secondary">{{ __('out of 5') }}</p>
                         </div>
 
                         <div class="flex flex-col justify-end items-center text-center">

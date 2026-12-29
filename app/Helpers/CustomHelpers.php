@@ -64,6 +64,25 @@ if (!function_exists('localized_date')) {
     }
 }
 
+if (!function_exists('localized_list')) {
+    /**
+     * Join the given items the way the application's current locale writes a list.
+     *
+     * @param iterable|null $items
+     *
+     * @return string
+     */
+    function localized_list(?iterable $items): string
+    {
+        $items = collect($items)
+            ->filter(fn (mixed $item) => filled($item))
+            ->values()
+            ->all();
+
+        return $items === [] ? '' : (string) (new IntlListFormatter(icu_locale()))->format($items);
+    }
+}
+
 if (!function_exists('origin_language')) {
     /**
      * Get the ISO 639-1 language most likely spoken in a country.

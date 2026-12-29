@@ -111,7 +111,7 @@ class MangaController extends Controller
         }
 
         if ($manga->mediaStat?->rating_average > 0) {
-            $facts[] = __('Rated :x/5', ['x' => number_format($manga->mediaStat->rating_average, 1)]);
+            $facts[] = __('Rated :x out of 5', ['x' => number_format($manga->mediaStat->rating_average, 1)]);
         }
 
         $summary = array_filter([

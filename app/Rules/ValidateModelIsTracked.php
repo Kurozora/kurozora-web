@@ -48,8 +48,8 @@ class ValidateModelIsTracked implements ValidationRule
      */
     public function message(Collection $titles): string
     {
-        $title = $titles->map(fn($title) => '"' . $title . '"')
-            ->join(', ', __(' and '));
+        $title = localized_list($titles->map(fn ($title) => '"' . $title . '"'));
+
         return __('Please add :x to your library first.', ['x' => $title]);
     }
 }

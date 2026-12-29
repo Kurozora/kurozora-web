@@ -204,7 +204,7 @@ class Showcase extends Component
         }
 
         if (!$title instanceof Anime) {
-            return $title->genres->pluck('name')->take(3)->join(', ');
+            return localized_list($title->genres->pluck('name')->take(3));
         }
 
         $watchedCount = number_format($this->watchedCounts[$title->id] ?? 0);

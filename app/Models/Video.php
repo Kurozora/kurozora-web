@@ -117,16 +117,13 @@ class Video extends KModel
             return '';
         }
 
-        $genres = $title->genres
-            ?->take(3)
-            ->pluck('name')
-            ->join(', ');
+        $genres = localized_list($title->genres?->take(3)->pluck('name'));
 
         $releaseDate = $title instanceof Game
             ? $title->published_at
             : $title->started_at;
 
-        return collect([$genres, $releaseDate?->format('M Y')])
+        return collect([$genres, $releaseDate ? localized_date($releaseDate, 'yMMM') : null])
             ->filter()
             ->join(' · ');
     }

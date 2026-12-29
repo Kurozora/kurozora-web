@@ -27,7 +27,7 @@
         $userRating = $userRatings->get($trackable->id);
         $ratingWidth = $userRating !== null ? 36 : 0;
         $hasInformation = $information !== '' || $userRating !== null;
-        $subtitle = empty($trackable->tagline) ? $trackable->genres?->pluck('name')->join(', ', ' and ') : $trackable->tagline;
+        $subtitle = empty($trackable->tagline) ? localized_list($trackable->genres?->pluck('name')) : $trackable->tagline;
 
         $cell = match ($cellStyle) {
             \App\Enums\LibraryCellStyle::Compact => [

@@ -92,10 +92,6 @@ trait ResolvesTitle
             return __(':x and more', ['x' => $shownNames->join(', ')]);
         }
 
-        if ($shownNames->count() > 1) {
-            return __(':x and :y', ['x' => $shownNames->slice(0, -1)->join(', '), 'y' => $shownNames->last()]);
-        }
-
-        return (string) $shownNames->first();
+        return localized_list($shownNames);
     }
 }

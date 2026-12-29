@@ -103,7 +103,7 @@ class GameController extends Controller
         }
 
         if ($game->mediaStat?->rating_average > 0) {
-            $facts[] = __('Rated :x/5', ['x' => number_format($game->mediaStat->rating_average, 1)]);
+            $facts[] = __('Rated :x out of 5', ['x' => number_format($game->mediaStat->rating_average, 1)]);
         }
 
         $summary = array_filter([

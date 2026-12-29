@@ -1096,7 +1096,7 @@ class LibraryController extends Controller
             'posterBackgroundColor' => $poster?->getCustomProperty('background_color'),
             'bannerURL' => $banner?->getFullUrl(),
             'bannerBackgroundColor' => $banner?->getCustomProperty('background_color'),
-            'genresLocalized' => $trackable->genres->pluck('name')->implode(', '),
+            'genresLocalized' => localized_list($trackable->genres->pluck('name')),
             'studioName' => $studio?->name,
             'mediaTypeID' => $trackable->media_type_id !== null ? (int) $trackable->media_type_id : null,
             'mediaTypeName' => $trackable->mediaType?->name,

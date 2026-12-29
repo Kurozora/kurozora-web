@@ -39,7 +39,7 @@
                 style="{{ $anime->getFirstMedia(\App\Enums\MediaCollection::Banner)?->cssColorDeclarations('color', 'background_color') ?? 'color: var(--bg-primary-color);' }} filter: invert(1) grayscale(1) brightness(1.3) contrast(9000); mix-blend-mode: luminosity;"
             >
                 <p class="text-lg font-semibold leading-tight line-clamp-2 md:text-4xl" title="{{ $anime->title }}">{{ $anime->title }}</p>
-                <p class="opacity-75 text-xs leading-tight line-clamp-2 md:text-lg" title="{{ empty($anime->tagline) ? $anime->genres?->pluck('name')->join(', ', ' and ') : $anime->tagline }}">{{ empty($anime->tagline) ? $anime->genres?->pluck('name')->join(', ', ' and ') : $anime->tagline }}</p>
+                <p class="opacity-75 text-xs leading-tight line-clamp-2 md:text-lg" title="{{ empty($anime->tagline) ? localized_list($anime->genres?->pluck('name')) : $anime->tagline }}">{{ empty($anime->tagline) ? localized_list($anime->genres?->pluck('name')) : $anime->tagline }}</p>
             </div>
         </article>
     </div>

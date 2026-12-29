@@ -164,7 +164,7 @@
                 <div class="flex flex-row flex-wrap justify-between gap-4 pl-4 pr-4">
                     <div class="flex flex-col justify-end text-center">
                         <p class="font-bold text-6xl">{{ number_format($studio->mediaStat->rating_average, 1) }}</p>
-                        <p class="font-bold text-sm text-secondary">{{ __('out of') }} 5</p>
+                        <p class="font-bold text-sm text-secondary">{{ __('out of 5') }}</p>
                     </div>
 
                     <div class="flex flex-col justify-end items-center text-center">
@@ -229,7 +229,7 @@
                             @endif
 
                             @if (count(array_filter((array)$studio->alternative_names)))
-                                {{ __('Nicknames: :x', ['x' => collect(array_filter((array)$studio->alternative_names))->join(', ', ' and ')]) }} <br />
+                                {{ __('Nicknames: :x', ['x' => localized_list((array)$studio->alternative_names)]) }} <br />
                             @endif
                         </x-slot:information>
                     </x-information-list>

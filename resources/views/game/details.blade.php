@@ -283,7 +283,7 @@
                     <div class="flex flex-row flex-wrap justify-between gap-4 pl-4 pr-4">
                         <div class="flex flex-col justify-end text-center">
                             <p class="font-bold text-6xl">{{ number_format($game->mediaStat->rating_average, 1) }}</p>
-                            <p class="font-bold text-sm text-secondary">{{ __('out of') }} 5</p>
+                            <p class="font-bold text-sm text-secondary">{{ __('out of 5') }}</p>
                         </div>
 
                         <div class="flex flex-col justify-end items-center text-center">
@@ -363,13 +363,13 @@
 
                         <x-information-list id="genres" title="{{ __('Genres') }}" icon="{{ asset('images/symbols/theatermasks.svg') }}">
                             <x-slot:information>
-                                {{ $game->genres?->pluck('name')->join(', ', ' and ') ?: '-' }}
+                                {{ localized_list($game->genres?->pluck('name')) ?: '-' }}
                             </x-slot:information>
                         </x-information-list>
 
                         <x-information-list id="themes" title="{{ __('Themes') }}" icon="{{ asset('images/symbols/crown.svg') }}">
                             <x-slot:information>
-                                {{ $game->themes?->pluck('name')->join(', ', ' and ') ?: '-' }}
+                                {{ localized_list($game->themes?->pluck('name')) ?: '-' }}
                             </x-slot:information>
                         </x-information-list>
 

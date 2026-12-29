@@ -57,7 +57,7 @@
                 <div class="flex flex-col gap-2 justify-between">
                     <div>
                         <p class="leading-tight line-clamp-2" title="{{ $anime->title }}">{{ $anime->title }}</p>
-                        <p class="text-xs leading-tight opacity-75 line-clamp-2" title="{{ $anime->genres?->pluck('name')->join(', ', ' and ') }}">{{ $anime->genres?->pluck('name')->join(', ', ' and ') }}</p>
+                        <p class="text-xs leading-tight opacity-75 line-clamp-2" title="{{ localized_list($anime->genres?->pluck('name')) }}">{{ localized_list($anime->genres?->pluck('name')) }}</p>
                     </div>
 
                     <x-library-button :model="$anime" />
@@ -114,7 +114,7 @@
                 <div class="flex flex-col gap-2 justify-between">
                     <div>
                         <p class="leading-tight line-clamp-2" title="{{ $game->title }}">{{ $game->title }}</p>
-                        <p class="text-xs leading-tight opacity-75 line-clamp-2" title="{{ $game->genres?->pluck('name')->join(', ', ' and ') }}">{{ $game->genres?->pluck('name')->join(', ', ' and ') }}</p>
+                        <p class="text-xs leading-tight opacity-75 line-clamp-2" title="{{ localized_list($game->genres?->pluck('name')) }}">{{ localized_list($game->genres?->pluck('name')) }}</p>
                     </div>
 
                     <x-library-button :model="$game" />

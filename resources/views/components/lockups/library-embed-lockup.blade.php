@@ -9,7 +9,7 @@
         default => 'w-3/4 max-w-sm sm:w-80 shrink-0 snap-normal snap-start',
     };
     $subtitle = empty($model->tagline)
-        ? $model->genres?->pluck('name')->join(', ', ' and ')
+        ? localized_list($model->genres?->pluck('name'))
         : $model->tagline;
 @endphp
 

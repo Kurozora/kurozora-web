@@ -42,7 +42,7 @@
         @if (!$isViewerLanguage)
             <p class="text-sm text-secondary">{{ __('Not available in your language.') }}</p>
         @elseif ($languageGroups->count() > 1)
-            <p class="text-sm">{{ $primaryLabels->join(', ', ' ' . __('and') . ' ') }}</p>
+            <p class="text-sm">{{ localized_list($primaryLabels) }}</p>
         @endif
 
         <x-slot:footer>

@@ -38,7 +38,7 @@
         <div class="flex gap-2 justify-between">
             <div>
                 <p class="leading-tight line-clamp-2" title="{{ $anime->title }}">{{ $anime->title }}</p>
-                <p class="text-xs leading-tight opacity-75 line-clamp-2" title="{{ empty($anime->tagline) ? $anime->genres?->pluck('name')->join(', ', ' and ') : $anime->tagline }}">{{ empty($anime->tagline) ? $anime->genres?->pluck('name')->join(', ', ' and ') : $anime->tagline }}</p>
+                <p class="text-xs leading-tight opacity-75 line-clamp-2" title="{{ empty($anime->tagline) ? localized_list($anime->genres?->pluck('name')) : $anime->tagline }}">{{ empty($anime->tagline) ? localized_list($anime->genres?->pluck('name')) : $anime->tagline }}</p>
             </div>
 
             <x-library-button :model="$anime" />

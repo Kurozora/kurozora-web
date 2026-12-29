@@ -24,11 +24,11 @@
     $subtitle = $model->tagline;
 
     if (empty($subtitle)) {
-        $subtitle = $model->genres?->pluck('name')->join(', ', ' and ');
+        $subtitle = localized_list($model->genres?->pluck('name'));
     }
 
     if (empty($subtitle)) {
-        $subtitle = $model->themes?->pluck('name')->join(', ', ' and ');
+        $subtitle = localized_list($model->themes?->pluck('name'));
     }
 @endphp
 
