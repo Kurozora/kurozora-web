@@ -28,7 +28,7 @@
             >
                 <x-edge-blur edge="bottom" :bar="false" />
 
-                <div class="relative">
+                <div class="relative xl:safe-area-inset">
                     <div class="flex flex-col flex-wrap text-center items-center">
                         <picture
                             class="relative aspect-square rounded-full overflow-hidden"
@@ -41,7 +41,7 @@
                     </div>
                 </div>
 
-                <div class="absolute bottom-0 left-0 mb-4 ml-4">
+                <div class="absolute bottom-0 left-0 mb-4 ml-4 xl:safe-area-inset">
                     <div class="flex gap-2">
                         <p class="text-3xl font-bold">{{ $platform->name }}</p>
 
@@ -78,7 +78,7 @@
                 </section>
             @endif
 
-            <section class="pb-8">
+            <section class="pb-8 xl:safe-area-inset">
                 <x-section-nav class="pt-4">
                     <x-slot:title>
                         {{ __('Information') }}
