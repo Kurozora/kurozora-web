@@ -12,6 +12,7 @@ use App\Http\Controllers\Web\Profile\MutedController;
 use App\Http\Controllers\Web\Profile\FavoriteController;
 use App\Http\Controllers\Web\Profile\FollowerController;
 use App\Http\Controllers\Web\Profile\FollowingController;
+use App\Http\Controllers\Web\Profile\InCommonController;
 use App\Http\Controllers\Web\Profile\LibraryController;
 use App\Http\Controllers\Web\Profile\PushSubscriptionController;
 use App\Http\Controllers\Web\Profile\RatingController;
@@ -257,6 +258,20 @@ Route::prefix('/profile')
 
                 Route::get('/following', [FollowingController::class, 'index'])
                     ->name('.following');
+
+                Route::get('/in-common', [InCommonController::class, 'index'])
+                    ->middleware('auth')
+                    ->name('.in-common');
+
+                Route::get('/in-common/{section}', [InCommonController::class, 'show'])
+                    ->where('section', 'loved|disagreements|discoveries|titles')
+                    ->middleware('auth')
+                    ->name('.in-common.section');
+
+                Route::get('/in-common/{section}/random', [InCommonController::class, 'random'])
+                    ->where('section', 'loved|disagreements|discoveries|titles')
+                    ->middleware('auth')
+                    ->name('.in-common.random');
 
                 Route::get('/ratings', [RatingController::class, 'index'])
                     ->name('.ratings');

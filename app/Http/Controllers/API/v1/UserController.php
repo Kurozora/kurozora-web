@@ -3,15 +3,19 @@
 namespace App\Http\Controllers\API\v1;
 
 use App\Contracts\DeletesUsers;
+use App\Enums\InCommonSection;
+use App\Enums\RatingComparison;
 use App\Enums\ReviewKind;
 use App\Events\ModelViewed;
 use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\DeleteUserRequest;
+use App\Http\Requests\GetInCommonRequest;
 use App\Http\Requests\GetUserIndexRequest;
 use App\Http\Requests\GetUserPostsRequest;
 use App\Http\Requests\GetUserReviewsRequest;
 use App\Http\Requests\ResetPassword;
+use App\Http\Resources\InCommonResource;
 use App\Http\Resources\MediaRatingResource;
 use App\Http\Resources\PostResource;
 use App\Http\Resources\ProfileShowcaseResource;
@@ -20,6 +24,7 @@ use App\Http\Resources\UserResourceIdentity;
 use App\Models\MediaRating;
 use App\Models\User;
 use App\Services\ProfileShowcaseService;
+use App\Services\TasteMatchService;
 use App\Support\PostThreads;
 use App\Traits\Controller\WithStateVersionETag;
 use BenSampo\Enum\Exceptions\InvalidEnumKeyException;
@@ -101,6 +106,47 @@ class UserController extends Controller
             'data' => ProfileShowcaseResource::collection([
                 new ProfileShowcaseService($user, auth()->user())
             ])
+        ]);
+    }
+
+    /**
+     * Returns what the authenticated user has in common with a user.
+     *
+     * @param GetInCommonRequest $request
+     * @param User               $user
+     *
+     * @return JsonResponse
+     */
+    public function inCommon(GetInCommonRequest $request, User $user): JsonResponse
+    {
+        $data = $request->validated();
+        $tasteMatch = TasteMatchService::between($user, $request->user());
+        $nextPageURL = null;
+
+        if (!$tasteMatch->hasMatch()) {
+            $sections = collect();
+        } elseif (isset($data['section'])) {
+            $section = InCommonSection::fromValue((int) $data['section']);
+            $comparison = isset($data['comparison']) ? RatingComparison::fromValue((int) $data['comparison']) : null;
+            $rows = $tasteMatch->search($section, $tasteMatch->criteria($section, $request->searchRequest()));
+            $entries = $tasteMatch->paginate($tasteMatch->compared($rows, $comparison), (int) ($data['limit'] ?? 25), (int) ($data['page'] ?? 1))
+                ->withPath($request->url())
+                ->appends($request->safe()->except('page'));
+            $nextPageURL = $entries->nextPageUrl() === null ? null : str_replace($request->root(), '', $entries->nextPageUrl());
+            $sections = collect([[
+                'section' => $section,
+                'entries' => $entries->getCollection(),
+                'hasMore' => $entries->hasMorePages(),
+                'comparisonCounts' => $tasteMatch->comparisonCounts($rows),
+                'years' => $tasteMatch->years($section),
+            ]]);
+        } else {
+            $sections = $tasteMatch->sections();
+        }
+
+        return JSONResult::success([
+            'data' => [new InCommonResource($tasteMatch, $sections)],
+            'next' => $nextPageURL,
         ]);
     }
 

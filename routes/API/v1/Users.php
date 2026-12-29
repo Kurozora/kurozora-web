@@ -154,6 +154,10 @@ Route::prefix('/users')
                 Route::get('/showcase', [UserController::class, 'showcase'])
                     ->middleware('auth.kurozora:optional')
                     ->name('.showcase');
+
+                Route::get('/in-common', [UserController::class, 'inCommon'])
+                    ->middleware('auth.kurozora')
+                    ->name('.in-common');
             });
 
         Route::get('/search/{user:slug}', [UserController::class, 'search'])

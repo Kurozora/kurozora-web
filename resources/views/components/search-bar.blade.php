@@ -1,4 +1,4 @@
-@props(['criteria', 'action', 'id' => 'search-bar', 'hidden' => [], 'scope' => null])
+@props(['criteria', 'action', 'id' => 'search-bar', 'hidden' => [], 'placeholder' => __('I’m searching for…'), 'hasLetters' => true, 'scope' => null])
 
 @php
     $isIdle = $scope !== null && $criteria->search === '';
@@ -11,7 +11,7 @@
 
     <div class="gap-2 items-center mt-4 mb-4 pl-4 pr-4 space-y-2 sm:flex sm:space-y-0">
         <div class="flex flex-1 gap-2 items-center" data-search-bar-field>
-            <x-input class="w-full" type="search" name="q" value="{{ $criteria->search }}" placeholder="{{ __('I’m searching for…') }}" />
+            <x-input class="w-full" type="search" name="q" value="{{ $criteria->search }}" placeholder="{{ $placeholder }}" />
 
             <x-search-hint-button />
         </div>
@@ -21,7 +21,7 @@
 
             @if (!$isIdle)
                 {{-- Order --}}
-                <x-search-order-dropdown :criteria="$criteria" />
+                <x-search-order-dropdown :criteria="$criteria" :has-letters="$hasLetters" />
 
                 {{-- Filter --}}
                 @if (!empty($criteria->filter))

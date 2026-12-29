@@ -9,6 +9,7 @@ use App\Models\Game;
 use App\Models\Manga;
 use App\Models\User;
 use App\Services\ProfileShowcaseService;
+use App\Services\TasteMatchService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
 use Illuminate\View\Component;
@@ -35,6 +36,20 @@ class Showcase extends Component
      * @var bool $showsHighestRated
      */
     public bool $showsHighestRated;
+
+    /**
+     * The titles the user has in common with the viewer.
+     *
+     * @var Collection $inCommon
+     */
+    public Collection $inCommon;
+
+    /**
+     * What the user has in common with the viewer in one sentence.
+     *
+     * @var string $inCommonSummary
+     */
+    public string $inCommonSummary;
 
     /**
      * The totals of the library keyed by library kind.
@@ -88,8 +103,11 @@ class Showcase extends Component
         $showcase = new ProfileShowcaseService($user, auth()->user());
         $inProgress = $showcase->inProgress();
         $favorites = $showcase->favorites();
+        $tasteMatch = new TasteMatchService($user, auth()->user());
 
         $this->user = $user;
+        $this->inCommon = $tasteMatch->hasMatch() ? $tasteMatch->shelf() : collect();
+        $this->inCommonSummary = $tasteMatch->summary();
         $this->showsHighestRated = $favorites->isEmpty();
         $this->favorites = $this->showsHighestRated ? $showcase->highestRated() : $favorites;
         $this->tracking = $showcase->tracking();

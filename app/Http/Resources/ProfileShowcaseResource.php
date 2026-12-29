@@ -6,12 +6,15 @@ use App\Models\Anime;
 use App\Models\Game;
 use App\Models\Manga;
 use App\Services\ProfileShowcaseService;
+use App\Services\TasteMatchService;
+use App\Traits\ReferencesTitles;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Collection;
 
 class ProfileShowcaseResource extends JsonResource
 {
+    use ReferencesTitles;
+
     /**
      * The resource instance.
      *
@@ -32,7 +35,9 @@ class ProfileShowcaseResource extends JsonResource
         $favorites = $this->resource->favorites();
         $highestRated = $favorites->isEmpty() ? $this->resource->highestRated() : collect();
         $inProgress = $this->resource->inProgress();
-        $titles = $favorites->concat($highestRated)->concat($inProgress['titles']);
+        $tasteMatch = new TasteMatchService($user, $request->user());
+        $inCommon = $tasteMatch->hasMatch() ? $tasteMatch->shelf() : collect();
+        $titles = $favorites->concat($highestRated)->concat($inProgress['titles'])->concat($inCommon);
 
         return [
             'id' => (string) $user->id,
@@ -47,17 +52,14 @@ class ProfileShowcaseResource extends JsonResource
                     'watchedCount' => (int) ($inProgress['watchedCounts'][$title->id] ?? 0),
                 ])->values(),
                 'tracking' => $this->tracking(),
+                'inCommon' => $tasteMatch->hasMatch() ? [
+                    'count' => $tasteMatch->count(),
+                    'alikeCount' => $tasteMatch->alikeCount(),
+                    'titles' => $this->references($inCommon),
+                ] : null,
             ],
             'relationships' => [
-                'shows' => [
-                    'data' => AnimeResourceBasic::collection($this->titles($titles, Anime::class)),
-                ],
-                'literatures' => [
-                    'data' => LiteratureResourceBasic::collection($this->titles($titles, Manga::class)),
-                ],
-                'games' => [
-                    'data' => GameResourceBasic::collection($this->titles($titles, Game::class)),
-                ],
+                ...$this->titleRelationships($titles),
                 'achievements' => [
                     'data' => AchievementResource::collection($this->resource->achievements()),
                 ],
@@ -82,47 +84,5 @@ class ProfileShowcaseResource extends JsonResource
             ])
             ->values()
             ->all();
-    }
-
-    /**
-     * Returns the titles of the given type without repeats.
-     *
-     * @param Collection $titles
-     * @param string     $type
-     *
-     * @return Collection
-     */
-    protected function titles(Collection $titles, string $type): Collection
-    {
-        return $titles->whereInstanceOf($type)
-            ->unique('id')
-            ->values();
-    }
-
-    /**
-     * Returns what tells the given titles apart in the relationships.
-     *
-     * @param Collection $titles
-     *
-     * @return Collection
-     */
-    protected function references(Collection $titles): Collection
-    {
-        return $titles->map(fn (Anime|Manga|Game $title) => $this->reference($title));
-    }
-
-    /**
-     * Returns what tells the title apart in the relationships.
-     *
-     * @param Anime|Manga|Game $title
-     *
-     * @return array
-     */
-    protected function reference(Anime|Manga|Game $title): array
-    {
-        return [
-            'kind' => ProfileShowcaseService::kind($title),
-            'id' => (string) $title->id,
-        ];
     }
 }

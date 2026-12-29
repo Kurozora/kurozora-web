@@ -15,15 +15,23 @@
                 </x-slot:action>
             </x-section-nav>
 
-            <div class="flex gap-3 items-end pl-4 pr-4 overflow-x-scroll no-scrollbar">
-                @foreach ($favorites as $title)
-                    <div class="relative flex shrink-0">
-                        <x-lockups.media-poster :model="$title" :kind="$kind($title)" />
+            <x-user.title-shelf :titles="$favorites" />
+        </section>
+    @endif
 
-                        <x-catalog-link class="absolute top-0 left-0 w-full h-full" :model="$title" aria-label="{{ $title->title }}" />
-                    </div>
-                @endforeach
-            </div>
+    @if ($inCommon->isNotEmpty())
+        <section class="min-w-0">
+            <x-section-nav>
+                <x-slot:title>{{ __('In Common') }}</x-slot:title>
+
+                <x-slot:description>{{ $inCommonSummary }}</x-slot:description>
+
+                <x-slot:action>
+                    <x-section-nav-link class="whitespace-nowrap" href="{{ route('profile.in-common', $user) }}">{{ __('See All') }}</x-section-nav-link>
+                </x-slot:action>
+            </x-section-nav>
+
+            <x-user.title-shelf :titles="$inCommon" />
         </section>
     @endif
 
