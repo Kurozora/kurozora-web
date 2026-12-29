@@ -8,6 +8,7 @@ export default class SearchFilterSheet {
     #groupSelector = '[data-filter-name]'
     #optionSelector = '[data-filter-option]'
     #rowSelector = '[data-filter-row]'
+    #menuSelector = '[data-filter-menu]'
     #fieldSelector = 'input, select'
     #onApply = null
 
@@ -206,16 +207,22 @@ export default class SearchFilterSheet {
 
         option.toggleAttribute('data-selected', isSelected)
         option.toggleAttribute('data-excluded', isExcluded)
-        option.setAttribute('aria-pressed', state === '' ? 'false' : 'true')
-        option.classList.toggle('bg-tint', isSelected)
-        option.classList.toggle('btn-text-tinted', isSelected)
-        option.classList.toggle('bg-secondary', !isSelected)
-        option.classList.toggle('hover:bg-tertiary', !isSelected)
-        title.classList.toggle('line-through', isExcluded)
-        title.classList.toggle('text-secondary', isExcluded)
 
-        for (const detail of option.querySelectorAll('[data-filter-detail]')) {
-            detail.classList.toggle('text-secondary', !isSelected)
+        if (option.closest(this.#menuSelector)) {
+            option.setAttribute('aria-checked', String(isSelected))
+
+            for (const mark of option.querySelectorAll('[data-filter-mark]')) {
+                mark.classList.toggle('invisible', mark.dataset.filterMark !== state)
+            }
+        } else {
+            option.setAttribute('aria-pressed', state === '' ? 'false' : 'true')
+            this.#tint(option, isSelected)
+            title.classList.toggle('line-through', isExcluded)
+            title.classList.toggle('text-secondary', isExcluded)
+
+            for (const detail of option.querySelectorAll('[data-filter-detail]')) {
+                detail.classList.toggle('text-secondary', !isSelected)
+            }
         }
 
         if (option.closest('[data-filter-single]')) {
@@ -229,9 +236,20 @@ export default class SearchFilterSheet {
         }
     }
 
+    #tint(button, isTinted) {
+        button.classList.toggle('bg-tint', isTinted)
+        button.classList.toggle('btn-text-tinted', isTinted)
+        button.classList.toggle('bg-secondary', !isTinted)
+        button.classList.toggle('hover:bg-tertiary', !isTinted)
+    }
+
     #update(sheet) {
         for (const row of sheet.querySelectorAll(this.#rowSelector)) {
             this.#updateRow(row)
+        }
+
+        for (const menu of sheet.querySelectorAll(this.#menuSelector)) {
+            this.#updateMenu(menu)
         }
 
         const isEmpty = [...sheet.querySelectorAll(this.#optionSelector)].every((option) => this.#state(option) === '')
@@ -259,6 +277,30 @@ export default class SearchFilterSheet {
             label.textContent = field.value === '' ? label.dataset.filterValue : this.#formatDate(field.value)
             row.querySelector('[data-filter-clear]').classList.toggle('invisible', field.value === '')
             row.querySelector('[data-filter-chevrons]').classList.toggle('invisible', field.value !== '')
+        }
+    }
+
+    #updateMenu(menu) {
+        const options = [...menu.querySelectorAll(this.#optionSelector)]
+        const picked = ['included', 'excluded'].flatMap((state) => options.filter((option) => this.#state(option) === state))
+        const names = picked.map((option) => option.querySelector('[data-filter-title]').textContent.trim())
+        const button = menu.querySelector('[data-filter-menu-button]')
+        const value = menu.querySelector('[data-filter-menu-value]')
+        const isSet = picked.length > 0
+
+        value.textContent = names[0] ?? value.dataset.filterMenuValue
+        value.classList.toggle('line-through', isSet && this.#state(picked[0]) === 'excluded')
+        menu.querySelector('[data-filter-menu-count]').textContent = picked.length > 1 ? `+${picked.length - 1}` : ''
+        menu.querySelector('[data-filter-menu-detail]').classList.toggle('text-secondary', !isSet)
+        this.#tint(button, isSet)
+
+        if (isSet) {
+            const title = menu.querySelector('[data-filter-menu-title]').textContent.trim()
+            const labels = picked.map((option, index) => option.getAttribute('aria-label') ?? names[index])
+
+            button.setAttribute('aria-label', [title, ...labels].join(', '))
+        } else {
+            button.removeAttribute('aria-label')
         }
     }
 

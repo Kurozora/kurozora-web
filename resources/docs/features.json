@@ -699,6 +699,60 @@
             }
         },
         {
+            "id": "database.languages",
+            "label": "Dub & subtitle languages",
+            "description": "See every language a title is known to be dubbed and subtitled in, right on its page.",
+            "support": {
+                "kurozora": {
+                    "value": true,
+                    "note": "Also covers the languages manga is published in, and the audio, subtitle, and interface languages of games."
+                },
+                "anidb": {
+                    "value": true,
+                    "note": "Listed per release group."
+                },
+                "myanimelist": {
+                    "value": false
+                },
+                "anilist": {
+                    "value": false
+                },
+                "anime-planet": {
+                    "value": "partial",
+                    "note": "English dubs only, based on its voice actor credits."
+                },
+                "kitsu": {
+                    "value": "partial",
+                    "note": "Recorded per streaming link, not for the title itself."
+                },
+                "notify-moe": {
+                    "value": false
+                },
+                "imdb": {
+                    "value": false,
+                    "note": "Dubbed languages aren't accepted on title pages."
+                },
+                "livechart": {
+                    "value": "partial",
+                    "note": "Shown per streaming service and release schedule, not for the title itself."
+                },
+                "simkl": {
+                    "value": "partial",
+                    "note": "Marks episodes that likely have an English dub, without a list of languages."
+                },
+                "thetvdb": {
+                    "value": "partial",
+                    "note": "Its data has fields for movies, but none for series."
+                },
+                "tmdb": {
+                    "value": false
+                },
+                "trakt": {
+                    "value": false
+                }
+            }
+        },
+        {
             "id": "database.music",
             "label": "Theme songs & anime music",
             "description": "Opening, ending, and insert songs for each show, linked to the people who sing them.",

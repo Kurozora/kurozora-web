@@ -26,7 +26,7 @@ class ImportMangaLanguages extends Command
      *
      * @var string
      */
-    protected $description = 'Imports the languages manga are published in.';
+    protected $description = 'Imports the original language of manga.';
 
     /**
      * The number of rows written per chunk.
@@ -54,11 +54,10 @@ class ImportMangaLanguages extends Command
         $languageIDs = collect(Language::codes())->flip();
         $morphClass = (new Manga)->getMorphClass();
         $written = 0;
-        $counts = ['origin' => 0, 'translation' => 0, 'unmapped' => 0];
+        $counts = ['origin' => 0, 'unmapped' => 0];
 
         Manga::withoutGlobalScopes()
             ->whereNull('deleted_at')
-            ->with('translations')
             ->select(['id', 'country_id'])
             ->orderBy('id')
             ->chunkById(self::CHUNK_SIZE, function ($mangas) use (&$written, &$counts, $morphClass, $languageIDs, $isDryRun) {
@@ -73,16 +72,6 @@ class ImportMangaLanguages extends Command
                     } else {
                         $rows[] = ['model_id' => $manga->id, 'model_type' => $morphClass, 'language_id' => $originID, 'type' => LanguageSupportType::Text];
                         $counts['origin']++;
-                    }
-
-                    // A localized title means the manga is published in that language.
-                    foreach ($manga->translationLanguages as $language) {
-                        if ($language->code === $originCode) {
-                            continue;
-                        }
-
-                        $rows[] = ['model_id' => $manga->id, 'model_type' => $morphClass, 'language_id' => $language->value, 'type' => LanguageSupportType::Text];
-                        $counts['translation']++;
                     }
                 }
 
@@ -101,7 +90,6 @@ class ImportMangaLanguages extends Command
             });
 
         $this->line('  ' . $counts['origin'] . ' original language(s).');
-        $this->line('  ' . $counts['translation'] . ' translation(s).');
 
         if ($counts['unmapped'] > 0) {
             $this->warn('  ' . $counts['unmapped'] . ' manga have a country with no mapped language and got no original language.');

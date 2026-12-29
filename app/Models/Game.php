@@ -18,6 +18,7 @@ use App\Enums\UserLibraryStatus;
 use App\Support\BreadcrumbNode;
 use App\Support\ContributionField;
 use App\Support\FilterOptions;
+use App\Support\IndexedValues;
 use App\Support\MediaContributionFields;
 use App\Support\OrderOptions;
 use App\Traits\InteractsWithMediaExtension;
@@ -596,6 +597,7 @@ class Game extends KModel implements HasMedia, Sitemapable
             $preferredTvRating = 4;
         }
 
+        $indexedValues = IndexedValues::offeredBy(self::class);
         $filter = [];
 
         if (auth()->check()) {
@@ -647,6 +649,11 @@ class Game extends KModel implements HasMedia, Sitemapable
                 'options' => FilterOptions::PLAY_DURATIONS,
                 'selected' => null,
             ],
+            ...FilterOptions::languageFilters([
+                'audio_languages' => __('Audio'),
+                'subtitle_languages' => __('Subtitles'),
+                'interface_languages' => __('Interface'),
+            ], $indexedValues),
             'genres:id' => [
                 'title' => __('Genres'),
                 'type' => 'multiselect',
@@ -668,12 +675,7 @@ class Game extends KModel implements HasMedia, Sitemapable
             'country_id' => [
                 'title' => __('Country of Origin'),
                 'type' => 'multiselect',
-                'options' => [
-                    'cn' => 'China',
-                    'jp' => 'Japan',
-                    'kr' => 'Korea',
-                    'us' => 'United States',
-                ],
+                'options' => FilterOptions::countries($indexedValues['country_id']),
                 'selected' => null,
             ],
             'publication_season' => [
@@ -959,7 +961,7 @@ class Game extends KModel implements HasMedia, Sitemapable
     protected function makeAllSearchableUsing(Builder $query): Builder
     {
         return $query->withoutGlobalScopes()
-            ->with(['genres', 'mediaStat', 'themes', 'translations']);
+            ->with(['genres', 'mediaLanguages', 'mediaStat', 'themes', 'translations']);
     }
 
     /**
@@ -970,7 +972,7 @@ class Game extends KModel implements HasMedia, Sitemapable
      */
     public function makeSearchableUsing(BaseCollection $models): BaseCollection
     {
-        return EloquentCollection::make($models)->loadMissing(['genres', 'mediaStat', 'themes', 'translations']);
+        return EloquentCollection::make($models)->loadMissing(['genres', 'mediaLanguages', 'mediaStat', 'themes', 'translations']);
     }
 
     /**
@@ -981,8 +983,11 @@ class Game extends KModel implements HasMedia, Sitemapable
     public function toSearchableArray(): array
     {
         $game = $this->toArray();
-        unset($game['media']);
+        unset($game['media'], $game['media_languages']);
         $game['letter'] = str_index($this->original_title);
+        $game['audio_languages'] = $this->languageCodesSupporting(LanguageSupportType::Audio());
+        $game['subtitle_languages'] = $this->languageCodesSupporting(LanguageSupportType::Subtitles());
+        $game['interface_languages'] = $this->languageCodesSupporting(LanguageSupportType::Interface());
         $game['languages'] = $this->translationLanguages
             ->map(fn (Language $language) => $language->toSearchableArray());
         $game['media_stat'] = $this->mediaStat?->toSearchableArray();

@@ -107,8 +107,16 @@ export default class DialogStack {
         }
 
         const dialog = this.#openDialogs.at(-1)
+        const menu = [...dialog.panel.querySelectorAll('[data-dropdown-surface]')].find((surface) => surface.offsetParent !== null)
 
         event.stopImmediatePropagation()
+
+        if (menu) {
+            window.dispatchEvent(new CustomEvent('menu-opened'))
+            window.Alpine.$data(menu).$refs.trigger?.querySelector('button')?.focus({ preventScroll: true })
+            return
+        }
+
         this.remove(dialog)
         dialog.close()
     }

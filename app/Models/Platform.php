@@ -7,6 +7,7 @@ use App\Enums\ContributionRisk;
 use App\Enums\MediaCollection;
 use App\Enums\PlatformType;
 use App\Support\ContributionField;
+use App\Support\IndexedValues;
 use App\Support\LookupContributionFields;
 use App\Support\OrderOptions;
 use App\Traits\InteractsWithMediaExtension;
@@ -261,6 +262,8 @@ class Platform extends KModel implements HasMedia, Sitemapable
      */
     public static function webSearchFilters(): array
     {
+        $generations = IndexedValues::offeredBy(self::class)['generation'];
+
         $filter = [
             'type' => [
                 'title' => __('Type'),
@@ -271,7 +274,7 @@ class Platform extends KModel implements HasMedia, Sitemapable
             'generation' => [
                 'title' => __('Generation'),
                 'type' => 'multiselect',
-                'options' => array_combine(range(1, 9), range(1, 9)),
+                'options' => array_combine($generations, $generations),
                 'selected' => null,
             ],
             'started_at' => [

@@ -40,6 +40,7 @@ use App\Models\User;
 use App\Models\UserLibrary;
 use App\Scopes\IgnoreListScope;
 use App\Support\DiscoverFeed;
+use App\Support\IndexedValues;
 use App\Support\ScheduleFilter;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -48,6 +49,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Pagination\LengthAwarePaginator as ConcreteLengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Laravel\Scout\Builder;
+use Meilisearch\Exceptions\ExceptionInterface;
 use Uri;
 
 class SearchController extends Controller
@@ -844,6 +846,40 @@ class SearchController extends Controller
 
         return JSONResult::success([
             'data' => SearchQuery::suggest($data['query'], $data['limit'] ?? 5),
+        ]);
+    }
+
+    /**
+     * Returns the languages, countries and generations each search type can be filtered on.
+     *
+     * @return JsonResponse
+     * @throws ExceptionInterface
+     */
+    public function filters(): JsonResponse
+    {
+        $values = IndexedValues::of([Anime::class, Manga::class, Game::class, Platform::class]);
+
+        return JSONResult::success([
+            'data' => [
+                SearchType::Shows => [
+                    'audioLanguages' => $values[Anime::class]['audio_languages'],
+                    'subtitleLanguages' => $values[Anime::class]['subtitle_languages'],
+                    'countries' => $values[Anime::class]['country_id'],
+                ],
+                SearchType::Literatures => [
+                    'textLanguages' => $values[Manga::class]['text_languages'],
+                    'countries' => $values[Manga::class]['country_id'],
+                ],
+                SearchType::Games => [
+                    'audioLanguages' => $values[Game::class]['audio_languages'],
+                    'subtitleLanguages' => $values[Game::class]['subtitle_languages'],
+                    'interfaceLanguages' => $values[Game::class]['interface_languages'],
+                    'countries' => $values[Game::class]['country_id'],
+                ],
+                SearchType::Platforms => [
+                    'generations' => $values[Platform::class]['generation'],
+                ],
+            ],
         ]);
     }
 

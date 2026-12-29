@@ -86,6 +86,23 @@ trait HasMediaLanguages
     }
 
     /**
+     * Get the codes of the languages the model supports for the given support type.
+     *
+     * @param LanguageSupportType $type
+     * @return array
+     */
+    protected function languageCodesSupporting(LanguageSupportType $type): array
+    {
+        return $this->mediaLanguages
+            ->filter(fn (MediaLanguage $mediaLanguage) => $mediaLanguage->type->is($type))
+            ->map(fn (MediaLanguage $mediaLanguage) => $mediaLanguage->language?->code)
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
      * Get the language the model was originally made in.
      *
      * @return string|null

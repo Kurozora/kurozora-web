@@ -42,6 +42,7 @@ use App\Traits\Model\HasVideos;
 use App\Traits\Model\HasTranslations;
 use App\Support\BreadcrumbNode;
 use App\Support\ContributionField;
+use App\Support\IndexedValues;
 use App\Support\MediaContributionFields;
 use App\Support\OrderOptions;
 use App\Support\SoftDeleteCascade;
@@ -982,7 +983,7 @@ class Anime extends KModel implements HasMedia, Sitemapable
     protected function makeAllSearchableUsing(Builder $query): Builder
     {
         return $query->withoutGlobalScopes()
-            ->with(['genres', 'mediaStat', 'themes', 'translations']);
+            ->with(['genres', 'mediaLanguages', 'mediaStat', 'themes', 'translations']);
     }
 
     /**
@@ -993,7 +994,7 @@ class Anime extends KModel implements HasMedia, Sitemapable
      */
     public function makeSearchableUsing(BaseCollection $models): BaseCollection
     {
-        return EloquentCollection::make($models)->loadMissing(['genres', 'mediaStat', 'themes', 'translations']);
+        return EloquentCollection::make($models)->loadMissing(['genres', 'mediaLanguages', 'mediaStat', 'themes', 'translations']);
     }
 
     /**
@@ -1004,8 +1005,10 @@ class Anime extends KModel implements HasMedia, Sitemapable
     public function toSearchableArray(): array
     {
         $anime = $this->toArray();
-        unset($anime['media'], $anime['external_urls']);
+        unset($anime['media'], $anime['media_languages'], $anime['external_urls']);
         $anime['letter'] = str_index($this->original_title);
+        $anime['audio_languages'] = $this->languageCodesSupporting(LanguageSupportType::Audio());
+        $anime['subtitle_languages'] = $this->languageCodesSupporting(LanguageSupportType::Subtitles());
         $anime['languages'] = $this->translationLanguages
             ->map(fn (Language $language) => $language->toSearchableArray());
         $anime['media_stat'] = $this->mediaStat?->toSearchableArray();
@@ -1319,6 +1322,7 @@ class Anime extends KModel implements HasMedia, Sitemapable
             $preferredTvRating = 4;
         }
 
+        $indexedValues = IndexedValues::offeredBy(self::class);
         $filter = [];
 
         if (auth()->check()) {
@@ -1370,6 +1374,10 @@ class Anime extends KModel implements HasMedia, Sitemapable
                 'options' => FilterOptions::SCREEN_DURATIONS,
                 'selected' => null,
             ],
+            ...FilterOptions::languageFilters([
+                'audio_languages' => __('Audio'),
+                'subtitle_languages' => __('Subtitles'),
+            ], $indexedValues),
             'genres:id' => [
                 'title' => __('Genres'),
                 'type' => 'multiselect',
@@ -1391,12 +1399,7 @@ class Anime extends KModel implements HasMedia, Sitemapable
             'country_id' => [
                 'title' => __('Country of Origin'),
                 'type' => 'multiselect',
-                'options' => [
-                    'cn' => 'China',
-                    'jp' => 'Japan',
-                    'kr' => 'Korea',
-                    'us' => 'United States',
-                ],
+                'options' => FilterOptions::countries($indexedValues['country_id']),
                 'selected' => null,
             ],
             'air_season' => [

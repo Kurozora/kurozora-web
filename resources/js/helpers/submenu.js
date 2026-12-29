@@ -173,7 +173,7 @@ export default class Submenu {
 
         document.addEventListener('click', (event) => {
             const item = event.target.closest('[data-menu-item]')
-            if (!item) {
+            if (!item || item.closest('[data-keeps-menu-open]')) {
                 return
             }
 

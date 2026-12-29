@@ -49,10 +49,25 @@
                     </svg>
                 @endif
 
-                @foreach ($sections as $key => $filter)
+                @foreach ($sections->groupBy(fn (array $filter, string $key) => $filter['section'] ?? $key, true) as $filters)
                     @php
+                        $key = $filters->keys()->first();
+                        $filter = $filters->first();
                         $selected = $filter['selected'];
                     @endphp
+
+                    @isset($filter['section'])
+                        <section class="flex flex-col gap-3">
+                            <h3 class="pl-4 pr-4 text-xl font-bold">{{ $filter['section'] }}</h3>
+
+                            <div class="grid gap-4 pl-4 pr-4" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+                                @foreach ($filters as $menuKey => $menuFilter)
+                                    <x-search-filter.menu :name="'filter[' . $menuKey . ']'" :filter="$menuFilter" />
+                                @endforeach
+                            </div>
+                        </section>
+                        @continue
+                    @endisset
 
                     <section class="flex flex-col gap-3">
                         <h3 class="pl-4 pr-4 text-xl font-bold">{{ $filter['title'] }}</h3>

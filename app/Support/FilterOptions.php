@@ -3,6 +3,9 @@
 namespace App\Support;
 
 use Carbon\Month;
+use Closure;
+use Collator;
+use Locale;
 
 final class FilterOptions
 {
@@ -75,6 +78,80 @@ final class FilterOptions
      * @var string[]
      */
     const array AGES = ['0-12' => '0-12', '13-17' => '13-17', '18-29' => '18-29', '30-' => '30+'];
+
+    /**
+     * The language filters of a title.
+     *
+     * @param string[] $titles
+     * @param array[]  $values
+     *
+     * @return array[]
+     */
+    public static function languageFilters(array $titles, array $values): array
+    {
+        $filters = [];
+
+        foreach ($titles as $attribute => $title) {
+            $codes = $values[$attribute];
+
+            $filters[$attribute] = [
+                'title' => $title,
+                'section' => __('Languages'),
+                'type' => 'multiselect',
+                'options' => self::languages($codes),
+                'suggested' => array_values(array_intersect(array_unique([app()->getLocale(), 'ja']), $codes)),
+                'selected' => null,
+            ];
+        }
+
+        return $filters;
+    }
+
+    /**
+     * The names of the given languages keyed by their code, in alphabetical order.
+     *
+     * @param string[] $codes
+     *
+     * @return array
+     */
+    public static function languages(array $codes): array
+    {
+        return self::sortedNames($codes, fn (string $code, string $locale) => mb_ucfirst(Locale::getDisplayLanguage($code, $locale)));
+    }
+
+    /**
+     * The names of the given countries keyed by their code, in alphabetical order.
+     *
+     * @param string[] $codes
+     *
+     * @return array
+     */
+    public static function countries(array $codes): array
+    {
+        return self::sortedNames($codes, fn (string $code, string $locale) => Locale::getDisplayRegion('-' . $code, $locale));
+    }
+
+    /**
+     * The names of the given codes in alphabetical order.
+     *
+     * @param string[] $codes
+     * @param Closure  $name
+     *
+     * @return array
+     */
+    private static function sortedNames(array $codes, Closure $name): array
+    {
+        $locale = app()->getLocale();
+        $names = [];
+
+        foreach ($codes as $code) {
+            $names[$code] = $name($code, $locale);
+        }
+
+        new Collator($locale)->asort($names);
+
+        return $names;
+    }
 
     /**
      * The months of the year keyed by their number.

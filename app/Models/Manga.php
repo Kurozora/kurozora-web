@@ -18,6 +18,7 @@ use App\Enums\UserLibraryStatus;
 use App\Support\BreadcrumbNode;
 use App\Support\ContributionField;
 use App\Support\FilterOptions;
+use App\Support\IndexedValues;
 use App\Support\MediaContributionFields;
 use App\Support\OrderOptions;
 use App\Traits\InteractsWithMediaExtension;
@@ -590,6 +591,7 @@ class Manga extends KModel implements HasMedia, Sitemapable
             $preferredTvRating = 4;
         }
 
+        $indexedValues = IndexedValues::offeredBy(self::class);
         $filter = [];
 
         if (auth()->check()) {
@@ -641,6 +643,7 @@ class Manga extends KModel implements HasMedia, Sitemapable
                 'options' => FilterOptions::READ_DURATIONS,
                 'selected' => null,
             ],
+            ...FilterOptions::languageFilters(['text_languages' => __('Language')], $indexedValues),
             'genres:id' => [
                 'title' => __('Genres'),
                 'type' => 'multiselect',
@@ -662,12 +665,7 @@ class Manga extends KModel implements HasMedia, Sitemapable
             'country_id' => [
                 'title' => __('Country of Origin'),
                 'type' => 'multiselect',
-                'options' => [
-                    'cn' => 'China',
-                    'jp' => 'Japan',
-                    'kr' => 'Korea',
-                    'us' => 'United States',
-                ],
+                'options' => FilterOptions::countries($indexedValues['country_id']),
                 'selected' => null,
             ],
             'publication_season' => [
@@ -1002,7 +1000,7 @@ class Manga extends KModel implements HasMedia, Sitemapable
     protected function makeAllSearchableUsing(Builder $query): Builder
     {
         return $query->withoutGlobalScopes()
-            ->with(['genres', 'mediaStat', 'themes', 'translations']);
+            ->with(['genres', 'mediaLanguages', 'mediaStat', 'themes', 'translations']);
     }
 
     /**
@@ -1013,7 +1011,7 @@ class Manga extends KModel implements HasMedia, Sitemapable
      */
     public function makeSearchableUsing(BaseCollection $models): BaseCollection
     {
-        return EloquentCollection::make($models)->loadMissing(['genres', 'mediaStat', 'themes', 'translations']);
+        return EloquentCollection::make($models)->loadMissing(['genres', 'mediaLanguages', 'mediaStat', 'themes', 'translations']);
     }
 
     /**
@@ -1024,8 +1022,9 @@ class Manga extends KModel implements HasMedia, Sitemapable
     public function toSearchableArray(): array
     {
         $manga = $this->toArray();
-        unset($manga['media'], $manga['external_urls']);
+        unset($manga['media'], $manga['media_languages'], $manga['external_urls']);
         $manga['letter'] = str_index($this->original_title);
+        $manga['text_languages'] = $this->languageCodesSupporting(LanguageSupportType::Text());
         $manga['languages'] = $this->translationLanguages
             ->map(fn (Language $language) => $language->toSearchableArray());
         $manga['media_stat'] = $this->mediaStat?->toSearchableArray();

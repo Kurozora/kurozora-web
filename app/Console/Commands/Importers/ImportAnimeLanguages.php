@@ -30,7 +30,7 @@ class ImportAnimeLanguages extends Command
      *
      * @var string
      */
-    protected $description = 'Imports the audio and subtitle languages anime are available in.';
+    protected $description = 'Imports the audio languages of anime.';
 
     /**
      * The published dub listing.
@@ -83,32 +83,29 @@ class ImportAnimeLanguages extends Command
 
         $morphClass = (new Anime)->getMorphClass();
         $written = 0;
-        $counts = ['origin' => 0, 'dub' => 0, 'subtitle' => 0, 'unmapped' => 0, 'locked' => 0];
-        $locks = FieldLock::where('model_type', '=', $morphClass)
+        $counts = ['origin' => 0, 'dub' => 0, 'unmapped' => 0, 'locked' => 0];
+        $lockedAudio = FieldLock::where('model_type', '=', $morphClass)
             ->whereNull('released_at')
             ->whereRaw('(blocks & ?) <> 0', [LockScope::Importers])
             ->where(function ($query) {
                 $query->whereNull('field')
-                    ->orWhereIn('field', ['audio_languages', 'subtitle_languages']);
+                    ->orWhere('field', '=', 'audio_languages');
             })
-            ->get(['model_id', 'field']);
-        $lockedAudio = $locks->where('field', '!==', 'subtitle_languages')->pluck('model_id')->flip();
-        $lockedSubtitles = $locks->where('field', '!==', 'audio_languages')->pluck('model_id')->flip();
+            ->pluck('model_id')
+            ->flip();
 
         Anime::withoutGlobalScopes()
             ->whereNull('deleted_at')
-            ->with('translations')
             ->select(['id', 'mal_id', 'country_id'])
             ->orderBy('id')
-            ->chunkById(self::CHUNK_SIZE, function ($anime) use (&$written, &$counts, $dubbed, $morphClass, $languageIDs, $englishID, $isDryRun, $lockedAudio, $lockedSubtitles) {
+            ->chunkById(self::CHUNK_SIZE, function ($anime) use (&$written, &$counts, $dubbed, $morphClass, $languageIDs, $englishID, $isDryRun, $lockedAudio) {
                 $rows = [];
 
                 foreach ($anime as $entry) {
                     $originCode = origin_language($entry->country_id);
                     $originID = $originCode === null ? null : $languageIDs->get($originCode);
                     $isAudioLocked = $lockedAudio->has($entry->id);
-                    $isSubtitlesLocked = $lockedSubtitles->has($entry->id);
-                    $counts['locked'] += (int) ($isAudioLocked || $isSubtitlesLocked);
+                    $counts['locked'] += (int) $isAudioLocked;
 
                     if ($originID === null) {
                         $counts['unmapped']++;
@@ -120,20 +117,6 @@ class ImportAnimeLanguages extends Command
                     if (!$isAudioLocked && $entry->mal_id !== null && isset($dubbed[$entry->mal_id])) {
                         $rows[] = ['model_id' => $entry->id, 'model_type' => $morphClass, 'language_id' => $englishID, 'type' => LanguageSupportType::Audio];
                         $counts['dub']++;
-                    }
-
-                    if ($isSubtitlesLocked) {
-                        continue;
-                    }
-
-                    // A localized title means the entry is followable in that language.
-                    foreach ($entry->translationLanguages as $language) {
-                        if ($language->code === $originCode) {
-                            continue;
-                        }
-
-                        $rows[] = ['model_id' => $entry->id, 'model_type' => $morphClass, 'language_id' => $language->value, 'type' => LanguageSupportType::Subtitles];
-                        $counts['subtitle']++;
                     }
                 }
 
@@ -153,7 +136,6 @@ class ImportAnimeLanguages extends Command
 
         $this->line('  ' . $counts['origin'] . ' origin audio track(s).');
         $this->line('  ' . $counts['dub'] . ' English dub(s).');
-        $this->line('  ' . $counts['subtitle'] . ' subtitle track(s).');
 
         if ($counts['unmapped'] > 0) {
             $this->warn('  ' . $counts['unmapped'] . ' anime have a country with no mapped language and got no audio.');
