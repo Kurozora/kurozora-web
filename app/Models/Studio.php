@@ -10,6 +10,7 @@ use App\Enums\TvRating;
 use App\Scopes\IgnoreListScope;
 use App\Scopes\TvRatingScope;
 use App\Support\ContributionField;
+use App\Support\OrderOptions;
 use App\Traits\InteractsWithMediaExtension;
 use App\Traits\Model\Contributable;
 use App\Traits\Model\HasMediaRatings;
@@ -297,6 +298,7 @@ class Studio extends KModel implements HasMedia, Sitemapable
                 ],
                 'selected' => null,
             ],
+            ...OrderOptions::dates(),
         ];
 
         return $order;

@@ -21,9 +21,7 @@
 
             @if (!$isIdle)
                 {{-- Order --}}
-                @if (!empty($criteria->order))
-                    <x-search-order-dropdown :criteria="$criteria" />
-                @endif
+                <x-search-order-dropdown :criteria="$criteria" />
 
                 {{-- Filter --}}
                 @if (!empty($criteria->filter))
@@ -34,14 +32,6 @@
             @if (!empty($rightBarButtonItems))
                 {{ $rightBarButtonItems }}
             @endif
-
-            {{-- Lettered Index --}}
-            <x-select width="" name="letter">
-                <option value="">{{ __('All') }}</option>
-                @foreach ($criteria->letteredIndex() as $optionKey => $option)
-                    <option value="{{ $option }}" @selected($criteria->letter === $option)>{{ __($optionKey) }}</option>
-                @endforeach
-            </x-select>
         </div>
     </div>
 

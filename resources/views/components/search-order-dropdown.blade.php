@@ -1,49 +1,68 @@
-@props(['criteria'])
+@props(['criteria', 'hasLetters' => true])
 
-<x-dropdown id="order-options" align="right" width="48" max-height="350px">
+@php
+    $isActive = $criteria->isOrdering() || ($hasLetters && $criteria->letter !== '');
+    $letters = collect([__('All') => ''])->merge($criteria->letteredIndex());
+@endphp
+
+@foreach ($criteria->order as $key => $order)
+    <input type="hidden" name="order[{{ $key }}]" value="{{ $order['selected'] }}">
+@endforeach
+
+@if ($hasLetters)
+    <input type="hidden" name="letter" value="{{ $criteria->letter }}">
+@endif
+
+<input type="hidden" name="perPage" value="{{ $criteria->perPage === 25 ? '' : $criteria->perPage }}">
+
+<x-dropdown id="order-options" width="48" :overflow="false" :auto-placement="true">
     <x-slot:trigger>
-        <x-square-button>
-            @if ($criteria->isOrdering())
-                @svg('arrow_up_arrow_down_circle_fill', 'fill-current', ['aria-labelledby' => 'order', 'width' => '28'])
-            @else
-                @svg('arrow_up_arrow_down_circle', 'fill-current', ['aria-labelledby' => 'order', 'width' => '28'])
-            @endif
+        <x-square-button title="{{ __('Order') }}" aria-label="{{ __('Order') }}" aria-haspopup="menu">
+            @svg($isActive ? 'arrow_up_arrow_down_circle_fill' : 'arrow_up_arrow_down_circle', 'fill-current', ['width' => '28'])
         </x-square-button>
     </x-slot:trigger>
 
     <x-slot:content>
-        @if ($criteria->isOrdering())
-            {{-- Reset Order --}}
-            <button class="block w-full pl-4 pr-4 pt-2 pb-2 bg-secondary text-xs text-center text-secondary font-semibold hover:bg-tertiary focus:bg-secondary" type="button" data-search-reset="order">
-                {{ __('Reset Order') }}
-            </button>
-        @endif
+        <div class="p-1" role="menu" aria-label="{{ __('Order') }}">
+            @if (!empty($criteria->order))
+                @foreach ($criteria->order as $key => $order)
+                    @php
+                        $selectedOption = $order['selected'] === null ? false : array_search($order['selected'], $order['options'], true);
+                    @endphp
 
-        @foreach ($criteria->order as $key => $order)
-            <div class="block pl-4 pr-4 pt-2 pb-2 bg-secondary text-xs text-secondary font-semibold">
-                {{ $order['title'] }}
-            </div>
+                    <x-menu.submenu :label="$order['title']" :subtitle="$selectedOption === false ? null : __($selectedOption)" is-menu>
+                        @foreach ($order['options'] as $optionTitle => $direction)
+                            @continue($direction === null)
 
-            <div class="block pl-4 pr-4 pt-2 pb-2">
-                <x-select id="order-{{ $key }}" name="order[{{ $key }}]">
-                    @foreach ($order['options'] as $optionKey => $option)
-                        <option value="{{ $option }}" @selected($order['selected'] === $option)>{{ __($optionKey) }}</option>
-                    @endforeach
-                </x-select>
-            </div>
-        @endforeach
+                            <x-menu.choice name="order[{{ $key }}]" :value="$direction" :selected="$order['selected'] === $direction">{{ __($optionTitle) }}</x-menu.choice>
+                        @endforeach
+                    </x-menu.submenu>
+                @endforeach
 
-        {{-- Per Page --}}
-        <div class="block pl-4 pr-4 pt-2 pb-2 bg-secondary text-xs text-secondary font-semibold">
-            {{ __('Per Page') }}
-        </div>
+                <x-hr class="my-1" />
+            @endif
 
-        <div class="block pl-4 pr-4 pt-2 pb-2">
-            <x-select id="perPage" name="perPage">
-                <option value="" @selected($criteria->perPage === 25)>25</option>
-                <option value="50" @selected($criteria->perPage === 50)>50</option>
-                <option value="100" @selected($criteria->perPage === 100)>100</option>
-            </x-select>
+            @if ($hasLetters)
+                <x-menu.submenu :label="__('Letter')" :subtitle="$letters->search($criteria->letter)" is-menu>
+                    <div class="flex flex-wrap" style="width: 11.375rem;" role="none">
+                        @foreach ($letters as $label => $letter)
+                            <x-menu.item class="font-semibold {{ $criteria->letter === $letter ? 'text-tint' : '' }}" style="width: 25%; text-align: center;" role="menuitemradio" aria-checked="{{ $criteria->letter === $letter ? 'true' : 'false' }}" value="{{ $letter }}" data-search-choice="letter">{{ $label }}</x-menu.item>
+                        @endforeach
+                    </div>
+                </x-menu.submenu>
+            @endif
+
+            <x-menu.submenu :label="__('Per Page')" :subtitle="(string) $criteria->perPage" is-menu>
+                @foreach ([25, 50, 100] as $amount)
+                    <x-menu.choice name="perPage" :value="$amount === 25 ? '' : $amount" :selected="$criteria->perPage === $amount">{{ $amount }}</x-menu.choice>
+                @endforeach
+            </x-menu.submenu>
+
+            @if ($criteria->isOrdering())
+                <x-hr class="my-1" />
+
+                <x-menu.item class="text-red-500" role="menuitem" icon="xmark_circle_fill" data-search-reset="order">{{ __('Stop sorting') }}</x-menu.item>
+            @endif
         </div>
     </x-slot:content>
 </x-dropdown>

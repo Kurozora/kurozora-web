@@ -11,6 +11,7 @@ use App\Support\BreadcrumbNode;
 use App\Support\ContributionField;
 use App\Support\FilterOptions;
 use App\Support\MediaContributionFields;
+use App\Support\OrderOptions;
 use App\Traits\InteractsWithMediaExtension;
 use App\Traits\Model\Actionable;
 use App\Traits\Model\Contributable;
@@ -497,6 +498,15 @@ class Episode extends KModel implements HasMedia, Sitemapable
                 ],
                 'selected' => null,
             ],
+            'ended_at' => [
+                'title' => __('Last Aired'),
+                'options' => [
+                    'Default' => null,
+                    'Newest' => 'desc',
+                    'Oldest' => 'asc',
+                ],
+                'selected' => null,
+            ],
             'duration' => [
                 'title' => __('Duration'),
                 'options' => [
@@ -506,6 +516,7 @@ class Episode extends KModel implements HasMedia, Sitemapable
                 ],
                 'selected' => null,
             ],
+            ...OrderOptions::dates(),
         ];
 
         return $order;

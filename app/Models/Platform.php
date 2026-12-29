@@ -8,6 +8,7 @@ use App\Enums\MediaCollection;
 use App\Enums\PlatformType;
 use App\Support\ContributionField;
 use App\Support\LookupContributionFields;
+use App\Support\OrderOptions;
 use App\Traits\InteractsWithMediaExtension;
 use App\Traits\Model\Contributable;
 use App\Traits\Model\HasSlug;
@@ -249,6 +250,7 @@ class Platform extends KModel implements HasMedia, Sitemapable
                 ],
                 'selected' => null,
             ],
+            ...OrderOptions::dates(),
         ];
     }
 

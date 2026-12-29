@@ -10,6 +10,7 @@ use App\Models\Game;
 use App\Models\LibraryEmbed;
 use App\Models\Manga;
 use App\Models\User;
+use App\Support\OrderOptions;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -242,20 +243,32 @@ class SettingsController extends Controller
                 UserLibraryKind::Anime => [
                     'title' => __('Anime'),
                     'statuses' => collect($statuses)->mapWithKeys(fn (int $status) => [$status => UserLibraryStatus::getAnimeDescription($status)]),
-                    'orders' => Anime::webSearchOrders(),
+                    'orders' => $this->libraryOrders(Anime::class),
                 ],
                 UserLibraryKind::Manga => [
                     'title' => __('Manga'),
                     'statuses' => collect($statuses)->mapWithKeys(fn (int $status) => [$status => UserLibraryStatus::getMangaDescription($status)]),
-                    'orders' => Manga::webSearchOrders(),
+                    'orders' => $this->libraryOrders(Manga::class),
                 ],
                 UserLibraryKind::Game => [
                     'title' => __('Games'),
                     'statuses' => collect($statuses)->mapWithKeys(fn (int $status) => [$status => UserLibraryStatus::getGameDescription($status)]),
-                    'orders' => Game::webSearchOrders(),
+                    'orders' => $this->libraryOrders(Game::class),
                 ],
             ],
         ]);
+    }
+
+    /**
+     * The orders a library list can default to.
+     *
+     * @param string $modelClass
+     *
+     * @return array[]
+     */
+    protected function libraryOrders(string $modelClass): array
+    {
+        return auth()->check() ? OrderOptions::library($modelClass) : $modelClass::webSearchOrders();
     }
 
     /**

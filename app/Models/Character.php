@@ -10,6 +10,7 @@ use App\Enums\MediaCollection;
 use App\Scopes\BornTodayScope;
 use App\Support\ContributionField;
 use App\Support\FilterOptions;
+use App\Support\OrderOptions;
 use App\Traits\InteractsWithMediaExtension;
 use App\Traits\Model\Contributable;
 use App\Traits\Model\HasExploreCategoryItems;
@@ -281,6 +282,16 @@ class Character extends KModel implements HasMedia, Sitemapable
                 ],
                 'selected' => null,
             ],
+            'astrological_sign' => [
+                'title' => __('Astrological Sign'),
+                'options' => [
+                    'Default' => null,
+                    'Aries-Pisces' => 'asc',
+                    'Pisces-Aries' => 'desc',
+                ],
+                'selected' => null,
+            ],
+            ...OrderOptions::dates(),
         ];
 
         return $order;

@@ -19,6 +19,7 @@ use App\Support\BreadcrumbNode;
 use App\Support\ContributionField;
 use App\Support\FilterOptions;
 use App\Support\MediaContributionFields;
+use App\Support\OrderOptions;
 use App\Traits\InteractsWithMediaExtension;
 use App\Traits\Model\Actionable;
 use App\Traits\Model\Contributable;
@@ -565,6 +566,9 @@ class Game extends KModel implements HasMedia, Sitemapable
                 ],
                 'selected' => null,
             ],
+            'edition_count' => OrderOptions::amount(__('Editions')),
+            'view_count' => OrderOptions::amount(__('Views')),
+            ...OrderOptions::dates(),
         ];
 
         return $order;

@@ -13,6 +13,7 @@ use App\Models\Platform;
 use App\Models\Song;
 use App\Models\Studio;
 use App\Models\User;
+use App\Support\OrderOptions;
 use App\Support\SearchCriteria;
 use App\Support\SearchIndex;
 use App\Traits\Controller\ConstrainsToLibrary;
@@ -136,7 +137,7 @@ class IndexResults extends Component
         $criteria = SearchCriteria::fromRequest(
             new Request($this->query),
             filters: $filters,
-            orders: $this->model::webSearchOrders(),
+            orders: $this->listing === 'library' ? OrderOptions::library($this->model) : $this->model::webSearchOrders(),
             searchTypes: $this->searchTypes,
         );
 

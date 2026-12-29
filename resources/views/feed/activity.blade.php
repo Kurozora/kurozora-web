@@ -34,7 +34,7 @@
 
             <x-back-link :url="route('feed.details', $post)" :label="__('Post')" :title="__('Post activity')" :keeps-scroll="true">
                 <x-slot:actions>
-                    <x-dropdown align="right" width="48">
+                    <x-dropdown id="feed-activity-sort" width="48" :auto-placement="true">
                         <x-slot:trigger>
                             <x-square-button title="{{ __('Sort') }}">
                                 @svg('arrow_up_arrow_down_circle', 'fill-current', ['width' => '18'])
@@ -43,25 +43,10 @@
                         </x-slot:trigger>
 
                         <x-slot:content>
-                            <button
-                                class="block w-full pl-4 pr-4 pt-2 pb-2 text-primary text-xs text-center font-semibold hover:bg-tertiary focus:bg-secondary {{ $sort === 'top' ? 'text-tint' : '' }}"
-                                type="button"
-                                form="feed-activity-form"
-                                data-search-choice="sort"
-                                value="top"
-                            >
-                                {{ __('Top') }}
-                            </button>
-
-                            <button
-                                class="block w-full pl-4 pr-4 pt-2 pb-2 text-primary text-xs text-center font-semibold hover:bg-tertiary focus:bg-secondary {{ $sort === 'recent' ? 'text-tint' : '' }}"
-                                type="button"
-                                form="feed-activity-form"
-                                data-search-choice="sort"
-                                value=""
-                            >
-                                {{ __('Recent') }}
-                            </button>
+                            <div class="p-1" role="menu" aria-label="{{ __('Sort') }}">
+                                <x-menu.choice name="sort" value="top" :selected="$sort === 'top'" form="feed-activity-form">{{ __('Top') }}</x-menu.choice>
+                                <x-menu.choice name="sort" :selected="$sort === 'recent'" form="feed-activity-form">{{ __('Recent') }}</x-menu.choice>
+                            </div>
                         </x-slot:content>
                     </x-dropdown>
                 </x-slot:actions>

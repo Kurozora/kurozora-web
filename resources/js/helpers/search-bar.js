@@ -38,10 +38,6 @@ export default class SearchBarManager {
             return
         }
 
-        if (event.target.name.startsWith('order[') && event.target.value !== '') {
-            this.#reset(form, 'order', event.target)
-        }
-
         this.submit(form)
     }
 
@@ -65,6 +61,10 @@ export default class SearchBarManager {
         event.preventDefault()
 
         if (button.dataset.searchChoice !== undefined) {
+            if (button.dataset.searchChoice.startsWith('order[')) {
+                this.#reset(form, 'order')
+            }
+
             form.elements[button.dataset.searchChoice].value = button.value
         } else {
             this.#reset(form, button.dataset.searchReset)
@@ -73,9 +73,9 @@ export default class SearchBarManager {
         this.submit(form)
     }
 
-    #reset(form, group, kept = null) {
+    #reset(form, group) {
         for (const control of form.elements) {
-            if (control === kept || !control.name.startsWith(group + '[')) {
+            if (!control.name.startsWith(group + '[')) {
                 continue
             }
 

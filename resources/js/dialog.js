@@ -4,8 +4,11 @@ import Position from './helpers/position'
 DialogStack.listen()
 
 document.addEventListener('alpine:init', () => {
-    window.Alpine.data('dialogModal', ({ show }) => ({
+    window.Alpine.data('dialogModal', ({ show, isPopover = false }) => ({
         show,
+        isPopover,
+        sheetTop: 'calc(env(safe-area-inset-top, 0px) + 2.5rem)',
+        popoverHeight: 560,
         isSheet: window.matchMedia('(max-width: 639px)').matches,
         entry: null,
         offset: { left: 0, top: 0 },
@@ -88,6 +91,10 @@ document.addEventListener('alpine:init', () => {
             this.isSheet = window.matchMedia('(max-width: 639px)').matches
             document.body.classList.toggle('overflow-y-hidden', this.isSheet)
             this.raiseHeader(this.isSheet)
+
+            if (this.isSheet && this.isPopover) {
+                this.$refs.dialogPanel.style.top = this.sheetTop
+            }
         },
 
         /**
@@ -117,12 +124,16 @@ document.addEventListener('alpine:init', () => {
             }
 
             if (this.isSheet) {
-                panel.style.top = panel.style.left = panel.style.right = panel.style.bottom = panel.style.maxHeight = panel.style.transformOrigin = panel.style.clipPath = ''
+                panel.style.left = panel.style.right = panel.style.bottom = panel.style.maxHeight = panel.style.transformOrigin = panel.style.clipPath = ''
+                panel.style.top = this.isPopover ? this.sheetTop : ''
 
                 return
             }
 
-            Position.placePanel(panel, this.entry.trigger, { below: document.querySelector('[data-page-header]') })
+            Position.placePanel(panel, this.entry.trigger, {
+                below: document.querySelector('[data-page-header]'),
+                maxHeight: this.isPopover ? this.popoverHeight : null,
+            })
             this.passesHeader = !this.isAbovePage()
             this.rememberOffset()
             this.clip()

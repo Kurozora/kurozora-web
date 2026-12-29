@@ -3,6 +3,8 @@
 namespace App\Support;
 
 use App\Enums\UserLibraryStatus;
+use App\Models\MediaRating;
+use App\Models\MediaStat;
 use App\Models\User;
 use App\Models\UserLibrary;
 use App\Scopes\IgnoreListScope;
@@ -14,6 +16,7 @@ use Illuminate\Contracts\Pagination\Paginator as PaginatorContract;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Pagination\LengthAwarePaginator as ConcreteLengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
 use Jaybizzle\CrawlerDetect\CrawlerDetect;
@@ -323,6 +326,10 @@ final class SearchIndex
                 ->paginate($this->criteria->perPage);
         }
 
+        if ($this->libraryUser !== null && $this->libraryOrder() !== null) {
+            return $this->paginateOrderedLibrary($this->libraryOrder());
+        }
+
         if ($this->libraryUser !== null) {
             return $this->paginateLibrary();
         }
@@ -483,13 +490,136 @@ final class SearchIndex
     {
         $sortableAttributes = config('scout.meilisearch.index-settings.' . $query->model->getTable() . '.sortableAttributes', []);
 
+        $orders = array_filter($this->criteria->orders(), fn (array $order) => !in_array($order['column'], OrderOptions::LIBRARY_ORDERS, true));
+
         return array_map(function (array $order) use ($sortableAttributes) {
             if ($order['column'] === 'title' && in_array('title_sort', $sortableAttributes, true)) {
                 $order['column'] = 'title_sort';
             }
 
             return $order;
-        }, $this->criteria->orders());
+        }, array_values($orders));
+    }
+
+    /**
+     * The selected order that needs the user's library.
+     *
+     * @return array|null
+     */
+    protected function libraryOrder(): ?array
+    {
+        return array_find($this->criteria->orders(), fn (array $order) => in_array($order['column'], OrderOptions::LIBRARY_ORDERS, true));
+    }
+
+    /**
+     * Paginates the user's library in the given order.
+     *
+     * @param array $order
+     *
+     * @return LengthAwarePaginator
+     */
+    protected function paginateOrderedLibrary(array $order): LengthAwarePaginator
+    {
+        $orderedIds = $this->orderedLibraryIds($order);
+
+        if (empty($orderedIds)) {
+            return $this->emptyPaginator();
+        }
+
+        if ($this->criteria->search !== '' || !empty(array_filter($this->engineFilters()))) {
+            $query = $this->searchQuery();
+            $query->whereIns['id'] = isset($query->whereIns['id'])
+                ? array_values(array_intersect($query->whereIns['id'], $orderedIds))
+                : $orderedIds;
+
+            if (empty($query->whereIns['id'])) {
+                return $this->emptyPaginator();
+            }
+
+            $matchedIds = $query->take(count($orderedIds))
+                ->keys()
+                ->all();
+            $orderedIds = array_values(array_intersect($orderedIds, $matchedIds));
+        }
+
+        $visibleIds = $this->modelClass::withoutIgnoreList()
+            ->whereIn($this->modelClass::TABLE_NAME . '.id', $orderedIds)
+            ->pluck($this->modelClass::TABLE_NAME . '.id')
+            ->all();
+        $orderedIds = array_values(array_intersect($orderedIds, $visibleIds));
+
+        $page = max(1, Paginator::resolveCurrentPage());
+        $perPage = $this->criteria->perPage;
+        $pageIds = array_slice($orderedIds, ($page - 1) * $perPage, $perPage);
+
+        $query = $this->modelClass::withoutIgnoreList()
+            ->whereIn($this->modelClass::TABLE_NAME . '.id', $pageIds);
+
+        if ($this->hydrate !== null) {
+            $query->tap($this->hydrate);
+        }
+
+        $positions = array_flip($pageIds);
+
+        return new ConcreteLengthAwarePaginator(
+            $query->get()->sortBy(fn ($model) => $positions[$model->getKey()])->values(),
+            count($orderedIds),
+            $perPage,
+            $page,
+            ['path' => Paginator::resolveCurrentPath()],
+        );
+    }
+
+    /**
+     * The keys of the titles in the user's library in the given order, with unrated titles last.
+     *
+     * @param array $order
+     *
+     * @return array
+     */
+    protected function orderedLibraryIds(array $order): array
+    {
+        $library = UserLibrary::TABLE_NAME;
+        $query = UserLibrary::where($library . '.user_id', '=', $this->libraryUser->id)
+            ->where($library . '.trackable_type', '=', $this->modelClass)
+            ->when(!empty($this->libraryStatuses), function ($query) use ($library) {
+                $query->whereIn($library . '.status', $this->libraryStatuses);
+            })
+            ->when($this->excludesHidden, function ($query) use ($library) {
+                $query->where($library . '.is_hidden', '=', false);
+            });
+
+        $column = match ($order['column']) {
+            'rating_average' => MediaStat::TABLE_NAME . '.rating_average',
+            'my_rating' => MediaRating::TABLE_NAME . '.rating',
+            'updated_at' => $library . '.updated_at',
+            default => $library . '.created_at',
+        };
+
+        if ($order['column'] === 'rating_average') {
+            $query->leftJoin(MediaStat::TABLE_NAME, function (JoinClause $join) use ($library) {
+                $join->on(MediaStat::TABLE_NAME . '.model_id', '=', $library . '.trackable_id')
+                    ->where(MediaStat::TABLE_NAME . '.model_type', '=', $this->modelClass)
+                    ->whereNull(MediaStat::TABLE_NAME . '.deleted_at');
+            });
+        } elseif ($order['column'] === 'my_rating') {
+            $query->leftJoin(MediaRating::TABLE_NAME, function (JoinClause $join) use ($library) {
+                $join->on(MediaRating::TABLE_NAME . '.model_id', '=', $library . '.trackable_id')
+                    ->where(MediaRating::TABLE_NAME . '.model_type', '=', $this->modelClass)
+                    ->where(MediaRating::TABLE_NAME . '.user_id', '=', auth()->id());
+            });
+        }
+
+        if (in_array($order['column'], ['rating_average', 'my_rating'], true)) {
+            $query->orderByRaw('COALESCE(' . $column . ', 0) = 0');
+        }
+
+        return $query->orderBy($column, $order['direction'])
+            ->orderBy($library . '.id')
+            ->pluck($library . '.trackable_id')
+            ->unique()
+            ->values()
+            ->all();
     }
 
     /**

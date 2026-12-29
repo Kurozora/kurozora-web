@@ -9,6 +9,7 @@ use App\Rules\ValidateAppleMusicSong;
 use App\Support\ContributionField;
 use App\Support\EntryPresentation;
 use App\Support\LookupContributionFields;
+use App\Support\OrderOptions;
 use App\Support\SongArtistMatcher;
 use App\Traits\InteractsWithMediaExtension;
 use App\Traits\Model\Actionable;
@@ -307,6 +308,7 @@ class Song extends KModel implements HasMedia, Sitemapable
                 ],
                 'selected' => null,
             ],
+            ...OrderOptions::dates(),
         ];
 
         return $order;

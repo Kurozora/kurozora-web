@@ -17,7 +17,6 @@
     $tabClasses = 'flex items-center justify-center w-full h-12 text-sm font-semibold border-b-2 transition-colors duration-300';
     $selectedClasses = 'border-tint text-tint';
     $otherClasses = 'border-transparent text-secondary';
-    $itemClasses = 'flex items-center gap-2 w-full pl-2 pr-2 pt-2 pb-2 text-sm text-primary rounded-lg hover:bg-tertiary focus:outline-hidden focus:bg-tertiary';
 @endphp
 
 <div {{ $attributes->merge(['class' => 'flex border-b border-primary']) }} role="group" aria-label="{{ __('Posts') }}">
@@ -56,41 +55,21 @@
             <x-slot:content>
                 <div role="menu">
                     @foreach ($kinds as $kind => $details)
-                        <button
-                            type="button"
-                            class="{{ $itemClasses }}"
-                            role="menuitemradio"
-                            x-bind:aria-checked="postsFilter === '{{ $kind }}'"
-                            x-on:click="open = false; show('{{ $kind }}')"
-                        >
-                            <span class="flex justify-center w-4 shrink-0">
-                                <span x-show="postsFilter === '{{ $kind }}'" @if ($kind !== $filter) style="display: none;" @endif>
-                                    @svg('checkmark', 'fill-current', ['width' => '12', 'aria-hidden' => 'true'])
-                                </span>
-                            </span>
-                            @svg($details['icon'], 'fill-current shrink-0', ['width' => '18', 'aria-hidden' => 'true'])
-                            <span>{{ $details['title'] }}</span>
-                        </button>
+                        <x-menu.choice :selected="$kind === $filter" expression="postsFilter === '{{ $kind }}'" x-on:click="open = false; show('{{ $kind }}')">
+                            @svg($details['icon'], 'fill-current shrink-0', ['width' => '14', 'aria-hidden' => 'true'])
+                            {{ $details['title'] }}
+                        </x-menu.choice>
                     @endforeach
 
-                    <p class="mt-1 pl-2 pr-2 pt-2 pb-1 text-xs text-secondary font-semibold border-t border-primary">{{ __('Sort By') }}</p>
+                    <x-hr class="my-1" />
+
+                    <x-menu.heading>{{ __('Sort By') }}</x-menu.heading>
 
                     @foreach ($orders as $order => $details)
-                        <button
-                            type="button"
-                            class="{{ $itemClasses }}"
-                            role="menuitemradio"
-                            x-bind:aria-checked="sort === '{{ $order }}'"
-                            x-on:click="open = false; show(postsFilter, '{{ $order }}')"
-                        >
-                            <span class="flex justify-center w-4 shrink-0">
-                                <span x-show="sort === '{{ $order }}'" @if ($order !== $sort) style="display: none;" @endif>
-                                    @svg('checkmark', 'fill-current', ['width' => '12', 'aria-hidden' => 'true'])
-                                </span>
-                            </span>
-                            @svg($details['icon'], 'fill-current shrink-0', ['width' => '18', 'aria-hidden' => 'true'])
-                            <span>{{ $details['title'] }}</span>
-                        </button>
+                        <x-menu.choice :selected="$order === $sort" expression="sort === '{{ $order }}'" x-on:click="open = false; show(postsFilter, '{{ $order }}')">
+                            @svg($details['icon'], 'fill-current shrink-0', ['width' => '14', 'aria-hidden' => 'true'])
+                            {{ $details['title'] }}
+                        </x-menu.choice>
                     @endforeach
                 </div>
             </x-slot:content>

@@ -126,8 +126,9 @@ export default class Position {
      * @param {?{element: HTMLElement, getBoundingClientRect: () => DOMRect}} trigger - what the panel opens beside
      * @param {Object} [options]
      * @param {?HTMLElement} [options.below] - the page header the panel stays clear of
+     * @param {?number} [options.maxHeight] - the tallest a panel that never covers its trigger gets
      */
-    static placePanel(panel, trigger, { below = null } = {}) {
+    static placePanel(panel, trigger, { below = null, maxHeight = null } = {}) {
         const margin = 8
         const viewportWidth = document.documentElement.clientWidth
         const isInHeader = trigger !== null && below !== null && below.contains(trigger.element)
@@ -137,6 +138,15 @@ export default class Position {
 
         panel.style.right = panel.style.bottom = 'auto'
         panel.style.maxHeight = `${lowestBottom - highestTop}px`
+
+        if (trigger !== null && maxHeight !== null) {
+            const { top, bottom } = trigger.getBoundingClientRect()
+            const roomBelow = lowestBottom - bottom - margin
+            const roomAbove = top - margin - highestTop
+            const room = roomBelow >= maxHeight ? roomBelow : Math.max(roomBelow, roomAbove)
+
+            panel.style.maxHeight = `${Math.min(maxHeight, room)}px`
+        }
 
         const width = panel.offsetWidth
         const height = panel.offsetHeight

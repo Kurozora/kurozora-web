@@ -43,6 +43,7 @@ use App\Traits\Model\HasTranslations;
 use App\Support\BreadcrumbNode;
 use App\Support\ContributionField;
 use App\Support\MediaContributionFields;
+use App\Support\OrderOptions;
 use App\Support\SoftDeleteCascade;
 use App\Traits\Model\HasViews;
 use App\Traits\Model\Ignored;
@@ -1106,6 +1107,8 @@ class Anime extends KModel implements HasMedia, Sitemapable
                 ],
                 'selected' => null,
             ],
+            'view_count' => OrderOptions::amount(__('Views')),
+            ...OrderOptions::dates(),
         ];
 
         return $order;

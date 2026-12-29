@@ -9,6 +9,7 @@ use App\Http\Requests\GetSearchIndexRequest;
 use App\Models\User;
 use App\Services\SidebarPinService;
 use App\Services\UserListRandomService;
+use App\Support\OrderOptions;
 use App\Support\SearchCriteria;
 use App\Traits\Controller\ResolvesKind;
 use Illuminate\Contracts\Foundation\Application;
@@ -94,7 +95,7 @@ class LibraryController extends Controller
         $criteria = SearchCriteria::fromRequest(
             $request,
             filters: $filters,
-            orders: $modelClass::webSearchOrders(),
+            orders: $user ? OrderOptions::library($modelClass) : $modelClass::webSearchOrders(),
             searchTypes: $searchTypes,
         );
 

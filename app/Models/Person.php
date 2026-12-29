@@ -11,6 +11,7 @@ use App\Rules\ValidatePartialDate;
 use App\Scopes\BornTodayScope;
 use App\Support\ContributionField;
 use App\Support\FilterOptions;
+use App\Support\OrderOptions;
 use App\Support\PartialDate;
 use App\Traits\InteractsWithMediaExtension;
 use App\Traits\Model\Contributable;
@@ -301,6 +302,7 @@ class Person extends KModel implements HasMedia, Sitemapable
                 ],
                 'selected' => null,
             ],
+            ...OrderOptions::dates(),
         ];
 
         return $order;

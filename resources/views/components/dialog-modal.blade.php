@@ -1,4 +1,4 @@
-@props(['id' => null, 'maxWidth' => null, 'open' => false])
+@props(['id' => null, 'maxWidth' => null, 'open' => false, 'isPopover' => false])
 
 @php
     $id = $id ?? md5($attributes->wire('model'));
@@ -14,7 +14,8 @@
 
 <div
     x-data="dialogModal({
-        show: @if ($attributes->get('model')) @entangle($attributes->get('model')).live @else {{ $open ? 'true' : 'false' }} @endif
+        show: @if ($attributes->get('model')) @entangle($attributes->get('model')).live @else {{ $open ? 'true' : 'false' }} @endif,
+        isPopover: {{ $isPopover ? 'true' : 'false' }}
     })"
     x-on:close.stop="show = false"
     x-on:open-modal.window="if ($event.detail?.id === '{{ $id }}') show = true"
@@ -26,13 +27,17 @@
     role="dialog"
     {{ $attributes->merge(['class' => 'fixed inset-0 pointer-events-none z-1000']) }}
 >
+    @if ($isPopover)
+        <div class="fixed inset-0 bg-black/40 pointer-events-auto sm:hidden" x-show="show" x-on:click="show = false" x-transition.opacity.duration.200ms aria-hidden="true"></div>
+    @endif
+
     <div
         class="fixed inset-0 flex flex-col bg-primary text-left shadow-xl overflow-y-auto pointer-events-auto outline-hidden sm:w-full {{ $maxWidth }}"
         style="overscroll-behavior: contain;"
         tabindex="-1"
         data-dialog-panel
         x-ref="dialogPanel"
-        x-bind:class="isSheet ? '' : 'border border-primary rounded-2xl'"
+        x-bind:class="isSheet ? '{{ $isPopover ? 'rounded-t-xl' : '' }}' : 'border border-primary rounded-2xl'"
         x-show="show"
         x-transition:enter="transition ease-out duration-200"
         x-transition:enter-start="opacity-0 translate-y-full sm:translate-y-0 sm:scale-95"
@@ -44,7 +49,9 @@
         <header class="sticky top-0 z-10 pt-4 pb-8">
             <x-edge-blur height="100%" plateau="calc(100% - 2rem)" />
 
-            <div class="sm:hidden" style="height: env(safe-area-inset-top, 0px);"></div>
+            @unless ($isPopover)
+                <div class="sm:hidden" style="height: env(safe-area-inset-top, 0px);"></div>
+            @endunless
 
             @isset($leadingItems)
                 <div class="relative flex items-center justify-between gap-2 pl-4 pr-4">

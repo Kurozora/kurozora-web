@@ -19,6 +19,7 @@ use App\Support\BreadcrumbNode;
 use App\Support\ContributionField;
 use App\Support\FilterOptions;
 use App\Support\MediaContributionFields;
+use App\Support\OrderOptions;
 use App\Traits\InteractsWithMediaExtension;
 use App\Traits\Model\Actionable;
 use App\Traits\Model\Contributable;
@@ -561,6 +562,7 @@ class Manga extends KModel implements HasMedia, Sitemapable
                 ],
                 'selected' => null,
             ],
+            ...OrderOptions::dates(),
         ];
 
         return $order;

@@ -14,7 +14,7 @@
         @endif
     </x-square-button>
 
-    <x-dialog-modal id="search-filters" data-search-filters data-exclude-label="{{ __('Exclude :x') }}">
+    <x-dialog-modal id="search-filters" :is-popover="true" data-search-filters data-exclude-label="{{ __('Exclude :x') }}">
         <x-slot:title>
             {{ __('Filters') }}
         </x-slot:title>
