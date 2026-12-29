@@ -64,9 +64,29 @@ id meilisearch &>/dev/null || useradd -r -s /sbin/nologin meilisearch
 mkdir -p /var/lib/meilisearch /var/opt/meilisearch/dumps
 chown -R meilisearch:meilisearch /var/lib/meilisearch /var/opt/meilisearch
 
-MEILI_ARCHIVE_URL="https://github.com/meilisearch/meilisearch/releases/download/$${MEILISEARCH_VERSION}/meilisearch-linux-aarch64"
-curl -fsSL "$MEILI_ARCHIVE_URL" -o /usr/bin/meilisearch
-chmod +x /usr/bin/meilisearch
+# The release binary needs a newer glibc than Amazon Linux 2023 has, so the musl build comes from the official image.
+REGISTRY="https://registry-1.docker.io/v2/getmeili/meilisearch"
+REGISTRY_TOKEN=$(curl -fsSL "https://auth.docker.io/token?service=registry.docker.io&scope=repository:getmeili/meilisearch:pull" | jq -r .token)
+registry_get() {
+    curl -fsSL \
+        -H "Authorization: Bearer $REGISTRY_TOKEN" \
+        -H "Accept: application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json" \
+        "$REGISTRY/$1"
+}
+MEILI_IMAGE=$(mktemp -d)
+MEILI_DIGEST=$(registry_get "manifests/$MEILISEARCH_VERSION" | jq -r '.manifests[] | select(.platform.architecture == "arm64") | .digest')
+for layer in $(registry_get "manifests/$MEILI_DIGEST" | jq -r '.layers[].digest'); do
+    registry_get "blobs/$layer" > "$MEILI_IMAGE/layer.tgz"
+    echo "$${layer#sha256:}  $MEILI_IMAGE/layer.tgz" | sha256sum -c -
+    tar -xzf "$MEILI_IMAGE/layer.tgz" -C "$MEILI_IMAGE"
+done
+install -d -m 755 /opt/meilisearch/lib
+install -m 755 "$MEILI_IMAGE/usr/lib/libgcc_s.so.1" /opt/meilisearch/lib/libgcc_s.so.1
+install -m 755 "$MEILI_IMAGE/lib/ld-musl-aarch64.so.1" /usr/lib/ld-musl-aarch64.so.1
+echo /opt/meilisearch/lib > /etc/ld-musl-aarch64.path
+install -m 755 "$MEILI_IMAGE/bin/meilisearch" /usr/bin/meilisearch
+rm -rf "$MEILI_IMAGE"
+install -d -o meilisearch -g meilisearch -m 750 /var/lib/meilisearch/tmp
 
 cat > /etc/systemd/system/meilisearch.service <<UNIT
 [Unit]
@@ -80,6 +100,9 @@ ExecStart=/usr/bin/meilisearch --db-path /var/lib/meilisearch/data.ms --env $${M
 Environment="MEILI_MASTER_KEY=$${MEILI_MASTER_KEY}"
 Environment="MEILI_SERVER_PROVIDER=aws"
 Environment="MEILI_NO_ANALYTICS=true"
+# Temporary files go to the disk, /tmp is a small space in memory.
+Environment="TMPDIR=/var/lib/meilisearch/tmp"
+Environment="MEILI_MAX_INDEXING_MEMORY=1GiB"
 User=meilisearch
 Group=meilisearch
 Restart=on-failure

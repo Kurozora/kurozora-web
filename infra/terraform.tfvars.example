@@ -4,7 +4,7 @@ aws_account_id        = "<your-aws-account-id>"
 ssh_key_name          = "<your-existing-ec2-keypair-name>"
 domain_name           = "<your-search-subdomain>"
 ecs_security_group_id = "<sg-id-of-ecs-service-that-talks-to-redis>"
-meilisearch_version   = "v1.19.0"
+meilisearch_version   = "v1.60.2"
 
 # Optional. Leave empty to register without contact info.
 # certbot_email       = ""
