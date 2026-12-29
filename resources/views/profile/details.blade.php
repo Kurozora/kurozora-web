@@ -29,6 +29,8 @@
     </x-slot:appArgument>
 
     <main
+        id="profile"
+        @class(['min-h-screen bg-primary text-primary' => $profileTheme !== null])
         x-data="profileActions({{ Js::from(['id' => $user->id, 'blocked' => $isBlocked, 'muted' => $isMuted, 'followersCount' => $user->followers_count]) }})"
         x-on:user-blocked.window="syncBlock($event.detail)"
         x-on:user-muted.window="syncMute($event.detail)"
@@ -36,6 +38,10 @@
         x-on:user-actions-failed.window="busy = false"
         x-on:catalog-mute.window="busy || toggleMute()"
     >
+        @if ($profileTheme !== null)
+            <style x-on:profile-theme-removed.window="$el.remove()">{!! str_replace([':root', '.app-theme'], '#profile', $profileTheme->toCSS()) !!}</style>
+        @endif
+
         <div>
             <section class="relative">
                 <x-user.banner-image :user="$user" :on-profile="true" />
@@ -52,21 +58,19 @@
             </section>
 
             <section class="relative z-10 xl:safe-area-inset">
-                <div class="pt-4 pb-6 pl-4 pr-4">
-                    <div class="flex items-end justify-between -mt-14 sm:-mt-20">
-                        <div class="flex items-end">
-                            <div class="relative">
-                                <x-user.profile-image :user="$user" :on-profile="true" />
-                            </div>
+                <div class="flex flex-col pb-4 pl-4 pr-4">
+                    <div class="self-start" style="margin-top: -3rem;">
+                        <x-user.profile-image :user="$user" :on-profile="true" />
+                    </div>
 
-                            <div class="flex flex-col gap-1 sm:flex-row">
-                                <p class="ml-2 text-xl font-bold">{{ $user->username }}</p>
+                    <div class="flex gap-4 items-start justify-between mt-2">
+                        <div class="flex flex-wrap items-center min-w-0">
+                            <h1 class="max-w-full text-xl font-bold break-words">{{ $user->username }}</h1>
 
-                                <x-user.badge-shelf :user="$user" />
-                            </div>
+                            <x-user.badge-shelf :user="$user" />
                         </div>
 
-                        <div class="flex gap-2 items-end">
+                        <div class="flex shrink-0 gap-2">
                             @if ($isOwner)
                                 <x-button x-on:click="$dispatch('open-modal', { id: 'edit-profile' })">{{ __('Edit') }}</x-button>
                             @else
@@ -89,9 +93,13 @@
                         </div>
                     </div>
 
-                    <div class="mt-2 pt-2 pb-2 px-3">{!! $user->biography_html !!}</div>
+                    <p class="text-sm text-secondary">{{ '@' . $user->slug }}</p>
 
-                    <div class="flex justify-between">
+                    @if (!empty($user->biography_html))
+                        <div class="max-w-2xl mt-3">{!! $user->biography_html !!}</div>
+                    @endif
+
+                    <div class="flex flex-wrap gap-x-4 gap-y-1 mt-3">
                         <x-profile-information-badge href="{{ route('leaderboards.reputation') }}" wire:navigate>
                             <x-slot:title>{{ __('Reputation') }}</x-slot:title>
                             <x-slot:description>{{ number_shorten($user->reputation_count, 0, true) }}</x-slot:description>
@@ -117,22 +125,8 @@
                             <x-slot:description>{{ number_shorten($user->media_ratings_count, 0, true) }}</x-slot:description>
                         </x-profile-information-badge>
                     </div>
-
-                    <x-hr class="mt-2" />
                 </div>
             </section>
-
-            <x-user.library-section :user="$user" :type="\App\Models\Anime::class" />
-
-            <x-user.library-section :user="$user" :type="\App\Models\Manga::class" />
-
-            <x-user.library-section :user="$user" :type="\App\Models\Game::class" />
-
-            <x-user.favorites-section :user="$user" :type="\App\Models\Anime::class" />
-
-            <x-user.favorites-section :user="$user" :type="\App\Models\Manga::class" />
-
-            <x-user.favorites-section :user="$user" :type="\App\Models\Game::class" />
 
             <section
                 class="pb-6 pl-4 pr-4 mb-8 xl:safe-area-inset-scroll"
@@ -162,7 +156,9 @@
                     </section>
                 @endif
 
-                <x-user.posts-section :user="$user" />
+                <section class="relative pb-6 mb-8 z-10">
+                    <livewire:components.posts :user="$user" />
+                </section>
             </div>
         </div>
 

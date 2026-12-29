@@ -3,6 +3,7 @@
 namespace App\Enums;
 
 use App\Models\AppTheme;
+use App\Models\UserAppTheme;
 use BenSampo\Enum\Enum;
 use File;
 use Illuminate\Contracts\Filesystem\FileNotFoundException;
@@ -251,6 +252,20 @@ final class KTheme extends Enum
         ]);
 
         return $view->render();
+    }
+
+    /**
+     * Get the colors of the theme as a personal custom theme.
+     *
+     * @return UserAppTheme
+     * @throws FileNotFoundException
+     */
+    public function toUserAppTheme(): UserAppTheme
+    {
+        return new UserAppTheme([
+            'name' => $this->stringValue(),
+            ...AppTheme::completeColors((array) $this->json()),
+        ]);
     }
 
     /**

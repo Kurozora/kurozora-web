@@ -144,13 +144,26 @@ document.addEventListener('alpine:init', () => {
         }
     })
 
-    Alpine.data('personalThemeButton', ({ id, name, css, slot }) => ({
+    Alpine.data('personalThemeButton', ({ id, name, css, slot, embed, isCurrent }) => ({
+        isCurrent,
+
         async use() {
+            if (embed !== null) {
+                window.Livewire.dispatch('theme-get', { id, slot, embed })
+                return
+            }
+
             if (slot === null && !(await window.settings.confirmThemeUse(id, name))) {
                 return
             }
 
             window.settings.useTheme({ id, name, css }, slot)
+        },
+
+        sync({ id: themeID, embed: themeEmbed = null }) {
+            if (embed !== null && themeEmbed === embed) {
+                this.isCurrent = themeID === id
+            }
         },
     }))
 })

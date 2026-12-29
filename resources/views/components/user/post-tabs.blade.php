@@ -19,15 +19,31 @@
     $otherClasses = 'border-transparent text-secondary';
 @endphp
 
-<div {{ $attributes->merge(['class' => 'flex border-b border-primary']) }} role="group" aria-label="{{ __('Posts') }}">
-    <div class="flex-1">
+<div {{ $attributes->merge(['class' => 'flex border-b border-primary']) }} role="group" aria-label="{{ __('Profile') }}">
+    <button
+        type="button"
+        class="flex-1 {{ $tabClasses }} {{ $selectedClasses }}"
+        style="min-width: fit-content;"
+        title="{{ __('Showcase') }}"
+        aria-label="{{ __('Showcase') }}"
+        aria-current="true"
+        x-bind:class="{ '{{ $selectedClasses }}': showsShowcase, '{{ $otherClasses }}': !showsShowcase }"
+        x-bind:aria-current="showsShowcase"
+        x-on:click="showsShowcase || show('showcase')"
+    >
+        <span class="hidden sm:flex" x-bind:class="{ 'hidden sm:flex': showsShowcase }">
+            @svg('star', 'fill-current', ['width' => '20', 'aria-hidden' => 'true'])
+        </span>
+        <x-user.post-tab-label expression="showsShowcase" replaces-icon="true" :visible="true">{{ __('Showcase') }}</x-user.post-tab-label>
+    </button>
+
+    <div class="flex-1" style="min-width: fit-content;">
         <x-dropdown id="profile-posts-menu" align="left" width="48" contentClasses="bg-secondary p-1">
             <x-slot:trigger>
                 <button
                     type="button"
-                    class="{{ $tabClasses }} {{ $selectedClasses }}"
+                    class="{{ $tabClasses }} {{ $otherClasses }}"
                     aria-haspopup="menu"
-                    aria-current="true"
                     x-bind:class="{ '{{ $selectedClasses }}': showsPosts, '{{ $otherClasses }}': !showsPosts }"
                     x-bind:aria-current="showsPosts"
                     x-bind:aria-expanded="open"
@@ -43,10 +59,10 @@
                     </span>
 
                     @foreach ($kinds as $kind => $details)
-                        <x-user.post-tab-label expression="(showsPosts && postsFilter === '{{ $kind }}')" :visible="$kind === $filter">{{ $details['title'] }}</x-user.post-tab-label>
+                        <x-user.post-tab-label expression="(showsPosts && postsFilter === '{{ $kind }}')">{{ $details['title'] }}</x-user.post-tab-label>
                     @endforeach
 
-                    <x-user.post-tab-label expression="showsPosts" :visible="true">
+                    <x-user.post-tab-label expression="showsPosts" replaces-icon="false">
                         @svg('chevron_down_stroke', 'stroke-current', ['width' => '14', 'fill' => 'none', 'aria-hidden' => 'true'])
                     </x-user.post-tab-label>
                 </button>
@@ -87,8 +103,8 @@
             x-on:click="filter === '{{ $tab }}' || show('{{ $tab }}')"
             @if ($tab === 'highlights')
                 x-show="showsHighlights"
-                @if (!$showsHighlights) style="display: none;" @endif
             @endif
+            @style(['min-width: fit-content', 'display: none' => $tab === 'highlights' && !$showsHighlights])
         >
             <span x-bind:class="{ 'hidden sm:flex': showsHighlights && filter === '{{ $tab }}' }">
                 @svg($details['icon'], 'fill-current', ['width' => '20', 'aria-hidden' => 'true'])

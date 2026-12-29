@@ -93,6 +93,7 @@ class UserResourceBasic extends JsonResource
         // Only loaded for the details of a profile.
         if ($this->resource->hasHighlights !== null) {
             $resource['attributes']['hasHighlights'] = $this->resource->hasHighlights;
+            $resource['attributes']['profileTheme'] = $this->getProfileTheme($request);
         }
 
         if (auth()->check()) {
@@ -142,6 +143,28 @@ class UserResourceBasic extends JsonResource
             'isBlocked' => $isBlocked,
             'isBlockedBy' => $isBlockedBy,
             'isMuted' => $isMuted,
+        ];
+    }
+
+    /**
+     * Returns the theme other people see on the user's profile.
+     *
+     * @param Request $request
+     *
+     * @return array|null
+     */
+    protected function getProfileTheme(Request $request): ?array
+    {
+        $settings = $this->resource->settings;
+        $profileTheme = $settings?->profileTheme();
+
+        if ($profileTheme === null) {
+            return null;
+        }
+
+        return [
+            ...UserAppThemeResource::make($profileTheme)->toArray($request),
+            'id' => $settings->profile_theme,
         ];
     }
 

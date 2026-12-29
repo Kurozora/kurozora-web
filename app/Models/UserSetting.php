@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\KTheme;
 use App\Enums\RatingStyle;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -10,6 +11,13 @@ class UserSetting extends KModel
     // Table name
     const string TABLE_NAME = 'user_settings';
     protected $table = self::TABLE_NAME;
+
+    /**
+     * The theme store target that picks the theme of a profile.
+     *
+     * @var string
+     */
+    const string PROFILE_THEME_TARGET = 'profile';
 
     /**
      * Get the attributes that should be cast.
@@ -33,5 +41,57 @@ class UserSetting extends KModel
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * The identifier a profile stores for the given theme.
+     *
+     * @param string $theme
+     * @param User   $user
+     *
+     * @return string|null
+     */
+    public static function profileThemeIdentifierFrom(string $theme, User $user): ?string
+    {
+        if (!str_starts_with($theme, UserAppTheme::IDENTIFIER_PREFIX)) {
+            return LibraryEmbed::themeIdentifierFrom($theme);
+        }
+
+        $userAppTheme = $user->customAppThemes()
+            ->whereKey(substr($theme, strlen(UserAppTheme::IDENTIFIER_PREFIX)))
+            ->first();
+
+        return $userAppTheme?->identifier();
+    }
+
+    /**
+     * Whether only pro and subscribed users can pick the given theme.
+     *
+     * @param string $theme
+     *
+     * @return bool
+     */
+    public static function isPremiumProfileTheme(string $theme): bool
+    {
+        return str_starts_with($theme, UserAppTheme::IDENTIFIER_PREFIX) || LibraryEmbed::isPremiumTheme($theme);
+    }
+
+    /**
+     * The theme other people see on the user's profile.
+     *
+     * @return UserAppTheme|null
+     */
+    public function profileTheme(): ?UserAppTheme
+    {
+        $theme = $this->profile_theme;
+
+        return match (true) {
+            $theme === null => null,
+            str_starts_with($theme, UserAppTheme::IDENTIFIER_PREFIX) => UserAppTheme::where('user_id', '=', $this->user_id)
+                ->find(substr($theme, strlen(UserAppTheme::IDENTIFIER_PREFIX))),
+            ctype_digit($theme) => AppTheme::find($theme)?->toUserAppTheme(),
+            KTheme::hasValue($theme) => KTheme::fromValue($theme)->toUserAppTheme(),
+            default => null,
+        };
     }
 }

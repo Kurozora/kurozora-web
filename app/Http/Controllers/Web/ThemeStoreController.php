@@ -8,6 +8,7 @@ use App\Http\Requests\UpdateUserAppThemeRequest;
 use App\Http\Resources\UserAppThemeResource;
 use App\Models\AppTheme;
 use App\Models\UserAppTheme;
+use App\Models\UserSetting;
 use App\Services\AchievementService;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
@@ -41,6 +42,15 @@ class ThemeStoreController extends Controller
      */
     public function settings(Request $request): Application|Factory|View
     {
+        if ($request->query('embed') === UserSetting::PROFILE_THEME_TARGET && auth()->check()) {
+            return view('profile.settings.theme-store', [
+                'themes' => $this->themes(),
+                'slot' => null,
+                'embed' => UserSetting::PROFILE_THEME_TARGET,
+                'embedThemeId' => auth()->user()->settings?->profile_theme,
+            ]);
+        }
+
         $slot = $request->query('slot');
         $slot = ThemeSlot::hasValue($slot) ? $slot : null;
 

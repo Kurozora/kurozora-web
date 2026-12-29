@@ -150,6 +150,10 @@ Route::prefix('/users')
                 Route::get('/profile', [UserController::class, 'profile'])
                     ->middleware('auth.kurozora:optional')
                     ->name('.profile');
+
+                Route::get('/showcase', [UserController::class, 'showcase'])
+                    ->middleware('auth.kurozora:optional')
+                    ->name('.showcase');
             });
 
         Route::get('/search/{user:slug}', [UserController::class, 'search'])

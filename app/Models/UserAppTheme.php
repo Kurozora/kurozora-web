@@ -12,6 +12,13 @@ class UserAppTheme extends KModel
 {
     use HasFactory;
 
+    /**
+     * What the identifiers of personal custom themes start with.
+     *
+     * @var string
+     */
+    const string IDENTIFIER_PREFIX = 'custom-';
+
     // Table name
     const string TABLE_NAME = 'user_app_themes';
     protected $table = self::TABLE_NAME;
@@ -37,6 +44,16 @@ class UserAppTheme extends KModel
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * The identifier that tells the theme apart from default and premium themes.
+     *
+     * @return string
+     */
+    public function identifier(): string
+    {
+        return self::IDENTIFIER_PREFIX . $this->id;
     }
 
     /**

@@ -21,7 +21,7 @@
     @endif
 
     @auth
-        @if (auth()->user()->is_pro || auth()->user()->is_subscribed)
+        @if ((auth()->user()->is_pro || auth()->user()->is_subscribed) && in_array($embed ?? null, [null, \App\Models\UserSetting::PROFILE_THEME_TARGET], true))
             <section id="your-themes" class="mb-4 xl:safe-area-inset">
                 <div class="pl-4 pr-4">
                     <h2 class="text-lg font-bold">{{ __('Your Themes') }}</h2>
@@ -29,7 +29,7 @@
 
                 <div class="flex flex-wrap gap-4 pl-4 pr-4 mt-4">
                     @foreach (auth()->user()->customAppThemes as $userAppTheme)
-                        <x-theme-creator.theme-tile :user-app-theme="$userAppTheme" :slot-name="$slot" />
+                        <x-theme-creator.theme-tile :user-app-theme="$userAppTheme" :slot-name="$slot" :embed="$embed ?? null" :embed-theme-id="$embedThemeId ?? null" />
                     @endforeach
 
                     <x-theme-creator.new-theme-tile />

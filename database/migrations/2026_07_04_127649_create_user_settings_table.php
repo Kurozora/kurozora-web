@@ -26,6 +26,7 @@ return new class extends Migration
             $table->unsignedTinyInteger('rating_style')->default(RatingStyle::Standard);
             $table->boolean('episode_posts_prompt_enabled')->default(true);
             $table->json('sidebar_pins')->nullable();
+            $table->string('profile_theme', 32)->nullable();
             $table->timestamps();
         });
 

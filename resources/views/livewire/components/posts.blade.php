@@ -13,13 +13,20 @@
         </div>
     @endif
 
+    @if ($user !== null)
+        <div x-show="showsShowcase" wire:ignore>
+            <x-user.showcase :user="$user" />
+        </div>
+    @endif
+
     <div
         @class([
             'relative flex flex-col',
             'gap-6 pl-4 pr-4 xl:safe-area-inset-scroll transition duration-200' => $user !== null,
         ])
         @if ($user !== null)
-            x-ref="list"
+            style="display: none;"
+            x-show="!showsShowcase"
             x-bind:class="{ 'opacity-50': loading }"
             x-bind:aria-busy="loading"
         @elseif ($parentPost === null)

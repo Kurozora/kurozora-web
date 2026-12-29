@@ -82,8 +82,33 @@ class AppTheme extends KModel implements HasMedia
      */
     public static function kurozoraDefaults(): array
     {
-        $colors = json_decode(File::get(resource_path('themes/default.json')), true);
+        return self::completeColors(json_decode(File::get(resource_path('themes/default.json')), true));
+    }
 
+    /**
+     * The colors of the theme as a personal custom theme.
+     *
+     * @return UserAppTheme
+     */
+    public function toUserAppTheme(): UserAppTheme
+    {
+        return new UserAppTheme($this->only([
+            'name',
+            'ui_status_bar_style',
+            'ui_visual_effect_view',
+            ...self::COLOR_FIELDS,
+        ]));
+    }
+
+    /**
+     * Fills the color fields a default theme derives from its other colors.
+     *
+     * @param array $colors
+     *
+     * @return array
+     */
+    public static function completeColors(array $colors): array
+    {
         return [
             ...$colors,
             'global_bar_tint_color' => $colors['global_background_color'],

@@ -991,17 +991,29 @@ document.addEventListener('alpine:init', () => {
     }))
 
     Alpine.data('profilePosts', ({ filter, sort, showsHighlights }) => ({
-        filter,
+        filter: 'showcase',
         sort,
         showsHighlights,
         postsFilter: filter,
+        listedFilter: filter,
+        listedSort: sort,
         loading: false,
+        profile: null,
+
+        init() {
+            this.profile = this.$root
+        },
 
         get showsPosts() {
             return this.filter === this.postsFilter
         },
 
+        get showsShowcase() {
+            return this.filter === 'showcase'
+        },
+
         async show(filter, sort = this.sort) {
+            this.holdHeight()
             this.filter = filter
             this.sort = sort
 
@@ -1009,6 +1021,12 @@ document.addEventListener('alpine:init', () => {
                 this.postsFilter = filter
             }
 
+            if (this.showsShowcase || (filter === this.listedFilter && sort === this.listedSort)) {
+                return
+            }
+
+            this.listedFilter = filter
+            this.listedSort = sort
             await this.reload()
         },
 
@@ -1017,7 +1035,7 @@ document.addEventListener('alpine:init', () => {
             this.loading = true
 
             try {
-                await this.$wire.$island('posts').showPosts(this.filter, this.sort)
+                await this.$wire.$island('posts').showPosts(this.listedFilter, this.sort)
             } finally {
                 this.loading = false
             }
@@ -1031,11 +1049,9 @@ document.addEventListener('alpine:init', () => {
             }
         },
 
-        // Keeps the tabs in place when the next list is shorter.
+        // Keeps the tabs in place when the next tab is shorter.
         holdHeight() {
-            const list = this.$refs.list
-
-            list.style.minHeight = `${Math.max(0, window.innerHeight - list.getBoundingClientRect().top)}px`
+            this.profile.style.minHeight = `${Math.max(0, window.innerHeight - this.profile.getBoundingClientRect().top)}px`
         },
     }))
 

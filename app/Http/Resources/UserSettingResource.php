@@ -37,6 +37,7 @@ class UserSettingResource extends JsonResource
                 'ratingStyle' => (int) ($this->resource->rating_style?->value ?? RatingStyle::Standard),
                 'episodePostsPromptEnabled' => $this->resource->episode_posts_prompt_enabled ?? true,
                 'sidebarPins' => $this->resource->sidebar_pins,
+                'profileTheme' => $this->resource->profile_theme,
             ],
         ];
     }

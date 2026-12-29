@@ -34,6 +34,7 @@ use App\Models\Season;
 use App\Models\User;
 use App\Models\UserLibrary;
 use App\Models\UserMutedWord;
+use App\Models\UserSetting;
 use App\Notifications\NewFollower;
 use App\Services\AchievementService;
 use App\Services\ContributionService;
@@ -1199,6 +1200,11 @@ class UserActions extends Component
     #[On('theme-get')]
     public function getTheme(string $id, ?string $slot = null, ?string $embed = null): void
     {
+        if ($embed === UserSetting::PROFILE_THEME_TARGET) {
+            $this->useProfileTheme($id);
+            return;
+        }
+
         if ($embed !== null) {
             $this->useLibraryEmbedTheme($id, $slot, $embed);
             return;
@@ -1221,11 +1227,7 @@ class UserActions extends Component
         }
 
         if (!($user->is_subscribed || $user->is_pro)) {
-            $this->presentSubscriptionSheet(
-                title: __('Dynamic Themes'),
-                message: __('Choose from a range of themes to create a look that reflects your personality and style.'),
-                tipJarEnabled: true
-            );
+            $this->presentThemeSubscriptionSheet();
             return;
         }
 
@@ -1261,11 +1263,7 @@ class UserActions extends Component
         }
 
         if (LibraryEmbed::isPremiumTheme($id) && !($user->is_subscribed || $user->is_pro)) {
-            $this->presentSubscriptionSheet(
-                title: __('Dynamic Themes'),
-                message: __('Choose from a range of themes to create a look that reflects your personality and style.'),
-                tipJarEnabled: true
-            );
+            $this->presentThemeSubscriptionSheet();
             return;
         }
 
@@ -1281,6 +1279,51 @@ class UserActions extends Component
             ->update([$slot === ThemeSlot::DARK ? 'dark_theme' : 'light_theme' => $themeID]);
 
         $this->dispatch('theme-changed', id: $themeID, slot: $slot, embed: $embed);
+    }
+
+    /**
+     * Use a theme for the user's profile.
+     *
+     * @param string $id
+     *
+     * @return void
+     */
+    protected function useProfileTheme(string $id): void
+    {
+        $user = $this->user();
+
+        if ($user === null) {
+            return;
+        }
+
+        if (UserSetting::isPremiumProfileTheme($id) && !($user->is_subscribed || $user->is_pro)) {
+            $this->presentThemeSubscriptionSheet();
+            return;
+        }
+
+        $theme = UserSetting::profileThemeIdentifierFrom($id, $user);
+
+        if ($theme === null) {
+            return;
+        }
+
+        $user->settings()->firstOrCreate()->update(['profile_theme' => $theme]);
+
+        $this->dispatch('theme-changed', id: $theme, slot: null, embed: UserSetting::PROFILE_THEME_TARGET);
+    }
+
+    /**
+     * Presents the subscription sheet for premium themes.
+     *
+     * @return void
+     */
+    protected function presentThemeSubscriptionSheet(): void
+    {
+        $this->presentSubscriptionSheet(
+            title: __('Dynamic Themes'),
+            message: __('Choose from a range of themes to create a look that reflects your personality and style.'),
+            tipJarEnabled: true
+        );
     }
 
     /**

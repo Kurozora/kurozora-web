@@ -76,6 +76,43 @@ final class UserLibraryStatus extends Enum
     }
 
     /**
+     * Returns the description of the status for a library kind.
+     *
+     * @param int $kind
+     * @param int $value
+     *
+     * @return string
+     */
+    public static function getKindDescription(int $kind, int $value): string
+    {
+        return match ($kind) {
+            UserLibraryKind::Manga => self::getMangaDescription($value),
+            UserLibraryKind::Game => self::getGameDescription($value),
+            default => self::getAnimeDescription($value),
+        };
+    }
+
+    /**
+     * Returns the color of the status in charts.
+     *
+     * @param int $value
+     *
+     * @return string
+     */
+    public static function colorValue(int $value): string
+    {
+        return match ($value) {
+            self::InProgress => '#41c463',
+            self::Completed => '#4b9bff',
+            self::Planning => '#a78bfa',
+            self::OnHold => '#f5b83d',
+            self::Dropped => '#f0646c',
+            self::Interested => '#3cc4d9',
+            default => '#8e8e93',
+        };
+    }
+
+    /**
      * Whether a title placed in this status is reminded without being asked.
      *
      * @param int|string $value

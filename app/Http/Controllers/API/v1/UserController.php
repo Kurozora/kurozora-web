@@ -14,10 +14,12 @@ use App\Http\Requests\GetUserReviewsRequest;
 use App\Http\Requests\ResetPassword;
 use App\Http\Resources\MediaRatingResource;
 use App\Http\Resources\PostResource;
+use App\Http\Resources\ProfileShowcaseResource;
 use App\Http\Resources\UserResource;
 use App\Http\Resources\UserResourceIdentity;
 use App\Models\MediaRating;
 use App\Models\User;
+use App\Services\ProfileShowcaseService;
 use App\Support\PostThreads;
 use App\Traits\Controller\WithStateVersionETag;
 use BenSampo\Enum\Exceptions\InvalidEnumKeyException;
@@ -76,12 +78,29 @@ class UserController extends Controller
         // Call the ModelViewed event
         ModelViewed::dispatch($user, $request->ip());
 
-        $user->loadProfileEagerLoad(auth()->user());
+        $user->loadProfileEagerLoad(auth()->user())
+            ->loadMissing('settings');
         $user->setAttribute('hasHighlights', $user->hasHighlightsFor(auth()->user()));
 
         // Show profile response
         return JSONResult::success([
             'data' => UserResource::collection([$user])
+        ]);
+    }
+
+    /**
+     * Returns the showcase of a user's profile.
+     *
+     * @param User $user
+     *
+     * @return JsonResponse
+     */
+    public function showcase(User $user): JsonResponse
+    {
+        return JSONResult::success([
+            'data' => ProfileShowcaseResource::collection([
+                new ProfileShowcaseService($user, auth()->user())
+            ])
         ]);
     }
 

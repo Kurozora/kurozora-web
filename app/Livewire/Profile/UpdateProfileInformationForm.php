@@ -69,7 +69,7 @@ class UpdateProfileInformationForm extends Component
     public function getUserProperty(): User|null
     {
         return auth()->user()
-            ->load(['media']);
+            ->load(['media', 'settings']);
     }
 
     /**
@@ -133,6 +133,18 @@ class UpdateProfileInformationForm extends Component
 
         $this->dispatch('refresh-component')->self();
         $this->dispatch('refresh-banner-image');
+    }
+
+    /**
+     * Remove the theme of the user's profile.
+     *
+     * @return void
+     */
+    public function removeProfileTheme(): void
+    {
+        $this->user->settings?->update(['profile_theme' => null]);
+
+        $this->dispatch('profile-theme-removed');
     }
 
     /**

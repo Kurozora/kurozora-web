@@ -185,6 +185,39 @@
             <x-textarea id="biography" class="mt-1 block w-full" placeholder="{{ __('Describe yourself') }}" :autoresize="true" wire:model="state.biography" />
             <x-input-error for="biography" class="mt-2" />
         </div>
+
+        {{-- Profile Theme --}}
+        @php
+            $profileTheme = $this->user->settings?->profileTheme();
+            $previewColors = $profileTheme?->previewColors() ?? [
+                'background' => 'var(--bg-primary-color)',
+                'cell' => 'var(--bg-secondary-color)',
+                'tint' => 'var(--tint-color)',
+            ];
+        @endphp
+
+        <div>
+            <x-label value="{{ __('Profile Theme') }}" />
+
+            <div class="flex gap-4 items-center mt-1">
+                <x-settings.theme-preview :colors="$previewColors" />
+
+                <div class="flex flex-col gap-2 items-start min-w-0">
+                    <p class="max-w-full font-semibold truncate">{{ $profileTheme?->name ?? __('None') }}</p>
+
+                    <a class="text-sm text-tint hover:underline" href="{{ route('profile.settings.theme', ['embed' => \App\Models\UserSetting::PROFILE_THEME_TARGET]) }}" wire:navigate>{{ __('Theme Store') }}</a>
+
+                    <button
+                        type="button"
+                        class="text-sm text-red-500 hover:underline disabled:opacity-50"
+                        wire:click="removeProfileTheme"
+                        @disabled($profileTheme === null)
+                    >
+                        {{ __('Remove') }}
+                    </button>
+                </div>
+            </div>
+        </div>
     </div>
 
     <x-dialog-modal.toolbar>

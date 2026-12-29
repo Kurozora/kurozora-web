@@ -26,7 +26,7 @@ class UserProfileController extends Controller
 
         $authUser = $request->user();
 
-        $user->load(['media'])
+        $user->load(['media', 'settings'])
             ->loadCount([
                 'achievements',
                 'followers',
@@ -36,6 +36,7 @@ class UserProfileController extends Controller
 
         return view('profile.details', [
             'user' => $user,
+            'profileTheme' => $user->settings?->profileTheme(),
             'isOwner' => $authUser !== null && $user->is($authUser),
             'isBlocked' => $authUser !== null && $user->blockers()
                 ->where('user_id', '=', $authUser->id)

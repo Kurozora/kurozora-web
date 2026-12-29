@@ -1231,7 +1231,7 @@
             "support": {
                 "kurozora": {
                     "value": true,
-                    "note": "Dynamic changes the theme through seven stages of the day as the sun moves, on the website and in the iPhone, iPad, and Mac apps. Kurozora+ and subscribers can also build and save multiple custom themes, picking the color of every part of the app, and use them for Dynamic and Automatic switching too."
+                    "note": "Dynamic changes the theme through seven stages of the day as the sun moves, on the website and in the iPhone, iPad, and Mac apps. Kurozora+ and subscribers can also build and save multiple custom themes, picking the color of every part of the app, and use them for Dynamic and Automatic switching too. You can also pick a theme for your profile that visitors see."
                 },
                 "anidb": {
                     "value": false

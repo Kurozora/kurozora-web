@@ -38,9 +38,6 @@ use App\View\Components\StaffSection;
 use App\View\Components\Studio\MediaSection as StudioMediaSection;
 use App\View\Components\StudiosSection;
 use App\View\Components\User\BannerImage;
-use App\View\Components\User\FavoritesSection;
-use App\View\Components\User\LibrarySection;
-use App\View\Components\User\PostsSection;
 use App\View\Components\User\ProfileImage;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -214,13 +211,6 @@ class SectionController extends Controller
         return $this->render(match ($section) {
             'banner-image' => new BannerImage($user, true),
             'profile-image' => new ProfileImage($user, true),
-            'anime-library' => new LibrarySection($user, Anime::class),
-            'manga-library' => new LibrarySection($user, Manga::class),
-            'games-library' => new LibrarySection($user, Game::class),
-            'anime-favorites' => new FavoritesSection($user, Anime::class),
-            'manga-favorites' => new FavoritesSection($user, Manga::class),
-            'games-favorites' => new FavoritesSection($user, Game::class),
-            'posts' => new PostsSection($user),
         });
     }
 

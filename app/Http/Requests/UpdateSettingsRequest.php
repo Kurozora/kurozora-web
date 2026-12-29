@@ -6,7 +6,9 @@ use App\Enums\DiscordActivityName;
 use App\Enums\DiscordPresenceImage;
 use App\Enums\RatingStyle;
 use App\Enums\SidebarPinKind;
+use App\Models\UserSetting;
 use BenSampo\Enum\Rules\EnumValue;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateSettingsRequest extends FormRequest
@@ -35,6 +37,11 @@ class UpdateSettingsRequest extends FormRequest
             'discordPresenceImage' => ['bail', 'integer', new EnumValue(DiscordPresenceImage::class, false)],
             'discordActivityName' => ['bail', 'integer', new EnumValue(DiscordActivityName::class, false)],
             'ratingStyle' => ['bail', 'integer', new EnumValue(RatingStyle::class, false)],
+            'profileTheme' => ['bail', 'nullable', 'string', 'max:32', function (string $attribute, mixed $value, Closure $fail) {
+                if (UserSetting::profileThemeIdentifierFrom($value, $this->user()) === null) {
+                    $fail(__('Choose one of the listed themes.'));
+                }
+            }],
             'sidebarPins' => ['bail', 'array', 'list', 'max:100'],
             'sidebarPins.*.kind' => ['bail', 'required', 'integer', new EnumValue(SidebarPinKind::class, false)],
             'sidebarPins.*.itemID' => ['bail', 'required', 'string', 'max:64'],

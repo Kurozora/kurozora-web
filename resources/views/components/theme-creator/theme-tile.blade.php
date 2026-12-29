@@ -1,11 +1,23 @@
-@props(['userAppTheme', 'slotName' => null])
+@props(['userAppTheme', 'slotName' => null, 'embed' => null, 'embedThemeId' => null])
+
+@php
+    $isCurrentTheme = $embed !== null && $userAppTheme->identifier() === $embedThemeId;
+@endphp
 
 <div
     class="flex flex-col items-center"
     style="width: 100px"
-    x-data="personalThemeButton({ id: 'custom-{{ $userAppTheme->id }}', name: @js($userAppTheme->name), css: @js($userAppTheme->toCSS()), slot: @js($slotName) })"
+    x-data="personalThemeButton({{ Js::from(['id' => $userAppTheme->identifier(), 'name' => $userAppTheme->name, 'css' => $userAppTheme->toCSS(), 'slot' => $slotName, 'embed' => $embed, 'isCurrent' => $isCurrentTheme]) }})"
+    x-on:theme-changed.window="sync($event.detail)"
 >
-    <button type="button" title="{{ __('Use this theme') }}" x-on:click="use()">
+    <button
+        type="button"
+        title="{{ __('Use this theme') }}"
+        style="border-radius: 11px; outline: 2px solid {{ $isCurrentTheme ? 'var(--tint-color)' : 'transparent' }}; outline-offset: 3px;"
+        x-bind:style="{ outlineColor: isCurrent ? 'var(--tint-color)' : 'transparent' }"
+        x-bind:aria-pressed="isCurrent"
+        x-on:click="use()"
+    >
         <x-settings.theme-preview :colors="$userAppTheme->previewColors()" />
     </button>
 

@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateSettingsRequest;
 use App\Http\Resources\UserSettingResource;
 use App\Models\UserSetting;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 
 class MeSettingsController extends Controller
@@ -31,6 +32,7 @@ class MeSettingsController extends Controller
      * @param UpdateSettingsRequest $request
      *
      * @return JsonResponse
+     * @throws AuthorizationException
      */
     public function update(UpdateSettingsRequest $request): JsonResponse
     {
@@ -65,6 +67,10 @@ class MeSettingsController extends Controller
             $settings->sidebar_pins = $data['sidebarPins'];
         }
 
+        if (array_key_exists('profileTheme', $data)) {
+            $settings->profile_theme = $this->profileTheme($data['profileTheme']);
+        }
+
         $settings->save();
 
         return JSONResult::success([
@@ -75,7 +81,30 @@ class MeSettingsController extends Controller
     }
 
     /**
-     * Returns the authenticated user's settings, creating the row when absent.
+     * Returns the identifier to store for the given profile theme.
+     *
+     * @param string|null $theme
+     *
+     * @return string|null
+     * @throws AuthorizationException
+     */
+    protected function profileTheme(?string $theme): ?string
+    {
+        if ($theme === null) {
+            return null;
+        }
+
+        $user = auth()->user();
+
+        if (UserSetting::isPremiumProfileTheme($theme) && !($user->is_subscribed || $user->is_pro)) {
+            throw new AuthorizationException(__('Premium platform themes are only available to pro and subscribed users.'));
+        }
+
+        return UserSetting::profileThemeIdentifierFrom($theme, $user);
+    }
+
+    /**
+     * Returns the authenticated user's settings.
      *
      * @return UserSetting
      */
