@@ -26,9 +26,7 @@ class ThemeController extends Controller
             return $this->views($request);
         } else {
             // Get all themes
-            $themes = Theme::orderBy('name')
-                ->with(['media'])
-                ->get();
+            $themes = Theme::sortByName(Theme::with(['media'])->get());
 
             // Show themes in response
             return JSONResult::success([

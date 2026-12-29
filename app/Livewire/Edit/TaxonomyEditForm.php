@@ -16,7 +16,7 @@ abstract class TaxonomyEditForm extends EntryEditForm
      * @var array
      */
     const array SECTIONS = [
-        'general' => ['name', 'description', 'color', 'background_color_1', 'background_color_2', 'text_color_1', 'text_color_2', 'tv_rating_id', 'is_nsfw'],
+        'general' => ['original_name', 'color', 'background_color_1', 'background_color_2', 'text_color_1', 'text_color_2', 'tv_rating_id', 'is_nsfw'],
         'links' => ['slug'],
         'services' => ['mal_id'],
         'images' => ['media.symbol'],
@@ -41,14 +41,7 @@ abstract class TaxonomyEditForm extends EntryEditForm
      *
      * @var string[]
      */
-    const array NAME_FIELDS = ['name'];
-
-    /**
-     * The fields holding long text.
-     *
-     * @var string[]
-     */
-    const array LONG_TEXT_FIELDS = ['description'];
+    const array NAME_FIELDS = ['original_name'];
 
     /**
      * The names of the sections.
@@ -81,13 +74,13 @@ abstract class TaxonomyEditForm extends EntryEditForm
     }
 
     /**
-     * The heading of the long text fields.
+     * The heading of the translated name and text.
      *
      * @return string
      */
-    public function longTextHeading(): string
+    public function translationsHeading(): string
     {
-        return __('Description');
+        return __('Name & Description');
     }
 
     /**

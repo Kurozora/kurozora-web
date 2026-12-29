@@ -10,16 +10,20 @@ use App\Support\ContributionField;
 use App\Support\IndexedValues;
 use App\Support\LookupContributionFields;
 use App\Support\OrderOptions;
+use App\Support\TranslatableBuilder;
 use App\Traits\InteractsWithMediaExtension;
 use App\Traits\Model\Contributable;
 use App\Traits\Model\HasSlug;
 use App\Traits\Model\HasTranslations;
 use App\Traits\Model\HasViews;
 use App\Traits\SearchFilterable;
+use Illuminate\Contracts\Database\Eloquent\Builder as BuilderContract;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Collection as BaseCollection;
 use Illuminate\Validation\Rule;
@@ -49,6 +53,13 @@ class Platform extends KModel implements HasMedia, Sitemapable
     // Table name
     const string TABLE_NAME = 'platforms';
     protected $table = self::TABLE_NAME;
+
+    /**
+     * The Eloquent query builder class to use for the model.
+     *
+     * @var class-string<Builder>
+     */
+    protected static string $builder = TranslatableBuilder::class;
 
     /**
      * Translatable attributes.
@@ -333,6 +344,21 @@ class Platform extends KModel implements HasMedia, Sitemapable
         $platform['created_at'] = $this->created_at?->timestamp;
         $platform['updated_at'] = $this->updated_at?->timestamp;
         return $platform;
+    }
+
+    /**
+     * Retrieve the model for a bound value.
+     *
+     * @param Model|Relation $query
+     * @param mixed          $value
+     * @param string|null    $field
+     *
+     * @return BuilderContract
+     */
+    public function resolveRouteBindingQuery($query, $value, $field = null): BuilderContract
+    {
+        return parent::resolveRouteBindingQuery($query, $value, $field)
+            ->with(['translation']);
     }
 
     /**

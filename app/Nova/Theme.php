@@ -44,7 +44,7 @@ class Theme extends Resource
      * @var array
      */
     public static $search = [
-        'id', 'name', 'slug'
+        'id', 'original_name', 'slug'
     ];
 
     /**
@@ -123,12 +123,19 @@ class Theme extends Resource
                 ->onlyOnForms()
                 ->help('Used to identify the theme in a URL: ' . config('app.url') . '/theme/<strong>' . ($this->resource->slug ?? 'slug-identifier') . '</strong>. Leave empty to auto-generate from name.'),
 
-            Text::make('Name')
+            Text::make('Name', 'original_name')
                 ->rules('required')
                 ->sortable(),
 
-            Text::make('Description')
-                ->hideFromIndex(),
+            Text::make('Name Translations', 'name')
+                ->hideFromIndex()
+                ->required()
+                ->translatable(),
+
+            Text::make('Description Translations', 'description')
+                ->hideFromIndex()
+                ->nullable()
+                ->translatable(),
 
             Color::make('Color')
                 ->slider()

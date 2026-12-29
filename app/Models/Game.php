@@ -657,13 +657,13 @@ class Game extends KModel implements HasMedia, Sitemapable
             'genres:id' => [
                 'title' => __('Genres'),
                 'type' => 'multiselect',
-                'options' => Genre::all()->sortBy('name')->pluck('name', 'id'),
+                'options' => Genre::sortByName(Genre::all())->pluck('name', 'id'),
                 'selected' => null
             ],
             'themes:id' => [
                 'title' => __('Themes'),
                 'type' => 'multiselect',
-                'options' => Theme::all()->sortBy('name')->pluck('name', 'id'),
+                'options' => Theme::sortByName(Theme::all())->pluck('name', 'id'),
                 'selected' => null
             ],
             'source_id' => [

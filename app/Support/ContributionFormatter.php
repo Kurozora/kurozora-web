@@ -127,8 +127,11 @@ final class ContributionFormatter
         }
 
         foreach ($lookups as $modelClass => $lookup) {
-            $this->names[$modelClass] = $modelClass::withoutGlobalScopes()
-                ->whereIn($lookup['key'], array_unique($lookup['values']))
+            $entries = $modelClass::withoutGlobalScopes()
+                ->whereIn($lookup['key'], array_unique($lookup['values']));
+
+            // A translated name isn't a column of the entry.
+            $this->names[$modelClass] = (method_exists($modelClass, 'translations') ? $entries->get() : $entries)
                 ->pluck('name', $lookup['key'])
                 ->all();
         }

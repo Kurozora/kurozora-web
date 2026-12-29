@@ -9,6 +9,7 @@ use App\Support\LookupContributionFields;
 use App\Traits\InteractsWithMediaExtension;
 use App\Traits\Model\Contributable;
 use App\Traits\Model\HasExploreCategoryItems;
+use App\Traits\Model\HasSharedTranslations;
 use App\Traits\Model\HasSlug;
 use App\Traits\Model\TvRated;
 use Illuminate\Contracts\Database\Eloquent\Builder;
@@ -30,6 +31,7 @@ class Genre extends KModel implements HasMedia, Sitemapable
         InteractsWithMediaExtension,
         HasExploreCategoryItems,
         HasFactory,
+        HasSharedTranslations,
         HasSlug,
         SoftDeletes,
         TvRated;
@@ -39,6 +41,16 @@ class Genre extends KModel implements HasMedia, Sitemapable
     protected $table = self::TABLE_NAME;
 
     /**
+     * Translatable attributes.
+     *
+     * @var string[]
+     */
+    public array $translatedAttributes = [
+        'name',
+        'description',
+    ];
+
+    /**
      * The fields staff can edit.
      *
      * @return ContributionField[]
@@ -46,10 +58,13 @@ class Genre extends KModel implements HasMedia, Sitemapable
     public static function contributionFields(): array
     {
         return [
-            ContributionField::column('description', __('Description'), ContributionRisk::Low)
+            ContributionField::translation('description', __('Description'), ContributionRisk::Low)
                 ->help(__('What titles of the genre are about.'))
                 ->rules(['nullable', 'string', 'max:2000']),
-            LookupContributionFields::uniqueName(self::TABLE_NAME, true),
+            ContributionField::translation('name', __('Name'), ContributionRisk::Medium)
+                ->rules(['required', 'string', 'max:255']),
+            LookupContributionFields::uniqueName(self::TABLE_NAME, true, 'original_name')
+                ->help(__('The English name imports look for.')),
             ...LookupContributionFields::palette(),
             ...ContributionField::audienceFields(),
             LookupContributionFields::slug(self::TABLE_NAME, __('Another genre used this slug before.')),
@@ -88,7 +103,7 @@ class Genre extends KModel implements HasMedia, Sitemapable
     public function getSlugOptions(): SlugOptions
     {
         return SlugOptions::create()
-            ->generateSlugsFrom('name')
+            ->generateSlugsFrom('original_name')
             ->saveSlugsTo('slug');
     }
 
@@ -144,8 +159,8 @@ class Genre extends KModel implements HasMedia, Sitemapable
         return [
             'id' => $this->id,
             'tv_rating_id' => $this->tv_rating_id,
-            'name' => $this->name,
-            'description' => $this->description,
+            'name' => $this->original_name,
+            'description' => $this->translate('en')?->description,
             'is_nsfw' => $this->is_nsfw,
         ];
     }

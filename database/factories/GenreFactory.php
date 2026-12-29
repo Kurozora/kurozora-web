@@ -23,11 +23,14 @@ class GenreFactory extends Factory
      */
     public function definition(): array
     {
+        $name = $this->faker->name();
+
         return [
             'mal_id' => $this->faker->randomNumber(),
             'tv_rating_id' => TvRating::getRandomValue(),
             'slug' => $this->faker->slug(),
-            'name' => $this->faker->name(),
+            'original_name' => $name,
+            'name' => $name,
             'color' => $this->faker->hexColor(),
             'background_color_1' => $this->faker->hexColor(),
             'background_color_2' => $this->faker->hexColor(),

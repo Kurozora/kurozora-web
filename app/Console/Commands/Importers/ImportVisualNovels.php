@@ -1851,8 +1851,8 @@ class ImportVisualNovels extends Command
             return;
         }
 
-        $this->lookups['genre'] ??= $this->namedIDs(Genre::on(self::CONNECTION)->withoutGlobalScopes()->pluck('id', 'name'));
-        $this->lookups['theme'] ??= $this->namedIDs(Theme::on(self::CONNECTION)->withoutGlobalScopes()->pluck('id', 'name'));
+        $this->lookups['genre'] ??= $this->namedIDs(Genre::on(self::CONNECTION)->withoutGlobalScopes()->pluck('id', 'original_name'));
+        $this->lookups['theme'] ??= $this->namedIDs(Theme::on(self::CONNECTION)->withoutGlobalScopes()->pluck('id', 'original_name'));
         $this->lookups['tag'] ??= $this->namedIDs(Tag::on(self::CONNECTION)->withoutGlobalScopes()->pluck('id', 'name'));
 
         $morphClass = $game->getMorphClass();

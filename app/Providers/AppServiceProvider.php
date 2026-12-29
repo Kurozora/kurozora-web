@@ -26,6 +26,7 @@ use App\Models\Franchise;
 use App\Models\Game;
 use App\Models\GameTranslation;
 use App\Models\Genre;
+use App\Models\GenreTranslation;
 use App\Models\Hashtag;
 use App\Models\LinkPreview;
 use App\Models\Manga;
@@ -69,6 +70,7 @@ use App\Models\StoreProduct;
 use App\Models\Studio;
 use App\Models\Tag;
 use App\Models\Theme;
+use App\Models\ThemeTranslation;
 use App\Models\Timeout;
 use App\Models\User;
 use App\Models\UserAchievement;
@@ -109,6 +111,7 @@ use App\Services\LinkPreviewService;
 use App\Services\ReputationService;
 use App\Support\Media\ImageTransformingFileAdder;
 use App\Support\ProfileDecorations;
+use App\Support\SharedTranslations;
 use BeyondCode\QueryDetector\QueryDetector;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -483,7 +486,9 @@ class AppServiceProvider extends ServiceProvider
         CharacterTranslation::observe(ContributionTranslationObserver::class);
         Studio::observe(ContributionObserver::class);
         Genre::observe(ContributionObserver::class);
+        GenreTranslation::observe(ContributionTranslationObserver::class);
         Theme::observe(ContributionObserver::class);
+        ThemeTranslation::observe(ContributionTranslationObserver::class);
         Tag::observe(ContributionObserver::class);
         Franchise::observe(ContributionObserver::class);
         Player::observe(ContributionObserver::class);
@@ -601,6 +606,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(AccountSwitcherService::class);
         $this->app->scoped(ImportRunTracker::class);
         $this->app->scoped(ProfileDecorations::class);
+        $this->app->scoped(SharedTranslations::class);
 
         // Register Apple Music service.
         $this->app->singleton(AppleMusicService::class, function () {

@@ -80,7 +80,7 @@ class AnimePremiereRanking
             })
             ->whereIn('media_type_id', self::FEATURED_MEDIA_TYPES)
             ->whereDoesntHave('genres', function (Builder $query) {
-                $query->whereIn(Genre::TABLE_NAME . '.name', self::EXCLUDED_GENRES);
+                $query->whereIn(Genre::TABLE_NAME . '.original_name', self::EXCLUDED_GENRES);
             })
             ->whereHas('media', function (Builder $query) {
                 $query->where('collection_name', MediaCollection::Poster);

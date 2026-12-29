@@ -26,9 +26,7 @@ class GenreController extends Controller
             return $this->views($request);
         } else {
             // Get all genres
-            $genres = Genre::orderBy('name')
-                ->with(['media'])
-                ->get();
+            $genres = Genre::sortByName(Genre::with(['media'])->get());
 
             // Show genres in response
             return JSONResult::success([

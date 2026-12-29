@@ -24,6 +24,7 @@ use App\Models\Casting;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\Genre;
 use App\Models\Manga;
 use App\Models\MediaCast;
 use App\Models\MediaPlatform;
@@ -32,6 +33,7 @@ use App\Models\Platform;
 use App\Models\Song;
 use App\Models\Studio;
 use App\Models\Tag;
+use App\Models\Theme;
 use App\Services\ContributionService;
 use App\Support\ContributionField;
 use App\Support\ContributionFormatter;
@@ -43,6 +45,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\Media;
@@ -170,6 +173,13 @@ abstract class EntryEditForm extends Component
      * @var string[]
      */
     const array LONG_TEXT_FIELDS = [];
+
+    /**
+     * The translated attributes edited as a long text.
+     *
+     * @var string[]
+     */
+    const array LONG_TRANSLATED_ATTRIBUTES = ['synopsis', 'about', 'description'];
 
     /**
      * The list of links edited in the Links section.
@@ -2957,7 +2967,7 @@ abstract class EntryEditForm extends Component
                 in_array($key, static::ENTRY_FIELDS, true) => 'entry',
                 in_array($key, $choiceKeys, true) => 'choice',
                 default => collect($keySets)->search(fn (array $keySet) => in_array($key, $keySet, true))
-                    ?: (in_array($key, static::LONG_TEXT_FIELDS, true) || in_array($field->attribute, ['synopsis', 'about'], true) ? 'longText' : 'text'),
+                    ?: (in_array($key, static::LONG_TEXT_FIELDS, true) || ($field->location === ContributionFieldLocation::Translation && in_array($field->attribute, static::LONG_TRANSLATED_ATTRIBUTES, true)) ? 'longText' : 'text'),
             };
         }
 
@@ -3042,6 +3052,7 @@ abstract class EntryEditForm extends Component
             $placeholders['translations.' . $locale . '.name'] = __('Name in :x', ['x' => $language]);
             $placeholders['translations.' . $locale . '.short_description'] = __('Short description in :x', ['x' => $language]);
             $placeholders['translations.' . $locale . '.about'] = __('Biography in :x', ['x' => $language]);
+            $placeholders['translations.' . $locale . '.description'] = __('Description in :x', ['x' => $language]);
         }
 
         return $placeholders;
@@ -3126,10 +3137,7 @@ abstract class EntryEditForm extends Component
             $listNames[$key] = match (true) {
                 empty($entryKeys) => [],
                 is_subclass_of($relatedModel, Enum::class) => array_intersect_key($relatedModel::names(), array_flip($entryKeys)),
-                default => $relatedModel::withoutGlobalScopes()
-                    ->whereKey($entryKeys)
-                    ->pluck('name', 'id')
-                    ->all(),
+                default => $this->relatedNames($relatedModel::withoutGlobalScopes()->whereKey($entryKeys)),
             };
 
             foreach ($entries as $entry) {
@@ -3162,19 +3170,37 @@ abstract class EntryEditForm extends Component
 
             $relatedModel = $this->entry::contributionField($key)->relatedModel();
             $chosenKeys = array_values(array_filter($this->values[$key], fn (mixed $entry) => is_int($entry)));
-            $listMatches[$key] = is_subclass_of($relatedModel, Enum::class)
-                ? $this->enumMatches($relatedModel, $search, $chosenKeys)
-                : $relatedModel::query()
+            $listMatches[$key] = match (true) {
+                is_subclass_of($relatedModel, Enum::class) => $this->enumMatches($relatedModel, $search, $chosenKeys),
+                in_array($relatedModel, [Genre::class, Theme::class], true) => $this->relatedNames($relatedModel::query()
+                    ->whereNameContains($search)
+                    ->whereKeyNot($chosenKeys)
+                    ->limit(static::SEARCH_LIMIT)),
+                default => $this->relatedNames($relatedModel::query()
                     ->where('name', 'like', '%' . addcslashes($search, '%_\\') . '%')
                     ->whereKeyNot($chosenKeys)
                     ->orderByRaw('name = ? DESC, name LIKE ? DESC', [$search, addcslashes($search, '%_\\') . '%'])
                     ->orderBy('name')
-                    ->limit(static::SEARCH_LIMIT)
-                    ->pluck('name', 'id')
-                    ->all();
+                    ->limit(static::SEARCH_LIMIT)),
+            };
         }
 
         return $listMatches;
+    }
+
+    /**
+     * The names of the records a query finds keyed by record.
+     *
+     * @param Builder $query
+     *
+     * @return array
+     */
+    private function relatedNames(Builder $query): array
+    {
+        // A translated name isn't a column of the record.
+        return (method_exists($query->getModel(), 'translations') ? $query->get() : $query)
+            ->pluck('name', 'id')
+            ->all();
     }
 
     /**
@@ -3393,7 +3419,7 @@ abstract class EntryEditForm extends Component
             ->pluck('attribute')
             ->all();
 
-        return array_values(array_intersect(['title', 'name', 'tagline', 'short_description', 'synopsis', 'about'], $attributes));
+        return array_values(array_intersect(['title', 'name', 'tagline', 'short_description', ...static::LONG_TRANSLATED_ATTRIBUTES], $attributes));
     }
 
     /**

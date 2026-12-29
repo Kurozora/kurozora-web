@@ -19,8 +19,7 @@ class ThemeController extends Controller
     public function index(): Application|Factory|View
     {
         return view('theme.index', [
-            'themes' => Theme::orderBy('name')
-                ->get(),
+            'themes' => Theme::sortByName(Theme::with(['media'])->get()),
         ]);
     }
 

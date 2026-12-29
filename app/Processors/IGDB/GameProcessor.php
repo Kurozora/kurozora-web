@@ -605,16 +605,16 @@ class GameProcessor extends CustomItemProcessor
 
         $contributionService = app(ContributionService::class);
         $genres = Genre::withoutGlobalScopes()
-            ->whereIn('name', $names)
-            ->get(['id', 'name']);
+            ->whereIn('original_name', $names)
+            ->get(['id', 'original_name']);
         $contributionService->importListAdditions($game, 'genres', $genres->modelKeys(), Importer::IGDB);
-        $names = $this->without($names, $genres->pluck('name'));
+        $names = $this->without($names, $genres->pluck('original_name'));
 
         $themes = Theme::withoutGlobalScopes()
-            ->whereIn('name', $names)
-            ->get(['id', 'name']);
+            ->whereIn('original_name', $names)
+            ->get(['id', 'original_name']);
         $contributionService->importListAdditions($game, 'themes', $themes->modelKeys(), Importer::IGDB);
-        $names = $this->without($names, $themes->pluck('name'));
+        $names = $this->without($names, $themes->pluck('original_name'));
 
         $tagKeys = array_map(fn (string $name) => Tag::withoutGlobalScopes()->firstOrCreate(['name' => $name])->id, $names);
         $contributionService->importListAdditions($game, 'tags', $tagKeys, Importer::IGDB);

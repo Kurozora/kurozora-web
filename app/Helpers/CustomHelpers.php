@@ -43,10 +43,7 @@ if (!function_exists('icu_locale')) {
      */
     function icu_locale(): string
     {
-        return match ($locale = app()->getLocale()) {
-            'cn' => 'zh',
-            default => $locale,
-        };
+        return app()->getLocale();
     }
 }
 

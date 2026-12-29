@@ -73,7 +73,7 @@ class PlatformController extends Controller
         ModelViewed::dispatch($platform, $request->ip());
 
         return JSONResult::success([
-            'data' => PlatformResourceBasic::collection([$platform->load(['media', 'translation'])]),
+            'data' => PlatformResourceBasic::collection([$platform->loadMissing(['media', 'translation'])]),
         ]);
     }
 

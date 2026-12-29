@@ -68,7 +68,6 @@ final class StaffSubjectSearch
             return [];
         }
 
-        $like = '%' . addcslashes($search, '%_\\') . '%';
         $subjects = match ($modelClass) {
             Anime::class, Manga::class, Game::class => null,
             Person::class => EntryPresentation::whereNameMatches(Person::query(), $search, EntryPresentation::PERSON_NAMES)->with(EntryPresentation::withImages(MediaCollection::Profile))->limit(self::LIMIT)->get(),
@@ -80,7 +79,7 @@ final class StaffSubjectSearch
                 ->with(['song.translation', 'song.media', 'model.translation'])
                 ->limit(self::LIMIT)
                 ->get(),
-            Genre::class, Theme::class => $modelClass::query()->where('name', 'like', $like)->with(EntryPresentation::withImages(MediaCollection::Symbol))->orderBy('name')->limit(self::LIMIT)->get(),
+            Genre::class, Theme::class => $modelClass::query()->whereNameContains($search)->with(EntryPresentation::withImages(MediaCollection::Symbol))->limit(self::LIMIT)->get(),
             Word::class => Word::query()->where('answer', 'like', mb_strtolower(addcslashes($search, '%_\\')) . '%')->with('subject')->orderBy('answer')->limit(self::LIMIT)->get(),
             default => collect(),
         };

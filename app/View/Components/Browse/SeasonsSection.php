@@ -113,14 +113,14 @@ class SeasonsSection extends Component
         ])
             ->with([
                 'genres' => function ($query) {
-                    $query->select([Genre::TABLE_NAME . '.id', Genre::TABLE_NAME . '.name']);
+                    $query->select([Genre::TABLE_NAME . '.id']);
                 },
                 'media' => function ($query) {
                     $query->where('collection_name', '=', MediaCollection::Poster);
                 },
                 'mediaStat',
                 'themes' => function ($query) {
-                    $query->select([Theme::TABLE_NAME . '.id', Theme::TABLE_NAME . '.name']);
+                    $query->select([Theme::TABLE_NAME . '.id']);
                 },
                 'translation' => function ($query) use ($translationKey) {
                     $query->select(['id', $translationKey, 'locale', 'title', 'tagline']);

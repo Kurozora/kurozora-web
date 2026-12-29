@@ -59,7 +59,7 @@ class PlatformController extends Controller
         ModelViewed::dispatch($platform, $request->ip());
 
         return view('platform.details', [
-            'platform' => $platform->load(['media']),
+            'platform' => $platform->loadMissing(['media', 'translation']),
         ]);
     }
 }

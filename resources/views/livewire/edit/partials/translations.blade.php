@@ -37,13 +37,13 @@
 
     @foreach ($values['translations'] as $localeKey => $translation)
         <div class="bg-secondary rounded-xl overflow-hidden [&:not([data-selected])]:hidden" data-edit-locale-panel="{{ $localeKey }}" wire:key="locale-panel-{{ $localeKey }}" @if ($locale === $localeKey) data-selected @endif>
-            @foreach (array_diff($this->translatedAttributes(), ['synopsis', 'about']) as $attribute)
+            @foreach (array_diff($this->translatedAttributes(), $this::LONG_TRANSLATED_ATTRIBUTES) as $attribute)
                 <x-edit.row :field="'translations.' . $localeKey . '.' . $attribute" :for="'edit-' . $localeKey . '-' . $attribute" :label="$this->fields['translations.*.' . $attribute]->name" :help="$this->fields['translations.*.' . $attribute]->helpText()" :is-changed="in_array('translations.' . $localeKey . '.' . $attribute, $this->changedKeys, true)" :needs-review="in_array('translations.' . $localeKey . '.' . $attribute, $this->waitingKeys, true)" :is-stacked="true">
                     <x-edit.input id="edit-{{ $localeKey }}-{{ $attribute }}" align="left" placeholder="{{ $this->placeholders['translations.' . $localeKey . '.' . $attribute] }}" wire:model.blur="values.translations.{{ $localeKey }}.{{ $attribute }}" />
                 </x-edit.row>
             @endforeach
 
-            @foreach (array_intersect(['synopsis', 'about'], $this->translatedAttributes()) as $attribute)
+            @foreach (array_intersect($this::LONG_TRANSLATED_ATTRIBUTES, $this->translatedAttributes()) as $attribute)
                 <x-edit.row :field="'translations.' . $localeKey . '.' . $attribute" :for="'edit-' . $localeKey . '-' . $attribute" :label="$this->fields['translations.*.' . $attribute]->name" :help="$this->fields['translations.*.' . $attribute]->helpText()" :is-changed="in_array('translations.' . $localeKey . '.' . $attribute, $this->changedKeys, true)" :needs-review="in_array('translations.' . $localeKey . '.' . $attribute, $this->waitingKeys, true)" :is-stacked="true">
                     <textarea id="edit-{{ $localeKey }}-{{ $attribute }}" class="w-full min-h-48 p-0 bg-transparent border-0 text-primary leading-relaxed shadow-none resize-y focus:ring-0 focus:outline-none placeholder:text-secondary" rows="10" placeholder="{{ $this->placeholders['translations.' . $localeKey . '.' . $attribute] }}" wire:model.blur="values.translations.{{ $localeKey }}.{{ $attribute }}"></textarea>
                 </x-edit.row>

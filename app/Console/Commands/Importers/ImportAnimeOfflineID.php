@@ -346,9 +346,9 @@ class ImportAnimeOfflineID extends Command
                 ->singular()
                 ->ucfirst();
 
-            if (Genre::withoutGlobalScopes()->where('name', '=', $tagName)->exists()) {
+            if (Genre::withoutGlobalScopes()->where('original_name', '=', $tagName)->exists()) {
                 continue;
-            } else if (Theme::withoutGlobalScopes()->where('name', '=', $tagName)->exists()) {
+            } else if (Theme::withoutGlobalScopes()->where('original_name', '=', $tagName)->exists()) {
                 continue;
             } else if (collect(['anime', 'manga', 'game'])->contains(fn (string $type) => TitleType::fromName($tagName, $type) !== null)) {
                 continue;

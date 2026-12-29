@@ -573,16 +573,17 @@ class AnimeProcessor extends CustomItemProcessor
         foreach ($genres as $genreID => $genreName) {
             $genre = Genre::withoutGlobalScopes()
                 ->where(function ($query) use ($genreID, $genreName) {
-                    $query->where('name', '=', $genreName)
+                    $query->where('original_name', '=', $genreName)
                         ->orWhere('mal_id', '=', $genreID);
                 })
-                ->orderByRaw('name = ? DESC', [$genreName])
+                ->orderByRaw('original_name = ? DESC', [$genreName])
                 ->first();
 
             if (!$genre) {
                 $genre = Genre::create([
-                    'mal_id' => $genreID,
-                    'name'   => $genreName,
+                    'mal_id'        => $genreID,
+                    'original_name' => $genreName,
+                    'name'          => $genreName,
                 ]);
             }
 
@@ -613,16 +614,17 @@ class AnimeProcessor extends CustomItemProcessor
         foreach ($themes as $themeID => $themeName) {
             $theme = Theme::withoutGlobalScopes()
                 ->where(function ($query) use ($themeID, $themeName) {
-                    $query->where('name', '=', $themeName)
+                    $query->where('original_name', '=', $themeName)
                         ->orWhere('mal_id', '=', $themeID);
                 })
-                ->orderByRaw('name = ? DESC', [$themeName])
+                ->orderByRaw('original_name = ? DESC', [$themeName])
                 ->first();
 
             if (!$theme) {
                 $theme = Theme::create([
-                    'mal_id' => $themeID,
-                    'name'   => $themeName,
+                    'mal_id'        => $themeID,
+                    'original_name' => $themeName,
+                    'name'          => $themeName,
                 ]);
             }
 

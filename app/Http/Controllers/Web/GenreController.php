@@ -19,8 +19,7 @@ class GenreController extends Controller
     public function index(): Application|Factory|View
     {
         return view('genre.index', [
-            'genres' => Genre::orderBy('name')
-                ->get(),
+            'genres' => Genre::sortByName(Genre::with(['media'])->get()),
         ]);
     }
 

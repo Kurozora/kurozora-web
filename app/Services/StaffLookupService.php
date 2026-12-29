@@ -231,7 +231,7 @@ class StaffLookupService
     {
         return match ($kind) {
             'songs' => 'original_title',
-            'platforms', 'players', 'providers' => 'original_name',
+            'genres', 'themes', 'platforms', 'players', 'providers' => 'original_name',
             default => 'name',
         };
     }
