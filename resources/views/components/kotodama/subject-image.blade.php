@@ -1,62 +1,48 @@
 @props(['word'])
 
 @php
-    $square = 'w-24 h-24';
-    $portrait = 'w-16 h-24';
-    $squareRoundness = 'rounded-2xl';
-    $artworkRoundness = 'rounded-lg';
+    $subjectKind = $word->getSubjectKind();
+    $subjectTitle = $word->getSubjectTitle();
 @endphp
 
-@switch($word->getSubjectKind())
-    @case('literatures')
-        <x-book-cover class="{{ $portrait }}">
-            <img
-                class="w-full h-full object-cover"
-                src="{{ $word->getHintImageUrl() }}"
-                title="{{ $word->getSubjectTitle() }}"
-                alt="{{ $word->getSubjectTitle() }}"
-            >
-        </x-book-cover>
-        @break
-    @case('games')
-        <x-picture class="shrink-0 {{ $square }} {{ $squareRoundness }} overflow-hidden" :border="true" :borderRoundness="$squareRoundness">
-            <img
-                class="w-full h-full object-cover"
-                src="{{ $word->getHintImageUrl() }}"
-                title="{{ $word->getSubjectTitle() }}"
-                alt="{{ $word->getSubjectTitle() }}"
-            >
-        </x-picture>
-        @break
+@switch($subjectKind)
     @case('characters')
     @case('people')
     @case('studios')
-        <x-picture class="shrink-0 {{ $square }} rounded-full overflow-hidden" :border="true" borderRoundness="rounded-full">
+        <x-picture class="shrink-0 w-24 h-24 rounded-full overflow-hidden" :border="true" borderRoundness="rounded-full">
             <img
                 class="w-full h-full object-cover"
                 src="{{ $word->getHintImageUrl() }}"
-                title="{{ $word->getSubjectTitle() }}"
-                alt="{{ $word->getSubjectTitle() }}"
+                title="{{ $subjectTitle }}"
+                alt="{{ $subjectTitle }}"
             >
         </x-picture>
         @break
     @case('songs')
-        <x-picture class="shrink-0 {{ $square }} {{ $artworkRoundness }} overflow-hidden" :border="true">
+        <x-picture class="shrink-0 w-24 h-24 rounded-lg overflow-hidden" :border="true">
             <img
                 class="w-full h-full object-cover"
                 src="{{ $word->getHintImageUrl() }}"
-                title="{{ $word->getSubjectTitle() }}"
-                alt="{{ $word->getSubjectTitle() }}"
+                title="{{ $subjectTitle }}"
+                alt="{{ $subjectTitle }}"
             >
         </x-picture>
         @break
     @default
-        <x-picture class="shrink-0 {{ $portrait }} {{ $artworkRoundness }} overflow-hidden" :border="true">
+        @php
+            $kind = match ($subjectKind) {
+                'literatures' => \App\Enums\UserLibraryKind::Manga,
+                'games' => \App\Enums\UserLibraryKind::Game,
+                default => \App\Enums\UserLibraryKind::Anime,
+            };
+        @endphp
+
+        <x-media-artwork :kind="$kind" style="width: {{ $kind === \App\Enums\UserLibraryKind::Game ? '6rem' : '4.2rem' }}; height: 6rem;">
             <img
                 class="w-full h-full object-cover"
                 src="{{ $word->getHintImageUrl() }}"
-                title="{{ $word->getSubjectTitle() }}"
-                alt="{{ $word->getSubjectTitle() }}"
+                title="{{ $subjectTitle }}"
+                alt="{{ $subjectTitle }}"
             >
-        </x-picture>
+        </x-media-artwork>
 @endswitch
