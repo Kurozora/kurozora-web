@@ -16,4 +16,20 @@ final class CharacterStatus extends Enum
     const int Alive     = 1;
     const int Deceased  = 2;
     const int Missing   = 3;
+
+    /**
+     * Get the description for an enum value.
+     *
+     * @param mixed $value
+     * @return string
+     */
+    public static function getDescription(mixed $value): string
+    {
+        return match ((int) $value) {
+            self::Unknown => __('Unknown'),
+            self::Alive => __('Alive'),
+            self::Deceased => __('Deceased'),
+            self::Missing => __('Missing (Character)'),
+        };
+    }
 }

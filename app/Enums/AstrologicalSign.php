@@ -66,7 +66,7 @@ final class AstrologicalSign extends Enum
             return '';
         }
 
-        return parent::getDescription((int) $value) . ' ' . self::$signsEmoji[(int) $value];
+        return __(parent::getDescription((int) $value)) . ' ' . self::$signsEmoji[(int) $value];
     }
 
     public static function getFromDate(Carbon $date): AstrologicalSign
