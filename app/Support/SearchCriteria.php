@@ -136,9 +136,7 @@ final class SearchCriteria
      */
     public function needsSearch(): bool
     {
-        [$wheres, $whereIns] = $this->wheres();
-
-        return $this->search !== '' || !empty($wheres) || !empty($whereIns) || !empty($this->orders());
+        return $this->search !== '' || !empty(array_filter($this->wheres())) || !empty($this->orders());
     }
 
     /**
@@ -165,7 +163,7 @@ final class SearchCriteria
     }
 
     /**
-     * The equality and set filters the selected values describe.
+     * The comparisons, the kept values and the left out values the selection describes.
      *
      * @return array
      */
@@ -173,6 +171,7 @@ final class SearchCriteria
     {
         $wheres = [];
         $whereIns = [];
+        $whereNotIns = [];
 
         foreach ($this->filter as $attribute => $filter) {
             if ($attribute === 'library_status' || $attribute === 'character') {
@@ -188,7 +187,14 @@ final class SearchCriteria
             $attribute = str_replace(':', '.', $attribute);
 
             if ($filter['type'] === 'multiselect') {
-                $whereIns[$attribute] = $selected;
+                if (!empty($selected['include'])) {
+                    $whereIns[$attribute] = $selected['include'];
+                }
+
+                if (!empty($selected['exclude'])) {
+                    $whereNotIns[$attribute] = $selected['exclude'];
+                }
+
                 continue;
             }
 
@@ -202,13 +208,15 @@ final class SearchCriteria
                 'date' => Carbon::createFromFormat('Y-m-d', $selected)
                     ?->setTime(0, 0)
                     ->timestamp,
-                'time' => $selected . ':00',
+                'day' => (int) $selected,
                 'double' => number_format($selected, 2, '.', ''),
+                'duration' => ['<=', (int) $selected],
+                'range' => $this->rangeComparison($selected),
                 default => $selected,
             };
         }
 
-        return [$wheres, $whereIns];
+        return [$wheres, $whereIns, $whereNotIns];
     }
 
     /**
@@ -218,7 +226,17 @@ final class SearchCriteria
      */
     public function libraryStatuses(): array
     {
-        return $this->filter['library_status']['selected'] ?? [];
+        return $this->filter['library_status']['selected']['include'] ?? [];
+    }
+
+    /**
+     * The library statuses the results leave out.
+     *
+     * @return array
+     */
+    public function excludedLibraryStatuses(): array
+    {
+        return $this->filter['library_status']['selected']['exclude'] ?? [];
     }
 
     /**
@@ -342,14 +360,7 @@ final class SearchCriteria
     protected function selectedFilterValue(array $filter, mixed $value): array|string|null
     {
         if ($filter['type'] === 'multiselect') {
-            $options = collect($filter['options'] ?? [])->keys()->map(fn ($option) => (string) $option);
-            $values = collect(is_array($value) ? $value : [$value])
-                ->filter(fn ($item) => is_scalar($item) && $options->contains((string) $item))
-                ->map(fn ($item) => (string) $item)
-                ->values()
-                ->all();
-
-            return empty($values) ? null : $values;
+            return $this->selectedOptions($filter, $value);
         }
 
         if (!is_scalar($value) || $value === '') {
@@ -360,16 +371,61 @@ final class SearchCriteria
 
         $accepted = match ($filter['type']) {
             'date' => Carbon::canBeCreatedFromFormat($value, 'Y-m-d'),
-            'time' => preg_match('/^\d{2}:\d{2}$/', $value) === 1,
-            'number', 'double', 'duration' => is_numeric($value),
-            'day' => preg_match('/^(0[1-9]|[12]\d|3[01])$/', $value) === 1,
-            'month' => preg_match('/^([1-9]|1[0-2])$/', $value) === 1,
+            'double' => is_numeric($value),
+            'day' => preg_match('/^(0?[1-9]|[12]\d|3[01])$/', $value) === 1,
             'bool' => in_array($value, ['0', '1'], true),
             'rating' => collect(range(0.5, 5, 0.5))->contains(fn ($rating) => (string) $rating === $value),
-            'select' => collect($filter['options'] ?? [])->keys()->contains(fn ($option) => (string) $option === $value),
+            'duration' => collect($filter['options'] ?? [])->contains(fn ($seconds) => (string) $seconds === $value),
+            'range', 'select' => collect($filter['options'] ?? [])->keys()->contains(fn ($option) => (string) $option === $value),
             default => strlen($value) <= 255,
         };
 
         return $accepted ? $value : null;
+    }
+
+    /**
+     * The options the given input keeps and, when prefixed with a minus, leaves out.
+     *
+     * @param array $filter
+     * @param mixed $value
+     *
+     * @return array|null
+     */
+    protected function selectedOptions(array $filter, mixed $value): ?array
+    {
+        $options = collect($filter['options'] ?? [])->keys()->map(fn ($option) => (string) $option);
+        $values = collect(is_array($value) ? $value : [$value])
+            ->filter(fn ($item) => is_scalar($item))
+            ->map(fn ($item) => (string) $item)
+            ->unique();
+
+        $included = $values->intersect($options)->values();
+        $excluded = $values->filter(fn (string $item) => str_starts_with($item, '-'))
+            ->map(fn (string $item) => substr($item, 1))
+            ->intersect($options)
+            ->diff($included)
+            ->values();
+
+        if ($included->isEmpty() && $excluded->isEmpty()) {
+            return null;
+        }
+
+        return ['include' => $included->all(), 'exclude' => $excluded->all()];
+    }
+
+    /**
+     * The comparison a range like `2-12` or `101-` describes.
+     *
+     * @param string $range
+     *
+     * @return array
+     */
+    protected function rangeComparison(string $range): array
+    {
+        [$minimum, $maximum] = explode('-', $range);
+
+        return $maximum === ''
+            ? ['>=', (int) $minimum]
+            : ['TO', [(int) $minimum, (int) $maximum]];
     }
 }

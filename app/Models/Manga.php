@@ -17,6 +17,7 @@ use App\Enums\TvRating;
 use App\Enums\UserLibraryStatus;
 use App\Support\BreadcrumbNode;
 use App\Support\ContributionField;
+use App\Support\FilterOptions;
 use App\Support\MediaContributionFields;
 use App\Traits\InteractsWithMediaExtension;
 use App\Traits\Model\Actionable;
@@ -606,7 +607,7 @@ class Manga extends KModel implements HasMedia, Sitemapable
                 'selected' => null,
             ],
             'status_id' => [
-                'title' => __('Publication Status'),
+                'title' => __('Status'),
                 'type' => 'multiselect',
                 'options' => Status::names('manga'),
                 'selected' => null,
@@ -633,8 +634,9 @@ class Manga extends KModel implements HasMedia, Sitemapable
 
         $filter += [
             'duration' => [
-                'title' => __('Duration (seconds)'),
+                'title' => __('Duration in Under'),
                 'type' => 'duration',
+                'options' => FilterOptions::READ_DURATIONS,
                 'selected' => null,
             ],
             'genres:id' => [
@@ -678,9 +680,11 @@ class Manga extends KModel implements HasMedia, Sitemapable
                 'options' => DayOfWeek::asSelectArray(),
                 'selected' => null,
             ],
-            'publication_time' => [
+            'publication_time_part' => [
                 'title' => __('Publication Time'),
-                'type' => 'time',
+                'type' => 'multiselect',
+                'options' => FilterOptions::dayParts(),
+                'subtitles' => FilterOptions::dayPartHours(),
                 'selected' => null,
             ],
             'started_at' => [
@@ -694,18 +698,21 @@ class Manga extends KModel implements HasMedia, Sitemapable
                 'selected' => null,
             ],
             'volume_count' => [
-                'title' => __('Volume Count'),
-                'type' => 'number',
+                'title' => __('Volumes'),
+                'type' => 'range',
+                'options' => FilterOptions::VOLUME_COUNTS,
                 'selected' => null,
             ],
             'chapter_count' => [
-                'title' => __('Chapter Count'),
-                'type' => 'number',
+                'title' => __('Chapters'),
+                'type' => 'range',
+                'options' => FilterOptions::CHAPTER_COUNTS,
                 'selected' => null,
             ],
             'page_count' => [
-                'title' => __('Page Count'),
-                'type' => 'number',
+                'title' => __('Pages'),
+                'type' => 'range',
+                'options' => FilterOptions::PAGE_COUNTS,
                 'selected' => null,
             ],
         ];

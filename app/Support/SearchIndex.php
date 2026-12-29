@@ -114,6 +114,20 @@ final class SearchIndex
     protected array $libraryStatuses = [];
 
     /**
+     * The user whose library entries are left out of the results.
+     *
+     * @var User|null $excludedLibraryUser
+     */
+    protected ?User $excludedLibraryUser = null;
+
+    /**
+     * The library statuses left out of the results.
+     *
+     * @var array $excludedLibraryStatuses
+     */
+    protected array $excludedLibraryStatuses = [];
+
+    /**
      * Whether hidden library entries are left out.
      *
      * @var bool $excludesHidden
@@ -261,6 +275,31 @@ final class SearchIndex
     }
 
     /**
+     * Applies the library statuses of the criteria to the given user's library.
+     *
+     * @param User|null $user
+     *
+     * @return self
+     */
+    public function matchLibraryStatuses(?User $user): self
+    {
+        if ($user === null) {
+            return $this;
+        }
+
+        if (!empty($this->criteria->libraryStatuses())) {
+            $this->library($user, $this->criteria->libraryStatuses());
+        }
+
+        if (!empty($this->criteria->excludedLibraryStatuses())) {
+            $this->excludedLibraryUser = $user;
+            $this->excludedLibraryStatuses = $this->criteria->excludedLibraryStatuses();
+        }
+
+        return $this;
+    }
+
+    /**
      * Answers from the search engine even without criteria.
      *
      * @return self
@@ -335,7 +374,19 @@ final class SearchIndex
                 ->all();
         }
 
-        return $this->searchQuery()
+        $query = $this->searchQuery();
+
+        if ($this->libraryUser !== null) {
+            $libraryIds = $this->libraryIds();
+
+            if (empty($libraryIds)) {
+                return [];
+            }
+
+            $query->whereIn('id', $libraryIds);
+        }
+
+        return $query
             ->take($this->modelClass::count())
             ->keys()
             ->all();
@@ -370,6 +421,10 @@ final class SearchIndex
                 ->wherePivotIn('status', $this->libraryStatuses);
         }
 
+        if ($this->excludedLibraryUser !== null) {
+            $query->whereNotIn($this->modelClass::TABLE_NAME . '.id', $this->excludedLibraryIds());
+        }
+
         if ($this->hydrate !== null) {
             $query->tap($this->hydrate);
         }
@@ -398,11 +453,12 @@ final class SearchIndex
      */
     protected function searchQuery(): ScoutBuilder
     {
-        [$wheres, $whereIns] = $this->engineFilters();
+        [$wheres, $whereIns, $whereNotIns] = $this->engineFilters();
 
         $query = $this->modelClass::search($this->criteria->search);
         $query->wheres = $wheres;
         $query->whereIns = $whereIns;
+        $query->whereNotIns = $whereNotIns;
         $query->orders = $this->engineOrders($query);
 
         if ($this->hydrate !== null) {
@@ -576,16 +632,7 @@ final class SearchIndex
      */
     protected function paginateLibrary(): LengthAwarePaginator
     {
-        $libraryIds = UserLibrary::where('user_id', '=', $this->libraryUser->id)
-            ->where('trackable_type', '=', $this->modelClass)
-            ->when(!empty($this->libraryStatuses), function ($query) {
-                $query->whereIn('status', $this->libraryStatuses);
-            })
-            ->when($this->excludesHidden, function ($query) {
-                $query->where('is_hidden', '=', false);
-            })
-            ->pluck('trackable_id')
-            ->all();
+        $libraryIds = $this->libraryIds();
 
         if (empty($libraryIds)) {
             return $this->emptyPaginator();
@@ -618,9 +665,9 @@ final class SearchIndex
      */
     protected function paginateLibraryInMemory(array $libraryIds): LengthAwarePaginator
     {
-        [$wheres, $whereIns] = $this->engineFilters();
+        [$wheres, $whereIns, $whereNotIns] = $this->engineFilters();
 
-        if ($this->criteria->search === '' && empty($wheres) && empty($whereIns)) {
+        if ($this->criteria->search === '' && empty($wheres) && empty($whereIns) && empty($whereNotIns)) {
             $matchedIds = $libraryIds;
         } else {
             $librarySet = array_flip($libraryIds);
@@ -630,6 +677,7 @@ final class SearchIndex
                 ->options(['attributesToRetrieve' => ['id']]);
             $search->wheres = $wheres;
             $search->whereIns = $whereIns;
+            $search->whereNotIns = $whereNotIns;
 
             foreach ($this->searchHooks as $hook) {
                 $hook($search);
@@ -695,7 +743,7 @@ final class SearchIndex
      */
     protected function engineFilters(): array
     {
-        [$wheres, $whereIns] = $this->criteria->wheres();
+        [$wheres, $whereIns, $whereNotIns] = $this->criteria->wheres();
 
         $wheres = array_merge($wheres, $this->wheres);
 
@@ -707,7 +755,50 @@ final class SearchIndex
             $wheres[$this->typeColumn] = $this->criteria->typeValue;
         }
 
-        return [$wheres, $whereIns];
+        $excludedLibraryIds = $this->excludedLibraryIds();
+
+        if (!empty($excludedLibraryIds)) {
+            $whereNotIns['id'] = $excludedLibraryIds;
+        }
+
+        return [$wheres, $whereIns, $whereNotIns];
+    }
+
+    /**
+     * The keys of the titles in the library the results are limited to.
+     *
+     * @return array
+     */
+    protected function libraryIds(): array
+    {
+        return UserLibrary::where('user_id', '=', $this->libraryUser->id)
+            ->where('trackable_type', '=', $this->modelClass)
+            ->when(!empty($this->libraryStatuses), function ($query) {
+                $query->whereIn('status', $this->libraryStatuses);
+            })
+            ->when($this->excludesHidden, function ($query) {
+                $query->where('is_hidden', '=', false);
+            })
+            ->pluck('trackable_id')
+            ->all();
+    }
+
+    /**
+     * The keys of the library titles left out of the results.
+     *
+     * @return array
+     */
+    protected function excludedLibraryIds(): array
+    {
+        if ($this->excludedLibraryUser === null) {
+            return [];
+        }
+
+        return UserLibrary::where('user_id', '=', $this->excludedLibraryUser->id)
+            ->where('trackable_type', '=', $this->modelClass)
+            ->whereIn('status', $this->excludedLibraryStatuses)
+            ->pluck('trackable_id')
+            ->all();
     }
 
     /**

@@ -60,32 +60,6 @@ final class ScheduleFilter
     }
 
     /**
-     * Compiles a time of day in the viewer's timezone into a Meilisearch expression.
-     *
-     * @param string $field
-     * @param string $time
-     *
-     * @return string|null
-     */
-    public static function time(string $field, string $time): ?string
-    {
-        $localMinutes = minutes_past_midnight($time);
-
-        if ($localMinutes === null) {
-            return null;
-        }
-
-        $timeField = $field === 'air_time' ? 'air_time_minutes' : 'publication_time_minutes';
-        $japanMinutes = (($localMinutes + self::minutesBehindJapan()) % 1440 + 1440) % 1440;
-
-        if ($japanMinutes === minutes_past_midnight('09:00')) {
-            return sprintf('(%s = %d OR %s IS NULL)', $timeField, $japanMinutes, $timeField);
-        }
-
-        return sprintf('%s = %d', $timeField, $japanMinutes);
-    }
-
-    /**
      * Compiles a single weekday into a Japanese broadcast window.
      *
      * @param string      $dayField
@@ -129,6 +103,24 @@ final class ScheduleFilter
     }
 
     /**
+     * Returns the hours a part of day starts and ends at.
+     *
+     * @param int $part
+     *
+     * @return array|null
+     */
+    public static function dayPartBounds(int $part): ?array
+    {
+        return match ($part) {
+            0 => [23, 6],
+            1 => [6, 12],
+            2 => [12, 18],
+            3 => [18, 23],
+            default => null,
+        };
+    }
+
+    /**
      * Returns the Japanese minute ranges a part of day covers.
      *
      * @param int $part
@@ -138,13 +130,7 @@ final class ScheduleFilter
      */
     private static function dayPartRanges(int $part, int $shift): array
     {
-        $bounds = match ($part) {
-            0 => [23, 6],
-            1 => [6, 12],
-            2 => [12, 18],
-            3 => [18, 23],
-            default => null,
-        };
+        $bounds = self::dayPartBounds($part);
 
         if ($bounds === null) {
             return [];

@@ -32,5 +32,18 @@
                 </x-select>
             </div>
         @endforeach
+
+        {{-- Per Page --}}
+        <div class="block pl-4 pr-4 pt-2 pb-2 bg-secondary text-xs text-secondary font-semibold">
+            {{ __('Per Page') }}
+        </div>
+
+        <div class="block pl-4 pr-4 pt-2 pb-2">
+            <x-select id="perPage" name="perPage">
+                <option value="" @selected($criteria->perPage === 25)>25</option>
+                <option value="50" @selected($criteria->perPage === 50)>50</option>
+                <option value="100" @selected($criteria->perPage === 100)>100</option>
+            </x-select>
+        </div>
     </x-slot:content>
 </x-dropdown>

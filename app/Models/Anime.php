@@ -16,6 +16,7 @@ use App\Enums\TitleType;
 use App\Enums\TvRating;
 use App\Enums\UserLibraryStatus;
 use App\Scopes\TvRatingScope;
+use App\Support\FilterOptions;
 use App\Traits\InteractsWithMediaExtension;
 use App\Traits\Model\Actionable;
 use App\Traits\Model\Contributable;
@@ -1334,7 +1335,7 @@ class Anime extends KModel implements HasMedia, Sitemapable
                 'selected' => null,
             ],
             'status_id' => [
-                'title' => __('Airing Status'),
+                'title' => __('Status'),
                 'type' => 'multiselect',
                 'options' => Status::names('anime'),
                 'selected' => null,
@@ -1361,8 +1362,9 @@ class Anime extends KModel implements HasMedia, Sitemapable
 
         $filter += [
             'duration' => [
-                'title' => __('Duration (seconds)'),
+                'title' => __('Duration in Under'),
                 'type' => 'duration',
+                'options' => FilterOptions::SCREEN_DURATIONS,
                 'selected' => null,
             ],
             'genres:id' => [
@@ -1406,9 +1408,11 @@ class Anime extends KModel implements HasMedia, Sitemapable
                 'options' => DayOfWeek::asSelectArray(),
                 'selected' => null,
             ],
-            'air_time' => [
+            'air_time_part' => [
                 'title' => __('Air Time'),
-                'type' => 'time',
+                'type' => 'multiselect',
+                'options' => FilterOptions::dayParts(),
+                'subtitles' => FilterOptions::dayPartHours(),
                 'selected' => null,
             ],
             'started_at' => [
@@ -1422,13 +1426,15 @@ class Anime extends KModel implements HasMedia, Sitemapable
                 'selected' => null,
             ],
             'season_count' => [
-                'title' => __('Season Count'),
-                'type' => 'number',
+                'title' => __('Seasons'),
+                'type' => 'range',
+                'options' => FilterOptions::SEASON_COUNTS,
                 'selected' => null,
             ],
             'episode_count' => [
-                'title' => __('Episode Count'),
-                'type' => 'number',
+                'title' => __('Episodes'),
+                'type' => 'range',
+                'options' => FilterOptions::EPISODE_COUNTS,
                 'selected' => null,
             ],
         ];

@@ -1,5 +1,7 @@
 // search-bar.js
 
+import SearchFilterSheet from './search-filter-sheet'
+
 export default class SearchBarManager {
     #formSelector = 'form[data-search-bar]'
     #typedSelector = 'input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), textarea'
@@ -7,6 +9,7 @@ export default class SearchBarManager {
     #delay = 500
     #timers = new WeakMap()
     #paginationManager = null
+    #filterSheet = new SearchFilterSheet((form) => this.submit(form))
 
     constructor(paginationManager) {
         this.#paginationManager = paginationManager
@@ -20,7 +23,7 @@ export default class SearchBarManager {
     #onInput(event) {
         const form = event.target.closest(this.#formSelector)
 
-        if (!form || !event.target.matches(this.#typedSelector)) {
+        if (!form || !event.target.matches(this.#typedSelector) || this.#filterSheet.contains(event.target)) {
             return
         }
 
@@ -31,7 +34,7 @@ export default class SearchBarManager {
     #onChange(event) {
         const form = event.target.closest(this.#formSelector)
 
-        if (!form || event.target.matches(this.#typedSelector)) {
+        if (!form || event.target.matches(this.#typedSelector) || this.#filterSheet.contains(event.target)) {
             return
         }
 
@@ -95,6 +98,7 @@ export default class SearchBarManager {
             return
         }
 
+        this.#filterSheet.restore(form)
         this.#paginationManager.load(form, this.#url(form), { history: 'replace' })
     }
 
@@ -130,7 +134,7 @@ export default class SearchBarManager {
         const url = new URL(form.action)
         const params = new URLSearchParams()
 
-        for (const [name, value] of new FormData(form)) {
+        for (const [name, value] of [...new FormData(form), ...this.#filterSheet.entries(form)]) {
             if (value !== '') {
                 params.append(name, value)
             }

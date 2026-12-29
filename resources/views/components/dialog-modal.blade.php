@@ -46,17 +46,33 @@
 
             <div class="sm:hidden" style="height: env(safe-area-inset-top, 0px);"></div>
 
-            <div class="relative flex flex-col gap-1 pl-4 pr-4">
-                <h2 class="text-2xl font-bold">
-                    {{ $title }}
-                </h2>
+            @isset($leadingItems)
+                <div class="relative flex items-center justify-between gap-2 pl-4 pr-4">
+                    <div class="flex flex-1 gap-2">
+                        {{ $leadingItems }}
+                    </div>
 
-                @isset($description)
-                    <p class="text-sm text-secondary">
-                        {{ $description }}
-                    </p>
-                @endisset
-            </div>
+                    <h2 class="text-lg font-bold">
+                        {{ $title }}
+                    </h2>
+
+                    <div class="flex flex-1 gap-2 justify-end">
+                        {{ $trailingItems ?? '' }}
+                    </div>
+                </div>
+            @else
+                <div class="relative flex flex-col gap-1 pl-4 pr-4">
+                    <h2 class="text-2xl font-bold">
+                        {{ $title }}
+                    </h2>
+
+                    @isset($description)
+                        <p class="text-sm text-secondary">
+                            {{ $description }}
+                        </p>
+                    @endisset
+                </div>
+            @endisset
         </header>
 
         <div class="grow">

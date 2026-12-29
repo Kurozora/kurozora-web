@@ -27,7 +27,7 @@
 
                 {{-- Filter --}}
                 @if (!empty($criteria->filter))
-                    <x-search-filter-dropdown :criteria="$criteria" />
+                    <x-search-filter-sheet :criteria="$criteria" />
                 @endif
             @endif
 

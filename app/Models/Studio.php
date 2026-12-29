@@ -317,7 +317,7 @@ class Studio extends KModel implements HasMedia, Sitemapable
         $filter = [
             'type' => [
                 'title' => __('Type'),
-                'type' => 'select',
+                'type' => 'multiselect',
                 'options' => StudioType::asSelectArray(),
                 'selected' => null,
             ],

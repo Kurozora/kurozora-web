@@ -15,9 +15,11 @@ use App\Traits\Model\HasTranslations;
 use App\Traits\Model\HasViews;
 use App\Traits\SearchFilterable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection as BaseCollection;
 use Illuminate\Validation\Rule;
 use Laravel\Scout\Searchable;
 use Spatie\MediaLibrary\HasMedia;
@@ -178,7 +180,20 @@ class Platform extends KModel implements HasMedia, Sitemapable
      */
     protected function makeAllSearchableUsing(Builder $query): Builder
     {
-        return $query->withoutGlobalScopes();
+        return $query->withoutGlobalScopes()
+            ->with(['translations']);
+    }
+
+    /**
+     * Modify the collection of models being made searchable.
+     *
+     * @param BaseCollection $models
+     *
+     * @return BaseCollection
+     */
+    public function makeSearchableUsing(BaseCollection $models): BaseCollection
+    {
+        return EloquentCollection::make($models)->loadMissing(['translations']);
     }
 
     /**
@@ -247,13 +262,14 @@ class Platform extends KModel implements HasMedia, Sitemapable
         $filter = [
             'type' => [
                 'title' => __('Type'),
-                'type' => 'select',
+                'type' => 'multiselect',
                 'options' => PlatformType::asSelectArray(),
                 'selected' => null,
             ],
             'generation' => [
                 'title' => __('Generation'),
-                'type' => 'number',
+                'type' => 'multiselect',
+                'options' => array_combine(range(1, 9), range(1, 9)),
                 'selected' => null,
             ],
             'started_at' => [
@@ -304,6 +320,10 @@ class Platform extends KModel implements HasMedia, Sitemapable
     {
         $platform = $this->toArray();
         $platform['letter'] = str_index($this->original_name);
+        $platform['translations'] = $this->translations
+            ->select(['locale', 'name', 'about', 'tagline']);
+        $platform['started_at'] = $this->started_at?->timestamp;
+        $platform['ended_at'] = $this->ended_at?->timestamp;
         $platform['created_at'] = $this->created_at?->timestamp;
         $platform['updated_at'] = $this->updated_at?->timestamp;
         return $platform;

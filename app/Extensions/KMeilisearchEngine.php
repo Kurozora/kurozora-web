@@ -120,12 +120,8 @@ class KMeilisearchEngine extends MeilisearchEngine
                 $value = $operation;
             }
 
-            if ($operator === '=' && ($key === 'air_time' || $key === 'publication_time')) {
-                $expression = ScheduleFilter::time($key, (string) $value);
-
-                if ($expression !== null) {
-                    return $expression;
-                }
+            if ($operator === 'TO') {
+                return sprintf('%s %d TO %d', $key, ...$value);
             }
 
             if (is_bool($value)) {
@@ -145,8 +141,10 @@ class KMeilisearchEngine extends MeilisearchEngine
         foreach ($whereInOperators as $property => $operator) {
             if (property_exists($builder, $property)) {
                 foreach ($builder->{$property} as $key => $values) {
-                    if ($key === 'air_day' || $key === 'publication_day') {
-                        $expression = ScheduleFilter::days($key, (array) $values, $builder->model::searchFilters());
+                    if (in_array($key, ['air_day', 'publication_day', 'air_time_part', 'publication_time_part'], true)) {
+                        $expression = str_ends_with($key, '_part')
+                            ? ScheduleFilter::dayParts(str_replace('_part', '_minutes', $key), (array) $values)
+                            : ScheduleFilter::days($key, (array) $values, $builder->model::searchFilters());
 
                         if ($expression !== null) {
                             $filters->push(($operator === 'NOT IN' ? 'NOT ' : '') . $expression);

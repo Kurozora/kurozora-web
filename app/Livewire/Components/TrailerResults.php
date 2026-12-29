@@ -100,7 +100,9 @@ class TrailerResults extends Component
         );
 
         $parentIds = $criteria->isSearching()
-            ? (new SearchIndex($modelClass, $criteria))->keys()
+            ? (new SearchIndex($modelClass, $criteria))
+                ->matchLibraryStatuses(auth()->user())
+                ->keys()
             : null;
 
         return $this->applyTrailerSort($this->videoQuery($this->kind, $this->sort, $parentIds), $this->sort)

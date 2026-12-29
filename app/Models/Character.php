@@ -9,6 +9,7 @@ use App\Enums\ContributionRisk;
 use App\Enums\MediaCollection;
 use App\Scopes\BornTodayScope;
 use App\Support\ContributionField;
+use App\Support\FilterOptions;
 use App\Traits\InteractsWithMediaExtension;
 use App\Traits\Model\Contributable;
 use App\Traits\Model\HasExploreCategoryItems;
@@ -295,18 +296,19 @@ class Character extends KModel implements HasMedia, Sitemapable
         $filter = [
             'status' => [
                 'title' => __('Status'),
-                'type' => 'select',
+                'type' => 'multiselect',
                 'options' => CharacterStatus::asSelectArray(),
                 'selected' => null,
             ],
             'birth_month' => [
                 'title' => __('Birth Month'),
-                'type' => 'month',
+                'type' => 'multiselect',
+                'options' => FilterOptions::months(),
                 'selected' => null,
             ],
             'astrological_sign' => [
                 'title' => __('Astrological Sign'),
-                'type' => 'select',
+                'type' => 'multiselect',
                 'options' => AstrologicalSign::asSelectArray(),
                 'selected' => null,
             ],
@@ -316,8 +318,9 @@ class Character extends KModel implements HasMedia, Sitemapable
                 'selected' => null,
             ],
             'age' => [
-                'title' => __('Age'),
-                'type' => 'double',
+                'title' => __('Age (years)'),
+                'type' => 'range',
+                'options' => FilterOptions::AGES,
                 'selected' => null,
             ],
             'height' => [

@@ -210,7 +210,9 @@ class CatalogController extends Controller
         );
 
         $parentIds = $criteria->isSearching()
-            ? (new SearchIndex($modelClass, $criteria))->keys()
+            ? (new SearchIndex($modelClass, $criteria))
+                ->matchLibraryStatuses($request->user())
+                ->keys()
             : null;
 
         $requestedVideoId = $request->integer('video');
@@ -295,7 +297,9 @@ class CatalogController extends Controller
         );
 
         $parentIds = $criteria->isSearching()
-            ? (new SearchIndex($modelClass, $criteria))->keys()
+            ? (new SearchIndex($modelClass, $criteria))
+                ->matchLibraryStatuses($request->user())
+                ->keys()
             : null;
 
         $video = $this->videoQuery($kind, $sort, $parentIds)

@@ -10,6 +10,7 @@ use App\Enums\MediaCollection;
 use App\Rules\ValidatePartialDate;
 use App\Scopes\BornTodayScope;
 use App\Support\ContributionField;
+use App\Support\FilterOptions;
 use App\Support\PartialDate;
 use App\Traits\InteractsWithMediaExtension;
 use App\Traits\Model\Contributable;
@@ -313,9 +314,15 @@ class Person extends KModel implements HasMedia, Sitemapable
     public static function webSearchFilters(): array
     {
         $filter = [
+            'birth_month' => [
+                'title' => __('Birth Month'),
+                'type' => 'multiselect',
+                'options' => FilterOptions::months(),
+                'selected' => null,
+            ],
             'astrological_sign' => [
                 'title' => __('Astrological Sign'),
-                'type' => 'select',
+                'type' => 'multiselect',
                 'options' => AstrologicalSign::asSelectArray(),
                 'selected' => null,
             ],

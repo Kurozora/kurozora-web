@@ -162,18 +162,17 @@ class SearchResults extends Component
             return new SimplePaginator([], $criteria->perPage);
         }
 
-        $libraryStatuses = $criteria->libraryStatuses();
-        $searchesLibrary = $user !== null && ($this->scope === SearchScope::Library || !empty($libraryStatuses));
-
         try {
             $searchIndex = (new SearchIndex($this->model, $criteria))
                 ->withoutIndex()
                 ->type(null)
                 ->hydrate($this->hydration());
 
-            if ($searchesLibrary) {
-                $searchIndex->library($user, $libraryStatuses);
+            if ($user !== null && $this->scope === SearchScope::Library) {
+                $searchIndex->library($user);
             }
+
+            $searchIndex->matchLibraryStatuses($user);
 
             if ($searchesGuestLibrary) {
                 $searchIndex->search(fn (ScoutBuilder $query) => $query->whereIn('id', $this->titleIDs($this->model, $this->parameters['slugs'])));

@@ -17,6 +17,7 @@ use App\Enums\TvRating;
 use App\Enums\UserLibraryStatus;
 use App\Support\BreadcrumbNode;
 use App\Support\ContributionField;
+use App\Support\FilterOptions;
 use App\Support\MediaContributionFields;
 use App\Traits\InteractsWithMediaExtension;
 use App\Traits\Model\Actionable;
@@ -610,7 +611,7 @@ class Game extends KModel implements HasMedia, Sitemapable
                 'selected' => null,
             ],
             'status_id' => [
-                'title' => __('Publication Status'),
+                'title' => __('Status'),
                 'type' => 'multiselect',
                 'options' => Status::names('game'),
                 'selected' => null,
@@ -637,8 +638,9 @@ class Game extends KModel implements HasMedia, Sitemapable
 
         $filter += [
             'duration' => [
-                'title' => __('Duration (seconds)'),
+                'title' => __('Duration in Under'),
                 'type' => 'duration',
+                'options' => FilterOptions::PLAY_DURATIONS,
                 'selected' => null,
             ],
             'genres:id' => [
@@ -688,8 +690,9 @@ class Game extends KModel implements HasMedia, Sitemapable
                 'selected' => null,
             ],
             'edition_count' => [
-                'title' => __('Edition Count'),
-                'type' => 'number',
+                'title' => __('Editions'),
+                'type' => 'range',
+                'options' => FilterOptions::EDITION_COUNTS,
                 'selected' => null,
             ],
         ];

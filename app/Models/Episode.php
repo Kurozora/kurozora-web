@@ -9,6 +9,7 @@ use App\Enums\ShareCardKind;
 use App\Enums\TvRating;
 use App\Support\BreadcrumbNode;
 use App\Support\ContributionField;
+use App\Support\FilterOptions;
 use App\Support\MediaContributionFields;
 use App\Traits\InteractsWithMediaExtension;
 use App\Traits\Model\Actionable;
@@ -525,7 +526,7 @@ class Episode extends KModel implements HasMedia, Sitemapable
         $filter = [
             'filler_kind' => [
                 'title' => __('Fillers'),
-                'type' => 'select',
+                'type' => 'multiselect',
                 'options' => EpisodeFillerKind::asSelectArray(),
                 'selected' => null,
             ],
@@ -578,8 +579,9 @@ class Episode extends KModel implements HasMedia, Sitemapable
 
         $filter += [
             'duration' => [
-                'title' => __('Duration (seconds)'),
+                'title' => __('Duration in Under'),
                 'type' => 'duration',
+                'options' => FilterOptions::SCREEN_DURATIONS,
                 'selected' => null,
             ],
             'started_at' => [
@@ -594,12 +596,14 @@ class Episode extends KModel implements HasMedia, Sitemapable
             ],
             'number' => [
                 'title' => __('Number (Season)'),
-                'type' => 'number',
+                'type' => 'range',
+                'options' => FilterOptions::EPISODE_COUNTS,
                 'selected' => null,
             ],
             'number_total' => [
                 'title' => __('Number (Series)'),
-                'type' => 'number',
+                'type' => 'range',
+                'options' => FilterOptions::EPISODE_COUNTS,
                 'selected' => null,
             ],
         ];

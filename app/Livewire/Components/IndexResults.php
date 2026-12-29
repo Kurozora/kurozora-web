@@ -164,10 +164,8 @@ class IndexResults extends Component
                 ->letter('original_name'),
         };
 
-        $user = auth()->user();
-
-        if ($this->owner === null && $user !== null && !empty($criteria->libraryStatuses())) {
-            $searchIndex->library($user, $criteria->libraryStatuses());
+        if ($this->owner === null) {
+            $searchIndex->matchLibraryStatuses(auth()->user());
         }
 
         return $searchIndex->simplePaginate()
@@ -254,7 +252,7 @@ class IndexResults extends Component
      */
     protected function narrowToOwnerList(SearchIndex $searchIndex, Closure $titles, string $keyColumn, SearchCriteria $criteria): SearchIndex
     {
-        $constraint = $this->libraryConstraint($this->model, $this->owner, $criteria->libraryStatuses());
+        $constraint = $this->libraryConstraint($this->model, $this->owner, $criteria->libraryStatuses(), $criteria->excludedLibraryStatuses());
         $scoped = fn () => $titles()
             ->withoutIgnoreList()
             ->tap($constraint);

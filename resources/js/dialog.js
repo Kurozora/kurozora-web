@@ -67,6 +67,7 @@ document.addEventListener('alpine:init', () => {
             this.observer.disconnect()
             this.entry = null
             document.body.classList.remove('overflow-y-hidden')
+            this.raiseHeader(false)
 
             if (hadFocus) {
                 trigger?.element.focus?.({ preventScroll: true })
@@ -86,6 +87,20 @@ document.addEventListener('alpine:init', () => {
         updatePresentation() {
             this.isSheet = window.matchMedia('(max-width: 639px)').matches
             document.body.classList.toggle('overflow-y-hidden', this.isSheet)
+            this.raiseHeader(this.isSheet)
+        },
+
+        /**
+         * Lifts the page header holding the dialog above the navigation.
+         *
+         * @param {boolean} isRaised
+         */
+        raiseHeader(isRaised) {
+            const header = this.$root.closest('[data-page-header]')
+
+            if (header) {
+                header.style.zIndex = isRaised ? getComputedStyle(this.$root).zIndex : ''
+            }
         },
 
         place() {

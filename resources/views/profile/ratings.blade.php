@@ -33,7 +33,7 @@
 
                             <x-search-order-dropdown :criteria="$criteria" />
 
-                            <x-search-filter-dropdown :criteria="$criteria" />
+                            <x-search-filter-sheet :criteria="$criteria" />
                         </div>
                     </div>
 
