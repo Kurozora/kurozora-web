@@ -19,6 +19,7 @@ return new class extends Migration
             $table->unsignedTinyInteger('kind');
             $table->string('slug')->unique();
             $table->string('name');
+            $table->boolean('is_premium')->default(false);
             $table->unsignedSmallInteger('sort_order')->default(0);
             $table->timestamps();
         });

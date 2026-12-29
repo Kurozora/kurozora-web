@@ -33,6 +33,7 @@ class ProfileDecorationResource extends JsonResource
             'attributes' => [
                 'kind' => $this->resource->kind->value,
                 'name' => $this->resource->name,
+                'isPremium' => (bool) $this->resource->is_premium,
                 'artwork' => MediaResource::make($this->resource->getFirstMedia(MediaCollection::Artwork)),
                 'staticArtwork' => $staticArtwork ? MediaResource::make($staticArtwork) : null,
             ],

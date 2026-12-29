@@ -16,6 +16,7 @@
         profileDecoration: null,
         original: null,
         picked: null,
+        hasPremium: @js((bool) (auth()->user()?->is_subscribed || auth()->user()?->is_pro)),
         open(detail) {
             this.kind = detail.kind
             this.bannerImage = detail.bannerImage
@@ -29,6 +30,15 @@
             this.$dispatch('close-modal', { id: 'profile-decoration-picker' })
         },
         apply() {
+            if (this.picked?.isPremium && !this.hasPremium) {
+                this.$dispatch('present-subscription-sheet', {{ Js::from([
+                    'title' => __('Profile Decorations'),
+                    'message' => __('Dress up your profile image and banner with premium decorations.'),
+                    'tipJarEnabled' => true,
+                ]) }})
+                return
+            }
+
             this.$dispatch('profile-decoration-picked', { kind: this.kind, slug: this.picked?.slug ?? null })
             this.close()
         },
@@ -97,6 +107,8 @@
                 <div class="grow pt-2 pb-4 pl-4 pr-4 overflow-y-auto" style="min-height: 0; overscroll-behavior: contain;" x-on:open-profile-decoration-picker.window="$el.scrollTop = 0">
                     @foreach ($grids as $grid)
                         <div class="flex flex-wrap gap-3" role="radiogroup" aria-label="{{ $grid['title'] }}" x-show="kind === '{{ $grid['name'] }}'">
+                            <h3 class="w-full text-lg font-bold">{{ __('Default') }}</h3>
+
                             <button
                                 class="flex flex-col gap-2 items-center justify-center bg-secondary border-2 rounded-xl hover:bg-tertiary"
                                 style="{{ $grid['cellStyle'] }}"
@@ -110,7 +122,11 @@
                                 <span class="text-sm">{{ __('None') }}</span>
                             </button>
 
-                            @foreach ($grid['decorations'] as $decoration)
+                            @foreach ($grid['decorations']->sortBy('isPremium') as $decoration)
+                                @if ($decoration['slug'] === $grid['decorations']->where('isPremium', '=', true)->value('slug'))
+                                    <h3 class="w-full pt-2 text-lg font-bold">{{ __('Premium') }}</h3>
+                                @endif
+
                                 <button
                                     class="relative flex items-center justify-center bg-secondary border-2 rounded-xl overflow-hidden hover:bg-tertiary"
                                     style="{{ $grid['cellStyle'] }}"

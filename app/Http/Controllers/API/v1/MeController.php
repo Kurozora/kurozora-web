@@ -18,6 +18,7 @@ use App\Http\Resources\ProfileDecorationResource;
 use App\Http\Resources\UserResource;
 use App\Models\Achievement;
 use App\Services\EmailChangeService;
+use App\Support\ProfileDecorations;
 use BenSampo\Enum\Exceptions\InvalidEnumKeyException;
 use BenSampo\Enum\Exceptions\InvalidEnumMemberException;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -87,6 +88,14 @@ class MeController extends Controller
 
         if ($request->has('preferredTVRating') && (int) $data['preferredTVRating'] !== (int) $user->tv_rating) {
             $this->authorize('update_tv_rating', $user);
+        }
+
+        foreach (['profileDecoration' => 'profile_decoration_id', 'bannerDecoration' => 'banner_decoration_id'] as $field => $column) {
+            $decorationID = $request->has($field) && $data[$field] !== null ? (int) $data[$field] : null;
+
+            if ($decorationID !== $user->$column && app(ProfileDecorations::class)->find($decorationID)?->isAvailableTo($user) === false) {
+                throw new AuthorizationException(__('Premium decorations are only available to pro and subscribed users.'));
+            }
         }
 
         // Track if anything changed

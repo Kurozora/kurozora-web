@@ -88,8 +88,10 @@ class ProfileDecorations extends Command
             $artworkPath = $folder . '/' . $decoration['file'];
             $kind = $decoration['kind'] ?? 'profile';
             $isAnimated = ImageUploadTransformer::isAnimated($artworkPath);
+            $isPremium = $decoration['premium'] ?? false;
+            $details = implode(', ', array_filter([$kind, $isPremium ? 'premium' : 'default', $isAnimated ? 'animated' : null]));
 
-            $this->line(($this->option('dry-run') ? 'Would import ' : 'Importing ') . $decoration['name'] . ' (' . $kind . ($isAnimated ? ', animated)' : ')'));
+            $this->line(($this->option('dry-run') ? 'Would import ' : 'Importing ') . $decoration['name'] . ' (' . $details . ')');
 
             if ($this->option('dry-run')) {
                 continue;
@@ -97,7 +99,7 @@ class ProfileDecorations extends Command
 
             $profileDecoration = ProfileDecoration::updateOrCreate(
                 ['slug' => $decoration['slug']],
-                ['kind' => self::KINDS[$kind], 'name' => $decoration['name'], 'sort_order' => $index]
+                ['kind' => self::KINDS[$kind], 'name' => $decoration['name'], 'is_premium' => $isPremium, 'sort_order' => $decoration['sort_order'] ?? $index]
             );
             $stillPath = $isAnimated ? $this->makeStill($artworkPath) : null;
 

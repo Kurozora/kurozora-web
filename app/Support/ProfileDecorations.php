@@ -43,6 +43,7 @@ class ProfileDecorations
                 'kind' => $decoration->kind->value,
                 'slug' => $decoration->slug,
                 'name' => $decoration->name,
+                'isPremium' => (bool) $decoration->is_premium,
                 'url' => $decoration->imageUrl(),
                 'staticUrl' => $decoration->staticImageUrl(),
             ])

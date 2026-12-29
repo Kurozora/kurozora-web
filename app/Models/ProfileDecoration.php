@@ -26,7 +26,20 @@ class ProfileDecoration extends KModel implements HasMedia
     {
         return [
             'kind' => ProfileDecorationKind::class,
+            'is_premium' => 'boolean',
         ];
+    }
+
+    /**
+     * Whether the given user can put the decoration on their profile.
+     *
+     * @param User $user
+     *
+     * @return bool
+     */
+    public function isAvailableTo(User $user): bool
+    {
+        return !$this->is_premium || $user->is_subscribed || $user->is_pro;
     }
 
     /**
