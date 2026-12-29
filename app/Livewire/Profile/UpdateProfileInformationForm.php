@@ -4,7 +4,9 @@ namespace App\Livewire\Profile;
 
 use App\Contracts\UpdatesUserProfileInformation;
 use App\Enums\MediaCollection;
+use App\Enums\ProfileDecorationKind;
 use App\Models\User;
+use App\Support\ProfileDecorations;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\View\View;
@@ -37,6 +39,20 @@ class UpdateProfileInformationForm extends Component
     public mixed $bannerImage = null;
 
     /**
+     * Whether saving removes the user's profile image.
+     *
+     * @var bool
+     */
+    public bool $removesProfileImage = false;
+
+    /**
+     * Whether saving removes the user's banner image.
+     *
+     * @var bool
+     */
+    public bool $removesBannerImage = false;
+
+    /**
      * The component's listeners.
      *
      * @var array
@@ -52,12 +68,13 @@ class UpdateProfileInformationForm extends Component
      */
     public function mount(): void
     {
-        $state = auth()->user()
-            ->only(['username', 'biography']);
+        $user = auth()->user();
 
         $this->state = [
-            'nickname' => $state['username'],
-            'biography' => $state['biography']
+            'nickname' => $user->username,
+            'biography' => $user->biography,
+            'profileDecoration' => $user->profileDecoration()?->slug,
+            'bannerDecoration' => $user->bannerDecoration()?->slug,
         ];
     }
 
@@ -92,47 +109,31 @@ class UpdateProfileInformationForm extends Component
             $attributes = array_merge($attributes, ['bannerImage' => $this->bannerImage]);
         }
 
-        $updater->update(auth()->user(), $attributes);
+        $user = auth()->user();
+        $updater->update($user, $attributes);
+
+        if ($this->removesProfileImage && empty($this->profileImage)) {
+            $user->clearMediaCollection(MediaCollection::Profile);
+        }
+
+        if ($this->removesBannerImage && empty($this->bannerImage)) {
+            $user->clearMediaCollection(MediaCollection::Banner);
+        }
 
         $this->dispatch('saved');
 
-        if (isset($this->profileImage)) {
+        if (isset($this->profileImage) || $this->removesProfileImage || $user->wasChanged('profile_decoration_id')) {
             $this->dispatch('refresh-profile-image');
             $this->dispatch('refresh-navigation-dropdown');
             $this->profileImage = null;
+            $this->removesProfileImage = false;
         }
 
-        if (isset($this->bannerImage)) {
+        if (isset($this->bannerImage) || $this->removesBannerImage || $user->wasChanged('banner_decoration_id')) {
             $this->dispatch('refresh-banner-image');
             $this->bannerImage = null;
+            $this->removesBannerImage = false;
         }
-    }
-
-    /**
-     * Delete user's profile image.
-     *
-     * @return void
-     */
-    public function deleteProfileImage(): void
-    {
-        auth()->user()->clearMediaCollection(MediaCollection::Profile);
-
-        $this->dispatch('refresh-component')->self();
-        $this->dispatch('refresh-profile-image');
-        $this->dispatch('refresh-navigation-dropdown');
-    }
-
-    /**
-     * Delete user's banner image.
-     *
-     * @return void
-     */
-    public function deleteBannerImage(): void
-    {
-        auth()->user()->clearMediaCollection(MediaCollection::Banner);
-
-        $this->dispatch('refresh-component')->self();
-        $this->dispatch('refresh-banner-image');
     }
 
     /**
@@ -154,6 +155,11 @@ class UpdateProfileInformationForm extends Component
      */
     public function render(): Application|Factory|View
     {
-        return view('livewire.profile.update-profile-information-form');
+        $decorations = collect(app(ProfileDecorations::class)->choices())->groupBy('kind', true);
+
+        return view('livewire.profile.update-profile-information-form', [
+            'profileDecorations' => $decorations->get(ProfileDecorationKind::ProfileImage)?->all() ?? [],
+            'bannerDecorations' => $decorations->get(ProfileDecorationKind::Banner)?->all() ?? [],
+        ]);
     }
 }

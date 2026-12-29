@@ -33,7 +33,7 @@
         {{ $icon }}
     @endif
 
-    <span class="flex-1 min-w-0 truncate">{{ $title }}</span>
+    <span class="flex-1 min-w-0 truncate">{{ $slot->isEmpty() ? $title : $slot }}</span>
 
     @if (isset($accessory))
         {{ $accessory }}

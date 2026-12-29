@@ -12,7 +12,7 @@
             x-data="presenceStatus({{ Js::from(['id' => $user->id, 'status' => \App\Enums\UserActivityStatus::Offline, 'labels' => $statusLabels]) }})"
             x-bind:title="label"
         >
-            <x-user.avatar class="w-full h-full [mask:url(#svg-mask-avatar-status-round-80)]" :user="$user" />
+            <x-user.avatar class="w-full h-full" :user="$user" :has-status="true" :animated="true" />
 
             <svg class="absolute right-1.5 bottom-1.5" width="18" height="18" viewBox="0 0 18 18">
                 <rect
@@ -29,6 +29,6 @@
             </svg>
         </span>
     @else
-        <x-user.avatar class="w-16 sm:w-24" :user="$user" />
+        <x-user.avatar class="w-16 sm:w-24" :user="$user" :is-decorated="false" />
     @endif
 </div>

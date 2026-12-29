@@ -573,6 +573,11 @@
     display: none !important;
   }
 
+  html[data-reduce-motion] [data-motion-artwork],
+  html:not([data-reduce-motion]) [data-still-artwork] {
+    display: none;
+  }
+
   html[data-reduce-motion] :not(.animate-spin),
   html[data-reduce-motion] ::before,
   html[data-reduce-motion] ::after {

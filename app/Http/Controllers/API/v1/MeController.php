@@ -13,6 +13,8 @@ use App\Http\Requests\GetUserFavoritesRequest;
 use App\Http\Requests\GetWatchedEpisodesRequest;
 use App\Http\Requests\UpdateProfileRequest;
 use App\Http\Resources\EpisodeResourceIdentity;
+use App\Http\Resources\MediaResource;
+use App\Http\Resources\ProfileDecorationResource;
 use App\Http\Resources\UserResource;
 use App\Models\Achievement;
 use App\Services\EmailChangeService;
@@ -146,6 +148,16 @@ class MeController extends Controller
             $changedFields[] = 'banner image';
         }
 
+        if ($request->has('profileDecoration')) {
+            $user->profile_decoration_id = $data['profileDecoration'];
+            $changedFields[] = 'decoration';
+        }
+
+        if ($request->has('bannerDecoration')) {
+            $user->banner_decoration_id = $data['bannerDecoration'];
+            $changedFields[] = 'banner decoration';
+        }
+
         // Update language
         if ($request->has('preferredLanguage')) {
             $user->language_id = $data['preferredLanguage'];
@@ -174,6 +186,11 @@ class MeController extends Controller
             $displayMessage .= 'No information was updated.';
         }
 
+        $profileImage = $user->getFirstMedia(MediaCollection::Profile);
+        $bannerImage = $user->getFirstMedia(MediaCollection::Banner);
+        $profileDecoration = $user->profileDecoration();
+        $bannerDecoration = $user->bannerDecoration();
+
         return JSONResult::success([
             'data' => [
                 'username' => $user->slug,
@@ -182,6 +199,10 @@ class MeController extends Controller
                 'biography' => $user->biography,
                 'profileImageURL' => $user->getFirstMediaFullUrl(MediaCollection::Profile()),
                 'bannerImageURL' => $user->getFirstMediaFullUrl(MediaCollection::Banner()),
+                'profile' => $profileImage ? MediaResource::make($profileImage) : null,
+                'banner' => $bannerImage ? MediaResource::make($bannerImage) : null,
+                'profileDecoration' => $profileDecoration ? ProfileDecorationResource::make($profileDecoration) : null,
+                'bannerDecoration' => $bannerDecoration ? ProfileDecorationResource::make($bannerDecoration) : null,
                 'preferredLanguage' => $user->language_id,
                 'preferredTVRating' => (int) $user->tv_rating,
                 'preferredTimezone' => $user->timezone,

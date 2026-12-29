@@ -108,6 +108,7 @@ use App\Services\ImportRunTracker;
 use App\Services\LinkPreviewService;
 use App\Services\ReputationService;
 use App\Support\Media\ImageTransformingFileAdder;
+use App\Support\ProfileDecorations;
 use BeyondCode\QueryDetector\QueryDetector;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -599,6 +600,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->scoped(AccountSwitcherService::class);
         $this->app->scoped(ImportRunTracker::class);
+        $this->app->scoped(ProfileDecorations::class);
 
         // Register Apple Music service.
         $this->app->singleton(AppleMusicService::class, function () {

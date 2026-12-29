@@ -1,19 +1,29 @@
-<form class="flex flex-col" style="min-height: 100%;" wire:submit="updateProfileInformation">
+<form
+    class="flex flex-col"
+    style="min-height: 100%;"
+    wire:submit="updateProfileInformation"
+>
     <div>
         {{-- Banner Image --}}
         <div>
             <x-image-picker.field
                 kind="banner"
                 property="bannerImage"
-                delete-action="deleteBannerImage"
+                removal="removesBannerImage"
+                decoration-property="bannerDecoration"
+                :decorations="$bannerDecorations"
                 :user="$this->user"
                 :image="$this->user->getFirstMedia(\App\Enums\MediaCollection::Banner)?->getFullUrl()"
-                :label="__('Change Banner Image')"
+                :label="__('Change Banner')"
+                :remove-label="__('Remove Banner')"
+                :decoration-label="__('Change Banner Decoration')"
+                :remove-decoration-label="__('Remove Banner Decoration')"
             >
                 <x-user.banner-image :user="$this->user" />
             </x-image-picker.field>
 
             <x-input-error for="bannerImage" class="mt-2 pl-4 pr-4" />
+            <x-input-error for="bannerDecoration" class="mt-2 pl-4 pr-4" />
         </div>
 
         {{-- Profile Image --}}
@@ -22,15 +32,21 @@
                 class="w-16 h-16 pointer-events-auto sm:w-24 sm:h-24"
                 kind="profile"
                 property="profileImage"
-                delete-action="deleteProfileImage"
+                removal="removesProfileImage"
+                decoration-property="profileDecoration"
+                :decorations="$profileDecorations"
                 :user="$this->user"
                 :image="$this->user->getFirstMedia(\App\Enums\MediaCollection::Profile)?->getFullUrl()"
                 :label="__('Change Profile Image')"
+                :remove-label="__('Remove Profile Image')"
+                :decoration-label="__('Change Decoration')"
+                :remove-decoration-label="__('Remove Decoration')"
             >
                 <x-user.profile-image :user="$this->user" />
             </x-image-picker.field>
 
             <x-input-error for="profileImage" class="mt-2" />
+            <x-input-error for="profileDecoration" class="mt-2" />
         </div>
     </div>
 
@@ -60,27 +76,49 @@
         @endphp
 
         <div>
-            <x-label value="{{ __('Profile Theme') }}" />
+            <div class="flex items-center justify-between">
+                <p class="font-medium text-sm text-secondary">{{ __('Profile Theme') }}</p>
 
-            <div class="flex gap-4 items-center mt-1">
-                <x-settings.theme-preview :colors="$previewColors" />
+                <button
+                    type="button"
+                    class="text-sm text-red-500 hover:underline disabled:opacity-50"
+                    wire:click="removeProfileTheme"
+                    @disabled($profileTheme === null)
+                >
+                    {{ __('Remove') }}
+                </button>
+            </div>
 
-                <div class="flex flex-col gap-2 items-start min-w-0">
-                    <p class="max-w-full font-semibold truncate">{{ $profileTheme?->name ?? __('None') }}</p>
-
-                    <a class="text-sm text-tint hover:underline" href="{{ route('profile.settings.theme', ['embed' => \App\Models\UserSetting::PROFILE_THEME_TARGET]) }}" wire:navigate>{{ __('Theme Store') }}</a>
-
-                    <button
-                        type="button"
-                        class="text-sm text-red-500 hover:underline disabled:opacity-50"
-                        wire:click="removeProfileTheme"
-                        @disabled($profileTheme === null)
-                    >
-                        {{ __('Remove') }}
-                    </button>
-                </div>
+            <div class="mt-1 bg-secondary border border-primary rounded-lg overflow-hidden">
+                <x-settings.row
+                    style="height: 5rem;"
+                    :href="route('profile.settings.theme', ['embed' => \App\Models\UserSetting::PROFILE_THEME_TARGET])"
+                    :title="$profileTheme?->name ?? __('None')"
+                >
+                    <x-slot:icon>
+                        <span class="flex justify-center shrink-0 bg-tertiary rounded-lg overflow-hidden" style="width: 56px; height: 56px; padding-top: 8px;">
+                            <x-settings.theme-preview :colors="$previewColors" />
+                        </span>
+                    </x-slot:icon>
+                </x-settings.row>
             </div>
         </div>
+
+        {{-- Profile Decoration --}}
+        <x-profile-decoration.row
+            kind="profile"
+            property="profileDecoration"
+            :title="__('Profile Decoration')"
+            :decorations="$profileDecorations"
+        />
+
+        {{-- Banner Decoration --}}
+        <x-profile-decoration.row
+            kind="banner"
+            property="bannerDecoration"
+            :title="__('Banner Decoration')"
+            :decorations="$bannerDecorations"
+        />
     </div>
 
     <x-dialog-modal.toolbar>

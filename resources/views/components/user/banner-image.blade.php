@@ -28,4 +28,10 @@
     @else
         <div class="inline-block w-full h-40 bg-tint {{ $onProfile ? 'sm:h-80' : '' }}"></div>
     @endif
+
+    @if ($onProfile && $bannerDecoration)
+        <div class="absolute inset-0 overflow-hidden pointer-events-none xl:safe-area-inset">
+            <x-user.banner-decoration :decoration="$bannerDecoration" />
+        </div>
+    @endif
 </div>

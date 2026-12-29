@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\Language;
+use App\Models\ProfileDecoration;
 use App\Models\User;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
@@ -19,6 +20,8 @@ return new class extends Migration
         Schema::create(User::TABLE_NAME, function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('parent_id')->nullable();
+            $table->unsignedBigInteger('profile_decoration_id')->nullable();
+            $table->unsignedBigInteger('banner_decoration_id')->nullable();
             $table->uuid();
             $table->string('siwa_id')->nullable();
             $table->bigInteger('tv_rating')->default(4);
@@ -78,6 +81,16 @@ return new class extends Migration
             $table->foreign('parent_id')
                 ->references('id')
                 ->on(User::TABLE_NAME)
+                ->nullOnDelete()
+                ->cascadeOnUpdate();
+            $table->foreign('profile_decoration_id')
+                ->references('id')
+                ->on(ProfileDecoration::TABLE_NAME)
+                ->nullOnDelete()
+                ->cascadeOnUpdate();
+            $table->foreign('banner_decoration_id')
+                ->references('id')
+                ->on(ProfileDecoration::TABLE_NAME)
                 ->nullOnDelete()
                 ->cascadeOnUpdate();
         });

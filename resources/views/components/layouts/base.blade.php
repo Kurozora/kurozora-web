@@ -93,6 +93,11 @@
                     <circle fill="black" cx="0.85" cy="0.85" r="0.155"></circle>
                 </mask>
 
+                <mask id="svg-mask-decoration-status-80" maskContentUnits="objectBoundingBox" viewBox="0 0 1 1">
+                    <rect fill="white" width="1" height="1"></rect>
+                    <circle fill="black" cx="0.7917" cy="0.7917" r="0.1292"></circle>
+                </mask>
+
                 <mask id="svg-mask-status-online" maskContentUnits="objectBoundingBox" viewBox="0 0 1 1">
                     <circle fill="white" cx="0.5" cy="0.5" r="0.5"></circle>
                 </mask>

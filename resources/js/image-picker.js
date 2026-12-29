@@ -35,15 +35,75 @@ const colored = (texts) => {
 }
 
 /**
- * The image of a profile form that opens the picker and uploads what was picked.
+ * The image of a profile form with the menu that changes it and its decoration.
  */
-const imageField = ({ kind, property, deleteAction }) => ({
+const imageField = ({ kind, property, removal, decorationProperty, decorations }) => ({
+    field: null,
     preview: null,
+    savedImage: null,
+
+    init() {
+        this.field = this.$root
+        this.savedImage = this.field.dataset.image || null
+    },
+
+    /**
+     * Shows the saved image once the form has rendered it.
+     */
+    refresh() {
+        this.$nextTick(() => {
+            this.preview = null
+            this.savedImage = this.field.dataset.image || null
+        })
+    },
+
+    get isRemoved() {
+        return this.$wire[removal]
+    },
+
+    get currentImage() {
+        return this.preview ?? (this.isRemoved ? null : this.savedImage)
+    },
+
+    get shownImage() {
+        return this.currentImage ?? this.field.dataset.placeholder
+    },
+
+    get decoration() {
+        return decorations[this.$wire.state[decorationProperty]] ?? null
+    },
+
+    toggleMenu() {
+        const menu = window.Alpine.$data(this.field.querySelector('[data-image-menu]'))
+
+        if (menu.open) {
+            menu.open = false
+        } else {
+            menu.openAt(this.$el)
+        }
+    },
 
     choose() {
-        const { image, profileImage, name } = this.$root.dataset
+        const { profileImage, name } = this.field.dataset
 
-        this.$dispatch('open-image-picker', { kind, image: this.preview ?? (image || null), profileImage, name })
+        this.$dispatch('open-image-picker', { kind, image: this.currentImage, profileImage, name })
+    },
+
+    chooseDecoration() {
+        const fields = [...this.field.closest('form').querySelectorAll('[data-image-kind]')]
+        const [banner, profile] = ['banner', 'profile'].map((name) => window.Alpine.$data(fields.find((field) => field.dataset.imageKind === name)))
+
+        this.$dispatch('open-profile-decoration-picker', {
+            kind,
+            bannerImage: banner.currentImage,
+            profileImage: profile.shownImage,
+            profileDecoration: profile.decoration,
+            decoration: this.decoration,
+        })
+    },
+
+    decorate(slug) {
+        this.$wire.set(`state.${decorationProperty}`, slug, false)
     },
 
     receive(pick) {
@@ -58,6 +118,7 @@ const imageField = ({ kind, property, deleteAction }) => ({
 
         if (pick.file) {
             this.preview = pick.url
+            this.$wire.set(removal, false, false)
             this.$wire.upload(property, pick.file, () => {}, () => {
                 this.preview = null
             })
@@ -67,7 +128,7 @@ const imageField = ({ kind, property, deleteAction }) => ({
     remove() {
         this.preview = null
         this.$wire.set(property, null, false)
-        this.$wire.call(deleteAction)
+        this.$wire.set(removal, this.savedImage !== null, false)
     },
 })
 

@@ -54,6 +54,8 @@ class UserResourceBasic extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $profileDecoration = $this->resource->profileDecoration();
+        $bannerDecoration = $this->resource->bannerDecoration();
         $resource = UserResourceIdentity::make($this->resource)->toArray($request);
         $resource = array_merge($resource, [
             'uuid' => $this->resource->uuid,
@@ -69,6 +71,8 @@ class UserResourceBasic extends JsonResource
                         ->sortBy('order_column')
                         ->first()
                 ),
+                'profileDecoration' => $profileDecoration ? ProfileDecorationResource::make($profileDecoration) : null,
+                'bannerDecoration' => $bannerDecoration ? ProfileDecorationResource::make($bannerDecoration) : null,
                 'username' => $this->resource->username,
                 'biography' => $this->resource->biography,
                 'biographyHTML' => $this->resource->biography_html,

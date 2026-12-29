@@ -3,6 +3,8 @@
 namespace App\Http\Requests;
 
 use App\Enums\Language;
+use App\Enums\ProfileDecorationKind;
+use App\Models\ProfileDecoration;
 use App\Models\User;
 use App\Rules\ValidateBannerImage;
 use App\Rules\ValidateEmail;
@@ -39,6 +41,8 @@ class UpdateProfileRequest extends FormRequest
             'nickname' => ['bail', new ValidateUsername],
             'profileImage' => ['bail', new ValidateProfileImage],
             'bannerImage' => ['bail', new ValidateBannerImage],
+            'profileDecoration' => ['bail', 'nullable', 'integer', Rule::exists(ProfileDecoration::TABLE_NAME, 'id')->where('kind', ProfileDecorationKind::ProfileImage)],
+            'bannerDecoration' => ['bail', 'nullable', 'integer', Rule::exists(ProfileDecoration::TABLE_NAME, 'id')->where('kind', ProfileDecorationKind::Banner)],
             'biography' => ['bail', new ValidateUserBiography],
             'preferredLanguage' => ['bail', 'string', Rule::in(Language::codes())],
             'preferredTVRating' => ['bail', new ValidateTVRating],

@@ -22,6 +22,7 @@ use App\Services\AchievementService;
 use App\Support\GifDimensions;
 use App\Support\GifProxyUrl;
 use App\Support\OwnerAlert;
+use App\Support\ProfileDecorations;
 use App\Traits\HeartActionTrait;
 use App\Traits\HelpfulnessActionTrait;
 use App\Traits\InteractsWithMediaExtension;
@@ -1205,6 +1206,26 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     {
         return $this->belongsToMany(Achievement::class, UserAchievement::class)
             ->withTimestamps();
+    }
+
+    /**
+     * Returns the decoration drawn around the user's profile image.
+     *
+     * @return ProfileDecoration|null
+     */
+    public function profileDecoration(): ?ProfileDecoration
+    {
+        return app(ProfileDecorations::class)->find($this->profile_decoration_id);
+    }
+
+    /**
+     * Returns the decoration drawn over the user's banner.
+     *
+     * @return ProfileDecoration|null
+     */
+    public function bannerDecoration(): ?ProfileDecoration
+    {
+        return app(ProfileDecorations::class)->find($this->banner_decoration_id);
     }
 
     /**

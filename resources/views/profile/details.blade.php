@@ -182,16 +182,14 @@
                     {{ __('Edit Profile') }}
                 </x-slot:title>
 
-                <x-slot:description>
-                    {{ __('Update your account’s profile information, such as nickname and profile image.') }}
-                </x-slot:description>
-
                 <x-slot:content>
                     <livewire:profile.update-profile-information-form />
                 </x-slot:content>
             </x-dialog-modal>
 
             <x-image-picker.dialog />
+
+            <x-profile-decoration.dialog :decorations="$profileDecorations" />
         @endif
 
         @auth

@@ -4,6 +4,7 @@ namespace App\View\Components\User;
 
 use App\Enums\MediaCollection;
 use App\Models\Media;
+use App\Models\ProfileDecoration;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
@@ -32,6 +33,13 @@ class BannerImage extends Component
     public ?Media $bannerImage;
 
     /**
+     * The decoration drawn over the banner.
+     *
+     * @var ProfileDecoration|null $bannerDecoration
+     */
+    public ?ProfileDecoration $bannerDecoration;
+
+    /**
      * The URL that re-renders the banner.
      *
      * @var string $refreshUrl
@@ -49,6 +57,7 @@ class BannerImage extends Component
         $this->user = $user;
         $this->onProfile = $onProfile;
         $this->bannerImage = $user->getFirstMedia(MediaCollection::Banner);
+        $this->bannerDecoration = $user->bannerDecoration();
         $this->refreshUrl = route('profile.section', [$user, 'banner-image'], false);
     }
 
