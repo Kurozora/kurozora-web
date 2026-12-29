@@ -130,6 +130,7 @@ class UserLibrary extends Pivot
     protected function makeAllSearchableUsing(Builder $query): Builder
     {
         return $query->withoutGlobalScopes()
+            ->withoutTrashed()
             ->with(['trackable' => function($query) {
                 $query->with('translations');
             }]);

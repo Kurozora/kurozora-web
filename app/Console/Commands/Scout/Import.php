@@ -6,11 +6,17 @@ use App\Models\Anime;
 use App\Models\AppTheme;
 use App\Models\Character;
 use App\Models\Episode;
+use App\Models\Franchise;
 use App\Models\Game;
 use App\Models\Manga;
 use App\Models\Person;
+use App\Models\Platform;
+use App\Models\Post;
+use App\Models\SearchQuery;
 use App\Models\Song;
 use App\Models\Studio;
+use App\Models\Tag;
+use App\Models\Tool;
 use App\Models\User;
 use App\Models\UserLibrary;
 use Illuminate\Console\Command;
@@ -66,6 +72,12 @@ class Import extends ImportCommand
         $this->call('scout:import', ['model' => Character::class]);
         $this->call('scout:import', ['model' => Person::class]);
         $this->call('scout:import', ['model' => Episode::class]);
+        $this->call('scout:import', ['model' => Franchise::class]);
+        $this->call('scout:import', ['model' => Platform::class]);
+        $this->call('scout:import', ['model' => Post::class]);
+        $this->call('scout:import', ['model' => SearchQuery::class]);
+        $this->call('scout:import', ['model' => Tag::class]);
+        $this->call('scout:import', ['model' => Tool::class]);
 
         return Command::SUCCESS;
     }

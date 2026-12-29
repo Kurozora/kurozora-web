@@ -1000,6 +1000,7 @@ class Manga extends KModel implements HasMedia, Sitemapable
     protected function makeAllSearchableUsing(Builder $query): Builder
     {
         return $query->withoutGlobalScopes()
+            ->withoutTrashed()
             ->with(['genres', 'mediaLanguages', 'mediaStat', 'themes', 'translations']);
     }
 
