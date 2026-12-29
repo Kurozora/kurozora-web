@@ -1315,31 +1315,28 @@ class Anime extends KModel implements HasMedia, Sitemapable
             $preferredTvRating = 4;
         }
 
-        $filter = [
-            'started_at' => [
-                'title' => __('First Aired'),
-                'type' => 'date',
-                'selected' => null,
-            ],
-            'ended_at' => [
-                'title' => __('Last Aired'),
-                'type' => 'date',
-                'selected' => null,
-            ],
-            'duration' => [
-                'title' => __('Duration (seconds)'),
-                'type' => 'duration',
-                'selected' => null,
-            ],
-            'country_id' => [
-                'title' => __('Country of Origin'),
+        $filter = [];
+
+        if (auth()->check()) {
+            $filter['library_status'] = [
+                'title' => __('Library Status'),
                 'type' => 'multiselect',
-                'options' => [
-                    'cn' => 'China',
-                    'jp' => 'Japan',
-                    'kr' => 'Korea',
-                    'us' => 'United States',
-                ],
+                'options' => UserLibraryStatus::asAnimeSelectArray(),
+                'selected' => null,
+            ];
+        }
+
+        $filter += [
+            'media_type_id' => [
+                'title' => __('Media Type'),
+                'type' => 'multiselect',
+                'options' => TitleType::names('anime'),
+                'selected' => null,
+            ],
+            'status_id' => [
+                'title' => __('Airing Status'),
+                'type' => 'multiselect',
+                'options' => Status::names('anime'),
                 'selected' => null,
             ],
             'tv_rating_id' => [
@@ -1348,22 +1345,24 @@ class Anime extends KModel implements HasMedia, Sitemapable
                 'options' => TvRating::names($preferredTvRating),
                 'selected' => null,
             ],
-            'media_type_id' => [
-                'title' => __('Media Type'),
-                'type' => 'multiselect',
-                'options' => TitleType::names('anime'),
+        ];
+
+        if (request()->tvRating() >= 4) {
+            $filter['is_nsfw'] = [
+                'title' => __('NSFW'),
+                'type' => 'bool',
+                'options' => [
+                    __('Shown'),
+                    __('Hidden'),
+                ],
                 'selected' => null,
-            ],
-            'source_id' => [
-                'title' => __('Source'),
-                'type' => 'multiselect',
-                'options' => Source::names(),
-                'selected' => null,
-            ],
-            'status_id' => [
-                'title' => __('Airing Status'),
-                'type' => 'multiselect',
-                'options' => Status::names('anime'),
+            ];
+        }
+
+        $filter += [
+            'duration' => [
+                'title' => __('Duration (seconds)'),
+                'type' => 'duration',
                 'selected' => null,
             ],
             'genres:id' => [
@@ -1378,9 +1377,27 @@ class Anime extends KModel implements HasMedia, Sitemapable
                 'options' => Theme::all()->sortBy('name')->pluck('name', 'id'),
                 'selected' => null
             ],
-            'air_time' => [
-                'title' => __('Air Time'),
-                'type' => 'time',
+            'source_id' => [
+                'title' => __('Source'),
+                'type' => 'multiselect',
+                'options' => Source::names(),
+                'selected' => null,
+            ],
+            'country_id' => [
+                'title' => __('Country of Origin'),
+                'type' => 'multiselect',
+                'options' => [
+                    'cn' => 'China',
+                    'jp' => 'Japan',
+                    'kr' => 'Korea',
+                    'us' => 'United States',
+                ],
+                'selected' => null,
+            ],
+            'air_season' => [
+                'title' => __('Air Season'),
+                'type' => 'multiselect',
+                'options' => SeasonOfYear::asSelectArray(),
                 'selected' => null,
             ],
             'air_day' => [
@@ -1389,10 +1406,19 @@ class Anime extends KModel implements HasMedia, Sitemapable
                 'options' => DayOfWeek::asSelectArray(),
                 'selected' => null,
             ],
-            'air_season' => [
-                'title' => __('Air Season'),
-                'type' => 'multiselect',
-                'options' => SeasonOfYear::asSelectArray(),
+            'air_time' => [
+                'title' => __('Air Time'),
+                'type' => 'time',
+                'selected' => null,
+            ],
+            'started_at' => [
+                'title' => __('First Aired'),
+                'type' => 'date',
+                'selected' => null,
+            ],
+            'ended_at' => [
+                'title' => __('Last Aired'),
+                'type' => 'date',
                 'selected' => null,
             ],
             'season_count' => [
@@ -1406,27 +1432,6 @@ class Anime extends KModel implements HasMedia, Sitemapable
                 'selected' => null,
             ],
         ];
-
-        if (auth()->check()) {
-            $filter['library_status'] = [
-                'title' => __('Library Status'),
-                'type' => 'multiselect',
-                'options' => UserLibraryStatus::asAnimeSelectArray(),
-                'selected' => null,
-            ];
-        }
-
-        if (request()->tvRating() >= 4) {
-            $filter['is_nsfw'] = [
-                'title' => __('NSFW'),
-                'type' => 'bool',
-                'options' => [
-                    __('Shown'),
-                    __('Hidden'),
-                ],
-                'selected' => null,
-            ];
-        }
 
         return $filter;
     }

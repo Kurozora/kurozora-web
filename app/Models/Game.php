@@ -591,44 +591,22 @@ class Game extends KModel implements HasMedia, Sitemapable
             $preferredTvRating = 4;
         }
 
-        $filter = [
-            'published_at' => [
-                'title' => __('First Published'),
-                'type' => 'date',
-                'selected' => null,
-            ],
-            'duration' => [
-                'title' => __('Duration (seconds)'),
-                'type' => 'duration',
-                'selected' => null,
-            ],
-            'country_id' => [
-                'title' => __('Country of Origin'),
+        $filter = [];
+
+        if (auth()->check()) {
+            $filter['library_status'] = [
+                'title' => __('Library Status'),
                 'type' => 'multiselect',
-                'options' => [
-                    'cn' => 'China',
-                    'jp' => 'Japan',
-                    'kr' => 'Korea',
-                    'us' => 'United States',
-                ],
+                'options' => UserLibraryStatus::asGameSelectArray(),
                 'selected' => null,
-            ],
-            'tv_rating_id' => [
-                'title' => __('TV Rating'),
-                'type' => 'multiselect',
-                'options' => TvRating::names($preferredTvRating),
-                'selected' => null,
-            ],
+            ];
+        }
+
+        $filter += [
             'media_type_id' => [
                 'title' => __('Media Type'),
                 'type' => 'multiselect',
                 'options' => TitleType::names('game'),
-                'selected' => null,
-            ],
-            'source_id' => [
-                'title' => __('Source'),
-                'type' => 'multiselect',
-                'options' => Source::names(),
                 'selected' => null,
             ],
             'status_id' => [
@@ -637,33 +615,10 @@ class Game extends KModel implements HasMedia, Sitemapable
                 'options' => Status::names('game'),
                 'selected' => null,
             ],
-            'genres:id' => [
-                'title' => __('Genres'),
+            'tv_rating_id' => [
+                'title' => __('TV Rating'),
                 'type' => 'multiselect',
-                'options' => Genre::all()->sortBy('name')->pluck('name', 'id'),
-                'selected' => null
-            ],
-            'themes:id' => [
-                'title' => __('Themes'),
-                'type' => 'multiselect',
-                'options' => Theme::all()->sortBy('name')->pluck('name', 'id'),
-                'selected' => null
-            ],
-            'publication_day' => [
-                'title' => __('Publication Day'),
-                'type' => 'multiselect',
-                'options' => DayOfWeek::asSelectArray(),
-                'selected' => null,
-            ],
-            'publication_season' => [
-                'title' => __('Publication Season'),
-                'type' => 'multiselect',
-                'options' => SeasonOfYear::asSelectArray(),
-                'selected' => null,
-            ],
-            'edition_count' => [
-                'title' => __('Edition Count'),
-                'type' => 'number',
+                'options' => TvRating::names($preferredTvRating),
                 'selected' => null,
             ],
         ];
@@ -680,14 +635,64 @@ class Game extends KModel implements HasMedia, Sitemapable
             ];
         }
 
-        if (auth()->check()) {
-            $filter['library_status'] = [
-                'title' => __('Library Status'),
-                'type' => 'multiselect',
-                'options' => UserLibraryStatus::asGameSelectArray(),
+        $filter += [
+            'duration' => [
+                'title' => __('Duration (seconds)'),
+                'type' => 'duration',
                 'selected' => null,
-            ];
-        }
+            ],
+            'genres:id' => [
+                'title' => __('Genres'),
+                'type' => 'multiselect',
+                'options' => Genre::all()->sortBy('name')->pluck('name', 'id'),
+                'selected' => null
+            ],
+            'themes:id' => [
+                'title' => __('Themes'),
+                'type' => 'multiselect',
+                'options' => Theme::all()->sortBy('name')->pluck('name', 'id'),
+                'selected' => null
+            ],
+            'source_id' => [
+                'title' => __('Source'),
+                'type' => 'multiselect',
+                'options' => Source::names(),
+                'selected' => null,
+            ],
+            'country_id' => [
+                'title' => __('Country of Origin'),
+                'type' => 'multiselect',
+                'options' => [
+                    'cn' => 'China',
+                    'jp' => 'Japan',
+                    'kr' => 'Korea',
+                    'us' => 'United States',
+                ],
+                'selected' => null,
+            ],
+            'publication_season' => [
+                'title' => __('Publication Season'),
+                'type' => 'multiselect',
+                'options' => SeasonOfYear::asSelectArray(),
+                'selected' => null,
+            ],
+            'publication_day' => [
+                'title' => __('Publication Day'),
+                'type' => 'multiselect',
+                'options' => DayOfWeek::asSelectArray(),
+                'selected' => null,
+            ],
+            'published_at' => [
+                'title' => __('First Published'),
+                'type' => 'date',
+                'selected' => null,
+            ],
+            'edition_count' => [
+                'title' => __('Edition Count'),
+                'type' => 'number',
+                'selected' => null,
+            ],
+        ];
 
         return $filter;
     }

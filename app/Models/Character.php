@@ -299,9 +299,15 @@ class Character extends KModel implements HasMedia, Sitemapable
                 'options' => CharacterStatus::asSelectArray(),
                 'selected' => null,
             ],
-            'age' => [
-                'title' => __('Age'),
-                'type' => 'double',
+            'birth_month' => [
+                'title' => __('Birth Month'),
+                'type' => 'month',
+                'selected' => null,
+            ],
+            'astrological_sign' => [
+                'title' => __('Astrological Sign'),
+                'type' => 'select',
+                'options' => AstrologicalSign::asSelectArray(),
                 'selected' => null,
             ],
             'birth_day' => [
@@ -309,9 +315,9 @@ class Character extends KModel implements HasMedia, Sitemapable
                 'type' => 'day',
                 'selected' => null,
             ],
-            'birth_month' => [
-                'title' => __('Birth Month'),
-                'type' => 'month',
+            'age' => [
+                'title' => __('Age'),
+                'type' => 'double',
                 'selected' => null,
             ],
             'height' => [
@@ -337,12 +343,6 @@ class Character extends KModel implements HasMedia, Sitemapable
             'hip' => [
                 'title' => __('Hip'),
                 'type' => 'double',
-                'selected' => null,
-            ],
-            'astrological_sign' => [
-                'title' => __('Astrological Sign'),
-                'type' => 'select',
-                'options' => AstrologicalSign::asSelectArray(),
                 'selected' => null,
             ],
         ];

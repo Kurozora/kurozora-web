@@ -587,31 +587,28 @@ class Manga extends KModel implements HasMedia, Sitemapable
             $preferredTvRating = 4;
         }
 
-        $filter = [
-            'started_at' => [
-                'title' => __('First Published'),
-                'type' => 'date',
-                'selected' => null,
-            ],
-            'ended_at' => [
-                'title' => __('Last Published'),
-                'type' => 'date',
-                'selected' => null,
-            ],
-            'duration' => [
-                'title' => __('Duration (seconds)'),
-                'type' => 'duration',
-                'selected' => null,
-            ],
-            'country_id' => [
-                'title' => __('Country of Origin'),
+        $filter = [];
+
+        if (auth()->check()) {
+            $filter['library_status'] = [
+                'title' => __('Library Status'),
                 'type' => 'multiselect',
-                'options' => [
-                    'cn' => 'China',
-                    'jp' => 'Japan',
-                    'kr' => 'Korea',
-                    'us' => 'United States',
-                ],
+                'options' => UserLibraryStatus::asMangaSelectArray(),
+                'selected' => null,
+            ];
+        }
+
+        $filter += [
+            'media_type_id' => [
+                'title' => __('Media Type'),
+                'type' => 'multiselect',
+                'options' => TitleType::names('manga'),
+                'selected' => null,
+            ],
+            'status_id' => [
+                'title' => __('Publication Status'),
+                'type' => 'multiselect',
+                'options' => Status::names('manga'),
                 'selected' => null,
             ],
             'tv_rating_id' => [
@@ -620,22 +617,24 @@ class Manga extends KModel implements HasMedia, Sitemapable
                 'options' => TvRating::names($preferredTvRating),
                 'selected' => null,
             ],
-            'media_type_id' => [
-                'title' => __('Media Type'),
-                'type' => 'multiselect',
-                'options' => TitleType::names('manga'),
+        ];
+
+        if (request()->tvRating() >= 4) {
+            $filter['is_nsfw'] = [
+                'title' => __('NSFW'),
+                'type' => 'bool',
+                'options' => [
+                    __('Shown'),
+                    __('Hidden'),
+                ],
                 'selected' => null,
-            ],
-            'source_id' => [
-                'title' => __('Source'),
-                'type' => 'multiselect',
-                'options' => Source::names(),
-                'selected' => null,
-            ],
-            'status_id' => [
-                'title' => __('Publication Status'),
-                'type' => 'multiselect',
-                'options' => Status::names('manga'),
+            ];
+        }
+
+        $filter += [
+            'duration' => [
+                'title' => __('Duration (seconds)'),
+                'type' => 'duration',
                 'selected' => null,
             ],
             'genres:id' => [
@@ -650,9 +649,27 @@ class Manga extends KModel implements HasMedia, Sitemapable
                 'options' => Theme::all()->sortBy('name')->pluck('name', 'id'),
                 'selected' => null
             ],
-            'publication_time' => [
-                'title' => __('Publication Time'),
-                'type' => 'time',
+            'source_id' => [
+                'title' => __('Source'),
+                'type' => 'multiselect',
+                'options' => Source::names(),
+                'selected' => null,
+            ],
+            'country_id' => [
+                'title' => __('Country of Origin'),
+                'type' => 'multiselect',
+                'options' => [
+                    'cn' => 'China',
+                    'jp' => 'Japan',
+                    'kr' => 'Korea',
+                    'us' => 'United States',
+                ],
+                'selected' => null,
+            ],
+            'publication_season' => [
+                'title' => __('Publication Season'),
+                'type' => 'multiselect',
+                'options' => SeasonOfYear::asSelectArray(),
                 'selected' => null,
             ],
             'publication_day' => [
@@ -661,10 +678,19 @@ class Manga extends KModel implements HasMedia, Sitemapable
                 'options' => DayOfWeek::asSelectArray(),
                 'selected' => null,
             ],
-            'publication_season' => [
-                'title' => __('Publication Season'),
-                'type' => 'multiselect',
-                'options' => SeasonOfYear::asSelectArray(),
+            'publication_time' => [
+                'title' => __('Publication Time'),
+                'type' => 'time',
+                'selected' => null,
+            ],
+            'started_at' => [
+                'title' => __('First Published'),
+                'type' => 'date',
+                'selected' => null,
+            ],
+            'ended_at' => [
+                'title' => __('Last Published'),
+                'type' => 'date',
                 'selected' => null,
             ],
             'volume_count' => [
@@ -683,27 +709,6 @@ class Manga extends KModel implements HasMedia, Sitemapable
                 'selected' => null,
             ],
         ];
-
-        if (request()->tvRating() >= 4) {
-            $filter['is_nsfw'] = [
-                'title' => __('NSFW'),
-                'type' => 'bool',
-                'options' => [
-                    __('Shown'),
-                    __('Hidden'),
-                ],
-                'selected' => null,
-            ];
-        }
-
-        if (auth()->check()) {
-            $filter['library_status'] = [
-                'title' => __('Library Status'),
-                'type' => 'multiselect',
-                'options' => UserLibraryStatus::asMangaSelectArray(),
-                'selected' => null,
-            ];
-        }
 
         return $filter;
     }

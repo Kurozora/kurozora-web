@@ -313,6 +313,12 @@ class Person extends KModel implements HasMedia, Sitemapable
     public static function webSearchFilters(): array
     {
         $filter = [
+            'astrological_sign' => [
+                'title' => __('Astrological Sign'),
+                'type' => 'select',
+                'options' => AstrologicalSign::asSelectArray(),
+                'selected' => null,
+            ],
             'birthdate' => [
                 'title' => __('Birthday'),
                 'type' => 'date',
@@ -321,12 +327,6 @@ class Person extends KModel implements HasMedia, Sitemapable
             'deceased_date' => [
                 'title' => __('Deceased Date'),
                 'type' => 'date',
-                'selected' => null,
-            ],
-            'astrological_sign' => [
-                'title' => __('Astrological Sign'),
-                'type' => 'select',
-                'options' => AstrologicalSign::asSelectArray(),
                 'selected' => null,
             ],
         ];

@@ -6,6 +6,7 @@ use App\Enums\ContributionRisk;
 use App\Enums\EpisodeFillerKind;
 use App\Enums\MediaCollection;
 use App\Enums\ShareCardKind;
+use App\Enums\TvRating;
 use App\Support\BreadcrumbNode;
 use App\Support\ContributionField;
 use App\Support\MediaContributionFields;
@@ -516,40 +517,16 @@ class Episode extends KModel implements HasMedia, Sitemapable
      */
     public static function webSearchFilters(): array
     {
+        $preferredTvRating = request()->tvRating();
+        if ($preferredTvRating <= 0) {
+            $preferredTvRating = 4;
+        }
+
         $filter = [
-            'number' => [
-                'title' => __('Number (Season)'),
-                'type' => 'number',
-                'selected' => null,
-            ],
-            'number_total' => [
-                'title' => __('Number (Series)'),
-                'type' => 'number',
-                'selected' => null,
-            ],
-            'started_at' => [
-                'title' => __('First Aired'),
-                'type' => 'date',
-                'selected' => null,
-            ],
-            'duration' => [
-                'title' => __('Duration (seconds)'),
-                'type' => 'duration',
-                'selected' => null,
-            ],
             'filler_kind' => [
                 'title' => __('Fillers'),
                 'type' => 'select',
                 'options' => EpisodeFillerKind::asSelectArray(),
-                'selected' => null,
-            ],
-            'is_special' => [
-                'title' => __('Specials'),
-                'type' => 'bool',
-                'options' => [
-                    __('Shown'),
-                    __('Hidden'),
-                ],
                 'selected' => null,
             ],
             'is_premiere' => [
@@ -570,6 +547,21 @@ class Episode extends KModel implements HasMedia, Sitemapable
                 ],
                 'selected' => null,
             ],
+            'is_special' => [
+                'title' => __('Specials'),
+                'type' => 'bool',
+                'options' => [
+                    __('Shown'),
+                    __('Hidden'),
+                ],
+                'selected' => null,
+            ],
+            'tv_rating_id' => [
+                'title' => __('TV Rating'),
+                'type' => 'multiselect',
+                'options' => TvRating::names($preferredTvRating),
+                'selected' => null,
+            ],
         ];
 
         if (request()->tvRating() >= 4) {
@@ -583,6 +575,34 @@ class Episode extends KModel implements HasMedia, Sitemapable
                 'selected' => null,
             ];
         }
+
+        $filter += [
+            'duration' => [
+                'title' => __('Duration (seconds)'),
+                'type' => 'duration',
+                'selected' => null,
+            ],
+            'started_at' => [
+                'title' => __('First Aired'),
+                'type' => 'date',
+                'selected' => null,
+            ],
+            'ended_at' => [
+                'title' => __('Last Aired'),
+                'type' => 'date',
+                'selected' => null,
+            ],
+            'number' => [
+                'title' => __('Number (Season)'),
+                'type' => 'number',
+                'selected' => null,
+            ],
+            'number_total' => [
+                'title' => __('Number (Series)'),
+                'type' => 'number',
+                'selected' => null,
+            ],
+        ];
 
         return $filter;
     }

@@ -348,6 +348,11 @@ class SearchController extends Controller
         $expressions = [];
 
         foreach ($filters as $key => $value) {
+            if ($key === 'library_status') {
+                $expressions = [...$expressions, ...$this->libraryStatusExpressions($model, $value)];
+                continue;
+            }
+
             if (!in_array($this->indexedField($key), $searchFilters, true)) {
                 continue;
             }
@@ -364,7 +369,7 @@ class SearchController extends Controller
         }
 
         if (!empty($expressions)) {
-            $resource->options(['filter' => implode(' AND ', $expressions)]);
+            $resource->options([...$resource->options, 'filter' => implode(' AND ', $expressions)]);
         }
     }
 
@@ -395,6 +400,11 @@ class SearchController extends Controller
     private function attributeExpression(string $field, mixed $value): ?string
     {
         if (!is_array($value)) {
+            // Indexes store flags as booleans or as numbers.
+            if (is_bool($value)) {
+                return sprintf('%s IN [%s]', $field, $this->listValues([$value, (int) $value]));
+            }
+
             if (is_string($value) && str_contains($value, ',')) {
                 return sprintf('%s IN [%s]', $field, $this->listValues(array_map('trim', explode(',', $value))));
             }
@@ -425,6 +435,41 @@ class SearchController extends Controller
         }
 
         return empty($clauses) ? null : '(' . implode(' AND ', $clauses) . ')';
+    }
+
+    /**
+     * Compiles a library status filter into Meilisearch expressions.
+     *
+     * @param string $model
+     * @param mixed  $value
+     *
+     * @return array
+     */
+    private function libraryStatusExpressions(string $model, mixed $value): array
+    {
+        if (!auth()->check() || !in_array($model, [Anime::class, Manga::class, Game::class], true)) {
+            return [];
+        }
+
+        $expressions = [];
+
+        foreach (['include' => 'IN', 'exclude' => 'NOT IN'] as $bucket => $operator) {
+            $statuses = $this->bucketValues($value, $bucket);
+
+            if (empty($statuses)) {
+                continue;
+            }
+
+            $libraryIds = UserLibrary::where('user_id', auth()->id())
+                ->where('trackable_type', $model)
+                ->whereIn('status', $statuses)
+                ->pluck('trackable_id')
+                ->all();
+
+            $expressions[] = sprintf('id %s [%s]', $operator, implode(', ', $libraryIds));
+        }
+
+        return $expressions;
     }
 
     /**
@@ -846,23 +891,20 @@ class SearchController extends Controller
             return $this->makeEmptyPaginator($request, $limit, $page);
         }
 
-        $librarySet = array_flip($libraryIds);
         $cap = 10000;
 
-        $search = $modelClass::search($query)->options(['attributesToRetrieve' => ['id']]);
+        $search = $modelClass::search($query)
+            ->options(['attributesToRetrieve' => ['id']])
+            ->whereIn('id', $libraryIds);
         $this->filter($modelClass, $request, $search);
-        $search->where('tv_rating_id', ['<=', $tvRating]);
+
+        if ($tvRating > 0) {
+            $search->where('tv_rating_id', ['<=', $tvRating]);
+        }
 
         $hits = $search->take($cap)->raw()['hits'] ?? [];
 
-        $matchedIds = [];
-        foreach ($hits as $hit) {
-            $id = $hit['id'] ?? null;
-
-            if ($id !== null && isset($librarySet[$id])) {
-                $matchedIds[] = $id;
-            }
-        }
+        $matchedIds = array_column($hits, 'id');
 
         $total = count($matchedIds);
         $pageIds = array_slice($matchedIds, ($page - 1) * $limit, $limit);
@@ -919,10 +961,11 @@ class SearchController extends Controller
 
         $librarySet = array_flip($libraryIds);
         $cap = 10000;
+        $tvRating = request()->tvRating();
 
         $hits = $modelClass::search($query)
             ->options(['attributesToRetrieve' => ['id', 'title']])
-            ->where('tv_rating_id', ['<=', request()->tvRating()])
+            ->when($tvRating > 0, fn (Builder $search) => $search->where('tv_rating_id', ['<=', $tvRating]))
             ->take($cap)
             ->raw()['hits'] ?? [];
 

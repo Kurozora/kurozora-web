@@ -327,21 +327,6 @@ class Studio extends KModel implements HasMedia, Sitemapable
                 'options' => TvRating::names($preferredTvRating),
                 'selected' => null,
             ],
-            'address' => [
-                'title' => __('Address'),
-                'type' => 'string',
-                'selected' => null,
-            ],
-            'founded_at' => [
-                'title' => __('Founded'),
-                'type' => 'date',
-                'selected' => null,
-            ],
-            'defunct_at' => [
-                'title' => __('Defunct'),
-                'type' => 'date',
-                'selected' => null,
-            ],
         ];
 
         if (request()->tvRating() >= 4) {
@@ -355,6 +340,24 @@ class Studio extends KModel implements HasMedia, Sitemapable
                 'selected' => null,
             ];
         }
+
+        $filter += [
+            'founded_at' => [
+                'title' => __('Founded'),
+                'type' => 'date',
+                'selected' => null,
+            ],
+            'defunct_at' => [
+                'title' => __('Defunct'),
+                'type' => 'date',
+                'selected' => null,
+            ],
+            'address' => [
+                'title' => __('Address'),
+                'type' => 'string',
+                'selected' => null,
+            ],
+        ];
 
         return $filter;
     }

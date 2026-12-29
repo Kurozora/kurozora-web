@@ -168,6 +168,10 @@ class KMeilisearchEngine extends MeilisearchEngine
             }
         }
 
+        if (!empty($builder->options['filter'])) {
+            $filters->push('(' . $builder->options['filter'] . ')');
+        }
+
         return $filters->values()->implode(' AND ');
     }
 }
