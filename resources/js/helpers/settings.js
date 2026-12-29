@@ -1,4 +1,5 @@
 import ThemeManager from './settings/ThemeManager.js'
+import AppIconEvents from './settings/AppIconEvents.js'
 import AppIconManager from './settings/AppIconManager.js'
 import AppearanceManager from './settings/AppearanceManager.js'
 
@@ -563,8 +564,8 @@ export default class KSettings {
     }
 
     #applyAppIcon(appIcon) {
-        this.selectedAppIcon = appIcon
-        this.#appIconManager.apply(appIcon)
+        this.selectedAppIcon = { ...appIcon, url: AppIconEvents.imageURL(appIcon) }
+        this.#appIconManager.apply(this.selectedAppIcon)
     }
 
     #applyRootAttributes() {

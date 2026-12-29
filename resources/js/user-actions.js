@@ -3,6 +3,7 @@ import './gif'
 import './markdown'
 import localLibrary from './db'
 import FeedViewTracker from './helpers/feed-view-tracker'
+import Motion from './helpers/motion'
 import Position from './helpers/position'
 
 const feedViewTracker = new FeedViewTracker()
@@ -1851,6 +1852,23 @@ document.addEventListener('alpine:init', () => {
             },
         }
     })
+
+    Alpine.data('appIconRotation', (imageCount) => ({
+        currentIndex: 0,
+        timer: null,
+
+        init() {
+            this.timer = setInterval(() => {
+                if (!Motion.isReduced) {
+                    this.currentIndex = (this.currentIndex + 1) % imageCount
+                }
+            }, 2500)
+        },
+
+        destroy() {
+            clearInterval(this.timer)
+        },
+    }))
 
     Alpine.data('notificationsPage', ({ userId, url, labels }) => Object.assign(selection('notificationId', (row) => row.dataset.unread === '1'), {
         busy: false,

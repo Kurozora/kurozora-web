@@ -19,7 +19,14 @@ class AppIcon
      *
      * @var array
      */
-    const array CATEGORY_ORDER = ['Default', 'Events'];
+    const array CATEGORY_ORDER = ['Default', 'Event'];
+
+    /**
+     * The name of the icon that follows the events.
+     *
+     * @var string
+     */
+    const string AUTOMATIC = 'Automatic';
 
     /**
      * The icons in display order.
@@ -54,12 +61,15 @@ class AppIcon
             ->sortBy(fn (string $categoryPath) => self::position(basename($categoryPath), self::CATEGORY_ORDER))
             ->mapWithKeys(function (string $categoryPath) {
                 $category = basename($categoryPath);
+                $appIcons = collect(File::directories($categoryPath))
+                    ->sortBy(fn (string $iconPath) => self::position(basename($iconPath), self::ICON_ORDER))
+                    ->mapWithKeys(fn (string $iconPath) => [basename($iconPath) => self::fromDirectory($category, $iconPath)]);
 
-                return [
-                    $category => collect(File::directories($categoryPath))
-                        ->sortBy(fn (string $iconPath) => self::position(basename($iconPath), self::ICON_ORDER))
-                        ->mapWithKeys(fn (string $iconPath) => [basename($iconPath) => self::fromDirectory($category, $iconPath)]),
-                ];
+                if ($category === 'Event') {
+                    $appIcons->prepend(self::automatic($category), self::AUTOMATIC);
+                }
+
+                return [$category => $appIcons];
             });
     }
 
@@ -88,6 +98,38 @@ class AppIcon
     }
 
     /**
+     * Whether the icon follows the events.
+     *
+     * @return bool
+     */
+    public function isAutomatic(): bool
+    {
+        return $this->name === self::AUTOMATIC;
+    }
+
+    /**
+     * The title of the icon.
+     *
+     * @return string
+     */
+    public function getTitle(): string
+    {
+        return $this->isAutomatic() ? __('Automatic') : $this->name;
+    }
+
+    /**
+     * The app icon that follows the events.
+     *
+     * @param string $category
+     *
+     * @return AppIcon
+     */
+    protected static function automatic(string $category): AppIcon
+    {
+        return new AppIcon($category, self::AUTOMATIC, '/' . self::DIRECTORY . '/Default/Kurozora/Kurozora.webp', null, null);
+    }
+
+    /**
      * The app icon described by the variants inside a directory.
      *
      * @param string $category
@@ -102,7 +144,7 @@ class AppIcon
 
         foreach (File::files($iconPath) as $file) {
             $fileName = $file->getFilename();
-            $url = '/' . self::DIRECTORY . '/' . $category . '/' . $name . '/' . $fileName;
+            $url = '/' . self::DIRECTORY . '/' . implode('/', array_map('rawurlencode', [$category, $name, $fileName]));
 
             if (preg_match('/^(.+?)~dark\.webp$/', $fileName)) {
                 $dark = $url;

@@ -3,7 +3,7 @@ export default class AppIconManager {
 
     apply(appIcon) {
         document.querySelectorAll('[data-app-icon-name]').forEach(function (appIconNameElement) {
-            appIconNameElement.textContent = appIcon.name
+            appIconNameElement.textContent = appIcon.name === 'Automatic' ? appIconNameElement.dataset.automaticTitle : appIcon.name
         })
 
         if (appIcon.url === null) {

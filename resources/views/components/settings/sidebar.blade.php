@@ -74,7 +74,7 @@
                         </x-slot:icon>
 
                         <x-slot:accessory>
-                            <span class="shrink-0 text-xs" data-app-icon-name>{{ config('app.name') }}</span>
+                            <span class="shrink-0 text-xs" data-app-icon-name data-automatic-title="{{ __('Automatic') }}">{{ config('app.name') }}</span>
                         </x-slot:accessory>
                     </x-settings.sidebar-link>
 

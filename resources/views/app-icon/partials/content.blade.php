@@ -34,7 +34,7 @@
                             <button
                                 class="relative flex flex-col items-center gap-2 pt-2 pb-2 pl-2 pr-2 rounded-xl hover:bg-tertiary"
                                 style="width: 128px"
-                                title="{{ $appIcon->name }}"
+                                title="{{ $appIcon->getTitle() }}"
                                 key="app-icon-{{ str($appIcon->name)->slug() }}"
                                 x-data="appIconButton({{ Js::from(['name' => $appIcon->name, 'url' => $appIcon->getImage(), 'premium' => $appIcon->isPremium()]) }})"
                                 x-on:app-icon-changed.window="sync($event.detail)"
@@ -44,9 +44,13 @@
                                 x-bind:class="{ 'bg-secondary': selected }"
                                 x-bind:disabled="busy"
                             >
-                                <x-app-icon size="64px" :image-url="$appIcon->getImage()" />
+                                @if ($appIcon->isAutomatic())
+                                    <x-app-icon size="64px" :image-urls="$categoryIcons->reject->isAutomatic()->map->getImage()->values()->all()" />
+                                @else
+                                    <x-app-icon size="64px" :image-url="$appIcon->getImage()" />
+                                @endif
 
-                                <p class="text-center leading-tight line-clamp-2" title="{{ $appIcon->name }}">{{ $appIcon->name }}</p>
+                                <p class="text-center leading-tight line-clamp-2" title="{{ $appIcon->getTitle() }}">{{ $appIcon->getTitle() }}</p>
                             </button>
                         @endforeach
                     </div>
