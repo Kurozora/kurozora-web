@@ -26,6 +26,10 @@ Route::prefix('/feed')
             ->middleware('auth.kurozora')
             ->name('.bookmarks');
 
+        Route::get('/likes', [FeedController::class, 'likes'])
+            ->middleware('auth.kurozora')
+            ->name('.likes');
+
         Route::get('/drafts', [PostDraftController::class, 'index'])
             ->middleware('auth.kurozora')
             ->name('.drafts');

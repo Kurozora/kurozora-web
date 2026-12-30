@@ -6,6 +6,7 @@ use App\Enums\ContributorTier;
 use App\Enums\PostReplyPermission;
 use App\Enums\Language;
 use App\Enums\MediaCollection;
+use App\Enums\ReactionType;
 use App\Enums\StaffActionKind;
 use App\Enums\UserLibraryStatus;
 use App\Enums\UserRole;
@@ -1310,6 +1311,19 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     public function bookmarkedPosts(): MorphToMany
     {
         return $this->morphedByMany(Post::class, 'bookmarkable', UserBookmark::TABLE_NAME)
+            ->withPivot('id')
+            ->withTimestamps();
+    }
+
+    /**
+     * Returns the posts the user liked.
+     *
+     * @return MorphToMany
+     */
+    public function likedPosts(): MorphToMany
+    {
+        return $this->morphedByMany(Post::class, 'reactable', Reaction::TABLE_NAME)
+            ->wherePivot('reaction_type', '=', ReactionType::Heart)
             ->withPivot('id')
             ->withTimestamps();
     }

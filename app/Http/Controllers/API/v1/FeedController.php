@@ -156,6 +156,27 @@ class FeedController extends Controller
     }
 
     /**
+     * Returns the posts the user liked.
+     *
+     * @param GetPaginatedRequest $request
+     *
+     * @return JsonResponse
+     */
+    function likes(GetPaginatedRequest $request): JsonResponse
+    {
+        $data = $request->validated();
+        $user = auth()->user();
+
+        $feed = $user->likedPosts()
+            ->visibleTo($user)
+            ->forResource($user)
+            ->orderByPivot('id', 'desc')
+            ->cursorPaginate($data['limit'] ?? 25);
+
+        return $this->paginated($request, $feed);
+    }
+
+    /**
      * Returns the stickers and custom emoji the user can post.
      *
      * @return JsonResponse
