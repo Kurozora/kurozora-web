@@ -33,7 +33,7 @@ class ImportEpisodeSegments extends Command
      *
      * @var string
      */
-    protected $description = 'Fills in when the opening and ending of episodes start and end, matched by MyAnimeList ID and episode number.';
+    protected $description = 'Fills in when the opening and ending of episodes start and end and corrects rounded runtimes, matched by MyAnimeList ID and episode number.';
 
     /**
      * The segment each imported type fills in.
@@ -86,6 +86,13 @@ class ImportEpisodeSegments extends Command
      * @var int
      */
     protected const int RUNTIME_TOLERANCE = 60;
+
+    /**
+     * The largest difference between two submitted runtimes that agree, in seconds.
+     *
+     * @var int
+     */
+    protected const int AGREEING_RUNTIME = 2;
 
     /**
      * The most a stored runtime can be off to be corrected, in seconds.
@@ -405,8 +412,13 @@ class ImportEpisodeSegments extends Command
             $attributes[$segment . '_end'] = (int) floor($submission[1]);
         }
 
+        $runtimeAttributes = $runtime === null || $runtime === $episode->duration ? [] : ['duration' => $runtime];
+
+        // A larger correction needs a segment to back it.
+        $loneAttributes = (int) $episode->duration === 0 || abs($runtime - $episode->duration) <= self::RUNTIME_TOLERANCE ? $runtimeAttributes : [];
+
         if (empty($attributes)) {
-            return [];
+            return $loneAttributes;
         }
 
         // An opening that plays over the credits is the episode's ending.
@@ -421,14 +433,14 @@ class ImportEpisodeSegments extends Command
         if ($openingEnd !== null && $endingStart !== null && $openingEnd > $endingStart) {
             $this->leftOut['episodes whose opening and ending overlap']++;
 
-            return [];
+            return $loneAttributes;
         }
 
-        return $runtime === $episode->duration ? $attributes : ['duration' => $runtime] + $attributes;
+        return $runtimeAttributes + $attributes;
     }
 
     /**
-     * The runtime of the episode, from the submissions when the stored one fits none of them.
+     * The runtime of the episode in seconds.
      *
      * @param Episode $episode
      * @param array   $submissions
@@ -442,13 +454,47 @@ class ImportEpisodeSegments extends Command
         $agreeingCount = fn (float $runtime) => count(array_filter($runtimes, fn (float $other) => abs($other - $runtime) <= self::RUNTIME_TOLERANCE));
 
         if ($duration > 0 && $agreeingCount($duration) > 0) {
-            return $duration;
+            // Only a runtime in whole minutes is rounded.
+            return $duration % 60 === 0 ? $this->measuredRuntime($episode, $submissions, $duration) ?? $duration : $duration;
         }
 
         usort($submissions, fn (array $first, array $second) => [$agreeingCount($second[2]), $second[3]] <=> [$agreeingCount($first[2]), $first[3]]);
-        $runtime = (int) round($submissions[0][2]);
+        $runtime = $this->measuredRuntime($episode, $submissions, $submissions[0][2]) ?? (int) round($submissions[0][2]);
 
         return $duration === 0 || abs($runtime - $duration) <= min(self::RUNTIME_CORRECTION, $duration * self::RUNTIME_CORRECTION_SHARE) ? $runtime : null;
+    }
+
+    /**
+     * The runtime most submissions near the given one agree on.
+     *
+     * @param Episode $episode
+     * @param array   $submissions
+     * @param float   $nearRuntime
+     *
+     * @return int|null
+     */
+    protected function measuredRuntime(Episode $episode, array $submissions, float $nearRuntime): ?int
+    {
+        // A runtime that ends before a stored segment does can't be right.
+        $lastEnd = max(array_map(fn (string $segment) => (int) $episode->getAttribute($segment . '_end'), ['opening', 'ending', 'recap']));
+        $submissions = array_filter(
+            $submissions,
+            fn (array $submission) => abs($submission[2] - $nearRuntime) <= self::RUNTIME_TOLERANCE && round($submission[2]) >= $lastEnd,
+        );
+        $picked = null;
+        $pickedRank = [0, 0];
+
+        foreach ($submissions as $submission) {
+            $agreeing = count(array_filter($submissions, fn (array $other) => abs($other[2] - $submission[2]) <= self::AGREEING_RUNTIME));
+            $rank = [$agreeing, $submission[3]];
+
+            if ($picked === null || $rank > $pickedRank) {
+                $picked = (int) round($submission[2]);
+                $pickedRank = $rank;
+            }
+        }
+
+        return $picked;
     }
 
     /**
