@@ -11,7 +11,7 @@
                                 $isStacked = in_array($field['type'], ['textarea', 'json', 'subject'], true) || ($field['isStacked'] ?? false);
                             @endphp
 
-                            <x-edit.row :field="$key" :for="'record-' . $key" :label="$field['name']" :help="$field['help'] ?? null" :is-changed="in_array($key, $this->changedKeys, true)" :is-stacked="$isStacked" wire:key="record-field-{{ $key }}">
+                            <x-edit.row :field="$key" :for="'record-' . $key" :label="$field['name']" :help="$field['help'] ?? null" :is-changed="in_array($key, $this->changedKeys, true)" :is-stacked="$isStacked" :has-wide-control="$field['type'] === 'datetime'" wire:key="record-field-{{ $key }}">
                                 @switch ($field['type'])
                                     @case ('textarea')
                                     @case ('json')

@@ -1,12 +1,12 @@
-@props(['field' => null, 'label', 'help' => null, 'for' => null, 'isChanged' => false, 'isStacked' => false, 'needsReview' => false])
+@props(['field' => null, 'label', 'help' => null, 'for' => null, 'isChanged' => false, 'isStacked' => false, 'hasWideControl' => false, 'needsReview' => false])
 
 <div {{ $attributes->merge(['class' => 'ml-4 mr-4 [&+&]:border-t [&+&]:border-primary']) }}>
     <div @class([
         'flex flex-col gap-1.5 pt-3 pb-3' => $isStacked,
         'flex flex-col justify-center gap-1 min-h-11 pt-1.5 pb-1.5' => !$isStacked,
     ])>
-        <div class="flex items-center gap-3">
-            <div class="flex flex-1 items-center gap-2 min-w-0">
+        <div @class(['flex gap-3', 'items-center' => !$hasWideControl, 'flex-col items-start sm:flex-row sm:items-center' => $hasWideControl])>
+            <div class="flex flex-1 flex-wrap items-center gap-x-2 min-w-0">
                 <label
                     @class(['min-w-0 break-words', 'text-xs text-secondary' => $isStacked])
                     @if ($for) for="{{ $for }}" @endif
