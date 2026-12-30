@@ -82,6 +82,7 @@ class ImportRunTracker
         'fix:season_mappings' => Importer::Fixer,
         'fix:studio_tv_rating' => Importer::Fixer,
         'import:anime_episodes' => Importer::Fixer,
+        'import:episode_segments' => Importer::EpisodeSegments,
     ];
 
     /**

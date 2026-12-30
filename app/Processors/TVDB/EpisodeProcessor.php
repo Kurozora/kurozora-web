@@ -201,7 +201,8 @@ class EpisodeProcessor implements ItemProcessorInterface
                 if ($episode->exists) {
                     $translations = $this->withoutPlaceholders($episode, $translations, $episodeNumberTotal);
 
-                    if (empty($duration)) {
+                    // The anime's rounded runtime only fills a missing one.
+                    if (empty($duration) || !empty($episode->duration)) {
                         unset($episodeAttributes['duration']);
                     }
 

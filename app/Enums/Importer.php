@@ -17,6 +17,7 @@ use BenSampo\Enum\Enum;
  * @method static Importer Fixer()
  * @method static Importer MangaBaka()
  * @method static Importer Wikidata()
+ * @method static Importer EpisodeSegments()
  */
 final class Importer extends Enum
 {
@@ -32,6 +33,7 @@ final class Importer extends Enum
     const int Fixer                = 9;
     const int MangaBaka            = 10;
     const int Wikidata             = 11;
+    const int EpisodeSegments      = 12;
 
     /**
      * The name of the importer.
@@ -55,6 +57,7 @@ final class Importer extends Enum
             self::Fixer => __('Automatic Fix'),
             self::MangaBaka => 'MangaBaka',
             self::Wikidata => 'Wikidata',
+            self::EpisodeSegments => __('Episode Segments'),
             default => parent::getDescription($value),
         };
     }

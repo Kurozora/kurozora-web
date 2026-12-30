@@ -132,6 +132,13 @@ class ContributionService
     const float UNRELIABLE_SOURCE_SHARE = 0.5;
 
     /**
+     * The number of entities an import writes together.
+     *
+     * @var int
+     */
+    const int IMPORT_WRITE_SIZE = 100;
+
+    /**
      * Record a change to the entity that was made without going through the service.
      *
      * @param Model     $entity
@@ -179,12 +186,13 @@ class ContributionService
     /**
      * Apply what an importer reports about several entities within the rules for importers.
      *
-     * @param array $reports Each entity with the attributes reported for it.
+     * @param array $reports        Each entity with the attributes reported for it.
      * @param int   $importer
+     * @param bool  $writesTogether Whether to write entities that only change columns together, without model events.
      *
      * @return array
      */
-    public function importMany(array $reports, int $importer): array
+    public function importMany(array $reports, int $importer, bool $writesTogether = false): array
     {
         if (empty($reports)) {
             return [];
@@ -211,12 +219,15 @@ class ContributionService
         $locksByEntity = $this->importerLocks(array_column($reports, 0));
         $totalCounts = ['applied' => 0, 'unchanged' => 0, 'refused' => 0, 'locked' => 0, 'suggested' => 0, 'skipped' => 0];
         $results = [];
+        $columnImports = [];
 
         foreach ($reports as $index => [$entity]) {
             [$reportedValues, $otherAttributes] = $splitReports[$index];
             $plan = $this->planImport($entity, $reportedValues, $locksByEntity[$entity->getMorphClass() . ':' . $entity->getKey()] ?? collect(), $importer, $isForced, $run !== null);
 
-            if (!$isDryRun) {
+            if (!$isDryRun && $writesTogether && $this->changesOnlyColumns($entity, $otherAttributes, $plan)) {
+                $columnImports[$entity->getMorphClass()][] = [$entity, $plan['applied']];
+            } else if (!$isDryRun) {
                 $this->writeImport($entity, $otherAttributes, $plan, $importer, $run);
             }
 
@@ -225,6 +236,12 @@ class ContributionService
             }
 
             $results[$index] = ['counts' => $plan['counts'], 'applied' => $plan['applied'], 'suggested' => $plan['suggested']];
+        }
+
+        foreach ($columnImports as $imports) {
+            foreach (array_chunk($imports, self::IMPORT_WRITE_SIZE) as $chunk) {
+                $this->writeColumnImports($chunk, $run);
+            }
         }
 
         $run?->addToStats($totalCounts);
@@ -375,6 +392,82 @@ class ContributionService
                 $lock->save();
             }
         });
+    }
+
+    /**
+     * Whether the plan does nothing but change columns of the entity.
+     *
+     * @param Model $entity
+     * @param array $otherAttributes
+     * @param array $plan
+     *
+     * @return bool
+     */
+    private function changesOnlyColumns(Model $entity, array $otherAttributes, array $plan): bool
+    {
+        return !empty($plan['applied'])
+            && empty($otherAttributes)
+            && empty($plan['suggested'])
+            && empty($plan['changedLocks'])
+            && array_all(array_keys($plan['applied']), fn (string $key) => $entity::contributionField($key)->location === ContributionFieldLocation::Column);
+    }
+
+    /**
+     * Save the applied column values of entities of one kind in a few statements.
+     *
+     * @param array     $imports Each entity with the old and new value of its changed fields.
+     * @param ImportRun $run
+     *
+     * @return void
+     */
+    private function writeColumnImports(array $imports, ImportRun $run): void
+    {
+        $model = $imports[0][0];
+        $changesByEntity = [];
+        $contributions = [];
+        $columns = [];
+        $rows = [];
+        $now = $model->freshTimestampString();
+
+        foreach ($imports as [$entity, $applied]) {
+            foreach ($applied as $key => [, $newValue]) {
+                $this->setFieldValue($entity, $key, $newValue);
+                $columns[$entity::contributionField($key)->attribute] = true;
+            }
+
+            $rows[] = [...$entity->getAttributes(), 'updated_at' => $now];
+            $changesByEntity[$entity->getKey()] = $this->changeRows($entity, $applied);
+            $contributions[] = [
+                'import_run_id' => $run->id,
+                'model_type' => $entity->getMorphClass(),
+                'model_id' => $entity->getKey(),
+                'kind' => ContributionKind::Update,
+                'status' => ContributionStatus::Applied,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
+
+        DB::transaction(function () use ($model, $run, $changesByEntity, $contributions, $columns, $rows) {
+            $model::upsert($rows, [$model->getKeyName()], array_keys($columns));
+            Contribution::insert($contributions);
+
+            // An entity reported twice in a run has an older contribution too.
+            $insertedContributions = Contribution::where('import_run_id', '=', $run->id)
+                ->where('model_type', '=', $model->getMorphClass())
+                ->whereIn('model_id', array_keys($changesByEntity))
+                ->orderBy('id')
+                ->get()
+                ->keyBy('model_id');
+
+            ContributionChange::insert($insertedContributions
+                ->flatMap(fn (Contribution $contribution) => $this->contributionRows($contribution, $changesByEntity[$contribution->model_id], ChangeStatus::Applied))
+                ->all());
+        });
+
+        foreach ($imports as [$entity]) {
+            $entity->syncOriginal();
+        }
     }
 
     /**
@@ -3322,9 +3415,23 @@ class ContributionService
             return;
         }
 
+        ContributionChange::insert($this->contributionRows($contribution, $changes, $status));
+    }
+
+    /**
+     * The changes as rows of the contribution.
+     *
+     * @param Contribution $contribution
+     * @param array        $changes
+     * @param int          $status
+     *
+     * @return array
+     */
+    private function contributionRows(Contribution $contribution, array $changes, int $status): array
+    {
         $createdAt = $contribution->created_at;
 
-        ContributionChange::insert(array_map(fn (array $change) => $change + [
+        return array_map(fn (array $change) => $change + [
             'contribution_id' => $contribution->id,
             'model_type' => $contribution->model_type,
             'model_id' => $contribution->model_id,
@@ -3332,7 +3439,7 @@ class ContributionService
             'applied_at' => $status === ChangeStatus::Applied ? $createdAt : null,
             'created_at' => $createdAt,
             'updated_at' => $createdAt,
-        ], $changes));
+        ], $changes);
     }
 
     /**
