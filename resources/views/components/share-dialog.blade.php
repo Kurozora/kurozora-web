@@ -22,7 +22,13 @@
     </x-slot:title>
 
     <x-slot:content>
-        <div class="flex flex-col gap-6 pl-4 pr-4 pb-6" data-share-dialog data-card-url="{{ route('cards', absolute: false) }}">
+        <div
+            class="flex flex-col gap-6 pl-4 pr-4 pb-6"
+            data-share-dialog
+            data-card-url="{{ route('cards', absolute: false) }}"
+            data-post-url="{{ auth()->check() ? route('feed.index') : route('sign-in') }}"
+            @auth data-can-post @endauth
+        >
             <div class="flex flex-wrap justify-center gap-6">
                 <div style="width: 300px; max-width: 100%;" data-share-stage data-share-card-only></div>
 
@@ -54,6 +60,7 @@
                     </div>
 
                     <div class="flex flex-wrap gap-2 pt-4 border-t border-primary">
+                        <x-share-destination icon="pencil" :title="__('Post')" data-share-action="post" data-share-card-only />
                         <x-share-destination icon="link" :title="__('Copy Link')" data-share-action="copy-link" />
                         <x-share-destination icon="photo_on_rectangle_angled" :title="__('Save Image')" data-share-action="save" data-share-card-only />
                         <x-share-destination icon="code" :title="__('Embed')" data-share-action="embed" data-share-card-only />

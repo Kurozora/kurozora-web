@@ -36,6 +36,8 @@ export default class ShareDialog {
             if (segment) {
                 this.#remember({ style: Number(segment.dataset.segment) })
                 this.#update()
+            } else if (action?.dataset.shareAction === 'post') {
+                this.#post()
             } else if (action) {
                 ShareLink.perform(action, () => this.#perform(action.dataset.shareAction))
             }
@@ -204,6 +206,26 @@ export default class ShareDialog {
 
         for (const look of dialog.querySelectorAll('[data-share-look]')) {
             look.classList.toggle('invisible', Number(look.dataset.shareLook) !== style)
+        }
+    }
+
+    /**
+     * Continues with the card in the composer of the feed.
+     */
+    #post() {
+        const { style, status, rating } = this.#options
+        const { item, lines = [] } = this.#page
+        const { postUrl, canPost } = this.#dialog.dataset
+
+        window.dispatchEvent(new CustomEvent('close-modal', { detail: { id: 'share' } }))
+
+        if (canPost !== undefined) {
+            sessionStorage.setItem('shared-card', JSON.stringify({ item, lines, style, showsStatus: status, showsRating: rating }))
+        }
+
+        // The feed's composer takes the card when it's already on the page.
+        if (window.dispatchEvent(new CustomEvent('card-shared', { cancelable: true }))) {
+            window.Livewire.navigate(postUrl)
         }
     }
 

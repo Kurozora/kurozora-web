@@ -39,6 +39,7 @@
     $linkPreview = $displayPost->linkPreview;
     $hasLinkPreview = $linkPreview && ($linkPreview->title || $linkPreview->media_url || $linkPreview->embed_html);
     $contentWarning = $displayPost->contentWarningFor($authUser);
+    $card = \App\Support\PostCard::contentFor($displayPost);
     $lockup = [
         'id' => $displayPost->id,
         'content' => (string) $displayPost->content,
@@ -221,6 +222,10 @@
 
                 @if ($displayPost->poll)
                     <x-feed.poll class="mt-2 pointer-events-auto" :post="$displayPost" />
+                @endif
+
+                @if ($card !== null)
+                    <x-share-card class="mt-2 mb-2 pointer-events-auto" :content="$card" :style="$displayPost->card['style']" :is-interactive="true" :is-posted="true" />
                 @endif
 
                 @if ($quoteParent)

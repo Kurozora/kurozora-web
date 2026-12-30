@@ -1,0 +1,336 @@
+<?php
+
+namespace App\Support;
+
+use App\Enums\MentionableType;
+use App\Enums\ShareCardKind;
+use App\Enums\ShareCardStyle;
+use App\Http\Requests\ShareCardRequest;
+use App\Models\Anime;
+use App\Models\Game;
+use App\Models\Manga;
+use App\Models\Post;
+use App\Models\Song;
+use App\Models\User;
+use App\Traits\Model\Trackable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Validation\Rule;
+
+class PostCard
+{
+    // Looks that are calm enough for the feed
+    const array STYLES = [ShareCardStyle::Matte, ShareCardStyle::FullArt];
+
+    // Number of titles suggested before a search
+    const int MAX_SUGGESTIONS = 10;
+
+    /**
+     * Returns the validation rules of a new post's card.
+     *
+     * @param string $prefix
+     *
+     * @return array
+     */
+    public static function rules(string $prefix = ''): array
+    {
+        return [
+            "{$prefix}card" => ['bail', 'sometimes', 'nullable', 'array'],
+            "{$prefix}card.type" => ['bail', "required_with:{$prefix}card", 'string', Rule::in(ShareCardKind::clientNames())],
+            "{$prefix}card.id" => ['bail', "required_with:{$prefix}card", 'string', 'max:32'],
+            "{$prefix}card.style" => ['bail', "required_with:{$prefix}card", 'integer', Rule::in(self::STYLES)],
+            "{$prefix}card.shows_status" => ['bail', 'nullable', 'boolean'],
+            "{$prefix}card.shows_rating" => ['bail', 'nullable', 'boolean'],
+            "{$prefix}card.lines" => ['bail', 'nullable', 'array', 'max:' . ShareCardRequest::MAXIMUM_LINES],
+            "{$prefix}card.lines.*" => ['bail', 'string', 'distinct', 'max:16'],
+        ];
+    }
+
+    /**
+     * Returns the kinds people find when they search for a card.
+     *
+     * @return int[]
+     */
+    public static function searchedKinds(): array
+    {
+        return [
+            'Anime' => ShareCardKind::Anime,
+            'Manga' => ShareCardKind::Manga,
+            'Game' => ShareCardKind::Game,
+            'Character' => ShareCardKind::Character,
+            'Person' => ShareCardKind::Person,
+            'Studio' => ShareCardKind::Studio,
+            'Song' => ShareCardKind::Song,
+        ];
+    }
+
+    /**
+     * Returns the names of the kinds people find when they search for a card.
+     *
+     * @return string[]
+     */
+    public static function searchedKindTitles(): array
+    {
+        return [
+            'Anime' => __('Anime'),
+            'Manga' => __('Manga'),
+            'Game' => __('Game'),
+            'Character' => __('Character'),
+            'Person' => __('Person'),
+            'Studio' => __('Studio'),
+            'Song' => __('Song'),
+        ];
+    }
+
+    /**
+     * Returns the titles the user changed last in their library.
+     *
+     * @param User $user
+     *
+     * @return array
+     */
+    public static function suggestions(User $user): array
+    {
+        return $user->library()
+            ->with(['trackable' => fn (MorphTo $morphTo) => $morphTo->morphWith(array_fill_keys([Anime::class, Manga::class, Game::class], ['media', 'translation']))])
+            ->orderByDesc('updated_at')
+            ->limit(self::MAX_SUGGESTIONS)
+            ->get()
+            ->pluck('trackable')
+            ->filter()
+            ->map(function (Model $title) {
+                $type = MentionableType::fromKey(class_basename($title));
+
+                return [
+                    'type' => $type->key,
+                    'id' => $title->getKey(),
+                    'slug' => $title->slug,
+                    'title' => $type->displayName($title),
+                    'image' => $type->image($title),
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Returns the eager load of the pages on the cards of posts.
+     *
+     * @param User|null $user
+     *
+     * @return callable
+     */
+    public static function loader(?User $user): callable
+    {
+        return function (MorphTo $morphTo) use ($user) {
+            $constraints = [];
+
+            foreach (ShareCardKind::getInstances() as $kind) {
+                $modelClass = $kind->modelClass();
+                $isTitle = in_array(Trackable::class, class_uses_recursive($modelClass), true);
+
+                $constraints[$modelClass] = fn (Builder $query) => $query->with($kind->relations())
+                    ->when($isTitle && $user !== null, fn (Builder $query) => $query->with([
+                        'library' => fn ($library) => $library->where('user_id', '=', $user->id),
+                    ]));
+            }
+
+            return $morphTo->constrain($constraints);
+        };
+    }
+
+    /**
+     * Returns the page of the card a client describes.
+     *
+     * @param array|null $card
+     *
+     * @return Model|null
+     */
+    public static function find(?array $card): ?Model
+    {
+        $kind = ShareCardKind::fromClientName((string) ($card['type'] ?? ''));
+
+        if ($kind === null || empty($card['id'])) {
+            return null;
+        }
+
+        return $kind->modelClass()::with($kind->relations())
+            ->firstWhere($kind->clientIDColumn(), '=', (string) $card['id']);
+    }
+
+    /**
+     * Returns the columns of the card a post is made with.
+     *
+     * @param User       $user
+     * @param array|null $card
+     *
+     * @return array
+     */
+    public static function attributesFor(User $user, ?array $card): array
+    {
+        $subject = static::find($card);
+
+        if ($subject === null) {
+            return [];
+        }
+
+        $entry = static::entryOf($user, $subject);
+
+        return [
+            'card_type' => $subject->getMorphClass(),
+            'card_id' => $subject->getKey(),
+            'card' => [
+                'style' => (int) $card['style'],
+                'status' => ($card['shows_status'] ?? true) ? ($entry['statusValue'] ?? null) : null,
+                'rating' => ($card['shows_rating'] ?? true) ? ($entry['rating'] ?? null) : null,
+                'lines' => array_values($card['lines'] ?? []),
+                'artwork' => $subject instanceof Song ? ShareCardContent::songArtwork($subject) : [],
+            ],
+        ];
+    }
+
+    /**
+     * Returns what the user tracked of a page at this moment.
+     *
+     * @param User  $user
+     * @param Model $subject
+     *
+     * @return array|null
+     */
+    private static function entryOf(User $user, Model $subject): ?array
+    {
+        if (!ShareCardContent::isTrackable($subject)) {
+            return null;
+        }
+
+        $content = new ShareCardContent($subject);
+        $content->showEntry($user);
+
+        return $content->entry;
+    }
+
+    /**
+     * Returns the content of the card on a post.
+     *
+     * @param Post $post
+     *
+     * @return ShareCardContent|null
+     */
+    public static function contentFor(Post $post): ?ShareCardContent
+    {
+        $subject = $post->card_type === null ? null : $post->cardSubject;
+
+        if ($subject === null) {
+            return null;
+        }
+
+        $content = new ShareCardContent($subject, $post->card['lines'] ?? [], $post->card['artwork'] ?? []);
+        $rating = $post->card['rating'] ?? null;
+        $content->showState($post->card['status'] ?? null, $rating === null ? null : (float) $rating, $post->user);
+
+        return $content;
+    }
+
+    /**
+     * Returns the card of a post for the API.
+     *
+     * @param Post $post
+     *
+     * @return array|null
+     */
+    public static function forResource(Post $post): ?array
+    {
+        $content = static::contentFor($post);
+
+        return $content === null ? null : [
+            ...static::identityOf($post->cardSubject),
+            'style' => $post->card['style'],
+            ...$content->forClient(),
+        ];
+    }
+
+    /**
+     * Returns the type and ID clients use for a page.
+     *
+     * @param Model $subject
+     *
+     * @return array
+     */
+    public static function identityOf(Model $subject): array
+    {
+        $kind = ShareCardKind::fromModel($subject);
+
+        return [
+            'type' => $kind->clientName(),
+            'id' => (string) $subject->getAttribute($kind->clientIDColumn()),
+        ];
+    }
+
+    /**
+     * Returns the card that is kept in a draft.
+     *
+     * @param array|null $card
+     *
+     * @return array|null
+     */
+    public static function toKeep(?array $card): ?array
+    {
+        return empty($card) ? null : [
+            'type' => $card['type'],
+            'id' => (string) $card['id'],
+            'style' => (int) $card['style'],
+            'shows_status' => (bool) ($card['shows_status'] ?? true),
+            'shows_rating' => (bool) ($card['shows_rating'] ?? true),
+            'lines' => array_values($card['lines'] ?? []),
+        ];
+    }
+
+    /**
+     * Returns the card of a page picked on the website.
+     *
+     * @param array|null $card
+     *
+     * @return array|null
+     */
+    public static function fromWebsite(?array $card): ?array
+    {
+        [$kindValue, $key] = array_pad(explode('.', (string) ($card['item'] ?? ''), 2), 2, '');
+
+        if (!ctype_digit($kindValue) || !ShareCardKind::hasValue((int) $kindValue) || $key === '') {
+            return null;
+        }
+
+        $kind = ShareCardKind::fromValue((int) $kindValue);
+        $subject = $kind->modelClass()::firstWhere($kind->keyColumn(), '=', $key);
+
+        return $subject === null ? null : [
+            ...static::identityOf($subject),
+            'style' => $card['style'] ?? null,
+            'shows_status' => $card['showsStatus'] ?? true,
+            'shows_rating' => $card['showsRating'] ?? true,
+            'lines' => $card['lines'] ?? [],
+        ];
+    }
+
+    /**
+     * Returns the card of a draft for the website.
+     *
+     * @param array|null $card
+     *
+     * @return array|null
+     */
+    public static function forWebsite(?array $card): ?array
+    {
+        $kind = ShareCardKind::fromClientName((string) ($card['type'] ?? ''));
+        $subject = $kind === null ? null : $kind->modelClass()::firstWhere($kind->clientIDColumn(), '=', $card['id']);
+
+        return $subject === null ? null : [
+            'item' => $kind->value . '.' . $subject->getAttribute($kind->keyColumn()),
+            'style' => $card['style'],
+            'showsStatus' => $card['shows_status'],
+            'showsRating' => $card['shows_rating'],
+            'lines' => $card['lines'],
+        ];
+    }
+}

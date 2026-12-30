@@ -10,6 +10,7 @@ use App\Services\AccountSwitcherService;
 use App\Services\GifSearchService;
 use App\Support\GifProxyUrl;
 use App\Support\GlyphCatalog;
+use App\Support\PostCard;
 use App\Support\SpoilerSubjects;
 use App\Traits\Livewire\ActsAsAccount;
 use App\Traits\Livewire\PresentsAlert;
@@ -73,6 +74,13 @@ class PostComposer extends Component
     public ?array $poll = null;
 
     /**
+     * The page and look of the post's card.
+     *
+     * @var array|null $card
+     */
+    public ?array $card = null; // { item, style, showsStatus, showsRating, lines }
+
+    /**
      * Whether the post contains spoilers.
      *
      * @var bool $isSpoiler
@@ -91,7 +99,7 @@ class PostComposer extends Component
      *
      * @var array $thread
      */
-    public array $thread = []; // [{ content, mentions, poll }]
+    public array $thread = []; // [{ content, mentions, poll, card }]
 
     /**
      * Whether the post continues the user's own thread.
@@ -176,6 +184,7 @@ class PostComposer extends Component
             'audience' => ['bail', 'required', new EnumValue(PostAudience::class)],
             'replyPermission' => ['bail', 'required', new EnumValue(PostReplyPermission::class)],
             ...Post::pollRules(),
+            ...PostCard::rules(),
             ...Post::spoilerRules(),
             ...Post::threadRules(),
         ];
@@ -344,6 +353,21 @@ class PostComposer extends Component
     }
 
     /**
+     * Returns the titles the user changed last in their library.
+     *
+     * @return array
+     */
+    #[Renderless]
+    public function cardSubjects(): array
+    {
+        return $this->asAuthor(function () {
+            $user = auth()->user();
+
+            return $user === null ? [] : PostCard::suggestions($user);
+        }, []);
+    }
+
+    /**
      * Continues the post as the given account.
      *
      * @param string $slug
@@ -406,6 +430,7 @@ class PostComposer extends Component
      */
     protected function createPosts(): void
     {
+        $this->fill($this->withIdentifiedCards($this->only(['card', 'thread'])));
         $this->validate();
 
         $user = auth()->user();
@@ -422,6 +447,7 @@ class PostComposer extends Component
                 'spoiler' => $this->spoiler,
                 'mentions' => $this->mentions,
                 'poll' => $this->poll,
+                'card' => $this->card,
                 'audience' => $this->audience,
                 'reply_permission' => $this->replyPermission,
             ], $this->thread);
@@ -431,9 +457,28 @@ class PostComposer extends Component
         }
 
         $draft?->delete();
-        $this->reset(['poll', 'isSpoiler', 'spoiler', 'thread', 'draftID', 'audience', 'replyPermission']);
+        $this->reset(['poll', 'card', 'isSpoiler', 'spoiler', 'thread', 'draftID', 'audience', 'replyPermission']);
 
         $this->dispatch('postSubmitted', ['content' => $this->content, 'attachments' => $this->attachments, 'meta' => $this->meta]);
+    }
+
+    /**
+     * Returns the post and its thread with the cards the way the API describes them.
+     *
+     * @param array $attributes
+     *
+     * @return array
+     */
+    protected function withIdentifiedCards(array $attributes): array
+    {
+        return [
+            ...$attributes,
+            'card' => PostCard::fromWebsite($attributes['card'] ?? null),
+            'thread' => array_map(fn (array $followUp) => [
+                ...$followUp,
+                'card' => PostCard::fromWebsite($followUp['card'] ?? null),
+            ], $attributes['thread'] ?? []),
+        ];
     }
 
     /**
@@ -531,7 +576,7 @@ class PostComposer extends Component
 
         $draft = $this->draft();
         $validator = Validator::make([
-            ...$attributes,
+            ...$this->withIdentifiedCards($attributes),
             'parent_id' => $draft->parent_post_id ?? $this->parentID,
             'is_reply' => $draft?->is_reply || $this->isReply,
             'is_repost' => $draft?->is_repost ?? false,
@@ -609,7 +654,7 @@ class PostComposer extends Component
 
         return [
             'id' => $draft->id,
-            ...$this->draftedPostForClient($draft->only(['content', 'mentions', 'poll'])),
+            ...$this->draftedPostForClient($draft->only(['content', 'mentions', 'poll', 'card'])),
             'thread' => array_map($this->draftedPostForClient(...), $draft->thread ?? []),
             'isSpoiler' => $draft->is_spoiler,
             'spoiler' => $draft->spoiler === null ? null : [
@@ -647,6 +692,7 @@ class PostComposer extends Component
             'gifs' => array_map(fn (string $url) => ['url' => $url, 'previewUrl' => GifProxyUrl::display($url), 'description' => ''], $imageURLs),
             'mentions' => $post['mentions'] ?? [],
             'poll' => $post['poll'] ?? null,
+            'card' => PostCard::forWebsite($post['card'] ?? null),
         ];
     }
 

@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Enums\FeedVoteType;
 use App\Models\Post;
+use App\Support\PostCard;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -37,6 +38,7 @@ class PostResourceBasic extends JsonResource
                 ...$this->resource->glyphAttributes(),
                 'mentions' => $this->resource->mentionsForResource(),
                 'poll' => $this->resource->poll?->resultsFor(auth()->user()),
+                'card' => PostCard::forResource($this->resource),
                 'metrics' => [
                     'heartCount' => $this->getHeartCount(),
                     'replyCount' => (int) $this->resource->replies_count,

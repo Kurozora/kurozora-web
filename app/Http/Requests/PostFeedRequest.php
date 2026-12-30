@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Post;
+use App\Support\PostCard;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -52,6 +53,7 @@ class PostFeedRequest extends FormRequest
             ...Post::accessRules(),
             ...Post::spoilerRules(),
             ...Post::pollRules(),
+            ...PostCard::rules(),
             ...Post::threadRules(),
         ];
     }

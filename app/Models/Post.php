@@ -14,6 +14,7 @@ use App\Notifications\NewFeedMessageReShare;
 use App\Parsers\HashtagParser;
 use App\Parsers\MentionParser;
 use App\Support\GlyphCatalog;
+use App\Support\PostCard;
 use App\Support\SpoilerSubjects;
 use App\Traits\Model\Bookmarkable;
 use App\Traits\Model\HasViews;
@@ -93,6 +94,7 @@ class Post extends KModel
     protected function casts(): array
     {
         return [
+            'card' => 'array',
             'highlighted_at' => 'datetime',
             'is_nsfw' => 'bool',
             'is_pinned' => 'bool',
@@ -177,7 +179,7 @@ class Post extends KModel
 
                 foreach (array_values($followUps) as $followUp) {
                     $posts[] = static::createFor($user, [
-                        ...Arr::only($followUp, ['content', 'is_nsfw', 'is_spoiler', 'mentions', 'poll']),
+                        ...Arr::only($followUp, ['content', 'is_nsfw', 'is_spoiler', 'mentions', 'poll', 'card']),
                         ...Arr::only($attributes, ['spoiler']),
                         'parent_id' => end($posts)->id,
                         'is_reply' => true,
@@ -241,6 +243,7 @@ class Post extends KModel
             'is_spoiler' => (bool) ($attributes['is_spoiler'] ?? false),
             ...static::accessAttributes($user, $attributes, $isReply ? $parentPost : null, $isSimpleRepost),
             ...($isSimpleRepost ? [] : static::spoilerAttributes($attributes['spoiler'] ?? null)),
+            ...($isRepost ? [] : PostCard::attributesFor($user, $attributes['card'] ?? null)),
         ]);
         $post->mentionCandidates = $attributes['mentions'] ?? [];
         $post->save();
@@ -608,7 +611,18 @@ class Post extends KModel
             'thread.*.is_spoiler' => ['bail', 'nullable', 'boolean'],
             ...static::mentionRules('thread.*.'),
             ...static::pollRules('thread.*.'),
+            ...PostCard::rules('thread.*.'),
         ];
+    }
+
+    /**
+     * The page on the card of the post.
+     *
+     * @return MorphTo
+     */
+    public function cardSubject(): MorphTo
+    {
+        return $this->morphTo('cardSubject', 'card_type', 'card_id');
     }
 
     /**
@@ -650,6 +664,7 @@ class Post extends KModel
         $postRelations = array_filter([
             'user' => $userLoader,
             'spoiler' => SpoilerSubjects::loader($authUser),
+            'cardSubject' => PostCard::loader($authUser),
             'reactions' => $reactionsLoader,
             'poll' => $pollLoader,
             'linkPreview',
@@ -1274,6 +1289,7 @@ class Post extends KModel
         return $query->withinAudienceOf($user)->with(array_filter([
             'user' => fn (BelongsTo $belongsTo) => $belongsTo->withProfileEagerLoad($user),
             'spoiler' => SpoilerSubjects::loader($user),
+            'cardSubject' => PostCard::loader($user),
             'reactions' => static::reactionsLoader($user),
             'poll' => fn (HasOne $poll) => $poll->with(PostPoll::resultEagerLoads($user)),
             'mentionModels',

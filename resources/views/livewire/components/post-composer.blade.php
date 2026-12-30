@@ -248,6 +248,7 @@
             </div>
 
             <x-feed.composer.poll-editor />
+            <x-feed.composer.card-editor />
             </div>
         @endif
         </div>
@@ -294,6 +295,7 @@
         @unless ($this->isReply)
             <div class="flex flex-col gap-4" data-composer-extras>
                 <x-feed.composer.poll-editor />
+                <x-feed.composer.card-editor />
 
                 <div class="flex items-center gap-3 max-w-prose p-3 border border-primary rounded-lg" style="display: none;" x-show="scheduledAt !== null && isPhone">
                     <span class="shrink-0 text-tint">
@@ -511,6 +513,7 @@
 
     <x-feed.composer.link-dialog />
     <x-feed.composer.spoiler-dialog />
+    <x-feed.composer.card-dialog />
 
     @if ($authors->count() > 1)
         <x-feed.composer.author-dialog :authors="$authors" />
@@ -613,9 +616,16 @@
                 mentionSearchTimeout: null,
                 mentionSearchToken: 0,
                 poll: null,
+                card: null,
+                cardQuery: '',
+                cardSubjects: null,
+                cardRequest: 0,
+                isLoadingCard: false,
+                cardKinds: {{ Js::from(\App\Support\PostCard::searchedKinds()) }},
+                cardKindTitles: {{ Js::from(\App\Support\PostCard::searchedKindTitles()) }},
 
                 get replyExpanded() {
-                    return this.replyFocused || this.postCount > 1 || this.charCount > 0 || this.selectedGifs.length > 0 || this.attachments.length > 0 || this.poll !== null
+                    return this.replyFocused || this.postCount > 1 || this.charCount > 0 || this.selectedGifs.length > 0 || this.attachments.length > 0 || this.poll !== null || this.card !== null
                 },
 
                 pollOptions(poll) {
@@ -636,6 +646,150 @@
                     return [{{ Js::from(__('Poll')) }}, this.pollOptions(poll).join(', ')].filter(Boolean).join(': ')
                 },
 
+                cardSummary(card) {
+                    return [{{ Js::from(__('Card')) }}, card?.name].filter(Boolean).join(': ')
+                },
+
+                cardForServer(card) {
+                    return card === null ? null : {
+                        item: card.item,
+                        style: card.style,
+                        showsStatus: card.showsStatus,
+                        showsRating: card.showsRating,
+                        lines: card.lines,
+                    }
+                },
+
+                showCards(anchor) {
+                    if (this.signInUrl !== null) {
+                        window.location.assign(this.signInUrl)
+                        return
+                    }
+
+                    this.openDialog('card', anchor)
+
+                    if (this.dialog === 'card') {
+                        this.cardQuery = ''
+                        this.cardSubjects = null
+                        this.loadCardSubjects()
+                    }
+                },
+
+                async loadCardSubjects() {
+                    const request = ++this.cardRequest
+                    const query = this.cardQuery.trim()
+                    const subjects = query === ''
+                        ? await this.$wire.cardSubjects()
+                        : await fetch(`/feed/mentions/search?trigger=/&query=${encodeURIComponent(query)}`).then(response => response.ok ? response.json() : [])
+
+                    if (request === this.cardRequest) {
+                        this.cardSubjects = subjects
+                        this.$refs.cardSubjects?.scrollTo(0, 0)
+                    }
+                },
+
+                pickCard(subject) {
+                    const key = subject.type === 'Song' ? subject.id : subject.slug
+
+                    this.attachCard({ item: `${this.cardKinds[subject.type]}.${key}` }).then(isAttached => {
+                        if (isAttached) {
+                            this.closeDialog()
+                        }
+                    })
+                },
+
+                async attachCard({ item, lines = [], style = null, showsStatus = true, showsRating = true }) {
+                    const styles = {{ Js::from(\App\Support\PostCard::STYLES) }}
+
+                    this.isLoadingCard = true
+
+                    try {
+                        const card = await this.withPreview({ item, lines, style: styles.includes(style) ? style : styles[0], showsStatus, showsRating })
+
+                        if (card !== null) {
+                            this.card = card
+                        }
+
+                        return card !== null
+                    } finally {
+                        this.isLoadingCard = false
+                    }
+                },
+
+                async withPreview(card) {
+                    // Returns the card with the markup of its looks
+                    const query = new URLSearchParams({ item: card.item })
+
+                    if (card.lines.length > 0) {
+                        query.set('lines', card.lines.join('.'))
+                    }
+
+                    const response = await fetch(`{{ route('cards', absolute: false) }}?${query}`, { headers: { Accept: 'text/html' } })
+                    const page = response.ok ? new DOMParser().parseFromString(await response.text(), 'text/html') : null
+                    const looks = page?.querySelector('[data-share-looks]')
+
+                    if (!looks) {
+                        return null
+                    }
+
+                    looks.querySelector('[data-share-look="{{ \App\Enums\ShareCardStyle::Foil }}"]')?.remove()
+
+                    // The library state belongs to the signed-in account.
+                    const showsEntry = this.author === signedInAuthor
+
+                    if (!showsEntry) {
+                        looks.querySelectorAll('[data-card-entry]').forEach(entry => entry.remove())
+                    }
+
+                    return {
+                        ...card,
+                        name: looks.dataset.title,
+                        html: looks.outerHTML,
+                        hasStatus: showsEntry && 'status' in looks.dataset,
+                        hasRating: showsEntry && 'rating' in looks.dataset,
+                    }
+                },
+
+                showCard(element, card) {
+                    if (card === null) return
+
+                    if (card.html === undefined) {
+                        this.withPreview(card).then(preview => {
+                            if (this.card === card) {
+                                this.card = preview
+                            }
+                        })
+                        return
+                    }
+
+                    if (element.cardMarkup !== card.html) {
+                        element.cardMarkup = card.html
+                        element.innerHTML = card.html
+                    }
+
+                    for (const look of element.querySelectorAll('[data-share-look]')) {
+                        look.classList.toggle('invisible', Number(look.dataset.shareLook) !== card.style)
+                    }
+                },
+
+                takeSharedCard() {
+                    // Continues with the card picked in the share dialog
+                    if (this.presentation !== 'inline' || subject !== null) return false
+
+                    const sharedCard = sessionStorage.getItem('shared-card')
+                    sessionStorage.removeItem('shared-card')
+
+                    if (sharedCard === null) return false
+
+                    this.attachCard(JSON.parse(sharedCard)).then(isAttached => {
+                        if (isAttached) {
+                            this.openSheet()
+                        }
+                    })
+
+                    return true
+                },
+
                 get postCount() {
                     return this.before.length + 1 + this.after.length
                 },
@@ -653,7 +807,7 @@
                 },
 
                 isBlank(post) {
-                    return post.content.trim() === '' && post.gifs.length === 0 && post.poll === null
+                    return post.content.trim() === '' && post.gifs.length === 0 && post.poll === null && post.card === null
                 },
 
                 isPostable(post) {
@@ -685,12 +839,13 @@
                         gifs: this.selectedGifs,
                         mentions: this.mentions,
                         poll: this.poll,
+                        card: this.card,
                         history: this.history,
                         historyIndex: this.historyIndex,
                     }
                 },
 
-                makePost({ content = '', gifs = [], mentions = [], poll = null } = {}) {
+                makePost({ content = '', gifs = [], mentions = [], poll = null, card = null } = {}) {
                     let charCount = 0
                     const html = content === '' ? '' : this.withTrailingBreak(content, markdown.parse(content, this.charLimit, count => { charCount = count }, false, {}, this.glyphMap))
 
@@ -705,6 +860,7 @@
                             options: Array.from({ length: {{ \App\Models\PostPoll::MAX_OPTIONS }} }, (_, index) => poll.options?.[index] ?? ''),
                             duration: poll.duration ?? {{ \App\Models\PostPoll::DEFAULT_DURATION }},
                         },
+                        card,
                         history: [content],
                         historyIndex: 0,
                     }
@@ -722,6 +878,7 @@
                     this.selectedGifs = post.gifs
                     this.mentions = post.mentions
                     this.poll = post.poll
+                    this.card = post.card
                     this.history = post.history
                     this.historyIndex = post.historyIndex
                     this.charCount = post.charCount
@@ -759,6 +916,7 @@
                         content: [post.content, ...post.gifs.map(gif => gif.url)].filter(Boolean).join('\n'),
                         mentions: post.mentions,
                         poll: post.poll === null ? null : { options: this.pollOptions(post.poll), duration: post.poll.duration },
+                        card: this.cardForServer(post.card),
                         is_spoiler: this.isSpoiler,
                     }))
                 },
@@ -1206,6 +1364,10 @@
                         return {{ Js::from(__('GIF')) }}
                     }
 
+                    if (draft.card !== null) {
+                        return {{ Js::from(__('Card')) }}
+                    }
+
                     return draft.poll === null ? '' : {{ Js::from(__('Poll')) }}
                 },
 
@@ -1449,9 +1611,18 @@
                     }
                     window.visualViewport?.addEventListener('resize', this.viewportListener)
                     window.visualViewport?.addEventListener('scroll', this.viewportListener)
+
+                    this.sharedCardListener = event => {
+                        if (this.takeSharedCard()) {
+                            event.preventDefault()
+                        }
+                    }
+                    window.addEventListener('card-shared', this.sharedCardListener)
+                    this.takeSharedCard()
                 },
                 destroy() {
                     document.removeEventListener('selectionchange', this.selectionListener)
+                    window.removeEventListener('card-shared', this.sharedCardListener)
                     window.visualViewport?.removeEventListener('resize', this.viewportListener)
                     window.visualViewport?.removeEventListener('scroll', this.viewportListener)
 
@@ -1558,6 +1729,7 @@
                     this.$wire.set('content', first.content, false)
                     this.$wire.set('mentions', first.mentions, false)
                     this.$wire.set('poll', first.poll, false)
+                    this.$wire.set('card', first.card, false)
                     this.$wire.set('isSpoiler', this.isSpoiler, false)
                     this.$wire.set('spoiler', this.spoilerForServer, false)
                     this.$wire.set('thread', followUps, false)
@@ -2668,6 +2840,7 @@
             order: 1;
             position: sticky;
             bottom: 0;
+            z-index: 1;
             margin-top: auto;
             padding: 0.5rem 1rem;
         }
@@ -2723,6 +2896,7 @@
                 order: 1;
                 position: sticky;
                 bottom: 0;
+                z-index: 1;
                 margin-top: auto;
                 padding: 0.5rem 1rem;
             }

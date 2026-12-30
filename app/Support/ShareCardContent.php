@@ -167,10 +167,11 @@ class ShareCardContent
     /**
      * Create a new instance.
      *
-     * @param Model    $model
-     * @param string[] $lineKeys
+     * @param Model      $model
+     * @param string[]   $lineKeys
+     * @param array|null $songArtwork The saved artwork of the song.
      */
-    public function __construct(Model $model, array $lineKeys = [])
+    public function __construct(Model $model, array $lineKeys = [], ?array $songArtwork = null)
     {
         $this->model = $model;
         $this->isSong = $model instanceof Song;
@@ -186,7 +187,7 @@ class ShareCardContent
             $model instanceof Person => $this->fillPerson($model),
             $model instanceof Studio => $this->fillStudio($model),
             $model instanceof User => $this->fillUser($model),
-            $model instanceof Song => $this->fillSong($model, $lineKeys),
+            $model instanceof Song => $this->fillSong($model, $lineKeys, $songArtwork ?? self::songArtwork($model)),
         };
     }
 
@@ -456,27 +457,21 @@ class ShareCardContent
      *
      * @param Song     $song
      * @param string[] $lineKeys
+     * @param array    $artwork
      *
      * @return void
      */
-    private function fillSong(Song $song, array $lineKeys): void
+    private function fillSong(Song $song, array $lineKeys, array $artwork): void
     {
-        $appleMusicArtwork = $this->appleMusicArtwork($song);
-
         $this->name = $song->original_title;
         $this->detail = $song->artist;
         $this->url = route('songs.details', $song);
         $this->fillImages($song->getFirstMedia(MediaCollection::Artwork), null, 'album', 'music_album');
         $this->action = ['title' => __('Play'), 'icon' => 'play_fill'];
 
-        if ($appleMusicArtwork !== null) {
-            $this->artwork = [...$this->artwork, 'url' => str_replace(['{w}', '{h}'], '600', $appleMusicArtwork['url']), 'placeholder' => null];
-            $colors = Cache::remember('share-card.colors.' . $song->am_id, now()->addDay(), function () use ($appleMusicArtwork) {
-                $response = rescue(fn () => Http::timeout(5)->get(str_replace(['{w}', '{h}'], '100', $appleMusicArtwork['url'])), report: false);
-
-                return $response?->successful() ? ShareCardPalette::colorfulColors($response->body()) : [];
-            });
-            $this->palette = ShareCardPalette::artwork($colors === [] ? $appleMusicArtwork['colors'] : [$colors[0], ...$colors]) ?? $this->palette;
+        if ($artwork !== []) {
+            $this->artwork = [...$this->artwork, 'url' => $artwork['url'], 'placeholder' => null];
+            $this->palette = ShareCardPalette::artwork($artwork['colors']) ?? $this->palette;
         }
 
         if ($lineKeys !== []) {
@@ -491,23 +486,38 @@ class ShareCardContent
     }
 
     /**
-     * The artwork of a song on Apple Music.
+     * The address and colors of a song's artwork on Apple Music.
      *
      * @param Song $song
      *
-     * @return array|null
+     * @return array
      */
-    private function appleMusicArtwork(Song $song): ?array
+    public static function songArtwork(Song $song): array
     {
         if (empty($song->am_id)) {
-            return null;
+            return [];
         }
 
         try {
-            return app(AppleMusicService::class)->catalogSong((int) $song->am_id)['artwork'] ?? null;
+            $artwork = app(AppleMusicService::class)->catalogSong((int) $song->am_id)['artwork'] ?? null;
         } catch (AppleMusicUnavailableException) {
-            return null;
+            return [];
         }
+
+        if ($artwork === null) {
+            return [];
+        }
+
+        $colors = Cache::remember('share-card.colors.' . $song->am_id, now()->addDay(), function () use ($artwork) {
+            $response = rescue(fn () => Http::timeout(5)->get(str_replace(['{w}', '{h}'], '100', $artwork['url'])), report: false);
+
+            return $response?->successful() ? ShareCardPalette::colorfulColors($response->body()) : [];
+        });
+
+        return [
+            'url' => str_replace(['{w}', '{h}'], '600', $artwork['url']),
+            'colors' => $colors === [] ? $artwork['colors'] : [$colors[0], ...$colors],
+        ];
     }
 
     /**
@@ -626,7 +636,7 @@ class ShareCardContent
     {
         $model = $this->model;
 
-        if (!$this->isTrackable()) {
+        if (!self::isTrackable($model)) {
             return;
         }
 
@@ -641,24 +651,21 @@ class ShareCardContent
             ->where('model_id', '=', $model->getKey())
             ->value('rating');
 
-        $this->showState($status === null ? null : (int) $status, $rating > 0 ? $rating : null);
-
-        if ($this->entry !== null) {
-            $this->entry['image'] = self::image($user->getFirstMedia(MediaCollection::Profile), 'circle', 'user_profile', true);
-        }
+        $this->showState($status === null ? null : (int) $status, $rating > 0 ? $rating : null, $user);
     }
 
     /**
-     * Shows a library state without the person it belongs to.
+     * Shows a library state with the person it belongs to when known.
      *
      * @param int|null   $status
      * @param float|null $rating
+     * @param User|null  $user
      *
      * @return void
      */
-    public function showState(?int $status, ?float $rating): void
+    public function showState(?int $status, ?float $rating, ?User $user = null): void
     {
-        if (!$this->isTrackable()) {
+        if (!self::isTrackable($this->model)) {
             return;
         }
 
@@ -672,18 +679,73 @@ class ShareCardContent
             'status' => $statusName,
             'statusValue' => $status,
             'rating' => $rating,
-            'image' => null,
+            'image' => $user === null ? null : self::image($user->getFirstMedia(MediaCollection::Profile), 'circle', 'user_profile', true),
         ];
     }
 
     /**
-     * Whether people can track the page.
+     * Whether people can track the given page.
+     *
+     * @param Model $model
      *
      * @return bool
      */
-    private function isTrackable(): bool
+    public static function isTrackable(Model $model): bool
     {
-        return in_array($this->model::class, [Anime::class, Manga::class, Game::class, Season::class, Episode::class], true);
+        return in_array($model::class, [Anime::class, Manga::class, Game::class, Season::class, Episode::class], true);
+    }
+
+    /**
+     * Returns the anime, manga or game people can add to their library.
+     *
+     * @return Anime|Manga|Game|null
+     */
+    public function libraryTitle(): Anime|Manga|Game|null
+    {
+        return $this->model instanceof Anime || $this->model instanceof Manga || $this->model instanceof Game ? $this->model : null;
+    }
+
+    /**
+     * Returns the content for clients that draw the card themselves.
+     *
+     * @return array
+     */
+    public function forClient(): array
+    {
+        $image = fn (?array $image) => $image === null ? null : [
+            'url' => $image['url'],
+            'shape' => $image['shape'],
+            'position' => $image['position'],
+        ];
+
+        return [
+            'name' => $this->name,
+            'detail' => $this->detail,
+            'url' => $this->url,
+            'artwork' => $image($this->artwork),
+            'banner' => $image($this->banner),
+            'baseColor' => $this->palette->base,
+            'accentColors' => $this->palette->accents,
+            'relatedArtworks' => array_map($image, $this->relatedArtworks),
+            'credit' => $this->credit === null ? null : [
+                'image' => $image($this->credit['image']),
+                'text' => $this->credit['text'],
+            ],
+            'stats' => $this->stats,
+            'showsStats' => $this->alwaysShowsStats,
+            'appearance' => $this->appearance === null ? null : [
+                'title' => $this->appearance['title'],
+                'detail' => $this->appearance['detail'],
+                'artworks' => array_map($image, $this->appearance['artworks']),
+            ],
+            'lines' => $this->lines,
+            'appleMusicID' => $this->appleMusicID === null ? null : (int) $this->appleMusicID,
+            'entry' => $this->entry === null ? null : [
+                'status' => $this->entry['status'],
+                'rating' => $this->entry['rating'],
+                'image' => $image($this->entry['image']),
+            ],
+        ];
     }
 
     /**

@@ -38,6 +38,7 @@
                 </template>
 
                 <p class="text-sm text-secondary truncate" x-bind:class="{ 'hidden': post.poll === null }" x-text="pollSummary(post.poll)"></p>
+                <p class="text-sm text-secondary truncate" x-bind:class="{ 'hidden': post.card === null }" x-text="cardSummary(post.card)"></p>
             </div>
         </div>
     </div>

@@ -1,4 +1,4 @@
-@props(['content', 'style', 'isInteractive' => false])
+@props(['content', 'style', 'isInteractive' => false, 'isPosted' => false])
 
 @php
     $isFullArt = $style === \App\Enums\ShareCardStyle::FullArt;
@@ -11,6 +11,7 @@
     {{ $attributes }}
     style="{{ $content->palette->css() }} @if ($isFoil) --foil-etching: url('{{ versioned_asset('images/patterns/foil_etching.webp') }}'); --foil-glitter: url('{{ versioned_asset('images/patterns/foil_glitter.webp') }}'); @endif"
     data-share-card="{{ strtolower(\App\Enums\ShareCardStyle::getKey($style)) }}"
+    @if ($isPosted) data-card-posted @endif
     @if ($isInteractive && $content->appleMusicID !== null) data-music-song data-am-id="{{ $content->appleMusicID }}" @endif
 >
     <div data-card-background>
@@ -44,7 +45,7 @@
             @endif
 
             <div class="max-w-full" data-card-title>
-                @if ($isInteractive)
+                @if ($isInteractive && !$isPosted)
                     <a class="no-external-icon" href="{{ $content->url }}" target="_blank" rel="noopener"><p data-card-name>{{ $content->name }}</p></a>
                 @else
                     <p data-card-name>{{ $content->name }}</p>
@@ -131,7 +132,9 @@
                 <span data-music-icon="play">@svg('play_fill', 'fill-current', ['width' => 16, 'height' => 16])</span>
                 <span data-music-icon="pause" hidden>@svg('pause_fill', 'fill-current', ['width' => 16, 'height' => 16])</span>
             </button>
-        @else
+        @elseif ($isPosted && $content->libraryTitle() !== null)
+            <x-library-button variant="card" :model="$content->libraryTitle()" />
+        @elseif (!$isPosted)
             <a class="no-external-icon" href="{{ $content->url }}" target="_blank" rel="noopener" title="{{ $content->action['title'] }}" data-card-action="{{ $content->isSong ? 'play' : 'page' }}">
                 @svg($content->action['icon'], 'fill-current', ['width' => $content->isSong ? 16 : 12, 'height' => $content->isSong ? 16 : 12])
 
@@ -141,6 +144,10 @@
             </a>
         @endif
     </footer>
+
+    @if ($isPosted)
+        <a class="absolute inset-0" href="{{ $content->url }}" aria-label="{{ $content->name }}" wire:navigate.hover></a>
+    @endif
 
     @if ($isFoil)
         <div data-card-foil="above"><i></i><i></i></div>

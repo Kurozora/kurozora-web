@@ -34,10 +34,12 @@ class PostDraftResource extends JsonResource
                 'content' => $this->resource->content ?? '',
                 'mentions' => $this->mentions($this->resource->mentions),
                 'poll' => $this->poll($this->resource->poll),
+                'card' => $this->card($this->resource->card),
                 'thread' => array_map(fn (array $followUp) => [
                     'content' => $followUp['content'] ?? '',
                     'mentions' => $this->mentions($followUp['mentions'] ?? null),
                     'poll' => $this->poll($followUp['poll'] ?? null),
+                    'card' => $this->card($followUp['card'] ?? null),
                     'isNSFW' => $followUp['is_nsfw'],
                     'isSpoiler' => $followUp['is_spoiler'],
                 ], $this->resource->thread ?? []),
@@ -90,6 +92,25 @@ class PostDraftResource extends JsonResource
         return [
             'options' => array_map(strval(...), array_values($poll['options'] ?? [])),
             'duration' => (int) $poll['duration'],
+        ];
+    }
+
+    /**
+     * Returns the card of a post of the draft.
+     *
+     * @param array|null $card
+     *
+     * @return array|null
+     */
+    private function card(?array $card): ?array
+    {
+        return $card === null ? null : [
+            'type' => $card['type'],
+            'id' => $card['id'],
+            'style' => $card['style'],
+            'showsStatus' => $card['shows_status'],
+            'showsRating' => $card['shows_rating'],
+            'lines' => $card['lines'],
         ];
     }
 }

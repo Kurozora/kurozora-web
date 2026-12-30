@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\PostAudience;
 use App\Enums\PostReplyPermission;
+use App\Support\PostCard;
 use App\Support\SpoilerSubjects;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -42,6 +43,7 @@ class PostDraft extends KModel
         return [
             'mentions' => 'array',
             'poll' => 'array',
+            'card' => 'array',
             'spoiler' => 'array',
             'thread' => 'array',
             'audience' => PostAudience::class,
@@ -110,6 +112,7 @@ class PostDraft extends KModel
             ...Post::accessRules(),
             ...Post::spoilerRules(),
             ...Post::threadRules(),
+            ...PostCard::rules(),
             ...($isScheduled ? Post::pollRules() : static::unfinishedRules()),
         ];
     }
@@ -161,6 +164,7 @@ class PostDraft extends KModel
             'content' => $followUp['content'] ?? null,
             'mentions' => ($followUp['mentions'] ?? null) ?: null,
             'poll' => ($followUp['poll'] ?? null) ?: null,
+            'card' => PostCard::toKeep($followUp['card'] ?? null),
             'is_nsfw' => (bool) ($followUp['is_nsfw'] ?? false),
             'is_spoiler' => (bool) ($followUp['is_spoiler'] ?? false),
         ], array_values($followUps)) ?: null;
@@ -238,6 +242,12 @@ class PostDraft extends KModel
             $draft->thread = $thread;
         }
 
+        $card = PostCard::toKeep($attributes['card'] ?? null);
+
+        if ($card !== null || $draft->card !== null) {
+            $draft->card = $card;
+        }
+
         $spoiler = static::spoilerToKeep($attributes['spoiler'] ?? null);
 
         if ($spoiler !== null || $draft->spoiler !== null) {
@@ -302,6 +312,7 @@ class PostDraft extends KModel
             'spoiler' => $this->spoiler,
             'mentions' => $this->mentions ?? [],
             'poll' => $this->poll,
+            'card' => $this->card,
             'audience' => $this->audience->value,
             'reply_permission' => $this->reply_permission->value,
         ], $this->thread ?? []);

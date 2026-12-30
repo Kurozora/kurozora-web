@@ -38,6 +38,11 @@
     animation: share-card-drift 18s ease-in-out infinite alternate;
   }
 
+  /* The feed stays calm. */
+  [data-card-posted] [data-card-background]::before {
+    animation: none;
+  }
+
   [data-share-card='fullart'] [data-card-background]::before {
     display: none;
   }

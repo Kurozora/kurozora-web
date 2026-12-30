@@ -25,6 +25,9 @@ return new class extends Migration
             $table->unsignedTinyInteger('reply_permission')->default(PostReplyPermission::Everyone);
             $table->string('spoiler_type')->nullable();
             $table->unsignedBigInteger('spoiler_id')->nullable();
+            $table->string('card_type')->nullable();
+            $table->unsignedBigInteger('card_id')->nullable();
+            $table->json('card')->nullable();
             $table->text('content');
             $table->text('content_html');
             $table->text('content_markdown');
