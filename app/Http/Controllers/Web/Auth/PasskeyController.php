@@ -147,19 +147,20 @@ class PasskeyController extends Controller
     }
 
     /**
-     * Returns the options for confirming it's the signed-in user with a passkey.
+     * Returns the options for confirming it's a signed-in user with a passkey.
      *
+     * @param Request                     $request
      * @param GenerateVerificationOptions $generateVerificationOptions
      *
      * @return JsonResponse
      */
-    public function confirmOptions(GenerateVerificationOptions $generateVerificationOptions): JsonResponse
+    public function confirmOptions(Request $request, GenerateVerificationOptions $generateVerificationOptions): JsonResponse
     {
-        return $this->verificationOptionsResponse($generateVerificationOptions(auth()->user()));
+        return $this->verificationOptionsResponse($generateVerificationOptions($this->confirmingUser($request)));
     }
 
     /**
-     * Confirms it's the signed-in user with one of their passkeys.
+     * Confirms it's a signed-in user with one of their passkeys.
      *
      * @param PasskeyVerificationRequest $request
      * @param VerifyPasskey              $verifyPasskey
@@ -168,11 +169,32 @@ class PasskeyController extends Controller
      */
     public function confirm(PasskeyVerificationRequest $request, VerifyPasskey $verifyPasskey): JsonResponse
     {
-        $verifyPasskey($request->credential(), $request->verificationOptions(), auth()->user());
+        $user = $this->confirmingUser($request);
 
-        session(['passkeyIdentityConfirmation' => ['confirmed_at' => time()]]);
+        $verifyPasskey($request->credential(), $request->verificationOptions(), $user);
+
+        session(['passkeyIdentityConfirmation' => [
+            'user_id' => $user->id,
+            'confirmed_at' => time(),
+        ]]);
 
         return response()->json();
+    }
+
+    /**
+     * Returns the account of this browser that confirms it's them.
+     *
+     * @param Request $request
+     *
+     * @return User
+     */
+    private function confirmingUser(Request $request): User
+    {
+        if (!$request->query->has('account')) {
+            return auth()->user();
+        }
+
+        return app(AccountSwitcherService::class)->authors()->firstWhere('slug', '=', $request->query('account')) ?? abort(404);
     }
 
     /**

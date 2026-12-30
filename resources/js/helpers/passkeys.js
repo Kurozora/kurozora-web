@@ -15,11 +15,15 @@ export default class PasskeyManager {
     /**
      * Asks the user to confirm it's them with one of their passkeys.
      *
+     * @param {string} [account] The account to confirm, when it isn't the current one.
+     *
      * @returns {Promise<boolean>} Whether the user confirmed, or `false` when they cancel.
      */
-    async confirmIdentity() {
+    async confirmIdentity(account) {
+        const query = account === undefined ? '' : `?${new URLSearchParams({ account })}`
+
         try {
-            await Passkeys.verify({ routes: { options: '/passkeys/confirm/options', submit: '/passkeys/confirm' } })
+            await Passkeys.verify({ routes: { options: `/passkeys/confirm/options${query}`, submit: `/passkeys/confirm${query}` } })
         } catch (error) {
             if (error instanceof UserCancelledError) {
                 return false

@@ -1,8 +1,9 @@
-@props(['methods', 'method', 'focusOn'])
+@props(['methods', 'method', 'focusOn', 'account' => null])
 
 <div
     data-identity-confirmation
     data-identity-method="{{ $method }}"
+    @if ($account !== null) data-identity-account="{{ $account }}" @endif
     wire:ignore.self
     x-data
     x-on:{{ $focusOn }}.window="setTimeout(() => $el.dataset.identityMethod === 'password' && $el.querySelector('[data-identity-password]')?.focus(), 250)"

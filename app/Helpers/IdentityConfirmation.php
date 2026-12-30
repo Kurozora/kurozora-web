@@ -14,6 +14,20 @@ class IdentityConfirmation
      */
     private const string LAST_METHOD_COOKIE = 'identity_method';
 
+    /**
+     * The session key holding when the user signed in.
+     *
+     * @var string
+     */
+    private const string SIGNED_IN_SESSION_KEY = 'signed_in_at';
+
+    /**
+     * The number of seconds a sign-in counts as a confirmation.
+     *
+     * @var int
+     */
+    private const int SIGN_IN_LIFETIME_SECONDS = 5 * 60;
+
     private function __construct() { }
 
     /**
@@ -80,5 +94,25 @@ class IdentityConfirmation
     static function remember(string $method): void
     {
         Cookie::queue(cookie()->forever(self::LAST_METHOD_COOKIE, $method));
+    }
+
+    /**
+     * Remembers that the user signed in just now.
+     *
+     * @return void
+     */
+    static function rememberSignIn(): void
+    {
+        session()->put(self::SIGNED_IN_SESSION_KEY, time());
+    }
+
+    /**
+     * Whether the user signed in just now.
+     *
+     * @return bool
+     */
+    static function justSignedIn(): bool
+    {
+        return time() - (int) session()->get(self::SIGNED_IN_SESSION_KEY, 0) <= self::SIGN_IN_LIFETIME_SECONDS;
     }
 }

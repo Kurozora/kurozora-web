@@ -2,6 +2,7 @@
 
 namespace App\Actions\Web\Auth;
 
+use App\Helpers\IdentityConfirmation;
 use App\Helpers\SignInRateLimiter;
 use App\Models\Session;
 use Illuminate\Http\Request;
@@ -36,6 +37,8 @@ class PrepareAuthenticatedSession
     public function handle(Request $request, callable $next): mixed
     {
         if ($request->hasSession()) {
+            IdentityConfirmation::rememberSignIn();
+
             $regenerated = $request->session()->regenerate();
             $request->session()->save();
 

@@ -86,6 +86,11 @@ class APIClientToken extends Resource
                 ->rules('required', 'max:255')
                 ->help('A reverse-domain name style string for the identifier (i.e., ' . config('app.ios.bundle_id') . ').'),
 
+            Text::make('Redirect URI', 'redirect_uri')
+                ->nullable()
+                ->rules('nullable', 'max:255', 'regex:/\A(?!javascript:|data:|vbscript:|file:)[a-z][a-z0-9+.-]*:\/\/[^\s?#]+\z/i')
+                ->help('The address that opens after someone signs in to this app on ' . config('app.name') . ' (i.e., example-app://sign-in). Leave out the query and fragment.'),
+
             Password::make('Token')
                 ->readonly()
                 ->onlyOnDetail(),

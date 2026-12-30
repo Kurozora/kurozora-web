@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Web\Auth\AccountSwitcherController;
+use App\Http\Controllers\Web\Auth\AuthorizationController;
 use App\Http\Controllers\Web\Auth\PasskeyController;
 use App\Http\Controllers\Web\Auth\SignInWithAppleController;
 use App\Http\Controllers\Web\AuthenticatedSessionController;
@@ -53,6 +54,17 @@ Route::prefix('/accounts')
 
         Route::delete('/{user}', [AccountSwitcherController::class, 'destroy'])
             ->name('.destroy');
+    });
+
+// OAuth
+Route::prefix('/oauth/authorize')
+    ->name('oauth.authorize')
+    ->group(function () {
+        Route::get('/', [AuthorizationController::class, 'create']);
+
+        Route::get('/{status}', [AuthorizationController::class, 'show'])
+            ->whereIn('status', ['finish', 'done', 'failed'])
+            ->name('.status');
     });
 
 // Sign Up

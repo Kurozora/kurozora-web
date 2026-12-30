@@ -3,6 +3,7 @@
 namespace App\Traits\Web\Auth;
 
 use App\Helpers\IdentityConfirmation;
+use App\Models\User;
 use Hash;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
@@ -17,6 +18,16 @@ trait ConfirmsIdentity
     private const int IDENTITY_CONFIRMATION_LIFETIME_SECONDS = 5 * 60;
 
     /**
+     * The user who confirms it's them.
+     *
+     * @return User
+     */
+    protected function identityUser(): User
+    {
+        return auth()->user();
+    }
+
+    /**
      * The methods the user can confirm it's them with.
      *
      * @return string[]
@@ -24,7 +35,7 @@ trait ConfirmsIdentity
     #[Computed]
     public function identityMethods(): array
     {
-        return IdentityConfirmation::methods(auth()->user());
+        return IdentityConfirmation::methods($this->identityUser());
     }
 
     /**
@@ -52,7 +63,7 @@ trait ConfirmsIdentity
         $method = match (true) {
             $this->passkeyIdentityIsConfirmed() => 'passkey',
             $this->appleIdentityIsConfirmed($errorKey) => 'apple',
-            $password !== '' && Hash::check($password, auth()->user()->password) => 'password',
+            $password !== '' && Hash::check($password, $this->identityUser()->password) => 'password',
             default => throw ValidationException::withMessages([
                 $errorKey => [__('This password does not match our records.')],
             ]),
@@ -68,7 +79,9 @@ trait ConfirmsIdentity
      */
     private function passkeyIdentityIsConfirmed(): bool
     {
-        return $this->identityConfirmationIsRecent(session()->pull('passkeyIdentityConfirmation'));
+        $confirmation = session()->pull('passkeyIdentityConfirmation');
+
+        return $this->identityConfirmationIsRecent($confirmation) && ($confirmation['user_id'] ?? null) === $this->identityUser()->id;
     }
 
     /**
@@ -87,7 +100,7 @@ trait ConfirmsIdentity
             return false;
         }
 
-        if ($confirmation['id'] !== auth()->user()->siwa_id) {
+        if ($confirmation['id'] !== $this->identityUser()->siwa_id) {
             throw ValidationException::withMessages([
                 $errorKey => [__('This Apple Account isn’t linked to your Kurozora account.')],
             ]);

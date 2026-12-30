@@ -16,7 +16,7 @@ export default class IdentityConfirmation {
         switch (confirmation.dataset.identityMethod) {
             case 'passkey':
                 try {
-                    if (await window.passkeyManager.confirmIdentity()) {
+                    if (await window.passkeyManager.confirmIdentity(confirmation.dataset.identityAccount)) {
                         onConfirmed()
                     }
                 } catch (error) {

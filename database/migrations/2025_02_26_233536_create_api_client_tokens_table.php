@@ -22,6 +22,7 @@ return new class extends Migration
             $table->string('name');
             $table->string('description');
             $table->string('identifier');
+            $table->string('redirect_uri')->nullable();
             $table->text('token');
             $table->timestamps();
             $table->softDeletes();
