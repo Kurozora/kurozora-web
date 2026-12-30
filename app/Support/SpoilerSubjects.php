@@ -25,6 +25,7 @@ class SpoilerSubjects
     const int MAX_RECENT_TITLES = 3;
     const int MAX_RESULTS = 5;
     const int MAX_EPISODES = 100;
+    const int MAX_NEXT_EPISODES = 12;
 
     // Number of viewings in which recent anime are looked for
     const int RECENT_VIEWINGS = 100;
@@ -86,6 +87,37 @@ class SpoilerSubjects
             $animeID !== null => static::episodes($animeID, $query),
             $query === '' => static::recentEpisodes($user)->concat(static::recentTitles($user)),
             default => static::search($query),
+        };
+
+        return $subjects->map(fn (Model $subject) => static::forClient($subject))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Returns the next or matching episodes and anime a user can watch with others.
+     *
+     * @param User     $user
+     * @param string   $query
+     * @param int|null $animeID
+     *
+     * @return array[]
+     */
+    public static function watchSuggestions(User $user, string $query, ?int $animeID): array
+    {
+        $query = trim($query);
+
+        $subjects = match (true) {
+            $animeID !== null => static::episodes($animeID, $query),
+            $query === '' => $user->up_next_episodes()
+                ->with(static::eagerLoads(SpoilerSubjectType::Episode()))
+                ->reorder(Episode::TABLE_NAME . '.started_at', 'desc')
+                ->limit(self::MAX_NEXT_EPISODES)
+                ->get(),
+            default => Anime::search($query)
+                ->query(fn (Builder $builder) => $builder->with(static::eagerLoads(SpoilerSubjectType::Anime())))
+                ->take(self::MAX_NEXT_EPISODES)
+                ->get(),
         };
 
         return $subjects->map(fn (Model $subject) => static::forClient($subject))

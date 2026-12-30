@@ -5,9 +5,11 @@ namespace App\Livewire\Components;
 use App\Enums\MentionableType;
 use App\Enums\PostAudience;
 use App\Enums\PostReplyPermission;
+use App\Http\Requests\CreateRoomRequest;
 use App\Models\Post;
 use App\Models\PostDraft;
 use App\Models\PostPoll;
+use App\Models\Room;
 use App\Services\AccountSwitcherService;
 use App\Services\GifSearchService;
 use App\Support\GifProxyUrl;
@@ -353,6 +355,90 @@ class PostComposer extends Component
 
             return $user === null ? [] : SpoilerSubjects::suggestions($user, $query, $animeID);
         }, []);
+    }
+
+    /**
+     * Returns the episodes and anime the user can start a room for.
+     *
+     * @param string   $query
+     * @param int|null $animeID
+     *
+     * @return array
+     */
+    #[Renderless]
+    public function roomEpisodes(string $query, ?int $animeID = null): array
+    {
+        return $this->asAuthor(function () use ($query, $animeID) {
+            $user = auth()->user();
+
+            return $user === null ? [] : SpoilerSubjects::watchSuggestions($user, $query, $animeID);
+        }, []);
+    }
+
+    /**
+     * Returns what the composer shows of a room.
+     *
+     * @param string $publicID
+     *
+     * @return array|null
+     */
+    #[Renderless]
+    public function room(string $publicID): ?array
+    {
+        $room = Room::with(Room::eagerLoads())
+            ->firstWhere('public_id', '=', $publicID);
+
+        return $room === null ? null : $this->roomForClient($room);
+    }
+
+    /**
+     * Returns the link and card of a room.
+     *
+     * @param Room $room
+     *
+     * @return array
+     */
+    protected function roomForClient(Room $room): array
+    {
+        return [
+            'url' => route('rooms.details', $room),
+            'name' => $room->name(),
+            'html' => view('components.feed.room-card', ['room' => $room, 'isPreview' => true])->render(),
+        ];
+    }
+
+    /**
+     * Starts a room and returns what the composer shows of it.
+     *
+     * @param string $episodeID
+     * @param int    $access
+     * @param int    $remote
+     *
+     * @return array|null
+     */
+    #[Renderless]
+    public function startRoom(string $episodeID, int $access, int $remote): ?array
+    {
+        return $this->asAuthor(function () use ($episodeID, $access, $remote) {
+            $user = auth()->user();
+
+            if ($user === null) {
+                return null;
+            }
+
+            if ($user->isTimedOut()) {
+                $this->presentAlert(title: __('Watch Together'), message: __('You can’t start rooms while your account is timed out.'));
+                return null;
+            }
+
+            $attributes = Validator::validate([
+                'episode_id' => $episodeID,
+                'access' => $access,
+                'remote' => $remote,
+            ], CreateRoomRequest::roomRules());
+
+            return $this->roomForClient(Room::start($user, $attributes)->load(Room::eagerLoads()));
+        }, null);
     }
 
     /**
@@ -705,10 +791,13 @@ class PostComposer extends Component
      */
     protected function draftedPostForClient(array $post): array
     {
-        [$content, $imageURLs] = $this->splitImages($post['content'] ?? '');
+        [$text, $roomID] = Room::splitLink($post['content'] ?? '');
+        $room = $roomID === null ? null : $this->room($roomID);
+        [$content, $imageURLs] = $this->splitImages($room === null ? $post['content'] ?? '' : $text);
 
         return [
             'content' => $content,
+            'room' => $room,
             'gifs' => array_map(fn (string $url) => ['url' => $url, 'previewUrl' => GifProxyUrl::display($url), 'description' => ''], $imageURLs),
             'mentions' => $post['mentions'] ?? [],
             'poll' => $this->draftedPollForClient($post['poll'] ?? null),

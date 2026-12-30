@@ -169,6 +169,8 @@
         </template>
     </div>
 
+    <x-feed.composer.room-preview />
+
     <div
         class="flex gap-4 justify-between overflow-x-scroll no-scrollbar"
         x-bind:class="{'hidden': attachments.length === 0}"
@@ -414,6 +416,7 @@
         <x-feed.composer.access-dialogs />
         <x-feed.composer.drafts-dialog />
         <x-feed.composer.schedule-dialog />
+        <x-feed.composer.room-dialog />
         <x-feed.composer.floating-button :prefill="$prefill" />
     @endunless
 
@@ -453,6 +456,17 @@
                 spoilerAnime: null,
                 spoilerSubjects: null,
                 spoilerRequest: 0,
+                roomQuery: '',
+                roomAnime: null,
+                roomEpisode: null,
+                roomEpisodes: null,
+                roomRequest: 0,
+                roomAccess: {{ \App\Enums\RoomAccess::Link }},
+                roomRemote: {{ \App\Enums\RoomRemote::OnePerson }},
+                isStartingRoom: false,
+                room: null,
+                roomsURL: {{ Js::from(route('rooms.index') . '/') }},
+                checkedRoomLink: null,
                 dialogAnchor: null,
                 draftID: null,
                 draftParent: null,
@@ -512,7 +526,7 @@
                 cardKindTitles: {{ Js::from(\App\Support\PostCard::searchedKindTitles()) }},
 
                 get replyExpanded() {
-                    return this.replyFocused || this.postCount > 1 || this.charCount > 0 || this.selectedGifs.length > 0 || this.attachments.length > 0 || this.poll !== null || this.card !== null
+                    return this.replyFocused || this.postCount > 1 || this.charCount > 0 || this.selectedGifs.length > 0 || this.attachments.length > 0 || this.poll !== null || this.card !== null || this.room !== null
                 },
 
                 pollOptions(poll) {
@@ -698,11 +712,11 @@
                 },
 
                 isBlank(post) {
-                    return post.content.trim() === '' && post.gifs.length === 0 && post.poll === null && post.card === null
+                    return post.content.trim() === '' && post.gifs.length === 0 && post.poll === null && post.card === null && post.room === null
                 },
 
                 isPostable(post) {
-                    return (post.charCount > 0 || post.gifs.length > 0) && post.charCount <= this.charLimit && this.pollIsValid(post.poll)
+                    return (post.charCount > 0 || post.gifs.length > 0 || post.room !== null) && post.charCount <= this.charLimit && this.pollIsValid(post.poll)
                 },
 
                 placeholder(isFirst) {
@@ -731,12 +745,13 @@
                         mentions: this.mentions,
                         poll: this.poll,
                         card: this.card,
+                        room: this.room,
                         history: this.history,
                         historyIndex: this.historyIndex,
                     }
                 },
 
-                makePost({ content = '', gifs = [], mentions = [], poll = null, card = null } = {}) {
+                makePost({ content = '', gifs = [], mentions = [], poll = null, card = null, room = null } = {}) {
                     let charCount = 0
                     const html = content === '' ? '' : this.withTrailingBreak(content, markdown.parse(content, this.charLimit, count => { charCount = count }, false, {}, this.glyphMap))
 
@@ -749,6 +764,7 @@
                         mentions,
                         poll: poll === null ? null : this.makePoll(poll),
                         card,
+                        room,
                         history: [content],
                         historyIndex: 0,
                     }
@@ -767,6 +783,7 @@
                     this.mentions = post.mentions
                     this.poll = post.poll
                     this.card = post.card
+                    this.room = post.room
                     this.history = post.history
                     this.historyIndex = post.historyIndex
                     this.charCount = post.charCount
@@ -801,7 +818,7 @@
 
                 payload(post) {
                     return JSON.parse(JSON.stringify({
-                        content: [post.content, ...post.gifs.map(gif => gif.url)].filter(Boolean).join('\n'),
+                        content: [post.content, ...post.gifs.map(gif => gif.url), post.room?.url].filter(Boolean).join('\n'),
                         mentions: post.mentions,
                         poll: this.pollForServer(post.poll),
                         card: this.cardForServer(post.card),
@@ -1273,6 +1290,108 @@
                     this.closeDialog()
                 },
 
+                showRoom(anchor) {
+                    this.openDialog('room', anchor)
+
+                    if (this.dialog === 'room') {
+                        this.showRoomEpisodes(null)
+                    }
+                },
+
+                showRoomEpisodes(anime) {
+                    this.roomAnime = anime
+                    this.roomEpisode = null
+                    this.roomQuery = ''
+                    this.roomEpisodes = null
+                    this.loadRoomEpisodes()
+                },
+
+                loadRoomEpisodes() {
+                    const request = ++this.roomRequest
+
+                    return this.$wire.roomEpisodes(this.roomQuery, this.roomAnime === null ? null : Number(this.roomAnime.id)).then(subjects => {
+                        if (request === this.roomRequest) {
+                            this.roomEpisodes = subjects
+                            this.$refs.roomEpisodes?.scrollTo(0, 0)
+                        }
+                    })
+                },
+
+                leaveRoomStep() {
+                    if (this.roomEpisode !== null) {
+                        this.roomEpisode = null
+                    } else {
+                        this.showRoomEpisodes(null)
+                    }
+                },
+
+                pickRoomSubject(subject) {
+                    if (this.opensEpisodes(subject)) {
+                        this.showRoomEpisodes(subject)
+                    } else {
+                        this.roomEpisode = subject
+                    }
+                },
+
+                startRoom() {
+                    this.isStartingRoom = true
+
+                    return this.$wire.startRoom(this.roomEpisode.id, this.roomAccess, this.roomRemote)
+                        .then(room => {
+                            if (room) {
+                                this.closeDialog()
+                                this.openSheet()
+                                this.showRoomCard(room)
+                            }
+                        })
+                        .finally(() => {
+                            this.isStartingRoom = false
+                        })
+                },
+
+                showRoomCard(room) {
+                    this.room = room
+                    this.keepUnsentText()
+                },
+
+                roomLinkIn(text) {
+                    // Returns the first room link of a text
+                    const start = text.indexOf(this.roomsURL)
+                    const id = start === -1 ? null : text.slice(start + this.roomsURL.length).match(/^[\w-]{16}(?![\w-])/)?.[0]
+
+                    return id ? this.roomsURL + id : null
+                },
+
+                async takeRoomLink() {
+                    // Turns a room link in the text into the room's card
+                    const link = this.room === null ? this.roomLinkIn(this.content ?? '') : null
+
+                    if (link === null || link === this.checkedRoomLink) return
+
+                    const key = this.activeKey
+
+                    this.checkedRoomLink = link
+
+                    const room = await this.$wire.room(link.slice(this.roomsURL.length)).catch(() => null)
+
+                    if (room === null) return
+
+                    this.checkedRoomLink = null
+
+                    if (this.room !== null || this.activeKey !== key || !this.content.includes(link)) return
+
+                    const start = this.content.indexOf(link)
+                    const before = this.content.slice(0, start).replace(/\n+$/, '')
+                    const after = this.content.slice(start + link.length)
+
+                    this.content = before + (before === '' || before.endsWith(' ') ? after.trimStart() : after)
+                    this.lastSelection = { start: before.length, end: before.length }
+                    this.history[this.historyIndex] = this.content
+                    this.renderEditMode()
+                    this.restoreSelection()
+                    this.showRoomCard(room)
+                },
+
                 showDrafts(anchor, isScheduled = false) {
                     if (this.signInUrl !== null) {
                         window.location.assign(this.signInUrl)
@@ -1381,6 +1500,10 @@
 
                     if (draft.card !== null) {
                         return {{ Js::from(__('Card')) }}
+                    }
+
+                    if (draft.room !== null) {
+                        return draft.room.name
                     }
 
                     return draft.poll === null ? '' : {{ Js::from(__('Poll')) }}
@@ -1521,6 +1644,8 @@
                     this.show(posts.at(-1), posts)
 
                     this.$watch('gifQuery', value => this.searchGifsDebounced(value))
+                    this.$watch('content', () => this.takeRoomLink())
+                    this.takeRoomLink()
 
                     this.favoriteGifs = this.loadLocalFavoriteGifs()
                     this.syncFavoriteGifs()
@@ -1584,10 +1709,13 @@
                     this.forgetUnsentText()
 
                     if (this.postCount > 1) {
-                        localStorage.setItem(this.threadKey, JSON.stringify(this.posts.map(post => post.content)))
-                    } else if (this.content) {
-                        localStorage.setItem(this.draftKey, this.content)
+                        localStorage.setItem(this.threadKey, JSON.stringify(this.posts.map(post => this.unsentText(post))))
+                    } else if (this.content || this.room !== null) {
+                        localStorage.setItem(this.draftKey, this.unsentText(this.activePost()))
                     }
+                },
+                unsentText({ content, room }) {
+                    return [content, room?.url].filter(Boolean).join('\n')
                 },
                 onInput() {
                     this.saveSelection()

@@ -1337,6 +1337,16 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     }
 
     /**
+     * Returns the rooms the user started.
+     *
+     * @return HasMany
+     */
+    public function rooms(): HasMany
+    {
+        return $this->hasMany(Room::class);
+    }
+
+    /**
      * Whether the author of the conversation lets the user reply.
      *
      * @param int                 $rootID

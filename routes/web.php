@@ -110,6 +110,7 @@ require 'Web/Presence.php';
 require 'Web/Profile.php';
 require 'Web/Providers.php';
 require 'Web/Recap.php';
+require 'Web/Rooms.php';
 require 'Web/Syoboi.php';
 require 'Web/Search.php';
 require 'Web/Seasons.php';

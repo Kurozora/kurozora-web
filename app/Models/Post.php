@@ -150,7 +150,7 @@ class Post extends KModel
             // Parse hashtags after the insert.
             (new HashtagParser($post))->parse($post->content);
 
-            if ($post->last_link !== null) {
+            if ($post->last_link !== null && $post->room_public_id === null) {
                 ResolveLinkPreviewJob::dispatch($post->last_link)->afterCommit();
             }
         });
@@ -460,10 +460,22 @@ class Post extends KModel
     public function contentWithoutSpoilersFor(?User $user): string
     {
         return match (true) {
-            !$this->hidesSpoilersFrom($user) => (string) $this->content,
+            !$this->hidesSpoilersFrom($user) => $this->contentWithNamedRoom(),
             $this->spoiler !== null => __('Spoilers for :x', ['x' => SpoilerSubjects::label($this->spoiler)]),
             default => __('This post contains spoilers.'),
         };
+    }
+
+    /**
+     * Returns the post's text with words in place of its room link.
+     *
+     * @return string
+     */
+    protected function contentWithNamedRoom(): string
+    {
+        [$text, $roomID] = Room::splitLink((string) $this->content);
+
+        return $roomID === null ? $text : ltrim($text . "\n" . __('Watch Together'));
     }
 
     /**
@@ -741,6 +753,7 @@ class Post extends KModel
             'reactions' => $reactionsLoader,
             'poll' => $pollLoader,
             'linkPreview',
+            'room' => fn (BelongsTo $room) => $room->with(Room::eagerLoads()),
             'mentionModels',
             'hashtags.media',
         ]);
@@ -808,7 +821,7 @@ class Post extends KModel
     }
 
     /**
-     * Returns the number of characters in the given content, without its image links.
+     * Returns the number of characters in the given content, without its image and room links.
      *
      * @param string $content
      *
@@ -816,7 +829,8 @@ class Post extends KModel
      */
     static function contentLength(string $content): int
     {
-        $text = preg_replace('/^\h*https?:\/\/\S+\.(?:gif|png|jpe?g|webp)(?:\?\S*)?\h*$/im', '', $content, self::MAX_IMAGE_COUNT);
+        [$text] = Room::splitLink($content);
+        $text = preg_replace('/^\h*https?:\/\/\S+\.(?:gif|png|jpe?g|webp)(?:\?\S*)?\h*$/im', '', $text, self::MAX_IMAGE_COUNT);
 
         return mb_strlen(trim((string) $text));
     }
@@ -1044,6 +1058,26 @@ class Post extends KModel
     public function linkPreview(): HasOne
     {
         return $this->hasOne(LinkPreview::class, 'url', 'last_link');
+    }
+
+    /**
+     * Returns the room the post links to.
+     *
+     * @return BelongsTo
+     */
+    public function room(): BelongsTo
+    {
+        return $this->belongsTo(Room::class, 'room_public_id', 'public_id');
+    }
+
+    /**
+     * Returns the public ID of the room the post links to.
+     *
+     * @return string|null
+     */
+    public function getRoomPublicIdAttribute(): ?string
+    {
+        return Room::publicIDFromLink($this->last_link);
     }
 
     /**
@@ -1351,6 +1385,7 @@ class Post extends KModel
             'cardSubject' => PostCard::loader($user),
             'reactions' => static::reactionsLoader($user),
             'poll' => fn (HasOne $poll) => $poll->with(PostPoll::resultEagerLoads($user)),
+            'room' => fn (BelongsTo $room) => $room->with(Room::eagerLoads()),
             'mentionModels',
             'hashtags.media',
             'parentPost' => $parentDepth > 0 ? fn (HasOne $hasOne) => $hasOne->forResource($user, $parentDepth - 1) : null,

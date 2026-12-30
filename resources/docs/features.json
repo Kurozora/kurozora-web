@@ -1525,6 +1525,53 @@
             }
         },
         {
+            "id": "social.rooms",
+            "label": "Watch together in sync",
+            "description": "Play, pause, and skip an episode at the same time as your friends, each in your own player.",
+            "support": {
+                "kurozora": {
+                    "value": true,
+                    "note": "Free, with the browser extension for Chrome and Firefox. Anyone with the link can join, even without an account, and chat next to the video. The iPhone, iPad and Mac app works as the remote and the chat."
+                },
+                "anidb": {
+                    "value": false
+                },
+                "myanimelist": {
+                    "value": false
+                },
+                "anilist": {
+                    "value": false
+                },
+                "anime-planet": {
+                    "value": false
+                },
+                "kitsu": {
+                    "value": false
+                },
+                "notify-moe": {
+                    "value": false
+                },
+                "imdb": {
+                    "value": false
+                },
+                "livechart": {
+                    "value": false
+                },
+                "simkl": {
+                    "value": false
+                },
+                "thetvdb": {
+                    "value": false
+                },
+                "tmdb": {
+                    "value": false
+                },
+                "trakt": {
+                    "value": false
+                }
+            }
+        },
+        {
             "id": "account.passkeys",
             "label": "Sign in with a passkey",
             "description": "Sign in with Face ID, Touch ID, or your device's screen lock instead of a password.",

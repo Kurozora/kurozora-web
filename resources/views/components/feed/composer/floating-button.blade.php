@@ -5,6 +5,7 @@
     $options = [
         ['icon' => 'archivebox', 'title' => __('Drafts'), 'action' => 'showDrafts($refs.floatingButton)'],
         ['icon' => 'gif', 'title' => __('GIF'), 'action' => 'startWithGif()'],
+        ['icon' => 'tv_fill', 'title' => __('Watch Together'), 'action' => 'showRoom($refs.floatingButton)'],
     ];
 @endphp
 

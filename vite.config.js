@@ -169,6 +169,7 @@ export default defineConfig({
                 'resources/js/online-now.js',
                 'resources/js/passkeys.js',
                 'resources/js/recap-share.js',
+                'resources/js/room.js',
                 'resources/js/sessions-map.js',
                 'resources/js/settings.js',
                 'resources/js/submenu.js',

@@ -1,4 +1,4 @@
-@props(['name', 'bannerUrl', 'bannerMedia' => null, 'profileUrl' => null, 'profileMedia' => null])
+@props(['name', 'bannerUrl', 'bannerMedia' => null, 'profileUrl' => null, 'profileMedia' => null, 'isRounded' => true])
 
 @php
     $bannerSrcset = $bannerMedia?->srcset();
@@ -6,7 +6,7 @@
 
 <div class="flex flex-nowrap">
     <picture
-        class="relative w-full aspect-video rounded-lg overflow-hidden"
+        class="relative w-full aspect-video overflow-hidden {{ $isRounded ? 'rounded-lg' : '' }}"
         style="{{ $bannerMedia?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
     >
         <img class="w-full h-full object-cover lazyload"
@@ -40,6 +40,6 @@
             </div>
         @endif
 
-        <div class="absolute top-0 left-0 h-full w-full border border-solid border-black/20 rounded-lg"></div>
+        <div class="absolute top-0 left-0 h-full w-full border border-solid border-black/20 {{ $isRounded ? 'rounded-lg' : '' }}"></div>
     </picture>
 </div>

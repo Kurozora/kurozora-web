@@ -37,7 +37,8 @@
     $canDelete = $authUser?->can('delete', $displayPost) ?? false;
     $showsFollowButton = $isDetailPage && (int) $displayPost->user_id !== $authUser?->id;
     $linkPreview = $displayPost->linkPreview;
-    $hasLinkPreview = $linkPreview && ($linkPreview->title || $linkPreview->media_url || $linkPreview->embed_html);
+    $room = $displayPost->room;
+    $hasLinkPreview = $room === null && $linkPreview && ($linkPreview->title || $linkPreview->media_url || $linkPreview->embed_html);
     $contentWarning = $displayPost->contentWarningFor($authUser);
     $card = \App\Support\PostCard::contentFor($displayPost);
     $lockup = [
@@ -47,6 +48,7 @@
         'glyphs' => $displayPost->glyphsForClient(),
         'hashtagIcons' => $displayPost->hashtagIconsForClient(),
         'hasLinkPreview' => $hasLinkPreview,
+        'roomLink' => $room === null ? null : $displayPost->last_link,
         'hearted' => $isHearted,
         'hearts' => $totalHearts,
         'reposted' => $isReposted,
@@ -218,6 +220,10 @@
                     <div class="pointer-events-auto">
                         {!! $linkPreview->render() !!}
                     </div>
+                @endif
+
+                @if ($room !== null)
+                    <x-feed.room-card class="mt-2 mb-2 pointer-events-auto" :room="$room" />
                 @endif
 
                 @if ($displayPost->poll)

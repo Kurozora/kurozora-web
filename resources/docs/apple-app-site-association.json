@@ -50,6 +50,10 @@
                     {
                         "/": "/seasons/*",
                         "comment": "Matches any URL whose path starts with /seasons/"
+                    },
+                    {
+                        "/": "/rooms/*",
+                        "comment": "Matches any URL whose path starts with /rooms/"
                     }
                 ],
                 "defaults": {

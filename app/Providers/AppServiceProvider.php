@@ -416,6 +416,10 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(20)->by('comments:' . ($request->user()?->id ?: $request->ip()));
         });
 
+        RateLimiter::for('api.rooms', function (Request $request) {
+            return Limit::perMinute(60)->by('rooms:' . ($request->user()?->id ?: $request->ip()));
+        });
+
         RateLimiter::for('api.search', function (Request $request) {
             return Limit::perMinute(60)->by('search:' . ($request->user()?->id ?: $request->ip()));
         });

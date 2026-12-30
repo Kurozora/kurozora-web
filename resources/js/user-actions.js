@@ -1056,7 +1056,7 @@ document.addEventListener('alpine:init', () => {
         },
     }))
 
-    Alpine.data('postLockup', ({ id, content, mentions, glyphs, hashtagIcons, hasLinkPreview, hearted, hearts, reposted, reposts, own, pinned, highlighted, bookmarked, muted, author, detailsUrl, shareTitle, authenticated, signInUrl }) => ({
+    Alpine.data('postLockup', ({ id, content, mentions, glyphs, hashtagIcons, hasLinkPreview, roomLink, hearted, hearts, reposted, reposts, own, pinned, highlighted, bookmarked, muted, author, detailsUrl, shareTitle, authenticated, signInUrl }) => ({
         displayContent: '',
         author,
         pinned,
@@ -1088,7 +1088,9 @@ document.addEventListener('alpine:init', () => {
 
         render(text) {
             content = text
-            const stripped = text.replace(/(?<!\]\()(?:https?|http):\/\/[\n\S]+$/, (match) => (window.markdown.isImageUrl(match) || !hasLinkPreview) ? match : '')
+            const trimmed = text.replace(/\/?\s*$/, '')
+            const written = roomLink !== null && trimmed.endsWith(roomLink) ? trimmed.slice(0, -roomLink.length) : text
+            const stripped = written.replace(/(?<!\]\()(?:https?|http):\/\/[\n\S]+$/, (match) => (window.markdown.isImageUrl(match) || !hasLinkPreview) ? match : '')
             this.displayContent = window.markdown.parse(stripped.trim(), 0, null, true, mentions, glyphs, hashtagIcons)
         },
 

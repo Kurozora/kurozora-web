@@ -67,6 +67,13 @@ Schedule::command('delete:stale_lyric_drafts')
     ->onOneServer();
 
 /**********************************************/
+// Delete rooms nobody joined in 30 days every day
+Schedule::command('delete:stale_rooms')
+    ->daily()
+    ->name('Delete stale rooms')
+    ->onOneServer();
+
+/**********************************************/
 // Delete uploaded images that weren't sent within an hour every five minutes
 Schedule::command('delete:stale_image_uploads')
     ->everyFiveMinutes()

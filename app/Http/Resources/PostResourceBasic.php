@@ -71,6 +71,10 @@ class PostResourceBasic extends JsonResource
         $relationships = [];
         $relationships = array_merge($relationships, $this->getUserDetails());
 
+        if ($this->resource->relationLoaded('room') && $this->resource->room !== null) {
+            $relationships = array_merge($relationships, $this->getRoomDetails());
+        }
+
         if (auth()->check()) {
             $resource['attributes'] = array_merge($resource['attributes'], $this->getUserSpecificDetails());
         }
@@ -108,6 +112,20 @@ class PostResourceBasic extends JsonResource
         return [
             'users' => [
                 'data' => UserResource::collection([$this->resource->user]),
+            ]
+        ];
+    }
+
+    /**
+     * Get the details of the room the post links to.
+     *
+     * @return array
+     */
+    private function getRoomDetails(): array
+    {
+        return [
+            'rooms' => [
+                'data' => RoomResource::collection([$this->resource->room]),
             ]
         ];
     }
