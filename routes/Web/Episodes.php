@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\API\v1\EpisodeController as EpisodeCommentController;
 use App\Http\Controllers\Web\EntryEditController;
 use App\Http\Controllers\Web\EpisodeController;
 use App\Http\Controllers\Web\ReviewController;
@@ -29,6 +30,13 @@ Route::prefix('/episodes')
                 ->where('section', 'cast|staff|reviews|suggested-episodes|viewings')
                 ->middleware('auth')
                 ->name('.section');
+
+            Route::get('/comments', [EpisodeCommentController::class, 'comments'])
+                ->name('.comments');
+
+            Route::post('/comments', [EpisodeCommentController::class, 'postComment'])
+                ->middleware(['auth', 'user.not-timed-out', 'throttle:api.comments'])
+                ->name('.comments.create');
 
             Route::get('/reviews', [ReviewController::class, 'episode'])
                 ->name('.reviews');

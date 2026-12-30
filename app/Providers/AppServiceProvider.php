@@ -85,6 +85,7 @@ use App\Models\UserWatchedEpisode;
 use App\Models\Video;
 use App\Models\View;
 use App\Observers\AnimeObserver;
+use App\Observers\CommentObserver;
 use App\Observers\ContributionObserver;
 use App\Observers\ContributionTranslationObserver;
 use App\Observers\PostObserver;
@@ -411,6 +412,10 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(120)->by('feed:' . ($request->user()?->id ?: $request->ip()));
         });
 
+        RateLimiter::for('api.comments', function (Request $request) {
+            return Limit::perMinute(20)->by('comments:' . ($request->user()?->id ?: $request->ip()));
+        });
+
         RateLimiter::for('api.search', function (Request $request) {
             return Limit::perMinute(60)->by('search:' . ($request->user()?->id ?: $request->ip()));
         });
@@ -466,6 +471,7 @@ class AppServiceProvider extends ServiceProvider
         Post::observe(UserStateObserver::class);
         Reaction::observe(UserStateObserver::class);
         Reaction::observe(ReactionObserver::class);
+        Comment::observe(CommentObserver::class);
         Comment::observe(ModerationObserver::class);
         Post::observe(ModerationObserver::class);
         MediaRating::observe(ModerationObserver::class);
@@ -705,7 +711,6 @@ class AppServiceProvider extends ServiceProvider
                 Word::class,
             ],
             ModerationPolicy::class => [
-                Comment::class,
                 Hashtaggable::class,
                 Hashtag::class,
                 LinkPreview::class,

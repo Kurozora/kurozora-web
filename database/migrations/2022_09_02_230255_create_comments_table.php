@@ -19,8 +19,12 @@ return new class extends Migration
             $table->id();
             $table->unsignedBigInteger('comment_id')->nullable();
             $table->unsignedBigInteger('user_id');
-            $table->morphs('commentable');
+            $table->string('commentable_type');
+            $table->unsignedBigInteger('commentable_id');
+            $table->unsignedInteger('position')->default(0);
             $table->text('content');
+            $table->text('content_markdown');
+            $table->text('content_html');
             $table->boolean('is_spoiler')->default(false);
             $table->boolean('is_nsfw')->default(false);
             $table->boolean('is_nsfl')->default(false);
@@ -34,6 +38,11 @@ return new class extends Migration
         });
 
         Schema::table(Comment::TABLE_NAME, function (Blueprint $table) {
+            // Set index key constraints
+            $table->index(['commentable_type', 'commentable_id', 'position']);
+            $table->index('created_at');
+            $table->index('deleted_at');
+
             // Set foreign key constraints
             $table->foreign('comment_id')
                 ->references('id')

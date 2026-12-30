@@ -61,6 +61,18 @@ Route::prefix('/episodes')
                     ->middleware('auth.kurozora:optional')
                     ->name('.posts');
 
+                Route::get('/comments', [EpisodeController::class, 'comments'])
+                    ->middleware('auth.kurozora:optional')
+                    ->name('.comments');
+
+                Route::post('/comments', [EpisodeController::class, 'postComment'])
+                    ->middleware(['auth.kurozora', 'user.not-timed-out', 'throttle:api.comments'])
+                    ->name('.comments.create');
+
+                Route::get('/comment-activity', [EpisodeController::class, 'commentActivity'])
+                    ->middleware('auth.kurozora:optional')
+                    ->name('.comment-activity');
+
                 Route::get('/history', [HistoryController::class, 'episode'])
                     ->middleware(['auth.kurozora', 'can:edit-catalog'])
                     ->withTrashed()

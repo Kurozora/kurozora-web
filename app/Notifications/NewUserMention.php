@@ -2,6 +2,7 @@
 namespace App\Notifications;
 
 use App\Models\Comment;
+use App\Models\Episode;
 use App\Models\Post;
 use App\Models\User;
 use App\Notifications\Concerns\BroadcastsAsNotification;
@@ -117,20 +118,36 @@ class NewUserMention extends Notification
      */
     public function toDatabase(mixed $notifiable): array
     {
-        $modelID = $this->model->getKey();
-
-        if ($this->model instanceof Comment) {
-            $link = route('comment', $modelID);
-        } else {
-            $link = route('api.feed.messages.details', $modelID);
-        }
-
         return [
             'title' => $this->model->user->username . ' mentioned you',
             'message' => $this->model->content,
-            'link' => $link,
+            'link' => $this->link(),
             'type' => 'mention'
         ];
+    }
+
+    /**
+     * Returns the link to what the user was mentioned in.
+     *
+     * @return string
+     */
+    private function link(): string
+    {
+        return $this->model instanceof Comment
+            ? route('episodes.details', $this->commentedEpisode())
+            : route('api.feed.messages.details', $this->model->getKey());
+    }
+
+    /**
+     * Returns the episode the comment is on.
+     *
+     * @return Episode
+     */
+    private function commentedEpisode(): Episode
+    {
+        return $this->model->commentable()
+            ->withoutGlobalScopes()
+            ->firstOrFail();
     }
 
     /**
@@ -142,20 +159,7 @@ class NewUserMention extends Notification
      */
     public function toBroadcast(mixed $notifiable): BroadcastMessage
     {
-        $modelID = $this->model->getKey();
-
-        if ($this->model instanceof Comment) {
-            $link = route('comment', $modelID);
-        } else {
-            $link = route('api.feed.messages.details', $modelID);
-        }
-
-        return new BroadcastMessage([
-            'title' => $this->model->user->username . ' mentioned you',
-            'message' => $this->model->content,
-            'link' => $link,
-            'type' => 'mention',
-        ]);
+        return new BroadcastMessage($this->toDatabase($notifiable));
     }
 
     /**
@@ -167,11 +171,12 @@ class NewUserMention extends Notification
      */
     public function toApn(User $notifiable): ApnMessage
     {
-        $customValues = ['notification_id' => $this->id];
-
-        if ($this->model instanceof Post) {
-            $customValues['path'] = 'feed/' . $this->model->getKey();
-        }
+        $customValues = [
+            'notification_id' => $this->id,
+            'path' => $this->model instanceof Comment
+                ? 'episodes/' . $this->commentedEpisode()->public_id
+                : 'feed/' . $this->model->getKey(),
+        ];
 
         return ApnMessage::create()
             ->title($this->model->user->username . ' mentioned you')

@@ -9,6 +9,7 @@ use App\Models\EmojiPack;
 use App\Models\Sticker;
 use App\Models\StickerPack;
 use App\Models\User;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 
 class GlyphCatalog
@@ -57,6 +58,44 @@ class GlyphCatalog
             ->flatMap(fn (array $pack) => $pack['glyphs'])
             ->whereIn('token', $tokens)
             ->keyBy('token')
+            ->all();
+    }
+
+    /**
+     * The stickers and custom emoji a text uses, by token.
+     *
+     * @param string|null $text
+     *
+     * @return array
+     */
+    public static function usedIn(?string $text): array
+    {
+        preg_match_all('/:([\w+\-]+):/', (string) $text, $matches);
+
+        $tokens = array_unique($matches[1]);
+
+        if ($tokens === []) {
+            return [];
+        }
+
+        return array_map(
+            fn (array $glyph) => Arr::only($glyph, ['url', 'alt', 'staticUrl']),
+            static::find($tokens)
+        );
+    }
+
+    /**
+     * The stickers and custom emoji a text uses, for the API.
+     *
+     * @param string|null $text
+     *
+     * @return array
+     */
+    public static function attributesFor(?string $text): array
+    {
+        return collect(static::usedIn($text))
+            ->map(fn (array $glyph, string $token) => ['token' => $token] + $glyph)
+            ->values()
             ->all();
     }
 

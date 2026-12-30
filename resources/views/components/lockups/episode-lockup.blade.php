@@ -13,7 +13,7 @@
 @endphp
 
 <div {{ $attributes->merge(['class' => $class . ' group/lockup']) }} data-episode-lockup>
-    <div class="flex flex-nowrap">
+    <div class="flex flex-nowrap" data-episode-lockup-image>
         <picture
             class="relative w-full aspect-video rounded-lg overflow-hidden"
             style="{{ $bannerMedia?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
@@ -26,7 +26,7 @@
 
     <x-catalog-link class="absolute bottom-0 w-full h-full" :model="$episode"></x-catalog-link>
 
-    <div class="absolute top-0 left-0 w-full aspect-video pointer-events-none">
+    <div class="absolute top-0 left-0 w-full aspect-video pointer-events-none" data-episode-lockup-menu>
         <div class="absolute bottom-2 right-2">
             <button
                 type="button"
@@ -43,7 +43,7 @@
         </div>
     </div>
 
-    <div class="relative flex grow mt-2">
+    <div class="relative flex grow mt-2" data-episode-lockup-text>
         <div class="flex flex-col w-full gap-2 justify-between">
             <div>
                 <div>
@@ -63,7 +63,7 @@
                 <div class="mt-1">
                     <a class="text-xs text-tint font-semibold line-clamp-2" title="{{ $animeTitle }}" href="{{ route('anime.details', $episode->anime) }}" wire:navigate>{{ $animeTitle }}</a>
 
-                    <p class="text-xs line-clamp-2" title="{{ $episode->started_at?->format('F d, Y H:i:s') }}">{{ __(':x views', ['x' => number_format($episode->view_count)]) . ' · ' . $episode->started_at?->toFormattedDateString() }}</p>
+                    <p class="text-xs line-clamp-2" data-episode-lockup-details title="{{ $episode->started_at?->format('F d, Y H:i:s') }}">{{ __(':x views', ['x' => number_format($episode->view_count)]) . ' · ' . $episode->started_at?->toFormattedDateString() }}</p>
                 </div>
             </div>
 

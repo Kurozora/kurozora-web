@@ -5,5 +5,5 @@
         </x-slot:title>
     </x-section-nav>
 
-    <x-rows.episode-lockup :episodes="collect([$nextEpisode])" :is-row="false" />
+    <x-rows.episode-lockup :episodes="collect([$nextEpisode])" :is-row="false" data-episode-row />
 </section>

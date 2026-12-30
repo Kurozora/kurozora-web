@@ -6,7 +6,6 @@ use App\Enums\MentionableType;
 use App\Enums\PostAudience;
 use App\Enums\PostReplyPermission;
 use App\Enums\ReactionType;
-use App\Enums\ReportReason;
 use App\Enums\SpoilerSubjectType;
 use App\Jobs\ResolveLinkPreviewJob;
 use App\Notifications\NewFeedMessageReply;
@@ -19,6 +18,7 @@ use App\Support\PostCard;
 use App\Support\SpoilerSubjects;
 use App\Traits\Model\Bookmarkable;
 use App\Traits\Model\HasViews;
+use App\Traits\Model\HidesMutedContent;
 use App\Traits\Model\Muteable;
 use App\Traits\Model\Reactable;
 use Closure;
@@ -47,6 +47,7 @@ class Post extends KModel
     use Bookmarkable,
         HasFactory,
         HasViews,
+        HidesMutedContent,
         Muteable,
         Reactable,
         Searchable;
@@ -207,7 +208,7 @@ class Post extends KModel
      * @return Post
      * @throws AuthorizationException
      */
-    static function createFor(User $user, array $attributes): Post
+    public static function createFor(User $user, array $attributes): Post
     {
         $parentID = $attributes['parent_id'] ?? null;
         $content = $attributes['content'] ?? null;
@@ -714,7 +715,7 @@ class Post extends KModel
      *
      * @return array
      */
-    static function lockupEagerLoads(?User $authUser): array
+    public static function lockupEagerLoads(?User $authUser): array
     {
         $reactionsLoader = static::reactionsLoader($authUser);
 
@@ -799,7 +800,7 @@ class Post extends KModel
      *
      * @return int
      */
-    static function maxContentLength(): int
+    public static function maxContentLength(): int
     {
         return auth()->user()?->is_subscribed
             ? Post::MAX_CONTENT_LENGTH_PLUS
@@ -841,7 +842,7 @@ class Post extends KModel
      *
      * @return bool
      */
-    function isReply(): bool
+    public function isReply(): bool
     {
         return $this->parent_post_id !== null && $this->is_reply;
     }
@@ -861,7 +862,7 @@ class Post extends KModel
      *
      * @return BelongsTo
      */
-    function user(): BelongsTo
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
@@ -871,7 +872,7 @@ class Post extends KModel
      *
      * @return HasOne
      */
-    function parentPost(): HasOne
+    public function parentPost(): HasOne
     {
         return $this->hasOne(Post::class, 'id', 'parent_post_id');
     }
@@ -881,7 +882,7 @@ class Post extends KModel
      *
      * @return HasMany
      */
-    function replies(): HasMany
+    public function replies(): HasMany
     {
         return $this->hasMany(Post::class, 'parent_post_id')
             ->where('is_reply', '=', true);
@@ -892,7 +893,7 @@ class Post extends KModel
      *
      * @return HasMany
      */
-    function reposts(): HasMany
+    public function reposts(): HasMany
     {
         return $this->hasMany(Post::class, 'parent_post_id')
             ->where('is_repost', '=', true);
@@ -903,7 +904,7 @@ class Post extends KModel
      *
      * @return HasMany
      */
-    function simpleReposts(): HasMany
+    public function simpleReposts(): HasMany
     {
         return $this->hasMany(Post::class, 'parent_post_id')
             ->where('is_repost', '=', true)
@@ -918,7 +919,7 @@ class Post extends KModel
      *
      * @return HasMany
      */
-    function quoteReposts(): HasMany
+    public function quoteReposts(): HasMany
     {
         return $this->hasMany(Post::class, 'parent_post_id')
             ->where('is_repost', '=', true)
@@ -1223,18 +1224,7 @@ class Post extends KModel
      */
     public function glyphsForClient(): array
     {
-        preg_match_all('/:([\w+\-]+):/', (string) $this->content, $matches);
-
-        $tokens = array_unique($matches[1] ?? []);
-
-        if ($tokens === []) {
-            return [];
-        }
-
-        return array_map(
-            fn (array $glyph) => Arr::only($glyph, ['url', 'alt', 'staticUrl']),
-            GlyphCatalog::find($tokens)
-        );
+        return GlyphCatalog::usedIn($this->content);
     }
 
     /**
@@ -1245,10 +1235,7 @@ class Post extends KModel
     public function glyphAttributes(): array
     {
         return [
-            'glyphs' => collect($this->glyphsForClient())
-                ->map(fn (array $glyph, string $token) => ['token' => $token] + $glyph)
-                ->values()
-                ->all(),
+            'glyphs' => GlyphCatalog::attributesFor($this->content),
             'hashtagIcons' => collect($this->hashtagIconsForClient())
                 ->map(fn (string $url, string $name) => ['name' => $name, 'url' => $url])
                 ->values()
@@ -1416,21 +1403,7 @@ class Post extends KModel
             return $query;
         }
 
-        $pattern = $user->mutedWordsPattern();
-        $isMuted = function (Builder $query) use ($user, $pattern) {
-            $query->where($query->qualifyColumn('user_id'), '!=', $user->id)
-                ->where(function (Builder $query) use ($user, $pattern) {
-                    $query->whereIn($query->qualifyColumn('user_id'), $user->userMutes()->whereMorphedTo('muteable', User::class)->select('muteable_id'))
-                        ->orWhereIn($query->qualifyColumn('id'), $user->userMutes()->whereMorphedTo('muteable', Post::class)->select('muteable_id'))
-                        ->orWhereIn($query->qualifyColumn('id'), Report::where('user_id', '=', $user->id)
-                            ->where('reportable_type', '=', $this->getMorphClass())
-                            ->where('reason_key', '=', ReportReason::Spam)
-                            ->select('reportable_id'))
-                        ->when($pattern !== null, function (Builder $query) use ($pattern) {
-                            $query->orWhereRaw("REGEXP_LIKE(COALESCE({$query->qualifyColumn('content')}, ''), ?, 'i')", [$pattern]);
-                        });
-                });
-        };
+        $isMuted = $this->mutedCondition($user);
 
         return $query->whereNot($isMuted)
             ->when($checksParent, fn (Builder $query) => $query->whereDoesntHave('parentPost', $isMuted));

@@ -141,6 +141,7 @@ class EpisodeController extends Controller
             'videos' => $videos,
             'fallbackVideo' => $fallbackVideo,
             'defaultSource' => $videos->keys()->first(),
+            'commentActivity' => $episode->commentActivity($user),
             'timestamp' => $request->integer('t'),
             'reviewBoxID' => str()->random(20),
             'ratingRestriction' => $user === null ? null : $episode->ratingRestriction(hasWatched: $episode->viewingsCount > 0),

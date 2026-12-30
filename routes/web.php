@@ -79,6 +79,7 @@ require 'Web/App Icon.php';
 require 'Web/Cards.php';
 require 'Web/Charts.php';
 require 'Web/Characters.php';
+require 'Web/Comments.php';
 require 'Web/Compare.php';
 require 'Web/Contributions.php';
 require 'Web/Digest.php';

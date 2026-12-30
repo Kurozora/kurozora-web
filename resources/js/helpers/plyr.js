@@ -175,6 +175,38 @@ export default class PlyrManager {
         currentTime: 0
     }
 
+    /**
+     * The options of a player that shares its stage with comments.
+     *
+     * @type {Object}
+     */
+    static stageOptions = {
+        controls: [
+            'play-large',
+            'restart',
+            'rewind',
+            'play',
+            'fast-forward',
+            'progress',
+            'mute',
+            'volume',
+            'current-time',
+            'duration',
+            'captions',
+            'download',
+            'screenshot',
+            'settings',
+            'pip',
+            'airplay',
+            'fullscreen',
+        ],
+        fullscreen: {
+            container: '[data-watch-stage]',
+            iosNative: false,
+        },
+        invertTime: false,
+    }
+
     // MARK: - Initializers
     /**
      * Create a new instance of Kurozora Player.
@@ -195,6 +227,11 @@ export default class PlyrManager {
 
         // Merge options.
         this.playerOptions = this.#merge(this.playerOptions, options)
+
+        // Full screen and the controls include the comments beside the player.
+        if (videoElement.closest('[data-watch-stage]')) {
+            this.playerOptions = this.#merge(this.playerOptions, PlyrManager.stageOptions)
+        }
 
         // For more options see: https://github.com/sampotts/plyr/#options
         if (is.youTube(this.#url) || is.iframe(this.#videoElement)) {
@@ -293,6 +330,7 @@ export default class PlyrManager {
      */
     #setupPlayer() {
         this.#player.on('ready', (event) => {
+            this.#player.elements.container.plyr = this.#player
             this.#storage = new Storage(this.#player)
 
             // Add audio settings

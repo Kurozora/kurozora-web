@@ -12,18 +12,11 @@ use Meilisearch\Exceptions\TimeOutException;
 class SuggestedEpisodes extends Component
 {
     /**
-     * The title the suggestions are searched by.
+     * The episode the suggestions are for.
      *
-     * @var string $title
+     * @var Episode $episode
      */
-    public string $title;
-
-    /**
-     * The id of the episode airing next.
-     *
-     * @var int|string|null $nextEpisodeID
-     */
-    public int|string|null $nextEpisodeID;
+    public Episode $episode;
 
     /**
      * The suggested episodes.
@@ -42,14 +35,12 @@ class SuggestedEpisodes extends Component
     /**
      * Create a new component instance.
      *
-     * @param string          $title
-     * @param int|string|null $nextEpisodeId
-     * @param string|null     $refreshUrl
+     * @param Episode     $episode
+     * @param string|null $refreshUrl
      */
-    public function __construct(string $title, int|string|null $nextEpisodeId = null, ?string $refreshUrl = null)
+    public function __construct(Episode $episode, ?string $refreshUrl = null)
     {
-        $this->title = $title;
-        $this->nextEpisodeID = $nextEpisodeId;
+        $this->episode = $episode;
         $this->refreshUrl = $refreshUrl;
         $this->episodes = $this->loadEpisodes();
     }
@@ -81,15 +72,12 @@ class SuggestedEpisodes extends Component
      */
     protected function loadEpisodes(): Collection
     {
-        $title = trim(mb_substr($this->title, 0, 20, 'UTF-8'));
-
-        if ($title === '') {
+        if (trim((string) $this->episode->title) === '') {
             return collect();
         }
 
         try {
-            return Episode::search($title)
-                ->take(10)
+            return $this->episode->searchSimilar()
                 ->query(function ($query) {
                     $query->with([
                         'anime' => function ($query) {

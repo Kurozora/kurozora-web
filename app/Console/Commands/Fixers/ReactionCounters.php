@@ -3,6 +3,7 @@
 namespace App\Console\Commands\Fixers;
 
 use App\Enums\ReactionType;
+use App\Models\Comment;
 use App\Models\MediaRating;
 use App\Models\ParentalGuideEntry;
 use App\Models\Post;
@@ -33,6 +34,7 @@ class ReactionCounters extends Command
      * @var array
      */
     const array SOURCES = [
+        Comment::class => ['likes_count' => ReactionType::Heart],
         Post::class => ['hearts_count' => ReactionType::Heart, 'reactions_count' => null],
         MediaRating::class => ['helpful_count' => ReactionType::Helpful, 'unhelpful_count' => ReactionType::Unhelpful],
         ParentalGuideEntry::class => ['helpful_count' => ReactionType::Helpful, 'unhelpful_count' => ReactionType::Unhelpful],

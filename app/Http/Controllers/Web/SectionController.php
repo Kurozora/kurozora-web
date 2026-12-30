@@ -288,7 +288,7 @@ class SectionController extends Controller
             'cast' => new CastSection(UserLibraryKind::Anime, $episode),
             'staff' => new StaffSection(UserLibraryKind::Anime, $episode),
             'reviews' => new ReviewsSection($episode, $this->requestedReviewBox($request)),
-            'suggested-episodes' => new SuggestedEpisodes($episode->title, $episode->next_episode_id, route('episodes.section', [$episode, 'suggested-episodes'], false)),
+            'suggested-episodes' => new SuggestedEpisodes($episode, route('episodes.section', [$episode, 'suggested-episodes'], false)),
             'viewings' => new ViewingsSection($episode),
         });
     }

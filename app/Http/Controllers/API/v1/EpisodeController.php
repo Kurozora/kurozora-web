@@ -8,10 +8,13 @@ use App\Events\ModelViewed;
 use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GetCastRequest;
+use App\Http\Requests\GetCommentsRequest;
 use App\Http\Requests\GetIndexRequest;
 use App\Http\Requests\GetPaginatedRequest;
 use App\Http\Requests\MarkEpisodeAsWatchedRequest;
+use App\Http\Requests\PostCommentRequest;
 use App\Http\Requests\RateModelRequest;
+use App\Http\Resources\CommentResource;
 use App\Http\Resources\EpisodeResource;
 use App\Http\Resources\LanguageResource;
 use App\Http\Resources\MediaRatingResource;
@@ -20,6 +23,7 @@ use App\Http\Resources\MediaStaffResource;
 use App\Http\Resources\PostResource;
 use App\Http\Resources\ShowCastResourceIdentity;
 use App\Models\Anime;
+use App\Models\Comment;
 use App\Models\Episode;
 use App\Models\MediaRating;
 use App\Models\Post;
@@ -293,10 +297,7 @@ class EpisodeController extends Controller
 
     public function suggestions(Episode $episode): JsonResponse
     {
-        $title = mb_convert_encoding(substr($episode->title, 0, 20), 'UTF-8', mb_list_encodings());
-
-        $suggestedEpisodes = Episode::search($title)
-            ->take(10)
+        $suggestedEpisodes = $episode->searchSimilar()
             ->query(function ($query) {
                 $query->with([
                     'anime' => function ($query) {
@@ -493,6 +494,87 @@ class EpisodeController extends Controller
         return JSONResult::success([
             'data' => PostResource::collection($posts),
             'next' => empty($nextPageURL) ? null : $nextPageURL
+        ]);
+    }
+
+    /**
+     * Returns the comments on an episode.
+     *
+     * @param GetCommentsRequest $request
+     * @param Episode            $episode
+     *
+     * @return JsonResponse
+     */
+    public function comments(GetCommentsRequest $request, Episode $episode): JsonResponse
+    {
+        $data = $request->validated();
+        $user = auth()->user();
+
+        $comments = $episode->comments()
+            ->noReplies()
+            ->visibleTo($user)
+            ->forResource($user)
+            ->when(isset($data['from']), fn ($query) => $query->where('position', '>=', $data['from']))
+            ->when(isset($data['to']), fn ($query) => $query->where('position', '<', $data['to']));
+
+        match ($data['sort'] ?? 'position') {
+            'likes' => $comments->orderByDesc('likes_count')->orderByDesc('id'),
+            'recent' => $comments->orderByDesc('id'),
+            default => $comments->orderBy('position')->orderBy('id'),
+        };
+
+        $comments = $comments->cursorPaginate($data['limit'] ?? 25)
+            ->appends($data);
+
+        $wellLikedIDs = $episode->wellLikedCommentIDs();
+
+        foreach ($comments as $comment) {
+            $comment->isWellLiked = in_array($comment->id, $wellLikedIDs);
+        }
+
+        $nextPageURL = str_replace($request->root(), '', $comments->nextPageUrl() ?? '');
+
+        return JSONResult::success([
+            'data' => CommentResource::collection($comments),
+            'next' => empty($nextPageURL) ? null : $nextPageURL
+        ]);
+    }
+
+    /**
+     * Comments on a moment of an episode, or replies to one of its comments.
+     *
+     * @param PostCommentRequest $request
+     * @param Episode            $episode
+     *
+     * @return JsonResponse
+     * @throws AuthorizationException
+     */
+    public function postComment(PostCommentRequest $request, Episode $episode): JsonResponse
+    {
+        $data = $request->validated();
+        $user = auth()->user();
+        $attributes = ['is_spoiler' => (bool) ($data['is_spoiler'] ?? false)];
+
+        $comment = isset($data['parent_id'])
+            ? $episode->comments()->findOrFail($data['parent_id'])->replyAsUser($user, $data['content'], $attributes)
+            : $episode->commentAsUser($user, $data['content'], [...$attributes, 'position' => $data['position']]);
+
+        return JSONResult::success([
+            'data' => CommentResource::collection([Comment::forResource($user)->findOrFail($comment->id)]),
+        ]);
+    }
+
+    /**
+     * Returns the number of comments on each moment of an episode.
+     *
+     * @param Episode $episode
+     *
+     * @return JsonResponse
+     */
+    public function commentActivity(Episode $episode): JsonResponse
+    {
+        return JSONResult::success([
+            'data' => $episode->commentActivity(auth()->user()),
         ]);
     }
 

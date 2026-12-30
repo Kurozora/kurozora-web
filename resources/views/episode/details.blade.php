@@ -37,7 +37,7 @@
     </x-slot:meta>
 
     <x-slot:styles>
-        @vite(['resources/css/watch.css', 'resources/css/chat.css'])
+        @vite(['resources/css/watch.css', 'resources/css/episode.css'])
     </x-slot:styles>
 
     <x-slot:appArgument>
@@ -45,125 +45,62 @@
     </x-slot:appArgument>
 
     <x-slot:scripts>
-        @vite(['resources/js/watch.js', 'resources/js/chat.js'])
+        @vite(['resources/js/emoji.js', 'resources/js/episode.js', 'resources/js/watch.js'])
     </x-slot:scripts>
 
-    @php
-        $episodeBannerSrcset = $episode->getFirstMedia(\App\Enums\MediaCollection::Banner)?->srcset();
-        $seasonPosterSrcset = $season->getFirstMedia(\App\Enums\MediaCollection::Poster)?->srcset();
-    @endphp
+    @php($hasVideo = $videos->isNotEmpty() || $fallbackVideo !== null)
 
     <main x-data>
         <div
-            class="relative w-full"
-            x-bind:class="{'lg:pt-4': !theaterMode, '': theaterMode}"
-{{--        preferredVideoSource: $persist(@entangle('preferredVideoSource').live),--}}
             x-data="{
                 preferredVideoSource: $persist('Default'),
-                sources: {{ Js::from($videos->keys()->all()) }},
-                theaterMode: $persist(false),
-                showChat: $persist(false)
+                isCompact: $persist(false).as('_x_compactComments'),
+                showsTime: $persist(true).as('_x_showCommentTime'),
+                sources: {{ Js::from($videos->keys()->all()) }}
             }"
             x-init="if (!sources.includes(preferredVideoSource) && {{ Js::from($defaultSource) }} !== null) preferredVideoSource = {{ Js::from($defaultSource) }}"
+            data-watch
+            data-chat
+            data-danmaku
+            data-time
+            x-bind:data-compact="isCompact"
+            x-bind:data-time="showsTime"
+            data-has-controls
+            @if ($hasVideo) data-plays-video @endif
         >
-            <div class="xl:safe-area-inset">
-                <div
-                    class="flex flex-col lg:flex-row"
-                    x-bind:class="{'lg:pl-4 lg:pr-4 lg:gap-6': !theaterMode, '': theaterMode}"
-                >
-                    {{-- Video --}}
-                    <section
-                        class="w-full"
-                        x-bind:class="{
-                            'max-w-7xl': !theaterMode,
-                            '': theaterMode || !showChat,
-                            'lg:w-3/4': theaterMode && showChat
-                        }"
-                    >
-                        <article
-                            x-bind:style="theaterMode && {'height': '56.2vw', 'max-height': 'calc(100vh - 169px)'}"
-                        >
-                            <div
-                                class="relative w-full h-full overflow-hidden z-0"
-                                :class="{'lg:rounded-3xl lg:natural-shadow': !theaterMode, '': theaterMode}"
-                                style="{{ $episode->getFirstMedia(\App\Enums\MediaCollection::Banner)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
-                            >
-                                <div class="relative w-full h-full overflow-hidden z-10">
-                                    @foreach ($videos as $sourceKey => $video)
-                                        <template x-if="preferredVideoSource === {{ Js::from($sourceKey) }}">
-                                            <div class="w-full h-full">
-                                                {!! $video->getEmbed(['currentTime' => $timestamp]) !!}
-                                            </div>
-                                        </template>
-                                    @endforeach
+            {{-- Theater mode applies before the first paint --}}
+            <script>
+                (function (page) {
+                    try {
+                        page.toggleAttribute('data-theater', page.hasAttribute('data-plays-video') && localStorage.getItem('_x_theaterMode') === 'true')
+                        page.toggleAttribute('data-chat', localStorage.getItem('_x_showChat') !== 'false')
+                    } catch (error) {
+                    }
+                })(document.currentScript.parentElement)
+            </script>
 
-                                    <template x-if="!sources.includes(preferredVideoSource)">
-                                        <div class="w-full h-full">
-                                            @if ($videos->isNotEmpty())
-                                                {!! $videos->first()->getEmbed(['currentTime' => $timestamp]) !!}
-                                            @elseif ($fallbackVideo)
-                                                {!! $fallbackVideo->getEmbed(['currentTime' => $timestamp]) !!}
-                                            @else
-                                                <x-picture
-                                                    class="h-full"
-                                                    style="{{ $episode->getFirstMedia(\App\Enums\MediaCollection::Banner)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
-                                                >
-                                                    <img class="w-full h-full aspect-video object-cover lazyload" data-sizes="auto" data-src="{{ $episode->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? $anime->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? asset('images/placeholders/anime_banner.webp') }}" @if ($episodeBannerSrcset) data-srcset="{{ $episodeBannerSrcset }}" @endif alt="{{ $episode->title }} Banner" title="{{ $episode->title }}">
-                                                </x-picture>
-                                            @endif
-                                        </div>
-                                    </template>
-                                </div>
-                            </div>
-                        </article>
-                    </section>
+            <x-episode.stage :episode="$episode" :videos="$videos" :fallback-video="$fallbackVideo" :activity="$commentActivity" :timestamp="$timestamp" />
 
-                    {{-- Chat Box --}}
-                    <section
-                        class="border border-primary overflow-hidden aspect-video"
-                        x-bind:class="{
-                            'lg:w-1/2 lg:rounded-3xl lg:shadow-md': !theaterMode,
-                            'lg:w-1/4': theaterMode
-                        }"
-                        x-bind:style="theaterMode && {'height': '56.2vw', 'max-height': 'calc(100vh - 169px)'}"
-                        x-show="theaterMode ? showChat : true"
-                    >
-                        <livewire:components.chat-box :model="$episode" />
-                    </section>
-                </div>
-            </div>
-
-            <div
-                class="flex flex-col justify-between gap-6 pt-6 lg:flex-row"
-                x-bind:class="{'': !theaterMode, 'lg:pt-4': theaterMode}"
-            >
-                <div
-                    class="flex flex-col gap-6 lg:w-3/4"
-                    x-bind:class="{'max-w-7xl': !theaterMode, '': theaterMode}"
-                >
+            <div data-watch-details>
+                <div class="flex flex-col gap-6 pt-4 min-w-0">
                     {{-- Bio lockup --}}
                     <section class="xl:safe-area-inset" data-episode-lockup>
-                        <div class="flex flex-row flex-wrap justify-between gap-1 pl-4 pr-4 sm:flex-nowrap lg:pr-0">
-                            <div class="flex justify-between gap-1 w-full">
-                                <div class="flex flex-nowrap">
-                                    <picture
-                                        class="relative shrink-0 w-28 h-40 mr-2 rounded-lg overflow-hidden"
-                                        style="{{ $season->getFirstMedia(\App\Enums\MediaCollection::Poster)?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
-                                    >
-                                        <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $season->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? $anime->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/placeholders/anime_poster.webp') }}" @if ($seasonPosterSrcset) data-srcset="{{ $seasonPosterSrcset }}" @endif alt="{{ $season->title }} Poster" title="{{ $season->title }}">
+                        <div class="flex flex-col justify-between gap-4 pl-4 pr-4 lg:flex-row">
+                            <div class="flex gap-3 min-w-0">
+                                <a class="shrink-0" href="{{ route('anime.details', $anime) }}" wire:navigate data-watch-poster>
+                                    <x-lockups.media-poster :model="$season->getFirstMedia(\App\Enums\MediaCollection::Poster) === null ? $anime : $season" :kind="\App\Enums\UserLibraryKind::Anime" />
+                                </a>
 
-                                        <div class="absolute top-0 left-0 h-full w-full border border-solid border-black/20 rounded-lg"></div>
-                                    </picture>
+                                <div class="min-w-0">
+                                    <h1 class="font-semibold text-lg leading-tight">{{ $episode->title }}</h1>
 
-                                    <div class="flex flex-col gap-1">
-                                        <p class="font-semibold text-lg leading-tight break-all">{{ $episode->title }}</p>
-{{--                                    <p class="">6.1K Watched</p>--}}
-                                        <p class="">{{ $episode->view_count ? __(':x views', ['x' => number_format($episode->view_count)]) . ' ' : '' }}<span>{{ $episode->started_at?->toFormattedDateString() }}</span></p>
-                                    </div>
+                                    <p class="mt-1 text-sm text-secondary">{{ collect([$episode->view_count ? __(':x views', ['x' => number_format($episode->view_count)]) : null, $episode->started_at?->toFormattedDateString(), $episode->duration_string])->filter()->join(' · ') }}</p>
                                 </div>
+                            </div>
 
+                            <div class="flex items-center justify-between gap-2 shrink-0 h-8">
                                 <div
-                                    class="flex flex-nowrap justify-end gap-1 h-10"
+                                    class="flex flex-nowrap items-center gap-2"
                                     x-data="titleActions({{ Js::from(['type' => $anime->getMorphClass(), 'id' => $anime->id, 'tracking' => $isTracking, 'favorited' => false, 'reminded' => $isReminded]) }})"
                                     x-on:library-updated.window="syncLibrary($event.detail)"
                                     x-on:title-reminded.window="syncReminder($event.detail)"
@@ -183,41 +120,26 @@
                                         @svg('bell', 'fill-current', ['width' => '44', 'x-show' => '!reminded'] + ($isReminded ? ['style' => 'display: none;'] : []))
                                     </x-circle-button>
                                 </div>
-                            </div>
 
-                            <div class="w-full sm:w-auto">
-                                <div class="flex flex-nowrap justify-end gap-1 h-10">
-                                    {{-- Chat Toggle --}}
-                                    <x-circle-button
-                                        x-on:click="showChat = !showChat"
-                                        x-bind:title="showChat ? '{{ __('Close Chat') }}' : '{{ __('Open Chat') }}'"
-                                        x-show="theaterMode"
-                                    >
-                                        <template x-if="!showChat">
-                                            @svg('bubble_left_and_bubble_right', 'fill-current', ['width' => '28'])
-                                        </template>
+                                <div class="flex flex-nowrap items-center gap-2">
+                                    {{-- Theater mode of a video with its own controls --}}
+                                    @if ($videos->isNotEmpty())
+                                        <div class="hidden gap-2 lg:flex" data-watch-frame-controls>
+                                            <x-circle-button type="button" :title="__('Comments')" :aria-label="__('Comments')" data-watch-toggle="chat">
+                                                @svg('bubble_left_and_bubble_right_fill', 'fill-current', ['width' => '28'])
+                                            </x-circle-button>
 
-                                        <template x-if="showChat">
-                                            @svg('bubble_left_and_bubble_right_fill', 'fill-current', ['width' => '28'])
-                                        </template>
-                                    </x-circle-button>
+                                            <x-circle-button type="button" :title="__('Theater Mode')" :aria-label="__('Theater Mode')" data-watch-toggle="theater">
+                                                @svg('rectangle_fill', 'fill-current', ['width' => '28', 'data-watch-icon' => 'off'])
+                                                @svg('rectangle_inset_topleft_filled', 'fill-current', ['width' => '28', 'data-watch-icon' => 'on'])
+                                            </x-circle-button>
+                                        </div>
+                                    @endif
 
                                     {{-- Video Source --}}
-                                    <x-episode.video-sources :model="$episode" />
-
-                                    {{-- Theater Mode --}}
-                                    <x-circle-button
-                                        x-on:click="theaterMode = !theaterMode"
-                                        x-bind:title="theaterMode ? '{{ __('Theater Mode') }}' : '{{ __('Default Mode') }}'"
-                                    >
-                                        <template x-if="theaterMode">
-                                            @svg('rectangle_inset_topleft_filled', 'fill-current', ['width' => '28'])
-                                        </template>
-
-                                        <template x-if="!theaterMode">
-                                            @svg('rectangle_fill', 'fill-current', ['width' => '28'])
-                                        </template>
-                                    </x-circle-button>
+                                    @if ($videos->count() > 1)
+                                        <x-episode.video-sources :model="$episode" />
+                                    @endif
 
                                     {{-- Edit --}}
                                     @can('contribute')
@@ -234,10 +156,6 @@
 
                                     {{-- More Options --}}
                                     <x-catalog-more-button :model="$episode" :color="null" is-inline />
-
-{{--                                        <button class="block w-full pl-4 pr-4 pt-2 pb-2 bg-secondary text-red-500 text-xs text-center font-semibold hover:bg-tertiary focus:bg-secondary">--}}
-{{--                                            {{ __('Report') }}--}}
-{{--                                        </button>--}}
                                 </div>
                             </div>
                         </div>
@@ -439,17 +357,18 @@
                     <x-staff-section :kind="\App\Enums\UserLibraryKind::Anime" :model="$episode" />
                 </div>
 
-                <div class="flex flex-col gap-4 pb-4 lg:w-1/4">
+                <div class="flex flex-col gap-4 pt-4 pb-4 min-w-0" data-watch-side>
                     @if ($nextEpisode)
                         <x-episode.up-next :next-episode="$nextEpisode" />
                     @endif
 
-                    <x-episode.suggested-episodes :title="$episode->title" :next-episode-id="$episode->next_episode_id" :refresh-url="$suggestedRefreshUrl" />
+                    <x-episode.suggested-episodes :episode="$episode" :refresh-url="$suggestedRefreshUrl" />
                 </div>
             </div>
         </div>
 
         <x-reviews.report-modal />
+        <x-episode.comment-modals />
 
         <livewire:components.review-box :review-box-id="$reviewBoxID" :model-id="$episode->id" :model-type="$episode->getMorphClass()" :user-rating="$userRating->first()" :rating-restriction="$ratingRestriction" />
     </main>

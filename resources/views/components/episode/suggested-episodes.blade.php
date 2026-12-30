@@ -1,6 +1,6 @@
 <section
     id="suggestedEpisodes"
-    class="pt-4 pb-8 {{ empty($nextEpisodeID) ? '' : 'border-t border-primary' }}"
+    class="pt-4 pb-8"
     data-section
     data-section-url="{{ $refreshUrl }}"
 >
@@ -20,5 +20,5 @@
         </x-slot:action>
     </x-section-nav>
 
-    <x-rows.episode-lockup :episodes="$episodes" :is-row="false" />
+    <x-rows.episode-lockup :episodes="$episodes" :safe-area-inset-enabled="false" data-episode-row />
 </section>

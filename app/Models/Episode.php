@@ -42,6 +42,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Collection as BaseCollection;
 use Illuminate\Validation\Rule;
+use Laravel\Scout\Builder as ScoutBuilder;
 use Laravel\Scout\Searchable;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -670,6 +671,27 @@ class Episode extends KModel implements HasMedia, Sitemapable
         }
 
         return $episode;
+    }
+
+    /**
+     * The search for other episodes with a similar title.
+     *
+     * @return ScoutBuilder
+     */
+    public function searchSimilar(): ScoutBuilder
+    {
+        $isGuest = auth()->guest();
+        $tvRating = request()->tvRating();
+
+        if ($isGuest && ($tvRating <= 0 || $tvRating > TvRating::R15)) {
+            $tvRating = TvRating::R15;
+        }
+
+        return static::search(trim(mb_substr($this->title, 0, 20)))
+            ->whereNotIn('id', array_filter([$this->id, $this->next_episode_id]))
+            ->when($tvRating > 0, fn (ScoutBuilder $search) => $search->where('tv_rating_id', ['<=', $tvRating]))
+            ->when($isGuest, fn (ScoutBuilder $search) => $search->where('is_nsfw', false))
+            ->take(10);
     }
 
     /**
