@@ -2,14 +2,17 @@
 
 namespace App\Livewire\Components;
 
+use App\Enums\MentionableType;
 use App\Enums\PostAudience;
 use App\Enums\PostReplyPermission;
 use App\Models\Post;
 use App\Models\PostDraft;
+use App\Models\PostPoll;
 use App\Services\AccountSwitcherService;
 use App\Services\GifSearchService;
 use App\Support\GifProxyUrl;
 use App\Support\GlyphCatalog;
+use App\Support\PollRelease;
 use App\Support\PostCard;
 use App\Support\SpoilerSubjects;
 use App\Traits\Livewire\ActsAsAccount;
@@ -67,11 +70,11 @@ class PostComposer extends Component
     public array $mentions = []; // [{ type, id }]
 
     /**
-     * The options and duration of the post's poll.
+     * The poll of the post.
      *
      * @var array|null $poll
      */
-    public ?array $poll = null;
+    public ?array $poll = null; // { options, subjects, duration, closes_with }
 
     /**
      * The page and look of the post's card.
@@ -349,6 +352,23 @@ class PostComposer extends Component
             $user = auth()->user();
 
             return $user === null ? [] : SpoilerSubjects::suggestions($user, $query, $animeID);
+        }, []);
+    }
+
+    /**
+     * Returns the releases that can close a poll.
+     *
+     * @param string $query
+     *
+     * @return array
+     */
+    #[Renderless]
+    public function pollReleases(string $query): array
+    {
+        return $this->asAuthor(function () use ($query) {
+            $user = auth()->user();
+
+            return $user === null ? [] : PollRelease::suggestions($user, $query);
         }, []);
     }
 
@@ -691,8 +711,42 @@ class PostComposer extends Component
             'content' => $content,
             'gifs' => array_map(fn (string $url) => ['url' => $url, 'previewUrl' => GifProxyUrl::display($url), 'description' => ''], $imageURLs),
             'mentions' => $post['mentions'] ?? [],
-            'poll' => $post['poll'] ?? null,
+            'poll' => $this->draftedPollForClient($post['poll'] ?? null),
             'card' => PostCard::forWebsite($post['card'] ?? null),
+        ];
+    }
+
+    /**
+     * Returns what the composer shows of the poll of a draft.
+     *
+     * @param array|null $poll
+     *
+     * @return array|null
+     */
+    protected function draftedPollForClient(?array $poll): ?array
+    {
+        if ($poll === null) {
+            return null;
+        }
+
+        $release = PollRelease::find($poll['closes_with'] ?? null);
+        $options = array_values($poll['options'] ?? []);
+
+        return [
+            'options' => $options,
+            'subjects' => array_map(function (int $position) use ($poll) {
+                $subject = Post::pollSubject($poll['subjects'][$position] ?? null);
+                $type = $subject === null ? null : MentionableType::fromModelClass($subject::class);
+
+                return $type === null ? null : [
+                    'type' => $type->key,
+                    'id' => $subject->getKey(),
+                    'title' => $type->displayName($subject),
+                    'image' => $type->image($subject),
+                ];
+            }, array_keys($options)),
+            'duration' => (int) ($poll['duration'] ?? PostPoll::DEFAULT_DURATION),
+            'closesWith' => $release === null ? null : Arr::only(PollRelease::forClient($release), ['type', 'id', 'closing']),
         ];
     }
 

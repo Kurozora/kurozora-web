@@ -5,6 +5,7 @@ namespace App\Http\Controllers\API\v1;
 use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GetPaginatedRequest;
+use App\Http\Requests\GetPollReleasesRequest;
 use App\Http\Requests\GetSpoilerSubjectsRequest;
 use App\Http\Requests\PostFeedRequest;
 use App\Http\Resources\PostResource;
@@ -13,6 +14,7 @@ use App\Models\Post;
 use App\Models\User;
 use App\Support\FeedRanking;
 use App\Support\GlyphCatalog;
+use App\Support\PollRelease;
 use App\Support\PostThreads;
 use App\Support\SpoilerSubjects;
 use App\Support\TrendingHashtags;
@@ -178,6 +180,20 @@ class FeedController extends Controller
 
         return JSONResult::success([
             'data' => SpoilerSubjects::suggestions(auth()->user(), $data['query'] ?? '', $data['anime_id'] ?? null),
+        ]);
+    }
+
+    /**
+     * Returns the releases that can close a poll.
+     *
+     * @param GetPollReleasesRequest $request
+     *
+     * @return JsonResponse
+     */
+    function pollReleases(GetPollReleasesRequest $request): JsonResponse
+    {
+        return JSONResult::success([
+            'data' => PollRelease::suggestions(auth()->user(), $request->validated('query') ?? ''),
         ]);
     }
 

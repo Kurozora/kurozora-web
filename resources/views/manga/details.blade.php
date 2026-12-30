@@ -327,6 +327,8 @@
                     </div>
                 </section>
 
+                <x-polls-section :model="$manga" />
+
                 <section class="pb-8 xl:safe-area-inset">
                     <x-section-nav class="pt-4">
                         <x-slot:title>

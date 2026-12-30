@@ -281,7 +281,7 @@ class PostController extends Controller
         $post->poll->load(PostPoll::resultEagerLoads($user));
 
         return JSONResult::success([
-            'data' => $post->poll->resultsFor($user),
+            'data' => $post->poll->forResource($user),
         ]);
     }
 

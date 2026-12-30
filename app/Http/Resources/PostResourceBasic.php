@@ -37,7 +37,7 @@ class PostResourceBasic extends JsonResource
                 'contentMarkdown' => $this->resource->content_markdown ?? '',
                 ...$this->resource->glyphAttributes(),
                 'mentions' => $this->resource->mentionsForResource(),
-                'poll' => $this->resource->poll?->resultsFor(auth()->user()),
+                'poll' => $this->resource->poll?->forResource(auth()->user()),
                 'card' => PostCard::forResource($this->resource),
                 'metrics' => [
                     'heartCount' => $this->getHeartCount(),

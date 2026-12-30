@@ -19,6 +19,7 @@ return new class extends Migration
             $table->id();
             $table->unsignedBigInteger('post_id');
             $table->dateTime('ends_at');
+            $table->nullableMorphs('closes_with');
             $table->timestamps();
         });
 

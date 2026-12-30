@@ -9,6 +9,7 @@ use App\Http\Controllers\API\v1\ParentalGuideController;
 use App\Http\Controllers\API\v1\TitleBrowseController;
 use App\Http\Controllers\API\v1\TitleDeletionController;
 use App\Http\Controllers\API\v1\TitleMergeController;
+use App\Http\Controllers\API\v1\TitlePollController;
 use App\Http\Controllers\API\v1\TrailerController;
 
 Route::prefix('/anime')
@@ -193,6 +194,10 @@ Route::prefix('/anime')
 
                 Route::get('/languages', [AnimeController::class, 'languages'])
                     ->name('.languages');
+
+                Route::get('/polls', [TitlePollController::class, 'indexForAnime'])
+                    ->middleware('auth.kurozora:optional')
+                    ->name('.polls');
 
                 Route::get('/related-shows', [AnimeController::class, 'relatedShows'])
                     ->middleware('auth.kurozora:optional')

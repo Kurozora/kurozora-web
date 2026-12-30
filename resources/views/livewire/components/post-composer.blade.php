@@ -514,6 +514,7 @@
     <x-feed.composer.link-dialog />
     <x-feed.composer.spoiler-dialog />
     <x-feed.composer.card-dialog />
+    <x-feed.composer.poll-dialogs />
 
     @if ($authors->count() > 1)
         <x-feed.composer.author-dialog :authors="$authors" />
@@ -616,6 +617,11 @@
                 mentionSearchTimeout: null,
                 mentionSearchToken: 0,
                 poll: null,
+                pollQuery: '',
+                pollSubjects: null,
+                pollReleases: null,
+                pollOptionIndex: 0,
+                pollRequest: 0,
                 card: null,
                 cardQuery: '',
                 cardSubjects: null,
@@ -629,7 +635,11 @@
                 },
 
                 pollOptions(poll) {
-                    return poll === null ? [] : poll.options.map(option => option.replace(/[<>]/g, '').trim()).filter(Boolean)
+                    return poll === null ? [] : poll.options.map(option => this.pollOption(option)).filter(Boolean)
+                },
+
+                pollOption(text) {
+                    return (text ?? '').replace(/[<>]/g, '').trim()
                 },
 
                 hasDuplicates(poll) {
@@ -856,10 +866,7 @@
                         charCount,
                         gifs,
                         mentions,
-                        poll: poll === null ? null : {
-                            options: Array.from({ length: {{ \App\Models\PostPoll::MAX_OPTIONS }} }, (_, index) => poll.options?.[index] ?? ''),
-                            duration: poll.duration ?? {{ \App\Models\PostPoll::DEFAULT_DURATION }},
-                        },
+                        poll: poll === null ? null : this.makePoll(poll),
                         card,
                         history: [content],
                         historyIndex: 0,
@@ -915,16 +922,143 @@
                     return JSON.parse(JSON.stringify({
                         content: [post.content, ...post.gifs.map(gif => gif.url)].filter(Boolean).join('\n'),
                         mentions: post.mentions,
-                        poll: post.poll === null ? null : { options: this.pollOptions(post.poll), duration: post.poll.duration },
+                        poll: this.pollForServer(post.poll),
                         card: this.cardForServer(post.card),
                         is_spoiler: this.isSpoiler,
                     }))
                 },
 
                 togglePoll() {
-                    this.poll = this.poll === null
-                        ? { options: Array({{ \App\Models\PostPoll::MAX_OPTIONS }}).fill(''), duration: {{ \App\Models\PostPoll::DEFAULT_DURATION }} }
-                        : null
+                    this.poll = this.poll === null ? this.makePoll() : null
+                },
+
+                makePoll({ options = [], subjects = [], duration = {{ \App\Models\PostPoll::DEFAULT_DURATION }}, closesWith = null } = {}) {
+                    const positions = Array.from({ length: {{ \App\Models\PostPoll::MAX_OPTIONS }} }, (_, index) => index)
+
+                    return {
+                        options: positions.map(index => options[index] ?? ''),
+                        subjects: positions.map(index => subjects?.[index] ?? null),
+                        duration,
+                        closesWith,
+                    }
+                },
+
+                pollForServer(poll) {
+                    if (poll === null) return null
+
+                    const filled = poll.options
+                        .map((option, index) => ({ option: this.pollOption(option), subject: poll.subjects[index] }))
+                        .filter(({ option }) => option !== '')
+
+                    return {
+                        options: filled.map(({ option }) => option),
+                        subjects: filled.map(({ subject }) => subject === null ? null : { type: subject.type.toLowerCase(), id: subject.id }),
+                        duration: poll.duration,
+                        closes_with: poll.closesWith === null ? null : { type: poll.closesWith.type, id: poll.closesWith.id },
+                    }
+                },
+
+                pollImageStyle(type) {
+                    return {
+                        Anime: 'width: 1.75rem; height: 2.5rem; border-radius: 0.125rem;',
+                        Game: 'width: 2.25rem; height: 2.25rem; border-radius: 0.5rem;',
+                        Song: 'width: 2.25rem; height: 2.25rem; border-radius: 0.125rem;',
+                    }[type] ?? 'width: 2.25rem; height: 2.25rem; border-radius: 9999px;'
+                },
+
+                showPollSubjects(index, anchor) {
+                    if (this.signInUrl !== null) {
+                        window.location.assign(this.signInUrl)
+                        return
+                    }
+
+                    this.openDialog('poll-subject', anchor)
+
+                    if (this.dialog === 'poll-subject') {
+                        this.pollOptionIndex = index
+                        this.pollQuery = this.poll.subjects[index] === null ? this.pollOption(this.poll.options[index]) : ''
+                        this.loadPollSubjects()
+                    }
+                },
+
+                async loadPollSubjects() {
+                    const request = ++this.pollRequest
+                    const query = this.pollQuery.trim()
+
+                    if (query === '') {
+                        this.pollSubjects = []
+                        return
+                    }
+
+                    this.pollSubjects = null
+
+                    const subjects = await fetch(`/feed/mentions/search?trigger=/&query=${encodeURIComponent(query)}`)
+                        .then(response => response.ok ? response.json() : [])
+                        .catch(() => [])
+
+                    if (request === this.pollRequest) {
+                        this.pollSubjects = subjects
+                        this.$refs.pollSubjects?.scrollTo(0, 0)
+                    }
+                },
+
+                pickPollSubject(index, subject) {
+                    this.poll.subjects[index] = subject === null
+                        ? null
+                        : { type: subject.type, id: subject.id, title: subject.title, image: subject.image }
+                    this.poll.options[index] = subject === null ? '' : this.shortOption(subject.title, index)
+                },
+
+                shortOption(title, index) {
+                    // Long names can start with the same characters
+                    const limit = {{ \App\Models\PostPollOption::MAX_LENGTH }}
+                    const name = this.pollOption(title)
+                    const others = this.poll.options.filter((_, position) => position !== index).map(option => this.pollOption(option).toLowerCase())
+                    const short = Array.from(name).slice(0, limit).join('').trim()
+
+                    return name === short || !others.includes(short.toLowerCase())
+                        ? short
+                        : `${Array.from(name).slice(0, limit - 2).join('').trim()} ${index + 1}`
+                },
+
+                setPollLength(select) {
+                    if (select.value !== 'choose') {
+                        this.poll.duration = Number(select.value)
+                        this.poll.closesWith = null
+                        return
+                    }
+
+                    select.value = this.poll.closesWith === null ? this.poll.duration : 'release'
+
+                    if (this.signInUrl !== null) {
+                        window.location.assign(this.signInUrl)
+                        return
+                    }
+
+                    this.openDialog('poll-release', select)
+
+                    if (this.dialog === 'poll-release') {
+                        this.pollQuery = ''
+                        this.loadPollReleases()
+                    }
+                },
+
+                loadPollReleases() {
+                    const request = ++this.pollRequest
+
+                    this.pollReleases = null
+
+                    return this.$wire.pollReleases(this.pollQuery).then(releases => {
+                        if (request === this.pollRequest) {
+                            this.pollReleases = releases
+                            this.$refs.pollReleases?.scrollTo(0, 0)
+                        }
+                    })
+                },
+
+                pickPollRelease(release) {
+                    this.poll.closesWith = { type: release.type, id: release.id, closing: release.closing }
+                    this.closeDialog()
                 },
 
                 get draftKey() {

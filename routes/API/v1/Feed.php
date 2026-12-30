@@ -52,6 +52,10 @@ Route::prefix('/feed')
             ->middleware('auth.kurozora')
             ->name('.spoilers');
 
+        Route::get('/poll-releases', [FeedController::class, 'pollReleases'])
+            ->middleware('auth.kurozora')
+            ->name('.poll-releases');
+
         Route::get('/hashtags', [FeedController::class, 'trendingHashtags'])
             ->middleware('auth.kurozora:optional')
             ->name('.hashtags.trending');

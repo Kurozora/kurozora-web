@@ -20,6 +20,8 @@ return new class extends Migration
             $table->unsignedBigInteger('post_poll_id');
             $table->unsignedTinyInteger('position');
             $table->string('title', PostPollOption::MAX_LENGTH);
+            $table->string('subject_type')->nullable();
+            $table->unsignedBigInteger('subject_id')->nullable();
             $table->timestamps();
         });
 

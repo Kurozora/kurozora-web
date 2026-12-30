@@ -9,6 +9,7 @@ use App\Http\Controllers\API\v1\MangaMergeController;
 use App\Http\Controllers\API\v1\MuseumController;
 use App\Http\Controllers\API\v1\ParentalGuideController;
 use App\Http\Controllers\API\v1\TitleBrowseController;
+use App\Http\Controllers\API\v1\TitlePollController;
 
 Route::prefix('/manga')
     ->name('.manga')
@@ -174,6 +175,10 @@ Route::prefix('/manga')
 
                 Route::get('/languages', [MangaController::class, 'languages'])
                     ->name('.languages');
+
+                Route::get('/polls', [TitlePollController::class, 'indexForManga'])
+                    ->middleware('auth.kurozora:optional')
+                    ->name('.polls');
 
                 Route::get('/related-shows', [MangaController::class, 'relatedShows'])
                     ->middleware('auth.kurozora:optional')

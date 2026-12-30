@@ -31,6 +31,14 @@ Schedule::call(fn () => Artisan::call('feed:publish-scheduled'))
     ->onOneServer();
 
 /**********************************************/
+// Move the end of polls along with the release that closes them every fifteen minutes
+Schedule::command('feed:reschedule-polls')
+    ->everyFifteenMinutes()
+    ->name('Reschedule polls')
+    ->withoutOverlapping(10)
+    ->onOneServer();
+
+/**********************************************/
 // Delete stale cache every two hours
 Schedule::command('delete:stale_cache')
     ->everyTwoHours()

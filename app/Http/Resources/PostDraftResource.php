@@ -2,7 +2,10 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Post;
 use App\Models\PostDraft;
+use App\Models\PostPollOption;
+use App\Support\PollRelease;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -89,9 +92,17 @@ class PostDraftResource extends JsonResource
             return null;
         }
 
+        $options = array_map(strval(...), array_values($poll['options'] ?? []));
+        $release = PollRelease::find($poll['closes_with'] ?? null);
+
         return [
-            'options' => array_map(strval(...), array_values($poll['options'] ?? [])),
+            'options' => $options,
+            'subjects' => array_map(
+                fn (int $position) => PostPollOption::describe(Post::pollSubject($poll['subjects'][$position] ?? null)),
+                array_keys($options)
+            ),
             'duration' => (int) $poll['duration'],
+            'closesWith' => $release === null ? null : PollRelease::forClient($release),
         ];
     }
 

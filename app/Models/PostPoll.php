@@ -2,8 +2,11 @@
 
 namespace App\Models;
 
+use App\Support\PollContent;
+use App\Support\PollRelease;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\UniqueConstraintViolationException;
 
 class PostPoll extends KModel
@@ -85,9 +88,21 @@ class PostPoll extends KModel
     public static function resultEagerLoads(?User $user): array
     {
         return [
-            'options' => fn (HasMany $options) => $options->withCount('votes'),
+            'options' => fn (HasMany $options) => $options->with(['subject' => PostPollOption::subjectLoader()])
+                ->withCount('votes'),
             'votes' => fn (HasMany $votes) => $votes->where('user_id', '=', $user?->id),
+            'closesWith' => PollRelease::loader(),
         ];
+    }
+
+    /**
+     * The episode or title whose release closes the poll.
+     *
+     * @return MorphTo
+     */
+    public function closesWith(): MorphTo
+    {
+        return $this->morphTo();
     }
 
     /**
@@ -149,6 +164,28 @@ class PostPoll extends KModel
             'votedOptionID' => $votedOptionID === null ? null : (string) $votedOptionID,
             'showsResults' => $showsResults,
             'endsAt' => $this->ends_at->timestamp,
+        ];
+    }
+
+    /**
+     * Returns the poll as the API shows it to the given user.
+     *
+     * @param User|null $user
+     *
+     * @return array
+     */
+    public function forResource(?User $user): array
+    {
+        $results = $this->resultsFor($user);
+
+        return [
+            ...$results,
+            'options' => array_map(fn (array $option, int $position) => [
+                ...$option,
+                'subject' => PostPollOption::describe($this->options[$position]->subject),
+            ], $results['options'], array_keys($results['options'])),
+            'kind' => PollContent::kind($this->options)->value,
+            'closesWith' => $this->closesWith === null ? null : PollRelease::forResource($this->closesWith),
         ];
     }
 }

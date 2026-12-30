@@ -9,6 +9,7 @@ use App\Http\Controllers\API\v1\HistoryController;
 use App\Http\Controllers\API\v1\MuseumController;
 use App\Http\Controllers\API\v1\ParentalGuideController;
 use App\Http\Controllers\API\v1\TitleBrowseController;
+use App\Http\Controllers\API\v1\TitlePollController;
 use App\Http\Controllers\API\v1\TrailerController;
 
 Route::prefix('/games')
@@ -175,6 +176,10 @@ Route::prefix('/games')
 
                 Route::get('/languages', [GameController::class, 'languages'])
                     ->name('.languages');
+
+                Route::get('/polls', [TitlePollController::class, 'indexForGame'])
+                    ->middleware('auth.kurozora:optional')
+                    ->name('.polls');
 
                 Route::get('/related-shows', [GameController::class, 'relatedShows'])
                     ->middleware('auth.kurozora:optional')

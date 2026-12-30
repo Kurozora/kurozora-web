@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\PostAudience;
 use App\Enums\PostReplyPermission;
+use App\Support\PollRelease;
 use App\Support\PostCard;
 use App\Support\SpoilerSubjects;
 use Closure;
@@ -145,6 +146,8 @@ class PostDraft extends KModel
             "{$prefix}poll.options" => ['bail', "required_with:{$prefix}poll", 'array', 'max:' . PostPoll::MAX_OPTIONS],
             "{$prefix}poll.options.*" => ['bail', 'nullable', 'string', 'max:' . PostPollOption::MAX_LENGTH],
             "{$prefix}poll.duration" => ['bail', "required_with:{$prefix}poll", 'integer', Rule::in(PostPoll::DURATIONS)],
+            ...Post::pollSubjectRules($prefix),
+            ...PollRelease::rules($prefix),
         ];
     }
 

@@ -14,6 +14,7 @@ use App\Notifications\NewFeedMessageReShare;
 use App\Parsers\HashtagParser;
 use App\Parsers\MentionParser;
 use App\Support\GlyphCatalog;
+use App\Support\PollRelease;
 use App\Support\PostCard;
 use App\Support\SpoilerSubjects;
 use App\Traits\Model\Bookmarkable;
@@ -537,15 +538,67 @@ class Post extends KModel
      */
     protected function attachPoll(array $poll): void
     {
-        DB::transaction(function () use ($poll) {
+        $release = PollRelease::find($poll['closes_with'] ?? null);
+        $subjects = array_map(static::pollSubject(...), $poll['subjects'] ?? []);
+
+        DB::transaction(function () use ($poll, $release, $subjects) {
             $this->poll()
-                ->create(['ends_at' => now()->addMinutes((int) $poll['duration'])])
+                ->create($release === null ? ['ends_at' => now()->addMinutes((int) $poll['duration'])] : [
+                    'ends_at' => PollRelease::date($release),
+                    'closes_with_type' => $release->getMorphClass(),
+                    'closes_with_id' => $release->getKey(),
+                ])
                 ->options()
                 ->createMany(collect($poll['options'])->values()->map(fn (string $title, int $position) => [
                     'position' => $position,
                     'title' => Str::squish(strip_tags($title)),
+                    ...(isset($subjects[$position]) ? [
+                        'subject_type' => $subjects[$position]->getMorphClass(),
+                        'subject_id' => $subjects[$position]->getKey(),
+                    ] : []),
                 ]));
+
+            $this->mentionPollTitles([...$subjects, $release === null ? null : PollRelease::title($release)]);
         });
+    }
+
+    /**
+     * Returns what an option of a new poll stands for.
+     *
+     * @param array|null $subject
+     *
+     * @return Model|null
+     */
+    public static function pollSubject(?array $subject): ?Model
+    {
+        $type = $subject === null ? null : MentionableType::fromWireKey($subject['type']);
+
+        return $type === null || $type->is(MentionableType::User)
+            ? null
+            : $type->model()::with('media')->find($subject['id']);
+    }
+
+    /**
+     * Mentions the anime, manga and games among the subjects of the poll.
+     *
+     * @param array $subjects
+     *
+     * @return void
+     */
+    private function mentionPollTitles(array $subjects): void
+    {
+        foreach ($subjects as $subject) {
+            if (!$subject instanceof Anime && !$subject instanceof Manga && !$subject instanceof Game) {
+                continue;
+            }
+
+            Mention::firstOrCreate([
+                'model_type' => $this->getMorphClass(),
+                'model_id' => $this->getKey(),
+                'recipient_type' => $subject->getMorphClass(),
+                'recipient_id' => $subject->getKey(),
+            ]);
+        }
     }
 
     /**
@@ -562,6 +615,25 @@ class Post extends KModel
             "{$prefix}poll.options" => ['bail', "required_with:{$prefix}poll", 'array', 'min:' . PostPoll::MIN_OPTIONS, 'max:' . PostPoll::MAX_OPTIONS, static::distinctOptionsRule()],
             "{$prefix}poll.options.*" => ['bail', 'required', 'string', 'max:' . PostPollOption::MAX_LENGTH, 'regex:/^[^<>]*$/'],
             "{$prefix}poll.duration" => ['bail', "required_with:{$prefix}poll", 'integer', Rule::in(PostPoll::DURATIONS)],
+            ...static::pollSubjectRules($prefix),
+            ...PollRelease::rules($prefix),
+        ];
+    }
+
+    /**
+     * Returns the validation rules of what the options of a poll stand for.
+     *
+     * @param string $prefix
+     *
+     * @return array
+     */
+    public static function pollSubjectRules(string $prefix = ''): array
+    {
+        return [
+            "{$prefix}poll.subjects" => ['bail', 'nullable', 'array', 'max:' . PostPoll::MAX_OPTIONS],
+            "{$prefix}poll.subjects.*" => ['bail', 'nullable', 'array'],
+            "{$prefix}poll.subjects.*.type" => ['bail', "required_with:{$prefix}poll.subjects.*", 'string', Rule::in(['anime', 'manga', 'game', 'character', 'person', 'studio', 'song'])],
+            "{$prefix}poll.subjects.*.id" => ['bail', "required_with:{$prefix}poll.subjects.*", 'integer'],
         ];
     }
 
