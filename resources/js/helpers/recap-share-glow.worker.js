@@ -20,11 +20,11 @@ const grainStrength = 0.09
 const fields = new Map()
 
 self.addEventListener('message', async (event) => {
-    const { id, url, splits, width, height, first, second, background } = event.data
+    const { id, url, regions, width, height, first, second, background } = event.data
 
     try {
         const field = await loadField(url)
-        const pixels = paint(field, splits, width, height, channels(first), channels(second), channels(background))
+        const pixels = paint(field, regions, width, height, channels(first), channels(second), channels(background))
         self.postMessage({ id, pixels }, [pixels.buffer])
     } catch (error) {
         self.postMessage({ id, error: error.message })
@@ -126,7 +126,7 @@ async function decodePNG(buffer) {
  * Returns the glow painted in the recap colors over the background as RGBA pixels.
  *
  * @param {Object} field
- * @param {number[]} splits
+ * @param {{rows: number[], frame: number[]}[]} regions
  * @param {number} width
  * @param {number} height
  * @param {number[]} first
@@ -134,28 +134,24 @@ async function decodePNG(buffer) {
  * @param {number[]} background
  * @returns {Uint8ClampedArray}
  */
-function paint(field, splits, width, height, first, second, background) {
+function paint(field, regions, width, height, first, second, background) {
     const table = mixTable(first, second)
     const pixels = new Uint8ClampedArray(width * height * 4)
-    const bounds = [0, ...splits, height]
-    const scale = height / field.height
 
-    for (let region = 0; region < bounds.length - 1; region++) {
-        const top = bounds[region]
-        const bottom = bounds[region + 1]
-        const gridTop = Math.round(top / scale)
-        const gridBottom = Math.round(bottom / scale)
+    for (const { rows, frame } of regions) {
+        const [left, top, regionWidth, regionHeight] = frame
+        const [gridTop, gridBottom] = rows.map((row) => Math.round(row * field.height))
         const [coverage, mix, chroma] = field.channels.map((channel) => upsample(
             channel.subarray(gridTop * field.width, gridBottom * field.width),
             field.width,
             gridBottom - gridTop,
-            width,
-            bottom - top,
+            regionWidth,
+            regionHeight,
         ))
 
-        for (let y = top; y < bottom; y++) {
-            for (let x = 0; x < width; x++) {
-                const index = (y - top) * width + x
+        for (let y = top; y < top + regionHeight; y++) {
+            for (let x = left; x < left + regionWidth; x++) {
+                const index = (y - top) * regionWidth + x - left
                 const alpha = Math.min(Math.max(coverage[index], 0), 1)
                 const step = Math.round(Math.min(Math.max(mix[index], 0), 1) * 255)
                 const level = Math.round(Math.min(Math.max(chroma[index], 0), 1) * 63)

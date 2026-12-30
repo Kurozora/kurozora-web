@@ -47,6 +47,7 @@ class PostDraft extends KModel
             'poll' => 'array',
             'card' => 'array',
             'board' => 'array',
+            'recap' => 'array',
             'spoiler' => 'array',
             'thread' => 'array',
             'audience' => PostAudience::class,
@@ -117,6 +118,7 @@ class PostDraft extends KModel
             ...Post::threadRules(),
             ...PostCard::rules(),
             ...PostBoard::rules('', $isScheduled),
+            ...PostRecap::rules(),
             ...($isScheduled ? Post::pollRules() : static::unfinishedRules()),
         ];
     }
@@ -173,6 +175,7 @@ class PostDraft extends KModel
             'poll' => ($followUp['poll'] ?? null) ?: null,
             'card' => PostCard::toKeep($followUp['card'] ?? null),
             'board' => PostBoard::toKeep($followUp['board'] ?? null),
+            'recap' => PostRecap::toKeep($followUp['recap'] ?? null),
             'is_nsfw' => (bool) ($followUp['is_nsfw'] ?? false),
             'is_spoiler' => (bool) ($followUp['is_spoiler'] ?? false),
         ], array_values($followUps)) ?: null;
@@ -262,6 +265,12 @@ class PostDraft extends KModel
             $draft->board = $board;
         }
 
+        $recap = PostRecap::toKeep($attributes['recap'] ?? null);
+
+        if ($recap !== null || $draft->recap !== null) {
+            $draft->recap = $recap;
+        }
+
         $spoiler = static::spoilerToKeep($attributes['spoiler'] ?? null);
 
         if ($spoiler !== null || $draft->spoiler !== null) {
@@ -328,6 +337,7 @@ class PostDraft extends KModel
             'poll' => $this->poll,
             'card' => $this->card,
             'board' => $this->board,
+            'recap' => $this->recap,
             'audience' => $this->audience->value,
             'reply_permission' => $this->reply_permission->value,
         ], $this->thread ?? []);

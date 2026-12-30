@@ -1,13 +1,10 @@
-@props(['period', 'cards'])
+@props(['period', 'deck'])
 
 @php
-    $shareCards = $period->shareCards();
-    $summaryCards = collect($shareCards['cards'])->map(fn (array $card) => match ($card['layout']) {
-        'comparison' => $card['subtitle'],
-        'summary' => __('Summary'),
-        default => $card['title'],
-    });
-    $titles = [...$cards->titles(), ...$summaryCards];
+    $titles = $deck->titles();
+    $summaryTitles = $deck->storyTitles();
+    $boards = $deck->boards();
+    $credit = '@' . $period->user->slug;
 @endphp
 
 <x-dialog-modal id="recap-cards" maxWidth="lg">
@@ -21,11 +18,15 @@
             style="--card-height: 24rem; --card-ratio: 9 / 16;"
             data-recap-picker
             data-size="story"
-            data-file-name="{{ $shareCards['fileName'] }}"
+            data-year="{{ $period->year }}"
+            data-month="{{ $period->month }}"
+            data-max-posted="{{ \App\Models\PostRecap::MAX_CARDS }}"
+            data-post-url="{{ route('feed.index') }}"
+            data-file-name="{{ $period->shareCards()['fileName'] }}"
             data-cards-url="{{ route('recap.cards', [$period->year, $period->month], false) }}"
             @if (Locale::isRightToLeft(app()->getLocale())) data-right-to-left @endif
         >
-            <p class="pl-4 pr-4 text-sm text-secondary text-center" aria-live="polite" data-recap-picker-count data-format="{{ __(':x of :y selected') }}">{{ __(':x of :y selected', ['x' => 1, 'y' => count($titles)]) }}</p>
+            <p class="pl-4 pr-4 text-sm text-secondary text-center" aria-live="polite" data-recap-picker-count data-format="{{ __(':x of :y selected') }}">{{ __(':x of :y selected', ['x' => 1, 'y' => count($titles) + count($boards)]) }}</p>
 
             <div class="flex flex-nowrap items-center gap-4 pl-4 pr-4 snap-mandatory snap-x overflow-x-scroll no-scrollbar" style="height: 24rem;" role="group" aria-label="{{ __('Cards') }}">
                 @foreach ($titles as $key => $cardTitle)
@@ -37,18 +38,35 @@
                         aria-checked="{{ $loop->first ? 'true' : 'false' }}"
                         aria-label="{{ $cardTitle }}"
                         data-recap-card="{{ $key }}"
-                        @if ($summaryCards->has($key)) data-is-summary @endif
+                        @if (isset($summaryTitles[$key])) data-is-summary @endif
                     >
                         <img class="absolute inset-0 w-full h-full object-cover" alt="">
 
                         <span class="absolute inset-0 rounded-2xl border border-black/20"></span>
 
-                        <span class="absolute bottom-4 right-4 w-6 h-6 rounded-full" style="background: rgb(0 0 0 / 30%); box-shadow: inset 0 0 0 2px rgb(255 255 255 / 80%);">
-                            <span class="absolute inset-0 rounded-full bg-tint text-white" data-recap-card-checkmark @if (!$loop->first) hidden @endif>
-                                <span class="flex items-center justify-center w-full h-full">@svg('checkmark', 'fill-current', ['width' => 12])</span>
-                            </span>
-                        </span>
+                        <x-recap-card-checkmark :is-shown="$loop->first" />
                     </button>
+                @endforeach
+
+                @foreach ($boards as $key => $board)
+                    <div
+                        role="checkbox"
+                        tabindex="0"
+                        class="relative shrink-0 snap-center rounded-xl cursor-pointer"
+                        style="width: 18rem;"
+                        aria-checked="false"
+                        aria-label="{{ $board->title }}"
+                        data-recap-card="{{ $key }}"
+                        data-board-content="{{ json_encode($board->forResource()) }}"
+                    >
+                        <div class="overflow-hidden rounded-xl pointer-events-none" style="max-height: 24rem;">
+                            <x-feed.board :board="$board" :credit="$credit" :is-preview="true" />
+                        </div>
+
+                        <span class="absolute inset-0"></span>
+
+                        <x-recap-card-checkmark :is-shown="false" />
+                    </div>
                 @endforeach
             </div>
 
@@ -61,6 +79,7 @@
             />
 
             <div class="flex flex-wrap justify-center gap-2 pl-4 pr-4 pb-6">
+                <x-share-destination icon="pencil" :title="__('Post')" data-recap-picker-action="post" />
                 <x-share-destination icon="photo_on_rectangle_angled" :title="__('Save Images')" data-recap-picker-action="save" />
                 <x-share-destination icon="ellipsis" :title="__('More')" data-recap-picker-action="more" />
             </div>

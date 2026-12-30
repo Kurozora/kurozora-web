@@ -1,6 +1,6 @@
 <x-base-layout>
     <x-slot:title>
-        {{ __('Re:CAP :x', ['x' => $period->year]) }}
+        {{ $period->isShared ? __(':x’s Re:CAP', ['x' => $period->user->username]) : __('Re:CAP :x', ['x' => $period->year]) }}
     </x-slot:title>
 
     <x-slot:description>
@@ -12,20 +12,27 @@
         <meta property="og:description" content="{{ __('Look back at the top anime, manga, games and songs that defined your year. Discover your personalized :x :y Re:CAP.', ['x' => $period->year, 'y' => config('app.name')]) }}" />
         <meta property="og:image" content="{{ asset('images/banners/kurozora_recap_year.webp') }}" />
         <meta property="og:type" content="website" />
-        <link rel="canonical" href="{{ route('recap.index') }}">
+        @if ($period->isShared)
+            <meta name="robots" content="noindex" />
+        @endif
+        <link rel="canonical" href="{{ $period->isShared ? route('feed.recap', $post) : route('recap.index') }}">
     </x-slot:meta>
 
     <x-slot:appArgument>
-        recap?year={{ $period->year }}&month={{ $period->month }}
+        {!! $period->isShared ? 'feed/' . $post->getRouteKey() . '/recap' : 'recap?year=' . $period->year . '&month=' . $period->month !!}
     </x-slot:appArgument>
 
-    <x-slot:scripts>
-        @vite(['resources/js/recap-share.js'])
-    </x-slot:scripts>
+    @if (!$period->isShared)
+        <x-slot:scripts>
+            @vite(['resources/js/recap-share.js'])
+        </x-slot:scripts>
+    @endif
 
     <main class="relative">
         <div data-paginated="recap">
-            @if ($period->recapYears()->count())
+            @if ($period->isShared)
+                <x-back-link class="xl:safe-area-inset" :url="route('feed.details', $post)" :label="__('Post')" :title="__(':x’s Re:CAP', ['x' => $period->user->username])" :keeps-scroll="true" />
+            @elseif ($period->recapYears()->count())
                 @php($shareCards = $period->shareCards())
 
                 <header
@@ -159,10 +166,14 @@
                 <x-recap-backdrop :recap="$period->backdropRecap()" />
 
                 @if ($period->recaps()->count())
-                    <section class="mt-8">
-                        <div hidden data-recap-share-cards="{{ json_encode($period->shareCards()) }}"></div>
+                    <section @class(['mt-8' => !$period->isShared])>
+                        @if (!$period->isShared)
+                            <div hidden data-recap-share-cards="{{ json_encode($period->shareCards()) }}"></div>
+                        @endif
+
+
                         <div class="xl:safe-area-inset">
-                            <h2 class="pt-10 pl-4 pr-4 pb-10 text-secondary text-2xl font-semibold">{{ $period->periodHeadingParts()[0] }}<x-rolling-text class="text-primary" :text="$period->periodName()" />{{ $period->periodHeadingParts()[1] }}</h2>
+                            <h2 @class(['pl-4 pr-4 text-secondary text-2xl font-semibold', 'pt-10 pb-10' => !$period->isShared, 'pt-4' => $period->isShared])>{{ $period->periodHeadingParts()[0] }}<x-rolling-text class="text-primary" :text="$period->periodName()" />{{ $period->periodHeadingParts()[1] }}</h2>
                         </div>
 
                         @foreach ($period->recaps() as $recap)
@@ -209,7 +220,7 @@
                                             <div class="pl-4 pr-4">
                                                 <h2 class="font-semibold text-xl">{{ $period->sectionTitles()[\App\Models\Genre::class] }}</h2>
 
-                                                <x-lockups.recap-genre-lockup class="mt-4" :recap="$recap" share-key="genres" />
+                                                <x-lockups.recap-genre-lockup class="mt-4" :recap="$recap" :share-key="$period->isShared ? null : 'genres'" />
                                             </div>
                                         </section>
                                         @break
@@ -218,7 +229,7 @@
                                             <div class="pl-4 pr-4">
                                                 <h2 class="font-semibold text-xl">{{ $period->sectionTitles()[\App\Models\Theme::class] }}</h2>
 
-                                                <x-lockups.recap-genre-lockup class="mt-4" :recap="$recap" share-key="themes" />
+                                                <x-lockups.recap-genre-lockup class="mt-4" :recap="$recap" :share-key="$period->isShared ? null : 'themes'" />
                                             </div>
                                         </section>
                                         @break
@@ -281,7 +292,7 @@
                         </section>
                     @endforeach
 
-                    @foreach (['habits' => __('Your Habits'), 'activity' => __('Your Activity')] as $section => $sectionTitle)
+                    @foreach ($period->isShared ? ['habits' => __('Habits'), 'activity' => __('Activity')] : ['habits' => __('Your Habits'), 'activity' => __('Your Activity')] as $section => $sectionTitle)
                         @if (!empty($period->recapStatCards()[$section]))
                             <section class="mt-10">
                                 <div class="xl:safe-area-inset">
@@ -300,7 +311,7 @@
                     @if ($period->recapComparisons()->isNotEmpty())
                         <section class="mt-10">
                             <div class="xl:safe-area-inset">
-                                <h2 class="pl-4 pr-4 font-semibold text-xl">{{ __('Remember Last Year?') }}</h2>
+                                <h2 class="pl-4 pr-4 font-semibold text-xl">{{ $period->isShared ? __('Compared to Last Year') : __('Remember Last Year?') }}</h2>
                             </div>
 
                             <div class="flex flex-nowrap gap-4 mt-2 pt-2 pl-4 pr-4 pb-4 snap-mandatory snap-x scroll-pl-4 overflow-x-scroll no-scrollbar xl:safe-area-inset-scroll">
@@ -313,7 +324,7 @@
                                         :current-detail="$recapComparison['currentDetail']"
                                         :previous-model="$recapComparison['previousModel']"
                                         :previous-detail="$recapComparison['previousDetail']"
-                                        :share-key="'comparison-' . $loop->index"
+                                        :share-key="$period->isShared ? null : 'comparison-' . $loop->index"
                                     />
                                 @endforeach
                             </div>
@@ -322,7 +333,7 @@
 
                     <section class="mt-12">
                         <div class="xl:safe-area-inset">
-                            <h2 class="pt-10 pl-4 pr-4 pb-10 text-secondary text-2xl font-semibold">{{ __('These milestones marked your season finale') }}</h2>
+                            <h2 class="pt-10 pl-4 pr-4 pb-10 text-secondary text-2xl font-semibold">{{ $period->isShared ? __('Milestones') : __('These milestones marked your season finale') }}</h2>
                         </div>
 
                         <section class="flex flex-nowrap gap-4 mt-2 pt-2 pl-4 pr-4 pb-4 snap-mandatory snap-x scroll-pl-4 overflow-x-scroll no-scrollbar xl:safe-area-inset-scroll">
@@ -405,7 +416,7 @@
                                         <x-lockups.milestone-lockup
                                             style="min-width: 100%; max-width: 100%;"
                                             :recap="null"
-                                            :title="__('You were in the top :x% of anime watchers this year.', ['x' => round($recap->top_percentile / 0.05) * 0.05])"
+                                            :title="$period->isShared ? __('Top :x% of anime watchers', ['x' => round($recap->top_percentile / 0.05) * 0.05]) : __('You were in the top :x% of anime watchers this year.', ['x' => round($recap->top_percentile / 0.05) * 0.05])"
                                             :progress-aria-label="__('Top :x% of anime watchers', ['x' => round($recap->top_percentile / 0.05) * 0.05])"
                                             :progress-count="round($recap->top_percentile / 0.05) * 0.05 . '%'"
                                             :progress-unit="__('Top Anime Watcher')"
@@ -415,7 +426,7 @@
                                         <x-lockups.milestone-lockup
                                             style="min-width: 100%; max-width: 100%;"
                                             :recap="null"
-                                            :title="__('You were in the top :x% of manga readers this year.', ['x' => round($recap->top_percentile / 0.05) * 0.05])"
+                                            :title="$period->isShared ? __('Top :x% of manga readers', ['x' => round($recap->top_percentile / 0.05) * 0.05]) : __('You were in the top :x% of manga readers this year.', ['x' => round($recap->top_percentile / 0.05) * 0.05])"
                                             :progress-aria-label="__('Top :x% of manga readers', ['x' => round($recap->top_percentile / 0.05) * 0.05])"
                                             :progress-count="round($recap->top_percentile / 0.05) * 0.05 . '%'"
                                             :progress-unit="__('Top Manga Reader')"
@@ -425,7 +436,7 @@
                                         <x-lockups.milestone-lockup
                                             style="min-width: 100%; max-width: 100%;"
                                             :recap="null"
-                                            :title="__('You were in the top :x% of game players this year.', ['x' => round($recap->top_percentile / 0.05) * 0.05])"
+                                            :title="$period->isShared ? __('Top :x% of game players', ['x' => round($recap->top_percentile / 0.05) * 0.05]) : __('You were in the top :x% of game players this year.', ['x' => round($recap->top_percentile / 0.05) * 0.05])"
                                             :progress-aria-label="__('Top :x% of game players', ['x' => round($recap->top_percentile / 0.05) * 0.05])"
                                             :progress-count="round($recap->top_percentile / 0.05) * 0.05 . '%'"
                                             :progress-unit="__('Top Game Player')"
@@ -437,7 +448,7 @@
                             </section>
                         @endif
                     </section>
-                @elseif ($period->year === now()->year && $period->month === now()->month)
+                @elseif (!$period->isShared && $period->year === now()->year && $period->month === now()->month)
                     <div class="flex flex-col items-center justify-center xl:safe-area-inset" style="height: calc(100vh - 180px);">
                         <h2 class="max-w-sm pl-4 pr-4 text-center text-xl font-semibold md:max-w-2xl md:text-4xl">
                             {{ __(':x Re:CAP is still in progress. Check back in early :y.', ['x' => now()->monthName, 'y' => now()->addMonthNoOverflow()->monthName]) }}
@@ -460,8 +471,8 @@
                 </div>
             </div>
 
-            @if ($period->recapYears()->count() && isset($period->shareCards()['cards']['summary']))
-                <x-recap-card-picker :period="$period" :cards="$recapCards" />
+            @if (!$period->isShared && $period->recapYears()->count() && isset($period->shareCards()['cards']['summary']))
+                <x-recap-card-picker :period="$period" :deck="$deck" />
             @endif
 
             <x-dialog-modal id="recap-canvas-access" maxWidth="sm">

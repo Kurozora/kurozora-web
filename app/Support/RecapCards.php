@@ -211,36 +211,73 @@ class RecapCards
     /**
      * What the period's cards show.
      *
+     * @param array|null $keys
+     *
      * @return array[]
      */
-    public function cards(): array
+    public function cards(?array $keys = null): array
     {
-        $heading = __('Re:CAP') . ' ' . $this->shortYear();
+        $titles = $this->titles();
         $cards = [];
 
-        foreach ($this->titles() as $key => $title) {
+        if ($keys !== null) {
+            $titles = array_intersect_key($titles, array_flip($keys));
+        }
+
+        foreach ($titles as $key => $title) {
             $card = $this->card($key);
 
             if ($card !== null) {
-                $cards[] = [
-                    'key' => $key,
-                    'heading' => $heading,
-                    'title' => $title,
-                    'colors' => [],
-                    'imageURL' => null,
-                    'imageHeight' => null,
-                    'number' => null,
-                    'numberSize' => null,
-                    'caption' => null,
-                    'text' => [],
-                    'textSize' => null,
-                    'figure' => null,
-                    ...$card,
-                ];
+                $cards[] = $this->cardWith($key, $title, $card);
             }
         }
 
         return $cards;
+    }
+
+    /**
+     * A card with the given content.
+     *
+     * @param string $key
+     * @param string $title
+     * @param array  $content
+     *
+     * @return array
+     */
+    public function cardWith(string $key, string $title, array $content): array
+    {
+        return [
+            'key' => $key,
+            'heading' => __('Re:CAP') . ' ' . $this->shortYear(),
+            'title' => $title,
+            'colors' => [],
+            'imageURL' => null,
+            'imageHeight' => null,
+            'number' => null,
+            'numberSize' => null,
+            'caption' => null,
+            'text' => [],
+            'textSize' => null,
+            'figure' => null,
+            ...$content,
+        ];
+    }
+
+    /**
+     * The minutes and titles of the period in a few words.
+     *
+     * @return string
+     */
+    public function summary(): string
+    {
+        $minutes = $this->minutes()->sum();
+        $count = fn (string $type) => $this->recaps()->get($type)?->total_series_count ?? 0;
+        $name = collect(self::TITLE_TYPES)->search(fn (string $type) => $count($type) > 0);
+
+        return implode(', ', array_filter([
+            $minutes > 0 ? trans_choice(':x minute|:x minutes', $minutes, ['x' => number_format($minutes)]) : null,
+            $name === false ? null : $this->titleCount($name, $count(self::TITLE_TYPES[$name])),
+        ]));
     }
 
     /**
@@ -973,7 +1010,7 @@ class RecapCards
      *
      * @return string
      */
-    private function periodName(): string
+    public function periodName(): string
     {
         return $this->month === 0
             ? (string) $this->year

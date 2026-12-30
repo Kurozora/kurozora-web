@@ -171,6 +171,7 @@
 
     <x-feed.composer.room-preview />
     <x-feed.composer.board-preview />
+    <x-feed.composer.recap-preview />
 
     <div
         class="flex gap-4 justify-between overflow-x-scroll no-scrollbar"
@@ -525,6 +526,7 @@
                 cardRequest: 0,
                 isLoadingCard: false,
                 board: null,
+                recap: null,
                 boardKind: null,
                 boardTitle: '',
                 boardItems: [],
@@ -545,7 +547,7 @@
                 cardKindTitles: {{ Js::from(\App\Support\PostCard::searchedKindTitles()) }},
 
                 get replyExpanded() {
-                    return this.replyFocused || this.postCount > 1 || this.charCount > 0 || this.selectedGifs.length > 0 || this.attachments.length > 0 || this.poll !== null || this.card !== null || this.board !== null || this.room !== null
+                    return this.replyFocused || this.postCount > 1 || this.charCount > 0 || this.selectedGifs.length > 0 || this.attachments.length > 0 || this.poll !== null || this.card !== null || this.board !== null || this.recap !== null || this.room !== null
                 },
 
                 get attachmentKind() {
@@ -553,7 +555,7 @@
                         return 'gif'
                     }
 
-                    return ['poll', 'card', 'board', 'room'].find(kind => this[kind] !== null) ?? null
+                    return ['poll', 'card', 'board', 'recap', 'room'].find(kind => this[kind] !== null) ?? null
                 },
 
                 get hasRoom() {
@@ -840,6 +842,30 @@
                     return true
                 },
 
+                recapForServer(recap) {
+                    return recap === null ? null : { year: recap.year, month: recap.month, cards: recap.cards }
+                },
+
+                takeSharedRecap() {
+                    // Attaches the cards picked on the Re:CAP page
+                    if (this.presentation !== 'inline' || subject !== null) return false
+
+                    const sharedRecap = sessionStorage.getItem('shared-recap')
+                    sessionStorage.removeItem('shared-recap')
+
+                    if (sharedRecap === null) return false
+
+                    this.openSheet()
+                    this.$wire.previewRecap(JSON.parse(sharedRecap)).then(recap => {
+                        if (recap) {
+                            this.startPostFor('recap')
+                            this.recap = recap
+                        }
+                    })
+
+                    return true
+                },
+
                 showCards(anchor) {
                     if (this.signInUrl !== null) {
                         window.location.assign(this.signInUrl)
@@ -988,7 +1014,7 @@
                 },
 
                 isBlank(post) {
-                    return post.content.trim() === '' && post.gifs.length === 0 && post.poll === null && post.card === null && post.board === null && post.room === null
+                    return post.content.trim() === '' && post.gifs.length === 0 && post.poll === null && post.card === null && post.board === null && post.recap === null && post.room === null
                 },
 
                 isPostable(post) {
@@ -1022,13 +1048,14 @@
                         poll: this.poll,
                         card: this.card,
                         board: this.board,
+                        recap: this.recap,
                         room: this.room,
                         history: this.history,
                         historyIndex: this.historyIndex,
                     }
                 },
 
-                makePost({ content = '', gifs = [], mentions = [], poll = null, card = null, board = null, room = null } = {}) {
+                makePost({ content = '', gifs = [], mentions = [], poll = null, card = null, board = null, recap = null, room = null } = {}) {
                     let charCount = 0
                     const html = content === '' ? '' : this.withTrailingBreak(content, markdown.parse(content, this.charLimit, count => { charCount = count }, false, {}, this.glyphMap))
 
@@ -1042,6 +1069,7 @@
                         poll: poll === null ? null : this.makePoll(poll),
                         card,
                         board,
+                        recap,
                         room,
                         history: [content],
                         historyIndex: 0,
@@ -1062,6 +1090,7 @@
                     this.poll = post.poll
                     this.card = post.card
                     this.board = post.board
+                    this.recap = post.recap
                     this.room = post.room
                     this.history = post.history
                     this.historyIndex = post.historyIndex
@@ -1102,6 +1131,7 @@
                         poll: this.pollForServer(post.poll),
                         card: this.cardForServer(post.card),
                         board: this.boardForServer(post.board),
+                        recap: this.recapForServer(post.recap),
                         is_spoiler: this.isSpoiler,
                     }))
                 },
@@ -1787,6 +1817,10 @@
                         return draft.board.title
                     }
 
+                    if (draft.recap !== null) {
+                        return draft.recap.title
+                    }
+
                     if (draft.room !== null) {
                         return draft.room.name
                     }
@@ -1965,6 +1999,7 @@
                     }
                     window.addEventListener('board-shared', this.sharedBoardListener)
                     this.takeSharedBoard()
+                    this.takeSharedRecap()
                 },
                 destroy() {
                     document.removeEventListener('selectionchange', this.selectionListener)
@@ -2081,6 +2116,7 @@
                     this.$wire.set('poll', first.poll, false)
                     this.$wire.set('card', first.card, false)
                     this.$wire.set('board', first.board, false)
+                    this.$wire.set('recap', first.recap, false)
                     this.$wire.set('isSpoiler', this.isSpoiler, false)
                     this.$wire.set('spoiler', this.spoilerForServer, false)
                     this.$wire.set('thread', followUps, false)

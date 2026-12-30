@@ -15,6 +15,7 @@ import './scroll-edge'
 import './back-navigation'
 import './search'
 import './share'
+import './recap-post'
 import './glyph-picker'
 import './minigames/kotodama'
 

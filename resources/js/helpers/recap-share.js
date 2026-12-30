@@ -4,28 +4,90 @@ import ShareLink from './share-link'
 
 export default class RecapShare {
     /**
-     * The width of a share card.
+     * Where each card size places its content.
      *
-     * @type {number}
+     * @type {Object<string, Object>}
      */
-    static width = 1080
+    static sizes = {
+        story: {
+            width: 1080,
+            height: 1920,
+            scale: 1,
+            header: { center: 206, scale: 1 },
+            title: { top: 345, size: 56 },
+            genres: { top: 591, size: 56, gap: 81, rows: 5, columnWidth: 972 },
+            comparison: {
+                scale: 1,
+                artworkWidth: 320,
+                textWidth: 600,
+                nameLines: 3,
+                entries: [
+                    { top: 580, artworkX: 704, textX: 56 },
+                    { top: 1200, artworkX: 56, textX: 424 },
+                ],
+                glow: [
+                    { rows: [0, 1096 / 1920], frame: [0, 0, 1080, 1096] },
+                    { rows: [1096 / 1920, 1], frame: [0, 1096, 1080, 824] },
+                ],
+            },
+            period: { top: 286, size: 83 },
+        },
+        square: {
+            width: 1080,
+            height: 1080,
+            scale: 2,
+            header: { center: 88, scale: 0.85 },
+            title: { top: 154, size: 48 },
+            genres: { top: 320, size: 46, gap: 34, rows: 5, columnWidth: 972 },
+            comparison: {
+                scale: 0.6875,
+                artworkWidth: 220,
+                textWidth: 704,
+                nameLines: 3,
+                entries: [
+                    { top: 316, artworkX: 806, textX: 54 },
+                    { top: 692, artworkX: 54, textX: 322 },
+                ],
+                glow: [
+                    { rows: [0, 1096 / 1920], frame: [0, 0, 1080, 669] },
+                    { rows: [1096 / 1920, 1], frame: [0, 669, 1080, 411] },
+                ],
+            },
+            period: { top: 142, size: 64 },
+            sections: { top: 318, height: 708, columns: [1, 1, 1, 2] },
+        },
+        wide: {
+            width: 1200,
+            height: 630,
+            scale: 2,
+            header: { center: 70, scale: 0.75 },
+            title: { top: 114, size: 40 },
+            genres: { top: 240, size: 36, gap: 30, rows: 3, columnWidth: 530 },
+            comparison: {
+                scale: 0.65,
+                artworkWidth: 208,
+                textWidth: 286,
+                nameLines: 5,
+                entries: [
+                    { top: 254, artworkX: 54, textX: 290 },
+                    { top: 254, artworkX: 634, textX: 870 },
+                ],
+                glow: [{ rows: [0, 0.54], frame: [0, 0, 1200, 630] }],
+            },
+            period: { top: 36, size: 50 },
+            sections: { top: 168, height: 412, columns: [1, 2, 3, 2] },
+        },
+    }
 
     /**
-     * The height of a share card.
+     * The address of each card layout's glow field.
      *
-     * @type {number}
-     */
-    static height = 1920
-
-    /**
-     * The glow field of each card layout.
-     *
-     * @type {Object<string, {url: string, splits: number[]}>}
+     * @type {Object}
      */
     static glows = {
-        genres: { url: '/images/backgrounds/recap/share-glow-genres.png', splits: [] },
-        comparison: { url: '/images/backgrounds/recap/share-glow-comparison.png', splits: [1096] },
-        summary: { url: '/images/backgrounds/recap/share-glow-summary.png', splits: [] },
+        genres: '/images/backgrounds/recap/share-glow-genres.png',
+        comparison: '/images/backgrounds/recap/share-glow-comparison.png',
+        summary: '/images/backgrounds/recap/share-glow-summary.png',
     }
 
     /**
@@ -64,7 +126,7 @@ export default class RecapShare {
     #nextGlowRequestID = 0
 
     /**
-     * The rendered cards keyed by the button that shares them.
+     * The rendered cards keyed by the button that shares them and their size.
      *
      * @type {Map<string, {signature: string, file: File}>}
      */
@@ -127,12 +189,13 @@ export default class RecapShare {
      * Returns the picture of the given card, or `null` when the browser blocks the canvas.
      *
      * @param {string} key
+     * @param {string} size
      * @returns {Promise<?File>}
      */
-    async picture(key) {
+    async picture(key, size = 'story') {
         const payload = this.#payload()
 
-        return payload?.cards[key] && CardCanvas.canRead() ? this.#file(key, payload) : null
+        return payload?.cards[key] && CardCanvas.canRead() ? this.#file(key, payload, size) : null
     }
 
     /**
@@ -210,23 +273,25 @@ export default class RecapShare {
      *
      * @param {string} key
      * @param {Object} payload
+     * @param {string} size
      * @returns {Promise<File>}
      */
-    #file(key, payload) {
+    #file(key, payload, size = 'story') {
         const card = payload.cards[key]
         const theme = this.#readTheme()
-        const signature = JSON.stringify([card, payload.brand, theme])
-        const cached = this.#files.get(key)
+        const name = size === 'story' ? key : `${key}-${size}`
+        const signature = JSON.stringify([card, payload.brand, size, theme])
+        const cached = this.#files.get(name)
 
         if (cached?.signature === signature) {
             return Promise.resolve(cached.file)
         }
 
         if (!this.#renders.has(signature)) {
-            this.#renders.set(signature, this.render(card, payload.brand, theme)
+            this.#renders.set(signature, this.render(card, payload.brand, size, theme)
                 .then((blob) => {
-                    const file = new File([blob], `${payload.fileName}-${key}.png`, { type: 'image/png' })
-                    this.#files.set(key, { signature, file })
+                    const file = new File([blob], `${payload.fileName}-${name}.png`, { type: 'image/png' })
+                    this.#files.set(name, { signature, file })
                     return file
                 })
                 .finally(() => this.#renders.delete(signature)))
@@ -253,34 +318,52 @@ export default class RecapShare {
      *
      * @param {Object} card
      * @param {Object} brand
+     * @param {string} size
      * @param {Object} theme
      * @returns {Promise<Blob>}
      */
-    async render(card, brand, theme = this.#readTheme()) {
+    async render(card, brand, size = 'story', theme = this.#readTheme()) {
+        const canvas = await this.draw(card, brand, size, theme)
+
+        return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('The card could not be encoded.'))), 'image/png'))
+    }
+
+    /**
+     * Draws the given card.
+     *
+     * @param {Object} card
+     * @param {Object} brand
+     * @param {string} size
+     * @param {Object} theme
+     * @returns {Promise<HTMLCanvasElement>}
+     */
+    async draw(card, brand, size = 'story', theme = this.#readTheme()) {
         this.#theme = theme
         await document.fonts.ready
         await Promise.all([400, 500, 600].map((weight) => document.fonts.load(`${weight} 48px ${this.#theme.fontFamily}`)))
 
+        const layout = RecapShare.sizes[size]
         const canvas = document.createElement('canvas')
-        canvas.width = RecapShare.width
-        canvas.height = RecapShare.height
+        canvas.width = layout.width * layout.scale
+        canvas.height = layout.height * layout.scale
         const context = canvas.getContext('2d')
 
-        await this.#drawGlow(context, card.layout, brand.colors)
-        this.#drawHeader(context, brand)
+        await this.#drawGlow(context, card.layout, layout, brand.colors)
+        context.scale(layout.scale, layout.scale)
+        this.#drawHeader(context, brand, layout)
 
         switch (card.layout) {
             case 'genres':
-                this.#drawGenres(context, card)
+                this.#drawGenres(context, card, layout)
                 break
             case 'comparison':
-                await this.#drawComparison(context, card)
+                await this.#drawComparison(context, card, layout)
                 break
             default:
-                await this.#drawSummary(context, card)
+                await this.#drawSummary(context, card, layout)
         }
 
-        return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('The card could not be encoded.'))), 'image/png'))
+        return canvas
     }
 
     /**
@@ -321,33 +404,36 @@ export default class RecapShare {
      * Paints the glow of the given layout in the recap colors.
      *
      * @param {CanvasRenderingContext2D} context
-     * @param {string} layout
+     * @param {string} name
+     * @param {Object} layout
      * @param {string[]} colors
      */
-    async #drawGlow(context, layout, colors) {
-        const pixels = await this.#paintGlow(layout, colors)
-        context.putImageData(new ImageData(pixels, RecapShare.width, RecapShare.height), 0, 0)
+    async #drawGlow(context, name, layout, colors) {
+        const pixels = await this.#paintGlow(name, layout, colors)
+        context.putImageData(new ImageData(pixels, context.canvas.width, context.canvas.height), 0, 0)
     }
 
     /**
      * Returns the glow of the given layout painted by the worker.
      *
-     * @param {string} layout
+     * @param {string} name
+     * @param {Object} layout
      * @param {string[]} colors
      * @returns {Promise<Uint8ClampedArray>}
      */
-    #paintGlow(layout, colors) {
+    #paintGlow(name, layout, colors) {
         this.#worker ??= this.#makeWorker()
         const id = this.#nextGlowRequestID++
+        const regions = name === 'comparison' ? layout.comparison.glow : [{ rows: [0, 1], frame: [0, 0, layout.width, layout.height] }]
 
         return new Promise((resolve, reject) => {
             this.#glowRequests.set(id, { resolve, reject })
             this.#worker.postMessage({
                 id,
-                url: new URL(RecapShare.glows[layout].url, window.location.href).href,
-                splits: RecapShare.glows[layout].splits,
-                width: RecapShare.width,
-                height: RecapShare.height,
+                url: new URL(RecapShare.glows[name], window.location.href).href,
+                regions: regions.map(({ rows, frame }) => ({ rows, frame: frame.map((length) => length * layout.scale) })),
+                width: layout.width * layout.scale,
+                height: layout.height * layout.scale,
                 first: colors[0],
                 second: colors[1],
                 background: this.#theme.background,
@@ -482,22 +568,23 @@ export default class RecapShare {
      *
      * @param {CanvasRenderingContext2D} context
      * @param {Object} brand
+     * @param {Object} layout
      */
-    #drawHeader(context, brand) {
-        const center = 206
+    #drawHeader(context, brand, layout) {
+        const { center, scale } = layout.header
         context.fillStyle = this.#theme.primaryText
         context.textAlign = 'left'
 
-        this.#setFont(context, 600, 55)
+        this.#setFont(context, 600, 55 * scale)
         context.fillText(brand.wordmark, 54, center + context.measureText('H').actualBoundingBoxAscent / 2)
 
-        this.#setFont(context, 600, 46)
+        this.#setFont(context, 600, 46 * scale)
         const nameWidth = context.measureText(brand.name).width
-        const nameX = RecapShare.width - 54 - nameWidth
+        const nameX = layout.width - 54 - nameWidth
         context.fillText(brand.name, nameX, center + context.measureText('H').actualBoundingBoxAscent / 2)
 
-        const logoSize = 42
-        CardCanvas.drawLogo(context, nameX - 10 - logoSize, center - logoSize / 2, logoSize)
+        const logoSize = 42 * scale
+        CardCanvas.drawLogo(context, nameX - 10 * scale - logoSize, center - logoSize / 2, logoSize)
     }
 
     /**
@@ -506,14 +593,17 @@ export default class RecapShare {
      * @param {CanvasRenderingContext2D} context
      * @param {string} title
      * @param {string} subtitle
+     * @param {Object} layout
      */
-    #drawTitleBlock(context, title, subtitle) {
-        const lineHeight = 56 * 1.12
-        this.#setFont(context, 600, 56)
+    #drawTitleBlock(context, title, subtitle, layout) {
+        const { top, size } = layout.title
+        const lineHeight = size * 1.12
+        const width = layout.width - 108
+        this.#setFont(context, 600, size)
         context.fillStyle = this.#theme.primaryText
-        context.fillText(this.#wrap(context, title, 972, 1)[0], 54, this.#baseline(context, 345, lineHeight))
+        context.fillText(this.#wrap(context, title, width, 1)[0], 54, this.#baseline(context, top, lineHeight))
         context.fillStyle = this.#theme.secondaryText
-        context.fillText(this.#wrap(context, subtitle, 972, 1)[0], 54, this.#baseline(context, 345 + lineHeight, lineHeight))
+        context.fillText(this.#wrap(context, subtitle, width, 1)[0], 54, this.#baseline(context, top + lineHeight, lineHeight))
     }
 
     // MARK: - Cards
@@ -523,67 +613,74 @@ export default class RecapShare {
      *
      * @param {CanvasRenderingContext2D} context
      * @param {Object} card
+     * @param {Object} layout
      */
-    #drawGenres(context, card) {
-        this.#drawTitleBlock(context, card.title, card.subtitle)
+    #drawGenres(context, card, layout) {
+        this.#drawTitleBlock(context, card.title, card.subtitle, layout)
 
-        const lineHeight = 56 * 1.215
-        const pitch = lineHeight * 2 + 81
-        this.#setFont(context, 600, 56)
+        const { size, gap, rows, columnWidth } = layout.genres
+        const lineHeight = size * 1.215
+        const indent = 96 * size / 56
+        const width = columnWidth - indent
+        this.#setFont(context, 600, size)
 
         card.items.forEach((item, index) => {
-            const top = 591 + index * pitch
+            const top = layout.genres.top + (index % rows) * (lineHeight * 2 + gap)
+            const x = 52 + Math.floor(index / rows) * (columnWidth + 32)
             context.fillStyle = this.#theme.primaryText
-            context.fillText(String(index + 1), 52, this.#baseline(context, top, lineHeight))
-            context.fillText(this.#wrap(context, item.name, 880, 1)[0], 148, this.#baseline(context, top, lineHeight))
+            context.fillText(String(index + 1), x, this.#baseline(context, top, lineHeight))
+            context.fillText(this.#wrap(context, item.name, width, 1)[0], x + indent, this.#baseline(context, top, lineHeight))
 
             if (item.detail) {
                 context.fillStyle = this.#theme.secondaryText
-                context.fillText(this.#wrap(context, item.detail, 880, 1)[0], 148, this.#baseline(context, top + lineHeight, lineHeight))
+                context.fillText(this.#wrap(context, item.detail, width, 1)[0], x + indent, this.#baseline(context, top + lineHeight, lineHeight))
             }
         })
     }
 
     /**
-     * Draws this year's top title above last year's.
+     * Draws this year's top title with last year's.
      *
      * @param {CanvasRenderingContext2D} context
      * @param {Object} card
+     * @param {Object} layout
      */
-    async #drawComparison(context, card) {
-        this.#drawTitleBlock(context, card.title, card.subtitle)
+    async #drawComparison(context, card, layout) {
+        this.#drawTitleBlock(context, card.title, card.subtitle, layout)
 
         const artworks = await Promise.all(card.entries.map((entry) => CardCanvas.loadImage(entry.artwork.url)))
-        const layouts = [
-            { imageTop: 580, imageX: 704, textX: 56 },
-            { imageTop: 1200, imageX: 56, textX: 424 },
-        ]
+        const { scale, artworkWidth, textWidth, nameLines, entries } = layout.comparison
+        const posterHeight = artworkWidth * 1.5
 
         card.entries.forEach((entry, index) => {
-            const { imageTop, imageX, textX } = layouts[index]
-            const size = RecapShare.#artworkSize(entry.artwork.shape, 320, 480)
-            const artworkTop = imageTop + (480 - size.height) / 2
-            this.#drawArtwork(context, artworks[index], entry.artwork, imageX + (320 - size.width) / 2, artworkTop, size.width, size.height, false)
+            const { top, artworkX, textX } = entries[index]
+            const size = RecapShare.#artworkSize(entry.artwork.shape, artworkWidth, posterHeight)
+            const artworkTop = top + (posterHeight - size.height) / 2
+            this.#drawArtwork(context, artworks[index], entry.artwork, artworkX + (artworkWidth - size.width) / 2, artworkTop, size.width, size.height, false)
 
             // The year's top lines up with the artwork's top.
-            this.#setFont(context, 600, 44)
+            this.#setFont(context, 600, 44 * scale)
             context.fillStyle = this.#theme.secondaryText
             context.fillText(entry.year, textX, artworkTop + context.measureText(entry.year).actualBoundingBoxAscent)
 
-            // Long names step down in size until they fit three lines.
-            let nameSize = 80
+            // Long names step down in size until they fit their lines and stay clear of the detail.
+            let nameSize = 80 * scale
+            const isTooLong = () => {
+                const { length } = this.#wrap(context, entry.name, textWidth, Infinity)
+                return length > nameLines || length * nameSize * 1.19 > 310 * scale
+            }
             this.#setFont(context, 500, nameSize)
-            while (nameSize > 56 && this.#wrap(context, entry.name, 600, Infinity).length > 3) {
-                nameSize -= 4
+            while (nameSize > 44 * scale && isTooLong()) {
+                nameSize -= 4 * scale
                 this.#setFont(context, 500, nameSize)
             }
             context.fillStyle = this.#theme.primaryText
-            this.#drawLines(context, this.#wrap(context, entry.name, 600, 3), textX, imageTop + 89, nameSize * 1.19)
+            this.#drawLines(context, this.#wrap(context, entry.name, textWidth, nameLines), textX, top + 89 * scale, nameSize * 1.19)
 
             if (entry.detail) {
-                this.#setFont(context, 600, 42)
+                this.#setFont(context, 600, 42 * scale)
                 context.fillStyle = this.#theme.secondaryText
-                context.fillText(this.#wrap(context, entry.detail, 600, 1)[0], textX, this.#baseline(context, imageTop + 408, 42 * 1.2))
+                context.fillText(this.#wrap(context, entry.detail, textWidth, 1)[0], textX, this.#baseline(context, top + 408 * scale, 42 * scale * 1.2))
             }
         })
     }
@@ -593,24 +690,31 @@ export default class RecapShare {
      *
      * @param {CanvasRenderingContext2D} context
      * @param {Object} card
+     * @param {Object} layout
      */
-    async #drawSummary(context, card) {
+    async #drawSummary(context, card, layout) {
+        const { top: periodTop, size: periodSize } = layout.period
+        const totalSize = periodSize / 2
         context.textAlign = 'center'
-        this.#setFont(context, 600, 83)
+        this.#setFont(context, 600, periodSize)
         context.fillStyle = this.#theme.primaryText
-        context.fillText(card.period, RecapShare.width / 2, this.#baseline(context, 286, 83 * 1.2))
+        context.fillText(card.period, layout.width / 2, this.#baseline(context, periodTop, periodSize * 1.2))
 
         if (card.total) {
-            this.#setFont(context, 600, 41)
+            this.#setFont(context, 600, totalSize)
             context.fillStyle = this.#theme.secondaryText
-            context.fillText(card.total, RecapShare.width / 2, this.#baseline(context, 286 + 83 * 1.2 + 12, 41 * 1.2))
+            context.fillText(card.total, layout.width / 2, this.#baseline(context, periodTop + periodSize * 1.2 + totalSize * 0.3, totalSize * 1.2))
         }
         context.textAlign = 'left'
 
-        const layout = this.#layoutSummary(context, card.sections)
-        this.#drawSummaryList(context, card.sections, layout)
-
         const artworks = await Promise.all(card.sections.map((section) => CardCanvas.loadImage(section.artwork.url)))
+
+        if (layout.sections) {
+            this.#drawSections(context, card.sections, artworks, layout)
+            return
+        }
+
+        this.#drawSummaryList(context, card.sections, this.#layoutSummary(context, card.sections))
         let top = 580
         let previousHeight = null
         card.sections.slice(0, 4).forEach((section, index) => {
@@ -624,6 +728,102 @@ export default class RecapShare {
 
             this.#drawArtwork(context, artworks[index], section.artwork, index % 2 === 0 ? 700 : 760, top, size.width, size.height, true)
         })
+    }
+
+    /**
+     * Draws the summary's sections side by side, each with its top artwork beside its titles.
+     *
+     * @param {CanvasRenderingContext2D} context
+     * @param {Object[]} sections
+     * @param {Array<?HTMLImageElement>} artworks
+     * @param {Object} layout
+     */
+    #drawSections(context, sections, artworks, layout) {
+        const { top, height, columns } = layout.sections
+        const spacing = 36
+        const columnCount = columns[sections.length - 1]
+        const rowCount = Math.ceil(sections.length / columnCount)
+        const cellWidth = (layout.width - 108 - spacing * (columnCount - 1)) / columnCount
+        const cellHeight = (height - spacing * (rowCount - 1)) / rowCount
+        const artworkWidth = Math.min(cellWidth * 0.36, cellHeight / 1.43)
+        const textX = artworkWidth + 28
+        const { scale, counts } = this.#fitSections(context, sections, cellWidth - textX, cellHeight)
+
+        sections.forEach((section, index) => {
+            const x = 54 + (index % columnCount) * (cellWidth + spacing)
+            const y = top + Math.floor(index / columnCount) * (cellHeight + spacing)
+            const size = RecapShare.#artworkSize(section.artwork.shape, artworkWidth, artworkWidth * 1.43)
+            this.#drawArtwork(context, artworks[index], section.artwork, x, y, size.width, size.height, false)
+
+            this.#setFont(context, 600, 34 * scale)
+            context.fillStyle = this.#theme.primaryText
+            context.fillText(this.#wrap(context, section.title, cellWidth - textX, 1)[0], x + textX, this.#baseline(context, y, 34 * scale * 1.2))
+
+            for (const row of this.#sectionRows(context, section, counts[index], scale, cellWidth - textX).rows) {
+                context.fillStyle = this.#theme.secondaryText
+                context.fillText(row.rank, x + textX, this.#baseline(context, y + row.top, 26 * scale * 1.2))
+                context.fillStyle = this.#theme.primaryText
+                this.#drawLines(context, row.lines, x + textX + 44 * scale, y + row.top, 26 * scale * 1.2)
+            }
+        })
+    }
+
+    /**
+     * Returns the largest text scale whose titles fit their sections and how many each lists.
+     *
+     * @param {CanvasRenderingContext2D} context
+     * @param {Object[]} sections
+     * @param {number} width
+     * @param {number} height
+     * @returns {{scale: number, counts: number[]}}
+     */
+    #fitSections(context, sections, width, height) {
+        const limit = { 1: 10, 2: 5, 3: 4 }[sections.length] ?? 3
+        const counts = sections.map((section) => Math.min(3, section.items.length))
+        const fits = (section, count, scale) => this.#sectionRows(context, section, count, scale, width).bottom <= height
+        const isShort = (section, count, scale) => this.#sectionRows(context, section, count, scale, width).rows.every(({ lines }) => lines.length <= 4)
+        let scale = 1.4
+
+        // Titles shrink before they take more than four lines.
+        while (scale > 0.8 && !sections.every((section, index) => fits(section, counts[index], scale) && isShort(section, counts[index], scale))) {
+            scale -= 0.05
+        }
+
+        sections.forEach((section, index) => {
+            while (counts[index] > 1 && !fits(section, counts[index], scale)) {
+                counts[index]--
+            }
+            while (counts[index] < Math.min(limit, section.items.length) && fits(section, counts[index] + 1, scale)) {
+                counts[index]++
+            }
+        })
+
+        return { scale, counts }
+    }
+
+    /**
+     * Returns the rows of a section's titles and where they end.
+     *
+     * @param {CanvasRenderingContext2D} context
+     * @param {Object} section
+     * @param {number} count
+     * @param {number} scale
+     * @param {number} width
+     * @returns {{bottom: number, rows: Object[]}}
+     */
+    #sectionRows(context, section, count, scale, width) {
+        this.#setFont(context, 500, 26 * scale)
+        const rows = []
+        let top = 34 * scale * 1.2 + 14 * scale
+
+        section.items.slice(0, count).forEach((item, index) => {
+            top += index > 0 ? 12 * scale : 0
+            const lines = this.#wrap(context, item, width - 44 * scale, 6)
+            rows.push({ rank: String(index + 1), lines, top })
+            top += lines.length * 26 * scale * 1.2
+        })
+
+        return { bottom: top, rows }
     }
 
     /**

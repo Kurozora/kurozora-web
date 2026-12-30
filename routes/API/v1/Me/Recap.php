@@ -28,5 +28,8 @@ Route::prefix('/recap')
 
                 Route::get('/cards', [RecapController::class, 'cards'])
                     ->name('.cards');
+
+                Route::get('/boards', [RecapController::class, 'boards'])
+                    ->name('.boards');
             });
     });

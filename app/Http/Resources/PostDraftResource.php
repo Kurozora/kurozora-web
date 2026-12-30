@@ -6,6 +6,7 @@ use App\Models\Post;
 use App\Models\PostBoard;
 use App\Models\PostDraft;
 use App\Models\PostPollOption;
+use App\Models\PostRecap;
 use App\Support\PollRelease;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -40,12 +41,14 @@ class PostDraftResource extends JsonResource
                 'poll' => $this->poll($this->resource->poll),
                 'card' => $this->card($this->resource->card),
                 'board' => PostBoard::makeFrom($this->resource->board)?->forResource(),
+                'recap' => PostRecap::makeFrom($this->resource->recap)?->forResource(auth()->user()),
                 'thread' => array_map(fn (array $followUp) => [
                     'content' => $followUp['content'] ?? '',
                     'mentions' => $this->mentions($followUp['mentions'] ?? null),
                     'poll' => $this->poll($followUp['poll'] ?? null),
                     'card' => $this->card($followUp['card'] ?? null),
                     'board' => PostBoard::makeFrom($followUp['board'] ?? null)?->forResource(),
+                    'recap' => PostRecap::makeFrom($followUp['recap'] ?? null)?->forResource(auth()->user()),
                     'isNSFW' => $followUp['is_nsfw'],
                     'isSpoiler' => $followUp['is_spoiler'],
                 ], $this->resource->thread ?? []),

@@ -1,5 +1,7 @@
+import BoardCredit from './board-credit'
 import CardCanvas from './card-canvas'
 import RecapCard from './recap-card'
+import ShareCardPicture from './share-card-picture'
 import ShareLink from './share-link'
 
 export default class RecapCardPicker {
@@ -50,6 +52,7 @@ export default class RecapCardPicker {
 
         window.addEventListener('open-modal', ({ detail }) => {
             if (detail?.id === 'recap-cards') {
+                this.#picker.querySelectorAll('[data-board]').forEach((board) => BoardCredit.show(board))
                 this.#observeCards()
                 this.#update()
             }
@@ -71,10 +74,35 @@ export default class RecapCardPicker {
                 this.#update()
             } else if (segment) {
                 this.#resize(segment)
+            } else if (action?.dataset.recapPickerAction === 'post') {
+                this.#post()
             } else if (action) {
                 ShareLink.perform(action, () => this.#share(action.dataset.recapPickerAction))
             }
         })
+
+        document.addEventListener('keydown', (event) => {
+            const board = event.target.closest('[data-recap-picker] [data-board-content]')
+
+            if (board && [' ', 'Enter'].includes(event.key)) {
+                event.preventDefault()
+                board.click()
+            }
+        })
+    }
+
+    /**
+     * Whether the picked cards fit in one post.
+     *
+     * @returns {boolean}
+     */
+    get #canPost() {
+        const cards = this.#selectedCards
+        const boards = cards.filter((card) => card.dataset.boardContent)
+
+        return boards.length === 0
+            ? cards.length > 0 && cards.length <= Number(this.#picker.dataset.maxPosted)
+            : cards.length === 1
     }
 
     /**
@@ -113,7 +141,15 @@ export default class RecapCardPicker {
         count.textContent = count.dataset.format.replace(':x', selectedCount).replace(':y', this.#cards.length)
 
         for (const action of this.#picker.querySelectorAll('[data-recap-picker-action]')) {
-            action.disabled = selectedCount === 0
+            action.disabled = action.dataset.recapPickerAction === 'post' ? !this.#canPost : selectedCount === 0
+        }
+
+        // Tier lists and grids have a single size.
+        const hasSizes = this.#selectedCards.some((card) => !card.dataset.boardContent) || selectedCount === 0
+
+        for (const segment of this.#picker.querySelectorAll('[data-segment]')) {
+            segment.disabled = !hasSizes
+            segment.style.opacity = hasSizes ? '' : '0.4'
         }
     }
 
@@ -139,7 +175,7 @@ export default class RecapCardPicker {
      * Draws the cards once they're in view.
      */
     #observeCards() {
-        for (const card of this.#cards) {
+        for (const card of this.#cards.filter(({ dataset }) => !dataset.boardContent)) {
             this.#observer.unobserve(card)
             this.#observer.observe(card)
         }
@@ -179,10 +215,15 @@ export default class RecapCardPicker {
     #file(card) {
         const { size, fileName } = this.#picker.dataset
         const key = card.dataset.recapCard
+
+        if (card.dataset.boardContent) {
+            return new ShareCardPicture(card.querySelector('[data-board]')).file(`${fileName}-${key}.png`)
+        }
+
         const name = `${fileName}-${key}${size === 'story' ? '' : `-${size}`}`
 
         if (!this.#files.has(name)) {
-            const file = 'isSummary' in card.dataset ? this.#drawSummary(key, size, name) : this.#draw(key, size, name)
+            const file = 'isSummary' in card.dataset ? this.#drawSummary(key, size) : this.#draw(key, size, name)
             file.catch(() => this.#files.delete(name))
             this.#files.set(name, file)
         }
@@ -237,36 +278,39 @@ export default class RecapCardPicker {
      *
      * @param {string} key
      * @param {string} size
-     * @param {string} name
      * @returns {Promise<File>}
      */
-    async #drawSummary(key, size, name) {
-        const story = await this.#recapShare.picture(key)
+    async #drawSummary(key, size) {
+        const picture = await this.#recapShare.picture(key, size)
 
-        if (!story) {
+        if (!picture) {
             throw new Error('The browser blocks the canvas.')
         }
 
-        if (size === 'story') {
-            return story
+        return picture
+    }
+
+    /**
+     * Continues with the picked cards in the feed's composer.
+     */
+    #post() {
+        const { year, month, postUrl } = this.#picker.dataset
+        const cards = this.#selectedCards
+        const board = cards[0].dataset.boardContent
+
+        window.dispatchEvent(new CustomEvent('close-modal', { detail: { id: 'recap-cards' } }))
+
+        if (board) {
+            sessionStorage.setItem('shared-board', JSON.stringify({ ...JSON.parse(board), isFilled: true }))
+        } else {
+            sessionStorage.setItem('shared-recap', JSON.stringify({
+                year: Number(year),
+                month: Number(month),
+                cards: cards.map((card) => card.dataset.recapCard),
+            }))
         }
 
-        // Other sizes show the story in front of its own blurred picture.
-        const { width, height } = RecapCard.sizes[size]
-        const picture = await createImageBitmap(story)
-        const canvas = document.createElement('canvas')
-        canvas.width = width
-        canvas.height = height
-        const context = canvas.getContext('2d')
-        CardCanvas.drawImage(context, CardCanvas.blur(picture), [0, 0, width, height])
-        context.fillStyle = 'rgb(0 0 0 / 35%)'
-        context.fillRect(0, 0, width, height)
-
-        const cardHeight = height * 0.94
-        const cardWidth = cardHeight * picture.width / picture.height
-        CardCanvas.drawImage(context, picture, [(width - cardWidth) / 2, (height - cardHeight) / 2, cardWidth, cardHeight], cardWidth * 0.06)
-
-        return CardCanvas.file(canvas, `${name}.png`, 'image/png')
+        window.Livewire.navigate(postUrl)
     }
 
     /**

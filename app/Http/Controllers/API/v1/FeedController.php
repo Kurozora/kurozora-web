@@ -52,6 +52,7 @@ class FeedController extends Controller
             'poll' => $data['poll'] ?? null,
             'card' => $data['card'] ?? null,
             'board' => $data['board'] ?? null,
+            'recap' => $data['recap'] ?? null,
             'audience' => $data['audience'] ?? null,
             'reply_permission' => $data['reply_permission'] ?? null,
             'spoiler' => $data['spoiler'] ?? null,

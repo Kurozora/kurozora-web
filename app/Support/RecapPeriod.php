@@ -19,6 +19,7 @@ use App\Models\Studio;
 use App\Models\Theme;
 use App\Models\User;
 use App\Models\UserFavorite;
+use App\Models\UserLibrary;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -47,6 +48,20 @@ class RecapPeriod
      * @var int $month
      */
     public int $month;
+
+    /**
+     * Whether the recap is shown to other people.
+     *
+     * @var bool $isShared
+     */
+    public bool $isShared;
+
+    /**
+     * The user who looks at the recap.
+     *
+     * @var User|null $viewer
+     */
+    private ?User $viewer;
 
     /**
      * The user's recap data.
@@ -166,12 +181,60 @@ class RecapPeriod
      * @param User     $user
      * @param int      $year
      * @param int|null $month
+     * @param bool     $isShared
      */
-    public function __construct(User $user, int $year, ?int $month = null)
+    public function __construct(User $user, int $year, ?int $month = null, bool $isShared = false)
     {
         $this->user = $user;
         $this->year = $year;
         $this->month = $month ?? $this->defaultMonth();
+        $this->isShared = $isShared;
+        $this->viewer = $isShared ? auth()->user() : $user;
+    }
+
+    /**
+     * Returns the recaps without the titles their user hides from others.
+     *
+     * @param User       $user
+     * @param Collection $recaps
+     *
+     * @return Collection
+     */
+    public static function withoutHiddenTitles(User $user, Collection $recaps): Collection
+    {
+        $hiddenTitles = static::hiddenTitles($user);
+
+        return $recaps->each(fn (Recap $recap) => $recap->setRelation('recapItems', $recap->recapItems
+            ->reject(fn (RecapItem $recapItem) => $hiddenTitles->has($recapItem->model_type . '-' . $recapItem->model_id))
+            ->values()));
+    }
+
+    /**
+     * Returns the titles the given user hides from others keyed by type and ID.
+     *
+     * @param User $user
+     *
+     * @return Collection
+     */
+    public static function hiddenTitles(User $user): Collection
+    {
+        return UserLibrary::where('user_id', '=', $user->id)
+            ->where('is_hidden', '=', true)
+            ->get(['trackable_type', 'trackable_id'])
+            ->map(fn (UserLibrary $userLibrary) => $userLibrary->trackable_type . '-' . $userLibrary->trackable_id)
+            ->flip();
+    }
+
+    /**
+     * Returns the recaps the way the viewer may see them.
+     *
+     * @param Collection $recaps
+     *
+     * @return Collection
+     */
+    private function visibleRecaps(Collection $recaps): Collection
+    {
+        return $this->isShared ? static::withoutHiddenTitles($this->user, $recaps) : $recaps;
     }
 
     /**
@@ -211,13 +274,13 @@ class RecapPeriod
             return $this->recapsCache;
         }
 
-        return $this->recapsCache = $this->user->recaps()
+        return $this->recapsCache = $this->visibleRecaps($this->user->recaps()
             ->with([
                 'recapItems.model' => function (MorphTo $morphTo) {
                     $morphTo->constrain([
                         Anime::class => function (Builder $query) {
                             $query->with(['genres', 'mediaStat', 'media', 'translation', 'themes'])
-                                ->when($this->user, function ($query, $user) {
+                                ->when($this->viewer, function ($query, $user) {
                                     return $query->with(['library' => function ($query) use ($user) {
                                         $query->where('user_id', '=', $user->id);
                                     }]);
@@ -225,7 +288,7 @@ class RecapPeriod
                         },
                         Game::class => function (Builder $query) {
                             $query->with(['genres', 'mediaStat', 'media', 'translation', 'themes'])
-                                ->when($this->user, function ($query, $user) {
+                                ->when($this->viewer, function ($query, $user) {
                                     return $query->with(['library' => function ($query) use ($user) {
                                         $query->where('user_id', '=', $user->id);
                                     }]);
@@ -233,7 +296,7 @@ class RecapPeriod
                         },
                         Manga::class => function (Builder $query) {
                             $query->with(['genres', 'mediaStat', 'media', 'translation', 'themes'])
-                                ->when($this->user, function ($query, $user) {
+                                ->when($this->viewer, function ($query, $user) {
                                     return $query->with(['library' => function ($query) use ($user) {
                                         $query->where('user_id', '=', $user->id);
                                     }]);
@@ -253,7 +316,7 @@ class RecapPeriod
             ])
             ->where('year', '=', $this->year)
             ->where('month', '=', $this->month)
-            ->get();
+            ->get());
     }
 
     /**
@@ -344,7 +407,7 @@ class RecapPeriod
         }
 
         $types = [Anime::class, Manga::class, Game::class];
-        $previousRecaps = $this->user->recaps()
+        $previousRecaps = $this->visibleRecaps($this->user->recaps()
             ->with([
                 'recapItems' => function (HasMany $query) {
                     $query->where('position', '=', 1)
@@ -368,7 +431,7 @@ class RecapPeriod
             ->where('year', '=', $this->year - 1)
             ->where('month', '=', 0)
             ->whereIn('type', $types)
-            ->get()
+            ->get())
             ->keyBy('type');
 
         return $this->recapComparisonsCache = $this->recaps()
@@ -492,6 +555,20 @@ class RecapPeriod
             return $this->sectionTitlesCache;
         }
 
+        if ($this->isShared) {
+            return $this->sectionTitlesCache = [
+                Anime::class => __('Top Anime'),
+                Manga::class => __('Top Manga'),
+                Game::class => __('Top Games'),
+                Genre::class => __('Top Genres'),
+                Theme::class => __('Top Themes'),
+                Studio::class => __('Top Studios'),
+                Character::class => __('Top Characters'),
+                Person::class => __('Top Voices'),
+                MediaStaff::class => __('Top Creators'),
+            ];
+        }
+
         if ($this->month === 0) {
             $year = ['x' => $this->year];
 
@@ -537,12 +614,12 @@ class RecapPeriod
         }
 
         $titles = [
-            Anime::class => ['title' => __('Your Top Anime by Month'), 'models' => collect(), 'eyebrows' => []],
-            Manga::class => ['title' => __('Your Top Manga by Month'), 'models' => collect(), 'eyebrows' => []],
-            Game::class => ['title' => __('Your Top Games by Month'), 'models' => collect(), 'eyebrows' => []],
+            Anime::class => ['title' => $this->isShared ? __('Top Anime by Month') : __('Your Top Anime by Month'), 'models' => collect(), 'eyebrows' => []],
+            Manga::class => ['title' => $this->isShared ? __('Top Manga by Month') : __('Your Top Manga by Month'), 'models' => collect(), 'eyebrows' => []],
+            Game::class => ['title' => $this->isShared ? __('Top Games by Month') : __('Your Top Games by Month'), 'models' => collect(), 'eyebrows' => []],
         ];
 
-        $this->user->recaps()
+        $this->visibleRecaps($this->user->recaps()
             ->with([
                 'recapItems' => function (HasMany $query) {
                     $query->where('position', '=', 1)
@@ -552,7 +629,7 @@ class RecapPeriod
                                     $query->with([
                                         'genres', 'mediaStat', 'media', 'translation', 'themes',
                                         'library' => function ($query) {
-                                            $query->where('user_id', '=', $this->user->id);
+                                            $query->where('user_id', '=', $this->viewer?->id);
                                         },
                                     ]);
                                 };
@@ -570,7 +647,7 @@ class RecapPeriod
             ->whereBetween('month', [1, 12])
             ->whereIn('type', array_keys($titles))
             ->orderBy('month')
-            ->get()
+            ->get())
             ->each(function (Recap $recap) use (&$titles) {
                 $model = $recap->recapItems->first()?->model;
 
@@ -612,6 +689,11 @@ class RecapPeriod
             ])
             ->get()
             ->keyBy(fn (RecapStat $recapStat) => $recapStat->stat->value);
+
+        if ($this->isShared) {
+            $hiddenTitles = static::hiddenTitles($this->user);
+            $recapStats = $recapStats->reject(fn (RecapStat $recapStat) => $hiddenTitles->has($recapStat->model_type . '-' . $recapStat->model_id));
+        }
 
         $value = fn (int $stat) => $recapStats->get($stat)?->value;
         $cards = [
@@ -703,7 +785,9 @@ class RecapPeriod
         }
 
         $placeholder = '%period%';
-        $heading = __('Series that defined your arc in :x', ['x' => $placeholder]);
+        $heading = $this->isShared
+            ? __(':x’s :y', ['x' => $this->user->username, 'y' => $placeholder])
+            : __('Series that defined your arc in :x', ['x' => $placeholder]);
 
         return $this->periodHeadingPartsCache = array_pad(explode($placeholder, $heading, 2), 2, '');
     }

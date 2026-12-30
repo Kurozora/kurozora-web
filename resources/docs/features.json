@@ -1192,7 +1192,7 @@
             "support": {
                 "kurozora": {
                     "value": true,
-                    "note": "The yearly Re:CAP includes your taste age, based on the era of titles you're into more than most people. Its stats can be shared as cards in three sizes."
+                    "note": "The yearly Re:CAP includes your taste age, based on the era of titles you're into more than most people. Its stats can be shared as cards in three sizes, or posted to the feed with a button that opens your full Re:CAP."
                 },
                 "anidb": {
                     "value": false

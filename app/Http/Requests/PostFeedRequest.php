@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\Post;
 use App\Models\PostBoard;
+use App\Models\PostRecap;
 use App\Rules\ValidatePostAttachments;
 use App\Support\PostCard;
 use Illuminate\Foundation\Http\FormRequest;
@@ -57,6 +58,7 @@ class PostFeedRequest extends FormRequest
             ...Post::pollRules(),
             ...PostCard::rules(),
             ...PostBoard::rules(),
+            ...PostRecap::rules(),
             ...Post::threadRules(),
         ];
     }

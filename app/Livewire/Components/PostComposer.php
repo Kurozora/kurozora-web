@@ -9,6 +9,7 @@ use App\Http\Requests\CreateRoomRequest;
 use App\Models\Post;
 use App\Models\PostBoard;
 use App\Models\PostDraft;
+use App\Models\PostRecap;
 use App\Models\PostPoll;
 use App\Models\Room;
 use App\Services\AccountSwitcherService;
@@ -95,6 +96,13 @@ class PostComposer extends Component
     public ?array $board = null; // { kind, title, items: [{ type, id, tier }] }
 
     /**
+     * The Re:CAP of the post.
+     *
+     * @var array|null $recap
+     */
+    public ?array $recap = null; // { year, month, cards }
+
+    /**
      * Whether the post contains spoilers.
      *
      * @var bool $isSpoiler
@@ -113,7 +121,7 @@ class PostComposer extends Component
      *
      * @var array $thread
      */
-    public array $thread = []; // [{ content, mentions, poll, card, board }]
+    public array $thread = []; // [{ content, mentions, poll, card, board, recap }]
 
     /**
      * Whether the post continues the user's own thread.
@@ -200,6 +208,7 @@ class PostComposer extends Component
             ...Post::pollRules(),
             ...PostCard::rules(),
             ...PostBoard::rules(),
+            ...PostRecap::rules(),
             ...Post::spoilerRules(),
             ...Post::threadRules(),
         ];
@@ -539,6 +548,55 @@ class PostComposer extends Component
     }
 
     /**
+     * Returns what the composer shows of picked Re:CAP cards.
+     *
+     * @param array $recap
+     *
+     * @return array|null
+     */
+    #[Renderless]
+    public function previewRecap(array $recap): ?array
+    {
+        $validator = Validator::make(['recap' => $recap], PostRecap::rules());
+
+        if ($validator->fails()) {
+            $this->presentAlert(title: __('Re:CAP'), message: $validator->errors()->first());
+            return null;
+        }
+
+        return $this->recapForClient($validator->validated()['recap']);
+    }
+
+    /**
+     * Returns the Re:CAP with its cards.
+     *
+     * @param array|null $recap
+     *
+     * @return array|null
+     */
+    protected function recapForClient(?array $recap): ?array
+    {
+        $postRecap = PostRecap::makeFrom($recap);
+
+        if ($postRecap === null) {
+            return null;
+        }
+
+        $user = auth()->user();
+        $deck = $postRecap->deck($user);
+
+        return [
+            ...$postRecap->forResource($user),
+            'html' => view('components.feed.recap', [
+                'recap' => $postRecap,
+                'title' => $deck->title(),
+                'summary' => $deck->summary(),
+                'cards' => $deck->cards($postRecap->cards),
+            ])->render(),
+        ];
+    }
+
+    /**
      * Continues the post as the given account.
      *
      * @param string $slug
@@ -620,6 +678,7 @@ class PostComposer extends Component
                 'poll' => $this->poll,
                 'card' => $this->card,
                 'board' => $this->board,
+                'recap' => $this->recap,
                 'audience' => $this->audience,
                 'reply_permission' => $this->replyPermission,
             ], $this->thread);
@@ -629,7 +688,7 @@ class PostComposer extends Component
         }
 
         $draft?->delete();
-        $this->reset(['poll', 'card', 'board', 'isSpoiler', 'spoiler', 'thread', 'draftID', 'audience', 'replyPermission']);
+        $this->reset(['poll', 'card', 'board', 'recap', 'isSpoiler', 'spoiler', 'thread', 'draftID', 'audience', 'replyPermission']);
 
         $this->dispatch('postSubmitted', ['content' => $this->content, 'attachments' => $this->attachments, 'meta' => $this->meta]);
     }
@@ -826,7 +885,7 @@ class PostComposer extends Component
 
         return [
             'id' => $draft->id,
-            ...$this->draftedPostForClient($draft->only(['content', 'mentions', 'poll', 'card', 'board'])),
+            ...$this->draftedPostForClient($draft->only(['content', 'mentions', 'poll', 'card', 'board', 'recap'])),
             'thread' => array_map($this->draftedPostForClient(...), $draft->thread ?? []),
             'isSpoiler' => $draft->is_spoiler,
             'spoiler' => $draft->spoiler === null ? null : [
@@ -869,6 +928,7 @@ class PostComposer extends Component
             'poll' => $this->draftedPollForClient($post['poll'] ?? null),
             'card' => PostCard::forWebsite($post['card'] ?? null),
             'board' => $this->boardForClient($post['board'] ?? null),
+            'recap' => $this->recapForClient($post['recap'] ?? null),
         ];
     }
 

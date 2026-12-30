@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\API\v1\PostController;
+use App\Http\Controllers\API\v1\RecapController;
 
 Route::prefix('/posts')
     ->name('.posts')
@@ -38,6 +39,26 @@ Route::prefix('/posts')
             ->middleware('auth.kurozora:optional')
             ->can('view', 'post')
             ->name('.reposts');
+
+        Route::get('/{post}/recap', [RecapController::class, 'postView'])
+            ->middleware('auth.kurozora:optional')
+            ->can('view', 'post')
+            ->name('.recap');
+
+        Route::get('/{post}/recap/highlights', [RecapController::class, 'postHighlights'])
+            ->middleware('auth.kurozora:optional')
+            ->can('view', 'post')
+            ->name('.recap.highlights');
+
+        Route::get('/{post}/recap/stats', [RecapController::class, 'postStats'])
+            ->middleware('auth.kurozora:optional')
+            ->can('view', 'post')
+            ->name('.recap.stats');
+
+        Route::get('/{post}/recap/cards', [RecapController::class, 'postCards'])
+            ->middleware('auth.kurozora:optional')
+            ->can('view', 'post')
+            ->name('.recap.cards');
 
         Route::post('/{post}/heart', [PostController::class, 'heart'])
             ->middleware(['auth.kurozora', 'user.not-timed-out'])

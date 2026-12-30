@@ -40,6 +40,7 @@
                 <p class="text-sm text-secondary truncate" x-bind:class="{ 'hidden': post.poll === null }" x-text="pollSummary(post.poll)"></p>
                 <p class="text-sm text-secondary truncate" x-bind:class="{ 'hidden': post.card === null }" x-text="cardSummary(post.card)"></p>
                 <p class="text-sm text-secondary truncate" x-bind:class="{ 'hidden': post.board === null }" x-text="post.board?.title"></p>
+                <p class="text-sm text-secondary truncate" x-bind:class="{ 'hidden': post.recap === null }" x-text="post.recap?.title"></p>
                 <p class="text-sm text-secondary truncate" x-bind:class="{ 'hidden': post.room === null }" x-text="post.room?.name"></p>
             </div>
         </div>

@@ -176,7 +176,8 @@ export default class RecapCard {
             if (this.#size === 'wide') {
                 this.#drawFadingImage(image, [200, 0, this.#width - 200, this.#height], 90, 0.4)
             } else {
-                const height = this.#height * (isStory ? this.#card.imageHeight ?? 0.62 : 0.66)
+                const squareHeight = this.#card.number ? 0.46 : 0.66
+                const height = this.#height * (isStory ? this.#card.imageHeight ?? 0.62 : squareHeight)
                 this.#drawFadingImage(image, [0, this.#height - height, this.#width, height], 180, 0.34)
             }
         }

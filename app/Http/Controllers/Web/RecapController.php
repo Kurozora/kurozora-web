@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Models\Post;
 use App\Support\RecapCards;
+use App\Support\RecapDeck;
 use App\Support\RecapPeriod;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class RecapController extends Controller
@@ -37,7 +40,48 @@ class RecapController extends Controller
 
         return view('recap.index', [
             'period' => $period,
-            'recapCards' => new RecapCards($request->user(), $period->year, $period->month),
+            'post' => null,
+            'deck' => new RecapDeck($request->user(), $period->year, $period->month, $period),
+        ]);
+    }
+
+    /**
+     * Show the Re:CAP a post links to.
+     *
+     * @param Request $request
+     * @param Post    $post
+     *
+     * @return Application|Factory|View|RedirectResponse
+     */
+    public function post(Request $request, Post $post): Application|Factory|View|RedirectResponse
+    {
+        $postRecap = $post->recap()->firstOrFail();
+
+        if ($post->user->is($request->user())) {
+            return to_route('recap.index', ['year' => $postRecap->year, 'month' => $postRecap->month]);
+        }
+
+        return view('recap.index', [
+            'period' => new RecapPeriod($post->user, $postRecap->year, $postRecap->month, true),
+            'post' => $post,
+        ]);
+    }
+
+    /**
+     * Returns what the Re:CAP cards of a post show.
+     *
+     * @param Post $post
+     *
+     * @return JsonResponse
+     */
+    public function postCards(Post $post): JsonResponse
+    {
+        $postRecap = $post->recap()->firstOrFail();
+        $deck = $postRecap->deck($post->user);
+
+        return response()->json([
+            'summary' => $deck->summary(),
+            'cards' => $deck->cards($postRecap->cards),
         ]);
     }
 

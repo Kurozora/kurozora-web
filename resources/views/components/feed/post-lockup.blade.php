@@ -37,7 +37,7 @@
     $canDelete = $authUser?->can('delete', $displayPost) ?? false;
     $showsFollowButton = $isDetailPage && (int) $displayPost->user_id !== $authUser?->id;
     $card = \App\Support\PostCard::contentFor($displayPost);
-    $hasAttachment = $displayPost->poll !== null || $displayPost->board !== null || $card !== null;
+    $hasAttachment = $displayPost->poll !== null || $displayPost->board !== null || $displayPost->recap !== null || $card !== null;
     $linkPreview = $displayPost->linkPreview;
     $room = $hasAttachment ? null : $displayPost->room;
     $hasLinkPreview = !$hasAttachment && $room === null && $linkPreview && ($linkPreview->title || $linkPreview->media_url || $linkPreview->embed_html);
@@ -239,6 +239,14 @@
                             @svg('rectangle_grid_3x2_fill', 'fill-current', ['width' => '14'])
                             {{ __('Make Yours') }}
                         </x-tinted-pill-button>
+                    </div>
+                @endif
+
+                @if ($displayPost->recap)
+                    <div class="flex flex-col items-start gap-2 mt-2 mb-2 pointer-events-auto">
+                        <x-feed.recap class="w-full" :recap="$displayPost->recap" :title="$displayPost->recap->deck($displayPost->user)->title()" :cards-url="route('feed.recap.cards', $displayPost, false)" />
+
+                        <x-tinted-pill-button :href="route('feed.recap', $displayPost)" color="orange" wire:navigate>{{ __('View Re:CAP') }}</x-tinted-pill-button>
                     </div>
                 @endif
 

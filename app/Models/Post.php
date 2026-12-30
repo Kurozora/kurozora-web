@@ -185,7 +185,7 @@ class Post extends KModel
 
                 foreach (array_values($followUps) as $followUp) {
                     $posts[] = static::createFor($user, [
-                        ...Arr::only($followUp, ['content', 'is_nsfw', 'is_spoiler', 'mentions', 'poll', 'card', 'board']),
+                        ...Arr::only($followUp, ['content', 'is_nsfw', 'is_spoiler', 'mentions', 'poll', 'card', 'board', 'recap']),
                         ...Arr::only($attributes, ['spoiler']),
                         'parent_id' => end($posts)->id,
                         'is_reply' => true,
@@ -260,6 +260,7 @@ class Post extends KModel
 
         if (!$isRepost) {
             PostBoard::makeFrom($attributes['board'] ?? null)?->attachTo($post);
+            PostRecap::makeFrom($attributes['recap'] ?? null)?->attachTo($post);
         }
 
         if ($parentPost !== null && $parentPost->user->id !== $user->id) {
@@ -706,6 +707,7 @@ class Post extends KModel
             ...static::pollRules('thread.*.'),
             ...PostCard::rules('thread.*.'),
             ...PostBoard::rules('thread.*.'),
+            ...PostRecap::rules('thread.*.'),
         ];
     }
 
@@ -762,6 +764,7 @@ class Post extends KModel
             'reactions' => $reactionsLoader,
             'poll' => $pollLoader,
             'board' => PostBoard::loader(),
+            'recap',
             'linkPreview',
             'room' => fn (BelongsTo $room) => $room->with(Room::eagerLoads()),
             'mentionModels',
@@ -981,6 +984,17 @@ class Post extends KModel
     public function board(): HasOne
     {
         return $this->hasOne(PostBoard::class)
+            ->chaperone('post');
+    }
+
+    /**
+     * Returns the Re:CAP of the post.
+     *
+     * @return HasOne
+     */
+    public function recap(): HasOne
+    {
+        return $this->hasOne(PostRecap::class)
             ->chaperone('post');
     }
 
@@ -1419,6 +1433,7 @@ class Post extends KModel
             'reactions' => static::reactionsLoader($user),
             'poll' => fn (HasOne $poll) => $poll->with(PostPoll::resultEagerLoads($user)),
             'board' => PostBoard::loader(),
+            'recap',
             'room' => fn (BelongsTo $room) => $room->with(Room::eagerLoads()),
             'mentionModels',
             'hashtags.media',

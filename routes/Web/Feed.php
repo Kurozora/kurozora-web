@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Web\FeedController;
+use App\Http\Controllers\Web\RecapController;
 use App\Http\Controllers\Web\SectionController;
 
 Route::prefix('feed')
@@ -29,6 +30,14 @@ Route::prefix('feed')
         Route::get('/{post}/activity', [FeedController::class, 'activity'])
             ->can('view', 'post')
             ->name('.activity');
+
+        Route::get('/{post}/recap', [RecapController::class, 'post'])
+            ->can('view', 'post')
+            ->name('.recap');
+
+        Route::get('/{post}/recap/cards', [RecapController::class, 'postCards'])
+            ->can('view', 'post')
+            ->name('.recap.cards');
 
         Route::get('/{post}', [FeedController::class, 'show'])
             ->can('view', 'post')
