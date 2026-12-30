@@ -1572,6 +1572,100 @@
             }
         },
         {
+            "id": "social.danmaku",
+            "label": "Danmaku",
+            "description": "Comments cross the video at the exact moment they were written about.",
+            "support": {
+                "kurozora": {
+                    "value": true,
+                    "note": "On the website, and over the video on the streaming site you're watching with the browser extension for Chrome and Firefox. Turn it off any time."
+                },
+                "anidb": {
+                    "value": false
+                },
+                "myanimelist": {
+                    "value": false
+                },
+                "anilist": {
+                    "value": false
+                },
+                "anime-planet": {
+                    "value": false
+                },
+                "kitsu": {
+                    "value": false
+                },
+                "notify-moe": {
+                    "value": false
+                },
+                "imdb": {
+                    "value": false
+                },
+                "livechart": {
+                    "value": false
+                },
+                "simkl": {
+                    "value": false
+                },
+                "thetvdb": {
+                    "value": false
+                },
+                "tmdb": {
+                    "value": false
+                },
+                "trakt": {
+                    "value": false
+                }
+            }
+        },
+        {
+            "id": "experience.skip-intros",
+            "label": "Skip intros and credits",
+            "description": "A button that takes you past the opening and ending on the streaming site you watch on.",
+            "support": {
+                "kurozora": {
+                    "value": true,
+                    "note": "Free, with the browser extension for Chrome and Firefox, on sites that don't have a button of their own. Skip by yourself or automatically, and add missing times right from the player."
+                },
+                "anidb": {
+                    "value": false
+                },
+                "myanimelist": {
+                    "value": false
+                },
+                "anilist": {
+                    "value": false
+                },
+                "anime-planet": {
+                    "value": false
+                },
+                "kitsu": {
+                    "value": false
+                },
+                "notify-moe": {
+                    "value": false
+                },
+                "imdb": {
+                    "value": false
+                },
+                "livechart": {
+                    "value": false
+                },
+                "simkl": {
+                    "value": false
+                },
+                "thetvdb": {
+                    "value": false
+                },
+                "tmdb": {
+                    "value": false
+                },
+                "trakt": {
+                    "value": false
+                }
+            }
+        },
+        {
             "id": "account.passkeys",
             "label": "Sign in with a passkey",
             "description": "Sign in with Face ID, Touch ID, or your device's screen lock instead of a password.",
