@@ -1531,7 +1531,7 @@
             "support": {
                 "kurozora": {
                     "value": true,
-                    "note": "Free, with the browser extension for Chrome and Firefox. Anyone with the link can join, even without an account, and chat next to the video. The iPhone, iPad and Mac app works as the remote and the chat."
+                    "note": "Free, with the browser extension for Chrome and Firefox, or with IINA, mpv, VLC and QuickTime Player on a Mac. Anyone with the link can join, even without an account, and chat next to the video. The iPhone, iPad and Mac app works as the remote and the chat."
                 },
                 "anidb": {
                     "value": false
