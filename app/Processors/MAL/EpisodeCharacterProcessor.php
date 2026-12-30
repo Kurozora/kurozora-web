@@ -74,7 +74,7 @@ final class EpisodeCharacterProcessor extends CustomItemProcessor
             Language::class => [],
             StaffRole::class => [],
         ];
-        $this->addCast($episode, $cast, $logPrefix);
+        $this->addCast($anime, $episode, $cast, $logPrefix);
         $this->addStaff($episode, $staff, $logPrefix);
         UnmappedImportValue::sync($episode, Importer::MyAnimeList(), $this->unmappedNames);
 
@@ -126,13 +126,16 @@ final class EpisodeCharacterProcessor extends CustomItemProcessor
     /**
      * Link the characters and voice actors MAL lists to the episode.
      *
+     * A character listed without voice actors gets the anime's Japanese one when there is only one.
+     *
+     * @param Anime      $anime
      * @param Episode    $episode
      * @param Collection $cast
      * @param string     $logPrefix
      *
      * @return void
      */
-    private function addCast(Episode $episode, Collection $cast, string $logPrefix): void
+    private function addCast(Anime $anime, Episode $episode, Collection $cast, string $logPrefix): void
     {
         if ($cast->isEmpty()) {
             return;
@@ -163,7 +166,12 @@ final class EpisodeCharacterProcessor extends CustomItemProcessor
             $this->unmappedNames[CastRole::class] = $unmappedCastRoles->all();
         }
 
-        $cast->each(function (array $entry) use ($characters, $people, $languages, $castRoles, &$castEntries) {
+        $silentCharacterIDs = $cast->filter(fn (array $entry) => empty($entry['actors']))
+            ->map(fn (array $entry) => $characters->get($entry['character']['id'])?->id)
+            ->filter();
+        $soleCastings = $anime->soleCastings($silentCharacterIDs, Language::Japanese);
+
+        $cast->each(function (array $entry) use ($characters, $people, $languages, $castRoles, $soleCastings, &$castEntries) {
             $character = $characters->get($entry['character']['id']);
             $castRole = $castRoles->get($this->castRoleName($entry['cast_role']));
 
@@ -189,10 +197,12 @@ final class EpisodeCharacterProcessor extends CustomItemProcessor
                 ->filter();
 
             if ($performances->isEmpty()) {
+                $soleCasting = empty($entry['actors']) ? $soleCastings->get($character->id) : null;
+
                 $performances->push([
                     'character_id' => $character->id,
-                    'person_id' => null,
-                    'language_id' => null,
+                    'person_id' => $soleCasting?->person_id,
+                    'language_id' => $soleCasting?->language_id,
                 ]);
             }
 

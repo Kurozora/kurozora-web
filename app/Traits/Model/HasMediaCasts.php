@@ -97,6 +97,34 @@ trait HasMediaCasts
     }
 
     /**
+     * Get the castings of the characters voiced by a single person in the given language, by character ID.
+     *
+     * @param Collection $characterIDs
+     * @param int        $languageID
+     *
+     * @return Collection
+     */
+    public function soleCastings(Collection $characterIDs, int $languageID): Collection
+    {
+        if ($characterIDs->isEmpty()) {
+            return collect();
+        }
+
+        return Casting::query()
+            ->whereIn('character_id', $characterIDs->unique()->values()->all())
+            ->where('language_id', '=', $languageID)
+            ->whereHas('person')
+            ->whereHas('mediaCasts', function ($query) {
+                $query->where('model_type', '=', $this->getMorphClass())
+                    ->where('model_id', '=', $this->getKey());
+            })
+            ->get()
+            ->groupBy('character_id')
+            ->filter(fn (Collection $castings) => $castings->count() === 1)
+            ->map(fn (Collection $castings) => $castings->first());
+    }
+
+    /**
      * Get the model's characters.
      *
      * @return HasManyThrough
