@@ -47,7 +47,7 @@
             </section>
 
             {{-- Columns in their own sections --}}
-            @foreach (['schedule', 'services'] as $sectionKey)
+            @foreach (['schedule', 'segments', 'services'] as $sectionKey)
                 @if (!empty($this::SECTIONS[$sectionKey] ?? []))
                     <section class="mb-8 scroll-mt-26" data-edit-section-panel="{{ $sectionKey }}" wire:key="section-{{ $sectionKey }}">
                         <h2 class="mb-3 pl-1 text-lg font-bold">{{ $this->sectionNames[$sectionKey] }}</h2>

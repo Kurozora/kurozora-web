@@ -26,6 +26,7 @@ class EditForm extends EntryEditForm
     const array SECTIONS = [
         'general' => ['number', 'number_total', 'duration', 'filler_kind', 'is_special', 'is_premiere', 'is_finale', 'tv_rating_id', 'is_nsfw', 'is_verified', 'previous_episode_id', 'next_episode_id'],
         'schedule' => ['started_at', 'ended_at'],
+        'segments' => ['opening_start', 'opening_end', 'ending_start', 'ending_end', 'recap_start', 'recap_end'],
         'people' => ['cast', 'staff'],
         'videos' => ['videos'],
         'images' => ['media.banner'],
@@ -117,6 +118,33 @@ class EditForm extends EntryEditForm
     }
 
     /**
+     * Check a field once it's changed, and wait for both ends of a segment.
+     *
+     * @param mixed  $value
+     * @param string $key
+     *
+     * @return void
+     */
+    public function updatedValues(mixed $value, string $key): void
+    {
+        parent::updatedValues($value, $key);
+
+        if (!in_array($key, static::SECTIONS['segments'], true)) {
+            return;
+        }
+
+        $otherKey = str_ends_with($key, '_start')
+            ? str_replace('_start', '_end', $key)
+            : str_replace('_end', '_start', $key);
+
+        $this->resetErrorBag('values.' . $otherKey);
+
+        if (blank($this->values[$key]) !== blank($this->values[$otherKey])) {
+            $this->resetErrorBag('values.' . $key);
+        }
+    }
+
+    /**
      * The names of the sections.
      *
      * @return array
@@ -127,6 +155,7 @@ class EditForm extends EntryEditForm
         return [
             'general' => __('General'),
             'schedule' => __('Schedule'),
+            'segments' => __('Opening, Ending & Recap'),
         ] + ($this->entry->exists ? [
             'people' => __('Cast & Staff'),
             'videos' => __('Videos'),

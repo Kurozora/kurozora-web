@@ -28,6 +28,12 @@ return new class extends Migration
             $table->unsignedInteger('number');
             $table->unsignedInteger('number_total');
             $table->unsignedMediumInteger('duration')->default(0);
+            $table->unsignedMediumInteger('opening_start')->nullable();
+            $table->unsignedMediumInteger('opening_end')->nullable();
+            $table->unsignedMediumInteger('ending_start')->nullable();
+            $table->unsignedMediumInteger('ending_end')->nullable();
+            $table->unsignedMediumInteger('recap_start')->nullable();
+            $table->unsignedMediumInteger('recap_end')->nullable();
             $table->unsignedTinyInteger('filler_kind')->default(EpisodeFillerKind::MangaCanon);
             $table->boolean('is_nsfw')->default(false);
             $table->boolean('is_special')->default(false);

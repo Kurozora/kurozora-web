@@ -7,6 +7,7 @@ use App\Enums\EpisodeFillerKind;
 use App\Enums\MediaCollection;
 use App\Enums\ShareCardKind;
 use App\Enums\TvRating;
+use App\Rules\ValidateEpisodeSegment;
 use App\Support\BreadcrumbNode;
 use App\Support\ContributionField;
 use App\Support\FilterOptions;
@@ -285,6 +286,12 @@ class Episode extends KModel implements HasMedia, Sitemapable
                     : (string) $seconds)
                 ->help(__('The runtime of the episode, in seconds.'))
                 ->rules(['required', 'integer', 'min:0', 'max:16777215']),
+            self::segmentField('opening', 'start', __('Opening Start'), __('When the opening starts, in seconds from the beginning of the episode.')),
+            self::segmentField('opening', 'end', __('Opening End'), __('When the opening ends, in seconds from the beginning of the episode.')),
+            self::segmentField('ending', 'start', __('Ending Start'), __('When the ending starts, in seconds from the beginning of the episode.')),
+            self::segmentField('ending', 'end', __('Ending End'), __('When the ending ends, in seconds from the beginning of the episode.')),
+            self::segmentField('recap', 'start', __('Recap Start'), __('When the recap starts, in seconds from the beginning of the episode.')),
+            self::segmentField('recap', 'end', __('Recap End'), __('When the recap ends, in seconds from the beginning of the episode.')),
             ContributionField::column('started_at', __('Aired'), ContributionRisk::Medium)
                 ->help(__('When it aired in Japan.'))
                 ->rules(['nullable', 'date_format:Y-m-d H:i:s']),
@@ -329,6 +336,32 @@ class Episode extends KModel implements HasMedia, Sitemapable
             MediaContributionFields::videos(),
             ContributionField::imageList(MediaCollection::Banner, __('Banner'), ContributionRisk::High, true),
         ];
+    }
+
+    /**
+     * The field of one end of a segment.
+     *
+     * @param string $segment
+     * @param string $edge
+     * @param string $name
+     * @param string $help
+     *
+     * @return ContributionField
+     */
+    private static function segmentField(string $segment, string $edge, string $name, string $help): ContributionField
+    {
+        return ContributionField::column($segment . '_' . $edge, $name, ContributionRisk::Medium)
+            ->displayUsing(fn (mixed $seconds) => is_numeric($seconds)
+                ? trans_choice(':count second|:count seconds', (int) $seconds)
+                : (string) $seconds)
+            ->help($help)
+            ->rules(fn (Episode $episode) => [
+                'nullable',
+                'integer',
+                'min:0',
+                'max:16777215',
+                new ValidateEpisodeSegment($episode, $segment),
+            ]);
     }
 
     /**
