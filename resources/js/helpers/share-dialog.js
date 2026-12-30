@@ -1,3 +1,4 @@
+import BoardCredit from './board-credit'
 import ShareLink from './share-link'
 
 export default class ShareDialog {
@@ -70,12 +71,12 @@ export default class ShareDialog {
     }
 
     /**
-     * The card in its current look.
+     * The board, or the card in its current look.
      *
      * @returns {HTMLElement}
      */
     get #card() {
-        return this.#dialog.querySelector(`[data-share-look="${this.#options.style}"] [data-share-card]`)
+        return this.#dialog.querySelector(`[data-board], [data-share-look="${this.#options.style}"] [data-share-card]`)
     }
 
     /**
@@ -120,6 +121,10 @@ export default class ShareDialog {
             return
         }
 
+        if (page.board) {
+            stage.append(ShareDialog.#copyOf(page.board))
+        }
+
         const looks = this.#looks
 
         if (looks) {
@@ -133,6 +138,10 @@ export default class ShareDialog {
 
         for (const element of dialog.querySelectorAll('[data-share-card-only]')) {
             element.hidden = !looks
+        }
+
+        for (const element of dialog.querySelectorAll('[data-share-picture-only]')) {
+            element.hidden = !looks && !page.board
         }
 
         const options = this.#options
@@ -153,6 +162,20 @@ export default class ShareDialog {
             stage.style.minHeight = looks ? `${looks.offsetHeight}px` : ''
             this.#update()
         })
+    }
+
+    /**
+     * Returns a copy of a board that names its author and the website.
+     *
+     * @param {HTMLElement} board
+     * @returns {HTMLElement}
+     */
+    static #copyOf(board) {
+        const copy = board.cloneNode(true)
+        BoardCredit.show(copy, getComputedStyle(board).backgroundColor)
+        copy.inert = true
+
+        return copy
     }
 
     /**

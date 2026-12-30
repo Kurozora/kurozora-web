@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\API\v1;
 
+use App\Enums\MentionableType;
 use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\GetBoardTitlesRequest;
 use App\Http\Requests\GetPaginatedRequest;
 use App\Http\Requests\GetPollReleasesRequest;
 use App\Http\Requests\GetSpoilerSubjectsRequest;
@@ -11,6 +13,7 @@ use App\Http\Requests\PostFeedRequest;
 use App\Http\Resources\PostResource;
 use App\Models\Hashtag;
 use App\Models\Post;
+use App\Models\PostBoard;
 use App\Models\User;
 use App\Support\FeedRanking;
 use App\Support\GlyphCatalog;
@@ -48,6 +51,7 @@ class FeedController extends Controller
             'mentions' => $data['mentions'] ?? [],
             'poll' => $data['poll'] ?? null,
             'card' => $data['card'] ?? null,
+            'board' => $data['board'] ?? null,
             'audience' => $data['audience'] ?? null,
             'reply_permission' => $data['reply_permission'] ?? null,
             'spoiler' => $data['spoiler'] ?? null,
@@ -194,6 +198,20 @@ class FeedController extends Controller
     {
         return JSONResult::success([
             'data' => PollRelease::suggestions(auth()->user(), $request->validated('query') ?? ''),
+        ]);
+    }
+
+    /**
+     * Returns the titles in the user's library that can go on a board.
+     *
+     * @param GetBoardTitlesRequest $request
+     *
+     * @return JsonResponse
+     */
+    function boardTitles(GetBoardTitlesRequest $request): JsonResponse
+    {
+        return JSONResult::success([
+            'data' => PostBoard::suggestions(auth()->user(), MentionableType::fromWireKey($request->validated('type'))),
         ]);
     }
 

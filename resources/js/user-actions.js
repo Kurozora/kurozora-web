@@ -1072,8 +1072,10 @@ document.addEventListener('alpine:init', () => {
         bursting: false,
         pendingHeartBump: null,
         burstIcon: Object.values(hashtagIcons || {})[0] ?? null,
+        post: null,
 
         init() {
+            this.post = this.$root
             this.render(content)
 
             this.selectionListener = () => this.syncGlyphSelection()
@@ -1227,7 +1229,20 @@ document.addEventListener('alpine:init', () => {
         },
 
         share() {
-            this.$dispatch('share', { url: detailsUrl, title: shareTitle })
+            this.$dispatch('share', { url: detailsUrl, title: shareTitle, board: this.post.querySelector('[data-board]') })
+        },
+
+        makeBoard(board, feedUrl) {
+            if (!this.signedIn()) {
+                return
+            }
+
+            sessionStorage.setItem('shared-board', JSON.stringify(board))
+
+            // The feed's composer takes the board when it's already on the page.
+            if (window.dispatchEvent(new CustomEvent('board-shared', { cancelable: true }))) {
+                window.Livewire.navigate(feedUrl)
+            }
         },
 
         copyLink() {

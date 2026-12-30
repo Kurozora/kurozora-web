@@ -170,6 +170,7 @@
     </div>
 
     <x-feed.composer.room-preview />
+    <x-feed.composer.board-preview />
 
     <div
         class="flex gap-4 justify-between overflow-x-scroll no-scrollbar"
@@ -406,6 +407,7 @@
     <x-feed.composer.link-dialog />
     <x-feed.composer.spoiler-dialog />
     <x-feed.composer.card-dialog />
+    <x-feed.composer.board-dialog />
     <x-feed.composer.poll-dialogs />
 
     @if ($authors->count() > 1)
@@ -522,11 +524,55 @@
                 cardSubjects: null,
                 cardRequest: 0,
                 isLoadingCard: false,
+                board: null,
+                boardKind: null,
+                boardTitle: '',
+                boardItems: [],
+                boardSlot: 0,
+                boardPrompts: [],
+                boardTray: 'anime',
+                boardLibrary: {},
+                boardSource: null,
+                boardQuery: '',
+                boardResults: [],
+                boardRequest: 0,
+                boardVersion: 0,
+                isEditingBoard: false,
+                isFinishingBoard: false,
+                boardKinds: {{ Js::from(collect(\App\Enums\PostBoardKind::getInstances())->mapWithKeys(fn ($kind) => [$kind->value => ['title' => $kind->defaultTitle(), 'minimum' => $kind->minimumItems(), 'maximum' => $kind->maximumItems()]])) }},
+                defaultBoardPrompts: {{ Js::from(\App\Enums\PostBoardKind::defaultPrompts()) }},
                 cardKinds: {{ Js::from(\App\Support\PostCard::searchedKinds()) }},
                 cardKindTitles: {{ Js::from(\App\Support\PostCard::searchedKindTitles()) }},
 
                 get replyExpanded() {
-                    return this.replyFocused || this.postCount > 1 || this.charCount > 0 || this.selectedGifs.length > 0 || this.attachments.length > 0 || this.poll !== null || this.card !== null || this.room !== null
+                    return this.replyFocused || this.postCount > 1 || this.charCount > 0 || this.selectedGifs.length > 0 || this.attachments.length > 0 || this.poll !== null || this.card !== null || this.board !== null || this.room !== null
+                },
+
+                get attachmentKind() {
+                    if (this.selectedGifs.length > 0) {
+                        return 'gif'
+                    }
+
+                    return ['poll', 'card', 'board', 'room'].find(kind => this[kind] !== null) ?? null
+                },
+
+                get hasRoom() {
+                    return this.posts.some(post => post.room !== null)
+                },
+
+                canAttach(kind) {
+                    if (kind === 'room' && this.scheduledAt !== null) {
+                        return false
+                    }
+
+                    return this.attachmentKind === null || (kind === 'gif' && this.attachmentKind === 'gif' && this.selectedGifs.length < 4)
+                },
+
+                startPostFor(kind) {
+                    // Continues in the next post of the thread when this one already has something else
+                    if (!this.canAttach(kind)) {
+                        this.addPost()
+                    }
                 },
 
                 pollOptions(poll) {
@@ -563,6 +609,235 @@
                         showsRating: card.showsRating,
                         lines: card.lines,
                     }
+                },
+
+                boardForServer(board) {
+                    return board === null ? null : {
+                        kind: board.kind,
+                        title: board.title,
+                        items: board.items.map(({ type, id, tier, prompt }) => ({ type, id, tier, prompt })),
+                    }
+                },
+
+                showBoard(anchor, source = null, isFilled = source === null) {
+                    if (this.signInUrl !== null) {
+                        window.location.assign(this.signInUrl)
+                        return
+                    }
+
+                    this.openDialog('board', anchor)
+
+                    if (this.dialog !== 'board') return
+
+                    this.boardSource = !isFilled && source.kind === {{ \App\Enums\PostBoardKind::TierList }} ? source : null
+                    this.boardLibrary = {}
+                    this.isEditingBoard = source === null && this.board !== null
+
+                    const board = source ?? this.board
+
+                    if (board === null) {
+                        this.boardKind = null
+                        return
+                    }
+
+                    this.pickBoardKind(board.kind)
+                    this.boardTitle = board.title
+
+                    if (this.boardHasPrompts) {
+                        this.boardPrompts = board.items.map(item => item.prompt)
+                    }
+
+                    if (isFilled) {
+                        this.boardItems = board.items.map((item, index) => ({ ...item, tier: this.boardHasPrompts ? index : item.tier }))
+                    }
+                },
+
+                pickBoardKind(kind) {
+                    this.boardKind = kind
+                    this.boardTitle = this.boardKinds[kind].title
+                    this.boardItems = []
+                    this.boardSlot = 0
+                    this.boardPrompts = [...this.defaultBoardPrompts]
+                    this.boardQuery = ''
+                    this.boardResults = []
+                    this.showBoardTray(this.boardSource === null ? 'anime' : 'post')
+                },
+
+                async showBoardTray(tray) {
+                    this.boardTray = tray
+                    this.$refs.boardTray?.scrollTo(0, 0)
+
+                    if (!['anime', 'manga', 'game'].includes(tray) || tray in this.boardLibrary) return
+
+                    const library = this.boardLibrary
+
+                    library[tray] = null
+
+                    const items = await this.$wire.boardTitles(tray).catch(() => [])
+
+                    library[tray] = items
+                },
+
+                async searchBoardItems() {
+                    const request = ++this.boardRequest
+                    const query = this.boardQuery.trim()
+
+                    this.boardResults = query === '' ? [] : null
+
+                    if (query === '') return
+
+                    const subjects = await fetch(`/feed/mentions/search?trigger=/&query=${encodeURIComponent(query)}`)
+                        .then(response => response.ok ? response.json() : [])
+                        .catch(() => [])
+
+                    if (request === this.boardRequest) {
+                        this.boardResults = subjects.map(({ type, id, title, image }) => ({ type: type.toLowerCase(), id: String(id), name: title, imageURL: image }))
+                        this.$refs.boardTray?.scrollTo(0, 0)
+                    }
+                },
+
+                get boardTrayItems() {
+                    return {
+                        post: this.boardSource?.items ?? [],
+                        search: this.boardResults,
+                    }[this.boardTray] ?? (this.boardTray === 'search' ? null : this.boardLibrary[this.boardTray] ?? null)
+                },
+
+                get ratedBoardItems() {
+                    return ['anime', 'manga', 'game'].includes(this.boardTray) && this.boardItems.length < this.boardLimits.maximum
+                        ? (this.boardLibrary[this.boardTray] ?? []).filter(item => item.tier !== null && !this.isOnBoard(item))
+                        : []
+                },
+
+                get boardLimits() {
+                    return this.boardKinds[this.boardKind] ?? { minimum: 0, maximum: 0 }
+                },
+
+                get boardCount() {
+                    return {{ Js::from(__(':x of :total')) }}.replace(':x', this.boardItems.length).replace(':total', this.boardLimits.maximum)
+                },
+
+                get canFinishBoard() {
+                    return this.boardItems.length >= this.boardLimits.minimum && this.boardItems.length <= this.boardLimits.maximum
+                },
+
+                get boardHasTiers() {
+                    return this.boardKind === {{ \App\Enums\PostBoardKind::TierList }}
+                },
+
+                get boardHasPrompts() {
+                    return this.boardKind === {{ \App\Enums\PostBoardKind::Challenge }}
+                },
+
+                boardItemKey({ type, id }) {
+                    return `${type}-${id}`
+                },
+
+                boardItemsIn(tier) {
+                    return this.boardHasTiers ? this.boardItems.filter(item => item.tier === tier) : []
+                },
+
+                isOnBoard(item) {
+                    return this.boardItems.some(other => this.boardItemKey(other) === this.boardItemKey(item))
+                },
+
+                toggleBoardItem(item) {
+                    if (this.isOnBoard(item)) {
+                        this.boardItems = this.boardItems.filter(other => this.boardItemKey(other) !== this.boardItemKey(item))
+                    } else if (this.boardHasPrompts) {
+                        this.fillBoardSlot(item)
+                    } else {
+                        this.addBoardItems([{ ...item, tier: this.boardSlot }])
+                    }
+                },
+
+                addBoardItems(items) {
+                    this.boardItems = [...this.boardItems, ...items.map(item => ({ ...item, tier: this.boardHasTiers ? item.tier : null }))]
+                        .slice(0, this.boardLimits.maximum)
+                },
+
+                fillBoardSlot(item) {
+                    this.boardItems = [...this.boardItems.filter(other => other.tier !== this.boardSlot), { ...item, tier: this.boardSlot }]
+
+                    const emptySlot = this.boardPrompts.findIndex((_, slot) => !this.boardItems.some(other => other.tier === slot))
+
+                    if (emptySlot !== -1) {
+                        this.boardSlot = emptySlot
+                    }
+                },
+
+                pressBoardSlot(slot) {
+                    this.boardSlot = slot
+                    this.boardItems = this.boardItems.filter(item => item.tier !== slot)
+                },
+
+                finishedBoardItems() {
+                    if (!this.boardHasPrompts) return this.boardItems
+
+                    return this.boardItems
+                        .toSorted((item, other) => item.tier - other.tier)
+                        .map(item => ({ ...item, prompt: this.boardPrompts[item.tier].trim() || this.defaultBoardPrompts[item.tier] }))
+                },
+
+                addRatedBoardItems() {
+                    this.addBoardItems(this.ratedBoardItems)
+                },
+
+                dropBoardItem(key, position, tier) {
+                    // Puts a dragged item before the one that was at its new position
+                    const item = this.boardItems.find(other => this.boardItemKey(other) === key)
+                    const others = this.boardItems.filter(other => other !== item)
+                    const next = others.filter(other => other.tier === tier)[position]
+
+                    others.splice(next === undefined ? others.length : others.indexOf(next), 0, { ...item, tier })
+                    this.boardItems = others
+                    this.boardVersion++
+                },
+
+                boardImageStyle(type, height, squareHeight) {
+                    return {
+                        anime: `width: calc(${height} * 0.7); height: ${height}; border-radius: 7.1429% / 5%;`,
+                        game: `width: ${squareHeight}; height: ${squareHeight}; border-radius: 21.4286%;`,
+                        song: `width: ${squareHeight}; height: ${squareHeight}; border-radius: 6%;`,
+                    }[type] ?? `width: ${squareHeight}; height: ${squareHeight}; border-radius: 9999px; object-position: top;`
+                },
+
+                finishBoard() {
+                    this.isFinishingBoard = true
+
+                    return this.$wire.previewBoard(this.boardForServer({ kind: this.boardKind, title: this.boardTitle, items: this.finishedBoardItems() }))
+                        .then(board => {
+                            if (board) {
+                                this.closeDialog()
+                                this.openSheet()
+
+                                if (!this.isEditingBoard) {
+                                    this.startPostFor('board')
+                                }
+
+                                this.board = board
+                            }
+                        })
+                        .finally(() => {
+                            this.isFinishingBoard = false
+                        })
+                },
+
+                takeSharedBoard() {
+                    // Continues with the board of the post whose reader wants their own
+                    if (this.presentation !== 'inline' || subject !== null) return false
+
+                    const sharedBoard = sessionStorage.getItem('shared-board')
+                    sessionStorage.removeItem('shared-board')
+
+                    if (sharedBoard === null) return false
+
+                    const { isFilled, ...board } = JSON.parse(sharedBoard)
+
+                    this.openSheet()
+                    this.$nextTick(() => this.showBoard(this.$root.querySelector('[data-composer-board-trigger]'), board, isFilled === true))
+
+                    return true
                 },
 
                 showCards(anchor) {
@@ -612,6 +887,7 @@
                         const card = await this.withPreview({ item, lines, style: styles.includes(style) ? style : styles[0], showsStatus, showsRating })
 
                         if (card !== null) {
+                            this.startPostFor('card')
                             this.card = card
                         }
 
@@ -712,7 +988,7 @@
                 },
 
                 isBlank(post) {
-                    return post.content.trim() === '' && post.gifs.length === 0 && post.poll === null && post.card === null && post.room === null
+                    return post.content.trim() === '' && post.gifs.length === 0 && post.poll === null && post.card === null && post.board === null && post.room === null
                 },
 
                 isPostable(post) {
@@ -745,13 +1021,14 @@
                         mentions: this.mentions,
                         poll: this.poll,
                         card: this.card,
+                        board: this.board,
                         room: this.room,
                         history: this.history,
                         historyIndex: this.historyIndex,
                     }
                 },
 
-                makePost({ content = '', gifs = [], mentions = [], poll = null, card = null, room = null } = {}) {
+                makePost({ content = '', gifs = [], mentions = [], poll = null, card = null, board = null, room = null } = {}) {
                     let charCount = 0
                     const html = content === '' ? '' : this.withTrailingBreak(content, markdown.parse(content, this.charLimit, count => { charCount = count }, false, {}, this.glyphMap))
 
@@ -764,6 +1041,7 @@
                         mentions,
                         poll: poll === null ? null : this.makePoll(poll),
                         card,
+                        board,
                         room,
                         history: [content],
                         historyIndex: 0,
@@ -783,6 +1061,7 @@
                     this.mentions = post.mentions
                     this.poll = post.poll
                     this.card = post.card
+                    this.board = post.board
                     this.room = post.room
                     this.history = post.history
                     this.historyIndex = post.historyIndex
@@ -822,6 +1101,7 @@
                         mentions: post.mentions,
                         poll: this.pollForServer(post.poll),
                         card: this.cardForServer(post.card),
+                        board: this.boardForServer(post.board),
                         is_spoiler: this.isSpoiler,
                     }))
                 },
@@ -1341,6 +1621,7 @@
                             if (room) {
                                 this.closeDialog()
                                 this.openSheet()
+                                this.startPostFor('room')
                                 this.showRoomCard(room)
                             }
                         })
@@ -1364,7 +1645,7 @@
 
                 async takeRoomLink() {
                     // Turns a room link in the text into the room's card
-                    const link = this.room === null ? this.roomLinkIn(this.content ?? '') : null
+                    const link = this.canAttach('room') ? this.roomLinkIn(this.content ?? '') : null
 
                     if (link === null || link === this.checkedRoomLink) return
 
@@ -1378,7 +1659,7 @@
 
                     this.checkedRoomLink = null
 
-                    if (this.room !== null || this.activeKey !== key || !this.content.includes(link)) return
+                    if (!this.canAttach('room') || this.activeKey !== key || !this.content.includes(link)) return
 
                     const start = this.content.indexOf(link)
                     const before = this.content.slice(0, start).replace(/\n+$/, '')
@@ -1500,6 +1781,10 @@
 
                     if (draft.card !== null) {
                         return {{ Js::from(__('Card')) }}
+                    }
+
+                    if (draft.board !== null) {
+                        return draft.board.title
                     }
 
                     if (draft.room !== null) {
@@ -1672,10 +1957,19 @@
                     }
                     window.addEventListener('card-shared', this.sharedCardListener)
                     this.takeSharedCard()
+
+                    this.sharedBoardListener = event => {
+                        if (this.takeSharedBoard()) {
+                            event.preventDefault()
+                        }
+                    }
+                    window.addEventListener('board-shared', this.sharedBoardListener)
+                    this.takeSharedBoard()
                 },
                 destroy() {
                     document.removeEventListener('selectionchange', this.selectionListener)
                     window.removeEventListener('card-shared', this.sharedCardListener)
+                    window.removeEventListener('board-shared', this.sharedBoardListener)
                     window.visualViewport?.removeEventListener('resize', this.viewportListener)
                     window.visualViewport?.removeEventListener('scroll', this.viewportListener)
 
@@ -1786,6 +2080,7 @@
                     this.$wire.set('mentions', first.mentions, false)
                     this.$wire.set('poll', first.poll, false)
                     this.$wire.set('card', first.card, false)
+                    this.$wire.set('board', first.board, false)
                     this.$wire.set('isSpoiler', this.isSpoiler, false)
                     this.$wire.set('spoiler', this.spoilerForServer, false)
                     this.$wire.set('thread', followUps, false)
@@ -2430,7 +2725,11 @@
                     })
                 },
                 addGif(gif) {
-                    if (this.selectedGifs.length >= 4) return
+                    if (this.picksGifFirst) {
+                        this.startPostFor('gif')
+                    }
+
+                    if (!this.canAttach('gif')) return
 
                     this.selectedGifs.push(gif)
 

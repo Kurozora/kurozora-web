@@ -36,11 +36,12 @@
     $canEdit = $authUser?->can('update', $displayPost) ?? false;
     $canDelete = $authUser?->can('delete', $displayPost) ?? false;
     $showsFollowButton = $isDetailPage && (int) $displayPost->user_id !== $authUser?->id;
-    $linkPreview = $displayPost->linkPreview;
-    $room = $displayPost->room;
-    $hasLinkPreview = $room === null && $linkPreview && ($linkPreview->title || $linkPreview->media_url || $linkPreview->embed_html);
-    $contentWarning = $displayPost->contentWarningFor($authUser);
     $card = \App\Support\PostCard::contentFor($displayPost);
+    $hasAttachment = $displayPost->poll !== null || $displayPost->board !== null || $card !== null;
+    $linkPreview = $displayPost->linkPreview;
+    $room = $hasAttachment ? null : $displayPost->room;
+    $hasLinkPreview = !$hasAttachment && $room === null && $linkPreview && ($linkPreview->title || $linkPreview->media_url || $linkPreview->embed_html);
+    $contentWarning = $displayPost->contentWarningFor($authUser);
     $lockup = [
         'id' => $displayPost->id,
         'content' => (string) $displayPost->content,
@@ -228,6 +229,17 @@
 
                 @if ($displayPost->poll)
                     <x-feed.poll class="mt-2 pointer-events-auto" :post="$displayPost" />
+                @endif
+
+                @if ($displayPost->board)
+                    <div class="flex flex-col items-start gap-2 mt-2 mb-2 pointer-events-auto">
+                        <x-feed.board class="w-full" :board="$displayPost->board" :credit="'@' . $displayPost->user->slug" />
+
+                        <x-tinted-pill-button type="button" color="orange" data-board-action x-on:click="makeBoard({{ Js::from($displayPost->board->forResource()) }}, {{ Js::from(route('feed.index')) }})">
+                            @svg('rectangle_grid_3x2_fill', 'fill-current', ['width' => '14'])
+                            {{ __('Make Yours') }}
+                        </x-tinted-pill-button>
+                    </div>
                 @endif
 
                 @if ($card !== null)

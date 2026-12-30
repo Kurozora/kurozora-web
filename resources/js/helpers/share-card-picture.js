@@ -175,7 +175,7 @@ export default class ShareCardPicture {
      * @param {Element} element
      */
     #addElement(element) {
-        const { cardArtwork, cardHero, cardCover } = element.dataset
+        const { cardArtwork = element.dataset.boardShape, cardHero, cardCover } = element.dataset
 
         if (element.matches('[data-card-background], [data-card-foil]')) {
             return
@@ -434,7 +434,7 @@ export default class ShareCardPicture {
         const { width, height } = this.#bounds
         const base = this.#property('--card-base')
         const accents = [1, 2, 3, 4].map((index) => this.#property(`--card-accent-${index}`))
-        const hasGlow = !this.#card.querySelector('[data-card-hero], [data-card-cover]')
+        const hasGlow = accents[0] !== '' && !this.#card.querySelector('[data-card-hero], [data-card-cover]')
 
         this.#steps.push((context) => {
             context.fillStyle = base

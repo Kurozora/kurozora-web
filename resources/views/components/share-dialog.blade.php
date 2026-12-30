@@ -30,7 +30,7 @@
             @auth data-can-post @endauth
         >
             <div class="flex flex-wrap justify-center gap-6">
-                <div style="width: 300px; max-width: 100%;" data-share-stage data-share-card-only></div>
+                <div style="width: 300px; max-width: 100%;" data-share-stage data-share-picture-only></div>
 
                 <div class="flex flex-col gap-4" style="flex: 1 1 288px; min-width: 0;">
                     <x-segmented-control
@@ -62,7 +62,7 @@
                     <div class="flex flex-wrap gap-2 pt-4 border-t border-primary">
                         <x-share-destination icon="pencil" :title="__('Post')" data-share-action="post" data-share-card-only />
                         <x-share-destination icon="link" :title="__('Copy Link')" data-share-action="copy-link" />
-                        <x-share-destination icon="photo_on_rectangle_angled" :title="__('Save Image')" data-share-action="save" data-share-card-only />
+                        <x-share-destination icon="photo_on_rectangle_angled" :title="__('Save Image')" data-share-action="save" data-share-picture-only />
                         <x-share-destination icon="code" :title="__('Embed')" data-share-action="embed" data-share-card-only />
                         <x-share-destination icon="ellipsis" :title="__('More')" data-share-action="more" />
                     </div>

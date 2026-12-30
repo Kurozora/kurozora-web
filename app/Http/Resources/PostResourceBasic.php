@@ -39,6 +39,7 @@ class PostResourceBasic extends JsonResource
                 'mentions' => $this->resource->mentionsForResource(),
                 'poll' => $this->resource->poll?->forResource(auth()->user()),
                 'card' => PostCard::forResource($this->resource),
+                'board' => $this->resource->board?->forResource(),
                 'metrics' => [
                     'heartCount' => $this->getHeartCount(),
                     'replyCount' => (int) $this->resource->replies_count,

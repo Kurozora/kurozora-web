@@ -1572,6 +1572,58 @@
             }
         },
         {
+            "id": "social.tier-lists",
+            "label": "Tier lists and 3x3 grids",
+            "description": "Sort titles into tiers or fill a 3x3 with your favorites, and share it as a post or a picture.",
+            "support": {
+                "kurozora": {
+                    "value": true,
+                    "note": "Free on the website and in the iPhone, iPad, and Mac app, with a Top 10 and challenges too. Your ratings can sort a tier list for you, and anyone can answer your post with their own."
+                },
+                "anidb": {
+                    "value": false
+                },
+                "myanimelist": {
+                    "value": false,
+                    "note": "Tier list and 3x3 makers for MyAnimeList profiles are made by other people."
+                },
+                "anilist": {
+                    "value": false,
+                    "note": "Tier list makers for AniList profiles are made by other people."
+                },
+                "anime-planet": {
+                    "value": false
+                },
+                "kitsu": {
+                    "value": false
+                },
+                "notify-moe": {
+                    "value": false
+                },
+                "imdb": {
+                    "value": false,
+                    "note": "Lists can be put in order, but not sorted into tiers."
+                },
+                "livechart": {
+                    "value": false
+                },
+                "simkl": {
+                    "value": false,
+                    "note": "Lists can be numbered, but not sorted into tiers."
+                },
+                "thetvdb": {
+                    "value": false
+                },
+                "tmdb": {
+                    "value": false
+                },
+                "trakt": {
+                    "value": false,
+                    "note": "Lists can be put in order, but not sorted into tiers."
+                }
+            }
+        },
+        {
             "id": "social.danmaku",
             "label": "Danmaku",
             "description": "Comments cross the video at the exact moment they were written about.",

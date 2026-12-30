@@ -7,11 +7,13 @@ use App\Enums\PostAudience;
 use App\Enums\PostReplyPermission;
 use App\Http\Requests\CreateRoomRequest;
 use App\Models\Post;
+use App\Models\PostBoard;
 use App\Models\PostDraft;
 use App\Models\PostPoll;
 use App\Models\Room;
 use App\Services\AccountSwitcherService;
 use App\Services\GifSearchService;
+use App\Rules\ValidatePostAttachments;
 use App\Support\GifProxyUrl;
 use App\Support\GlyphCatalog;
 use App\Support\PollRelease;
@@ -86,6 +88,13 @@ class PostComposer extends Component
     public ?array $card = null; // { item, style, showsStatus, showsRating, lines }
 
     /**
+     * The 3x3 or tier list of the post.
+     *
+     * @var array|null $board
+     */
+    public ?array $board = null; // { kind, title, items: [{ type, id, tier }] }
+
+    /**
      * Whether the post contains spoilers.
      *
      * @var bool $isSpoiler
@@ -104,7 +113,7 @@ class PostComposer extends Component
      *
      * @var array $thread
      */
-    public array $thread = []; // [{ content, mentions, poll, card }]
+    public array $thread = []; // [{ content, mentions, poll, card, board }]
 
     /**
      * Whether the post continues the user's own thread.
@@ -184,12 +193,13 @@ class PostComposer extends Component
     protected function rules(): array
     {
         return [
-            'content' => ['bail', 'string', 'min:1', Post::contentLengthRule()],
+            'content' => ['bail', 'string', 'min:1', Post::contentLengthRule(), new ValidatePostAttachments()],
             'attachments.*' => 'image|max:2048',
             'audience' => ['bail', 'required', new EnumValue(PostAudience::class)],
             'replyPermission' => ['bail', 'required', new EnumValue(PostReplyPermission::class)],
             ...Post::pollRules(),
             ...PostCard::rules(),
+            ...PostBoard::rules(),
             ...Post::spoilerRules(),
             ...Post::threadRules(),
         ];
@@ -474,6 +484,61 @@ class PostComposer extends Component
     }
 
     /**
+     * Returns the titles in the user's library that can go on a board.
+     *
+     * @param string $type
+     *
+     * @return array
+     */
+    #[Renderless]
+    public function boardTitles(string $type): array
+    {
+        return $this->asAuthor(function () use ($type) {
+            $user = auth()->user();
+            $type = in_array($type, ['anime', 'manga', 'game'], true) ? MentionableType::fromWireKey($type) : null;
+
+            return $user === null || $type === null ? [] : PostBoard::suggestions($user, $type);
+        }, []);
+    }
+
+    /**
+     * Returns what the composer shows of a finished board.
+     *
+     * @param array $board
+     *
+     * @return array|null
+     */
+    #[Renderless]
+    public function previewBoard(array $board): ?array
+    {
+        $validator = Validator::make(['board' => $board], PostBoard::rules());
+
+        if ($validator->fails()) {
+            $this->presentAlert(title: __('Tier Lists and Grids'), message: $validator->errors()->first());
+            return null;
+        }
+
+        return $this->boardForClient($validator->validated()['board']);
+    }
+
+    /**
+     * Returns the board with its card.
+     *
+     * @param array|null $board
+     *
+     * @return array|null
+     */
+    protected function boardForClient(?array $board): ?array
+    {
+        $postBoard = PostBoard::makeFrom($board);
+
+        return $postBoard === null ? null : [
+            ...$postBoard->forResource(),
+            'html' => view('components.feed.board', ['board' => $postBoard, 'isPreview' => true])->render(),
+        ];
+    }
+
+    /**
      * Continues the post as the given account.
      *
      * @param string $slug
@@ -554,6 +619,7 @@ class PostComposer extends Component
                 'mentions' => $this->mentions,
                 'poll' => $this->poll,
                 'card' => $this->card,
+                'board' => $this->board,
                 'audience' => $this->audience,
                 'reply_permission' => $this->replyPermission,
             ], $this->thread);
@@ -563,7 +629,7 @@ class PostComposer extends Component
         }
 
         $draft?->delete();
-        $this->reset(['poll', 'card', 'isSpoiler', 'spoiler', 'thread', 'draftID', 'audience', 'replyPermission']);
+        $this->reset(['poll', 'card', 'board', 'isSpoiler', 'spoiler', 'thread', 'draftID', 'audience', 'replyPermission']);
 
         $this->dispatch('postSubmitted', ['content' => $this->content, 'attachments' => $this->attachments, 'meta' => $this->meta]);
     }
@@ -760,7 +826,7 @@ class PostComposer extends Component
 
         return [
             'id' => $draft->id,
-            ...$this->draftedPostForClient($draft->only(['content', 'mentions', 'poll', 'card'])),
+            ...$this->draftedPostForClient($draft->only(['content', 'mentions', 'poll', 'card', 'board'])),
             'thread' => array_map($this->draftedPostForClient(...), $draft->thread ?? []),
             'isSpoiler' => $draft->is_spoiler,
             'spoiler' => $draft->spoiler === null ? null : [
@@ -802,6 +868,7 @@ class PostComposer extends Component
             'mentions' => $post['mentions'] ?? [],
             'poll' => $this->draftedPollForClient($post['poll'] ?? null),
             'card' => PostCard::forWebsite($post['card'] ?? null),
+            'board' => $this->boardForClient($post['board'] ?? null),
         ];
     }
 

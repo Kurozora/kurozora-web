@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Post;
+use App\Models\PostBoard;
 use App\Models\PostDraft;
 use App\Models\PostPollOption;
 use App\Support\PollRelease;
@@ -38,11 +39,13 @@ class PostDraftResource extends JsonResource
                 'mentions' => $this->mentions($this->resource->mentions),
                 'poll' => $this->poll($this->resource->poll),
                 'card' => $this->card($this->resource->card),
+                'board' => PostBoard::makeFrom($this->resource->board)?->forResource(),
                 'thread' => array_map(fn (array $followUp) => [
                     'content' => $followUp['content'] ?? '',
                     'mentions' => $this->mentions($followUp['mentions'] ?? null),
                     'poll' => $this->poll($followUp['poll'] ?? null),
                     'card' => $this->card($followUp['card'] ?? null),
+                    'board' => PostBoard::makeFrom($followUp['board'] ?? null)?->forResource(),
                     'isNSFW' => $followUp['is_nsfw'],
                     'isSpoiler' => $followUp['is_spoiler'],
                 ], $this->resource->thread ?? []),

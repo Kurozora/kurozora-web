@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\PostAudience;
 use App\Enums\PostReplyPermission;
+use App\Rules\ValidatePostAttachments;
 use App\Support\PollRelease;
 use App\Support\PostCard;
 use App\Support\SpoilerSubjects;
@@ -45,6 +46,7 @@ class PostDraft extends KModel
             'mentions' => 'array',
             'poll' => 'array',
             'card' => 'array',
+            'board' => 'array',
             'spoiler' => 'array',
             'thread' => 'array',
             'audience' => PostAudience::class,
@@ -102,7 +104,7 @@ class PostDraft extends KModel
     public static function rules(bool $isScheduled): array
     {
         return [
-            'content' => ['bail', $isScheduled ? 'required' : 'nullable', 'string', Post::contentLengthRule()],
+            'content' => array_filter(['bail', $isScheduled ? 'required' : 'nullable', 'string', Post::contentLengthRule(), $isScheduled ? new ValidatePostAttachments() : null]),
             'parent_id' => ['bail', 'nullable', 'integer', 'required_if_accepted:is_reply', 'required_if_accepted:is_repost', 'exists:' . Post::TABLE_NAME . ',id'],
             'is_nsfw' => ['bail', 'nullable', 'boolean'],
             'is_reply' => ['bail', 'nullable', 'boolean'],
@@ -114,6 +116,7 @@ class PostDraft extends KModel
             ...Post::spoilerRules(),
             ...Post::threadRules(),
             ...PostCard::rules(),
+            ...PostBoard::rules('', $isScheduled),
             ...($isScheduled ? Post::pollRules() : static::unfinishedRules()),
         ];
     }
@@ -129,6 +132,7 @@ class PostDraft extends KModel
             'thread.*.content' => ['bail', 'nullable', 'string', Post::contentLengthRule()],
             ...static::unfinishedPollRules(),
             ...static::unfinishedPollRules('thread.*.'),
+            ...PostBoard::rules('thread.*.', false),
         ];
     }
 
@@ -168,6 +172,7 @@ class PostDraft extends KModel
             'mentions' => ($followUp['mentions'] ?? null) ?: null,
             'poll' => ($followUp['poll'] ?? null) ?: null,
             'card' => PostCard::toKeep($followUp['card'] ?? null),
+            'board' => PostBoard::toKeep($followUp['board'] ?? null),
             'is_nsfw' => (bool) ($followUp['is_nsfw'] ?? false),
             'is_spoiler' => (bool) ($followUp['is_spoiler'] ?? false),
         ], array_values($followUps)) ?: null;
@@ -251,6 +256,12 @@ class PostDraft extends KModel
             $draft->card = $card;
         }
 
+        $board = PostBoard::toKeep($attributes['board'] ?? null);
+
+        if ($board !== null || $draft->board !== null) {
+            $draft->board = $board;
+        }
+
         $spoiler = static::spoilerToKeep($attributes['spoiler'] ?? null);
 
         if ($spoiler !== null || $draft->spoiler !== null) {
@@ -316,6 +327,7 @@ class PostDraft extends KModel
             'mentions' => $this->mentions ?? [],
             'poll' => $this->poll,
             'card' => $this->card,
+            'board' => $this->board,
             'audience' => $this->audience->value,
             'reply_permission' => $this->reply_permission->value,
         ], $this->thread ?? []);

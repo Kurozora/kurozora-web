@@ -27,6 +27,7 @@ return new class extends Migration
             $table->json('poll')->nullable();
             $table->json('spoiler')->nullable();
             $table->json('card')->nullable();
+            $table->json('board')->nullable();
             $table->json('thread')->nullable();
             $table->unsignedTinyInteger('audience')->default(PostAudience::Everyone);
             $table->unsignedTinyInteger('reply_permission')->default(PostReplyPermission::Everyone);

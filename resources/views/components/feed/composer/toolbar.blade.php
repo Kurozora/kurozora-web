@@ -1,7 +1,7 @@
 @props(['isReply' => false])
 
 <div {{ $attributes->merge(['class' => 'flex gap-2 min-w-0 overflow-x-auto no-scrollbar']) }} role="toolbar" aria-label="{{ __('Formatting') }}" data-composer-toolbar>
-    <x-circle-button type="button" class="shrink-0" tabindex="0" title="{{ __('Add GIF') }}" aria-label="{{ __('Add GIF') }}" data-picker-trigger x-bind:disabled="selectedGifs.length >= 4" x-on:click="togglePicker('gifs', $event.currentTarget)">
+    <x-circle-button type="button" class="shrink-0" tabindex="0" title="{{ __('Add GIF') }}" aria-label="{{ __('Add GIF') }}" data-picker-trigger x-bind:disabled="!canAttach('gif')" x-on:click="togglePicker('gifs', $event.currentTarget)">
         @svg('gif', 'fill-current shrink-0', ['width' => '20'])
     </x-circle-button>
 
@@ -13,12 +13,16 @@
         @svg('face_smiling_inverse', 'fill-current shrink-0', ['width' => '16'])
     </x-circle-button>
 
-    <x-circle-button type="button" class="shrink-0" tabindex="0" title="{{ __('Add poll') }}" aria-label="{{ __('Add poll') }}" x-bind:aria-expanded="poll !== null" x-on:click="togglePoll()">
+    <x-circle-button type="button" class="shrink-0" tabindex="0" title="{{ __('Add poll') }}" aria-label="{{ __('Add poll') }}" x-bind:disabled="!canAttach('poll')" x-on:click="togglePoll()">
         @svg('chart_bar', 'fill-current shrink-0', ['width' => '16'])
     </x-circle-button>
 
-    <x-circle-button type="button" class="shrink-0" tabindex="0" title="{{ __('Add card') }}" aria-label="{{ __('Add card') }}" aria-haspopup="dialog" x-on:click="showCards($event.currentTarget)">
+    <x-circle-button type="button" class="shrink-0" tabindex="0" title="{{ __('Add card') }}" aria-label="{{ __('Add card') }}" aria-haspopup="dialog" x-bind:disabled="!canAttach('card')" x-on:click="showCards($event.currentTarget)">
         @svg('rectangle_stack_fill', 'fill-current shrink-0', ['width' => '16'])
+    </x-circle-button>
+
+    <x-circle-button type="button" class="shrink-0" tabindex="0" title="{{ __('Tier Lists and Grids') }}" aria-label="{{ __('Tier Lists and Grids') }}" aria-haspopup="dialog" data-composer-board-trigger x-bind:disabled="!canAttach('board')" x-on:click="showBoard($event.currentTarget)">
+        @svg('rectangle_grid_3x2_fill', 'fill-current shrink-0', ['width' => '16'])
     </x-circle-button>
 
     <x-circle-button type="button" class="shrink-0" tabindex="0" title="{{ __('Mark as spoiler') }}" aria-label="{{ __('Mark as spoiler') }}" aria-haspopup="dialog" x-bind:aria-pressed="isSpoiler" x-bind:style="isSpoiler && { backgroundColor: 'var(--tint-color)', color: '#fff' }" x-on:click="showSpoiler($event.currentTarget)">
@@ -26,11 +30,11 @@
     </x-circle-button>
 
     @unless ($isReply)
-        <x-circle-button type="button" class="shrink-0" tabindex="0" title="{{ __('Watch Together') }}" aria-label="{{ __('Watch Together') }}" aria-haspopup="dialog" x-on:click="showRoom($event.currentTarget)">
+        <x-circle-button type="button" class="shrink-0" tabindex="0" title="{{ __('Watch Together') }}" aria-label="{{ __('Watch Together') }}" aria-haspopup="dialog" x-bind:disabled="!canAttach('room')" x-on:click="showRoom($event.currentTarget)">
             @svg('tv_fill', 'fill-current shrink-0', ['width' => '18'])
         </x-circle-button>
 
-        <x-circle-button type="button" class="shrink-0" tabindex="0" title="{{ __('Schedule post') }}" aria-label="{{ __('Schedule post') }}" aria-haspopup="dialog" data-schedule-trigger x-on:click="showSchedule($event.currentTarget)">
+        <x-circle-button type="button" class="shrink-0" tabindex="0" title="{{ __('Schedule post') }}" aria-label="{{ __('Schedule post') }}" aria-haspopup="dialog" data-schedule-trigger x-bind:disabled="hasRoom" x-on:click="showSchedule($event.currentTarget)">
             @svg('calendar', 'fill-current shrink-0', ['width' => '16'])
         </x-circle-button>
     @endunless

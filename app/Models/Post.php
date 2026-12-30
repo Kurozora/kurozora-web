@@ -12,6 +12,7 @@ use App\Notifications\NewFeedMessageReply;
 use App\Notifications\NewFeedMessageReShare;
 use App\Parsers\HashtagParser;
 use App\Parsers\MentionParser;
+use App\Rules\ValidatePostAttachments;
 use App\Support\GlyphCatalog;
 use App\Support\PollRelease;
 use App\Support\PostCard;
@@ -63,6 +64,9 @@ class Post extends KModel
 
     // Number of images shown below the text
     const int MAX_IMAGE_COUNT = 4;
+
+    // Pattern of a line that is a link to an image
+    const string IMAGE_LINE_PATTERN = '/^\h*https?:\/\/\S+\.(?:gif|png|jpe?g|webp)(?:\?\S*)?\h*$/im';
 
     // Number of posts loaded above a repost of a quote of a quote
     const int MAX_PARENT_DEPTH = 3;
@@ -181,7 +185,7 @@ class Post extends KModel
 
                 foreach (array_values($followUps) as $followUp) {
                     $posts[] = static::createFor($user, [
-                        ...Arr::only($followUp, ['content', 'is_nsfw', 'is_spoiler', 'mentions', 'poll', 'card']),
+                        ...Arr::only($followUp, ['content', 'is_nsfw', 'is_spoiler', 'mentions', 'poll', 'card', 'board']),
                         ...Arr::only($attributes, ['spoiler']),
                         'parent_id' => end($posts)->id,
                         'is_reply' => true,
@@ -252,6 +256,10 @@ class Post extends KModel
 
         if (!empty($attributes['poll']) && !$isRepost) {
             $post->attachPoll($attributes['poll']);
+        }
+
+        if (!$isRepost) {
+            PostBoard::makeFrom($attributes['board'] ?? null)?->attachTo($post);
         }
 
         if ($parentPost !== null && $parentPost->user->id !== $user->id) {
@@ -691,12 +699,13 @@ class Post extends KModel
     {
         return [
             'thread' => ['bail', 'sometimes', 'nullable', 'array', 'max:' . (self::MAX_THREAD_LENGTH - 1)],
-            'thread.*.content' => ['bail', 'required', 'string', static::contentLengthRule()],
+            'thread.*.content' => ['bail', 'required', 'string', static::contentLengthRule(), new ValidatePostAttachments()],
             'thread.*.is_nsfw' => ['bail', 'nullable', 'boolean'],
             'thread.*.is_spoiler' => ['bail', 'nullable', 'boolean'],
             ...static::mentionRules('thread.*.'),
             ...static::pollRules('thread.*.'),
             ...PostCard::rules('thread.*.'),
+            ...PostBoard::rules('thread.*.'),
         ];
     }
 
@@ -752,6 +761,7 @@ class Post extends KModel
             'cardSubject' => PostCard::loader($authUser),
             'reactions' => $reactionsLoader,
             'poll' => $pollLoader,
+            'board' => PostBoard::loader(),
             'linkPreview',
             'room' => fn (BelongsTo $room) => $room->with(Room::eagerLoads()),
             'mentionModels',
@@ -830,9 +840,21 @@ class Post extends KModel
     static function contentLength(string $content): int
     {
         [$text] = Room::splitLink($content);
-        $text = preg_replace('/^\h*https?:\/\/\S+\.(?:gif|png|jpe?g|webp)(?:\?\S*)?\h*$/im', '', $text, self::MAX_IMAGE_COUNT);
+        $text = preg_replace(self::IMAGE_LINE_PATTERN, '', $text, self::MAX_IMAGE_COUNT);
 
         return mb_strlen(trim((string) $text));
+    }
+
+    /**
+     * Returns whether the given content has lines that are links to images.
+     *
+     * @param string $content
+     *
+     * @return bool
+     */
+    public static function contentHasImages(string $content): bool
+    {
+        return preg_match(self::IMAGE_LINE_PATTERN, $content) === 1;
     }
 
     /**
@@ -949,6 +971,17 @@ class Post extends KModel
     public function hashtaggables(): MorphMany
     {
         return $this->morphMany(Hashtaggable::class, 'hashtaggable');
+    }
+
+    /**
+     * Returns the 3x3 or tier list of the post.
+     *
+     * @return HasOne
+     */
+    public function board(): HasOne
+    {
+        return $this->hasOne(PostBoard::class)
+            ->chaperone('post');
     }
 
     /**
@@ -1385,6 +1418,7 @@ class Post extends KModel
             'cardSubject' => PostCard::loader($user),
             'reactions' => static::reactionsLoader($user),
             'poll' => fn (HasOne $poll) => $poll->with(PostPoll::resultEagerLoads($user)),
+            'board' => PostBoard::loader(),
             'room' => fn (BelongsTo $room) => $room->with(Room::eagerLoads()),
             'mentionModels',
             'hashtags.media',
