@@ -30,8 +30,9 @@
         <div
             class="pb-6"
             data-paginated="library"
-            data-library="{{ $kind }}.{{ $statusValue }}"
-            @if ($user && auth()->check()) data-library-display="{{ $displayValue }}" @endif
+            data-library="{{ $kind }}.{{ $listStatus ?? \App\Support\LibraryDisplay::SINGLE_LIST }}"
+            @if ($user) data-library-display="{{ $displayValue }}" @endif
+            @if ($titlesUrl) data-library-titles-url="{{ $titlesUrl }}" @endif
             @if ($display->isOwner) data-is-owner @endif
         >
             @if ($display->isOwner)
@@ -63,38 +64,38 @@
                 />
             </div>
 
-            <div class="xl:safe-area-inset" data-library-browsing>
-                <div class="flex flex-nowrap gap-4 justify-between pl-4 pr-4 text-center whitespace-nowrap overflow-x-scroll no-scrollbar">
-                    @foreach ($statuses as $statusKey => $value)
-                        @php
-                            $slug = strtolower($value);
-                        @endphp
+            @if ($listStatus !== null)
+                <div class="xl:safe-area-inset" data-library-browsing>
+                    <div class="flex flex-nowrap gap-4 justify-between pl-4 pr-4 text-center whitespace-nowrap overflow-x-scroll no-scrollbar">
+                        @foreach ($statuses as $statusKey => $value)
+                            @php
+                                $slug = strtolower($value);
+                            @endphp
 
-                        <button
-                            class="pl-4 pr-4 pb-2 border-b hover:border-tint {{ $status === $slug ? 'border-tint' : 'border-primary' }}"
-                            type="button"
-                            form="search-bar"
-                            value="{{ $slug === $defaultStatus ? '' : $slug }}"
-                            data-search-choice="status"
-                            data-toggle="tab"
-                            data-library-drop="{{ $statusKey }}"
-                        >{{ __($value) }}</button>
-                    @endforeach
+                            <button
+                                class="pl-4 pr-4 pb-2 border-b hover:border-tint {{ $status === $slug ? 'border-tint' : 'border-primary' }}"
+                                type="button"
+                                form="search-bar"
+                                value="{{ $slug === $defaultStatus ? '' : $slug }}"
+                                data-search-choice="status"
+                                data-toggle="tab"
+                                data-library-drop="{{ $statusKey }}"
+                            >{{ __($value) }}</button>
+                        @endforeach
+                    </div>
                 </div>
-            </div>
+            @endif
 
             <div>
                 <section class="mt-8 xl:safe-area-inset" data-library-browsing>
-                    <x-search-bar :criteria="$criteria" :action="$canonicalUrl" :hidden="['status' => $status === $defaultStatus ? '' : $status]">
+                    <x-search-bar :criteria="$criteria" :action="$canonicalUrl" :hidden="$listStatus === null ? [] : ['status' => $status === $defaultStatus ? '' : $status]" :has-pages="$listStatus !== null">
                         <x-slot:rightBarButtonItems>
                             @if ($user)
-                                <x-square-link href="{{ $randomUrl }}?status={{ $status }}" wire:navigate>
+                                <x-square-link href="{{ $randomUrl }}" wire:navigate>
                                     @svg('dice', 'fill-current', ['aria-labelledby' => $randomLabel, 'width' => '28'])
                                 </x-square-link>
 
-                                @auth
-                                    <x-library.menu :user="$user" :kind="$kind" :display="$display" :statuses="$statuses" :share-url="$canonicalUrl" />
-                                @endauth
+                                <x-library.menu :user="$user" :kind="$kind" :display="$display" :view-mode="$viewMode" :statuses="$statuses" :share-url="$canonicalUrl" />
                             @else
                                 <x-square-button x-data x-on:click="window.localLibrary.openRandom({{ $kind }}, {{ $statusValue }}, '{{ $randomUrl }}')">
                                     @svg('dice', 'fill-current', ['aria-labelledby' => $randomLabel, 'width' => '28'])
@@ -105,7 +106,7 @@
                 </section>
 
                 @if ($user)
-                    @livewire('components.library-results', $results + ['parameters' => ['status' => $statusValue, 'kind' => $kind], 'owner' => $user, 'displayValue' => $displayValue])
+                    @livewire('components.library-results', $results + ['parameters' => ['status' => $listStatus, 'openedStatus' => $openedStatus, 'kind' => $kind], 'owner' => $user, 'displayValue' => $displayValue])
                 @else
                     <livewire:components.guest-library :kind="$kind" :status="$statusValue" results="components.library-results" :options="$results" />
                 @endif
@@ -113,7 +114,7 @@
 
             @if ($display->isOwner)
                 <x-library.action-bar :statuses="$statuses" />
-                <x-library.drop-bar :statuses="$statuses" :status="$statusValue" />
+                <x-library.drop-bar :statuses="$statuses" :status="$listStatus" />
 
                 <template data-library-band>
                     <div class="absolute z-20 border border-tint pointer-events-none">

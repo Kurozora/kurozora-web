@@ -104,9 +104,17 @@ final class SearchCriteria
      */
     public function isSearching(): bool
     {
-        $narrowed = $this->search !== '' || $this->typeValue !== null || $this->letter !== '';
+        return $this->isNarrowing() || $this->isOrdering();
+    }
 
-        return $narrowed || $this->isOrdering() || $this->isFiltering();
+    /**
+     * Whether a search, filter, type or letter leaves out results.
+     *
+     * @return bool
+     */
+    public function isNarrowing(): bool
+    {
+        return $this->search !== '' || $this->typeValue !== null || $this->letter !== '' || $this->isFiltering();
     }
 
     /**

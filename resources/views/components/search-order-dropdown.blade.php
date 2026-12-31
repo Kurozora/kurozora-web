@@ -1,4 +1,4 @@
-@props(['criteria', 'hasLetters' => true])
+@props(['criteria', 'hasLetters' => true, 'hasPages' => true])
 
 @php
     $isActive = $criteria->isOrdering() || ($hasLetters && $criteria->letter !== '');
@@ -13,7 +13,9 @@
     <input type="hidden" name="letter" value="{{ $criteria->letter }}">
 @endif
 
-<input type="hidden" name="perPage" value="{{ $criteria->perPage === 25 ? '' : $criteria->perPage }}">
+@if ($hasPages)
+    <input type="hidden" name="perPage" value="{{ $criteria->perPage === 25 ? '' : $criteria->perPage }}">
+@endif
 
 <x-dropdown id="order-options" width="48" :overflow="false" :auto-placement="true">
     <x-slot:trigger>
@@ -52,11 +54,13 @@
                 </x-menu.submenu>
             @endif
 
-            <x-menu.submenu :label="__('Per Page')" :subtitle="(string) $criteria->perPage" is-menu>
-                @foreach ([25, 50, 100] as $amount)
-                    <x-menu.choice name="perPage" :value="$amount === 25 ? '' : $amount" :selected="$criteria->perPage === $amount">{{ $amount }}</x-menu.choice>
-                @endforeach
-            </x-menu.submenu>
+            @if ($hasPages)
+                <x-menu.submenu :label="__('Per Page')" :subtitle="(string) $criteria->perPage" is-menu>
+                    @foreach ([25, 50, 100] as $amount)
+                        <x-menu.choice name="perPage" :value="$amount === 25 ? '' : $amount" :selected="$criteria->perPage === $amount">{{ $amount }}</x-menu.choice>
+                    @endforeach
+                </x-menu.submenu>
+            @endif
 
             @if ($criteria->isOrdering())
                 <x-hr class="my-1" />

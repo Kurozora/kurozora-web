@@ -136,7 +136,8 @@
   left: 100px;
 }
 
-[data-library-item]:nth-last-child(1 of [data-library-item]) [data-library-divider] {
+[data-library-item]:nth-last-child(1 of [data-library-item]) [data-library-divider=''],
+[data-library-group][data-is-last] > [data-library-item]:last-child [data-library-divider] {
   display: none;
 }
 
@@ -281,12 +282,76 @@
   top: 72px;
 }
 
+[data-library-header][data-is-leaving] {
+  mask-image: linear-gradient(transparent var(--library-header-offset), black calc(var(--library-header-offset) + 12px));
+}
+
 [data-library][data-header-pinned] {
-  --page-header-accessory-height: 32px;
+  --page-header-accessory-height: var(--library-header-height);
 }
 
 html[data-scroll-edge-effect] [data-library][data-header-pinned] {
-  --page-header-accessory-height: 20px;
+  --page-header-accessory-height: calc(var(--library-header-height) - 12px);
+}
+
+html:has([data-library-sections]) {
+  overflow-anchor: none;
+}
+
+[data-library-sections][data-library-table] {
+  padding: 0;
+}
+
+[data-library-groups] {
+  padding: 0 38px 0 10px;
+}
+
+[data-library-sections][data-library-table] [data-library-groups] {
+  padding-bottom: 10px;
+}
+
+[data-library-group] {
+  contain: layout style;
+}
+
+[data-library-group][data-library-grid] {
+  padding: 0 0 10px;
+}
+
+[data-library-section][data-folded] [data-library-groups],
+[data-library-section][data-folded] [data-library-section-columns] {
+  display: none;
+}
+
+[data-library-section][data-drop-target] [data-library-section-title] {
+  background-color: color-mix(in srgb, var(--tint-color) 35%, transparent);
+}
+
+[data-library-fold][aria-expanded='true'] [data-library-chevron] {
+  transform: rotate(90deg);
+}
+
+[data-library-strip] {
+  position: sticky;
+  top: calc(50dvh - 62px);
+  z-index: 30;
+  height: 0;
+  user-select: none;
+}
+
+[data-library-strip-status][data-is-empty] {
+  opacity: 0.3;
+}
+
+[data-library-strip-bubble] {
+  opacity: 0;
+  transform: translateY(-50%);
+  transition: opacity 0.2s;
+}
+
+[data-library-strip-track][data-is-tracking] [data-library-strip-bubble] {
+  opacity: 1;
+  transition: none;
 }
 
 [data-library-column-header] {
@@ -326,7 +391,7 @@ html[data-scroll-edge-effect] [data-library][data-header-pinned] {
   visibility: hidden;
 }
 
-[data-library-drop][data-drop-target] {
+[data-library-drop][data-drop-target]:not([data-library-section]) {
   background-color: var(--tint-color);
   color: var(--btn-tinted-text-color);
 }

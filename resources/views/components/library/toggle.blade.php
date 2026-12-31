@@ -13,7 +13,8 @@
         <span data-library-off @if ($isOn) hidden @endif>@svg($off, 'fill-current', ['width' => $size, 'height' => $size])</span>
     </button>
 @else
-    <span {{ $attributes->merge(['class' => 'shrink-0 text-tint', 'style' => 'padding: 2px;']) }} title="{{ $label }}">
-        @svg($isOn ? $on : $off, 'fill-current', ['width' => $size, 'height' => $size])
+    <span {{ $attributes->merge(['class' => 'shrink-0 text-tint', 'style' => 'padding: 2px;']) }} title="{{ $label }}" data-library-mark="{{ $state }}">
+        <span data-library-on @if (!$isOn) hidden @endif>@svg($on, 'fill-current', ['width' => $size, 'height' => $size])</span>
+        <span data-library-off @if ($isOn) hidden @endif>@svg($off, 'fill-current', ['width' => $size, 'height' => $size])</span>
     </span>
 @endif

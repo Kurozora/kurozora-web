@@ -194,13 +194,24 @@ class Media extends MediaLibrary
      */
     public function cssColor(string $property): ?string
     {
-        $color = $this->getCustomProperty($property);
+        return self::cssColorIn($this->getCustomProperty($property), (int) $this->getCustomProperty('color_space'));
+    }
 
+    /**
+     * Returns the CSS color of the given hex color in a color space.
+     *
+     * @param string|null $color
+     * @param int         $colorSpaceValue
+     *
+     * @return ?string
+     */
+    public static function cssColorIn(?string $color, int $colorSpaceValue): ?string
+    {
         if ($color === null) {
             return null;
         }
 
-        $colorSpace = match (ColorSpace::tryFrom((int) $this->getCustomProperty('color_space'))) {
+        $colorSpace = match (ColorSpace::tryFrom($colorSpaceValue)) {
             ColorSpace::DisplayP3 => 'display-p3',
             ColorSpace::AdobeRGB => 'a98-rgb',
             ColorSpace::ProPhotoRGB => 'prophoto-rgb',

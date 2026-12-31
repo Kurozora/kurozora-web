@@ -1,6 +1,6 @@
-@props(['display'])
+@props(['display', 'isPinned' => true])
 
-<div class="sticky z-20 flex border-b border-primary select-none" style="height: 32px;" data-library-header>
+<div class="{{ $isPinned ? 'sticky z-20 ' : '' }}flex border-b border-primary select-none" style="height: 32px;" data-library-columns @if ($isPinned) data-library-header @endif>
     @foreach ($display->orderedColumns() as $column)
         <div class="cursor-default" data-column="{{ $column->value }}" data-library-column-header title="{{ $column->label() }}">
             @if ($column->symbol())

@@ -1,4 +1,4 @@
-@props(['criteria', 'action', 'id' => 'search-bar', 'hidden' => [], 'placeholder' => __('I’m searching for…'), 'hasLetters' => true, 'scope' => null])
+@props(['criteria', 'action', 'id' => 'search-bar', 'hidden' => [], 'placeholder' => __('I’m searching for…'), 'hasLetters' => true, 'hasPages' => true, 'scope' => null])
 
 @php
     $isIdle = $scope !== null && $criteria->search === '';
@@ -21,7 +21,7 @@
 
             @if (!$isIdle)
                 {{-- Order --}}
-                <x-search-order-dropdown :criteria="$criteria" :has-letters="$hasLetters" />
+                <x-search-order-dropdown :criteria="$criteria" :has-letters="$hasLetters" :has-pages="$hasPages" />
 
                 {{-- Filter --}}
                 @if (!empty($criteria->filter))

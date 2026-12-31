@@ -8,7 +8,11 @@
     :image="$libraryKind->emptyLibraryImage()"
     alt="Empty Library"
     :heading="$libraryKind->emptyLibraryHeading()"
-    :description="$isLocal ? __('Titles you add are kept on this device. Sign in to keep your library on all your devices.') : $libraryKind->emptyLibraryDescription($status)"
+    :description="match (true) {
+        $isLocal => __('Titles you add are kept on this device. Sign in to keep your library on all your devices.'),
+        $status === '' => null,
+        default => $libraryKind->emptyLibraryDescription($status),
+    }"
     {{ $attributes }}
 >
     @if ($isLocal)

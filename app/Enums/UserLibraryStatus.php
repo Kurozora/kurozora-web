@@ -113,6 +113,47 @@ final class UserLibraryStatus extends Enum
     }
 
     /**
+     * The titles of the statuses in the library of a kind.
+     *
+     * @param int $kind
+     *
+     * @return array
+     */
+    public static function titles(int $kind): array
+    {
+        return match ($kind) {
+            UserLibraryKind::Manga => self::asMangaSelectArray(),
+            UserLibraryKind::Game => self::asGameSelectArray(),
+            default => self::asAnimeSelectArray(),
+        };
+    }
+
+    /**
+     * The name of the status's symbol in the library of a kind.
+     *
+     * @param int $kind
+     * @param int $value
+     *
+     * @return string
+     */
+    public static function symbol(int $kind, int $value): string
+    {
+        return match ($value) {
+            self::InProgress => match ($kind) {
+                UserLibraryKind::Manga => 'book_fill',
+                UserLibraryKind::Game => 'gamecontroller_fill',
+                default => 'play_fill',
+            },
+            self::Planning => 'clock',
+            self::Completed => 'checkmark',
+            self::OnHold => 'pause_fill',
+            self::Dropped => 'xmark',
+            self::Interested => 'star_fill',
+            default => 'nosign',
+        };
+    }
+
+    /**
      * Whether a title placed in this status is reminded without being asked.
      *
      * @param int|string $value

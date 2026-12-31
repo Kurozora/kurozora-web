@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Enums\LibraryColumn;
 use App\Enums\LibraryLayout;
 use App\Enums\LibraryTitleVisibility;
+use App\Enums\LibraryViewMode;
 use Illuminate\Http\Request;
 
 /**
@@ -18,6 +19,13 @@ final class LibraryDisplay
      * @var string COOKIE_NAME
      */
     const string COOKIE_NAME = 'library_display';
+
+    /**
+     * The key of the list with every status.
+     *
+     * @var string SINGLE_LIST
+     */
+    const string SINGLE_LIST = 'list';
 
     /**
      * The widest a column can be resized to.
@@ -97,37 +105,53 @@ final class LibraryDisplay
     }
 
     /**
-     * The display the browser keeps for a library list.
+     * The view mode the browser keeps for a library kind.
      *
      * @param Request $request
      * @param int     $kind
-     * @param int     $status
-     * @param bool    $isOwner
      *
-     * @return self
+     * @return LibraryViewMode
      */
-    public static function fromRequest(Request $request, int $kind, int $status, bool $isOwner): self
+    public static function viewMode(Request $request, int $kind): LibraryViewMode
     {
-        return self::fromValue(self::storedValue($request, $kind, $status, $isOwner), $kind, $isOwner);
+        $value = self::entry($request, [$kind . '.view.']);
+
+        return is_numeric($value) && LibraryViewMode::hasValue((int) $value)
+            ? LibraryViewMode::fromValue((int) $value)
+            : LibraryViewMode::Pages();
     }
 
     /**
      * The value the browser keeps for a library list.
      *
-     * @param Request $request
-     * @param int     $kind
-     * @param int     $status
-     * @param bool    $isOwner
+     * @param Request  $request
+     * @param int      $kind
+     * @param int|null $status
+     * @param bool     $isOwner
      *
      * @return string
      */
-    public static function storedValue(Request $request, int $kind, int $status, bool $isOwner): string
+    public static function storedValue(Request $request, int $kind, ?int $status, bool $isOwner): string
+    {
+        $prefix = $kind . '.' . ($status ?? self::SINGLE_LIST) . '.';
+
+        return self::entry($request, $isOwner ? [$prefix] : ['v' . $prefix, $prefix]);
+    }
+
+    /**
+     * The first entry of the cookie with one of the given prefixes.
+     *
+     * @param Request  $request
+     * @param string[] $prefixes
+     *
+     * @return string
+     */
+    protected static function entry(Request $request, array $prefixes): string
     {
         $cookie = $request->cookie(self::COOKIE_NAME);
         $entries = explode('~', is_string($cookie) ? $cookie : '');
-        $prefix = $kind . '.' . $status . '.';
 
-        foreach ($isOwner ? [$prefix] : ['v' . $prefix, $prefix] as $candidate) {
+        foreach ($prefixes as $candidate) {
             $entry = array_find($entries, fn (string $entry) => str_starts_with($entry, $candidate));
 
             if ($entry !== null) {

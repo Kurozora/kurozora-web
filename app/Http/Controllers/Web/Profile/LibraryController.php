@@ -2,20 +2,25 @@
 
 namespace App\Http\Controllers\Web\Profile;
 
+use App\Enums\LibraryViewMode;
 use App\Enums\UserLibraryKind;
 use App\Enums\UserLibraryStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\GetLibraryTitlesRequest;
 use App\Http\Requests\GetSearchIndexRequest;
 use App\Models\User;
 use App\Models\UserLibrary;
+use App\Services\LibraryCopyService;
 use App\Services\UserListRandomService;
 use App\Support\LibraryDisplay;
 use App\Support\OrderOptions;
 use App\Support\SearchCriteria;
 use App\Traits\Controller\ResolvesKind;
+use Carbon\Carbon;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -80,12 +85,16 @@ class LibraryController extends Controller
         $modelClass = $this->modelClass($kind);
         $status = $this->status($request, $kind);
         $statusSlug = strtolower($this->statusDescription($kind, $status->value));
+        $viewMode = $user !== null
+            ? LibraryDisplay::viewMode($request, $kind)
+            : LibraryViewMode::Pages();
+        $listStatus = $viewMode->is(LibraryViewMode::SingleList) ? null : $status->value;
 
         $filters = $modelClass::webSearchFilters();
         unset($filters['library_status']);
 
         $defaultOrder = auth()->id() === $user?->id && !$request->has('order')
-            ? $this->defaultOrder($request, $kind, $status->value)
+            ? $this->defaultOrder($request, $kind, $listStatus)
             : null;
 
         if ($defaultOrder) {
@@ -107,29 +116,35 @@ class LibraryController extends Controller
             $query['order'] = $defaultOrder;
         }
 
+        if ($listStatus === null) {
+            unset($query['perPage']);
+            $query['order'] = $criteria->isOrdering() ? $query['order'] : ['updated_at' => 'desc'];
+        }
+
+        $listName = $listStatus === null ? 'library' : $statusSlug . ' library';
         $copy = match ($kind) {
             UserLibraryKind::Anime => [
                 'title' => __('Anime Library'),
                 'randomUrl' => $user ? route('profile.anime.library.random', $user) : route('anime.details', '__key__', false),
-                'randomLabel' => 'random anime from ' . $statusSlug . ' library',
+                'randomLabel' => 'random anime from ' . $listName,
                 'canonicalUrl' => $user ? route('profile.anime.library', $user) : route('animelist'),
             ],
             UserLibraryKind::Manga => [
                 'title' => __('Manga Library'),
                 'randomUrl' => $user ? route('profile.manga.library.random', $user) : route('manga.details', '__key__', false),
-                'randomLabel' => 'random manga from ' . $statusSlug . ' library',
+                'randomLabel' => 'random manga from ' . $listName,
                 'canonicalUrl' => $user ? route('profile.manga.library', $user) : route('mangalist'),
             ],
             UserLibraryKind::Game => [
                 'title' => __('Game Library'),
                 'randomUrl' => $user ? route('profile.games.library.random', $user) : route('games.details', '__key__', false),
-                'randomLabel' => 'random game from ' . $statusSlug . ' library',
+                'randomLabel' => 'random game from ' . $listName,
                 'canonicalUrl' => $user ? route('profile.games.library', $user) : route('gamelist'),
             ],
             UserLibraryKind::LiveAction => [
                 'title' => __('Live Action Library'),
                 'randomUrl' => $user ? route('profile.live-action.library.random', $user) : route('live-action.details', '__key__', false),
-                'randomLabel' => 'random live action from ' . $statusSlug . ' library',
+                'randomLabel' => 'random live action from ' . $listName,
                 'canonicalUrl' => $user ? route('profile.live-action.library', $user) : route('liveactionlist'),
             ],
         };
@@ -139,17 +154,23 @@ class LibraryController extends Controller
         }
 
         $isOwner = $user !== null && auth()->id() === $user->id;
-        $displayValue = auth()->check() && $user !== null
-            ? LibraryDisplay::storedValue($request, $kind, $status->value, $isOwner)
+        $displayValue = $user !== null
+            ? LibraryDisplay::storedValue($request, $kind, $listStatus, $isOwner)
             : '';
+
+        if ($user !== null && $listStatus !== null) {
+            $copy['randomUrl'] .= '?status=' . $statusSlug;
+        }
 
         return view('profile.library.index', $copy + [
             'display' => LibraryDisplay::fromValue($displayValue, $kind, $isOwner),
             'displayValue' => $displayValue,
+            'viewMode' => $viewMode,
+            'titlesUrl' => $listStatus === null ? $this->titlesURL($user, $kind) : null,
             'kindURLs' => $this->kindURLs($user, $status),
             'kind' => $kind,
             'user' => $user,
-            'total' => $user ? $this->total($user, $kind, $status, $isOwner) : null,
+            'total' => $user ? $this->total($user, $kind, $listStatus, $isOwner) : null,
             'criteria' => $criteria,
             'results' => [
                 'model' => $modelClass,
@@ -159,27 +180,70 @@ class LibraryController extends Controller
                 'listing' => $user ? 'library' : 'guest-library',
             ],
             'statusValue' => $status->value,
+            'listStatus' => $listStatus,
+            'openedStatus' => $listStatus === null && $request->filled('status') ? $status->value : null,
             'status' => $statusSlug,
             'defaultStatus' => strtolower($this->statusDescription($kind, UserLibraryStatus::InProgress)),
-            'statuses' => $this->statuses($kind),
+            'statuses' => UserLibraryStatus::titles($kind),
         ]);
     }
 
     /**
-     * The number of titles a user keeps in a status.
+     * The titles in a user's library of a kind, in parts.
      *
-     * @param User              $user
-     * @param int               $kind
-     * @param UserLibraryStatus $status
-     * @param bool              $isOwner
+     * @param GetLibraryTitlesRequest $request
+     * @param User                    $user
+     * @param int                     $kind
+     *
+     * @return JsonResponse
+     */
+    public function titles(GetLibraryTitlesRequest $request, User $user, int $kind): JsonResponse
+    {
+        $copy = new LibraryCopyService($user, auth()->user(), $kind);
+        $since = $request->validated('since');
+
+        return response()->json(
+            $copy->part($request->integer('part', 1), $since === null ? null : Carbon::createFromTimestamp($since)),
+            headers: ['Cache-Control' => 'no-store, private'],
+            options: JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
+        );
+    }
+
+    /**
+     * The address of the titles in a user's library of a kind.
+     *
+     * @param User $user
+     * @param int  $kind
+     *
+     * @return string
+     */
+    protected function titlesURL(User $user, int $kind): string
+    {
+        return match ($kind) {
+            UserLibraryKind::Anime => route('profile.anime.library.titles', $user, false),
+            UserLibraryKind::Manga => route('profile.manga.library.titles', $user, false),
+            UserLibraryKind::Game => route('profile.games.library.titles', $user, false),
+            UserLibraryKind::LiveAction => route('profile.live-action.library.titles', $user, false),
+        };
+    }
+
+    /**
+     * The number of titles a user keeps in a status, or in the whole library.
+     *
+     * @param User     $user
+     * @param int      $kind
+     * @param int|null $status
+     * @param bool     $isOwner
      *
      * @return int
      */
-    protected function total(User $user, int $kind, UserLibraryStatus $status, bool $isOwner): int
+    protected function total(User $user, int $kind, ?int $status, bool $isOwner): int
     {
         return UserLibraryKind::constrain($user->whereTracked($this->modelClass($kind)), $kind)
             ->withoutIgnoreList()
-            ->wherePivot('status', '=', $status->value)
+            ->when($status !== null, function ($query) use ($status) {
+                $query->where(UserLibrary::TABLE_NAME . '.status', '=', $status);
+            })
             ->when(!$isOwner, function ($query) {
                 $query->where(UserLibrary::TABLE_NAME . '.is_hidden', '=', false);
             })
@@ -218,7 +282,7 @@ class LibraryController extends Controller
     }
 
     /**
-     * Send the visitor to a random title in a user's library list.
+     * Send the visitor to a random title in a user's library list, or in the whole library.
      *
      * @param Request $request
      * @param User    $user
@@ -228,9 +292,9 @@ class LibraryController extends Controller
      */
     public function random(Request $request, User $user, int $kind): RedirectResponse
     {
-        $status = $this->status($request, $kind);
+        $status = $request->filled('status') ? $this->status($request, $kind)->value : null;
 
-        $item = app(UserListRandomService::class)->library($user, $kind, $status->value);
+        $item = app(UserListRandomService::class)->library($user, $kind, $status);
 
         if ($item === null) {
             return back();
@@ -261,16 +325,18 @@ class LibraryController extends Controller
     /**
      * The sort order the browser keeps as the default for a library list.
      *
-     * @param Request $request
-     * @param int     $kind
-     * @param int     $status
+     * @param Request  $request
+     * @param int      $kind
+     * @param int|null $status
      *
      * @return array|null
      */
-    protected function defaultOrder(Request $request, int $kind, int $status): ?array
+    protected function defaultOrder(Request $request, int $kind, ?int $status): ?array
     {
         $defaultOrders = json_decode($request->cookie('library_sort') ?? '', true);
-        $defaultOrder = is_array($defaultOrders) ? ($defaultOrders[$kind][$status] ?? null) : null;
+        $defaultOrder = is_array($defaultOrders)
+            ? ($defaultOrders[$kind][$status ?? LibraryDisplay::SINGLE_LIST] ?? null)
+            : null;
 
         if (!is_string($defaultOrder) || !str_contains($defaultOrder, ':')) {
             return null;
@@ -279,22 +345,6 @@ class LibraryController extends Controller
         [$field, $direction] = explode(':', $defaultOrder, 2);
 
         return [$field => $direction];
-    }
-
-    /**
-     * The library statuses of a kind keyed by their value.
-     *
-     * @param int $kind
-     *
-     * @return array
-     */
-    protected function statuses(int $kind): array
-    {
-        return match ($kind) {
-            UserLibraryKind::Anime, UserLibraryKind::LiveAction => UserLibraryStatus::asAnimeSelectArray(),
-            UserLibraryKind::Manga => UserLibraryStatus::asMangaSelectArray(),
-            UserLibraryKind::Game => UserLibraryStatus::asGameSelectArray(),
-        };
     }
 
     /**

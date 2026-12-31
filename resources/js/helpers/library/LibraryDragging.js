@@ -48,6 +48,7 @@ export default class LibraryDragging {
         }
 
         this.#drag = { slugs, target: null }
+        this.#library.singleList?.hold(item)
         // Chrome cancels a drag when the page changes while it starts.
         setTimeout(() => this.#showStatuses(this.#drag !== null))
     }
@@ -57,10 +58,10 @@ export default class LibraryDragging {
             return
         }
 
-        const status = event.target.closest?.('[data-library-drop]')
-        const target = status?.dataset.libraryDrop === this.#library.status ? null : status
+        const status = event.target.closest?.('[data-library-drop]') ?? null
+        const target = status && this.#library.titlesToMove(this.#drag.slugs, Number(status.dataset.libraryDrop)).length > 0 ? status : null
 
-        this.#mark(target ?? null)
+        this.#mark(target)
 
         if (target) {
             event.preventDefault()
@@ -77,6 +78,8 @@ export default class LibraryDragging {
 
         const { slugs, target } = this.#drag
 
+        this.#end()
+
         if (this.#selection.isActive) {
             this.#selection.end()
         }
@@ -88,6 +91,7 @@ export default class LibraryDragging {
         if (this.#drag) {
             this.#mark(null)
             this.#drag = null
+            this.#library.singleList?.hold(null)
             this.#showStatuses(false)
         }
     }

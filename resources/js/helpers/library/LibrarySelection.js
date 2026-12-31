@@ -58,7 +58,7 @@ export default class LibrarySelection {
     }
 
     async begin() {
-        const { root, component } = this.#library
+        const { root, component, singleList } = this.#library
 
         if (this.isActive || !this.#library.isOwner || !component) {
             return
@@ -70,6 +70,15 @@ export default class LibrarySelection {
         root.toggleAttribute('data-dragging', this.#drag !== null)
         this.#keepPosition(() => root.setAttribute('data-selecting', ''))
         this.render()
+
+        if (singleList) {
+            if (!singleList.isLoaded) {
+                await singleList.loading
+            }
+
+            this.keepListed()
+            return
+        }
 
         const entries = await component.entries()
 
@@ -90,6 +99,19 @@ export default class LibrarySelection {
     }
 
     /**
+     * Drops the titles the single list no longer shows from the selection.
+     */
+    keepListed() {
+        if (!this.isActive || !this.#library.singleList?.isLoaded) {
+            return
+        }
+
+        this.#entries = this.#library.singleList.entries
+        this.#selected = new Set(this.slugs.filter((slug) => this.#entries.has(slug)))
+        this.render()
+    }
+
+    /**
      * Keeps the titles where they are on screen while the page above them changes height.
      *
      * @param {Function} change
@@ -102,6 +124,8 @@ export default class LibrarySelection {
             return
         }
 
+        const { singleList } = this.#library
+        const position = singleList?.position
         const offset = window.scrollY
         const top = items.getBoundingClientRect().top + offset
 
@@ -110,6 +134,7 @@ export default class LibrarySelection {
         const shift = items.getBoundingClientRect().top + window.scrollY - top
 
         window.scrollTo({ top: offset === 0 ? Math.min(this.#startOffset, Math.max(0, shift)) : offset + shift, behavior: 'instant' })
+        singleList?.settle(position)
     }
 
     // MARK: - Rendering
@@ -120,19 +145,7 @@ export default class LibrarySelection {
             return
         }
 
-        for (const item of root.querySelectorAll(this.#itemSelector)) {
-            const isSelected = this.#selected.has(item.dataset.libraryItem)
-
-            item.toggleAttribute('data-selected', isSelected)
-
-            if (this.isActive) {
-                item.setAttribute('aria-selected', String(isSelected))
-                item.setAttribute('draggable', String(isSelected && this.#drag === null))
-            } else {
-                item.removeAttribute('aria-selected')
-                item.removeAttribute('draggable')
-            }
-        }
+        this.renderItems(root.querySelectorAll(this.#itemSelector))
 
         if (!this.#library.isOwner) {
             return
@@ -158,6 +171,29 @@ export default class LibrarySelection {
 
         for (const option of root.querySelectorAll('[data-library-batch]')) {
             option.hidden = String(this.#nextState(option.dataset.libraryBatch)) !== option.dataset.libraryWhen
+        }
+    }
+
+    /**
+     * Shows which of the given items are selected.
+     *
+     * @param {Iterable} items
+     */
+    renderItems(items) {
+        const { isActive } = this
+
+        for (const item of items) {
+            const isSelected = this.#selected.has(item.dataset.libraryItem)
+
+            item.toggleAttribute('data-selected', isSelected)
+
+            if (isActive) {
+                item.setAttribute('aria-selected', String(isSelected))
+                item.setAttribute('draggable', String(isSelected && this.#drag === null))
+            } else {
+                item.removeAttribute('aria-selected')
+                item.removeAttribute('draggable')
+            }
         }
     }
 
@@ -227,8 +263,6 @@ export default class LibrarySelection {
             return
         }
 
-        const { component } = this.#library
-
         if (batch) {
             const state = batch.dataset.libraryBatch
             const isOn = this.#nextState(state)
@@ -243,13 +277,8 @@ export default class LibrarySelection {
 
         if (move) {
             await this.#library.moveTitles(slugs, Number(move.dataset.libraryMove))
-            return
-        }
-
-        try {
-            this.#library.removeItems(slugs, await component.removeTitles(slugs))
-        } catch (error) {
-            console.error('Updating the library failed:', error)
+        } else {
+            await this.#library.removeTitles(slugs)
         }
     }
 
@@ -260,10 +289,11 @@ export default class LibrarySelection {
         const { root } = this.#library
         const isInList = root?.querySelector('[data-library-items]')?.contains(event.target)
         const isOnTitle = event.target.closest?.('a, button, [data-library-rate]') !== null
-
         const isOnSelection = this.#selected.has(event.target.closest?.(this.#itemSelector)?.dataset.libraryItem)
 
-        if (event.pointerType !== 'mouse' || event.button !== 0 || !isInList || !this.#library.isOwner || (this.isActive ? isOnSelection : isOnTitle)) {
+        const isOnHeader = event.target.closest?.('[data-library-header]') !== null
+
+        if (event.pointerType !== 'mouse' || event.button !== 0 || !isInList || isOnHeader || !this.#library.isOwner || (this.isActive ? isOnSelection : isOnTitle)) {
             return
         }
 
@@ -304,6 +334,17 @@ export default class LibrarySelection {
             if (isCovered) {
                 this.#selected.add(item.dataset.libraryItem)
             }
+        }
+
+        const covered = this.#library.singleList?.covered({
+            left: left - window.scrollX,
+            top: top - window.scrollY,
+            right: right - window.scrollX,
+            bottom: bottom - window.scrollY,
+        })
+
+        for (const slug of covered ?? []) {
+            this.#selected.add(slug)
         }
 
         this.render()

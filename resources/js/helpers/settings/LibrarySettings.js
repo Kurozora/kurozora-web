@@ -1,6 +1,7 @@
 export default class LibrarySettings {
     #settings
     #storageKey = 'librarySortTypes'
+    #singleListKey = 'list'
     #cookieName = 'library_sort'
     #cookieLifetime = 34560000
     #maximumPreviewHeight = 640
@@ -10,6 +11,7 @@ export default class LibrarySettings {
         this.#writeCookie()
 
         document.addEventListener('click', (event) => this.#onClick(event))
+        document.addEventListener('click', (event) => this.#onSortClick(event), true)
         document.addEventListener('change', (event) => this.#onChange(event))
         document.addEventListener('livewire:navigated', () => this.#render())
         document.addEventListener('kurozora:settings-pane-loaded', () => this.#render())
@@ -73,19 +75,47 @@ export default class LibrarySettings {
             return
         }
 
+        this.#saveSortType(select.dataset.librarySortKind, select.dataset.librarySortStatus, select.value)
+        this.#showValue(select)
+    }
+
+    /**
+     * Saves the order chosen in the list with every status.
+     *
+     * @param {MouseEvent} event
+     */
+    #onSortClick(event) {
+        const button = event.target.closest?.('[data-search-choice^="order["], [data-search-reset="order"]')
+        const [kind, list] = button?.closest('[data-library][data-is-owner]')?.dataset.library.split('.') ?? []
+
+        if (list !== this.#singleListKey) {
+            return
+        }
+
+        const column = button.dataset.searchChoice?.slice('order['.length, -1)
+
+        this.#saveSortType(kind, list, column === undefined ? '' : `${column}:${button.value}`)
+    }
+
+    /**
+     * Saves the order of a library list.
+     *
+     * @param {string} kind
+     * @param {string} list
+     * @param {string} sortType
+     */
+    #saveSortType(kind, list, sortType) {
         const sortTypes = this.#sortTypes()
-        const kind = select.dataset.librarySortKind
         const kindSortTypes = { ...(sortTypes[kind] ?? {}) }
 
-        if (select.value) {
-            kindSortTypes[select.dataset.librarySortStatus] = select.value
+        if (sortType === '') {
+            delete kindSortTypes[list]
         } else {
-            delete kindSortTypes[select.dataset.librarySortStatus]
+            kindSortTypes[list] = sortType
         }
 
         this.#settings.save(this.#storageKey, { ...sortTypes, [kind]: kindSortTypes })
         this.#writeCookie()
-        this.#showValue(select)
     }
 
     #render() {

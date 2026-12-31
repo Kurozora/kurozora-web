@@ -185,6 +185,11 @@ Route::prefix('/profile')
                             ->defaults('kind', UserLibraryKind::Anime)
                             ->name('.library.random');
 
+                        Route::get('/titles', [LibraryController::class, 'titles'])
+                            ->defaults('kind', UserLibraryKind::Anime)
+                            ->middleware('throttle:api.library')
+                            ->name('.library.titles');
+
                         Route::get('/favorites', [FavoriteController::class, 'index'])
                             ->defaults('kind', UserLibraryKind::Anime)
                             ->name('.favorites');
@@ -213,6 +218,11 @@ Route::prefix('/profile')
                             ->defaults('kind', UserLibraryKind::Game)
                             ->name('.library.random');
 
+                        Route::get('/titles', [LibraryController::class, 'titles'])
+                            ->defaults('kind', UserLibraryKind::Game)
+                            ->middleware('throttle:api.library')
+                            ->name('.library.titles');
+
                         Route::get('/favorites', [FavoriteController::class, 'index'])
                             ->defaults('kind', UserLibraryKind::Game)
                             ->name('.favorites');
@@ -236,6 +246,11 @@ Route::prefix('/profile')
                         Route::get('/random', [LibraryController::class, 'random'])
                             ->defaults('kind', UserLibraryKind::LiveAction)
                             ->name('.library.random');
+
+                        Route::get('/titles', [LibraryController::class, 'titles'])
+                            ->defaults('kind', UserLibraryKind::LiveAction)
+                            ->middleware('throttle:api.library')
+                            ->name('.library.titles');
 
                         Route::get('/favorites', [FavoriteController::class, 'index'])
                             ->defaults('kind', UserLibraryKind::LiveAction)
@@ -264,6 +279,11 @@ Route::prefix('/profile')
                         Route::get('/random', [LibraryController::class, 'random'])
                             ->defaults('kind', UserLibraryKind::Manga)
                             ->name('.library.random');
+
+                        Route::get('/titles', [LibraryController::class, 'titles'])
+                            ->defaults('kind', UserLibraryKind::Manga)
+                            ->middleware('throttle:api.library')
+                            ->name('.library.titles');
 
                         Route::get('/favorites', [FavoriteController::class, 'index'])
                             ->defaults('kind', UserLibraryKind::Manga)

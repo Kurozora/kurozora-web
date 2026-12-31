@@ -1,14 +1,33 @@
+import LibraryCopy from './LibraryCopy'
 import LibraryDisplay from './LibraryDisplay'
 import LibraryDisplayStore from './LibraryDisplayStore'
 import LibraryDragging from './LibraryDragging'
+import LibraryRow from './LibraryRow'
 import LibrarySelection from './LibrarySelection'
+import LibrarySingleList from './LibrarySingleList'
 import LibraryTable from './LibraryTable'
 
 export default class LibraryManager {
     #store
     #selection
+    #batchSize = 500
+    #singleListMode = '1'
     #observer = new MutationObserver((mutations) => this.#onItemsChanged(mutations))
     #methods = { favorite: 'setFavorited', reminder: 'setReminded', hidden: 'setHidden' }
+
+    /**
+     * The copy of the library being shown.
+     *
+     * @type {?LibraryCopy}
+     */
+    #copy = null
+
+    /**
+     * The list with every status.
+     *
+     * @type {?LibrarySingleList}
+     */
+    singleList = null
 
     constructor(settings, paginationManager) {
         this.paginationManager = paginationManager
@@ -26,6 +45,9 @@ export default class LibraryManager {
         window.addEventListener('kurozora:page-changed', () => this.#connect())
         window.addEventListener('kurozora:library-counted', (event) => this.#renderTotal(event.detail.total))
         window.addEventListener('storage', () => this.#renderPins())
+        window.addEventListener('resize', () => this.singleList?.draw())
+        document.addEventListener('scroll', () => this.singleList?.draw(), { passive: true })
+        document.addEventListener('visibilitychange', () => document.hidden || this.singleList?.refresh())
         window.Livewire?.on('library-updated', () => this.#removeMovedItems())
         setInterval(() => this.#renderCountdowns(), 1000)
 
@@ -65,15 +87,18 @@ export default class LibraryManager {
     }
 
     #connect() {
-        this.#observer.disconnect()
+        const { root } = this
 
-        if (!this.root) {
+        this.#observer.disconnect()
+        this.#connectSingleList()
+
+        if (!root) {
             return
         }
 
-        const items = this.root.querySelector('[data-library-items]')
+        const items = root.querySelector('[data-library-items]')
 
-        if (items) {
+        if (items && !this.singleList) {
             this.#observer.observe(items, { childList: true })
         }
 
@@ -82,13 +107,45 @@ export default class LibraryManager {
         this.#renderCountdowns()
     }
 
+    #connectSingleList() {
+        const { root } = this
+        const sections = root?.querySelector('[data-library-sections]') ?? null
+
+        if ((this.singleList?.element ?? null) === sections) {
+            return
+        }
+
+        this.singleList?.disconnect()
+        this.singleList = null
+        this.#copy = null
+
+        if (sections) {
+            this.#copy = LibraryCopy.at(root.dataset.libraryTitlesUrl, this.isOwner)
+            this.singleList = new LibrarySingleList(this, this.#copy)
+        }
+    }
+
+    get #isSingleListChosen() {
+        return this.#store.value(this.#viewModeKey, true) === this.#singleListMode
+    }
+
+    get #viewModeKey() {
+        return `${this.root.dataset.library.split('.')[0]}.view`
+    }
+
     /**
      * Reloads the list when it's drawn in another display than the stored one.
      */
     #reloadStaleList() {
         const { root } = this
 
-        if (root?.hasAttribute('data-library-display') && root.dataset.libraryDisplay !== this.#store.drawnValue(root.dataset.library, this.isOwner)) {
+        if (!root?.hasAttribute('data-library-display')) {
+            return
+        }
+
+        const isStale = root.dataset.libraryDisplay !== this.#store.drawnValue(root.dataset.library, this.isOwner)
+
+        if (isStale || root.hasAttribute('data-library-titles-url') !== this.#isSingleListChosen) {
             this.#reload()
         }
     }
@@ -98,6 +155,41 @@ export default class LibraryManager {
 
         root.dataset.libraryDisplay = this.#store.drawnValue(root.dataset.library, this.isOwner)
         this.paginationManager.load(root, root.dataset.paginatedUrl ?? window.location.href)
+    }
+
+    #changeViewMode(viewMode) {
+        const { root } = this
+        const url = new URL(root.dataset.paginatedUrl ?? window.location.href)
+
+        for (const name of [...url.searchParams.keys()]) {
+            if (name === 'page' || name === 'perPage' || name.startsWith('order[')) {
+                url.searchParams.delete(name)
+            }
+        }
+
+        this.#store.save(this.#viewModeKey, viewMode === this.#singleListMode ? viewMode : '', true)
+        this.paginationManager.load(root, url.href, { history: 'replace' })
+    }
+
+    /**
+     * Prepares the rows a list just drew.
+     *
+     * @param {HTMLElement[]} rows
+     */
+    rowsAdded(rows) {
+        this.#selection.renderItems(rows)
+        this.#renderPins(rows)
+        this.#renderCountdowns(rows)
+    }
+
+    /**
+     * Updates what depends on the listed titles.
+     */
+    titlesChanged() {
+        if (this.#copy.isLoaded) {
+            this.#renderTotal(this.#copy.total)
+            this.#selection.keepListed()
+        }
     }
 
     #onItemsChanged(mutations) {
@@ -127,15 +219,83 @@ export default class LibraryManager {
      * @param {number} status
      */
     async moveTitles(slugs, status) {
-        try {
-            const typeSummary = await this.component.moveTitles(slugs, status)
+        const moved = this.titlesToMove(slugs, status)
 
-            if (String(status) !== this.status) {
-                this.removeItems(slugs, typeSummary)
+        if (this.singleList) {
+            this.#moveCopies(moved, status)
+        }
+
+        try {
+            const typeSummary = await this.#send('moveTitles', moved, status)
+
+            if (!this.singleList && moved.length > 0) {
+                this.removeItems(moved, typeSummary)
             }
         } catch (error) {
-            console.error('Updating the library failed:', error)
+            this.#recover(error)
         }
+    }
+
+    /**
+     * Returns the titles that aren't in a library status yet.
+     *
+     * @param {string[]} slugs
+     * @param {number} status
+     * @returns {string[]}
+     */
+    titlesToMove(slugs, status) {
+        if (this.singleList) {
+            return slugs.filter((slug) => this.#copy.value(slug, 'status') !== status)
+        }
+
+        return String(status) === this.status ? [] : slugs
+    }
+
+    #moveCopies(slugs, status) {
+        this.#copy.update(slugs, { status, updated: Date.now() / 1000 })
+
+        for (const item of this.#items(slugs)) {
+            LibraryRow.renderStatus(item, status)
+        }
+
+        this.singleList.update()
+    }
+
+    /**
+     * Removes titles from the library.
+     *
+     * @param {string[]} slugs
+     */
+    async removeTitles(slugs) {
+        try {
+            this.removeItems(slugs, await this.#send('removeTitles', slugs))
+        } catch (error) {
+            this.#recover(error)
+        }
+    }
+
+    /**
+     * Calls a method of the component for titles in batches.
+     *
+     * @param {string} method
+     * @param {string[]} slugs
+     * @param {...*} values
+     * @returns {Promise<*>}
+     */
+    async #send(method, slugs, ...values) {
+        const { component } = this
+        let answer = null
+
+        for (let start = 0; start < slugs.length; start += this.#batchSize) {
+            answer = await component[method](slugs.slice(start, start + this.#batchSize), ...values)
+        }
+
+        return answer
+    }
+
+    #recover(error) {
+        console.error('Updating the library failed:', error)
+        this.singleList?.refresh(true)
     }
 
     /**
@@ -145,14 +305,22 @@ export default class LibraryManager {
      * @param {string} typeSummary
      */
     removeItems(slugs, typeSummary) {
-        for (const item of this.#items(slugs)) {
-            item.remove()
-        }
+        const { singleList } = this
 
         this.root.querySelector('[data-library-types]').textContent = typeSummary
-        this.#renderTotal(Math.max(0, Number(this.root.querySelector('[data-library-total]').dataset.libraryTotal) - slugs.length))
 
-        if (!this.root.querySelector('[data-library-item]')) {
+        if (singleList) {
+            this.#copy.remove(slugs)
+            singleList.update()
+        } else {
+            for (const item of this.#items(slugs)) {
+                item.remove()
+            }
+
+            this.#renderTotal(Math.max(0, Number(this.root.querySelector('[data-library-total]').dataset.libraryTotal) - slugs.length))
+        }
+
+        if (singleList ? singleList.isEmpty : !this.root.querySelector('[data-library-item]')) {
             this.#reload()
         }
     }
@@ -167,16 +335,52 @@ export default class LibraryManager {
     }
 
     async #removeMovedItems() {
+        if (this.singleList) {
+            await this.#updateMovedTitles()
+            return
+        }
+
         if (!this.root || !this.isOwner) {
             return
         }
 
         const slugs = [...this.root.querySelectorAll('[data-library-item]')]
-            .filter((item) => item.querySelector('a[data-catalog-item]')?.dataset.catalogStatus !== this.status)
+            .filter((item) => LibraryRow.link(item)?.dataset.catalogStatus !== this.status)
             .map((item) => item.dataset.libraryItem)
 
         if (slugs.length > 0) {
             this.removeItems(slugs, await this.component.forgetTitles(slugs.length))
+        }
+    }
+
+    /**
+     * Takes over the statuses that changed outside the list.
+     */
+    async #updateMovedTitles() {
+        if (!this.#copy.isLoaded) {
+            return
+        }
+
+        const { isOwner } = this
+        const field = isOwner ? 'status' : 'viewerStatus'
+        const removed = []
+
+        for (const item of this.root.querySelectorAll('[data-library-item]')) {
+            const { catalogStatus } = LibraryRow.link(item).dataset
+            const slug = item.dataset.libraryItem
+            const status = catalogStatus === undefined ? null : Number(catalogStatus)
+
+            if (status === null && isOwner) {
+                removed.push(slug)
+            } else if (status !== (this.#copy.value(slug, field) ?? null)) {
+                this.#copy.update([slug], isOwner ? { status, updated: Date.now() / 1000 } : { viewerStatus: status })
+            }
+        }
+
+        if (removed.length > 0) {
+            this.removeItems(removed, await this.component.forgetTitles(removed.length))
+        } else if (isOwner) {
+            this.singleList.update()
         }
     }
 
@@ -186,15 +390,41 @@ export default class LibraryManager {
 
         this.#store.save(root.dataset.library, display.value, this.isOwner)
         root.dataset.libraryDisplay = this.#store.drawnValue(root.dataset.library, this.isOwner)
+        this.singleList?.settle()
+    }
+
+    /**
+     * Arranges the columns of the table.
+     *
+     * @param {LibraryDisplay} display
+     */
+    applyDisplay(display) {
+        const apply = () => display.apply(this.root.querySelector('[data-library-table]'))
+
+        if (this.singleList) {
+            this.singleList.keepPosition(apply)
+        } else {
+            apply()
+        }
     }
 
     #changeColumns(change) {
         const { display } = this
 
         change(display)
+        this.applyDisplay(display)
         this.saveDisplay(display)
-        display.apply(this.root.querySelector('[data-library-table]'))
         this.#renderColumnOptions(display)
+    }
+
+    /**
+     * Returns the distinct texts of every title in a column.
+     *
+     * @param {number} column
+     * @returns {Promise<string[]>}
+     */
+    async columnTexts(column) {
+        return this.singleList?.isLoaded ? this.singleList.texts(column) : this.component.columnTexts(column)
     }
 
     #renderColumnOptions(display) {
@@ -275,6 +505,8 @@ export default class LibraryManager {
             display.titles = Number(dataset.libraryTitles ?? display.titles)
             this.#store.save(this.root.dataset.library, display.value, this.isOwner)
             this.#reloadStaleList()
+        } else if (dataset.libraryViewMode !== undefined) {
+            this.#changeViewMode(dataset.libraryViewMode)
         } else if (dataset.libraryPoster !== undefined) {
             this.#changeColumns((display) => {
                 display.showsPoster = !display.showsPoster
@@ -320,75 +552,90 @@ export default class LibraryManager {
      * @param {boolean} isOn
      */
     async setState(state, slugs, isOn) {
-        const items = this.#items(slugs)
-
-        this.#renderState(items, state, isOn)
+        this.#renderState(slugs, state, isOn)
 
         try {
-            await this.component[this.#methods[state]](slugs, isOn)
+            await this.#send(this.#methods[state], slugs, isOn)
         } catch (error) {
-            console.error('Updating the library failed:', error)
-            this.#renderState(items, state, !isOn)
+            this.#renderState(slugs, state, !isOn)
+            this.#recover(error)
         }
     }
 
-    #renderState(items, state, isOn) {
-        for (const item of items) {
-            if (state === 'hidden') {
-                item.querySelector('a[data-catalog-item]').toggleAttribute('data-catalog-hidden', isOn)
-            }
+    #renderState(slugs, state, isOn) {
+        this.#updateCopy(slugs, { [state]: Number(isOn) })
 
-            for (const toggle of item.querySelectorAll(`[data-library-toggle="${state}"]`)) {
-                toggle.setAttribute('aria-pressed', String(isOn))
-                toggle.querySelector('[data-library-on]').hidden = !isOn
-                toggle.querySelector('[data-library-off]').hidden = isOn
-            }
+        for (const item of this.#items(slugs)) {
+            LibraryRow.renderState(item, state, isOn)
+        }
+    }
+
+    #updateCopy(slugs, values) {
+        if (this.#copy?.isLoaded) {
+            this.#copy.update(slugs, values)
         }
     }
 
     #renderVisibility() {
-        for (const item of this.root?.querySelectorAll('[data-library-row]') ?? []) {
-            this.#renderState([item], 'hidden', item.querySelector('a[data-catalog-item]').hasAttribute('data-catalog-hidden'))
+        const field = this.isOwner ? 'hidden' : 'viewerHidden'
+
+        for (const item of this.root?.querySelectorAll('[data-library-item]') ?? []) {
+            const isHidden = LibraryRow.link(item).hasAttribute('data-catalog-hidden')
+            const slug = item.dataset.libraryItem
+
+            if (this.isOwner) {
+                LibraryRow.renderState(item, 'hidden', isHidden)
+            }
+
+            if (this.#copy?.isLoaded && (this.#copy.value(slug, field) === 1) !== isHidden) {
+                this.#copy.update([slug], { [field]: Number(isHidden) })
+            }
         }
     }
 
-    #renderPins() {
-        for (const toggle of this.root?.querySelectorAll('[data-library-toggle="pin"]') ?? []) {
-            const item = toggle.closest('[data-library-item]')
-            const state = { target: item.querySelector('a[data-catalog-item]') }
+    #renderPins(items = this.root?.querySelectorAll('[data-library-item]') ?? []) {
+        for (const item of items) {
+            const toggle = item.querySelector('[data-library-toggle="pin"]')
+
+            if (!toggle) {
+                continue
+            }
+
+            const state = { target: LibraryRow.link(item) }
 
             window.dispatchEvent(new CustomEvent('episode-pin-state', { detail: state }))
-            this.#renderState([item], 'pin', state.isPinned === true)
+            LibraryRow.renderState(item, 'pin', state.isPinned === true)
             toggle.disabled = !state.isPinned && !state.isPinnable
         }
     }
 
     async #rate(stars, value) {
-        const item = stars.closest('[data-library-item]')
+        const slug = stars.closest('[data-library-item]').dataset.libraryItem
         const previousRating = Number(stars.getAttribute('aria-valuenow'))
         const rating = Math.min(5, Math.max(0.5, value))
 
-        this.#renderRating(item, rating)
+        this.#renderRating(slug, rating)
 
         try {
-            if (!await this.component.rateTitle(item.dataset.libraryItem, rating)) {
-                this.#renderRating(item, previousRating)
+            if (!await this.component.rateTitle(slug, rating)) {
+                this.#renderRating(slug, previousRating)
             }
         } catch (error) {
             console.error('Rating the title failed:', error)
-            this.#renderRating(item, previousRating)
+            this.#renderRating(slug, previousRating)
         }
     }
 
-    #renderRating(item, rating) {
-        for (const stars of item.querySelectorAll('[data-library-stars]')) {
-            stars.setAttribute('aria-valuenow', rating)
-            stars.querySelector('[data-library-stars-fill]').style.width = `${rating * 20}%`
+    #renderRating(slug, rating) {
+        this.#updateCopy([slug], { rating })
+
+        for (const item of this.#items([slug])) {
+            LibraryRow.renderRating(item, rating)
         }
     }
 
-    #renderCountdowns() {
-        for (const label of document.querySelectorAll('[data-library-countdown]')) {
+    #renderCountdowns(items = [document]) {
+        for (const label of items.flatMap((item) => [...item.querySelectorAll('[data-library-countdown]')])) {
             label.textContent = `(${Date.broadcastString(Number(label.dataset.libraryCountdown) * 1000, Number(label.dataset.libraryDuration))})`
         }
     }

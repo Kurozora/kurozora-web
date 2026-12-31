@@ -8,4 +8,4 @@
     ]);
 @endphp
 
-<p {{ $attributes->merge(['class' => 'text-sm leading-tight truncate']) }}>{{ implode(' · ', $information) }}</p>
+<p {{ $attributes->merge(['class' => 'text-sm leading-tight truncate']) }} data-library-field="information">{{ implode(' · ', $information) }}</p>

@@ -1,4 +1,4 @@
-@props(['model', 'kind', 'display'])
+@props(['model', 'kind', 'display', 'isTemplate' => false])
 
 @php
     use App\Enums\LibraryLayout;
@@ -22,8 +22,13 @@
                     <x-library.selection-icon style="top: 8px; right: 8px;" />
                 </div>
 
-                @if ($showsTitle)
-                    <p class="font-semibold leading-tight text-center line-clamp-2" title="{{ $title }}">{{ $title }}</p>
+                @if ($showsTitle || $isTemplate)
+                    <p
+                        class="font-semibold leading-tight text-center line-clamp-2"
+                        title="{{ $title }}"
+                        data-library-field="title"
+                        @if ($isTemplate) data-shown-with="{{ json_encode([$display->titleVisibility->showsTitle(false), $display->titleVisibility->showsTitle(true)], JSON_THROW_ON_ERROR) }}" @endif
+                    >{{ $title }}</p>
                 @endif
             </div>
 
@@ -46,12 +51,12 @@
                 </div>
 
                 <div class="flex flex-col min-w-0">
-                    @if ($scheduleDate && $model->duration !== null)
-                        <p class="text-xs leading-tight text-secondary truncate" style="margin-bottom: 2px;" data-library-countdown="{{ $scheduleDate->timestamp }}" data-library-duration="{{ $model->duration }}">&nbsp;</p>
+                    @if ($isTemplate || ($scheduleDate && $model->duration !== null))
+                        <p class="text-xs leading-tight text-secondary truncate" style="margin-bottom: 2px;" data-library-countdown="{{ $scheduleDate?->timestamp }}" data-library-duration="{{ $model->duration }}">&nbsp;</p>
                     @endif
 
-                    <p class="font-semibold leading-tight line-clamp-2" title="{{ $title }}">{{ $title }}</p>
-                    <p class="text-sm leading-tight text-secondary line-clamp-2" title="{{ $subtitle }}">{{ $subtitle }}</p>
+                    <p class="font-semibold leading-tight line-clamp-2" title="{{ $title }}" data-library-field="title">{{ $title }}</p>
+                    <p class="text-sm leading-tight text-secondary line-clamp-2" title="{{ $subtitle }}" data-library-field="subtitle">{{ $subtitle }}</p>
                     <x-library.information class="text-secondary" :model="$model" />
                 </div>
             </div>
@@ -69,7 +74,7 @@
                 class="relative w-full aspect-video overflow-hidden"
                 style="border-radius: 22px; {{ $bannerMedia?->cssColorDeclarations('background-color', 'background_color') ?? 'background-color: var(--bg-secondary-color);' }}"
             >
-                <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $bannerURL }}" @if ($bannerSrcset) data-srcset="{{ $bannerSrcset }}" @endif alt="{{ $title }} Banner">
+                <img data-library-image="banner" class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $bannerURL }}" @if ($bannerSrcset) data-srcset="{{ $bannerSrcset }}" @endif alt="{{ $title }} Banner">
 
                 <div class="absolute bottom-0 left-0 right-0" style="height: 50%; background: linear-gradient(transparent, #000000);"></div>
                 <div class="absolute top-0 left-0 w-full h-full border border-solid border-black/20" style="border-radius: inherit;"></div>
@@ -80,7 +85,7 @@
                     </div>
 
                     <div class="flex flex-col min-w-0" style="color: #FFFFFF;">
-                        <p class="font-semibold leading-tight line-clamp-2" title="{{ $title }}">{{ $title }}</p>
+                        <p class="font-semibold leading-tight line-clamp-2" title="{{ $title }}" data-library-field="title">{{ $title }}</p>
                         <x-library.information style="color: rgb(170, 170, 170);" :model="$model" />
                     </div>
                 </div>

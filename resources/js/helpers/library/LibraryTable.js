@@ -39,9 +39,49 @@ export default class LibraryTable {
      */
     #renderPinnedHeader() {
         const { root } = this.#library
-        const header = root?.querySelector('[data-library-header]')
 
-        root?.toggleAttribute('data-header-pinned', Boolean(header) && header.getBoundingClientRect().top <= parseFloat(getComputedStyle(header).top))
+        if (!root) {
+            return
+        }
+
+        const headers = [...root.querySelectorAll('[data-library-header]')]
+            .map((element) => {
+                const { top, height } = element.getBoundingClientRect()
+
+                return { element, height, offset: parseFloat(getComputedStyle(element).top) - top }
+            })
+            .filter(({ height }) => height > 0)
+        const header = headers.findLast(({ offset }) => offset >= 0)?.element
+
+        for (const { element, height, offset } of headers) {
+            this.#renderLeavingHeader(element, Math.min(Math.round(offset), Math.ceil(height)))
+        }
+
+        root.toggleAttribute('data-header-pinned', header !== undefined)
+
+        if (header) {
+            const height = `${header.offsetHeight}px`
+
+            if (root.style.getPropertyValue('--library-header-height') !== height) {
+                root.style.setProperty('--library-header-height', height)
+            }
+        }
+    }
+
+    /**
+     * Fades the part of a header that moved below the page header.
+     *
+     * @param {HTMLElement} header
+     * @param {number} offset
+     */
+    #renderLeavingHeader(header, offset) {
+        const isLeaving = offset > 0
+
+        header.toggleAttribute('data-is-leaving', isLeaving)
+
+        if (isLeaving) {
+            header.style.setProperty('--library-header-offset', `${offset}px`)
+        }
     }
 
     #onPointerDown(event) {
@@ -58,7 +98,7 @@ export default class LibraryTable {
         event.preventDefault()
 
         if (event.target.closest(this.#handleSelector)) {
-            this.#resize = { id, x: event.clientX, width: display.column(id).width, display, table }
+            this.#resize = { id, x: event.clientX, width: display.column(id).width, display }
         } else {
             this.#move = { id, x: event.clientX, grab: event.clientX - cell.getBoundingClientRect().left, isMoving: false, display, table, cell }
         }
@@ -66,10 +106,10 @@ export default class LibraryTable {
 
     #onPointerMove(event) {
         if (this.#resize) {
-            const { id, x, width, display, table } = this.#resize
+            const { id, x, width, display } = this.#resize
 
             display.resize(id, width + event.clientX - x)
-            display.apply(table)
+            this.#library.applyDisplay(display)
         } else if (this.#move) {
             this.#moveColumn(event.clientX)
         }
@@ -90,8 +130,8 @@ export default class LibraryTable {
         const center = x - move.grab + move.cell.offsetWidth / 2 - headerLeft
         const columns = move.display.visibleColumns
         const index = columns.findIndex((column) => column.id === move.id)
-        const previous = this.#headerCell(move.table, columns[index - 1]?.id)
-        const next = this.#headerCell(move.table, columns[index + 1]?.id)
+        const previous = this.#headerCell(move.cell.parentElement, columns[index - 1]?.id)
+        const next = this.#headerCell(move.cell.parentElement, columns[index + 1]?.id)
 
         if (previous && center < previous.offsetLeft + previous.offsetWidth / 2) {
             this.#swap(columns[index - 1].id)
@@ -102,8 +142,8 @@ export default class LibraryTable {
         move.cell.style.transform = `translateX(${x - move.grab - headerLeft - move.cell.offsetLeft}px)`
     }
 
-    #headerCell(table, id) {
-        return id === undefined ? null : table.querySelector(`${this.#headerSelector}[data-column="${id}"]`)
+    #headerCell(header, id) {
+        return id === undefined ? null : header.querySelector(`${this.#headerSelector}[data-column="${id}"]`)
     }
 
     #swap(neighborID) {
@@ -113,7 +153,7 @@ export default class LibraryTable {
         const positions = cells.map((cell) => cell.offsetLeft)
 
         display.swap(id, neighborID)
-        display.apply(table)
+        this.#library.applyDisplay(display)
 
         const distances = cells.map((cell, index) => positions[index] - cell.offsetLeft)
 
@@ -146,33 +186,32 @@ export default class LibraryTable {
             return
         }
 
-        const table = handle.closest('[data-library-table]')
         const id = Number(handle.dataset.libraryResize)
-        const width = await this.#fittedWidth(table, id)
-        const display = this.#library.display
+        const width = await this.#fittedWidth(handle.closest(this.#headerSelector), id)
+        const { display } = this.#library
 
         display.resize(id, width)
-        display.apply(table)
+        this.#library.applyDisplay(display)
         this.#library.saveDisplay(display)
     }
 
     /**
      * Returns the width that fits every title's value in a column.
      *
-     * @param {HTMLElement} table
+     * @param {HTMLElement} cell
      * @param {number} id
      * @returns {Promise<number>}
      */
-    async #fittedWidth(table, id) {
-        const display = this.#library.display
-        const label = this.#headerCell(table, id).querySelector('[data-library-column-label]')
+    async #fittedWidth(cell, id) {
+        const { display } = this.#library
+        const label = cell.querySelector('[data-library-column-label]')
 
         if (!label) {
             return display.rule(id).width
         }
 
-        const texts = await this.#library.component.columnTexts(id)
-        const value = table.querySelector(`[data-library-row] [data-column="${id}"] p`)
+        const texts = await this.#library.columnTexts(id)
+        const value = cell.closest('[data-library-table]').querySelector(`[data-library-row] [data-column="${id}"] p`)
         const headerWidth = this.#textWidth([label.textContent], label) + this.#cellPadding
         const isBesidePoster = id === this.#titleColumn && display.showsPoster
         const valueWidth = value ? this.#textWidth(texts, value) + (isBesidePoster ? this.#posterWidth : this.#cellPadding) : 0

@@ -1,26 +1,14 @@
-@props(['user', 'kind', 'display', 'statuses', 'shareUrl'])
+@props(['user', 'kind', 'display', 'viewMode', 'statuses', 'shareUrl'])
 
 @php
     use App\Enums\LibraryLayout;
     use App\Enums\LibraryTitleVisibility;
+    use App\Enums\LibraryViewMode;
     use App\Enums\UserLibraryKind;
     use App\Enums\UserLibraryStatus;
     use App\Services\SidebarPinService;
 
     $isOwner = $display->isOwner;
-    $statusIcon = fn (int $status) => match ($status) {
-        UserLibraryStatus::InProgress => match ($kind) {
-            UserLibraryKind::Manga => 'book',
-            UserLibraryKind::Game => 'gamecontroller',
-            default => 'play_fill',
-        },
-        UserLibraryStatus::Planning => 'clock',
-        UserLibraryStatus::Completed => 'checkmark',
-        UserLibraryStatus::OnHold => 'pause_fill',
-        UserLibraryStatus::Dropped => 'xmark',
-        UserLibraryStatus::Interested => 'star_fill',
-        default => 'nosign',
-    };
     $favoritesURL = match ($kind) {
         UserLibraryKind::Manga => route('profile.manga.favorites', $user),
         UserLibraryKind::Game => route('profile.games.favorites', $user),
@@ -49,6 +37,14 @@
                 </div>
             @endif
 
+            <p class="pl-2 pr-2 pt-1.5 pb-1 text-xs text-secondary">{{ __('View As') }}</p>
+
+            @foreach (LibraryViewMode::getInstances() as $mode)
+                <x-library.option :icon="$mode->symbol()" :label="$mode->label()" :is-selected="$viewMode->is($mode)" data-library-view-mode="{{ $mode->value }}" />
+            @endforeach
+
+            <x-hr class="my-1" />
+
             @foreach (LibraryLayout::menuOrder() as $layout)
                 <x-library.option :icon="$layout->symbol()" :label="$layout->label()" :is-selected="$display->layout->is($layout)" data-library-layout="{{ $layout->value }}" />
             @endforeach
@@ -69,7 +65,7 @@
                                     <span data-sidebar-pinned-icon hidden>@svg('checkmark', 'fill-current', ['width' => 12])</span>
                                     <span data-sidebar-unpinned-icon></span>
                                 </span>
-                                <span class="shrink-0">@svg($statusIcon($status), 'fill-current', ['width' => 12])</span>
+                                <span class="shrink-0">@svg(UserLibraryStatus::symbol($kind, $status), 'fill-current', ['width' => 12])</span>
                                 {{ __($title) }}
                             </span>
                         </x-menu.item>

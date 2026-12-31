@@ -19,6 +19,7 @@ const exemptEndpoints = [
     '/sign-out',
     '/sign-up',
     '/siwa',
+    '/titles',
     '/two-factor-authentication',
 ]
 

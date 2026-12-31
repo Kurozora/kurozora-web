@@ -15,6 +15,7 @@ use App\Models\MediaRating;
 use App\Models\User;
 use App\Models\UserLibrary;
 use App\Services\LibraryBatchService;
+use App\Services\LibraryCopyService;
 use App\Support\LibraryDisplay;
 use App\Support\UserLibraryTouch;
 use App\Traits\Livewire\PresentsAlert;
@@ -59,6 +60,10 @@ class LibraryResults extends IndexResults
         parent::mount($model, $query, $emptyState, $searchTypes, $listing, $parameters, $owner);
 
         $this->displayValue = $displayValue;
+
+        if ($this->isSingleList()) {
+            $this->setPage(1);
+        }
     }
 
     /**
@@ -70,6 +75,118 @@ class LibraryResults extends IndexResults
     public function display(): LibraryDisplay
     {
         return LibraryDisplay::fromValue($this->displayValue, $this->kind(), $this->isOwner());
+    }
+
+    /**
+     * The slugs of the single list's titles by status and key.
+     *
+     * @return array
+     */
+    #[Computed]
+    public function listedTitles(): array
+    {
+        $library = new LibraryCopyService($this->owner, auth()->user(), $this->kind());
+        $listedTitles = $library->arrange(...explode(':', $this->order));
+
+        if (!$this->criteria()->isNarrowing()) {
+            return $listedTitles;
+        }
+
+        $matches = array_flip($this->searchIndex()->keys());
+
+        return array_map(fn (array $slugs) => array_intersect_key($slugs, $matches), $listedTitles);
+    }
+
+    /**
+     * The slugs of the titles that match the search.
+     *
+     * @return array|null
+     */
+    #[Computed]
+    public function matches(): ?array
+    {
+        return $this->criteria()->isNarrowing()
+            ? array_merge(...array_map(array_values(...), array_values($this->listedTitles)))
+            : null;
+    }
+
+    /**
+     * The number of titles in each status of the single list.
+     *
+     * @return array
+     */
+    #[Computed]
+    public function statusCounts(): array
+    {
+        $statuses = UserLibraryStatus::getValues();
+
+        return array_combine($statuses, array_map(fn (int $status) => count($this->listedTitles[$status] ?? []), $statuses));
+    }
+
+    /**
+     * The titles on the first screen of the single list by status.
+     *
+     * @return array
+     */
+    #[Computed]
+    public function firstTitles(): array
+    {
+        $statuses = array_keys(array_filter($this->statusCounts));
+        $opened = array_search($this->parameters['openedStatus'] ?? null, $statuses, true);
+        $remaining = $this->criteria()->perPage;
+        $keys = [];
+
+        foreach (array_slice($statuses, (int) $opened) as $status) {
+            $keys[$status] = array_slice(array_keys($this->listedTitles[$status]), 0, $remaining);
+            $remaining -= count($keys[$status]);
+        }
+
+        $titles = $this->hydrateTitles($this->model::withoutIgnoreList()->whereKey(array_merge(...$keys)))
+            ->get()
+            ->keyBy('id');
+
+        return array_map(fn (array $keys) => array_filter(array_map(fn (int $key) => $titles->get($key), $keys)), $keys);
+    }
+
+    /**
+     * The order of the titles in each status.
+     *
+     * @return string
+     */
+    #[Computed]
+    public function order(): string
+    {
+        $order = $this->criteria()->orders()[0];
+
+        return $order['column'] . ':' . $order['direction'];
+    }
+
+    /**
+     * A title whose values the browser replaces.
+     *
+     * @return Anime|Manga|Game|LiveAction
+     */
+    #[Computed]
+    public function placeholder(): Anime|Manga|Game|LiveAction
+    {
+        $title = new $this->model;
+        $title->forceFill([
+            'slug' => '__slug__',
+        ]);
+        $translation = new ($title->getTranslationModelName());
+        $translation->forceFill([
+            $title->getLocaleKey() => app()->getLocale(),
+            'title' => '__title__',
+        ]);
+
+        return $title->setRelations([
+            'translation' => $translation,
+            'media' => new Collection(),
+            'library' => new Collection(),
+            'mediaRatings' => new Collection(),
+            'genres' => new Collection(),
+            'studios' => new Collection(),
+        ]);
     }
 
     /**
@@ -88,7 +205,9 @@ class LibraryResults extends IndexResults
         $titles = $this->owner !== null
             ? $this->owner->whereTracked($this->model)
                 ->withoutIgnoreList()
-                ->wherePivot('status', '=', $this->parameters['status'])
+                ->when(!$this->isSingleList(), function ($query) {
+                    $query->where(UserLibrary::TABLE_NAME . '.status', '=', $this->parameters['status']);
+                })
             : $this->model::whereIn($this->model::TABLE_NAME . '.slug', $this->parameters['slugs']);
         $counts = UserLibraryKind::constrain($titles, $this->kind())->toBase()
             ->selectRaw($typeColumn . ', COUNT(*) as title_count')
@@ -352,6 +471,13 @@ class LibraryResults extends IndexResults
      */
     public function render(): Application|Factory|View
     {
+        if ($this->isSingleList()) {
+            return view('livewire.components.library-single-list', [
+                'kind' => $this->kind(),
+                'statuses' => UserLibraryStatus::titles($this->kind()),
+            ]);
+        }
+
         return view('livewire.components.library-results', [
             'kind' => $this->kind(),
             'isOwner' => $this->isOwner(),
@@ -427,6 +553,16 @@ class LibraryResults extends IndexResults
     }
 
     /**
+     * The library statuses the results are limited to.
+     *
+     * @return array
+     */
+    protected function listedStatuses(): array
+    {
+        return $this->isSingleList() ? UserLibraryStatus::getValues() : parent::listedStatuses();
+    }
+
+    /**
      * Moves the last loaded page back over titles that left the list.
      *
      * @param int $count
@@ -435,6 +571,10 @@ class LibraryResults extends IndexResults
      */
     protected function rewind(int $count): void
     {
+        if ($this->isSingleList()) {
+            return;
+        }
+
         $perPage = $this->results->perPage();
 
         $this->lastPage = max($this->firstPage - 1, $this->lastPage - (int) ceil($count / $perPage));
@@ -448,6 +588,16 @@ class LibraryResults extends IndexResults
     protected function kind(): int
     {
         return (int) ($this->parameters['kind'] ?? UserLibraryKind::fromMorphClass($this->model));
+    }
+
+    /**
+     * Whether the list shows every status.
+     *
+     * @return bool
+     */
+    protected function isSingleList(): bool
+    {
+        return $this->listing === 'library' && $this->parameters['status'] === null;
     }
 
     /**

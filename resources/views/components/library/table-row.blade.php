@@ -1,4 +1,4 @@
-@props(['model', 'kind', 'display', 'text'])
+@props(['model', 'kind', 'display', 'text', 'isGrouped' => false])
 
 @php
     use App\Enums\LibraryColumn;
@@ -25,7 +25,7 @@
 
                             <div class="flex flex-col justify-between min-w-0 grow" data-library-metadata>
                                 <div class="flex flex-col" style="gap: 3px;">
-                                    <p class="leading-tight break-words">{{ $model->title }}</p>
+                                    <p class="leading-tight break-words" data-library-field="title">{{ $model->title }}</p>
 
                                     <div class="flex" data-library-poster-only>
                                         <x-library.stars :rating="$rating" :is-interactive="$isOwner" />
@@ -50,7 +50,7 @@
                             </div>
                         </div>
 
-                        <span class="absolute bottom-0 h-px pointer-events-none" style="background-color: var(--border-color);" data-library-divider></span>
+                        <span class="absolute bottom-0 h-px pointer-events-none" style="background-color: var(--border-color);" data-library-divider="{{ $isGrouped ? 'grouped' : '' }}"></span>
                         @break
                     @case (LibraryColumn::Rating)
                         <div class="flex justify-center w-full">
@@ -80,10 +80,10 @@
                         </div>
                         @break
                     @case (LibraryColumn::Genres)
-                        <p class="w-full pl-2 pr-2 text-xs text-secondary break-words" data-library-genres>{{ $text($model, $column) }}</p>
+                        <p class="w-full pl-2 pr-2 text-xs text-secondary break-words" data-library-genres data-library-text>{{ $text($model, $column) }}</p>
                         @break
                     @default
-                        <p class="w-full pl-2 pr-2 text-xs text-secondary truncate">{{ $text($model, $column) }}</p>
+                        <p class="w-full pl-2 pr-2 text-xs text-secondary truncate" data-library-text>{{ $text($model, $column) }}</p>
                 @endswitch
             </div>
         @endforeach

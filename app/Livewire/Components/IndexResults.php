@@ -136,11 +136,11 @@ class IndexResults extends Component
     }
 
     /**
-     * The index of everything the listing matches.
+     * The criteria the results match.
      *
-     * @return SearchIndex
+     * @return SearchCriteria
      */
-    protected function searchIndex(): SearchIndex
+    protected function criteria(): SearchCriteria
     {
         $filters = $this->model::webSearchFilters();
 
@@ -148,13 +148,32 @@ class IndexResults extends Component
             unset($filters['library_status']);
         }
 
-        $criteria = SearchCriteria::fromRequest(
+        return SearchCriteria::fromRequest(
             new Request($this->query),
             filters: $filters,
             orders: $this->listing === 'library' ? OrderOptions::library($this->model) : $this->model::webSearchOrders(),
             searchTypes: $this->searchTypes,
         );
+    }
 
+    /**
+     * The library statuses the results are limited to.
+     *
+     * @return array
+     */
+    protected function listedStatuses(): array
+    {
+        return [$this->parameters['status']];
+    }
+
+    /**
+     * The index of everything the listing matches.
+     *
+     * @return SearchIndex
+     */
+    protected function searchIndex(): SearchIndex
+    {
+        $criteria = $this->criteria();
         $searchIndex = new SearchIndex($this->model, $criteria);
 
         match ($this->model) {
@@ -205,7 +224,7 @@ class IndexResults extends Component
         return match ($this->listing) {
             'library' => $searchIndex
                 ->hydrate(fn (Builder $query) => $this->hydrateTitles($query))
-                ->library($this->owner, [$this->parameters['status']], excludeHidden: auth()->id() !== $this->owner->id),
+                ->library($this->owner, $this->listedStatuses(), excludeHidden: auth()->id() !== $this->owner->id),
             'guest-library' => $searchIndex
                 ->from($this->model::whereIn($table . '.slug', $this->parameters['slugs']))
                 ->hydrate(fn (Builder $query) => $this->hydrateTitles($query))
