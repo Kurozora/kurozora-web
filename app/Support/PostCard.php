@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Enums\MentionableType;
 use App\Enums\ShareCardKind;
 use App\Enums\ShareCardStyle;
+use App\Enums\UserLibraryKind;
 use App\Http\Requests\ShareCardRequest;
 use App\Models\Anime;
 use App\Models\Game;
@@ -14,9 +15,12 @@ use App\Models\Post;
 use App\Models\Song;
 use App\Models\User;
 use App\Traits\Model\Trackable;
+use BenSampo\Enum\Rules\EnumValue;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 
 class PostCard
@@ -45,6 +49,9 @@ class PostCard
             "{$prefix}card.shows_rating" => ['bail', 'nullable', 'boolean'],
             "{$prefix}card.lines" => ['bail', 'nullable', 'array', 'max:' . ShareCardRequest::MAXIMUM_LINES],
             "{$prefix}card.lines.*" => ['bail', 'string', 'distinct', 'max:16'],
+            "{$prefix}card.library" => ['bail', "required_if:{$prefix}card.type," . ShareCardKind::Library()->clientName(), 'nullable', 'array'],
+            "{$prefix}card.library.kind" => ['bail', "required_with:{$prefix}card.library", 'integer', new EnumValue(UserLibraryKind::class, false)],
+            ...LibraryCard::rules("{$prefix}card.library."),
         ];
     }
 
@@ -139,8 +146,58 @@ class PostCard
                     ]));
             }
 
+            self::loadLibraryTitles(collect($morphTo->getDictionary()[new User()->getMorphClass()] ?? [])->flatten(1));
+
             return $morphTo->constrain($constraints);
         };
+    }
+
+    /**
+     * Loads the titles on the library cards of the given posts.
+     *
+     * @param Collection $posts
+     *
+     * @return void
+     */
+    private static function loadLibraryTitles(Collection $posts): void
+    {
+        $posts->filter(fn (Post $post) => isset($post->card['library']))
+            ->groupBy(fn (Post $post) => $post->card['library']['kind'])
+            ->each(function (Collection $posts, int $kind) {
+                $titleIDs = $posts->flatMap(fn (Post $post) => $post->card['library']['titles'])
+                    ->unique()
+                    ->values()
+                    ->all();
+                $titles = LibraryCard::load($kind, $titleIDs)->keyBy('id');
+
+                foreach ($posts as $post) {
+                    $post->cardTitles = new EloquentCollection(
+                        array_values(array_filter(array_map(fn (int $titleID) => $titles->get($titleID), $post->card['library']['titles'])))
+                    );
+                }
+            });
+    }
+
+    /**
+     * Returns the library on the card of a post.
+     *
+     * @param Post $post
+     *
+     * @return LibraryCard|null
+     */
+    private static function libraryOf(Post $post): ?LibraryCard
+    {
+        $library = $post->card['library'] ?? null;
+
+        if ($library === null) {
+            return null;
+        }
+
+        if ($post->cardTitles === null) {
+            self::loadLibraryTitles(collect([$post]));
+        }
+
+        return LibraryCard::kept($post->cardSubject, $library, $post->cardTitles);
     }
 
     /**
@@ -179,11 +236,13 @@ class PostCard
         }
 
         $entry = static::entryOf($user, $subject);
+        $isLibrary = $card['type'] === ShareCardKind::Library()->clientName();
 
         return [
             'card_type' => $subject->getMorphClass(),
             'card_id' => $subject->getKey(),
             'card' => [
+                ...($isLibrary ? ['library' => LibraryCard::make($subject, (int) $card['library']['kind'], LibraryCard::choice($card['library']))->toKeep()] : []),
                 'style' => (int) $card['style'],
                 'status' => ($card['shows_status'] ?? true) ? ($entry['statusValue'] ?? null) : null,
                 'rating' => ($card['shows_rating'] ?? true) ? ($entry['rating'] ?? null) : null,
@@ -228,7 +287,7 @@ class PostCard
             return null;
         }
 
-        $content = new ShareCardContent($subject, $post->card['lines'] ?? [], $post->card['artwork'] ?? []);
+        $content = new ShareCardContent($subject, $post->card['lines'] ?? [], $post->card['artwork'] ?? [], self::libraryOf($post));
         $rating = $post->card['rating'] ?? null;
         $content->showState($post->card['status'] ?? null, $rating === null ? null : (float) $rating, $post->user);
 
@@ -251,7 +310,7 @@ class PostCard
         }
 
         return $content === null ? null : [
-            ...static::identityOf($post->cardSubject),
+            ...static::identityOf($post->cardSubject, $content->library !== null),
             'style' => $post->card['style'],
             ...$content->forClient(),
         ];
@@ -261,12 +320,13 @@ class PostCard
      * Returns the type and ID clients use for a page.
      *
      * @param Model $subject
+     * @param bool  $isLibrary
      *
      * @return array
      */
-    public static function identityOf(Model $subject): array
+    public static function identityOf(Model $subject, bool $isLibrary = false): array
     {
-        $kind = ShareCardKind::fromModel($subject);
+        $kind = $isLibrary ? ShareCardKind::Library() : ShareCardKind::fromModel($subject);
 
         return [
             'type' => $kind->clientName(),
@@ -290,6 +350,7 @@ class PostCard
             'shows_status' => (bool) ($card['shows_status'] ?? true),
             'shows_rating' => (bool) ($card['shows_rating'] ?? true),
             'lines' => array_values($card['lines'] ?? []),
+            ...(empty($card['library']) ? [] : ['library' => ['kind' => (int) $card['library']['kind'], ...LibraryCard::choice($card['library'])]]),
         ];
     }
 
@@ -310,9 +371,12 @@ class PostCard
 
         $kind = ShareCardKind::fromValue((int) $kindValue);
         $subject = $kind->modelClass()::firstWhere($kind->keyColumn(), '=', $key);
+        $isLibrary = $kind->is(ShareCardKind::Library);
+        $library = $isLibrary ? LibraryCard::parse((string) ($card['library'] ?? '')) : null;
 
-        return $subject === null ? null : [
-            ...static::identityOf($subject),
+        return $subject === null || ($isLibrary && $library === null) ? null : [
+            ...static::identityOf($subject, $isLibrary),
+            ...($isLibrary ? ['library' => ['kind' => $library['kind'], ...($library['choice'] ?? [])]] : []),
             'style' => $card['style'] ?? null,
             'shows_status' => $card['showsStatus'] ?? true,
             'shows_rating' => $card['showsRating'] ?? true,
@@ -338,6 +402,7 @@ class PostCard
             'showsStatus' => $card['shows_status'],
             'showsRating' => $card['shows_rating'],
             'lines' => $card['lines'],
+            'library' => empty($card['library']) ? null : LibraryCard::make($subject, $card['library']['kind'], $card['library'])->text(),
         ];
     }
 }

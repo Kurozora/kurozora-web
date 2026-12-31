@@ -3,6 +3,7 @@
 namespace App\Enums;
 
 use App\Models\Season;
+use App\Models\User;
 use BenSampo\Enum\Enum;
 use Illuminate\Database\Eloquent\Model;
 
@@ -16,6 +17,7 @@ use Illuminate\Database\Eloquent\Model;
  * @method static ShareCardKind Studio()
  * @method static ShareCardKind User()
  * @method static ShareCardKind Song()
+ * @method static ShareCardKind Library()
  * @method static ShareCardKind Episode()
  * @method static ShareCardKind Season()
  */
@@ -29,6 +31,7 @@ final class ShareCardKind extends Enum
     const int Studio = SidebarPinKind::Studio;
     const int User = SidebarPinKind::User;
     const int Song = SidebarPinKind::Song;
+    const int Library = SidebarPinKind::Library;
     const int Episode = SidebarPinKind::Episode;
     const int Season = 13;
     const int LiveAction = SidebarPinKind::LiveAction;
@@ -86,7 +89,11 @@ final class ShareCardKind extends Enum
      */
     public function modelClass(): string
     {
-        return $this->value === self::Season ? Season::class : SidebarPinKind::fromValue($this->value)->modelClass();
+        return match ($this->value) {
+            self::Season => Season::class,
+            self::Library => User::class,
+            default => SidebarPinKind::fromValue($this->value)->modelClass(),
+        };
     }
 
     /**
@@ -96,7 +103,11 @@ final class ShareCardKind extends Enum
      */
     public function keyColumn(): string
     {
-        return $this->value === self::Season ? 'public_id' : SidebarPinKind::fromValue($this->value)->keyColumn();
+        return match ($this->value) {
+            self::Season => 'public_id',
+            self::Library => SidebarPinKind::User()->keyColumn(),
+            default => SidebarPinKind::fromValue($this->value)->keyColumn(),
+        };
     }
 
     /**

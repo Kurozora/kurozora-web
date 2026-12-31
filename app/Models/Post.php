@@ -94,6 +94,13 @@ class Post extends KModel
     public ?array $mentionCandidates = null;
 
     /**
+     * The titles on the library card of the post.
+     *
+     * @var Collection|null
+     */
+    public ?Collection $cardTitles = null;
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array

@@ -610,6 +610,7 @@
                         showsStatus: card.showsStatus,
                         showsRating: card.showsRating,
                         lines: card.lines,
+                        library: card.library ?? null,
                     }
                 },
 
@@ -904,13 +905,13 @@
                     })
                 },
 
-                async attachCard({ item, lines = [], style = null, showsStatus = true, showsRating = true }) {
+                async attachCard({ item, lines = [], library = null, style = null, showsStatus = true, showsRating = true }) {
                     const styles = {{ Js::from(\App\Support\PostCard::STYLES) }}
 
                     this.isLoadingCard = true
 
                     try {
-                        const card = await this.withPreview({ item, lines, style: styles.includes(style) ? style : styles[0], showsStatus, showsRating })
+                        const card = await this.withPreview({ item, lines, library, style: styles.includes(style) ? style : styles[0], showsStatus, showsRating })
 
                         if (card !== null) {
                             this.startPostFor('card')
@@ -929,6 +930,10 @@
 
                     if (card.lines.length > 0) {
                         query.set('lines', card.lines.join('.'))
+                    }
+
+                    if (card.library) {
+                        query.set('library', card.library)
                     }
 
                     const response = await fetch(`{{ route('cards', absolute: false) }}?${query}`, { headers: { Accept: 'text/html' } })

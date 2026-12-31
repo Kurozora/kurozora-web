@@ -10,7 +10,6 @@ use App\Models\Episode;
 use App\Models\LibraryEmbed;
 use App\Models\Song;
 use App\Services\LibraryEmbedCardService;
-use App\Support\ShareCardContent;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -96,7 +95,7 @@ class EmbedController extends Controller
      */
     public function card(ShareCardRequest $request): Application|Factory|View
     {
-        $content = new ShareCardContent($request->sharedModel(), $request->lineKeys());
+        $content = $request->content();
         $content->showState(
             $request->filled('status') ? $request->integer('status') : null,
             $request->filled('rating') ? $request->float('rating') : null,

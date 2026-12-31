@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\API\v1\LibraryCardController;
 use App\Http\Controllers\API\v1\LibraryController;
 use App\Http\Controllers\API\v1\LibraryEmbedController;
 use App\Http\Controllers\API\v1\MeController;
@@ -13,6 +14,12 @@ Route::prefix('/library')
 
         Route::post('/', [LibraryController::class, 'create'])
             ->name('.create');
+
+        Route::get('/card/titles', [LibraryCardController::class, 'titles'])
+            ->name('.card.titles');
+
+        Route::post('/card/update', [LibraryCardController::class, 'update'])
+            ->name('.card.update');
 
         Route::delete('/clear', [LibraryController::class, 'clearLibrary'])
             ->name('.clear');

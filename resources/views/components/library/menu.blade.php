@@ -128,6 +128,8 @@
                 role="menuitem"
                 icon="square_and_arrow_up_fill"
                 data-library-share="{{ $shareUrl }}"
+                data-library-share-item="{{ \App\Enums\ShareCardKind::Library . '.' . $user->slug }}"
+                data-library-share-kind="{{ $kind instanceof \App\Enums\UserLibraryKind ? $kind->value : $kind }}"
                 data-library-share-title="{{ __('Check out :x’s library via @KurozoraApp', ['x' => $user->username]) }}"
             >{{ __('Share') }}</x-menu.item>
         </div>

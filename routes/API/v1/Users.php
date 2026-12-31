@@ -3,6 +3,7 @@
 use App\Http\Controllers\API\v1\AccessTokenController;
 use App\Http\Controllers\API\v1\AchievementController;
 use App\Http\Controllers\API\v1\FollowingController;
+use App\Http\Controllers\API\v1\LibraryCardController;
 use App\Http\Controllers\API\v1\LibraryController;
 use App\Http\Controllers\API\v1\PasskeyController;
 use App\Http\Controllers\API\v1\RegistrationController;
@@ -96,6 +97,10 @@ Route::prefix('/users')
                 Route::get('/library', [LibraryController::class, 'index'])
                     ->middleware(['auth.kurozora:optional', 'throttle:api.library'])
                     ->name('.library');
+
+                Route::get('/library/card', [LibraryCardController::class, 'show'])
+                    ->middleware(['auth.kurozora:optional', 'throttle:api.library'])
+                    ->name('.library.card');
 
                 Route::get('/library/index', [LibraryController::class, 'libraryIndex'])
                     ->middleware(['auth.kurozora:optional', 'throttle:api.library'])

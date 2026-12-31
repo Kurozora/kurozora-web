@@ -5,6 +5,11 @@
     $isFoil = $style === \App\Enums\ShareCardStyle::Foil;
     $isStill = $content->artwork['shape'] === 'still';
     $hasLines = $content->lines !== [];
+    $titleCount = count($content->titleArtworks);
+    $wall = $titleCount === 0 ? [] : array_map(
+        fn (int $index) => $content->titleArtworks[$index % $titleCount],
+        range(0, \App\Support\LibraryCard::MAXIMUM_TITLES - 1)
+    );
 @endphp
 
 <article
@@ -22,6 +27,12 @@
 
     @if ($isFullArt && $content->isSong && !$hasLines)
         <div data-card-cover><img src="{{ $content->artwork['url'] }}" alt=""></div>
+    @elseif ($isFullArt && $wall !== [])
+        <div data-card-hero="wall" data-card-wall="{{ $wall[0]['shape'] }}">
+            @foreach ($wall as $image)
+                <x-share-card.artwork :image="$image" />
+            @endforeach
+        </div>
     @elseif ($isFullArt)
         <div data-card-hero="{{ $content->banner === null ? 'blurred' : 'wide' }}"><img src="{{ ($content->banner ?? $content->artwork)['url'] }}" alt=""></div>
     @endif
@@ -40,7 +51,15 @@
         </div>
     @else
         <div data-card-main="{{ $isStill ? 'still' : '' }}">
-            @if (!$isFullArt || (!$isStill && !$content->isSong))
+            @if (!$isFullArt && $titleCount > 0)
+                <div data-card-fan="{{ $content->titleArtworks[0]['shape'] }}">
+                    @foreach ([1, 2, 0] as $index)
+                        @isset($content->titleArtworks[$index])
+                            <x-share-card.artwork :image="$content->titleArtworks[$index]" data-card-place="{{ $index + 1 }}" />
+                        @endisset
+                    @endforeach
+                </div>
+            @elseif (!$isFullArt || (!$isStill && !$content->isSong))
                 <x-share-card.artwork :image="$content->artwork" />
             @endif
 
@@ -121,7 +140,9 @@
 
         @if (!$isInteractive)
             <span data-card-action="{{ $content->isSong ? 'play' : 'page' }}">
-                @svg($content->action['icon'], 'fill-current', ['width' => $content->isSong ? 16 : 12, 'height' => $content->isSong ? 16 : 12])
+                @if ($content->action['icon'] !== null)
+                    @svg($content->action['icon'], 'fill-current', ['width' => $content->isSong ? 16 : 12, 'height' => $content->isSong ? 16 : 12])
+                @endif
 
                 @if (!$content->isSong)
                     {{ $content->action['title'] }}
@@ -134,9 +155,13 @@
             </button>
         @elseif ($isPosted && $content->libraryTitle() !== null)
             <x-library-button variant="card" :model="$content->libraryTitle()" />
+        @elseif ($isPosted && $content->library !== null)
+            <a href="{{ $content->url }}" data-card-action="page" wire:navigate.hover>{{ $content->action['title'] }}</a>
         @elseif (!$isPosted)
             <a class="no-external-icon" href="{{ $content->url }}" target="_blank" rel="noopener" title="{{ $content->action['title'] }}" data-card-action="{{ $content->isSong ? 'play' : 'page' }}">
-                @svg($content->action['icon'], 'fill-current', ['width' => $content->isSong ? 16 : 12, 'height' => $content->isSong ? 16 : 12])
+                @if ($content->action['icon'] !== null)
+                    @svg($content->action['icon'], 'fill-current', ['width' => $content->isSong ? 16 : 12, 'height' => $content->isSong ? 16 : 12])
+                @endif
 
                 @if (!$content->isSong)
                     {{ $content->action['title'] }}

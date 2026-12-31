@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Web\MeController;
+use App\Http\Controllers\Web\ShareCardController;
 use App\Http\Controllers\Web\SidebarController;
 
 Route::prefix('/me')
@@ -27,4 +28,10 @@ Route::prefix('/me')
 
         Route::put('/sidebar/pins', [SidebarController::class, 'updatePins'])
             ->name('me.sidebar.pins');
+
+        Route::get('/library/card/titles', [ShareCardController::class, 'titles'])
+            ->name('me.library.card.titles');
+
+        Route::put('/library/card', [ShareCardController::class, 'update'])
+            ->name('me.library.card');
     });

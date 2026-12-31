@@ -4,9 +4,13 @@ namespace App\Http\Requests;
 
 use App\Enums\ShareCardKind;
 use App\Enums\ShareCardStyle;
+use App\Support\LibraryCard;
+use App\Support\ShareCardContent;
 use BenSampo\Enum\Rules\EnumValue;
+use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class ShareCardRequest extends FormRequest
 {
@@ -16,6 +20,13 @@ class ShareCardRequest extends FormRequest
      * @var int
      */
     const int MAXIMUM_LINES = 6;
+
+    /**
+     * The longest description of a library card.
+     *
+     * @var int
+     */
+    const int MAXIMUM_LIBRARY_LENGTH = 2500;
 
     /**
      * Determine if the user is authorized to make this request.
@@ -61,7 +72,30 @@ class ShareCardRequest extends FormRequest
             'style' => [new EnumValue(ShareCardStyle::class, false)],
             'status' => ['integer', 'min:0'],
             'rating' => ['numeric', 'min:0.5', 'max:5', 'multiple_of:0.5'],
+            'library' => ['bail', 'nullable', Rule::requiredIf($this->input('kind') === ShareCardKind::Library), 'string', 'max:' . self::MAXIMUM_LIBRARY_LENGTH, function (string $attribute, mixed $value, Closure $fail) {
+                if (LibraryCard::parse($value) === null) {
+                    $fail(__('validation.exists', ['attribute' => $attribute]));
+                }
+            }],
         ];
+    }
+
+    /**
+     * The content of the card.
+     *
+     * @return ShareCardContent
+     */
+    public function content(): ShareCardContent
+    {
+        $model = $this->sharedModel();
+
+        if ($this->validated('kind') !== ShareCardKind::Library) {
+            return new ShareCardContent($model, $this->lineKeys());
+        }
+
+        ['kind' => $kind, 'choice' => $choice] = LibraryCard::parse($this->validated('library'));
+
+        return new ShareCardContent($model, library: LibraryCard::make($model, $kind, $choice));
     }
 
     /**

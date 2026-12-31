@@ -1148,7 +1148,7 @@
             "support": {
                 "kurozora": {
                     "value": true,
-                    "note": "Free on the website and in the iPhone, iPad, and Mac app, in three looks, for anime, manga, games, seasons, episodes, characters, people, studios, profiles, songs, and lines of lyrics you pick. Cards save as images and can be embedded on other websites. Cards sent in Messages are interactive on iPhone and iPad, so you can add a title, follow someone, or play a song in the chat. Cards can also be added to posts in the feed, where readers add the title or play the song right from the post."
+                    "note": "Free on the website and in the iPhone, iPad, and Mac app, in three looks, for anime, manga, games, seasons, episodes, characters, people, studios, profiles, songs, lines of lyrics you pick, and your library with the titles and numbers you choose. Cards save as images and can be embedded on other websites. Cards sent in Messages are interactive on iPhone and iPad, so you can add a title, follow someone, or play a song in the chat. Cards can also be added to posts in the feed, where readers add the title or play the song right from the post."
                 },
                 "anidb": {
                     "value": false

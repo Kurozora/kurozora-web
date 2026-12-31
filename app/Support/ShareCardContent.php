@@ -138,6 +138,20 @@ class ShareCardContent
     public ?array $entry = null;
 
     /**
+     * The library on the card.
+     *
+     * @var LibraryCard|null
+     */
+    public readonly ?LibraryCard $library;
+
+    /**
+     * The images of the titles in the library.
+     *
+     * @var array
+     */
+    public array $titleArtworks = [];
+
+    /**
      * The action in the footer.
      *
      * @var array
@@ -168,17 +182,20 @@ class ShareCardContent
     /**
      * Create a new instance.
      *
-     * @param Model      $model
-     * @param string[]   $lineKeys
-     * @param array|null $songArtwork The saved artwork of the song.
+     * @param Model            $model
+     * @param string[]         $lineKeys
+     * @param array|null       $songArtwork The saved artwork of the song.
+     * @param LibraryCard|null $library
      */
-    public function __construct(Model $model, array $lineKeys = [], ?array $songArtwork = null)
+    public function __construct(Model $model, array $lineKeys = [], ?array $songArtwork = null, ?LibraryCard $library = null)
     {
         $this->model = $model;
+        $this->library = $library;
         $this->isSong = $model instanceof Song;
         $this->appleMusicID = $model instanceof Song && !empty($model->am_id) ? (string) $model->am_id : null;
 
         match (true) {
+            $library !== null => $this->fillLibrary($library),
             $model instanceof Anime => $this->fillAnime($model),
             $model instanceof Manga => $this->fillManga($model),
             $model instanceof Game => $this->fillGame($model),
@@ -467,6 +484,52 @@ class ShareCardContent
         ];
         $this->alwaysShowsStats = true;
         $this->action = ['title' => __('Follow'), 'icon' => 'plus'];
+    }
+
+    /**
+     * Fills the card of a user's library.
+     *
+     * @param LibraryCard $library
+     *
+     * @return void
+     */
+    private function fillLibrary(LibraryCard $library): void
+    {
+        $leadingTitle = $library->titles->first();
+
+        $this->name = $library->name();
+        $this->detail = $library->detail();
+        $this->url = $library->url();
+        $this->fillImages($library->user->getFirstMedia(MediaCollection::Profile), $library->user->getFirstMedia(MediaCollection::Banner), 'circle', 'user_profile');
+        $this->palette = ShareCardPalette::media($leadingTitle?->getFirstMedia(MediaCollection::Poster))
+            ?? ShareCardPalette::media($leadingTitle?->getFirstMedia(MediaCollection::Banner))
+            ?? $this->palette;
+        $this->titleArtworks = $library->titles
+            ->map(fn (Anime|Manga|Game|LiveAction $title) => self::titleArtwork($title))
+            ->all();
+        $this->stats = $library->stats();
+        $this->alwaysShowsStats = true;
+        $this->action = ['title' => __('View'), 'icon' => null];
+    }
+
+    /**
+     * Describes the poster of a title.
+     *
+     * @param Anime|Manga|Game|LiveAction $title
+     * @param bool                        $isSmall
+     *
+     * @return array
+     */
+    public static function titleArtwork(Anime|Manga|Game|LiveAction $title, bool $isSmall = false): array
+    {
+        $shape = match ($title::class) {
+            Manga::class => 'book',
+            Game::class => 'square',
+            LiveAction::class => 'film',
+            default => 'poster',
+        };
+
+        return self::image($title->getFirstMedia(MediaCollection::Poster), $shape, 'anime_poster', $isSmall);
     }
 
     // MARK: - Songs
@@ -758,6 +821,18 @@ class ShareCardContent
                 'artworks' => array_map($image, $this->appearance['artworks']),
             ],
             'lines' => $this->lines,
+            'library' => $this->library === null ? null : [
+                'kind' => $this->library->kind,
+                'status' => $this->library->status,
+                'numbers' => array_keys($this->library->values),
+                'titles' => $this->library->titles
+                    ->map(fn (Anime|Manga|Game|LiveAction $title, int $index) => [
+                        'id' => (string) $title->id,
+                        'title' => $title->title,
+                        'artwork' => $image($this->titleArtworks[$index]),
+                    ])
+                    ->all(),
+            ],
             'appleMusicID' => $this->appleMusicID === null ? null : (int) $this->appleMusicID,
             'entry' => $this->entry === null ? null : [
                 'status' => $this->entry['status'],

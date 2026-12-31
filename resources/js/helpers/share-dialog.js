@@ -1,4 +1,5 @@
 import BoardCredit from './board-credit'
+import LibraryCardEditor from './library-card-editor'
 import ShareLink from './share-link'
 
 export default class ShareDialog {
@@ -16,6 +17,36 @@ export default class ShareDialog {
      */
     #page = {}
 
+    /**
+     * The editor of the library card.
+     *
+     * @type {LibraryCardEditor}
+     */
+    #editor = new LibraryCardEditor((library) => {
+        this.#change = this.#showLibrary(library)
+    })
+
+    /**
+     * The latest change of the library card.
+     *
+     * @type {Promise<void>}
+     */
+    #change = Promise.resolve()
+
+    /**
+     * The number of the latest change of the library card.
+     *
+     * @type {number}
+     */
+    #changeCount = 0
+
+    /**
+     * The markup of the card before it's customized.
+     *
+     * @type {string}
+     */
+    #savedMarkup = ''
+
     constructor() {
         window.addEventListener('share', ({ detail }) => this.#open(detail))
 
@@ -24,6 +55,16 @@ export default class ShareDialog {
 
             if (button) {
                 this.#open({ item: button.dataset.shareItem })
+                return
+            }
+
+            if (event.target.closest('[data-share-back]')) {
+                this.#goBack()
+                return
+            }
+
+            if (event.target.closest('[data-share-done]')) {
+                this.#finishStep()
                 return
             }
 
@@ -37,6 +78,11 @@ export default class ShareDialog {
             if (segment) {
                 this.#remember({ style: Number(segment.dataset.segment) })
                 this.#update()
+            } else if (event.target.closest('[data-share-customize]')) {
+                this.#customize()
+            } else if (event.target.closest('[data-library-action="choose"]')) {
+                this.#editor.startChoosing()
+                this.#show('choose')
             } else if (action?.dataset.shareAction === 'post') {
                 this.#post()
             } else if (action) {
@@ -114,12 +160,17 @@ export default class ShareDialog {
         const dialog = this.#dialog
         const stage = dialog.querySelector('[data-share-stage]')
         this.#page = page
-        stage.style.minHeight = ''
-        stage.innerHTML = page.item ? await this.#loadCard(page) : ''
+        this.#changeCount++
+        stage.style.removeProperty('--stage-height')
+
+        const markup = page.item ? await this.#loadCard(page) : ''
 
         if (this.#page !== page) {
             return
         }
+
+        stage.innerHTML = markup
+        this.#show('share')
 
         if (page.board) {
             stage.append(ShareDialog.#copyOf(page.board))
@@ -127,14 +178,12 @@ export default class ShareDialog {
 
         const looks = this.#looks
 
-        if (looks) {
-            const { title, url, image } = looks.dataset
-            this.#page = { ...page, title, url, image }
-        } else if (!page.url) {
+        if (!looks && !page.url) {
             return
         }
 
-        this.#updateLinks()
+        this.#adoptCard()
+        dialog.toggleAttribute('data-is-library', looks?.dataset.cardLibrary !== undefined)
 
         for (const element of dialog.querySelectorAll('[data-share-card-only]')) {
             element.hidden = !looks
@@ -159,9 +208,106 @@ export default class ShareDialog {
             // The options never move while the card changes.
             delete dialog.dataset.hidesStatus
             delete dialog.dataset.hidesRating
-            stage.style.minHeight = looks ? `${looks.offsetHeight}px` : ''
+            stage.style.setProperty('--stage-height', looks ? `${looks.offsetHeight}px` : '0px')
             this.#update()
         })
+    }
+
+    /**
+     * Takes the name and address of the page from its card.
+     */
+    #adoptCard() {
+        const looks = this.#looks
+
+        if (looks) {
+            const { title, url, image, cardLibrary: library } = looks.dataset
+            this.#page = { ...this.#page, title, url, image, library }
+        }
+
+        this.#updateLinks()
+    }
+
+    // MARK: - Customizing
+
+    /**
+     * Shows a step of the dialog.
+     *
+     * @param {string} step
+     */
+    #show(step) {
+        const dialog = this.#dialog
+        dialog.dataset.step = step
+
+        for (const element of dialog.closest('#share').querySelectorAll('[data-share-step]')) {
+            element.hidden = element.dataset.shareStep !== step
+        }
+
+        const customizeRow = dialog.querySelector('[data-share-customize]')
+
+        if (customizeRow) {
+            customizeRow.hidden = step !== 'share' || !dialog.querySelector('[data-library-controls]')
+        }
+
+        dialog.closest('[data-dialog-panel]').scrollTop = 0
+    }
+
+    /**
+     * Starts customizing the library card.
+     */
+    #customize() {
+        this.#savedMarkup = this.#dialog.querySelector('[data-share-stage]').innerHTML
+        this.#editor.show(this.#dialog.querySelector('[data-library-controls]'))
+        this.#show('customize')
+    }
+
+    /**
+     * Leaves a step without its changes.
+     */
+    #goBack() {
+        if (this.#dialog.dataset.step === 'choose') {
+            this.#show('customize')
+            return
+        }
+
+        this.#changeCount++
+        this.#dialog.querySelector('[data-share-stage]').innerHTML = this.#savedMarkup
+        this.#adoptCard()
+        this.#update()
+        this.#show('share')
+    }
+
+    /**
+     * Leaves a step with its changes.
+     */
+    async #finishStep() {
+        if (this.#dialog.dataset.step === 'choose') {
+            this.#editor.finishChoosing()
+            this.#show('customize')
+            return
+        }
+
+        await this.#change
+        this.#show('share')
+        await this.#editor.save()
+    }
+
+    /**
+     * Shows the library card with new choices.
+     *
+     * @param {string} library
+     */
+    async #showLibrary(library) {
+        const change = ++this.#changeCount
+        const markup = await this.#loadCard({ ...this.#page, library })
+
+        if (markup === '' || change !== this.#changeCount || this.#editor.isDragging) {
+            return
+        }
+
+        this.#dialog.querySelector('[data-share-stage]').innerHTML = markup
+        this.#adoptCard()
+        this.#update()
+        this.#editor.show(this.#dialog.querySelector('[data-library-controls]'))
     }
 
     /**
@@ -184,8 +330,12 @@ export default class ShareDialog {
      * @param {Object} page
      * @returns {Promise<string>}
      */
-    async #loadCard({ item, lines = [] }) {
+    async #loadCard({ item, lines = [], library }) {
         const query = new URLSearchParams({ item })
+
+        if (library !== undefined) {
+            query.set('library', library)
+        }
 
         if (lines.length > 0) {
             query.set('lines', lines.join('.'))
@@ -237,13 +387,13 @@ export default class ShareDialog {
      */
     #post() {
         const { style, status, rating } = this.#options
-        const { item, lines = [] } = this.#page
+        const { item, lines = [], library } = this.#page
         const { postUrl, canPost } = this.#dialog.dataset
 
         window.dispatchEvent(new CustomEvent('close-modal', { detail: { id: 'share' } }))
 
         if (canPost !== undefined) {
-            sessionStorage.setItem('shared-card', JSON.stringify({ item, lines, style, showsStatus: status, showsRating: rating }))
+            sessionStorage.setItem('shared-card', JSON.stringify({ item, lines, library, style, showsStatus: status, showsRating: rating }))
         }
 
         // The feed's composer takes the card when it's already on the page.

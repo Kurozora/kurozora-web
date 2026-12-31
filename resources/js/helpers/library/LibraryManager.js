@@ -289,7 +289,12 @@ export default class LibraryManager {
             this.#changeColumns((display) => display.reset())
         } else if (dataset.libraryShare !== undefined) {
             window.dispatchEvent(new CustomEvent('share', {
-                detail: { url: dataset.libraryShare, title: dataset.libraryShareTitle },
+                detail: {
+                    item: dataset.libraryShareItem,
+                    library: dataset.libraryShareKind,
+                    url: dataset.libraryShare,
+                    title: dataset.libraryShareTitle,
+                },
             }))
         }
     }

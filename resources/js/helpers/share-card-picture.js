@@ -194,6 +194,9 @@ export default class ShareCardPicture {
             })
         } else if (cardArtwork !== undefined) {
             this.#addArtwork(element, cardArtwork)
+        } else if (cardHero === 'wall') {
+            this.#addElements(element)
+            this.#addFade(element, [[0.2, '00'], [0.68, 'cc'], [1, 'ff']])
         } else if (cardHero !== undefined) {
             const stops = element.nextElementSibling.matches('[data-card-lines]') ? [[0, '99'], [1, 'ff']] : [[0.2, '00'], [0.68, 'cc'], [1, 'ff']]
             this.#addBanner(element, stops, cardHero === 'blurred')
@@ -231,13 +234,23 @@ export default class ShareCardPicture {
      */
     #addArtwork(element, shape) {
         const image = element.querySelector('img')
-        const frame = this.#frame(element)
+        const [boundsX, boundsY, boundsWidth, boundsHeight] = this.#frame(element)
+        const { transform } = getComputedStyle(element)
+        const angle = transform === 'none' ? 0 : Math.atan2(new DOMMatrix(transform).b, new DOMMatrix(transform).a)
+        const [width, height] = angle === 0 ? [boundsWidth, boundsHeight] : [element.offsetWidth, element.offsetHeight]
+        const [centerX, centerY] = [boundsX + boundsWidth / 2, boundsY + boundsHeight / 2]
+        const frame = [centerX - width / 2, centerY - height / 2, width, height]
         const { objectPosition } = getComputedStyle(image)
         const position = objectPosition.split(' ').map((value) => value.endsWith('%') ? parseFloat(value) / 100 : 0.5)
         const shadow = getComputedStyle(element).boxShadow.match(/^(.+?\)) \S+ (\S+)px (\S+)px/) ?? (['book', 'film'].includes(shape) ? [null, 'rgb(0 0 0 / 50%)', 12, 36] : null)
         this.#images.set(image.src, null)
 
         this.#steps.push((context) => {
+            context.save()
+            context.translate(centerX, centerY)
+            context.rotate(angle)
+            context.translate(-centerX, -centerY)
+
             if (shadow) {
                 context.save()
                 context.shadowColor = shadow[1]
@@ -249,6 +262,23 @@ export default class ShareCardPicture {
             }
 
             CardCanvas.drawArtwork(context, this.#images.get(image.src), shape, frame, position)
+            context.restore()
+        })
+    }
+
+    /**
+     * Fades an element into the card's color.
+     *
+     * @param {Element} element
+     * @param {Array[]} stops
+     */
+    #addFade(element, stops) {
+        const [x, y, width, height] = this.#frame(element)
+        const base = this.#property('--card-base')
+
+        this.#steps.push((context) => {
+            context.fillStyle = CardCanvas.linearGradient(context, 180, [x, y, width, height], stops.map(([offset, opacity]) => [offset, `${base}${opacity}`]))
+            context.fillRect(x, y, width, height + 0.5)
         })
     }
 

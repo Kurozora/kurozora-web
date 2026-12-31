@@ -30,6 +30,7 @@ class UserSetting extends KModel
             'rating_style' => RatingStyle::class,
             'episode_posts_prompt_enabled' => 'boolean',
             'sidebar_pins' => 'array',
+            'library_cards' => 'array',
         ];
     }
 
