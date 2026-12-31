@@ -25,6 +25,10 @@ class AnimeResource extends JsonResource
     {
         $resource = AnimeResourceBasic::make($this->resource)->toArray($request);
 
+        if ($this->resource->relationLoaded('mediaProviders')) {
+            $resource['attributes']['watchLinks'] = WatchLinkResource::collection($this->resource->watch_links);
+        }
+
         if ($includeInput = $request->input('include')) {
             // Include relation propagates to nested Resource objects.
             // To avoid loading unnecessary relations, we set it to

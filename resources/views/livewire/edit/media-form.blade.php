@@ -344,6 +344,17 @@
                 </section>
             @endif
 
+            @if (array_key_exists('watch', $this->sectionNames))
+                <section class="flex flex-col gap-8 mb-8 scroll-mt-26" data-edit-section-panel="watch" wire:key="section-watch">
+                    @island(name: 'watch', defer: true, always: true)
+                    @placeholder
+                    <x-edit.loading-card :title="$this->fields['watch_links']->name" />
+                    @endplaceholder
+                    <x-edit.row-list-section key="watch_links" />
+                    @endisland
+                </section>
+            @endif
+
             @if (array_key_exists('images', $this->sectionNames))
                 <section class="flex flex-col gap-8 mb-8 scroll-mt-26" data-edit-section-panel="images" wire:key="section-images">
                     @island(name: 'images', defer: true, always: true)

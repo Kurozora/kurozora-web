@@ -35,6 +35,7 @@ class AnimeController extends Controller
             'media',
             'mediaStat',
             'mediaLanguages',
+            'mediaProviders.provider.media',
             'themes',
             'translation',
             'latestAiredEpisode',

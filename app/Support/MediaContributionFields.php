@@ -25,6 +25,7 @@ use App\Models\MediaGenre;
 use App\Models\MediaLanguage;
 use App\Models\MediaPlatform;
 use App\Models\MediaPlayerPerspective;
+use App\Models\MediaProvider;
 use App\Models\MediaRelation;
 use App\Models\MediaSong;
 use App\Models\MediaStaff;
@@ -34,6 +35,7 @@ use App\Models\MediaTheme;
 use App\Models\MediaTool;
 use App\Models\Person;
 use App\Models\Platform;
+use App\Models\Provider;
 use App\Models\Song;
 use App\Models\Studio;
 use App\Models\Tag;
@@ -396,6 +398,40 @@ final class MediaContributionFields
             ->describeRowsUsing(fn (array $entries) => array_map(fn (array $entry) => PlayerPerspective::hasValue((int) $entry['player_perspective']) ? PlayerPerspective::getDescription((int) $entry['player_perspective']) : __('Unknown'), $entries))
             ->rules(['nullable', 'array', 'max:20'], [
                 'player_perspective' => ['required', 'integer', Rule::in(PlayerPerspective::getValues())],
+            ]);
+    }
+
+    /**
+     * The pages a title can be watched on.
+     *
+     * @return ContributionField
+     */
+    public static function watchLinks(): ContributionField
+    {
+        return ContributionField::rows('watch_links', __('Where to Watch'), ContributionRisk::High, MediaProvider::class, 'model', ['provider_id', 'url'], ['countries'])
+            ->normalizeUsing(function (array $row) {
+                $countryCodes = MediaProvider::countryCodes($row['countries'] ?? null);
+                $row['countries'] = $countryCodes === null ? null : strtoupper(implode(', ', $countryCodes));
+
+                return $row;
+            })
+            ->describeRowsUsing(function (array $entries) {
+                $providerNames = Provider::withoutGlobalScopes()
+                    ->whereKey(array_column($entries, 'provider_id'))
+                    ->pluck('original_name', 'id');
+
+                return array_map(fn (array $entry) => [
+                    'text' => $entry['countries'] === null
+                        ? ($providerNames[$entry['provider_id']] ?? __('Unknown'))
+                        : __(':x (:y)', ['x' => $providerNames[$entry['provider_id']] ?? __('Unknown'), 'y' => $entry['countries']]),
+                    'detail' => $entry['url'],
+                ], $entries);
+            })
+            ->help(__('Link to the title’s own page on the service. List countries by their two-letter code, like US, NL, or leave them out if they aren’t known.'))
+            ->rules(['nullable', 'array', 'max:50'], [
+                'provider_id' => ['required', 'integer', Rule::exists(Provider::TABLE_NAME, 'id')->where('is_public', true)->whereNull('deleted_at')],
+                'url' => ['required', 'url:https', 'max:255'],
+                'countries' => ['nullable', 'string', 'regex:/^[A-Z]{2}(, [A-Z]{2})*$/'],
             ]);
     }
 

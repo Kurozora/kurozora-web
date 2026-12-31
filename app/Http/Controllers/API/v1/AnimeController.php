@@ -177,7 +177,7 @@ class AnimeController extends Controller
         // Call the ModelViewed event
         ModelViewed::dispatch($anime, $request->ip());
 
-        $anime->load(['genres', 'mediaLanguages', 'media', 'mediaStat', 'studios', 'themes', 'translation'])
+        $anime->load(['genres', 'mediaLanguages', 'mediaProviders.provider.media', 'media', 'mediaStat', 'studios', 'themes', 'translation'])
             ->loadSupportedLanguagesCount()
             ->when(auth()->user(), function ($query, $user) use ($anime) {
                 $anime->load(['mediaRatings' => function ($query) use ($user) {

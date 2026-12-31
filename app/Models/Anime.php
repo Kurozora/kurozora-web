@@ -26,6 +26,7 @@ use App\Traits\Model\HasMediaCasts;
 use App\Traits\Model\HasMediaFranchises;
 use App\Traits\Model\HasMediaGenres;
 use App\Traits\Model\HasMediaLanguages;
+use App\Traits\Model\HasMediaProviders;
 use App\Traits\Model\HasMediaRatings;
 use App\Traits\Model\HasMediaRelations;
 use App\Traits\Model\HasMediaSongs;
@@ -92,6 +93,7 @@ class Anime extends KModel implements HasMedia, Sitemapable
         HasMediaFranchises,
         HasMediaGenres,
         HasMediaLanguages,
+        HasMediaProviders,
         HasMediaRatings,
         HasMediaRelations,
         HasMediaSongs,
@@ -1006,7 +1008,7 @@ class Anime extends KModel implements HasMedia, Sitemapable
     public function toSearchableArray(): array
     {
         $anime = $this->toArray();
-        unset($anime['media'], $anime['media_languages'], $anime['external_urls']);
+        unset($anime['media'], $anime['media_languages'], $anime['media_providers'], $anime['external_urls']);
         $anime['letter'] = str_index($this->original_title);
         $anime['audio_languages'] = $this->languageCodesSupporting(LanguageSupportType::Audio());
         $anime['subtitle_languages'] = $this->languageCodesSupporting(LanguageSupportType::Subtitles());
@@ -1289,6 +1291,7 @@ class Anime extends KModel implements HasMedia, Sitemapable
             MediaContributionFields::cast(),
             MediaContributionFields::songs(),
             MediaContributionFields::videos(),
+            MediaContributionFields::watchLinks(),
             ContributionField::imageList(MediaCollection::Poster, __('Posters'), ContributionRisk::High),
             ContributionField::imageList(MediaCollection::Banner, __('Banners'), ContributionRisk::High),
             ContributionField::imageList(MediaCollection::Logo, __('Logos'), ContributionRisk::High),

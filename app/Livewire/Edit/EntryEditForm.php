@@ -30,6 +30,7 @@ use App\Models\MediaCast;
 use App\Models\MediaPlatform;
 use App\Models\Person;
 use App\Models\Platform;
+use App\Models\Provider;
 use App\Models\Song;
 use App\Models\Studio;
 use App\Models\Tag;
@@ -2417,6 +2418,11 @@ abstract class EntryEditForm extends Component
                 'is_sub' => ['kind' => 'checkbox', 'label' => __('Subtitled')],
                 'is_dub' => ['kind' => 'checkbox', 'label' => __('Dubbed')],
             ],
+            'watch_links' => [
+                'provider_id' => ['kind' => 'select', 'label' => __('Service'), 'options' => in_array('watch_links', static::ROW_FIELDS, true) ? Provider::orderBy('original_name')->pluck('original_name', 'id')->all() : [], 'isRequired' => true],
+                'url' => ['kind' => 'text', 'label' => __('Link'), 'isRequired' => true],
+                'countries' => ['kind' => 'text', 'label' => __('Countries')],
+            ],
         ];
     }
 
@@ -2830,7 +2836,7 @@ abstract class EntryEditForm extends Component
                     ->values()
                     ->all(),
             ],
-            'gameplay', 'related', 'people', 'songs', 'videos' => array_map(fn (string $key) => $this->card($key, $this->fields()[$key]->name, [$key]), $keys),
+            'gameplay', 'related', 'people', 'songs', 'videos', 'watch' => array_map(fn (string $key) => $this->card($key, $this->fields()[$key]->name, [$key]), $keys),
             'images' => $this->imageCards($keys),
             default => [$this->card($sectionKey, null, $keys)],
         };

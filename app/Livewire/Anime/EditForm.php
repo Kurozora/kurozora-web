@@ -35,6 +35,7 @@ class EditForm extends EntryEditForm
         'people' => ['cast', 'staff'],
         'songs' => ['songs'],
         'videos' => ['videos'],
+        'watch' => ['watch_links'],
         'images' => ['media.poster', 'media.banner', 'media.logo', 'media.poster_order', 'media.banner_order', 'media.logo_order'],
     ];
 
@@ -57,7 +58,7 @@ class EditForm extends EntryEditForm
      *
      * @var string[]
      */
-    const array ROW_FIELDS = ['relations', 'cast', 'staff', 'songs', 'videos'];
+    const array ROW_FIELDS = ['relations', 'cast', 'staff', 'songs', 'videos', 'watch_links'];
 
     /**
      * The fields edited as a list of items.
@@ -199,6 +200,7 @@ class EditForm extends EntryEditForm
             'people' => __('Cast & Staff'),
             'songs' => __('Songs'),
             'videos' => __('Videos'),
+            'watch' => __('Where to Watch'),
             'images' => __('Images'),
         ] : []);
     }
