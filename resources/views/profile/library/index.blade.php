@@ -28,7 +28,7 @@
 
     <main>
         <div
-            class="pb-6"
+            class="min-h-screen pb-6"
             data-paginated="library"
             data-library="{{ $kind }}.{{ $listStatus ?? \App\Support\LibraryDisplay::SINGLE_LIST }}"
             @if ($user) data-library-display="{{ $displayValue }}" @endif
@@ -40,7 +40,11 @@
                 <x-library.selection-bar :kind="$kind" />
             @endif
 
-            <x-page-header :title="__('Library')">
+            <div class="sticky top-0 z-20" style="height: 0;" data-library-header-edge>
+                <x-edge-blur height="calc(var(--library-list-top) + 2rem + var(--page-header-accessory-height, 0px))" plateau="calc(100% - 2rem)" />
+            </div>
+
+            <x-page-header :title="__('Library')" :has-edge-blur="false">
                 <p
                     class="text-sm text-secondary"
                     style="min-height: 20px;"
@@ -48,48 +52,24 @@
                     data-one-label="{{ __(':x Item', ['x' => '__count__']) }}"
                     data-many-label="{{ __(':x Items', ['x' => '__count__']) }}"
                 >{{ $total === null ? '' : __($total === 1 ? ':x Item' : ':x Items', ['x' => number_format($total)]) }}</p>
-            </x-page-header>
 
-            <div class="flex justify-center pl-4 pr-4 pb-4 xl:hidden" data-library-browsing data-library-kinds>
-                <x-segmented-control
-                    class="w-full max-w-lg"
-                    variant="secondary"
-                    :label="__('Library')"
-                    :options="[
-                        $kindURLs[\App\Enums\UserLibraryKind::Anime] => __('Anime'),
-                        $kindURLs[\App\Enums\UserLibraryKind::Manga] => __('Manga'),
-                        $kindURLs[\App\Enums\UserLibraryKind::Game] => __('Games'),
-                        $kindURLs[\App\Enums\UserLibraryKind::LiveAction] => __('Live Action'),
-                    ]"
-                    :selected="$kindURLs[$kind]"
-                />
-            </div>
-
-            @if ($listStatus !== null)
-                <div class="xl:safe-area-inset" data-library-browsing>
-                    <div class="flex flex-nowrap gap-4 justify-between pl-4 pr-4 text-center whitespace-nowrap overflow-x-scroll no-scrollbar">
-                        @foreach ($statuses as $statusKey => $value)
-                            @php
-                                $slug = strtolower($value);
-                            @endphp
-
-                            <button
-                                class="pl-4 pr-4 pb-2 border-b hover:border-tint {{ $status === $slug ? 'border-tint' : 'border-primary' }}"
-                                type="button"
-                                form="search-bar"
-                                value="{{ $slug }}"
-                                data-search-choice="status"
-                                data-toggle="tab"
-                                data-library-drop="{{ $statusKey }}"
-                            >{{ __($value) }}</button>
-                        @endforeach
-                    </div>
+                <div class="flex justify-center pt-2 {{ $display->isOwner || !$user ? 'xl:hidden' : '' }}" data-library-browsing data-library-kinds>
+                    <x-segmented-control
+                        class="w-full max-w-lg"
+                        variant="secondary"
+                        :label="__('Library')"
+                        :options="[
+                            $kindURLs[\App\Enums\UserLibraryKind::Anime] => __('Anime'),
+                            $kindURLs[\App\Enums\UserLibraryKind::Manga] => __('Manga'),
+                            $kindURLs[\App\Enums\UserLibraryKind::Game] => __('Games'),
+                            $kindURLs[\App\Enums\UserLibraryKind::LiveAction] => __('Live Action'),
+                        ]"
+                        :selected="$kindURLs[$kind]"
+                    />
                 </div>
-            @endif
 
-            <div>
-                <section class="mt-8 xl:safe-area-inset" data-library-browsing>
-                    <x-search-bar :criteria="$criteria" :action="$canonicalUrl" :hidden="$listStatus === null ? [] : ['status' => $status]" :has-pages="$listStatus !== null">
+                <div class="pt-2" data-library-browsing>
+                    <x-search-bar variant="header" :criteria="$criteria" :action="$canonicalUrl" :hidden="$listStatus === null ? [] : ['status' => $status]" :has-pages="$listStatus !== null">
                         <x-slot:rightBarButtonItems>
                             @if ($user)
                                 <x-square-link href="{{ $randomUrl }}" wire:navigate>
@@ -104,7 +84,15 @@
                             @endif
                         </x-slot:rightBarButtonItems>
                     </x-search-bar>
-                </section>
+                </div>
+            </x-page-header>
+
+            <div>
+                @if (!empty($criteria->searchTypes))
+                    <section class="xl:safe-area-inset" data-library-browsing data-library-search-types>
+                        <x-search-type-row :criteria="$criteria" form="search-bar" />
+                    </section>
+                @endif
 
                 @if ($user)
                     @livewire('components.library-results', $results + ['parameters' => ['status' => $listStatus, 'openedStatus' => $openedStatus, 'kind' => $kind], 'owner' => $user, 'displayValue' => $displayValue])
@@ -113,10 +101,21 @@
                 @endif
             </div>
 
-            @if ($display->isOwner)
-                <x-library.action-bar :statuses="$statuses" />
-                <x-library.drop-bar :statuses="$statuses" :status="$listStatus" />
+            @if ($display->isOwner || $listStatus !== null)
+                <div class="sticky mt-2 pointer-events-none xl:safe-area-inset" data-library-bottom-bars>
+                    <div class="pl-4 pr-4">
+                        <div class="relative max-w-2xl mx-auto" style="height: 44px;">
+                            <x-library.status-bar :statuses="$statuses" :status="$listStatus" />
 
+                            @if ($display->isOwner)
+                                <x-library.action-bar :statuses="$statuses" />
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            @endif
+
+            @if ($display->isOwner)
                 <template data-library-band>
                     <div class="absolute z-20 border border-tint pointer-events-none">
                         <span class="absolute top-0 left-0 w-full h-full bg-tint" style="opacity: 0.2;"></span>

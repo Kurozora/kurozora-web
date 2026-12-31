@@ -132,6 +132,7 @@ export default class PaginationManager {
             window.dispatchEvent(new CustomEvent('kurozora:page-changed'))
         } catch (error) {
             if (error.name !== 'AbortError') {
+                window.dispatchEvent(new CustomEvent('kurozora:page-failed'))
                 throw error
             }
         } finally {

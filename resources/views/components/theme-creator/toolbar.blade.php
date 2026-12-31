@@ -53,7 +53,7 @@
     x-cloak
 >
     {{-- The toolbar itself, only shown while an editing session is open --}}
-    <div class="fixed inset-x-0 bottom-0 z-1000 pointer-events-none" x-show="active">
+    <div class="fixed inset-x-0 bottom-0 z-1000 pointer-events-none" x-show="active" data-theme-creator-toolbar>
         <div class="pointer-events-auto mx-auto flex flex-col max-w-md">
             {{-- Anchored above the bar so it never pushes page content --}}
             <div class="mb-2 ml-4 mr-4 max-h-80 overflow-y-auto rounded-3xl border border-primary bg-blur backdrop-blur-sm shadow-lg" x-show="expanded">

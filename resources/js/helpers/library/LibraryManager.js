@@ -6,6 +6,7 @@ import LibraryPositions from './LibraryPositions'
 import LibraryRow from './LibraryRow'
 import LibrarySelection from './LibrarySelection'
 import LibrarySingleList from './LibrarySingleList'
+import LibraryStatusBar from './LibraryStatusBar'
 import LibraryTable from './LibraryTable'
 
 export default class LibraryManager {
@@ -29,6 +30,13 @@ export default class LibraryManager {
      * @type {?LibrarySingleList}
      */
     singleList = null
+
+    /**
+     * The bar with the statuses.
+     *
+     * @type {LibraryStatusBar}
+     */
+    statusBar = new LibraryStatusBar(this)
 
     constructor(settings, paginationManager) {
         this.paginationManager = paginationManager
@@ -104,6 +112,7 @@ export default class LibraryManager {
             this.#observer.observe(items, { childList: true })
         }
 
+        this.statusBar.connect()
         this.#selection.render()
         this.#renderPins()
         this.#renderCountdowns()

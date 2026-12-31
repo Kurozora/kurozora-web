@@ -1,6 +1,7 @@
 // notice.js
 
 export default class NoticeManager {
+    #barSelector = '[data-music-player]:not(.translate-y-full) > *, [data-library-status-bar], [data-library-action-bar]'
     #bottomPadding = 24
     #enterDuration = 250
     #holdDuration = 1250
@@ -57,13 +58,14 @@ export default class NoticeManager {
     }
 
     #bottomOffset() {
-        const player = document.querySelector('[data-music-player]')
-        const playerCard = player && !player.classList.contains('translate-y-full') ? player.firstElementChild : null
+        const bars = [...document.querySelectorAll(this.#barSelector)].filter((bar) => getComputedStyle(bar).visibility === 'visible')
 
-        if (!playerCard) {
+        if (bars.length === 0) {
             return `calc(env(safe-area-inset-bottom) + ${this.#bottomPadding}px)`
         }
 
-        return `${window.innerHeight - playerCard.getBoundingClientRect().top + this.#bottomPadding}px`
+        const top = Math.min(...bars.map((bar) => bar.getBoundingClientRect().top))
+
+        return `${window.innerHeight - top + this.#bottomPadding}px`
     }
 }

@@ -81,7 +81,7 @@ export default class LibrarySingleList {
         this.#order = this.element.dataset.libraryOrder
         this.#matches = matches ? new Set(JSON.parse(matches.textContent)) : null
         this.#memory = this.#memoryOf(root.dataset.libraryTitlesUrl)
-        this.#stickyTop = parseFloat(getComputedStyle(this.element.querySelector('[data-library-header]')).top)
+        this.#stickyTop = this.#measureStickyTop()
         this.#strip = new LibraryStatusStrip(root.querySelector('[data-library-strip]'), (status) => this.scrollTo(status))
         this.#sections = [...this.element.querySelectorAll('[data-library-section]')].map((element) => this.#adoptSection(element))
 
@@ -221,6 +221,7 @@ export default class LibrarySingleList {
         const focused = this.element.contains(document.activeElement) ? document.activeElement : null
 
         this.#width = this.element.getBoundingClientRect().width
+        this.#stickyTop = this.#measureStickyTop()
         this.#collectRows(changed)
         this.#measureColumns()
         this.#layOut()
@@ -230,6 +231,15 @@ export default class LibrarySingleList {
         if (focused?.isConnected && focused !== document.activeElement) {
             focused.focus({ preventScroll: true })
         }
+    }
+
+    /**
+     * Returns how far below the top of the screen the headers are pinned.
+     *
+     * @returns {number}
+     */
+    #measureStickyTop() {
+        return parseFloat(getComputedStyle(this.element.querySelector('[data-library-header]')).top)
     }
 
     #collectRows(changed) {

@@ -1,7 +1,7 @@
 @props(['statuses'])
 
-<div class="fixed bottom-0 left-0 right-0 z-40 bg-blur backdrop-blur-sm border-t border-primary xl:safe-area-inset" data-library-editing data-library-action-bar>
-    <div class="flex items-center gap-4 pt-2 pr-4 pb-2 pl-4" data-library-actions>
+<div class="absolute inset-0 rounded-full border border-primary bg-blur backdrop-blur-sm shadow-lg pointer-events-auto" data-library-editing data-library-action-bar>
+    <div class="flex items-center gap-4 h-full pr-2 pl-2" data-library-actions>
         <x-dropdown id="library-move-menu" width="48" :overflow="false" :auto-placement="true">
             <x-slot:trigger>
                 <x-square-button title="{{ __('Move to') }}" aria-label="{{ __('Move to') }}" aria-haspopup="menu" class="disabled:opacity-50" data-library-needs-selection disabled>

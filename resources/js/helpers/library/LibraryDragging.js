@@ -50,7 +50,7 @@ export default class LibraryDragging {
         this.#drag = { slugs, target: null }
         this.#library.singleList?.hold(item)
         // Chrome cancels a drag when the page changes while it starts.
-        setTimeout(() => this.#showStatuses(this.#drag !== null))
+        setTimeout(() => this.#library.statusBar.setMoving(this.#drag !== null))
     }
 
     #onDragOver(event) {
@@ -92,21 +92,21 @@ export default class LibraryDragging {
             this.#mark(null)
             this.#drag = null
             this.#library.singleList?.hold(null)
-            this.#showStatuses(false)
+            this.#library.statusBar.setMoving(false)
         }
     }
 
     #mark(target) {
+        if (this.#drag.target === target) {
+            return
+        }
+
         this.#drag.target?.removeAttribute('data-drop-target')
-        target?.setAttribute('data-drop-target', '')
         this.#drag.target = target
-    }
 
-    #showStatuses(isShown) {
-        const bar = this.#library.root?.querySelector('[data-library-drop-bar]')
-
-        if (bar) {
-            bar.hidden = !isShown
+        if (target) {
+            target.setAttribute('data-drop-target', '')
+            this.#library.statusBar.reveal(target)
         }
     }
 }
