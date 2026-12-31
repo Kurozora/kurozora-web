@@ -1078,7 +1078,7 @@ class LibraryController extends Controller
         $firstAired = $trackable->started_at ?? $trackable->published_at;
         $lastAired = $trackable->ended_at;
         $studio = match ($morphClass) {
-            Manga::class => $trackable->studios->firstWhere('is_publisher', '=', true),
+            Manga::class => $trackable->studios->firstWhere('pivot.is_serializer', '=', true),
             default => $trackable->studios->firstWhere('is_studio', '=', true),
         } ?? $trackable->studios->first();
 

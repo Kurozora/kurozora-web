@@ -302,7 +302,7 @@ class MangaProcessor extends CustomItemProcessor
                 }
 
                 $counts = $result['counts'];
-                logger()->channel('stderr')->info('🧪 [DRY-RUN] [MAL_ID:MANGA:' . $malID . '] ' . $counts['applied'] . ' would change, ' . $counts['suggested'] . ' would be suggested, ' . $counts['locked'] . ' locked, ' . $counts['refused'] . ' refused, ' . $counts['unchanged'] . ' unchanged. Stopped before saving anything, including the poster, publishers, genres, authors and relations.');
+                logger()->channel('stderr')->info('🧪 [DRY-RUN] [MAL_ID:MANGA:' . $malID . '] ' . $counts['applied'] . ' would change, ' . $counts['suggested'] . ' would be suggested, ' . $counts['locked'] . ' locked, ' . $counts['refused'] . ' refused, ' . $counts['unchanged'] . ' unchanged. Stopped before saving anything, including the poster, serializers, genres, authors and relations.');
 
                 return $item->drop('Dry run');
             }
@@ -317,7 +317,7 @@ class MangaProcessor extends CustomItemProcessor
 
         // Add different studio relations
         logger()->channel('stderr')->debug('🏢 [MAL_ID:MANGA:' . $malID . '] Adding studios');
-        $this->addPublishers($studios, $manga);
+        $this->addSerializers($studios, $manga);
         logger()->channel('stderr')->debug('✅️ [MAL_ID:MANGA:' . $malID . '] Done adding studios');
 
         // Add genre and theme relations
@@ -685,13 +685,13 @@ class MangaProcessor extends CustomItemProcessor
     }
 
     /**
-     * Add the given publishers to the manga if necessary.
+     * Add the given serializers to the manga if necessary.
      *
      * @param array|null $malStudios
      * @param Model|Manga|null $manga
      * @return void
      */
-    private function addPublishers(?array $malStudios, Model|Manga|null $manga): void
+    private function addSerializers(?array $malStudios, Model|Manga|null $manga): void
     {
         if (empty($malStudios)) {
             return;
@@ -718,7 +718,7 @@ class MangaProcessor extends CustomItemProcessor
         }
 
         if ($manga !== null) {
-            app(ContributionService::class)->importListAdditions($manga, 'publishers', $studioKeys, Importer::MyAnimeList);
+            app(ContributionService::class)->importListAdditions($manga, 'serializers', $studioKeys, Importer::MyAnimeList);
         }
     }
 

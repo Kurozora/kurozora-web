@@ -47,6 +47,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
@@ -1841,6 +1842,12 @@ class ContributionService
                 ?? throw new InvalidArgumentException('No contribution field is registered for ' . $key . '.');
             $rules += $field->validationRules($entity, $key);
             $attributeNames[$key] = $field->name;
+
+            if ($field->isRowList()) {
+                foreach ([...$field->identityColumns(), ...$field->detailColumns()] as $column) {
+                    $attributeNames[$key . '.*.' . $column] = str_replace('_', ' ', Str::beforeLast($column, '_id'));
+                }
+            }
 
             if ($field->location !== ContributionFieldLocation::Translation) {
                 continue;

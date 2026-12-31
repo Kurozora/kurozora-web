@@ -57,7 +57,7 @@ class TitleStudioController extends Controller
     protected function metaDescription(Anime|Manga|Game $title, Collection $studios): string
     {
         $studioNames = $this->nameList($studios
-            ->sortByDesc(fn (Studio $studio) => $studio->pivot->is_studio || $studio->pivot->is_publisher)
+            ->sortByDesc(fn (Studio $studio) => $studio->pivot->is_studio || $studio->pivot->is_publisher || $studio->pivot->is_serializer)
             ->pluck('name'));
 
         return $studioNames === ''

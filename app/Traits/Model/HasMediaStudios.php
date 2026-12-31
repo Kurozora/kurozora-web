@@ -67,7 +67,7 @@ trait HasMediaStudios
         return $this->viewableViaParent(
             $this->morphToMany(Studio::class, 'model', MediaStudio::class)
                 ->wherePivotNull('deleted_at')
-                ->withPivot('is_licensor', 'is_producer', 'is_studio', 'is_publisher')
+                ->withPivot('is_licensor', 'is_producer', 'is_studio', 'is_publisher', 'is_serializer')
                 ->withTimestamps(),
         );
     }

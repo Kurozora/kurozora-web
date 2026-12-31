@@ -23,6 +23,7 @@ return new class extends Migration
             $table->boolean('is_studio');
             $table->boolean('is_publisher');
             $table->boolean('is_developer');
+            $table->boolean('is_serializer')->default(false);
             $table->timestamps();
             $table->softDeletes();
         });

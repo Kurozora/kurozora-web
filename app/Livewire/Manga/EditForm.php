@@ -25,7 +25,7 @@ class EditForm extends EntryEditForm
      * @var array
      */
     const array SECTIONS = [
-        'general' => ['original_title', 'synonym_titles', 'media_type_id', 'source_id', 'status_id', 'country_id', 'tv_rating_id', 'volume_count', 'chapter_count', 'page_count', 'duration', 'is_nsfw', 'copyright', 'genres', 'themes', 'tags', 'publishers', 'studios', 'producers', 'licensors', 'developers', 'languages', 'audio_languages', 'subtitle_languages', 'interface_languages', 'franchises'],
+        'general' => ['original_title', 'synonym_titles', 'media_type_id', 'source_id', 'status_id', 'country_id', 'tv_rating_id', 'volume_count', 'chapter_count', 'page_count', 'duration', 'is_nsfw', 'copyright', 'genres', 'themes', 'tags', 'serializers', 'publishers', 'studios', 'producers', 'licensors', 'developers', 'languages', 'audio_languages', 'subtitle_languages', 'interface_languages', 'franchises'],
         'schedule' => ['started_at', 'ended_at', 'publication_time', 'publication_day', 'publication_season'],
         'links' => ['slug', 'external_urls'],
         'services' => ['mal_id', 'anidb_id', 'anilist_id', 'animeplanet_id', 'animeplanet_slug', 'anisearch_id', 'kitsu_id'],
@@ -68,7 +68,7 @@ class EditForm extends EntryEditForm
      *
      * @var string[]
      */
-    const array RELATION_FIELDS = ['genres', 'themes', 'tags', 'publishers', 'studios', 'producers', 'licensors', 'developers', 'languages', 'audio_languages', 'subtitle_languages', 'interface_languages', 'franchises'];
+    const array RELATION_FIELDS = ['genres', 'themes', 'tags', 'serializers', 'publishers', 'studios', 'producers', 'licensors', 'developers', 'languages', 'audio_languages', 'subtitle_languages', 'interface_languages', 'franchises'];
 
     /**
      * The relation lists in each card of the General section.
@@ -77,7 +77,7 @@ class EditForm extends EntryEditForm
      */
     const array RELATION_CARDS = [
         'genres' => ['genres', 'themes', 'tags'],
-        'companies' => ['publishers', 'studios', 'producers', 'licensors', 'developers'],
+        'companies' => ['serializers', 'publishers', 'studios', 'producers', 'licensors', 'developers'],
         'languages' => ['languages', 'audio_languages', 'subtitle_languages', 'interface_languages'],
         'franchise' => ['franchises'],
     ];
@@ -153,6 +153,7 @@ class EditForm extends EntryEditForm
             'genres' => __('Another genre'),
             'themes' => __('Another theme'),
             'tags' => __('Another tag'),
+            'serializers' => __('Another magazine or platform'),
             'publishers' => __('Another publisher'),
             'studios' => __('Another studio'),
             'producers' => __('Another producer'),

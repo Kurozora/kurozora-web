@@ -26,7 +26,7 @@ class LiteratureResourceBasic extends JsonResource
     {
         $resource = LiteratureResourceIdentity::make($this->resource)->toArray($request);
         $studio = $this->resource->studios;
-        $studio = $studio->firstWhere('is_publisher', '=', true) ?? $studio->first();
+        $studio = $studio->firstWhere('pivot.is_serializer', '=', true) ?? $studio->first();
         $resource = array_merge($resource, [
             'attributes'    => [
                 'anidbID'               => $this->resource->anidb_id,

@@ -39,7 +39,7 @@ class MangaController extends Controller
             'translation',
             'studios' => function (BelongsToMany $query) {
                 $query->withoutGlobalScopes()
-                    ->orderByRaw('CASE WHEN is_studio = true THEN 0 ELSE 1 END')
+                    ->orderByRaw('CASE WHEN is_studio = true THEN 0 WHEN is_serializer = true THEN 1 ELSE 2 END')
                     ->limit(1);
             },
         ])

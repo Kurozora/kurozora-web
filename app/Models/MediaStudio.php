@@ -24,7 +24,7 @@ class MediaStudio extends MorphPivot implements Sitemapable
      *
      * @var string[]
      */
-    const array ROLE_FLAGS = ['is_studio', 'is_producer', 'is_licensor', 'is_publisher', 'is_developer'];
+    const array ROLE_FLAGS = ['is_studio', 'is_producer', 'is_licensor', 'is_publisher', 'is_developer', 'is_serializer'];
 
     /**
      * Indicates if the IDs are auto-incrementing.
@@ -46,6 +46,7 @@ class MediaStudio extends MorphPivot implements Sitemapable
             'is_studio'     => 'boolean',
             'is_publisher'  => 'boolean',
             'is_developer'  => 'boolean',
+            'is_serializer' => 'boolean',
         ];
     }
 
