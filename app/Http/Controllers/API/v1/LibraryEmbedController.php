@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateLibraryEmbedRequest;
 use App\Http\Resources\LibraryEmbedResource;
 use App\Models\LibraryEmbed;
+use App\Support\ClientKinds;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
@@ -22,6 +23,7 @@ class LibraryEmbedController extends Controller
     {
         $user = auth()->user();
         $libraryEmbeds = $user->libraryEmbeds()
+            ->whereIn('kind', ClientKinds::of())
             ->orderBy('id')
             ->get()
             ->each

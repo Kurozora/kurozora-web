@@ -2,6 +2,7 @@
 
 namespace App\Traits\Model;
 
+use App\Enums\UserLibraryKind;
 use App\Models\UserFavorite;
 use App\Support\UserLibraryTouch;
 use Illuminate\Database\Eloquent\Collection;
@@ -155,21 +156,21 @@ trait Favoriter
     }
 
     /**
-     * Removes every favorite of the given type.
+     * Removes every favorite of the given library kind.
      *
-     * @param string|null $type
+     * @param int|null $kind
      *
      * @return bool
      */
-    public function clearFavorites(?string $type = null): bool
+    public function clearFavorites(?int $kind = null): bool
     {
         $affected = (bool) $this->favorites()
-            ->when($type != null, function ($query) use ($type) {
-                $query->where('favorable_type', '=', $type);
+            ->when($kind !== null, function ($query) use ($kind) {
+                UserLibraryKind::constrainMorph($query, $kind, 'favorable_type', 'favorable_id');
             })
             ->delete();
 
-        UserLibraryTouch::touchAll($this->id, $type);
+        UserLibraryTouch::touchAll($this->id, $kind === null ? null : UserLibraryKind::modelClass($kind));
 
         return $affected;
     }

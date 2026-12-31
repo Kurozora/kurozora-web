@@ -87,6 +87,20 @@ class CatalogController extends Controller
                 'emptyHeading' => __('Games Not Found'),
                 'emptyDescription' => __('No games found with the selected criteria.'),
             ],
+            UserLibraryKind::LiveAction => [
+                'heading' => __('Live Action'),
+                'description' => __('Browse live action shows and movies based on anime and manga on :x. Track what you watch, rate it and read reviews.', ['x' => config('app.name')]),
+                'canonicalUrl' => route('live-action.index'),
+                'randomUrl' => route('random.live-action'),
+                'randomLabel' => 'random live action',
+                'newEntryUrl' => route('contributions.create.live-action'),
+                'newEntryLabel' => __('Suggest a New Live Action'),
+                'adaptedUrl' => null,
+                'trailersUrl' => route('live-action.trailers'),
+                'emptyImage' => 'empty_live_action_library.webp',
+                'emptyHeading' => __('Live Action Not Found'),
+                'emptyDescription' => __('No live action titles found with the selected criteria.'),
+            ],
         };
 
         return view('catalog.index', $copy + [
@@ -95,6 +109,9 @@ class CatalogController extends Controller
             'criteria' => $criteria,
             'query' => $request->safe()->except('page'),
             'searchTypes' => $searchTypes,
+            'parameters' => [
+                'kind' => $kind,
+            ],
         ]);
     }
 
@@ -211,6 +228,7 @@ class CatalogController extends Controller
 
         $parentIds = $criteria->isSearching()
             ? (new SearchIndex($modelClass, $criteria))
+                ->libraryKind($kind)
                 ->matchLibraryStatuses($request->user())
                 ->keys()
             : null;
@@ -238,6 +256,19 @@ class CatalogController extends Controller
                 'emptyImage' => 'empty_game_library.webp',
                 'emptyHeading' => __('Trailers Not Found'),
                 'emptyDescription' => __('No game trailers found with the selected criteria.'),
+            ],
+            UserLibraryKind::LiveAction => [
+                'heading' => __('Live Action Trailers'),
+                'description' => __('Watch live action trailers, teasers and promotional videos on :x. Discover what is coming next and add it to your library.', ['x' => config('app.name')]),
+                'canonicalUrl' => route('live-action.trailers'),
+                'randomUrl' => route('live-action.trailers.random'),
+                'randomLabel' => 'random live action',
+                'appArgument' => 'live-action/trailers',
+                'parentUrl' => route('live-action.index'),
+                'parentLabel' => __('Live Action'),
+                'emptyImage' => 'empty_live_action_library.webp',
+                'emptyHeading' => __('Trailers Not Found'),
+                'emptyDescription' => __('No live action trailers found with the selected criteria.'),
             ],
             default => [
                 'heading' => __('Anime Trailers'),
@@ -298,6 +329,7 @@ class CatalogController extends Controller
 
         $parentIds = $criteria->isSearching()
             ? (new SearchIndex($modelClass, $criteria))
+                ->libraryKind($kind)
                 ->matchLibraryStatuses($request->user())
                 ->keys()
             : null;
@@ -312,6 +344,7 @@ class CatalogController extends Controller
 
         return match ($kind) {
             UserLibraryKind::Game => to_route('games.details', $video->videoable),
+            UserLibraryKind::LiveAction => to_route('live-action.details', $video->videoable),
             default => to_route('anime.details', $video->videoable),
         };
     }

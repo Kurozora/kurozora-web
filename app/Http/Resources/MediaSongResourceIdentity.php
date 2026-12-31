@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\MediaSong;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -25,15 +26,16 @@ class MediaSongResourceIdentity extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $routeName = match ($this->resource->model->getMorphClass()) {
-            Game::class => 'api.games.songs',
-            default => 'api.anime.songs',
+        $url = match ($this->resource->model->getMorphClass()) {
+            Game::class => route('api.games.songs', $this->resource->model, false),
+            LiveAction::class => route('api.live-action.songs', $this->resource->model, false),
+            default => route('api.anime.songs', $this->resource->model, false),
         };
 
         return [
             'id' => (string) $this->resource->id,
             'type' => 'media-songs',
-            'href' => route($routeName, $this->resource->model, false),
+            'href' => $url,
         ];
     }
 }

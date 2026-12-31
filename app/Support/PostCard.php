@@ -8,6 +8,7 @@ use App\Enums\ShareCardStyle;
 use App\Http\Requests\ShareCardRequest;
 use App\Models\Anime;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Post;
 use App\Models\Song;
@@ -58,6 +59,7 @@ class PostCard
             'Anime' => ShareCardKind::Anime,
             'Manga' => ShareCardKind::Manga,
             'Game' => ShareCardKind::Game,
+            'LiveAction' => ShareCardKind::LiveAction,
             'Character' => ShareCardKind::Character,
             'Person' => ShareCardKind::Person,
             'Studio' => ShareCardKind::Studio,
@@ -76,6 +78,7 @@ class PostCard
             'Anime' => __('Anime'),
             'Manga' => __('Manga'),
             'Game' => __('Game'),
+            'LiveAction' => __('Live Action'),
             'Character' => __('Character'),
             'Person' => __('Person'),
             'Studio' => __('Studio'),
@@ -93,7 +96,7 @@ class PostCard
     public static function suggestions(User $user): array
     {
         return $user->library()
-            ->with(['trackable' => fn (MorphTo $morphTo) => $morphTo->morphWith(array_fill_keys([Anime::class, Manga::class, Game::class], ['media', 'translation']))])
+            ->with(['trackable' => fn (MorphTo $morphTo) => $morphTo->morphWith(array_fill_keys([Anime::class, Manga::class, Game::class, LiveAction::class], ['media', 'translation']))])
             ->orderByDesc('updated_at')
             ->limit(self::MAX_SUGGESTIONS)
             ->get()
@@ -242,6 +245,10 @@ class PostCard
     public static function forResource(Post $post): ?array
     {
         $content = static::contentFor($post);
+
+        if ($content !== null && (!ClientKinds::canShow($post->cardSubject) || ($content->library !== null && !ClientKinds::includes($content->library->kind)))) {
+            return null;
+        }
 
         return $content === null ? null : [
             ...static::identityOf($post->cardSubject),

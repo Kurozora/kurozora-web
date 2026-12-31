@@ -473,6 +473,18 @@ class Song extends KModel implements HasMedia, Sitemapable
     }
 
     /**
+     * Get the live action-songs relationship.
+     *
+     * @return MorphToMany
+     */
+    public function liveActions(): MorphToMany
+    {
+        return $this->viewableViaParent(
+            $this->morphedByMany(LiveAction::class, 'model', MediaSong::class),
+        )->withTimestamps();
+    }
+
+    /**
      * The addresses of the song on music services.
      *
      * @return array

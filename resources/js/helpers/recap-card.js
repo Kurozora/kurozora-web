@@ -513,7 +513,7 @@ export default class RecapCard {
             context.shadowBlur = 16 * scale
             context.shadowOffsetY = 6 * scale
             context.fillStyle = '#454f63'
-            context.fill(CardCanvas.roundedPath(x, y, width, height, width * CardCanvas.radii[shape]))
+            context.fill(CardCanvas.artworkPath(shape, [x, y, width, height]), 'evenodd')
             context.restore()
         }
 

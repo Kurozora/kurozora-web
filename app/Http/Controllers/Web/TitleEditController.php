@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\Anime;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Services\ContributionService;
 use App\Services\TitleMergeService;
@@ -65,6 +66,24 @@ class TitleEditController extends Controller
             'game' => $game,
             'isRemovalPending' => auth()->user()->can('administer')
                 && ($contributionService->pendingDelete($game) !== null || $titleMergeService->pendingMerge($game) !== null),
+        ]);
+    }
+
+    /**
+     * Show the form for editing a live action.
+     *
+     * @param LiveAction          $liveAction
+     * @param ContributionService $contributionService
+     * @param TitleMergeService   $titleMergeService
+     *
+     * @return Application|Factory|View
+     */
+    public function liveAction(LiveAction $liveAction, ContributionService $contributionService, TitleMergeService $titleMergeService): Application|Factory|View
+    {
+        return view('live-action.edit', [
+            'liveAction' => $liveAction,
+            'isRemovalPending' => auth()->user()->can('administer')
+                && ($contributionService->pendingDelete($liveAction) !== null || $titleMergeService->pendingMerge($liveAction) !== null),
         ]);
     }
 }

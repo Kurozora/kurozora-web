@@ -16,6 +16,7 @@ use App\Http\Resources\CharacterResourceIdentity;
 use App\Http\Resources\EpisodeResourceIdentity;
 use App\Http\Resources\GameResourceIdentity;
 use App\Http\Resources\LiteratureResourceIdentity;
+use App\Http\Resources\LiveActionResourceIdentity;
 use App\Http\Resources\MediaRatingResource;
 use App\Http\Resources\MediaRatingRevisionResource;
 use App\Http\Resources\PersonResourceIdentity;
@@ -269,6 +270,7 @@ class MediaRatingController extends Controller
         $relationshipKey = match ($reviewKind->value) {
             ReviewKind::Manga => 'literatures',
             ReviewKind::Game => 'games',
+            ReviewKind::LiveAction => 'liveActions',
             ReviewKind::Character => 'characters',
             ReviewKind::Person => 'people',
             ReviewKind::Studio => 'studios',
@@ -279,6 +281,7 @@ class MediaRatingController extends Controller
         $identityClass = match ($reviewKind->value) {
             ReviewKind::Manga => LiteratureResourceIdentity::class,
             ReviewKind::Game => GameResourceIdentity::class,
+            ReviewKind::LiveAction => LiveActionResourceIdentity::class,
             ReviewKind::Character => CharacterResourceIdentity::class,
             ReviewKind::Person => PersonResourceIdentity::class,
             ReviewKind::Studio => StudioResourceIdentity::class,

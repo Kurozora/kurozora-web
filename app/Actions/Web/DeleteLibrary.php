@@ -4,9 +4,6 @@ namespace App\Actions\Web;
 
 use App\Contracts\DeletesLibraries;
 use App\Enums\UserLibraryKind;
-use App\Models\Anime;
-use App\Models\Game;
-use App\Models\Manga;
 use App\Models\User;
 use Illuminate\Support\Facades\Validator;
 
@@ -26,17 +23,11 @@ class DeleteLibrary implements DeletesLibraries
             'library' => ['required', 'integer', 'in:' . implode(',', UserLibraryKind::getValues())],
         ])->validateWithBag('deleteUserLibrary');
 
-        // Get the library type
-        $libraryKind = UserLibraryKind::fromValue((int) $input['library']);
-        $type = match ($libraryKind->value) {
-            UserLibraryKind::Anime => Anime::class,
-            UserLibraryKind::Manga => Manga::class,
-            UserLibraryKind::Game => Game::class
-        };
+        $kind = (int) $input['library'];
 
-        $user->clearLibrary($type);
-        $user->clearFavorites($type);
-        $user->clearReminders($type);
-        $user->clearRatings($type);
+        $user->clearLibrary($kind);
+        $user->clearFavorites($kind);
+        $user->clearReminders($kind);
+        $user->clearRatings($kind);
     }
 }

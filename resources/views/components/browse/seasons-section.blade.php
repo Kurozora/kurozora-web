@@ -14,6 +14,9 @@
     </x-section-nav>
 
     @switch($class)
+        @case(\App\Models\LiveAction::class)
+            <x-rows.small-lockup :live-actions="$models" :is-row="false" />
+            @break
         @case(\App\Models\Anime::class)
             <x-rows.small-lockup :animes="$models" :is-row="false" />
             @break

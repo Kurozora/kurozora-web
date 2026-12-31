@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Enums\PostBoardKind;
 use App\Models\Anime;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\PostBoard;
 use App\Models\User;
@@ -179,7 +180,7 @@ class RecapDeck
     private function boardModels(): Collection
     {
         return $this->period->recaps()
-            ->whereIn('type', [Anime::class, Manga::class, Game::class])
+            ->whereIn('type', [Anime::class, Manga::class, Game::class, LiveAction::class])
             ->map(fn ($recap) => $recap->recapItems->pluck('model')->filter()->values())
             ->sortByDesc(fn (Collection $models) => $models->count())
             ->first() ?? collect();

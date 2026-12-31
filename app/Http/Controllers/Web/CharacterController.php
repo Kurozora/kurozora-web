@@ -8,6 +8,7 @@ use App\Http\Requests\GetSearchIndexRequest;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Support\SearchCriteria;
 use Carbon\Month;
@@ -95,12 +96,12 @@ class CharacterController extends Controller
     /**
      * The meta description of a character's page.
      *
-     * @param Character             $character
-     * @param Anime|Manga|Game|null $series
+     * @param Character                        $character
+     * @param Anime|Manga|Game|LiveAction|null $series
      *
      * @return string
      */
-    protected function metaDescription(Character $character, Anime|Manga|Game|null $series): string
+    protected function metaDescription(Character $character, Anime|Manga|Game|LiveAction|null $series): string
     {
         if (filled($character->about)) {
             return $character->about;
@@ -163,6 +164,20 @@ class CharacterController extends Controller
     public function games(Character $character): Application|Factory|View
     {
         return view('character.games', [
+            'character' => $character->load(['media']),
+        ]);
+    }
+
+    /**
+     * Show the live action titles a character appears in.
+     *
+     * @param Character $character
+     *
+     * @return Application|Factory|View
+     */
+    public function liveAction(Character $character): Application|Factory|View
+    {
+        return view('character.live-action', [
             'character' => $character->load(['media']),
         ]);
     }

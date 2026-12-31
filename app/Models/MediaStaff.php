@@ -67,6 +67,9 @@ class MediaStaff extends KModel implements Sitemapable
             Manga::class => Url::create(route('manga.staff', $this->model))
                 ->setChangeFrequency('weekly')
                 ->setLastModificationDate($this->updated_at),
+            LiveAction::class => Url::create(route('live-action.staff', $this->model))
+                ->setChangeFrequency('weekly')
+                ->setLastModificationDate($this->updated_at),
             default => [],
         };
     }

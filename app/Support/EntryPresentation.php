@@ -9,6 +9,7 @@ use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Franchise;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Genre;
 use App\Models\Manga;
 use App\Models\Person;
@@ -428,7 +429,7 @@ final class EntryPresentation
      */
     public static function isRemovable(Model $entry): bool
     {
-        return $entry instanceof Anime || $entry instanceof Manga || $entry instanceof Game || $entry instanceof Person || $entry instanceof Character || $entry instanceof Season || $entry instanceof Episode || $entry instanceof Song;
+        return $entry instanceof Anime || $entry instanceof Manga || $entry instanceof Game || $entry instanceof LiveAction || $entry instanceof Person || $entry instanceof Character || $entry instanceof Season || $entry instanceof Episode || $entry instanceof Song;
     }
 
     /**
@@ -443,6 +444,7 @@ final class EntryPresentation
         return match (true) {
             $entry instanceof Manga => 'manga',
             $entry instanceof Game => 'game',
+            $entry instanceof LiveAction => 'live-action',
             $entry instanceof Person => 'person',
             $entry instanceof Character => 'character',
             $entry instanceof Studio => 'studio',

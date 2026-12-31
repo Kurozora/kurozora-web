@@ -11,14 +11,21 @@ export default class CardCanvas {
      *
      * @type {Object<string, number>}
      */
-    static radii = { circle: 0.5, square: 0.2133, album: 0.05, still: 0.045, book: 4 / 112, poster: 0.07 }
+    static radii = { circle: 0.5, square: 0.2133, album: 0.05, still: 0.045, book: 4 / 112, film: 8 / 112, poster: 0.07 }
 
     /**
      * The width of each artwork shape as a share of its height.
      *
      * @type {Object<string, number>}
      */
-    static ratios = { circle: 1, square: 1, album: 1, still: 16 / 9, book: 112 / 160, poster: 112 / 160 }
+    static ratios = { circle: 1, square: 1, album: 1, still: 16 / 9, book: 112 / 160, film: 112 / 160, poster: 112 / 160 }
+
+    /**
+     * The tops of the holes along each side of a film cover in its 112 by 160 box.
+     *
+     * @type {number[]}
+     */
+    static #filmHoleTops = [6.5, 23.75, 41, 58.25, 75.5, 92.75, 110, 127.25, 144.5]
 
     /**
      * The paths of the Kurozora logo in its 44-point box.
@@ -103,6 +110,42 @@ export default class CardCanvas {
     static roundedPath(x, y, width, height, radius) {
         const path = new Path2D()
         path.roundRect(x, y, width, height, Math.min(radius, width / 2, height / 2))
+
+        return path
+    }
+
+    /**
+     * Returns the holes along the sides of a film cover.
+     *
+     * @param {number[]} frame
+     * @returns {Path2D}
+     */
+    static #filmHoles([x, y, width, height]) {
+        const [scaleX, scaleY] = [width / 112, height / 160]
+        const path = new Path2D()
+
+        for (const top of CardCanvas.#filmHoleTops) {
+            for (const left of [3.5, 103]) {
+                path.roundRect(x + left * scaleX, y + top * scaleY, 5.5 * scaleX, 9 * scaleY, 1.6 * scaleX)
+            }
+        }
+
+        return path
+    }
+
+    /**
+     * Returns the outline of an artwork, to be filled with the even-odd rule.
+     *
+     * @param {string} shape
+     * @param {number[]} frame
+     * @returns {Path2D}
+     */
+    static artworkPath(shape, frame) {
+        const path = CardCanvas.roundedPath(...frame, CardCanvas.radii[shape] * frame[2])
+
+        if (shape === 'film') {
+            path.addPath(CardCanvas.#filmHoles(frame))
+        }
 
         return path
     }
@@ -205,6 +248,25 @@ export default class CardCanvas {
     static drawArtwork(context, image, shape, frame, position) {
         const [x, y, width, height] = frame
         const radius = CardCanvas.radii[shape] * width
+
+        if (shape === 'film') {
+            const bandWidth = width * 12.5 / 112
+            context.save()
+            context.clip(CardCanvas.artworkPath(shape, frame), 'evenodd')
+            CardCanvas.drawImage(context, image, frame, 0, position ?? undefined)
+            context.fillStyle = 'rgb(0 0 0 / 50%)'
+            context.fillRect(x, y, bandWidth, height)
+            context.fillRect(x + width - bandWidth, y, bandWidth, height)
+            context.restore()
+
+            context.save()
+            context.lineWidth = width * 0.7 / 112
+            context.strokeStyle = 'rgb(255 255 255 / 40%)'
+            context.stroke(CardCanvas.#filmHoles(frame))
+            context.restore()
+            return
+        }
+
         CardCanvas.drawImage(context, image, frame, radius, position ?? [0.5, shape === 'circle' ? 0 : 0.5])
 
         if (shape === 'book') {

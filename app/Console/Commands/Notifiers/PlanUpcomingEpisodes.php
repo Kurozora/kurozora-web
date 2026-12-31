@@ -5,6 +5,7 @@ namespace App\Console\Commands\Notifiers;
 use App\Enums\ScheduledNotificationStatus;
 use App\Enums\ScheduledNotificationType;
 use App\Models\Episode;
+use App\Models\LiveAction;
 use App\Models\ScheduledNotification;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
@@ -53,6 +54,26 @@ class PlanUpcomingEpisodes extends Command
                 }
             });
 
+        LiveAction::whereNotNull('started_at')
+            ->where('started_at', '<=', $horizon)
+            ->where(function ($query) use ($since) {
+                $query->where('started_at', '>=', $since->copy()->subDay())
+                    ->orWhere(function ($query) use ($since) {
+                        $query->whereNotNull('air_day')
+                            ->where(function ($query) use ($since) {
+                                $query->whereNull('ended_at')
+                                    ->orWhere('ended_at', '>=', $since->copy()->subDay());
+                            });
+                    });
+            })
+            ->chunkById(1000, function (Collection $liveActions) use (&$plannedCount, $since, $horizon) {
+                foreach ($liveActions as $liveAction) {
+                    if ($this->planLiveAction($liveAction, $since, $horizon)) {
+                        $plannedCount++;
+                    }
+                }
+            });
+
         $this->info('Planned ' . $plannedCount . ' upcoming episode notification(s).');
 
         Pulse::startRecording();
@@ -86,6 +107,56 @@ class PlanUpcomingEpisodes extends Command
         }
 
         $plan->scheduled_at = $episode->started_at;
+
+        if (!$plan->isDirty()) {
+            return false;
+        }
+
+        $plan->save();
+
+        return true;
+    }
+
+    /**
+     * Move the live action's only plan to its next release.
+     *
+     * @param LiveAction $liveAction
+     * @param Carbon     $since
+     * @param Carbon     $horizon
+     *
+     * @return bool
+     */
+    private function planLiveAction(LiveAction $liveAction, Carbon $since, Carbon $horizon): bool
+    {
+        $releaseDate = $liveAction->releaseDates($since, $horizon)[0] ?? null;
+
+        if ($releaseDate === null) {
+            return false;
+        }
+
+        $releaseDate = $releaseDate->copy()->setTimezone(config('app.timezone'));
+        $plan = ScheduledNotification::where('type', '=', ScheduledNotificationType::NewLiveActionEpisode)
+            ->where('subject_type', '=', $liveAction->getMorphClass())
+            ->where('subject_id', '=', $liveAction->getKey())
+            ->first();
+
+        if ($plan === null) {
+            $plan = new ScheduledNotification;
+            $plan->type = ScheduledNotificationType::NewLiveActionEpisode();
+            $plan->subject_type = $liveAction->getMorphClass();
+            $plan->subject_id = $liveAction->getKey();
+        } else if ($plan->status->is(ScheduledNotificationStatus::Pending())) {
+            // A due plan belongs to the dispatcher.
+            if ($plan->scheduled_at->isPast()) {
+                return false;
+            }
+        } else if ($releaseDate->lte($plan->scheduled_at)) {
+            return false;
+        }
+
+        $plan->status = ScheduledNotificationStatus::Pending();
+        $plan->scheduled_at = $releaseDate;
+        $plan->dispatched_at = null;
 
         if (!$plan->isDirty()) {
             return false;

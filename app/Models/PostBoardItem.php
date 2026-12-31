@@ -62,6 +62,7 @@ class PostBoardItem extends KModel
         return match ($this->subjectType()?->value) {
             MentionableType::Anime => 'poster',
             MentionableType::Manga => 'book',
+            MentionableType::LiveAction => 'film',
             MentionableType::Game => 'square',
             MentionableType::Song => 'album',
             default => 'circle',

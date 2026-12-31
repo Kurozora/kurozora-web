@@ -6,6 +6,7 @@ use App\Enums\MediaCollection;
 use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Media;
 use App\Models\Platform;
@@ -30,7 +31,7 @@ class GenerateImageSizes extends Command
      * @var string
      */
     protected $signature = 'generate:image-sizes
-                            {--type=* : Limit to anime, manga, game, season, episode, platform or studio}
+                            {--type=* : Limit to anime, manga, game, live-action, season, episode, platform or studio}
                             {--collection=* : Limit to poster or banner}
                             {--dry-run : Count the copies and their cost without creating them}';
 
@@ -50,6 +51,7 @@ class GenerateImageSizes extends Command
         'anime' => Anime::class,
         'manga' => Manga::class,
         'game' => Game::class,
+        'live-action' => LiveAction::class,
         'season' => Season::class,
         'episode' => Episode::class,
         'platform' => Platform::class,

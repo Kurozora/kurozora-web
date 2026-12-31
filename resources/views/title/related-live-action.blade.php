@@ -1,0 +1,50 @@
+<x-base-layout>
+    <x-slot:title>
+        {{ $pageTitle }} | {!! $parent->title !!}
+    </x-slot:title>
+
+    <x-slot:description>
+        {{ $pageDescription }}
+    </x-slot:description>
+
+    <x-slot:meta>
+        <meta property="og:title" content="{{ $pageTitle }} | {{ $parent->title }} — {{ config('app.name') }}" />
+        <meta property="og:description" content="{{ $pageDescription }}" />
+        <meta property="og:image" content="{{ $parent->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/placeholders/anime_poster.webp') }}" />
+        <meta property="og:type" content="{{ $ogType }}" />
+        @switch ($kind)
+            @case (\App\Enums\UserLibraryKind::Anime)
+            @case (\App\Enums\UserLibraryKind::LiveAction)
+                <meta property="video:duration" content="{{ $parent->duration }}" />
+                <meta property="video:release_date" content="{{ $parent->started_at?->toIso8601String() }}" />
+                @break
+            @case (\App\Enums\UserLibraryKind::Manga)
+                <meta property="book:release_date" content="{{ $parent->started_at?->toIso8601String() }}" />
+                @foreach ($parent->tags() as $tag)
+                    <meta property="book:tag" content="{{ $tag->name }}" />
+                @endforeach
+                @break
+            @case (\App\Enums\UserLibraryKind::Game)
+                <meta property="video:duration" content="{{ $parent->duration }}" />
+                <meta property="video:release_date" content="{{ $parent->published_at?->toIso8601String() }}" />
+                @break
+        @endswitch
+        <link rel="canonical" href="{{ canonical_url($canonicalUrl) }}">
+    </x-slot:meta>
+
+    <x-slot:appArgument>
+        {{ $appArgumentSegment }}/{{ $parent->id }}/related-live-action
+    </x-slot:appArgument>
+
+    <main>
+        <div class="pb-6">
+            <x-back-link
+                :url="$parent->schemaUrl()"
+                :label="$parent->title"
+                :title="$heading"
+            />
+
+            <livewire:components.title-list :title="$parent" list="related-live-action" />
+        </div>
+    </main>
+</x-base-layout>

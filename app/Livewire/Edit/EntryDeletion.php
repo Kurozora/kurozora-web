@@ -8,6 +8,7 @@ use App\Models\Contribution;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Season;
@@ -238,6 +239,7 @@ class EntryDeletion extends Component
             'keepers.required' => match (EntryPresentation::kind($this->entry)) {
                 'manga' => __('Add the titles this manga duplicates.'),
                 'game' => __('Add the titles this game duplicates.'),
+                'live-action' => __('Add the titles this live action duplicates.'),
                 'person' => __('Add the people this person duplicates.'),
                 'character' => __('Add the characters this character duplicates.'),
                 'song' => __('Add the songs this song duplicates.'),
@@ -372,6 +374,7 @@ class EntryDeletion extends Component
         return match (true) {
             $this->entry instanceof Manga => route('manga.edit', $this->entry),
             $this->entry instanceof Game => route('games.edit', $this->entry),
+            $this->entry instanceof LiveAction => route('live-action.edit', $this->entry),
             $this->entry instanceof Person => route('people.edit', $this->entry),
             $this->entry instanceof Character => route('characters.edit', $this->entry),
             $this->entry instanceof Season => route('seasons.edit', $this->entry),

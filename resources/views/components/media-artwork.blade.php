@@ -4,6 +4,10 @@
     <x-book-cover {{ $attributes->merge(['style' => 'aspect-ratio: 112 / 160;']) }} :fill-style="$fillStyle">
         {{ $slot }}
     </x-book-cover>
+@elseif ($kind == \App\Enums\UserLibraryKind::LiveAction)
+    <x-film-cover {{ $attributes->merge(['style' => $isLibrary ? 'aspect-ratio: 2 / 3;' : 'aspect-ratio: 112 / 160;']) }} :fill-style="$fillStyle" :variant="$isLibrary ? 'tall' : 'standard'">
+        {{ $slot }}
+    </x-film-cover>
 @else
     @php
         $shapeStyle = $kind == \App\Enums\UserLibraryKind::Game

@@ -24,6 +24,7 @@ use App\Models\Casting;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Genre;
 use App\Models\Manga;
 use App\Models\MediaCast;
@@ -1324,7 +1325,11 @@ abstract class EntryEditForm extends Component
             [$draft['related_type'], $draft['related_id']] = array_pad(explode(':', (string) ($draft['related'] ?? ''), 2), 2, null);
 
             if ($draft['related_type'] === $this->entry->getMorphClass() && (int) $draft['related_id'] === $this->entry->id) {
-                $this->addError('values.' . $key, $this->entry instanceof Anime ? __('An anime can’t be related to itself.') : __('A manga can’t be related to itself.'));
+                $this->addError('values.' . $key, match (true) {
+                    $this->entry instanceof Anime => __('An anime can’t be related to itself.'),
+                    $this->entry instanceof LiveAction => __('A live action can’t be related to itself.'),
+                    default => __('A manga can’t be related to itself.'),
+                });
                 return null;
             }
         }
@@ -2019,6 +2024,7 @@ abstract class EntryEditForm extends Component
                 $entry instanceof Anime => route('anime.details', $entry),
                 $entry instanceof Manga => route('manga.details', $entry),
                 $entry instanceof Game => route('games.details', $entry),
+                $entry instanceof LiveAction => route('live-action.details', $entry),
                 $entry instanceof Person => route('people.details', $entry),
                 $entry instanceof Character => route('characters.details', $entry),
                 $entry instanceof Studio => route('studios.details', $entry),

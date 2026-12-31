@@ -7,6 +7,7 @@ use App\Enums\UserLibraryKind;
 use App\Http\Controllers\Controller;
 use App\Models\Anime;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\MediaStaff;
 use App\Traits\Controller\ResolvesTitle;
@@ -29,17 +30,18 @@ class TitleStaffController extends Controller
     /**
      * Show the staff of a title.
      *
-     * @param Request    $request
-     * @param Anime|null $anime
-     * @param Manga|null $manga
-     * @param Game|null  $game
+     * @param Request         $request
+     * @param Anime|null      $anime
+     * @param Manga|null      $manga
+     * @param Game|null       $game
+     * @param LiveAction|null $liveAction
      *
      * @return Application|Factory|View
      */
-    public function index(Request $request, ?Anime $anime = null, ?Manga $manga = null, ?Game $game = null): Application|Factory|View
+    public function index(Request $request, ?Anime $anime = null, ?Manga $manga = null, ?Game $game = null, ?LiveAction $liveAction = null): Application|Factory|View
     {
         $kind = $this->kind($request);
-        $title = $this->title($request, $anime, $manga, $game)
+        $title = $this->title($request, $anime, $manga, $game, $liveAction)
             ->loadMissing(['media', 'translation']);
 
         return view('title.staff', $this->titleViewData($kind, $title) + [
@@ -47,6 +49,7 @@ class TitleStaffController extends Controller
                 UserLibraryKind::Anime => route('anime.staff', $title),
                 UserLibraryKind::Manga => route('manga.staff', $title),
                 UserLibraryKind::Game => route('games.staff', $title),
+                UserLibraryKind::LiveAction => route('live-action.staff', $title),
             },
             'pageTitle' => __(':x Staff', ['x' => $title->title]),
             'metaDescription' => $this->metaDescription($title),
@@ -56,11 +59,11 @@ class TitleStaffController extends Controller
     /**
      * The meta description of a title's staff page.
      *
-     * @param Anime|Manga|Game $title
+     * @param Anime|Manga|Game|LiveAction $title
      *
      * @return string
      */
-    protected function metaDescription(Anime|Manga|Game $title): string
+    protected function metaDescription(Anime|Manga|Game|LiveAction $title): string
     {
         $staffNames = $this->nameList($title->mediaStaff()
             ->with(['person'])

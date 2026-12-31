@@ -24,6 +24,9 @@
             @case(\App\Models\Game::class)
                 <x-rows.small-lockup :games="$models" />
                 @break
+            @case(\App\Models\LiveAction::class)
+                <x-rows.small-lockup :live-actions="$models" />
+                @break
         @endswitch
     </section>
 </div>

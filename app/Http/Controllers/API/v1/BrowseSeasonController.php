@@ -10,6 +10,7 @@ use App\Http\Requests\GetBrowseSeasonRequest;
 use App\Http\Resources\BrowseSeasonResource;
 use App\Models\Anime;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use BenSampo\Enum\Exceptions\InvalidEnumKeyException;
 use Illuminate\Http\Client\ConnectionException;
@@ -38,6 +39,7 @@ class BrowseSeasonController extends Controller
         $model = match ($browseSectionKind->value) {
             BrowseSeasonKind::Game => Game::class,
             BrowseSeasonKind::Manga => Manga::class,
+            BrowseSeasonKind::LiveAction => LiveAction::class,
             default => Anime::class,
         };
         $seasonOfYearKey = match ($browseSectionKind->value) {
@@ -62,7 +64,7 @@ class BrowseSeasonController extends Controller
                     'favoriters as isFavorited' => fn($q) => $q->where('user_id', $user->id),
                 ]);
 
-                if ($model === Anime::class) {
+                if (in_array($model, [Anime::class, LiveAction::class], true)) {
                     $query->withExists([
                         'reminderers as isReminded' => fn($q) => $q->where('user_id', $user->id),
                     ]);

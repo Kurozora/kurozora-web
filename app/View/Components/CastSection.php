@@ -6,6 +6,7 @@ use App\Enums\UserLibraryKind;
 use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
@@ -23,9 +24,9 @@ class CastSection extends Component
     /**
      * The anime, manga, game, or episode whose cast is shown.
      *
-     * @var Anime|Manga|Game|Episode $model
+     * @var Anime|Manga|Game|LiveAction|Episode $model
      */
-    public Anime|Manga|Game|Episode $model;
+    public Anime|Manga|Game|LiveAction|Episode $model;
 
     /**
      * The cast entries shown in the section.
@@ -51,10 +52,10 @@ class CastSection extends Component
     /**
      * Create the component.
      *
-     * @param int                      $kind
-     * @param Anime|Manga|Game|Episode $model
+     * @param int                                 $kind
+     * @param Anime|Manga|Game|LiveAction|Episode $model
      */
-    public function __construct(int $kind, Anime|Manga|Game|Episode $model)
+    public function __construct(int $kind, Anime|Manga|Game|LiveAction|Episode $model)
     {
         $this->kind = $kind;
         $this->model = $model;
@@ -70,11 +71,13 @@ class CastSection extends Component
             UserLibraryKind::Anime => route('anime.cast', $model),
             UserLibraryKind::Manga => route('manga.cast', $model),
             UserLibraryKind::Game => route('games.cast', $model),
+            UserLibraryKind::LiveAction => route('live-action.cast', $model),
         };
         $this->refreshUrl = match ($kind) {
             UserLibraryKind::Anime => route('anime.section', [$model, 'cast'], false),
             UserLibraryKind::Manga => route('manga.section', [$model, 'cast'], false),
             UserLibraryKind::Game => route('games.section', [$model, 'cast'], false),
+            UserLibraryKind::LiveAction => route('live-action.section', [$model, 'cast'], false),
         };
     }
 
@@ -142,6 +145,7 @@ class CastSection extends Component
             UserLibraryKind::Anime => Anime::MAXIMUM_RELATIONSHIPS_LIMIT,
             UserLibraryKind::Manga => Manga::MAXIMUM_RELATIONSHIPS_LIMIT,
             UserLibraryKind::Game => Game::MAXIMUM_RELATIONSHIPS_LIMIT,
+            UserLibraryKind::LiveAction => LiveAction::MAXIMUM_RELATIONSHIPS_LIMIT,
         };
     }
 }

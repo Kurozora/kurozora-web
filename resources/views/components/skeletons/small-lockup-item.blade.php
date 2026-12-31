@@ -15,6 +15,11 @@
                     <rect width="100%" height="100%" fill="var(--bg-secondary-color)" mask="url(#svg-mask-book-cover)" />
                 </svg>
                 @break
+            @case(\App\Enums\UserLibraryKind::LiveAction)
+                <svg class="relative shrink-0 w-28 h-40 overflow-hidden" viewBox="0 0 112 160">
+                    <rect width="112" height="160" fill="var(--bg-secondary-color)" mask="url(#svg-mask-film-cover)" />
+                </svg>
+                @break
             @default
                 <p class="shrink-0 w-28 h-40 bg-secondary rounded-lg"></p>
         @endswitch

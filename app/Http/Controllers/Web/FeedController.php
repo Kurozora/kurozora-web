@@ -225,13 +225,14 @@ class FeedController extends Controller
             MentionableType::Anime(),
             MentionableType::Manga(),
             MentionableType::Game(),
+            MentionableType::LiveAction(),
             MentionableType::Character(),
             MentionableType::Person(),
             MentionableType::Studio(),
             MentionableType::Song(),
         ];
 
-        // One Meilisearch round trip for all seven types, not seven.
+        // One Meilisearch round trip for all types.
         $client = new MeilisearchClient(config('scout.meilisearch.host'), config('scout.meilisearch.key'));
 
         $searchQueries = array_map(

@@ -14,15 +14,18 @@
             </x-slot:action>
         </x-section-nav>
 
-        @switch($type)
-            @case(\App\Models\Anime::class)
+        @switch($kind->value)
+            @case(\App\Enums\ScheduleKind::Anime)
                 <x-rows.small-lockup :animes="$models" :shows-schedule="true" :is-row="false" />
                 @break
-            @case(\App\Models\Game::class)
+            @case(\App\Enums\ScheduleKind::Game)
                 <x-rows.small-lockup :games="$models" :shows-schedule="true" :is-row="false" />
                 @break
-            @case(\App\Models\Manga::class)
+            @case(\App\Enums\ScheduleKind::Manga)
                 <x-rows.small-lockup :mangas="$models" :shows-schedule="true" :is-row="false" />
+                @break
+            @case(\App\Enums\ScheduleKind::LiveAction)
+                <x-rows.small-lockup :live-actions="$models" :shows-schedule="true" :is-row="false" />
                 @break
         @endswitch
     </section>

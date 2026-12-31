@@ -5,6 +5,7 @@ namespace App\Enums;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Song;
@@ -22,6 +23,7 @@ use Illuminate\Database\Eloquent\Model;
  * @method static MentionableType Person()
  * @method static MentionableType Studio()
  * @method static MentionableType Song()
+ * @method static MentionableType LiveAction()
  */
 final class MentionableType extends Enum
 {
@@ -33,6 +35,7 @@ final class MentionableType extends Enum
     const int Person    = 6;
     const int Studio    = 7;
     const int Song      = 8;
+    const int LiveAction = 9;
 
     /**
      * Returns the type matching the given wire key, case-insensitively.
@@ -86,6 +89,7 @@ final class MentionableType extends Enum
             self::Person => Person::class,
             self::Studio => Studio::class,
             self::Song => Song::class,
+            self::LiveAction => LiveAction::class,
         };
     }
 
@@ -107,6 +111,7 @@ final class MentionableType extends Enum
             self::Person => route('people.details', $model->slug),
             self::Studio => route('studios.details', $model->slug),
             self::Song => route('songs.details', $model->slug),
+            self::LiveAction => route('live-action.details', $model->slug),
         };
     }
 
@@ -126,6 +131,7 @@ final class MentionableType extends Enum
             self::Person => 'person',
             self::Studio => 'building_2',
             self::Song => 'music_note',
+            self::LiveAction => 'film',
         };
     }
 
@@ -141,7 +147,7 @@ final class MentionableType extends Enum
         return match ($this->value) {
             self::User => $model->getFirstMediaFullUrl(MediaCollection::Profile())
                 ?? asset('images/placeholders/user_profile.webp'),
-            self::Anime, self::Manga, self::Game => $model->getFirstMediaFullUrl(MediaCollection::Poster())
+            self::Anime, self::Manga, self::Game, self::LiveAction => $model->getFirstMediaFullUrl(MediaCollection::Poster())
                 ?? asset('images/placeholders/anime_poster.webp'),
             self::Character, self::Person => $model->getFirstMediaFullUrl(MediaCollection::Profile())
                 ?? asset('images/placeholders/person_poster.webp'),

@@ -8,6 +8,7 @@ use App\Http\Controllers\API\v1\MangaEditingController;
 use App\Http\Controllers\API\v1\MangaMergeController;
 use App\Http\Controllers\API\v1\MuseumController;
 use App\Http\Controllers\API\v1\ParentalGuideController;
+use App\Http\Controllers\API\v1\RelatedLiveActionController;
 use App\Http\Controllers\API\v1\TitleBrowseController;
 use App\Http\Controllers\API\v1\TitlePollController;
 
@@ -191,6 +192,10 @@ Route::prefix('/manga')
                 Route::get('/related-games', [MangaController::class, 'relatedGames'])
                     ->middleware('auth.kurozora:optional')
                     ->name('.related-games');
+
+                Route::get('/related-live-action', [RelatedLiveActionController::class, 'indexForManga'])
+                    ->middleware('auth.kurozora:optional')
+                    ->name('.related-live-action');
 
                 Route::get('/staff', [MangaController::class, 'staff'])
                     ->name('.staff');

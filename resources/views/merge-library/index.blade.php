@@ -72,7 +72,8 @@
                         const statusArrayMap = {
                             'Anime': {{ json_encode(\App\Enums\UserLibraryStatus::asAnimeSelectArray()) }},
                             'Manga': {{ json_encode(\App\Enums\UserLibraryStatus::asMangaSelectArray()) }},
-                            'Game': {{ json_encode(\App\Enums\UserLibraryStatus::asGameSelectArray()) }}
+                            'Game': {{ json_encode(\App\Enums\UserLibraryStatus::asGameSelectArray()) }},
+                            'LiveAction': {{ json_encode(\App\Enums\UserLibraryStatus::asAnimeSelectArray()) }}
                         }
 
                         // Status descriptions for the model type
@@ -333,6 +334,17 @@
                                                 @break
                                             @case(App\Models\Game::class)
                                                 <p class="text-secondary text-sm font-semibold">{{ __('Game') }}</p>
+                                                <ul>
+                                                    @foreach ($library as $key => $item)
+                                                        <li>
+                                                            {{ $key }}: {{ $item['total'] }}
+                                                        </li>
+                                                    @endforeach
+                                                </ul>
+
+                                                @break
+                                            @case(App\Models\LiveAction::class)
+                                                <p class="text-secondary text-sm font-semibold">{{ __('Live Action') }}</p>
                                                 <ul>
                                                     @foreach ($library as $key => $item)
                                                         <li>

@@ -495,6 +495,8 @@
 
                     <x-relations-section :kind="\App\Enums\UserLibraryKind::Manga" :related-kind="\App\Enums\UserLibraryKind::Game" :model="$manga" />
 
+                    <x-relations-section :kind="\App\Enums\UserLibraryKind::Manga" :related-kind="\App\Enums\UserLibraryKind::LiveAction" :model="$manga" />
+
                     @if (!empty($manga->copyright))
                         <section class="border-t border-primary xl:safe-area-inset">
                             <div class="pt-4 pr-4 pb-4 pl-4">

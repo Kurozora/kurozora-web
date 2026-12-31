@@ -5,10 +5,7 @@ namespace App\Http\Controllers\Web;
 use App\Enums\MediaCollection;
 use App\Enums\UserLibraryKind;
 use App\Http\Controllers\Controller;
-use App\Models\Anime;
-use App\Models\Game;
 use App\Models\KModel;
-use App\Models\Manga;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -63,7 +60,7 @@ class MuseumController extends Controller
         $dateColumn = $this->dateColumn($kind);
         $user = auth()->user();
 
-        $entries = $this->modelClass($kind)::withoutIgnoreList()
+        $entries = UserLibraryKind::constrain($this->modelClass($kind)::withoutIgnoreList(), $kind)
             ->whereBetween($dateColumn, [$year . '-01-01', $year . '-12-31'])
             ->with([
                 'translation',
@@ -101,7 +98,7 @@ class MuseumController extends Controller
     {
         $dateColumn = $this->dateColumn($kind);
 
-        return $this->modelClass($kind)::withoutIgnoreList()
+        return UserLibraryKind::constrain($this->modelClass($kind)::withoutIgnoreList(), $kind)
             ->whereNotNull($dateColumn)
             ->selectRaw('YEAR(' . $dateColumn . ') as year, COUNT(*) as count')
             ->groupByRaw('YEAR(' . $dateColumn . ')')
@@ -147,11 +144,7 @@ class MuseumController extends Controller
      */
     private function modelClass(int $kind): string
     {
-        return match ($kind) {
-            UserLibraryKind::Manga => Manga::class,
-            UserLibraryKind::Game => Game::class,
-            default => Anime::class,
-        };
+        return UserLibraryKind::modelClass($kind);
     }
 
     /**
@@ -178,6 +171,7 @@ class MuseumController extends Controller
         return match ($kind) {
             UserLibraryKind::Manga => 'manga',
             UserLibraryKind::Game => 'games',
+            UserLibraryKind::LiveAction => 'live-action',
             default => 'anime',
         };
     }
@@ -194,6 +188,7 @@ class MuseumController extends Controller
         return match ($kind) {
             UserLibraryKind::Manga => route('museum.manga'),
             UserLibraryKind::Game => route('museum.games'),
+            UserLibraryKind::LiveAction => route('museum.live-action'),
             default => route('museum.anime'),
         };
     }
@@ -210,6 +205,7 @@ class MuseumController extends Controller
         return match ($kind) {
             UserLibraryKind::Manga => __('Walk through every manga year by year on :x, from the earliest releases to the newest. Explore the full timeline of anime, manga and games on the largest, free online database!', ['x' => config('app.name')]),
             UserLibraryKind::Game => __('Walk through every game year by year on :x, from the earliest releases to the newest. Explore the full timeline of anime, manga and games on the largest, free online database!', ['x' => config('app.name')]),
+            UserLibraryKind::LiveAction => __('Walk through every live action title year by year on :x, from the earliest releases to the newest. Explore the full timeline of anime, manga and games on the largest, free online database!', ['x' => config('app.name')]),
             default => __('Walk through every anime year by year on :x, from the earliest releases to the newest. Explore the full timeline of anime, manga and games on the largest, free online database!', ['x' => config('app.name')]),
         };
     }
@@ -227,6 +223,7 @@ class MuseumController extends Controller
         return match ($kind) {
             UserLibraryKind::Manga => route('manga.details', $entry->slug),
             UserLibraryKind::Game => route('games.details', $entry->slug),
+            UserLibraryKind::LiveAction => route('live-action.details', $entry->slug),
             default => route('anime.details', $entry->slug),
         };
     }

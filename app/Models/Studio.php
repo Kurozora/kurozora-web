@@ -474,6 +474,18 @@ class Studio extends KModel implements HasMedia, Sitemapable
     }
 
     /**
+     * Returns the live action titles that belong to the studio
+     *
+     * @return MorphToMany
+     */
+    public function liveActions(): MorphToMany
+    {
+        return $this->viewableViaParent(
+            $this->morphedByMany(LiveAction::class, 'model', MediaStudio::class),
+        )->withTimestamps();
+    }
+
+    /**
      * Rates the given studios from their anime, manga, and games.
      *
      * @param Arrayable|array $studioIDs

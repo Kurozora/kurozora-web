@@ -9,6 +9,7 @@ use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Game;
 use App\Models\Genre;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\MediaStaff;
 use App\Models\Person;
@@ -294,6 +295,14 @@ class RecapPeriod
                                     }]);
                                 });
                         },
+                        LiveAction::class => function (Builder $query) {
+                            $query->with(['genres', 'mediaStat', 'media', 'translation', 'themes'])
+                                ->when($this->viewer, function ($query, $user) {
+                                    return $query->with(['library' => function ($query) use ($user) {
+                                        $query->where('user_id', '=', $user->id);
+                                    }]);
+                                });
+                        },
                         Manga::class => function (Builder $query) {
                             $query->with(['genres', 'mediaStat', 'media', 'translation', 'themes'])
                                 ->when($this->viewer, function ($query, $user) {
@@ -406,7 +415,7 @@ class RecapPeriod
             return $this->recapComparisonsCache = collect();
         }
 
-        $types = [Anime::class, Manga::class, Game::class];
+        $types = [Anime::class, Manga::class, Game::class, LiveAction::class];
         $previousRecaps = $this->visibleRecaps($this->user->recaps()
             ->with([
                 'recapItems' => function (HasMany $query) {
@@ -418,6 +427,9 @@ class RecapPeriod
                                         $query->with(['media', 'translation']);
                                     },
                                     Game::class => function (Builder $query) {
+                                        $query->with(['media', 'translation']);
+                                    },
+                                    LiveAction::class => function (Builder $query) {
                                         $query->with(['media', 'translation']);
                                     },
                                     Manga::class => function (Builder $query) {
@@ -449,6 +461,7 @@ class RecapPeriod
                     'title' => match ($recap->type) {
                         Manga::class => __('Top Manga'),
                         Game::class => __('Top Game'),
+                        LiveAction::class => __('Top Live Action'),
                         default => __('Top Anime'),
                     },
                     'subtitle' => __('Comparison'),
@@ -474,7 +487,7 @@ class RecapPeriod
         }
 
         $recapItems = $this->recaps()
-            ->whereIn('type', [Anime::class, Manga::class, Game::class])
+            ->whereIn('type', [Anime::class, Manga::class, Game::class, LiveAction::class])
             ->pluck('recapItems')
             ->flatten();
 
@@ -560,6 +573,7 @@ class RecapPeriod
                 Anime::class => __('Top Anime'),
                 Manga::class => __('Top Manga'),
                 Game::class => __('Top Games'),
+                LiveAction::class => __('Top Live Action'),
                 Genre::class => __('Top Genres'),
                 Theme::class => __('Top Themes'),
                 Studio::class => __('Top Studios'),
@@ -576,6 +590,7 @@ class RecapPeriod
                 Anime::class => __('Your Top Anime of :x', $year),
                 Manga::class => __('Your Top Manga of :x', $year),
                 Game::class => __('Your Top Games of :x', $year),
+                LiveAction::class => __('Your Top Live Action of :x', $year),
                 Genre::class => __('Your Top Genres of :x', $year),
                 Theme::class => __('Your Top Themes of :x', $year),
                 Studio::class => __('Your Top Studios of :x', $year),
@@ -589,6 +604,7 @@ class RecapPeriod
             Anime::class => __('Your Top Anime'),
             Manga::class => __('Your Top Manga'),
             Game::class => __('Your Top Games'),
+            LiveAction::class => __('Your Top Live Action'),
             Genre::class => __('Your Top Genres'),
             Theme::class => __('Your Top Themes'),
             Studio::class => __('Your Top Studios'),
@@ -617,6 +633,7 @@ class RecapPeriod
             Anime::class => ['title' => $this->isShared ? __('Top Anime by Month') : __('Your Top Anime by Month'), 'models' => collect(), 'eyebrows' => []],
             Manga::class => ['title' => $this->isShared ? __('Top Manga by Month') : __('Your Top Manga by Month'), 'models' => collect(), 'eyebrows' => []],
             Game::class => ['title' => $this->isShared ? __('Top Games by Month') : __('Your Top Games by Month'), 'models' => collect(), 'eyebrows' => []],
+            LiveAction::class => ['title' => $this->isShared ? __('Top Live Action by Month') : __('Your Top Live Action by Month'), 'models' => collect(), 'eyebrows' => []],
         ];
 
         $this->visibleRecaps($this->user->recaps()
@@ -637,6 +654,7 @@ class RecapPeriod
                                 $morphTo->constrain([
                                     Anime::class => $withTitleRelations,
                                     Game::class => $withTitleRelations,
+                                    LiveAction::class => $withTitleRelations,
                                     Manga::class => $withTitleRelations,
                                 ]);
                             }
@@ -865,6 +883,7 @@ class RecapPeriod
             Anime::class => __('Top Anime'),
             Manga::class => __('Top Manga'),
             Game::class => __('Top Games'),
+            LiveAction::class => __('Top Live Action'),
             Character::class => __('Top Characters'),
             Person::class => __('Top Voices'),
             MediaStaff::class => __('Top Creators'),
@@ -891,7 +910,7 @@ class RecapPeriod
             ->values();
 
         if ($sections->isNotEmpty()) {
-            $totalMinutes = (int) round($this->recaps()->whereIn('type', [Anime::class, Manga::class, Game::class])->sum('total_parts_duration') / 60);
+            $totalMinutes = (int) round($this->recaps()->whereIn('type', [Anime::class, Manga::class, Game::class, LiveAction::class])->sum('total_parts_duration') / 60);
 
             $cards['summary'] = [
                 'layout' => 'summary',
@@ -929,11 +948,11 @@ class RecapPeriod
     /**
      * The artwork a share card shows for the given model.
      *
-     * @param Anime|Manga|Game|Character|Person $model
+     * @param Anime|Manga|Game|LiveAction|Character|Person $model
      *
      * @return array
      */
-    protected function shareArtwork(Anime|Manga|Game|Character|Person $model): array
+    protected function shareArtwork(Anime|Manga|Game|LiveAction|Character|Person $model): array
     {
         $isProfile = $model instanceof Character || $model instanceof Person;
         $collection = $isProfile ? MediaCollection::Profile() : MediaCollection::Poster();
@@ -945,6 +964,7 @@ class RecapPeriod
                 $model instanceof Manga => 'book',
                 $model instanceof Game => 'square',
                 $model instanceof Character, $model instanceof Person => 'circle',
+                $model instanceof LiveAction => 'film',
                 default => 'poster',
             },
         ];

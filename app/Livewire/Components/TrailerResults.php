@@ -101,6 +101,7 @@ class TrailerResults extends Component
 
         $parentIds = $criteria->isSearching()
             ? (new SearchIndex($modelClass, $criteria))
+                ->libraryKind($this->kind)
                 ->matchLibraryStatuses(auth()->user())
                 ->keys()
             : null;

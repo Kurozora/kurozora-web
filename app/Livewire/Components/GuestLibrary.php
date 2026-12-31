@@ -97,7 +97,7 @@ class GuestLibrary extends Component
     public function render(): Application|Factory|View
     {
         return view('livewire.components.guest-library', [
-            'parameters' => $this->options + ['parameters' => ['slugs' => $this->slugs]],
+            'parameters' => $this->options + ['parameters' => ['slugs' => $this->slugs, 'kind' => $this->kind]],
         ]);
     }
 }

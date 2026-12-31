@@ -14,6 +14,7 @@ use App\Models\Genre;
 use App\Models\Manga;
 use App\Models\MediaSong;
 use App\Models\Theme;
+use App\Support\ClientKinds;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Http\JsonResponse;
@@ -80,11 +81,17 @@ class ExploreCategoryController extends Controller
             $genreOrTheme = Theme::firstWhere('id', '=', $themeID);
         }
 
-        // Fetch categories
-        $exploreCategories = $exploreCategories->get();
+        // Fetch the categories the client can show
+        $exploreCategories = $exploreCategories->get()
+            ->filter(fn (ExploreCategory $exploreCategory) => $this->canShow($exploreCategory))
+            ->values();
 
         // Loop and set special exploreCategoryItems.model relations
         $exploreCategories = $exploreCategories->map(function (ExploreCategory $exploreCategory) use ($genreOrTheme) {
+            if (ExploreCategoryTypes::generatesLiveAction($exploreCategory->type)) {
+                return $exploreCategory->liveActions($genreOrTheme, 10, false);
+            }
+
             return match ($exploreCategory->type) {
                 ExploreCategoryTypes::UpNextEpisodes => $exploreCategory->upNextEpisodes(10),
                 ExploreCategoryTypes::MostPopularShows => $exploreCategory->mostPopular(Anime::class, $genreOrTheme, 10, false),
@@ -149,6 +156,20 @@ class ExploreCategoryController extends Controller
     }
 
     /**
+     * Whether the client can show the titles the category lists.
+     *
+     * @param ExploreCategory $exploreCategory
+     *
+     * @return bool
+     */
+    private function canShow(ExploreCategory $exploreCategory): bool
+    {
+        $kind = ExploreCategoryTypes::libraryKind($exploreCategory->type);
+
+        return $kind === null || ClientKinds::includes($kind);
+    }
+
+    /**
      * Returns the details of the specified explore category.
      *
      * @param GetExplorePageRequest $request
@@ -158,6 +179,8 @@ class ExploreCategoryController extends Controller
      */
     function details(GetExplorePageRequest $request, ExploreCategory $exploreCategory): JsonResponse
     {
+        abort_unless($this->canShow($exploreCategory), 404);
+
         $data = $request->validated();
         $genreOrTheme = null;
 
@@ -166,6 +189,14 @@ class ExploreCategoryController extends Controller
             $genreOrTheme = Genre::firstWhere('id', '=', $genreID);
         } else if ($themeID = $data['theme_id'] ?? null) {
             $genreOrTheme = Theme::firstWhere('id', '=', $themeID);
+        }
+
+        if (ExploreCategoryTypes::generatesLiveAction($exploreCategory->type)) {
+            return JSONResult::success([
+                'data' => ExploreCategoryResource::collection([
+                    $exploreCategory->liveActions($genreOrTheme, $data['limit'] ?? 25, false),
+                ]),
+            ]);
         }
 
         $exploreCategory = match ($exploreCategory->type) {

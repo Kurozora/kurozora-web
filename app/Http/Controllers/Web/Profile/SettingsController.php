@@ -7,6 +7,7 @@ use App\Enums\UserLibraryStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Anime;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\LibraryEmbed;
 use App\Models\Manga;
 use App\Models\User;
@@ -254,6 +255,11 @@ class SettingsController extends Controller
                     'title' => __('Games'),
                     'statuses' => collect($statuses)->mapWithKeys(fn (int $status) => [$status => UserLibraryStatus::getGameDescription($status)]),
                     'orders' => $this->libraryOrders(Game::class),
+                ],
+                UserLibraryKind::LiveAction => [
+                    'title' => __('Live Action'),
+                    'statuses' => collect($statuses)->mapWithKeys(fn (int $status) => [$status => UserLibraryStatus::getAnimeDescription($status)]),
+                    'orders' => $this->libraryOrders(LiveAction::class),
                 ],
             ],
         ]);

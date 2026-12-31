@@ -4,6 +4,7 @@ namespace App\View\Components\Song;
 
 use App\Models\Anime;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Song;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
@@ -59,11 +60,13 @@ class MediaSection extends Component
         $this->title = match ($type) {
             Anime::class => __('As Heard On Shows'),
             Game::class => __('As Heard On Games'),
+            LiveAction::class => __('As Heard On Live Action'),
         };
         $this->models = $this->loadModels();
         $this->refreshUrl = match ($type) {
             Anime::class => route('songs.section', [$song, 'anime'], false),
             Game::class => route('songs.section', [$song, 'games'], false),
+            LiveAction::class => route('songs.section', [$song, 'live-action'], false),
         };
     }
 
@@ -96,6 +99,14 @@ class MediaSection extends Component
     {
         return match ($this->type) {
             Anime::class => $this->song->anime()
+                ->with(['genres', 'media', 'mediaStat', 'themes', 'translation'])
+                ->when(auth()->user(), function ($query, $user) {
+                    $query->with(['library' => function ($query) use ($user) {
+                        $query->where('user_id', '=', $user->id);
+                    }]);
+                })
+                ->get(),
+            LiveAction::class => $this->song->liveActions()
                 ->with(['genres', 'media', 'mediaStat', 'themes', 'translation'])
                 ->when(auth()->user(), function ($query, $user) {
                     $query->with(['library' => function ($query) use ($user) {

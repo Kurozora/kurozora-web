@@ -1,7 +1,7 @@
 @php
     $kinds = \App\Enums\PostBoardKind::getInstances();
     $kindTitles = collect($kinds)->mapWithKeys(fn ($kind) => [$kind->value => $kind->title()]);
-    $libraryTrays = ['anime' => __('Anime'), 'manga' => __('Manga'), 'game' => __('Games'), 'search' => __('Search')];
+    $libraryTrays = ['anime' => __('Anime'), 'manga' => __('Manga'), 'game' => __('Games'), 'liveaction' => __('Live Action'), 'search' => __('Search')];
     $tierList = \App\Enums\PostBoardKind::TierList;
     $challenge = \App\Enums\PostBoardKind::Challenge;
     $removeLabel = Js::from(__('Remove :x')) . ".replace(':x', () => item.name)";

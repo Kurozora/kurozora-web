@@ -1,24 +1,23 @@
-@props(['type', 'seasonOfYear' => season_of_year(), 'year' => now()->year, 'onEachSide' => 2])
+@props(['kind', 'seasonOfYear' => season_of_year(), 'year' => now()->year, 'onEachSide' => 2])
 
 @php
-    $seasonIndexRouteName = match ($type) {
-        App\Models\Game::class => 'games.seasons.index',
-        App\Models\Manga::class => 'manga.seasons.index',
+    $seasonIndexRouteName = match ($kind) {
+        \App\Enums\UserLibraryKind::Game => 'games.seasons.index',
+        \App\Enums\UserLibraryKind::Manga => 'manga.seasons.index',
+        \App\Enums\UserLibraryKind::LiveAction => 'live-action.seasons.index',
         default => 'anime.seasons.index'
     };
-    $seasonYearRouteName = match ($type) {
-        App\Models\Game::class => 'games.seasons.year.season',
-        App\Models\Manga::class => 'manga.seasons.year.season',
+    $seasonYearRouteName = match ($kind) {
+        \App\Enums\UserLibraryKind::Game => 'games.seasons.year.season',
+        \App\Enums\UserLibraryKind::Manga => 'manga.seasons.year.season',
+        \App\Enums\UserLibraryKind::LiveAction => 'live-action.seasons.year.season',
         default => 'anime.seasons.year.season'
     };
-    $seasonScheduleRouteName = match ($type) {
-        App\Models\Game::class => 'schedule',
-        App\Models\Manga::class => 'schedule',
-        default => 'schedule'
-    };
-    $seasonArchiveRouteName = match ($type) {
-        App\Models\Game::class => 'games.seasons.archive',
-        App\Models\Manga::class => 'manga.seasons.archive',
+    $scheduleKind = \App\Enums\ScheduleKind::fromValue((int) $kind);
+    $seasonArchiveRouteName = match ($kind) {
+        \App\Enums\UserLibraryKind::Game => 'games.seasons.archive',
+        \App\Enums\UserLibraryKind::Manga => 'manga.seasons.archive',
+        \App\Enums\UserLibraryKind::LiveAction => 'live-action.seasons.archive',
         default => 'anime.seasons.archive'
     };
 @endphp
@@ -82,9 +81,9 @@
 
         {{-- Schedule --}}
         @php
-            $active = request()->routeIs($seasonScheduleRouteName, [$year, $seasonOfYear->key]);
+            $active = request()->routeIs('schedule');
         @endphp
-        <a class="pl-4 pr-4 pb-2 whitespace-nowrap border-b {{ $active ? 'border-tint' : 'border-primary hover:border-tint' }}" href="{{ route($seasonScheduleRouteName) }}" wire:navigate>
+        <a class="pl-4 pr-4 pb-2 whitespace-nowrap border-b {{ $active ? 'border-tint' : 'border-primary hover:border-tint' }}" href="{{ $scheduleKind->url() }}" wire:navigate>
             {{ __('Schedule') }}
         </a>
 

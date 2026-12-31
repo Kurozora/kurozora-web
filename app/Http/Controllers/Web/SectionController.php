@@ -11,6 +11,7 @@ use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Platform;
@@ -69,6 +70,7 @@ class SectionController extends Controller
             'related-anime' => new RelationsSection(UserLibraryKind::Anime, UserLibraryKind::Anime, $anime),
             'related-manga' => new RelationsSection(UserLibraryKind::Anime, UserLibraryKind::Manga, $anime),
             'related-games' => new RelationsSection(UserLibraryKind::Anime, UserLibraryKind::Game, $anime),
+            'related-live-action' => new RelationsSection(UserLibraryKind::Anime, UserLibraryKind::LiveAction, $anime),
             'reviews' => new ReviewsSection($anime, $this->requestedReviewBox($request)),
         });
     }
@@ -92,6 +94,7 @@ class SectionController extends Controller
             'related-manga' => new RelationsSection(UserLibraryKind::Manga, UserLibraryKind::Manga, $manga),
             'related-anime' => new RelationsSection(UserLibraryKind::Manga, UserLibraryKind::Anime, $manga),
             'related-games' => new RelationsSection(UserLibraryKind::Manga, UserLibraryKind::Game, $manga),
+            'related-live-action' => new RelationsSection(UserLibraryKind::Manga, UserLibraryKind::LiveAction, $manga),
             'reviews' => new ReviewsSection($manga, $this->requestedReviewBox($request)),
         });
     }
@@ -116,7 +119,33 @@ class SectionController extends Controller
             'related-games' => new RelationsSection(UserLibraryKind::Game, UserLibraryKind::Game, $game),
             'related-anime' => new RelationsSection(UserLibraryKind::Game, UserLibraryKind::Anime, $game),
             'related-manga' => new RelationsSection(UserLibraryKind::Game, UserLibraryKind::Manga, $game),
+            'related-live-action' => new RelationsSection(UserLibraryKind::Game, UserLibraryKind::LiveAction, $game),
             'reviews' => new ReviewsSection($game, $this->requestedReviewBox($request)),
+        });
+    }
+
+    /**
+     * Render a section of a live action page.
+     *
+     * @param Request    $request
+     * @param LiveAction $liveAction
+     * @param string     $section
+     *
+     * @return Response
+     */
+    public function liveAction(Request $request, LiveAction $liveAction, string $section): Response
+    {
+        return $this->render(match ($section) {
+            'cast' => new CastSection(UserLibraryKind::LiveAction, $liveAction),
+            'staff' => new StaffSection(UserLibraryKind::LiveAction, $liveAction),
+            'songs' => new SongsSection(UserLibraryKind::LiveAction, $liveAction),
+            'studios' => new StudiosSection(UserLibraryKind::LiveAction, $liveAction),
+            'more-by-studio' => new MoreByStudioSection(UserLibraryKind::LiveAction, $liveAction, $this->requestedStudio($request)),
+            'related-live-action' => new RelationsSection(UserLibraryKind::LiveAction, UserLibraryKind::LiveAction, $liveAction),
+            'related-anime' => new RelationsSection(UserLibraryKind::LiveAction, UserLibraryKind::Anime, $liveAction),
+            'related-manga' => new RelationsSection(UserLibraryKind::LiveAction, UserLibraryKind::Manga, $liveAction),
+            'related-games' => new RelationsSection(UserLibraryKind::LiveAction, UserLibraryKind::Game, $liveAction),
+            'reviews' => new ReviewsSection($liveAction, $this->requestedReviewBox($request)),
         });
     }
 
@@ -137,6 +166,7 @@ class SectionController extends Controller
             'people' => new CharacterMediaSection($character, Person::class),
             'manga' => new CharacterMediaSection($character, Manga::class),
             'games' => new CharacterMediaSection($character, Game::class),
+            'live-action' => new CharacterMediaSection($character, LiveAction::class),
             'songs' => new CharacterMediaSection($character, Song::class),
             'reviews' => new ReviewsSection($character, $this->requestedReviewBox($request)),
         });
@@ -159,6 +189,7 @@ class SectionController extends Controller
             'episodes' => new PersonMediaSection($person, Episode::class),
             'manga' => new PersonMediaSection($person, Manga::class),
             'games' => new PersonMediaSection($person, Game::class),
+            'live-action' => new PersonMediaSection($person, LiveAction::class),
             'songs' => new PersonMediaSection($person, Song::class),
             'reviews' => new ReviewsSection($person, $this->requestedReviewBox($request)),
         });
@@ -179,6 +210,7 @@ class SectionController extends Controller
             'anime' => new StudioMediaSection($studio, Anime::class),
             'manga' => new StudioMediaSection($studio, Manga::class),
             'games' => new StudioMediaSection($studio, Game::class),
+            'live-action' => new StudioMediaSection($studio, LiveAction::class),
             'reviews' => new ReviewsSection($studio, $this->requestedReviewBox($request)),
         });
     }
@@ -269,6 +301,7 @@ class SectionController extends Controller
         return $this->render(match ($section) {
             'anime' => new SongMediaSection($song, Anime::class),
             'games' => new SongMediaSection($song, Game::class),
+            'live-action' => new SongMediaSection($song, LiveAction::class),
             'reviews' => new ReviewsSection($song, $this->requestedReviewBox($request)),
         });
     }
@@ -302,10 +335,10 @@ class SectionController extends Controller
      */
     public function schedule(Request $request): Response
     {
-        $type = ScheduleKind::modelClass(strtolower($request->string('type', ScheduleKind::Anime()->key)->toString()));
+        $kind = ScheduleKind::fromType($request->string('type')->toString());
         $date = Carbon::createFromFormat('Y-m-d', $request->string('date', today()->toDateString())->toString()) ?? now();
 
-        return $this->render(new ScheduleSection($type, $date));
+        return $this->render(new ScheduleSection($kind, $date));
     }
 
     /**
@@ -332,14 +365,8 @@ class SectionController extends Controller
      */
     public function browseSeason(Request $request, string $year, string $season, int $kind): Response
     {
-        $modelClass = match ($kind) {
-            UserLibraryKind::Anime => Anime::class,
-            UserLibraryKind::Manga => Manga::class,
-            UserLibraryKind::Game => Game::class,
-        };
-
         return $this->render(new SeasonsSection(
-            $modelClass,
+            $kind,
             TitleType::coerce($request->integer('mediaType')) ?? abort(404),
             SeasonOfYear::fromKey(str($season)->ucfirst())->value,
             (int) $year,

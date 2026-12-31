@@ -15,6 +15,7 @@ use App\Models\Character;
 use App\Models\Contribution;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Season;
@@ -127,7 +128,7 @@ class TitleDeletionController extends Controller
     public function index(GetPaginatedRequest $request): JsonResponse
     {
         $data = $request->validated();
-        $entryClasses = [Anime::class, Manga::class, Game::class, Person::class, Character::class, Season::class, Episode::class];
+        $entryClasses = [Anime::class, Manga::class, Game::class, LiveAction::class, Person::class, Character::class, Season::class, Episode::class];
 
         $contributions = Contribution::whereIn('model_type', array_map(fn (string $entryClass) => (new $entryClass)->getMorphClass(), $entryClasses))
             ->whereIn('kind', [ContributionKind::Delete, ContributionKind::Merge])
@@ -138,6 +139,7 @@ class TitleDeletionController extends Controller
                 Anime::class => ['genres', 'mediaLanguages', 'media', 'mediaStat', 'studios', 'themes', 'translation'],
                 Manga::class => ['translation'],
                 Game::class => ['translation'],
+                LiveAction::class => ['translation'],
                 Character::class => ['translation'],
                 Season::class => ['anime' => fn ($query) => $query->withoutGlobalScopes()->with('translation')],
                 Episode::class => ['season' => fn ($query) => $query->withoutGlobalScopes()->with(['anime' => fn ($query) => $query->withoutGlobalScopes()->with('translation')])],

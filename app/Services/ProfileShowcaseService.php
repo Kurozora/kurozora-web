@@ -8,6 +8,7 @@ use App\Models\Achievement;
 use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\MediaRating;
 use App\Models\User;
@@ -19,6 +20,7 @@ use App\Scopes\MorphTvRatingScope;
 use App\Traits\LoadsTitles;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
@@ -35,6 +37,7 @@ class ProfileShowcaseService
         UserLibraryKind::Anime => Anime::class,
         UserLibraryKind::Manga => Manga::class,
         UserLibraryKind::Game => Game::class,
+        UserLibraryKind::LiveAction => LiveAction::class,
     ];
 
     /**
@@ -137,12 +140,14 @@ class ProfileShowcaseService
     /**
      * The titles in progress the user updated last.
      *
+     * @param int[]|null $kinds
+     *
      * @return array{kind: int, titles: Collection, watchedCounts: Collection}
      */
-    public function inProgress(): array
+    public function inProgress(?array $kinds = null): array
     {
-        foreach (self::TYPES as $kind => $type) {
-            $titles = $this->user->whereTracked($type)
+        foreach (Arr::only(self::TYPES, $kinds ?? array_keys(self::TYPES)) as $kind => $type) {
+            $titles = UserLibraryKind::constrain($this->user->whereTracked($type), $kind)
                 ->withoutIgnoreList()
                 ->wherePivot('status', '=', UserLibraryStatus::InProgress)
                 ->when(!$this->isOwner(), function ($query) {
@@ -200,28 +205,31 @@ class ProfileShowcaseService
 
         return Cache::remember($cacheKey, now()->addMinutes(10), function () {
             $statuses = $this->statusCounts();
-            $meanScores = $this->ratings()
-                ->groupBy('model_type')
-                ->selectRaw('model_type, AVG(rating) as mean_score')
-                ->pluck('mean_score', 'model_type');
+            $meanScores = $this->groupByKind($this->ratings(), MediaRating::TABLE_NAME, 'model')
+                ->selectRaw('AVG(' . MediaRating::TABLE_NAME . '.rating) as mean_score')
+                ->toBase()
+                ->get()
+                ->mapWithKeys(fn (object $score) => [$this->kindOfRow($score) => $score->mean_score]);
+            $liveActionColumns = 'COALESCE(SUM(' . LiveAction::TABLE_NAME . '.episode_count), 0) as total_count, COALESCE(SUM(' . LiveAction::TABLE_NAME . '.duration * ' . LiveAction::TABLE_NAME . '.episode_count), 0) as total_duration';
             $totals = [
                 UserLibraryKind::Anime => $this->watchedTotals(),
                 UserLibraryKind::Manga => $this->completedTotals(
-                    Manga::class,
+                    UserLibraryKind::Manga,
                     'COALESCE(SUM(' . Manga::TABLE_NAME . '.chapter_count), 0) as total_count, COALESCE(SUM(' . Manga::TABLE_NAME . '.duration * ' . Manga::TABLE_NAME . '.page_count), 0) as total_duration'
                 ),
                 UserLibraryKind::Game => $this->completedTotals(
-                    Game::class,
+                    UserLibraryKind::Game,
                     'COUNT(*) as total_count, COALESCE(SUM(' . Game::TABLE_NAME . '.duration), 0) as total_duration'
                 ),
+                UserLibraryKind::LiveAction => $this->completedTotals(UserLibraryKind::LiveAction, $liveActionColumns),
             ];
 
             return collect(self::TYPES)
                 ->map(fn (string $type, int $kind) => [
                     'duration' => (int) $totals[$kind]->total_duration,
                     'count' => (int) $totals[$kind]->total_count,
-                    'meanScore' => isset($meanScores[$type]) ? round((float) $meanScores[$type], 1) : null,
-                    'statuses' => $statuses[$type] ?? [],
+                    'meanScore' => isset($meanScores[$kind]) ? round((float) $meanScores[$kind], 1) : null,
+                    'statuses' => $statuses[$kind] ?? [],
                 ])
                 ->all();
         });
@@ -251,27 +259,58 @@ class ProfileShowcaseService
     }
 
     /**
-     * The number of titles in each library status keyed by model class.
+     * The number of titles in each library status keyed by library kind.
      *
      * @return array
      */
     protected function statusCounts(): array
     {
-        return $this->user->library()
-            ->when(!$this->isOwner(), function ($query) {
-                $query->where('is_hidden', '=', false);
+        $library = UserLibrary::TABLE_NAME;
+
+        return $this->groupByKind($this->user->library(), $library, 'trackable')
+            ->when(!$this->isOwner(), function ($query) use ($library) {
+                $query->where($library . '.is_hidden', '=', false);
             })
-            ->whereIn('status', self::STATUSES)
-            ->groupBy('trackable_type', 'status')
-            ->selectRaw('trackable_type, status, COUNT(*) as total_count')
+            ->whereIn($library . '.status', self::STATUSES)
+            ->groupBy($library . '.status')
+            ->selectRaw($library . '.status, COUNT(*) as total_count')
             ->toBase()
             ->get()
-            ->groupBy('trackable_type')
+            ->groupBy(fn (object $count) => $this->kindOfRow($count))
             ->map(fn (Collection $counts) => $counts
                 ->sortBy(fn (object $count) => array_search((int) $count->status, self::STATUSES, true))
                 ->pluck('total_count', 'status')
                 ->all())
             ->all();
+    }
+
+    /**
+     * Groups rows about titles by library kind.
+     *
+     * @param Builder|HasMany $query
+     * @param string          $table
+     * @param string          $morphName
+     *
+     * @return Builder|HasMany
+     */
+    protected function groupByKind(Builder|HasMany $query, string $table, string $morphName): Builder|HasMany
+    {
+        $typeColumn = $table . '.' . $morphName . '_type';
+
+        return $query->groupBy($typeColumn)
+            ->selectRaw($typeColumn . ' as title_type');
+    }
+
+    /**
+     * The library kind of a row grouped by kind.
+     *
+     * @param object $row
+     *
+     * @return int
+     */
+    protected function kindOfRow(object $row): int
+    {
+        return UserLibraryKind::fromMorphClass($row->title_type);
     }
 
     /**
@@ -290,17 +329,18 @@ class ProfileShowcaseService
     }
 
     /**
-     * The totals of the titles of a type the user completed.
+     * The totals of the titles of a kind the user completed.
      *
-     * @param string $type
+     * @param int    $kind
      * @param string $columns
      *
      * @return object
      */
-    protected function completedTotals(string $type, string $columns): object
+    protected function completedTotals(int $kind, string $columns): object
     {
-        return $this->user->library()
-            ->where('trackable_type', '=', $type)
+        $type = self::TYPES[$kind];
+
+        return UserLibraryKind::constrainMorph($this->user->library(), $kind, 'trackable_type', 'trackable_id')
             ->where('status', '=', UserLibraryStatus::Completed)
             ->join($type::TABLE_NAME, $type::TABLE_NAME . '.id', '=', UserLibrary::TABLE_NAME . '.trackable_id')
             ->selectRaw($columns)
@@ -334,16 +374,12 @@ class ProfileShowcaseService
     /**
      * The library kind of a title.
      *
-     * @param Anime|Manga|Game $title
+     * @param Anime|Manga|Game|LiveAction $title
      *
      * @return int
      */
-    public static function kind(Anime|Manga|Game $title): int
+    public static function kind(Anime|Manga|Game|LiveAction $title): int
     {
-        return match ($title::class) {
-            Manga::class => UserLibraryKind::Manga,
-            Game::class => UserLibraryKind::Game,
-            default => UserLibraryKind::Anime,
-        };
+        return UserLibraryKind::fromTitle($title);
     }
 }

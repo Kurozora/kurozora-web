@@ -7,6 +7,7 @@ use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Platform;
@@ -144,7 +145,7 @@ class IndexResults extends Component
         $searchIndex = new SearchIndex($this->model, $criteria);
 
         match ($this->model) {
-            Anime::class, Manga::class, Game::class => $this->narrowTitles($searchIndex, $criteria),
+            Anime::class, Manga::class, Game::class, LiveAction::class => $this->narrowTitles($searchIndex, $criteria),
             Episode::class => $this->narrowEpisodes($searchIndex, $criteria),
             Character::class => $searchIndex
                 ->hydrate(fn (Builder $query) => $query->with(['media', 'translation']))
@@ -164,6 +165,10 @@ class IndexResults extends Component
                 ->hydrate(fn (Builder $query) => $query->with(['media', 'translation']))
                 ->letter('original_name'),
         };
+
+        if (isset($this->parameters['kind'])) {
+            $searchIndex->libraryKind($this->parameters['kind']);
+        }
 
         if ($this->owner === null) {
             $searchIndex->matchLibraryStatuses(auth()->user());

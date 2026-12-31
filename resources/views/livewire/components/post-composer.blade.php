@@ -669,7 +669,7 @@
                     this.boardTray = tray
                     this.$refs.boardTray?.scrollTo(0, 0)
 
-                    if (!['anime', 'manga', 'game'].includes(tray) || tray in this.boardLibrary) return
+                    if (!['anime', 'manga', 'game', 'liveaction'].includes(tray) || tray in this.boardLibrary) return
 
                     const library = this.boardLibrary
 
@@ -706,7 +706,7 @@
                 },
 
                 get ratedBoardItems() {
-                    return ['anime', 'manga', 'game'].includes(this.boardTray) && this.boardItems.length < this.boardLimits.maximum
+                    return ['anime', 'manga', 'game', 'liveaction'].includes(this.boardTray) && this.boardItems.length < this.boardLimits.maximum
                         ? (this.boardLibrary[this.boardTray] ?? []).filter(item => item.tier !== null && !this.isOnBoard(item))
                         : []
                 },

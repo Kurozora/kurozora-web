@@ -23,7 +23,7 @@ Route::prefix('/songs')
                     ->name('.details');
 
                 Route::get('/sections/{section}', [SectionController::class, 'song'])
-                    ->where('section', 'anime|games|reviews')
+                    ->where('section', 'anime|games|live-action|reviews')
                     ->middleware('auth')
                     ->name('.section');
 

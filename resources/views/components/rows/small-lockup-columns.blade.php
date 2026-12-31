@@ -19,6 +19,9 @@
                     @case($model instanceof \App\Models\Game)
                         <x-lockups.small-lockup class="w-full" :game="$model" :rank="$index + 1" :eyebrow="$eyebrows[$index] ?? null" :detail="$details[$model->id] ?? null" :favorite-status="in_array($model->id, $favoritedIDs)" :tracking-enabled="$trackingEnabled" :is-ranked="$isRanked" :is-row="false" />
                         @break
+                    @case($model instanceof \App\Models\LiveAction)
+                        <x-lockups.small-lockup class="w-full" :live-action="$model" :rank="$index + 1" :eyebrow="$eyebrows[$index] ?? null" :detail="$details[$model->id] ?? null" :favorite-status="in_array($model->id, $favoritedIDs)" :tracking-enabled="$trackingEnabled" :is-ranked="$isRanked" :is-row="false" />
+                        @break
                     @default
                         <x-lockups.small-lockup class="w-full" :anime="$model" :rank="$index + 1" :eyebrow="$eyebrows[$index] ?? null" :detail="$details[$model->id] ?? null" :favorite-status="in_array($model->id, $favoritedIDs)" :tracking-enabled="$trackingEnabled" :is-ranked="$isRanked" :is-row="false" />
                 @endswitch

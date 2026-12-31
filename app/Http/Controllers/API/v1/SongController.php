@@ -14,6 +14,7 @@ use App\Http\Requests\SearchRequest;
 use App\Http\Requests\UpdateSongAppleMusicIDRequest;
 use App\Http\Resources\AnimeResource;
 use App\Http\Resources\GameResource;
+use App\Http\Resources\LiveActionResource;
 use App\Http\Resources\MediaRatingResource;
 use App\Http\Resources\MediaRatingResourceIdentity;
 use App\Http\Resources\SongArtistResource;
@@ -297,6 +298,28 @@ class SongController extends Controller
 
         return JSONResult::success([
             'data' => GameResource::collection($games),
+            'next' => empty($nextPageURL) ? null : $nextPageURL
+        ]);
+    }
+
+    /**
+     * Returns the live action titles of the song.
+     *
+     * @param GetPaginatedRequest $request
+     * @param Song                $song
+     *
+     * @return JsonResponse
+     */
+    public function liveActions(GetPaginatedRequest $request, Song $song): JsonResponse
+    {
+        $data = $request->validated();
+        $liveActions = $song->liveActions()
+            ->withResourceRelations(auth()->user())
+            ->cursorPaginate($data['limit'] ?? 25);
+        $nextPageURL = str_replace($request->root(), '', $liveActions->nextPageUrl() ?? '');
+
+        return JSONResult::success([
+            'data' => LiveActionResource::collection($liveActions),
             'next' => empty($nextPageURL) ? null : $nextPageURL
         ]);
     }

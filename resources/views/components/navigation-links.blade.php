@@ -25,7 +25,7 @@
             <x-nav-menu-item icon="heart" href="{{ route('me.favorites') }}" :active="request()->routeIs('me.favorites')">{{ __('Favorites') }}</x-nav-menu-item>
         @endif
 
-        <x-nav-menu-item icon="bell" href="{{ $user ? route('profile.anime.reminders', $user) : route('me.reminders') }}" :active="$user ? request()->routeIs('profile.anime.reminders') : request()->routeIs('me.reminders')">{{ __('Reminders') }}</x-nav-menu-item>
+        <x-nav-menu-item icon="bell" href="{{ $user ? route('profile.anime.reminders', $user) : route('me.reminders') }}" :active="$user ? request()->routeIs('profile.*.reminders') : request()->routeIs('me.reminders')">{{ __('Reminders') }}</x-nav-menu-item>
     </x-nav-menu>
 
     <x-nav-link href="{{ route('feed.index') }}" wire:navigate :active="request()->routeIs('feed.index')">{{ __('Feed') }}</x-nav-link>

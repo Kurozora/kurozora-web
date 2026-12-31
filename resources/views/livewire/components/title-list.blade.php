@@ -74,6 +74,9 @@
                                 @case ('related-games')
                                     <x-lockups.small-lockup :game="$entry->related" :relation="$entry->relation" :rank="$rank" :is-row="false" />
                                     @break
+                                @case ('related-live-action')
+                                    <x-lockups.small-lockup :live-action="$entry->related" :relation="$entry->relation" :rank="$rank" :is-row="false" />
+                                    @break
                             @endswitch
                         @endforeach
 

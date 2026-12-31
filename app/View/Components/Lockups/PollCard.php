@@ -137,7 +137,7 @@ class PollCard extends Component
      */
     public function imageHeight(int $index): string
     {
-        $isPoster = in_array($this->options[$index]->subjectType()->value, [MentionableType::Anime, MentionableType::Manga], true);
+        $isPoster = in_array($this->options[$index]->subjectType()->value, [MentionableType::Anime, MentionableType::Manga, MentionableType::LiveAction], true);
 
         return match (true) {
             $this->kind->is(PollKind::Pair) => '6.75rem',

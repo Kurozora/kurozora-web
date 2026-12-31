@@ -29,6 +29,9 @@
                             @case (\App\Models\Game::class)
                                 <x-lockups.small-lockup :game="$result" :rank="$rank" :is-row="false" :in-library="$inLibrary" />
                                 @break
+                            @case (\App\Models\LiveAction::class)
+                                <x-lockups.small-lockup :live-action="$result" :rank="$rank" :is-row="false" :in-library="$inLibrary" />
+                                @break
                             @case (\App\Models\Episode::class)
                                 <x-lockups.episode-lockup :episode="$result" :rank="$rank" :is-row="false" />
                                 @break

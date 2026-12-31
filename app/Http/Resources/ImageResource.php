@@ -6,6 +6,7 @@ use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Media;
 use App\Models\Person;
@@ -39,6 +40,7 @@ class ImageResource extends JsonResource
             Character::class => array_merge($relationships, $this->getCharactersRelationship()),
             Episode::class => array_merge($relationships, $this->getEpisodesRelationship()),
             Game::class => array_merge($relationships, $this->getGamesRelationship()),
+            LiveAction::class => array_merge($relationships, $this->getLiveActionsRelationship()),
             Manga::class => array_merge($relationships, $this->getMangaRelationship()),
             Person::class => array_merge($relationships, $this->getPeopleRelationship()),
             Song::class => array_merge($relationships, $this->getSongsRelationship()),
@@ -103,6 +105,20 @@ class ImageResource extends JsonResource
         return [
             'games' => [
                 'data' => GameResourceIdentity::collection([$this->resource->model])
+            ]
+        ];
+    }
+
+    /**
+     * Returns the live actions relationship for the resource.
+     *
+     * @return array
+     */
+    protected function getLiveActionsRelationship(): array
+    {
+        return [
+            'liveActions' => [
+                'data' => LiveActionResourceIdentity::collection([$this->resource->model])
             ]
         ];
     }

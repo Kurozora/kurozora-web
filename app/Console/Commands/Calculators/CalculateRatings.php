@@ -6,6 +6,7 @@ use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\MediaRating;
 use App\Models\MediaStat;
@@ -82,6 +83,7 @@ class CalculateRatings extends Command
             Character::class => Character::withoutGlobalScopes(),
             Episode::class => Episode::withoutGlobalScopes(),
             Game::class => Game::withoutGlobalScopes(),
+            LiveAction::class => LiveAction::withoutGlobalScopes(),
             Manga::class => Manga::withoutGlobalScopes(),
             Person::class => Person::withoutGlobalScopes(),
             Song::class => Song::withoutGlobalScopes(),

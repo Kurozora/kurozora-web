@@ -4,6 +4,7 @@ namespace App\View\Components\Studio;
 
 use App\Models\Anime;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Studio;
 use Illuminate\Contracts\View\View;
@@ -68,16 +69,19 @@ class MediaSection extends Component
             Anime::class => __('Anime'),
             Manga::class => __('Manga'),
             Game::class => __('Games'),
+            LiveAction::class => __('Live Action'),
         };
         $this->seeAllUrl = match ($type) {
             Anime::class => route('studios.anime', $studio),
             Manga::class => route('studios.manga', $studio),
             Game::class => route('studios.games', $studio),
+            LiveAction::class => route('studios.live-action', $studio),
         };
         $this->refreshUrl = match ($type) {
             Anime::class => route('studios.section', [$studio, 'anime'], false),
             Manga::class => route('studios.section', [$studio, 'manga'], false),
             Game::class => route('studios.section', [$studio, 'games'], false),
+            LiveAction::class => route('studios.section', [$studio, 'live-action'], false),
         };
         $this->models = $this->loadModels();
     }
@@ -113,6 +117,7 @@ class MediaSection extends Component
             Anime::class => $this->studio->anime(),
             Manga::class => $this->studio->manga(),
             Game::class => $this->studio->games(),
+            LiveAction::class => $this->studio->liveActions(),
         };
 
         return $query->with(['genres', 'media', 'mediaStat', 'themes', 'translation'])

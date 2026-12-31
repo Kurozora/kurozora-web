@@ -215,6 +215,18 @@
                                             <x-rows.small-lockup-columns class="mt-4" :models="$recap->recapItems->pluck('model')" :details="$period->recapItemDetails()[$recap->id] ?? []" :favoritedIDs="$period->favoritedModelIDs()[\App\Models\Game::class] ?? []" />
                                         </section>
                                         @break
+                                    @case(\App\Models\LiveAction::class)
+                                        <section class="mt-10">
+                                            <div class="xl:safe-area-inset">
+                                                <div class="pl-4 pr-4">
+                                                    <h2 class="font-semibold text-xl">{{ $period->sectionTitles()[\App\Models\LiveAction::class] }}</h2>
+                                                    <p class="text-secondary font-semibold">{{ __(':x total series', ['x' => $recap->total_series_count]) }}</p>
+                                                </div>
+                                            </div>
+
+                                            <x-rows.small-lockup-columns class="mt-4" :models="$recap->recapItems->pluck('model')" :details="$period->recapItemDetails()[$recap->id] ?? []" :favoritedIDs="$period->favoritedModelIDs()[\App\Models\LiveAction::class] ?? []" />
+                                        </section>
+                                        @break
                                     @case(\App\Models\Genre::class)
                                         <section class="mt-10 xl:safe-area-inset">
                                             <div class="pl-4 pr-4">
@@ -340,6 +352,7 @@
                             @foreach ($period->recaps() as $recap)
                                 @switch($recap->type)
                                     @case(\App\Models\Anime::class)
+                                    @case(\App\Models\LiveAction::class)
                                         @if ($recap->total_parts_duration)
                                             <x-lockups.milestone-lockup
                                                 :recap="$recap"
@@ -420,6 +433,16 @@
                                             :progress-aria-label="__('Top :x% of anime watchers', ['x' => round($recap->top_percentile / 0.05) * 0.05])"
                                             :progress-count="round($recap->top_percentile / 0.05) * 0.05 . '%'"
                                             :progress-unit="__('Top Anime Watcher')"
+                                        />
+                                        @break
+                                    @case(\App\Models\LiveAction::class)
+                                        <x-lockups.milestone-lockup
+                                            style="min-width: 100%; max-width: 100%;"
+                                            :recap="null"
+                                            :title="$period->isShared ? __('Top :x% of live action watchers', ['x' => round($recap->top_percentile / 0.05) * 0.05]) : __('You were in the top :x% of live action watchers this year.', ['x' => round($recap->top_percentile / 0.05) * 0.05])"
+                                            :progress-aria-label="__('Top :x% of live action watchers', ['x' => round($recap->top_percentile / 0.05) * 0.05])"
+                                            :progress-count="round($recap->top_percentile / 0.05) * 0.05 . '%'"
+                                            :progress-unit="__('Top Live Action Watcher')"
                                         />
                                         @break
                                     @case(\App\Models\Manga::class)

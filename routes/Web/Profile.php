@@ -226,6 +226,34 @@ Route::prefix('/profile')
 //                            ->name('.reminders');
                     });
 
+                Route::prefix('/live-action')
+                    ->name('.live-action')
+                    ->group(function () {
+                        Route::get('/', [LibraryController::class, 'show'])
+                            ->defaults('kind', UserLibraryKind::LiveAction)
+                            ->name('.library');
+
+                        Route::get('/random', [LibraryController::class, 'random'])
+                            ->defaults('kind', UserLibraryKind::LiveAction)
+                            ->name('.library.random');
+
+                        Route::get('/favorites', [FavoriteController::class, 'index'])
+                            ->defaults('kind', UserLibraryKind::LiveAction)
+                            ->name('.favorites');
+
+                        Route::get('/favorites/random', [FavoriteController::class, 'random'])
+                            ->defaults('kind', UserLibraryKind::LiveAction)
+                            ->name('.favorites.random');
+
+                        Route::get('/reminders', [ReminderController::class, 'index'])
+                            ->defaults('kind', UserLibraryKind::LiveAction)
+                            ->name('.reminders');
+
+                        Route::get('/reminders/random', [ReminderController::class, 'random'])
+                            ->defaults('kind', UserLibraryKind::LiveAction)
+                            ->name('.reminders.random');
+                    });
+
                 Route::prefix('/manga')
                     ->name('.manga')
                     ->group(function () {
@@ -293,3 +321,7 @@ Route::prefix('/profile')
  Route::get('/gamelist/{user?}', [LibraryController::class, 'index'])
     ->defaults('kind', UserLibraryKind::Game)
     ->name('gamelist');
+
+ Route::get('/liveactionlist/{user?}', [LibraryController::class, 'index'])
+    ->defaults('kind', UserLibraryKind::LiveAction)
+    ->name('liveactionlist');

@@ -6,6 +6,7 @@ use App\Http\Controllers\API\v1\AnimeController;
 use App\Http\Controllers\API\v1\AnimeEditingController;
 use App\Http\Controllers\API\v1\MuseumController;
 use App\Http\Controllers\API\v1\ParentalGuideController;
+use App\Http\Controllers\API\v1\RelatedLiveActionController;
 use App\Http\Controllers\API\v1\TitleBrowseController;
 use App\Http\Controllers\API\v1\TitleDeletionController;
 use App\Http\Controllers\API\v1\TitleMergeController;
@@ -210,6 +211,10 @@ Route::prefix('/anime')
                 Route::get('/related-games', [AnimeController::class, 'relatedGames'])
                     ->middleware('auth.kurozora:optional')
                     ->name('.related-games');
+
+                Route::get('/related-live-action', [RelatedLiveActionController::class, 'indexForAnime'])
+                    ->middleware('auth.kurozora:optional')
+                    ->name('.related-live-action');
 
                 Route::get('/seasons', [AnimeController::class, 'seasons'])
                     ->name('.seasons');

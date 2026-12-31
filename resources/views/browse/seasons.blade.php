@@ -32,7 +32,7 @@
             </section>
 
             <section id="mediaTypeHeader" class="bg-primary pt-4 pb-4 z-10">
-                <x-season-pagination :type="$modelClass" :season-of-year="$seasonOfYear" :year="$year" />
+                <x-season-pagination :kind="$kind" :season-of-year="$seasonOfYear" :year="$year" />
 
                 <x-hr class="mt-4 mb-4 ml-4 mr-4" />
 
@@ -63,7 +63,7 @@
                 <section class="space-y-10">
                     @foreach ($mediaTypes as $mediaType)
                         <div x-show="selectedMediaType === '{{ $mediaType->name }}' || selectedMediaType === null">
-                            <x-browse.seasons-section :class="$modelClass" :media-type="$mediaType" :season-of-year="$seasonOfYear->value" :year="$year" />
+                            <x-browse.seasons-section :kind="$kind" :media-type="$mediaType" :season-of-year="$seasonOfYear->value" :year="$year" />
                         </div>
                     @endforeach
                 </section>

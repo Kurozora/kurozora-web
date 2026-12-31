@@ -13,6 +13,7 @@ use App\Notifications\NewFeedMessageReShare;
 use App\Parsers\HashtagParser;
 use App\Parsers\MentionParser;
 use App\Rules\ValidatePostAttachments;
+use App\Support\ClientKinds;
 use App\Support\GlyphCatalog;
 use App\Support\PollRelease;
 use App\Support\PostCard;
@@ -509,7 +510,7 @@ class Post extends KModel
      */
     public function spoilerForResource(?User $user): ?array
     {
-        if (!$this->is_spoiler || $this->spoiler === null) {
+        if (!$this->is_spoiler || $this->spoiler === null || !ClientKinds::canShow($this->spoiler)) {
             return null;
         }
 
@@ -601,7 +602,7 @@ class Post extends KModel
     }
 
     /**
-     * Mentions the anime, manga and games among the subjects of the poll.
+     * Mentions the titles among the subjects of the poll.
      *
      * @param array $subjects
      *
@@ -610,7 +611,7 @@ class Post extends KModel
     private function mentionPollTitles(array $subjects): void
     {
         foreach ($subjects as $subject) {
-            if (!$subject instanceof Anime && !$subject instanceof Manga && !$subject instanceof Game) {
+            if (!$subject instanceof Anime && !$subject instanceof Manga && !$subject instanceof Game && !$subject instanceof LiveAction) {
                 continue;
             }
 
@@ -654,7 +655,7 @@ class Post extends KModel
         return [
             "{$prefix}poll.subjects" => ['bail', 'nullable', 'array', 'max:' . PostPoll::MAX_OPTIONS],
             "{$prefix}poll.subjects.*" => ['bail', 'nullable', 'array'],
-            "{$prefix}poll.subjects.*.type" => ['bail', "required_with:{$prefix}poll.subjects.*", 'string', Rule::in(['anime', 'manga', 'game', 'character', 'person', 'studio', 'song'])],
+            "{$prefix}poll.subjects.*.type" => ['bail', "required_with:{$prefix}poll.subjects.*", 'string', Rule::in(['anime', 'manga', 'game', 'liveaction', 'character', 'person', 'studio', 'song'])],
             "{$prefix}poll.subjects.*.id" => ['bail', "required_with:{$prefix}poll.subjects.*", 'integer'],
         ];
     }
@@ -686,7 +687,7 @@ class Post extends KModel
     {
         return [
             "{$prefix}mentions" => ['bail', 'nullable', 'array', 'max:50'],
-            "{$prefix}mentions.*.type" => ['bail', 'required', Rule::in(['anime', 'manga', 'game', 'character', 'person', 'studio', 'song'])],
+            "{$prefix}mentions.*.type" => ['bail', 'required', Rule::in(['anime', 'manga', 'game', 'liveaction', 'character', 'person', 'studio', 'song'])],
             "{$prefix}mentions.*.id" => ['bail', 'required', 'integer'],
         ];
     }
@@ -1249,7 +1250,7 @@ class Post extends KModel
         $modelClass = $type->model();
         $instance = new $modelClass();
         $eagerLoads = match ($type->value) {
-            MentionableType::Anime, MentionableType::Manga, MentionableType::Game, MentionableType::Song, MentionableType::Character => ['translation'],
+            MentionableType::Anime, MentionableType::Manga, MentionableType::Game, MentionableType::LiveAction, MentionableType::Song, MentionableType::Character => ['translation'],
             default => [],
         };
         $model = $instance->withoutGlobalScopesExceptSoftDeletes($modelClass::query())

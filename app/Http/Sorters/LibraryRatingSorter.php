@@ -3,9 +3,6 @@
 namespace App\Http\Sorters;
 
 use App\Enums\UserLibraryKind;
-use App\Models\Anime;
-use App\Models\Game;
-use App\Models\Manga;
 use App\Models\MediaStat;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -25,16 +22,8 @@ class LibraryRatingSorter extends Sorter
     public function apply(Request $request, Builder $builder, string $direction): Builder
     {
         // Get morph class
-        $morphClass = match ((int) ($request->get('library') ?? UserLibraryKind::Anime)) {
-            UserLibraryKind::Manga => Manga::class,
-            UserLibraryKind::Game => Game::class,
-            default => Anime::class,
-        };
-        $morphTable = match ((int) ($request->get('library') ?? UserLibraryKind::Anime)) {
-            UserLibraryKind::Manga => Manga::TABLE_NAME,
-            UserLibraryKind::Game => Game::TABLE_NAME,
-            default => Anime::TABLE_NAME,
-        };
+        $morphClass = UserLibraryKind::modelClass((int) ($request->get('library') ?? UserLibraryKind::Anime));
+        $morphTable = $morphClass::TABLE_NAME;
 
         // Join the media stats table
         $builder->join(MediaStat::TABLE_NAME, MediaStat::TABLE_NAME . '.model_id', '=', $morphTable . '.id')

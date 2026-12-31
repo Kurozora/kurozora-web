@@ -9,6 +9,7 @@ use App\Models\Anime;
 use App\Models\Casting;
 use App\Models\Character;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\MediaCast;
 use App\Traits\Controller\ResolvesTitle;
@@ -24,17 +25,18 @@ class TitleCastController extends Controller
     /**
      * Show the cast of a title.
      *
-     * @param Request    $request
-     * @param Anime|null $anime
-     * @param Manga|null $manga
-     * @param Game|null  $game
+     * @param Request         $request
+     * @param Anime|null      $anime
+     * @param Manga|null      $manga
+     * @param Game|null       $game
+     * @param LiveAction|null $liveAction
      *
      * @return Application|Factory|View
      */
-    public function index(Request $request, ?Anime $anime = null, ?Manga $manga = null, ?Game $game = null): Application|Factory|View
+    public function index(Request $request, ?Anime $anime = null, ?Manga $manga = null, ?Game $game = null, ?LiveAction $liveAction = null): Application|Factory|View
     {
         $kind = $this->kind($request);
-        $title = $this->title($request, $anime, $manga, $game)
+        $title = $this->title($request, $anime, $manga, $game, $liveAction)
             ->loadMissing(['media', 'translation']);
 
         $castLanguages = $kind === UserLibraryKind::Manga ? collect() : $title->castLanguages();
@@ -47,9 +49,11 @@ class TitleCastController extends Controller
                 UserLibraryKind::Anime => route('anime.cast', $title),
                 UserLibraryKind::Manga => route('manga.cast', $title),
                 UserLibraryKind::Game => route('games.cast', $title),
+                UserLibraryKind::LiveAction => route('live-action.cast', $title),
             },
             'pageTitle' => match ($kind) {
                 UserLibraryKind::Manga => __(':x Characters', ['x' => $title->title]),
+                UserLibraryKind::LiveAction => __(':x Cast', ['x' => $title->title]),
                 default => __(':x Cast & Voice Actors', ['x' => $title->title]),
             },
             'metaDescription' => $this->metaDescription($kind, $title),
@@ -59,12 +63,12 @@ class TitleCastController extends Controller
     /**
      * The meta description of a title's cast page.
      *
-     * @param int              $kind
-     * @param Anime|Manga|Game $title
+     * @param int                         $kind
+     * @param Anime|Manga|Game|LiveAction $title
      *
      * @return string
      */
-    protected function metaDescription(int $kind, Anime|Manga|Game $title): string
+    protected function metaDescription(int $kind, Anime|Manga|Game|LiveAction $title): string
     {
         $characterViewCount = Character::withoutGlobalScopes()
             ->select('view_count')
@@ -108,8 +112,12 @@ class TitleCastController extends Controller
                 return __(':x as :y', ['x' => $castEntry->person->natural_name, 'y' => $castEntry->character->name]);
             }));
 
-        return $castNames === ''
-            ? __('Discover all cast of :x only on :y, the largest, free online anime, manga, game & music database in the world.', ['x' => $title->title, 'y' => config('app.name')])
+        if ($castNames === '') {
+            return __('Discover all cast of :x only on :y, the largest, free online anime, manga, game & music database in the world.', ['x' => $title->title, 'y' => config('app.name')]);
+        }
+
+        return $kind === UserLibraryKind::LiveAction
+            ? __('The cast of :x includes :y. See every character and actor on :app.', ['x' => $title->title, 'y' => $castNames, 'app' => config('app.name')])
             : __('The cast of :x includes :y. See every character and voice actor on :app.', ['x' => $title->title, 'y' => $castNames, 'app' => config('app.name')]);
     }
 }

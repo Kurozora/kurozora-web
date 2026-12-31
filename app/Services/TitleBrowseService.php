@@ -3,9 +3,11 @@
 namespace App\Services;
 
 use App\Enums\AdaptedAnimeFilter;
+use App\Enums\Status;
 use App\Enums\UserLibraryKind;
 use App\Models\Anime;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -18,15 +20,23 @@ class TitleBrowseService
      *
      * @param int $kind
      *
-     * @return class-string<Anime|Manga|Game>
+     * @return class-string<Anime|Manga|Game|LiveAction>
      */
     public function modelClass(int $kind): string
     {
-        return match ($kind) {
-            UserLibraryKind::Anime => Anime::class,
-            UserLibraryKind::Manga => Manga::class,
-            UserLibraryKind::Game => Game::class,
-        };
+        return UserLibraryKind::modelClass($kind);
+    }
+
+    /**
+     * The titles of a kind.
+     *
+     * @param int $kind
+     *
+     * @return Builder
+     */
+    public function titles(int $kind): Builder
+    {
+        return UserLibraryKind::constrain($this->modelClass($kind)::query(), $kind);
     }
 
     /**
@@ -39,7 +49,7 @@ class TitleBrowseService
     public function dateColumn(int $kind): string
     {
         return match ($kind) {
-            UserLibraryKind::Anime, UserLibraryKind::Manga => 'started_at',
+            UserLibraryKind::Anime, UserLibraryKind::Manga, UserLibraryKind::LiveAction => 'started_at',
             UserLibraryKind::Game => 'published_at',
         };
     }
@@ -57,6 +67,7 @@ class TitleBrowseService
             UserLibraryKind::Anime => 3,
             UserLibraryKind::Manga => 8,
             UserLibraryKind::Game => 14,
+            UserLibraryKind::LiveAction => Status::LiveActionCurrentlyAiring,
         };
     }
 
@@ -84,7 +95,7 @@ class TitleBrowseService
         $table = $modelClass::TABLE_NAME;
         $dateColumn = $this->dateColumn($kind);
 
-        return $modelClass::query()
+        return $this->titles($kind)
             ->where([
                 [$table . '.status_id', '=', $this->continuingStatusID($kind)],
                 [$table . '.' . $dateColumn, '<=', $this->seasonStartDate()->toDateString()],
@@ -102,7 +113,7 @@ class TitleBrowseService
      */
     public function randomTitle(int $kind): ?Model
     {
-        return $this->modelClass($kind)::randomFirst();
+        return $this->titles($kind)->randomFirst();
     }
 
     /**
@@ -114,7 +125,8 @@ class TitleBrowseService
      */
     public function randomUpcoming(int $kind): ?Model
     {
-        return $this->modelClass($kind)::where($this->dateColumn($kind), '>=', yesterday())
+        return $this->titles($kind)
+            ->where($this->dateColumn($kind), '>=', yesterday())
             ->randomFirst();
     }
 
@@ -142,7 +154,7 @@ class TitleBrowseService
      */
     public function randomContinuing(int $kind): ?Model
     {
-        return $this->modelClass($kind)::where([
+        return $this->titles($kind)->where([
             ['status_id', '=', $this->continuingStatusID($kind)],
             [$this->dateColumn($kind), '<=', $this->seasonStartDate()->toDateString()],
         ])->randomFirst();

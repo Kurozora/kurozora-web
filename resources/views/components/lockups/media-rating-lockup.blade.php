@@ -10,6 +10,7 @@
 <div {{ $attributes->merge(['class' => $class]) }}>
     @switch($mediaRating->model_type)
         @case(\App\Models\Anime::class)
+        @case(\App\Models\LiveAction::class)
             <div class="flex flex-nowrap gap-2">
                 <picture
                     class="relative shrink-0 w-28 h-40 rounded-lg overflow-hidden"

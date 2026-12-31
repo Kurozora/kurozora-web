@@ -7,10 +7,10 @@
     };
 @endphp
 
-<div {{ $attributes->merge(['class' => 'flex gap-1 pt-0.5 pb-0.5 pl-0.5 pr-0.5 rounded-full ' . $trackCSS]) }} role="radiogroup" aria-label="{{ $label }}">
+<div {{ $attributes->merge(['class' => 'flex gap-1 pt-0.5 pb-0.5 pl-0.5 pr-0.5 rounded-full overflow-x-scroll no-scrollbar ' . $trackCSS]) }} role="radiogroup" aria-label="{{ $label }}">
     @foreach ($options as $value => $title)
         <button
-            class="flex-1 min-w-0 pt-1.5 pb-1.5 pl-2 pr-2 rounded-full text-sm font-medium truncate transition-colors duration-150 aria-checked:bg-tertiary aria-checked:shadow-sm"
+            class="flex-1 pt-1.5 pb-1.5 pl-1 pr-1 rounded-full text-sm font-medium whitespace-nowrap transition-colors duration-150 aria-checked:bg-tertiary aria-checked:shadow-sm"
             type="button"
             role="radio"
             aria-checked="{{ (string) $value === (string) $selected ? 'true' : 'false' }}"

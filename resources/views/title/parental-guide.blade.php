@@ -19,6 +19,7 @@
         <meta property="og:type" content="{{ $ogType }}" />
         @switch ($kind)
             @case (\App\Enums\UserLibraryKind::Anime)
+            @case (\App\Enums\UserLibraryKind::LiveAction)
                 <meta property="video:duration" content="{{ $parent->duration }}" />
                 <meta property="video:release_date" content="{{ $parent->started_at?->toIso8601String() }}" />
                 @break

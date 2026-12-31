@@ -6,6 +6,7 @@ use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Game;
 use App\Models\Genre;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\RecapItem;
@@ -64,6 +65,7 @@ class RecapEntryResource extends JsonResource
             Anime::class => ['shows' => ['data' => [AnimeResourceIdentity::make($model)]]],
             Manga::class => ['literatures' => ['data' => [LiteratureResourceIdentity::make($model)]]],
             Game::class => ['games' => ['data' => [GameResourceIdentity::make($model)]]],
+            LiveAction::class => ['liveActions' => ['data' => [LiveActionResourceIdentity::make($model)]]],
             Genre::class => ['genres' => ['data' => [GenreResourceIdentity::make($model)]]],
             Theme::class => ['themes' => ['data' => [ThemeResourceIdentity::make($model)]]],
             Studio::class => ['studios' => ['data' => [StudioResourceIdentity::make($model)]]],

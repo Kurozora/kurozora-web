@@ -9,6 +9,7 @@ use App\Jobs\SuspendInactiveStaffRoles;
 use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\LoginAttempt;
 use App\Models\Manga;
 use Illuminate\Support\Facades\Artisan;
@@ -344,6 +345,15 @@ Schedule::command('calculate:ratings', [
 ])
     ->weeklyOn(0, '5:00')
     ->name('Calculate game rating')
+    ->onOneServer();
+
+/**********************************************/
+// Calculate live action ratings every week
+Schedule::command('calculate:ratings', [
+    LiveAction::class
+])
+    ->weeklyOn(0, '5:15')
+    ->name('Calculate live action rating')
     ->onOneServer();
 
 /**********************************************/

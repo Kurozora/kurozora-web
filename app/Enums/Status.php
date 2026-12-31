@@ -24,6 +24,12 @@ use BenSampo\Enum\Exceptions\InvalidEnumMemberException;
  * @method static Status GameOnHiatus()
  * @method static Status GameDiscontinued()
  * @method static Status AnimeDiscontinued()
+ * @method static Status LiveActionToBeAnnounced()
+ * @method static Status LiveActionNotAiringYet()
+ * @method static Status LiveActionCurrentlyAiring()
+ * @method static Status LiveActionFinishedAiring()
+ * @method static Status LiveActionOnHiatus()
+ * @method static Status LiveActionDiscontinued()
  */
 final class Status extends Enum
 {
@@ -45,6 +51,12 @@ final class Status extends Enum
     const int GameOnHiatus = 16;
     const int GameDiscontinued = 17;
     const int AnimeDiscontinued = 18;
+    const int LiveActionToBeAnnounced = 19;
+    const int LiveActionNotAiringYet = 20;
+    const int LiveActionCurrentlyAiring = 21;
+    const int LiveActionFinishedAiring = 22;
+    const int LiveActionOnHiatus = 23;
+    const int LiveActionDiscontinued = 24;
 
     /**
      * The display name of one of the enum members.
@@ -92,15 +104,15 @@ final class Status extends Enum
     public static function getName(mixed $value): string
     {
         return match ((int) $value) {
-            self::AnimeToBeAnnounced, self::MangaToBeAnnounced, self::GameToBeAnnounced => 'To Be Announced',
-            self::AnimeNotAiringYet => 'Not Airing Yet',
-            self::AnimeCurrentlyAiring => 'Currently Airing',
-            self::AnimeFinishedAiring => 'Finished Airing',
-            self::AnimeOnHiatus, self::MangaOnHiatus, self::GameOnHiatus => 'On Hiatus',
+            self::AnimeToBeAnnounced, self::MangaToBeAnnounced, self::GameToBeAnnounced, self::LiveActionToBeAnnounced => 'To Be Announced',
+            self::AnimeNotAiringYet, self::LiveActionNotAiringYet => 'Not Airing Yet',
+            self::AnimeCurrentlyAiring, self::LiveActionCurrentlyAiring => 'Currently Airing',
+            self::AnimeFinishedAiring, self::LiveActionFinishedAiring => 'Finished Airing',
+            self::AnimeOnHiatus, self::MangaOnHiatus, self::GameOnHiatus, self::LiveActionOnHiatus => 'On Hiatus',
             self::MangaNotPublishedYet, self::GameNotPublishedYet => 'Not Published Yet',
             self::MangaCurrentlyPublishing, self::GameCurrentlyPublishing => 'Currently Publishing',
             self::MangaFinishedPublishing, self::GameFinishedPublishing => 'Finished Publishing',
-            self::MangaDiscontinued, self::GameDiscontinued, self::AnimeDiscontinued => 'Discontinued',
+            self::MangaDiscontinued, self::GameDiscontinued, self::AnimeDiscontinued, self::LiveActionDiscontinued => 'Discontinued',
         };
     }
 
@@ -116,6 +128,7 @@ final class Status extends Enum
             self::AnimeToBeAnnounced, self::AnimeNotAiringYet, self::AnimeCurrentlyAiring, self::AnimeFinishedAiring, self::AnimeOnHiatus, self::AnimeDiscontinued => 'anime',
             self::MangaToBeAnnounced, self::MangaNotPublishedYet, self::MangaCurrentlyPublishing, self::MangaFinishedPublishing, self::MangaOnHiatus, self::MangaDiscontinued => 'manga',
             self::GameToBeAnnounced, self::GameNotPublishedYet, self::GameCurrentlyPublishing, self::GameFinishedPublishing, self::GameOnHiatus, self::GameDiscontinued => 'game',
+            self::LiveActionToBeAnnounced, self::LiveActionNotAiringYet, self::LiveActionCurrentlyAiring, self::LiveActionFinishedAiring, self::LiveActionOnHiatus, self::LiveActionDiscontinued => 'live-action',
         };
     }
 
@@ -128,12 +141,12 @@ final class Status extends Enum
     public static function getColor(mixed $value): string
     {
         return match ((int) $value) {
-            self::AnimeToBeAnnounced, self::MangaToBeAnnounced, self::GameToBeAnnounced => '#4338ca',
-            self::AnimeNotAiringYet, self::MangaNotPublishedYet, self::GameNotPublishedYet => '#f59f0b',
-            self::AnimeCurrentlyAiring, self::MangaCurrentlyPublishing, self::GameCurrentlyPublishing => '#22c55e',
-            self::AnimeFinishedAiring, self::MangaFinishedPublishing, self::GameFinishedPublishing => '#ef4444',
-            self::AnimeOnHiatus, self::MangaOnHiatus, self::GameOnHiatus => '#71717a',
-            self::MangaDiscontinued, self::GameDiscontinued, self::AnimeDiscontinued => '#000000',
+            self::AnimeToBeAnnounced, self::MangaToBeAnnounced, self::GameToBeAnnounced, self::LiveActionToBeAnnounced => '#4338ca',
+            self::AnimeNotAiringYet, self::MangaNotPublishedYet, self::GameNotPublishedYet, self::LiveActionNotAiringYet => '#f59f0b',
+            self::AnimeCurrentlyAiring, self::MangaCurrentlyPublishing, self::GameCurrentlyPublishing, self::LiveActionCurrentlyAiring => '#22c55e',
+            self::AnimeFinishedAiring, self::MangaFinishedPublishing, self::GameFinishedPublishing, self::LiveActionFinishedAiring => '#ef4444',
+            self::AnimeOnHiatus, self::MangaOnHiatus, self::GameOnHiatus, self::LiveActionOnHiatus => '#71717a',
+            self::MangaDiscontinued, self::GameDiscontinued, self::AnimeDiscontinued, self::LiveActionDiscontinued => '#000000',
         };
     }
 
@@ -146,17 +159,17 @@ final class Status extends Enum
     public static function getDescription(mixed $value): string
     {
         return match ((int) $value) {
-            self::AnimeToBeAnnounced, self::MangaToBeAnnounced, self::GameToBeAnnounced => __('No official release date has been announced.'),
-            self::AnimeNotAiringYet => __('To premiere on the announced date.'),
-            self::AnimeCurrentlyAiring => __('The series is currently ongoing.'),
-            self::AnimeFinishedAiring => __('The series has come to an end.'),
-            self::AnimeOnHiatus => __('The series is on a break for a while.'),
+            self::AnimeToBeAnnounced, self::MangaToBeAnnounced, self::GameToBeAnnounced, self::LiveActionToBeAnnounced => __('No official release date has been announced.'),
+            self::AnimeNotAiringYet, self::LiveActionNotAiringYet => __('To premiere on the announced date.'),
+            self::AnimeCurrentlyAiring, self::LiveActionCurrentlyAiring => __('The series is currently ongoing.'),
+            self::AnimeFinishedAiring, self::LiveActionFinishedAiring => __('The series has come to an end.'),
+            self::AnimeOnHiatus, self::LiveActionOnHiatus => __('The series is on a break for a while.'),
             self::MangaNotPublishedYet, self::GameNotPublishedYet => __('Will start publishing on the announced date.'),
             self::MangaCurrentlyPublishing, self::GameCurrentlyPublishing => __('Publishing is ongoing.'),
             self::MangaFinishedPublishing, self::GameFinishedPublishing => __('Publishing has come to an end.'),
             self::MangaOnHiatus, self::GameOnHiatus => __('Publishing is on a break for a while.'),
             self::MangaDiscontinued, self::GameDiscontinued => __('Publishing has been stopped permanently.'),
-            self::AnimeDiscontinued => __('Releasing has been stopped permanently.'),
+            self::AnimeDiscontinued, self::LiveActionDiscontinued => __('Releasing has been stopped permanently.'),
             default => parent::getDescription((int) $value),
         };
     }

@@ -43,7 +43,7 @@
                 <template x-if="spoilerAnime === null">
                     <span class="flex items-center justify-center w-10 h-14 shrink-0">
                         <x-feed.composer.title-image
-                            type="{ anime: 'Anime', manga: 'Manga', game: 'Game' }[subject.imageType]"
+                            type="{ anime: 'Anime', manga: 'Manga', game: 'Game', 'live-action': 'LiveAction' }[subject.imageType]"
                             image="subject.imageURL"
                         />
                     </span>

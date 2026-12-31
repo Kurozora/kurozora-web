@@ -8,12 +8,14 @@ use App\Enums\ScheduledNotificationType;
 use App\Enums\UserLibraryStatus;
 use App\Models\Anime;
 use App\Models\Episode;
+use App\Models\LiveAction;
 use App\Models\ScheduledNotification;
 use App\Models\User;
 use App\Models\UserLibrary;
 use App\Models\UserReminder;
 use App\Notifications\NewEpisode;
 use App\Notifications\NewEpisodes;
+use App\Notifications\NewLiveActionEpisode;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Collection;
@@ -91,7 +93,7 @@ class DispatchScheduledNotifications extends Command
         $isScoped = $this->option('user') !== null;
 
         foreach ($groups as $group) {
-            $this->notifyTrackers($group['anime'], $group['episodes']);
+            $this->notifyTrackers($group['anime'], $this->buildNotification($group['anime'], $group['episodes']));
 
             foreach ($group['plans'] as $plan) {
                 $dispatchedCount++;
@@ -105,6 +107,8 @@ class DispatchScheduledNotifications extends Command
                 $plan->save();
             }
         }
+
+        $dispatchedCount += $this->dispatchLiveActionPlans($now, $isScoped);
 
         $this->info($isScoped
             ? 'Test run for user ' . $this->option('user') . ': processed ' . $dispatchedCount . ' due plan(s) and left them pending. The count spans every user, so check the notifications table for actual deliveries.'
@@ -171,22 +175,69 @@ class DispatchScheduledNotifications extends Command
     }
 
     /**
-     * Notify the users actively tracking the anime of its aired episode(s).
+     * Dispatch the due live action plans and settle the ones that must not fire.
      *
-     * @param Anime $anime
-     * @param array $episodes
+     * @param Carbon $now
+     * @param bool   $isScoped
+     *
+     * @return int
+     */
+    private function dispatchLiveActionPlans(Carbon $now, bool $isScoped): int
+    {
+        $dispatchedCount = 0;
+        $duePlans = ScheduledNotification::where('type', '=', ScheduledNotificationType::NewLiveActionEpisode)
+            ->where('status', '=', ScheduledNotificationStatus::Pending)
+            ->where('scheduled_at', '<=', $now)
+            ->with(['subject' => function ($morphTo) {
+                $morphTo->constrain([
+                    LiveAction::class => fn ($query) => $query->with('media'),
+                ]);
+            }])
+            ->orderBy('scheduled_at')
+            ->limit(self::BATCH_LIMIT)
+            ->get();
+
+        foreach ($duePlans as $plan) {
+            $liveAction = $plan->subject;
+            $releaseDay = $plan->scheduled_at->copy()->setTimezone('Asia/Tokyo')->toDateString();
+
+            if (!$liveAction instanceof LiveAction || !$liveAction->isReleasedOn($releaseDay) || $plan->scheduled_at->lt($now->copy()->subDay())) {
+                $plan->status = ScheduledNotificationStatus::Superseded();
+                $plan->save();
+                continue;
+            }
+
+            $isPremiere = $liveAction->started_at->toDateString() === $releaseDay;
+            $this->notifyTrackers($liveAction, new NewLiveActionEpisode($liveAction, $isPremiere));
+            $dispatchedCount++;
+
+            if ($isScoped) {
+                continue;
+            }
+
+            $plan->status = ScheduledNotificationStatus::Dispatched();
+            $plan->dispatched_at = $now;
+            $plan->save();
+        }
+
+        return $dispatchedCount;
+    }
+
+    /**
+     * Notify the users actively tracking the title of its release.
+     *
+     * @param Anime|LiveAction                            $title
+     * @param NewEpisode|NewEpisodes|NewLiveActionEpisode $notification
      *
      * @return void
      */
-    private function notifyTrackers(Anime $anime, array $episodes): void
+    private function notifyTrackers(Anime|LiveAction $title, NewEpisode|NewEpisodes|NewLiveActionEpisode $notification): void
     {
-        $notification = $this->buildNotification($anime, $episodes);
-
         $libraryTable = UserLibrary::TABLE_NAME;
         $remindersTable = UserReminder::TABLE_NAME;
 
-        UserLibrary::where($libraryTable . '.trackable_type', '=', $anime->getMorphClass())
-            ->where($libraryTable . '.trackable_id', '=', $anime->getKey())
+        UserLibrary::where($libraryTable . '.trackable_type', '=', $title->getMorphClass())
+            ->where($libraryTable . '.trackable_id', '=', $title->getKey())
             ->whereIn($libraryTable . '.status', $this->notifiableStatuses)
             ->join($remindersTable, function ($join) use ($remindersTable, $libraryTable) {
                 $join->on($remindersTable . '.user_id', '=', $libraryTable . '.user_id')

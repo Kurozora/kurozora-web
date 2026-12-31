@@ -7,6 +7,7 @@ use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Genre;
 use App\Models\Manga;
 use App\Models\MediaSong;
@@ -40,6 +41,7 @@ final class StaffSubjectSearch
             Anime::class => __('Anime'),
             Manga::class => __('Manga'),
             Game::class => __('Game'),
+            LiveAction::class => __('Live Action'),
             Character::class => __('Character'),
             Person::class => __('Person'),
             Studio::class => __('Studio'),
@@ -69,7 +71,7 @@ final class StaffSubjectSearch
         }
 
         $subjects = match ($modelClass) {
-            Anime::class, Manga::class, Game::class => null,
+            Anime::class, Manga::class, Game::class, LiveAction::class => null,
             Person::class => EntryPresentation::whereNameMatches(Person::query(), $search, EntryPresentation::PERSON_NAMES)->with(EntryPresentation::withImages(MediaCollection::Profile))->limit(self::LIMIT)->get(),
             Character::class => EntryPresentation::whereNameMatches(Character::query(), $search, [], ['name'])->with(['translation', ...EntryPresentation::withImages(MediaCollection::Profile)])->limit(self::LIMIT)->get(),
             Studio::class => EntryPresentation::whereNameMatches(Studio::query(), $search, ['name'])->with(EntryPresentation::withImages(MediaCollection::Profile))->limit(self::LIMIT)->get(),
@@ -123,6 +125,7 @@ final class StaffSubjectSearch
             $subject instanceof Anime => route('anime.details', $subject),
             $subject instanceof Manga => route('manga.details', $subject),
             $subject instanceof Game => route('games.details', $subject),
+            $subject instanceof LiveAction => route('live-action.details', $subject),
             $subject instanceof Character => route('characters.details', $subject),
             $subject instanceof Person => route('people.details', $subject),
             $subject instanceof Studio => route('studios.details', $subject),
@@ -144,7 +147,7 @@ final class StaffSubjectSearch
     private static function eagerLoads(string $modelClass): array
     {
         return match ($modelClass) {
-            Anime::class, Manga::class, Game::class => ['translation', ...EntryPresentation::withImages(MediaCollection::Poster)],
+            Anime::class, Manga::class, Game::class, LiveAction::class => ['translation', ...EntryPresentation::withImages(MediaCollection::Poster)],
             Person::class, Studio::class => EntryPresentation::withImages(MediaCollection::Profile),
             Character::class => ['translation', ...EntryPresentation::withImages(MediaCollection::Profile)],
             Song::class => ['translation', ...EntryPresentation::withImages(MediaCollection::Artwork)],

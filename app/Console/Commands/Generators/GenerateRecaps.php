@@ -13,6 +13,7 @@ use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
 use App\Models\Genre;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\MediaCast;
 use App\Models\MediaGenre;
@@ -87,7 +88,7 @@ class GenerateRecaps extends Command
      *
      * @var array
      */
-    const array TRACKABLE_TYPES = [Anime::class, Manga::class, Game::class];
+    const array TRACKABLE_TYPES = [Anime::class, Manga::class, Game::class, LiveAction::class];
 
     /**
      * The library statuses that don't count as tracking a title.
@@ -110,6 +111,7 @@ class GenerateRecaps extends Command
         Anime::class => 'started_at',
         Manga::class => 'started_at',
         Game::class => 'published_at',
+        LiveAction::class => 'started_at',
     ];
 
     /**
@@ -412,6 +414,7 @@ class GenerateRecaps extends Command
             $columns = match ($type) {
                 Manga::class => ['id', 'duration', 'chapter_count', 'page_count', $releaseDateColumn],
                 Game::class => ['id', 'duration', $releaseDateColumn],
+                LiveAction::class => ['id', 'duration', 'episode_count', $releaseDateColumn],
                 default => ['id', $releaseDateColumn],
             };
 
@@ -426,6 +429,7 @@ class GenerateRecaps extends Command
                             'duration' => (int) ($title->duration ?? 0),
                             'chapter_count' => (int) ($title->chapter_count ?? 0),
                             'page_count' => (int) ($title->page_count ?? 0),
+                            'episode_count' => (int) ($title->episode_count ?? 0),
                             'released_in' => $title->{$releaseDateColumn} === null ? null : (int) substr($title->{$releaseDateColumn}, 0, 4),
                         ];
                     });
@@ -774,7 +778,12 @@ class GenerateRecaps extends Command
                 continue;
             }
 
-            $totalPartsCount[$type] += $type === Manga::class ? $measure['chapter_count'] : 0;
+            $isCompleted = $entry['status'] == UserLibraryStatus::Completed;
+            $totalPartsCount[$type] += match ($type) {
+                Manga::class => $measure['chapter_count'],
+                LiveAction::class => $isCompleted ? $measure['episode_count'] : 0,
+                default => 0,
+            };
 
             // Ignored titles don't count toward favorite genres and themes
             if ($entry['status'] != UserLibraryStatus::Ignored) {
@@ -787,10 +796,10 @@ class GenerateRecaps extends Command
                 }
             }
 
-            $isCompleted = $entry['status'] == UserLibraryStatus::Completed;
             $duration = match ($type) {
                 Manga::class => $measure['duration'] * $measure['page_count'],
                 Game::class => $measure['duration'],
+                LiveAction::class => $measure['duration'] * max(1, $measure['episode_count']),
                 default => 0,
             };
 
@@ -806,6 +815,10 @@ class GenerateRecaps extends Command
                 ],
                 Game::class => [
                     'count' => 1,
+                    'duration' => $isCompleted ? $duration : 0,
+                ],
+                LiveAction::class => [
+                    'count' => $isCompleted ? $measure['episode_count'] : 0,
                     'duration' => $isCompleted ? $duration : 0,
                 ],
                 default => [

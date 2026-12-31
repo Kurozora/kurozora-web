@@ -93,7 +93,7 @@ Route::prefix('/manga')
                     ->name('.details');
 
                 Route::get('/sections/{section}', [SectionController::class, 'manga'])
-                    ->where('section', 'cast|staff|studios|more-by-studio|related-manga|related-anime|related-games|reviews')
+                    ->where('section', 'cast|staff|studios|more-by-studio|related-manga|related-anime|related-games|related-live-action|reviews')
                     ->middleware('auth')
                     ->name('.section');
 
@@ -128,6 +128,10 @@ Route::prefix('/manga')
                 Route::get('/related-games', [TitleRelationController::class, 'games'])
                     ->defaults('kind', UserLibraryKind::Manga)
                     ->name('.related-games');
+
+                Route::get('/related-live-action', [TitleRelationController::class, 'liveAction'])
+                    ->defaults('kind', UserLibraryKind::Manga)
+                    ->name('.related-live-action');
 
                 Route::get('/related-mangas', [TitleRelationController::class, 'manga'])
                     ->defaults('kind', UserLibraryKind::Manga)

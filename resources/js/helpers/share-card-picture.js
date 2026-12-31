@@ -234,7 +234,7 @@ export default class ShareCardPicture {
         const frame = this.#frame(element)
         const { objectPosition } = getComputedStyle(image)
         const position = objectPosition.split(' ').map((value) => value.endsWith('%') ? parseFloat(value) / 100 : 0.5)
-        const shadow = getComputedStyle(element).boxShadow.match(/^(.+?\)) \S+ (\S+)px (\S+)px/) ?? (shape === 'book' ? [null, 'rgb(0 0 0 / 50%)', 12, 36] : null)
+        const shadow = getComputedStyle(element).boxShadow.match(/^(.+?\)) \S+ (\S+)px (\S+)px/) ?? (['book', 'film'].includes(shape) ? [null, 'rgb(0 0 0 / 50%)', 12, 36] : null)
         this.#images.set(image.src, null)
 
         this.#steps.push((context) => {
@@ -244,7 +244,7 @@ export default class ShareCardPicture {
                 context.shadowOffsetY = Number(shadow[2]) * ShareCardPicture.#scale
                 context.shadowBlur = Number(shadow[3]) * ShareCardPicture.#scale
                 context.fillStyle = '#454f63'
-                context.fill(CardCanvas.roundedPath(...frame, frame[2] * CardCanvas.radii[shape]))
+                context.fill(CardCanvas.artworkPath(shape, frame), 'evenodd')
                 context.restore()
             }
 

@@ -23,7 +23,13 @@
                         </x-book-cover>
                     </template>
 
-                    <template x-if="poll.subjects[{{ $index }}] !== null && poll.subjects[{{ $index }}].type !== 'Manga'">
+                    <template x-if="poll.subjects[{{ $index }}]?.type === 'LiveAction'">
+                        <x-film-cover class="pointer-events-none" style="width: 1.75rem; height: 2.5rem;">
+                            <img class="h-full w-full object-cover" alt="" x-bind:src="poll.subjects[{{ $index }}]?.image">
+                        </x-film-cover>
+                    </template>
+
+                    <template x-if="poll.subjects[{{ $index }}] !== null && !['Manga', 'LiveAction'].includes(poll.subjects[{{ $index }}].type)">
                         <img
                             class="object-cover pointer-events-none"
                             alt=""

@@ -10,16 +10,17 @@ use App\Http\Requests\GetUserReminderRequest;
 use App\Http\Resources\AnimeResourceBasic;
 use App\Http\Resources\GameResourceBasic;
 use App\Http\Resources\LiteratureResourceBasic;
+use App\Http\Resources\LiveActionResourceBasic;
 use App\Models\Anime;
 use App\Models\Episode;
-use App\Models\Game;
-use App\Models\Manga;
+use App\Models\LiveAction;
 use App\Models\UserLibrary;
 use App\Models\UserReminder;
 use App\Rules\ValidateModelIsTracked;
 use App\Traits\Model\Remindable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -44,14 +45,10 @@ class UserReminderController extends Controller
         $user = auth()->user();
 
         // Get morph class
-        $morphClass = match ($library) {
-            UserLibraryKind::Manga => Manga::class,
-            UserLibraryKind::Game => Game::class,
-            default => Anime::class,
-        };
+        $morphClass = UserLibraryKind::modelClass($library);
 
         // Paginate the reminded model
-        $userReminders = $user->whereReminded($morphClass)
+        $userReminders = UserLibraryKind::constrain($user->whereReminded($morphClass), $library)
             ->when(auth()->user() !== $user, function (Builder $query) use ($user) {
                 $query->join(UserLibrary::TABLE_NAME, UserReminder::TABLE_NAME . '.remindable_id', '=', UserLibrary::TABLE_NAME . '.trackable_id')
                     ->whereColumn(UserLibrary::TABLE_NAME . '.trackable_type', '=', UserReminder::TABLE_NAME . '.remindable_type')
@@ -91,6 +88,7 @@ class UserReminderController extends Controller
         $data = match ($library) {
             UserLibraryKind::Manga => ['literatures' => LiteratureResourceBasic::collection($userReminders)],
             UserLibraryKind::Game => ['games' => GameResourceBasic::collection($userReminders)],
+            UserLibraryKind::LiveAction => ['liveActions' => LiveActionResourceBasic::collection($userReminders)],
             default => ['shows' => AnimeResourceBasic::collection($userReminders)],
         };
 
@@ -118,11 +116,7 @@ class UserReminderController extends Controller
 
         // Get the models
         $libraryKind = UserLibraryKind::fromValue((int) $data['library']);
-        $modelClass = match ($libraryKind->value) {
-            UserLibraryKind::Manga => Manga::class,
-            UserLibraryKind::Game => Game::class,
-            default => Anime::class,
-        };
+        $modelClass = UserLibraryKind::modelClass($libraryKind->value);
         $modelIDs = $data['model_ids'] ?? [$data['model_id']];
         $models = $modelClass::withoutGlobalScopes()
             ->whereIn('id', $modelIDs)
@@ -187,21 +181,24 @@ class UserReminderController extends Controller
 
         $user = $user->load([
             'reminders' => function ($query) use ($whereBetween) {
-                $query->where('remindable_type', '=', Anime::class)
+                $query->whereIn('remindable_type', [Anime::class, LiveAction::class])
                     ->with([
-                        'remindable' => function ($query) use ($whereBetween) {
-                            $query->with([
-                                'translation',
-                                'episodes' => function ($query) use ($whereBetween) {
-                                    $query->with(['translation'])
-                                        ->whereBetween(Episode::TABLE_NAME . '.started_at', $whereBetween);
-                                }
+                        'remindable' => function (MorphTo $morphTo) use ($whereBetween) {
+                            $morphTo->morphWith([
+                                Anime::class => [
+                                    'translation',
+                                    'episodes' => function ($query) use ($whereBetween) {
+                                        $query->with(['translation'])
+                                            ->whereBetween(Episode::TABLE_NAME . '.started_at', $whereBetween);
+                                    },
+                                ],
+                                LiveAction::class => ['translation'],
                             ]);
-                        }
+                        },
                     ]);
             },
         ]);
-        $calendarExportStream = $user->getCalendar();
+        $calendarExportStream = $user->getCalendar($startDate, $endDate);
 
         // Headers to return for the download
         $headers = [

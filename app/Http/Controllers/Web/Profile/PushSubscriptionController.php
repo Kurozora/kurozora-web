@@ -8,9 +8,11 @@ use App\Http\Requests\CreatePushSubscriptionRequest;
 use App\Http\Requests\DeletePushSubscriptionRequest;
 use App\Models\Anime;
 use App\Models\Episode;
+use App\Models\LiveAction;
 use App\Models\PushSubscription;
 use App\Models\Season;
 use App\Notifications\NewEpisode;
+use App\Notifications\NewLiveActionEpisode;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -85,13 +87,22 @@ class PushSubscriptionController extends Controller
             ->with(['media', 'anime' => fn ($query) => $query->with('media')])
             ->first();
 
-        if ($episode === null) {
-            Log::info('Test reminder skipped: no upcoming episode is reminded.');
+        $liveAction = $episode !== null ? null : LiveAction::whereIn('id', $user->reminders()
+            ->where('remindable_type', '=', LiveAction::class)
+            ->select('remindable_id'))
+            ->with('media')
+            ->get()
+            ->filter(fn (LiveAction $liveAction) => $liveAction->broadcast_date !== null)
+            ->sortBy('broadcast_date')
+            ->first();
+
+        if ($episode === null && $liveAction === null) {
+            Log::info('Test reminder skipped: no upcoming release is reminded.');
             return response()->noContent();
         }
 
-        $anime = $episode->anime;
-        $notification = new NewEpisode($episode->public_id, $episode->number, $anime->slug, $anime->translations()->whereNotNull('title')->pluck('title', 'locale')->all(), $anime->original_title, $anime->getFirstMediaFullUrl(MediaCollection::Poster()), $episode->getFirstMediaFullUrl(MediaCollection::Banner()));
+        $anime = $episode?->anime;
+        $notification = $liveAction !== null ? new NewLiveActionEpisode($liveAction, $liveAction->started_at->isFuture()) : new NewEpisode($episode->public_id, $episode->number, $anime->slug, $anime->translations()->whereNotNull('title')->pluck('title', 'locale')->all(), $anime->original_title, $anime->getFirstMediaFullUrl(MediaCollection::Poster()), $episode->getFirstMediaFullUrl(MediaCollection::Banner()));
         $reports = app(WebPushChannel::class)->send(Notification::route('WebPush', new EloquentCollection([$subscription])), $notification);
 
         foreach ($reports as $report) {

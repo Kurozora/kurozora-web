@@ -1,4 +1,4 @@
-@props(['animes' => [], 'relatedAnimes' => [], 'mangas' => [], 'relatedMangas' => [], 'games' => [], 'relatedGames' => [], 'page' => 1, 'perPage' => 25, 'trackingEnabled' => true, 'showsSchedule' => false, 'isRanked' => false, 'isRow' => true, 'safeAreaInsetEnabled' => true, 'marksLibrary' => false, 'details' => []])
+@props(['animes' => [], 'relatedAnimes' => [], 'mangas' => [], 'relatedMangas' => [], 'games' => [], 'relatedGames' => [], 'liveActions' => [], 'relatedLiveActions' => [], 'page' => 1, 'perPage' => 25, 'trackingEnabled' => true, 'showsSchedule' => false, 'isRanked' => false, 'isRow' => true, 'safeAreaInsetEnabled' => true, 'marksLibrary' => false, 'details' => []])
 
 @if (!empty($animes) || !empty($relatedAnimes))
     <x-rows.container :is-row="$isRow" :safe-area-inset-enabled="$safeAreaInsetEnabled" {{ $attributes }}>
@@ -18,6 +18,16 @@
 
         @foreach ($relatedGames as $index => $game)
             <x-lockups.small-lockup :game="$game->related" :relation="$game->relation" :rank="($page - 1) * $perPage + $index + 1" :tracking-enabled="$trackingEnabled" :shows-schedule="$showsSchedule" :is-ranked="$isRanked" :is-row="$isRow" />
+        @endforeach
+    </x-rows.container>
+@elseif (!empty($liveActions) || !empty($relatedLiveActions))
+    <x-rows.container :is-row="$isRow" :safe-area-inset-enabled="$safeAreaInsetEnabled" {{ $attributes }}>
+        @foreach ($liveActions as $index => $liveAction)
+            <x-lockups.small-lockup :live-action="$liveAction" :rank="($page - 1) * $perPage + $index + 1" :detail="$details[$liveAction->id] ?? null" :tracking-enabled="$trackingEnabled" :shows-schedule="$showsSchedule" :is-ranked="$isRanked" :is-row="$isRow" :in-library="$marksLibrary && $liveAction->library->isNotEmpty()" />
+        @endforeach
+
+        @foreach ($relatedLiveActions as $index => $liveAction)
+            <x-lockups.small-lockup :live-action="$liveAction->related" :relation="$liveAction->relation" :rank="($page - 1) * $perPage + $index + 1" :tracking-enabled="$trackingEnabled" :shows-schedule="$showsSchedule" :is-ranked="$isRanked" :is-row="$isRow" />
         @endforeach
     </x-rows.container>
 @elseif (!empty($mangas) || !empty($relatedMangas))

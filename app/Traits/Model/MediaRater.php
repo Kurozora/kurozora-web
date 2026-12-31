@@ -4,6 +4,7 @@ namespace App\Traits\Model;
 
 use App\Enums\ParentalGuideReaction;
 use App\Enums\RatingCategory;
+use App\Enums\UserLibraryKind;
 use App\Models\Anime;
 use App\Models\MediaRating;
 use App\Models\RatingCategoryScore;
@@ -111,23 +112,23 @@ trait MediaRater
     }
 
     /**
-     * Removes the user's media ratings, optionally limited to a single morph type.
+     * Removes the user's ratings of the given library kind.
      *
-     * @param null|string $type
+     * @param int|null $kind
      *
      * @return bool
      * @throws ConnectionException
      */
-    public function clearRatings(?string $type = null): bool
+    public function clearRatings(?int $kind = null): bool
     {
         $affected = (bool) $this->mediaRatings()
             ->withoutGlobalScope(MorphTvRatingScope::class)
-            ->when($type != null, function ($query) use ($type) {
-                $query->where('model_type', '=', $type);
+            ->when($kind !== null, function ($query) use ($kind) {
+                UserLibraryKind::constrainMorph($query, $kind, 'model_type', 'model_id');
             })
             ->delete();
 
-        UserLibraryTouch::touchAll($this->id, $type);
+        UserLibraryTouch::touchAll($this->id, $kind === null ? null : UserLibraryKind::modelClass($kind));
 
         return $affected;
     }

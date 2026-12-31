@@ -6,6 +6,7 @@ use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Song;
@@ -73,6 +74,7 @@ class MediaSection extends Component
             Person::class => __('People'),
             Manga::class => __('Manga'),
             Game::class => __('Games'),
+            LiveAction::class => __('Live Action'),
             Song::class => __('Songs'),
         };
         $this->seeAllUrl = match ($type) {
@@ -81,6 +83,7 @@ class MediaSection extends Component
             Person::class => route('characters.people', $character),
             Manga::class => route('characters.manga', $character),
             Game::class => route('characters.games', $character),
+            LiveAction::class => route('characters.live-action', $character),
             Song::class => route('characters.songs', $character),
         };
         $this->refreshUrl = match ($type) {
@@ -89,6 +92,7 @@ class MediaSection extends Component
             Person::class => route('characters.section', [$character, 'people'], false),
             Manga::class => route('characters.section', [$character, 'manga'], false),
             Game::class => route('characters.section', [$character, 'games'], false),
+            LiveAction::class => route('characters.section', [$character, 'live-action'], false),
             Song::class => route('characters.section', [$character, 'songs'], false),
         };
         $this->models = $this->loadModels();
@@ -167,6 +171,15 @@ class MediaSection extends Component
                 ->limit(Character::MAXIMUM_RELATIONSHIPS_LIMIT)
                 ->get(),
             Game::class => $this->character->games()
+                ->with(['genres', 'media', 'mediaStat', 'themes', 'translation'])
+                ->when(auth()->user(), function ($query, $user) {
+                    $query->with(['library' => function ($query) use ($user) {
+                        $query->where('user_id', '=', $user->id);
+                    }]);
+                })
+                ->limit(Character::MAXIMUM_RELATIONSHIPS_LIMIT)
+                ->get(),
+            LiveAction::class => $this->character->liveActions()
                 ->with(['genres', 'media', 'mediaStat', 'themes', 'translation'])
                 ->when(auth()->user(), function ($query, $user) {
                     $query->with(['library' => function ($query) use ($user) {

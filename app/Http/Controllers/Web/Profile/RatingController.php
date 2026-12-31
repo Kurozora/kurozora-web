@@ -53,6 +53,7 @@ class RatingController extends Controller
             ReviewKind::Anime => 'Anime',
             ReviewKind::Manga => 'Manga',
             ReviewKind::Game => 'Games',
+            ReviewKind::LiveAction => 'Live Action',
             ReviewKind::Episode => 'Episodes',
             ReviewKind::Song => 'Songs',
             ReviewKind::Character => 'Characters',

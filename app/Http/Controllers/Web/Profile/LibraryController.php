@@ -46,7 +46,8 @@ class LibraryController extends Controller
         return match ($kind) {
             UserLibraryKind::Anime => to_route('profile.anime.library', $data),
             UserLibraryKind::Manga => to_route('profile.manga.library', $data),
-            UserLibraryKind::Game  => to_route('profile.games.library', $data),
+            UserLibraryKind::Game => to_route('profile.games.library', $data),
+            UserLibraryKind::LiveAction => to_route('profile.live-action.library', $data),
         };
     }
 
@@ -124,6 +125,12 @@ class LibraryController extends Controller
                 'randomLabel' => 'random game from ' . $statusSlug . ' library',
                 'canonicalUrl' => $user ? route('profile.games.library', $user) : route('gamelist'),
             ],
+            UserLibraryKind::LiveAction => [
+                'title' => __('Live Action Library'),
+                'randomUrl' => $user ? route('profile.live-action.library.random', $user) : route('live-action.details', '__key__', false),
+                'randomLabel' => 'random live action from ' . $statusSlug . ' library',
+                'canonicalUrl' => $user ? route('profile.live-action.library', $user) : route('liveactionlist'),
+            ],
         };
 
         if ($user) {
@@ -164,7 +171,7 @@ class LibraryController extends Controller
     {
         $status = $this->status($request, $kind);
 
-        $item = app(UserListRandomService::class)->library($user, $this->modelClass($kind), $status->value);
+        $item = app(UserListRandomService::class)->library($user, $kind, $status->value);
 
         if ($item === null) {
             return back();
@@ -174,6 +181,7 @@ class LibraryController extends Controller
             UserLibraryKind::Anime => to_route('anime.details', $item),
             UserLibraryKind::Manga => to_route('manga.details', $item),
             UserLibraryKind::Game => to_route('games.details', $item),
+            UserLibraryKind::LiveAction => to_route('live-action.details', $item),
         };
     }
 
@@ -224,7 +232,7 @@ class LibraryController extends Controller
     protected function statuses(int $kind): array
     {
         return match ($kind) {
-            UserLibraryKind::Anime => UserLibraryStatus::asAnimeSelectArray(),
+            UserLibraryKind::Anime, UserLibraryKind::LiveAction => UserLibraryStatus::asAnimeSelectArray(),
             UserLibraryKind::Manga => UserLibraryStatus::asMangaSelectArray(),
             UserLibraryKind::Game => UserLibraryStatus::asGameSelectArray(),
         };
@@ -241,7 +249,7 @@ class LibraryController extends Controller
     protected function statusDescription(int $kind, int $status): string
     {
         return match ($kind) {
-            UserLibraryKind::Anime => UserLibraryStatus::getAnimeDescription($status),
+            UserLibraryKind::Anime, UserLibraryKind::LiveAction => UserLibraryStatus::getAnimeDescription($status),
             UserLibraryKind::Manga => UserLibraryStatus::getMangaDescription($status),
             UserLibraryKind::Game => UserLibraryStatus::getGameDescription($status),
         };

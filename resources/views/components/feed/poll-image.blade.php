@@ -6,9 +6,10 @@
         \App\Enums\MentionableType::Anime => \App\Enums\UserLibraryKind::Anime,
         \App\Enums\MentionableType::Manga => \App\Enums\UserLibraryKind::Manga,
         \App\Enums\MentionableType::Game => \App\Enums\UserLibraryKind::Game,
+        \App\Enums\MentionableType::LiveAction => \App\Enums\UserLibraryKind::LiveAction,
         default => null,
     };
-    $width = in_array($kind, [\App\Enums\UserLibraryKind::Anime, \App\Enums\UserLibraryKind::Manga], true)
+    $width = in_array($kind, [\App\Enums\UserLibraryKind::Anime, \App\Enums\UserLibraryKind::Manga, \App\Enums\UserLibraryKind::LiveAction], true)
         ? "calc($height * 0.7)"
         : $height;
     $sizeStyle = "width: $width; height: $height;";

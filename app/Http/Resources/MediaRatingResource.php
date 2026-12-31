@@ -6,6 +6,7 @@ use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\MediaRating;
 use App\Models\Person;
@@ -77,6 +78,12 @@ class MediaRatingResource extends JsonResource
                 return [
                     'games' => [
                         'data' => GameResourceIdentity::collection([$this->resource->model_id])
+                    ]
+                ];
+            case LiveAction::class:
+                return [
+                    'liveActions' => [
+                        'data' => LiveActionResourceIdentity::collection([$this->resource->model_id])
                     ]
                 ];
             case Manga::class:

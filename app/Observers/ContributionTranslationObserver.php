@@ -14,6 +14,8 @@ use App\Models\Game;
 use App\Models\GameTranslation;
 use App\Models\Genre;
 use App\Models\GenreTranslation;
+use App\Models\LiveAction;
+use App\Models\LiveActionTranslation;
 use App\Models\Manga;
 use App\Models\MangaTranslation;
 use App\Models\Platform;
@@ -41,6 +43,7 @@ class ContributionTranslationObserver
         EpisodeTranslation::class => Episode::class,
         MangaTranslation::class => Manga::class,
         GameTranslation::class => Game::class,
+        LiveActionTranslation::class => LiveAction::class,
         CharacterTranslation::class => Character::class,
         PlatformTranslation::class => Platform::class,
         SongTranslation::class => Song::class,

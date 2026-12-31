@@ -4,6 +4,7 @@ namespace App\Livewire\Edit;
 
 use App\Models\Anime;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Studio;
@@ -118,6 +119,7 @@ class EntryRefresh extends Component
             $this->entry instanceof Anime => route('anime.edit', $this->entry),
             $this->entry instanceof Manga => route('manga.edit', $this->entry),
             $this->entry instanceof Game => route('games.edit', $this->entry),
+            $this->entry instanceof LiveAction => route('live-action.edit', $this->entry),
             $this->entry instanceof Person => route('people.edit', $this->entry),
             $this->entry instanceof Studio => route('studios.edit', $this->entry),
             default => route('characters.edit', $this->entry),

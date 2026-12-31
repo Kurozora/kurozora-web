@@ -1,6 +1,6 @@
 <x-base-layout>
     <x-slot:title>
-        {{ __(':x Top Charts on :y', ['x' => ucfirst($chartKind), 'y' => config('app.name')]) }}
+        {{ __(':x Top Charts on :y', ['x' => str($chartKind)->headline(), 'y' => config('app.name')]) }}
     </x-slot:title>
 
     <x-slot:description>
@@ -8,7 +8,7 @@
     </x-slot:description>
 
     <x-slot:meta>
-        <meta property="og:title" content="{{ __(':x Top Charts on :y', ['x' => ucfirst($chartKind), 'y' => config('app.name')]) }} — {{ config('app.name') }}" />
+        <meta property="og:title" content="{{ __(':x Top Charts on :y', ['x' => str($chartKind)->headline(), 'y' => config('app.name')]) }} — {{ config('app.name') }}" />
         <meta property="og:description" content="{{ __('Browse the top free anime on :x, like One Piece, Attack on Titan, Demon Slayer, My Hero Academia, Bleach and more!', ['x' => config('app.name')]) }}" />
         <meta property="og:image" content="{{ asset('images/promotional/social_preview_icon_only.webp') }}" />
         <meta property="og:type" content="website" />
@@ -25,7 +25,7 @@
                 <div>
                     <div class="flex gap-1 pl-4 pr-4">
                         <div class="flex flex-wrap items-center w-full">
-                            <h1 class="text-2xl font-bold">{{ __(':x Top Charts', ['x' => ucfirst($chartKind)]) }}</h1>
+                            <h1 class="text-2xl font-bold">{{ __(':x Top Charts', ['x' => str($chartKind)->headline()]) }}</h1>
                         </div>
 
                         <div class="flex flex-wrap flex-1 justify-end items-center w-full">

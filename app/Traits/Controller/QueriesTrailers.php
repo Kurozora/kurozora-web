@@ -39,7 +39,9 @@ trait QueriesTrailers
         $releaseDateColumn = $kind === UserLibraryKind::Game ? 'published_at' : 'started_at';
         $user = auth()->user();
 
-        return Video::whereHasMorph('videoable', [$modelClass], function (Builder $query) use ($modelClass, $sort, $parentIds, $releaseDateColumn) {
+        return Video::whereHasMorph('videoable', [$modelClass], function (Builder $query) use ($kind, $modelClass, $sort, $parentIds, $releaseDateColumn) {
+            UserLibraryKind::constrain($query, $kind);
+
             if ($sort === TrailerSort::MostAnticipated) {
                 $query->whereDate($modelClass::TABLE_NAME . '.' . $releaseDateColumn, '>', today());
             }

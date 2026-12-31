@@ -3,7 +3,7 @@
         <section class="flex flex-col gap-4 pt-4 pb-4 pl-4 pr-4 bg-secondary rounded-xl">
             <x-segmented-control
                 :label="__('Kind')"
-                :options="['anime' => __('Anime'), 'manga' => __('Manga'), 'games' => __('Games')]"
+                :options="['anime' => __('Anime'), 'manga' => __('Manga'), 'games' => __('Games'), 'live-action' => __('Live Action')]"
                 :selected="$kind"
                 wire-model="kind"
             />

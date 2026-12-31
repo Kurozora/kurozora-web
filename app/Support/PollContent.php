@@ -34,7 +34,7 @@ class PollContent
             return match (true) {
                 $options->count() === 2 && $types->count() === 2 => PollKind::Pair(),
                 $areAll([MentionableType::Song]) => PollKind::Songs(),
-                $areAll([MentionableType::Anime, MentionableType::Manga, MentionableType::Game]) => PollKind::Titles(),
+                $areAll([MentionableType::Anime, MentionableType::Manga, MentionableType::Game, MentionableType::LiveAction]) => PollKind::Titles(),
                 $areAll([MentionableType::Character, MentionableType::Person, MentionableType::Studio]) => PollKind::Faces(),
                 default => PollKind::Mixed(),
             };

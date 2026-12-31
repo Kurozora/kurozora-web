@@ -15,6 +15,7 @@
         @switch ($kind)
             @case ('anime')
             @case ('game')
+            @case ('live-action')
             @case ('episode')
                 <meta property="video:duration" content="{{ $reviewable->duration }}" />
                 <meta property="video:release_date" content="{{ $reviewable->started_at?->toIso8601String() }}" />

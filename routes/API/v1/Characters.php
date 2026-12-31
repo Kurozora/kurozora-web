@@ -140,6 +140,10 @@ Route::prefix('/characters')
                     ->middleware('auth.kurozora:optional')
                     ->name('.games');
 
+                Route::get('/live-action', [CharacterController::class, 'liveActions'])
+                    ->middleware('auth.kurozora:optional')
+                    ->name('.live-action');
+
                 Route::get('/songs', [CharacterController::class, 'songs'])
                     ->middleware('auth.kurozora:optional')
                     ->name('.songs');

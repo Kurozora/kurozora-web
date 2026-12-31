@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\MentionableType;
 use App\Enums\PostBoardKind;
+use App\Support\ClientKinds;
 use App\Support\PostCard;
 use BenSampo\Enum\Rules\EnumValue;
 use Closure;
@@ -360,6 +361,7 @@ class PostBoard extends KModel
             MentionableType::Anime => __(':x anime', ['x' => $count]),
             MentionableType::Manga => __(':x manga', ['x' => $count]),
             MentionableType::Game => trans_choice('{1} :x game|[2,*] :x games', $count, ['x' => $count]),
+            MentionableType::LiveAction => __(':x live action', ['x' => $count]),
             MentionableType::Character => trans_choice('{1} :x character|[2,*] :x characters', $count, ['x' => $count]),
             MentionableType::Person => trans_choice('{1} :x person|[2,*] :x people', $count, ['x' => $count]),
             MentionableType::Studio => trans_choice('{1} :x studio|[2,*] :x studios', $count, ['x' => $count]),
@@ -379,6 +381,7 @@ class PostBoard extends KModel
             'kind' => $this->kind->value,
             'title' => $this->title,
             'items' => $this->shownItems()
+                ->filter(fn (PostBoardItem $item) => ClientKinds::canShow($item->subject))
                 ->values()
                 ->map(fn (PostBoardItem $item) => [
                     ...PostPollOption::describe($item->subject),

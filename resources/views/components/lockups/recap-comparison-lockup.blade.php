@@ -104,6 +104,14 @@
                 >
                     <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $model->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/placeholders/anime_poster.webp') }}" @if ($posterSrcset) data-srcset="{{ $posterSrcset }}" @endif alt="{{ $model->title }} Poster" title="{{ $model->title }}">
                 </x-book-cover>
+            @elseif ($model instanceof \App\Models\LiveAction)
+                <x-film-cover
+                    class="h-28"
+                    style="aspect-ratio: 112 / 160;"
+                    :fill-style="$model->getFirstMedia(\App\Enums\MediaCollection::Poster)?->cssColorDeclarations('fill', 'background_color') ?? 'fill: var(--bg-secondary-color);'"
+                >
+                    <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $model->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/placeholders/anime_poster.webp') }}" @if ($posterSrcset) data-srcset="{{ $posterSrcset }}" @endif alt="{{ $model->title }} Poster" title="{{ $model->title }}">
+                </x-film-cover>
             @else
                 <picture
                     @class([

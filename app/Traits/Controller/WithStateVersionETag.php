@@ -3,6 +3,7 @@
 namespace App\Traits\Controller;
 
 use App\Models\User;
+use App\Support\ClientKinds;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -53,6 +54,10 @@ trait WithStateVersionETag
      */
     protected function stateVersionETag(User $user, array $fingerprint): string
     {
+        if (request()->hasHeader(ClientKinds::HEADER)) {
+            $fingerprint['clientKinds'] = ClientKinds::of();
+        }
+
         ksort($fingerprint);
 
         return '"' . sha1($user->id . ':' . $user->state_version . ':' . md5(json_encode($fingerprint))) . '"';

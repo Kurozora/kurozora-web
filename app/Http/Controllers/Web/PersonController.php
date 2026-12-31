@@ -141,6 +141,20 @@ class PersonController extends Controller
     }
 
     /**
+     * Show the live action titles a person worked on.
+     *
+     * @param Person $person
+     *
+     * @return Application|Factory|View
+     */
+    public function liveAction(Person $person): Application|Factory|View
+    {
+        return view('person.live-action', [
+            'person' => $person->load(['media']),
+        ]);
+    }
+
+    /**
      * Show the characters a person voiced.
      *
      * @param Person $person

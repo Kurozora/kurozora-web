@@ -10,9 +10,7 @@ use App\Http\Requests\GetPaginatedRequest;
 use App\Http\Resources\AnimeResourcePoster;
 use App\Http\Resources\GameResourcePoster;
 use App\Http\Resources\LiteratureResourcePoster;
-use App\Models\Anime;
-use App\Models\Game;
-use App\Models\Manga;
+use App\Http\Resources\LiveActionResourcePoster;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -91,7 +89,7 @@ class MuseumController extends Controller
      */
     private function query(int $kind): Builder
     {
-        return $this->modelClass($kind)::withoutIgnoreList();
+        return UserLibraryKind::constrain($this->modelClass($kind)::withoutIgnoreList(), $kind);
     }
 
     /**
@@ -103,11 +101,7 @@ class MuseumController extends Controller
      */
     private function modelClass(int $kind): string
     {
-        return match ($kind) {
-            UserLibraryKind::Manga => Manga::class,
-            UserLibraryKind::Game => Game::class,
-            default => Anime::class,
-        };
+        return UserLibraryKind::modelClass($kind);
     }
 
     /**
@@ -135,6 +129,7 @@ class MuseumController extends Controller
         return match ($kind) {
             UserLibraryKind::Manga => LiteratureResourcePoster::collection($entries),
             UserLibraryKind::Game => GameResourcePoster::collection($entries),
+            UserLibraryKind::LiveAction => LiveActionResourcePoster::collection($entries),
             default => AnimeResourcePoster::collection($entries),
         };
     }

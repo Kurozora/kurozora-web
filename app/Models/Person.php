@@ -565,6 +565,30 @@ class Person extends KModel implements HasMedia, Sitemapable
     }
 
     /**
+     * Returns the live action titles the person belongs to.
+     *
+     * @return Builder
+     */
+    public function liveActions(): Builder
+    {
+        $personKey = $this->getKey();
+
+        return $this->viewableViaParent(
+            LiveAction::where(function (Builder $query) use ($personKey) {
+                $query->whereIn('id', $this->castModelIDs(LiveAction::class))
+                    ->orWhereIn(
+                        'id',
+                        MediaStaff::query()
+                            ->withoutGlobalScopes()
+                            ->select('model_id')
+                            ->where('person_id', $personKey)
+                            ->where('model_type', LiveAction::class)
+                    );
+            })
+        );
+    }
+
+    /**
      * Returns the game the person belongs to.
      *
      * @return Builder

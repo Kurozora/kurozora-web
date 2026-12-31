@@ -96,6 +96,7 @@ require 'Web/Kitsu.php';
 require 'Web/Kurozora+.php';
 require 'Web/Leaderboards.php';
 require 'Web/Library.php';
+require 'Web/LiveAction.php';
 require 'Web/LiveChart.php';
 require 'Web/Manga.php';
 require 'Web/Me.php';

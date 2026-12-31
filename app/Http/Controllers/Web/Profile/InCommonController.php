@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\GetInCommonIndexRequest;
 use App\Models\Anime;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\User;
 use App\Services\TasteMatchService;
@@ -85,6 +86,7 @@ class InCommonController extends Controller
             $title instanceof Anime => to_route('anime.details', $title),
             $title instanceof Manga => to_route('manga.details', $title),
             $title instanceof Game => to_route('games.details', $title),
+            $title instanceof LiveAction => to_route('live-action.details', $title),
             default => back(),
         };
     }

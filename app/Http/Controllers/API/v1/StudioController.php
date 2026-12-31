@@ -14,12 +14,14 @@ use App\Http\Requests\SearchRequest;
 use App\Http\Resources\AnimeResourceIdentity;
 use App\Http\Resources\GameResourceIdentity;
 use App\Http\Resources\LiteratureResourceIdentity;
+use App\Http\Resources\LiveActionResourceIdentity;
 use App\Http\Resources\MediaRatingResource;
 use App\Http\Resources\MediaRatingResourceIdentity;
 use App\Http\Resources\StudioResource;
 use App\Http\Resources\StudioResourceIdentity;
 use App\Models\Anime;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\MediaRating;
 use App\Models\Studio;
@@ -312,6 +314,30 @@ class StudioController extends Controller
 
         return JSONResult::success([
             'data' => GameResourceIdentity::collection($games),
+            'next' => empty($nextPageURL) ? null : $nextPageURL
+        ]);
+    }
+
+    /**
+     * Returns the live action titles of the studio.
+     *
+     * @param GetPaginatedRequest $request
+     * @param Studio              $studio
+     *
+     * @return JsonResponse
+     */
+    public function liveActions(GetPaginatedRequest $request, Studio $studio): JsonResponse
+    {
+        $data = $request->validated();
+        $liveActions = $studio->liveActions()
+            ->addSelect(DB::raw('COALESCE(' . LiveAction::TABLE_NAME . ".started_at, '0001-01-01') as started_sort"))
+            ->orderBy('started_sort')
+            ->orderBy(LiveAction::TABLE_NAME . '.id')
+            ->cursorPaginate($data['limit'] ?? 25);
+        $nextPageURL = str_replace($request->root(), '', $liveActions->nextPageUrl() ?? '');
+
+        return JSONResult::success([
+            'data' => LiveActionResourceIdentity::collection($liveActions),
             'next' => empty($nextPageURL) ? null : $nextPageURL
         ]);
     }

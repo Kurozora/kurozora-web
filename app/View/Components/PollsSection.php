@@ -4,6 +4,7 @@ namespace App\View\Components;
 
 use App\Models\Anime;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Support\TitlePolls;
 use Illuminate\Contracts\View\View;
@@ -22,9 +23,9 @@ class PollsSection extends Component
     /**
      * Create the component.
      *
-     * @param Anime|Manga|Game $model
+     * @param Anime|Manga|Game|LiveAction $model
      */
-    public function __construct(Anime|Manga|Game $model)
+    public function __construct(Anime|Manga|Game|LiveAction $model)
     {
         $this->polls = TitlePolls::get($model);
     }

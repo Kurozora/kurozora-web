@@ -2,11 +2,15 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\MentionableType;
+use App\Enums\ShareCardKind;
+use App\Enums\SpoilerSubjectType;
 use App\Models\Post;
 use App\Models\PostBoard;
 use App\Models\PostDraft;
 use App\Models\PostPollOption;
 use App\Models\PostRecap;
+use App\Support\ClientKinds;
 use App\Support\PollRelease;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -58,7 +62,7 @@ class PostDraftResource extends JsonResource
                 'isReply' => $this->resource->is_reply,
                 'isRepost' => $this->resource->is_repost,
                 'isSpoiler' => $this->resource->is_spoiler,
-                'spoiler' => $this->resource->spoiler,
+                'spoiler' => $this->spoiler($this->resource->spoiler),
                 'scheduledAt' => $this->resource->scheduled_at?->timestamp,
                 'updatedAt' => $this->resource->updated_at->timestamp,
             ],
@@ -79,10 +83,15 @@ class PostDraftResource extends JsonResource
      */
     private function mentions(?array $mentions): array
     {
+        $shownMentions = array_filter(
+            $mentions ?? [],
+            fn (array $mention) => ClientKinds::includesLiveAction() || strcasecmp($mention['type'], MentionableType::LiveAction()->key) !== 0
+        );
+
         return array_map(fn (array $mention) => [
             'type' => $mention['type'],
             'id' => (string) $mention['id'],
-        ], array_values($mentions ?? []));
+        ], array_values($shownMentions));
     }
 
     /**
@@ -113,6 +122,20 @@ class PostDraftResource extends JsonResource
     }
 
     /**
+     * Returns what the draft spoils.
+     *
+     * @param array|null $spoiler
+     *
+     * @return array|null
+     */
+    private function spoiler(?array $spoiler): ?array
+    {
+        $isShown = ClientKinds::includesLiveAction() || ($spoiler['type'] ?? null) !== SpoilerSubjectType::LiveAction;
+
+        return $isShown ? $spoiler : null;
+    }
+
+    /**
      * Returns the card of a post of the draft.
      *
      * @param array|null $card
@@ -121,6 +144,10 @@ class PostDraftResource extends JsonResource
      */
     private function card(?array $card): ?array
     {
+        if ($card !== null && !ClientKinds::includesLiveAction() && $card['type'] === ShareCardKind::LiveAction()->clientName()) {
+            return null;
+        }
+
         return $card === null ? null : [
             'type' => $card['type'],
             'id' => $card['id'],

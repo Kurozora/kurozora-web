@@ -23,21 +23,20 @@ class ScheduleController extends Controller
      */
     public function index(Request $request): Application|Factory|View
     {
-        $type = strtolower($request->string('type', ScheduleKind::Anime()->key)->toString());
+        $kind = ScheduleKind::fromType($request->string('type')->toString());
         $date = $request->string('date', today()->toDateString())->toString();
-        $class = ScheduleKind::modelClass($type);
         $dates = $this->dates($date);
         $modelsByDate = [];
 
         foreach ($dates as $scheduleDate) {
-            $modelsByDate[$scheduleDate->toDateString()] = ScheduleSection::modelsFor($class, $scheduleDate, false);
+            $modelsByDate[$scheduleDate->toDateString()] = ScheduleSection::modelsFor($kind, $scheduleDate, false);
         }
 
         EloquentCollection::make(collect($modelsByDate)->flatten(1)->all())
-            ->load(ScheduleSection::relationsFor($class));
+            ->load(ScheduleSection::relationsFor($kind));
 
         return view('schedule.index', [
-            'class' => $class,
+            'kind' => $kind,
             'dates' => $dates,
             'modelsByDate' => $modelsByDate,
         ]);

@@ -10,6 +10,7 @@ use App\Models\Contribution;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Season;
@@ -176,7 +177,7 @@ class DeletedTitles extends Component
             ->orderByDesc('deleted_at')
             ->limit(25)
             ->get();
-        $titles = collect([Manga::class, Game::class, Person::class, Character::class])
+        $titles = collect([Manga::class, Game::class, LiveAction::class, Person::class, Character::class])
             ->flatMap(fn (string $titleClass) => $titleClass::withoutGlobalScopes()
                 ->whereNotNull((new $titleClass)->getTable() . '.deleted_at')
                 ->when($titleClass !== Person::class, fn ($query) => $query->with('translation'))
@@ -191,6 +192,7 @@ class DeletedTitles extends Component
         $editURL = fn (Model $entry) => match (true) {
             $entry instanceof Manga => route('manga.edit', $entry),
             $entry instanceof Game => route('games.edit', $entry),
+            $entry instanceof LiveAction => route('live-action.edit', $entry),
             $entry instanceof Person => route('people.edit', $entry),
             $entry instanceof Character => route('characters.edit', $entry),
             $entry instanceof Season => route('seasons.edit', $entry),

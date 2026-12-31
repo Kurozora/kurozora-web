@@ -7,6 +7,7 @@ use App\Enums\UserLibraryStatus;
 use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\PostPoll;
 use App\Models\User;
@@ -35,6 +36,7 @@ class PollRelease
             Anime::class => ['translations'],
             Manga::class => ['translations'],
             Game::class => ['translations'],
+            LiveAction::class => ['translations'],
             Episode::class => ['season.anime.translations'],
         ]);
     }
@@ -83,7 +85,7 @@ class PollRelease
         }
 
         $date = $release instanceof Game ? $release->published_at : $release->started_at;
-        $time = $release instanceof Anime ? $release->air_time : $release->publication_time;
+        $time = $release instanceof Anime || $release instanceof LiveAction ? $release->air_time : $release->publication_time;
 
         return $date === null ? null : Carbon::parse($date->toDateString(), 'Asia/Tokyo')
             ->setTimeFromTimeString($time ?? '09:00')
@@ -215,7 +217,7 @@ class PollRelease
      */
     private static function trackedTitles(User $user): Collection
     {
-        return (new Collection([Anime::class, Manga::class, Game::class]))
+        return (new Collection([Anime::class, Manga::class, Game::class, LiveAction::class]))
             ->flatMap(function (string $modelClass) use ($user) {
                 $titleIDs = $user->library()
                     ->where('trackable_type', '=', $modelClass)
@@ -241,7 +243,7 @@ class PollRelease
      */
     private static function search(string $query): Collection
     {
-        return (new Collection([Anime::class, Manga::class, Game::class]))
+        return (new Collection([Anime::class, Manga::class, Game::class, LiveAction::class]))
             ->flatMap(fn (string $modelClass) => $modelClass::search($query)
                 ->query(fn (Builder $builder) => $builder->with(static::eagerLoads($modelClass)))
                 ->take(self::MAX_RESULTS * 2)

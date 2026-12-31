@@ -135,7 +135,7 @@ class BulkTvRatings extends Component
      */
     public function updatedKind(): void
     {
-        if (!in_array($this->kind, ['anime', 'manga', 'games'], true)) {
+        if (!in_array($this->kind, StaffCatalogService::TV_RATING_KINDS, true)) {
             $this->kind = 'anime';
         }
 

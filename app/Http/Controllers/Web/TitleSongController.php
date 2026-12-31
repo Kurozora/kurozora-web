@@ -7,6 +7,7 @@ use App\Enums\UserLibraryKind;
 use App\Http\Controllers\Controller;
 use App\Models\Anime;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\MediaSong;
 use App\Traits\Controller\ResolvesTitle;
@@ -23,17 +24,18 @@ class TitleSongController extends Controller
     /**
      * Show the songs of a title grouped by type.
      *
-     * @param Request    $request
-     * @param Anime|null $anime
-     * @param Manga|null $manga
-     * @param Game|null  $game
+     * @param Request         $request
+     * @param Anime|null      $anime
+     * @param Manga|null      $manga
+     * @param Game|null       $game
+     * @param LiveAction|null $liveAction
      *
      * @return Application|Factory|View
      */
-    public function index(Request $request, ?Anime $anime = null, ?Manga $manga = null, ?Game $game = null): Application|Factory|View
+    public function index(Request $request, ?Anime $anime = null, ?Manga $manga = null, ?Game $game = null, ?LiveAction $liveAction = null): Application|Factory|View
     {
         $kind = $this->kind($request);
-        $title = $this->title($request, $anime, $manga, $game)
+        $title = $this->title($request, $anime, $manga, $game, $liveAction)
             ->loadMissing(['media', 'translation']);
         $sort = SongType::asSelectArray();
 
@@ -58,13 +60,15 @@ class TitleSongController extends Controller
             'canonicalUrl' => match ($kind) {
                 UserLibraryKind::Anime => route('anime.songs', $title),
                 UserLibraryKind::Game => route('games.songs', $title),
+                UserLibraryKind::LiveAction => route('live-action.songs', $title),
             },
             'detailsUrl' => match ($kind) {
                 UserLibraryKind::Anime => route('anime.details', $title),
                 UserLibraryKind::Game => route('games.details', $title),
+                UserLibraryKind::LiveAction => route('live-action.details', $title),
             },
             'pageTitle' => match ($kind) {
-                UserLibraryKind::Anime => __(':x Opening & Ending Songs', ['x' => $title->title]),
+                UserLibraryKind::Anime, UserLibraryKind::LiveAction => __(':x Opening & Ending Songs', ['x' => $title->title]),
                 UserLibraryKind::Game => __(':x Songs', ['x' => $title->title]),
             },
             'metaDescription' => $this->metaDescription($kind, $title, $mediaSongs->flatten(1)),
@@ -74,13 +78,13 @@ class TitleSongController extends Controller
     /**
      * The meta description of a title's songs page.
      *
-     * @param int        $kind
-     * @param Anime|Game $title
-     * @param Collection $mediaSongs
+     * @param int                   $kind
+     * @param Anime|Game|LiveAction $title
+     * @param Collection            $mediaSongs
      *
      * @return string
      */
-    protected function metaDescription(int $kind, Anime|Game $title, Collection $mediaSongs): string
+    protected function metaDescription(int $kind, Anime|Game|LiveAction $title, Collection $mediaSongs): string
     {
         $songNames = $this->nameList($mediaSongs->map(function (MediaSong $mediaSong) {
             if ($mediaSong->song === null) {
@@ -97,7 +101,7 @@ class TitleSongController extends Controller
         }
 
         return match ($kind) {
-            UserLibraryKind::Anime => __('The songs of :x include :y. Listen to every opening and ending on :app.', ['x' => $title->title, 'y' => $songNames, 'app' => config('app.name')]),
+            UserLibraryKind::Anime, UserLibraryKind::LiveAction => __('The songs of :x include :y. Listen to every opening and ending on :app.', ['x' => $title->title, 'y' => $songNames, 'app' => config('app.name')]),
             UserLibraryKind::Game => __('The songs of :x include :y. Listen to every song on :app.', ['x' => $title->title, 'y' => $songNames, 'app' => config('app.name')]),
         };
     }

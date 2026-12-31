@@ -23,6 +23,7 @@ use App\Models\ContributionChange;
 use App\Models\Episode;
 use App\Models\FieldLock;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\LibraryEmbed;
 use App\Models\Manga;
 use App\Models\MediaRating;
@@ -157,9 +158,10 @@ class UserActions extends Component
             Anime::class => 'update-anime',
             Game::class => 'update-game',
             Manga::class => 'update-manga',
+            LiveAction::class => 'update-live-action',
         }, id: $model->id);
 
-        if ($reminded !== null && $model instanceof Anime) {
+        if ($reminded !== null && ($model instanceof Anime || $model instanceof LiveAction)) {
             $this->dispatch('title-reminded', type: $model->getMorphClass(), id: $model->id, reminded: $reminded);
         }
     }
@@ -651,6 +653,7 @@ class UserActions extends Component
                     Anime::class => __('Make sure to add the anime to your library first.'),
                     Manga::class => __('Make sure to add the manga to your library first.'),
                     Game::class => __('Make sure to add the game to your library first.'),
+                    LiveAction::class => __('Make sure to add the title to your library first.'),
                 }
             );
             return;
@@ -1924,31 +1927,31 @@ class UserActions extends Component
     }
 
     /**
-     * The anime, manga, or game with the given morph type and id.
+     * The title with the given morph type and id.
      *
      * @param string $type
      * @param int    $id
      *
-     * @return Anime|Manga|Game
+     * @return Anime|Manga|Game|LiveAction
      */
-    protected function trackable(string $type, int $id): Anime|Manga|Game
+    protected function trackable(string $type, int $id): Anime|Manga|Game|LiveAction
     {
         $class = Relation::getMorphedModel($type) ?? $type;
 
-        abort_unless(in_array($class, [Anime::class, Manga::class, Game::class], true), 422);
+        abort_unless(in_array($class, [Anime::class, Manga::class, Game::class, LiveAction::class], true), 422);
 
         return $this->query($class)->findOrFail($id);
     }
 
     /**
-     * The anime, manga, or game with the given pin kind and slug.
+     * The title with the given pin kind and slug.
      *
      * @param int    $kind
      * @param string $slug
      *
-     * @return Anime|Manga|Game
+     * @return Anime|Manga|Game|LiveAction
      */
-    protected function pinnedTitle(int $kind, string $slug): Anime|Manga|Game
+    protected function pinnedTitle(int $kind, string $slug): Anime|Manga|Game|LiveAction
     {
         abort_unless(SidebarPinKind::hasValue($kind) && SidebarPinKind::fromValue($kind)->libraryKind() !== null, 422);
 
@@ -1960,12 +1963,12 @@ class UserActions extends Component
     /**
      * Whether the user tracks the given title.
      *
-     * @param User             $user
-     * @param Anime|Manga|Game $model
+     * @param User                        $user
+     * @param Anime|Manga|Game|LiveAction $model
      *
      * @return bool
      */
-    protected function isTracking(User $user, Anime|Manga|Game $model): bool
+    protected function isTracking(User $user, Anime|Manga|Game|LiveAction $model): bool
     {
         return $user->library()
             ->where('trackable_type', '=', $model->getMorphClass())

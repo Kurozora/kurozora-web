@@ -171,7 +171,7 @@ class LibraryEmbed extends KModel
      */
     public function titles(): Collection
     {
-        $query = $this->user->whereTracked($this->trackableClass())
+        $query = UserLibraryKind::constrain($this->user->whereTracked($this->trackableClass()), $this->kind)
             ->withoutIgnoreList()
             ->with(['genres', 'media', 'mediaStat', 'themes', 'translation'])
             ->where(UserLibrary::TABLE_NAME . '.is_hidden', '=', false)
@@ -263,11 +263,7 @@ class LibraryEmbed extends KModel
      */
     public function trackableClass(): string
     {
-        return match ($this->kind) {
-            UserLibraryKind::Manga => Manga::class,
-            UserLibraryKind::Game => Game::class,
-            default => Anime::class,
-        };
+        return UserLibraryKind::modelClass($this->kind);
     }
 
     /**
@@ -500,6 +496,7 @@ class LibraryEmbed extends KModel
         return match ($this->kind) {
             UserLibraryKind::Manga => route('manga.details', $title->slug),
             UserLibraryKind::Game => route('games.details', $title->slug),
+            UserLibraryKind::LiveAction => route('live-action.details', $title->slug),
             default => route('anime.details', $title->slug),
         };
     }
@@ -536,6 +533,7 @@ class LibraryEmbed extends KModel
         $kind = match ($this->kind) {
             UserLibraryKind::Manga => __('Manga'),
             UserLibraryKind::Game => __('Games'),
+            UserLibraryKind::LiveAction => __('Live Action'),
             default => __('Anime'),
         };
 
@@ -567,6 +565,7 @@ class LibraryEmbed extends KModel
         return match ($this->kind) {
             UserLibraryKind::Manga => __(':x’s :y', ['x' => $username, 'y' => __('Manga Library')]),
             UserLibraryKind::Game => __(':x’s :y', ['x' => $username, 'y' => __('Game Library')]),
+            UserLibraryKind::LiveAction => __(':x’s :y', ['x' => $username, 'y' => __('Live Action Library')]),
             default => __(':x’s :y', ['x' => $username, 'y' => __('Anime Library')]),
         };
     }
@@ -583,6 +582,7 @@ class LibraryEmbed extends KModel
         return match ($this->kind) {
             UserLibraryKind::Manga => route('profile.manga.library', $parameters),
             UserLibraryKind::Game => route('profile.games.library', $parameters),
+            UserLibraryKind::LiveAction => route('profile.live-action.library', $parameters),
             default => route('profile.anime.library', $parameters),
         };
     }

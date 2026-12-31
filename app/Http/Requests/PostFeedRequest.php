@@ -50,7 +50,7 @@ class PostFeedRequest extends FormRequest
             'is_repost' => ['bail', 'required_with:parent_id', 'different:is_reply', 'integer', 'in:0,1', 'nullable'],
             'is_spoiler' => ['bail', 'required', 'integer', 'in:0,1', 'nullable'],
             'mentions' => ['bail', 'sometimes', 'array'],
-            'mentions.*.type' => ['bail', 'required', Rule::in(['anime', 'manga', 'game', 'character', 'person', 'studio', 'song'])],
+            'mentions.*.type' => ['bail', 'required', Rule::in(['anime', 'manga', 'game', 'liveaction', 'character', 'person', 'studio', 'song'])],
             'mentions.*.id' => ['bail', 'required', 'integer'],
             'draft_id' => ['bail', 'sometimes', 'nullable', 'integer'],
             ...Post::accessRules(),

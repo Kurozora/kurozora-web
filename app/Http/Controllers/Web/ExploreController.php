@@ -8,6 +8,7 @@ use App\Models\Anime;
 use App\Models\ExploreCategory;
 use App\Models\Game;
 use App\Models\Genre;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\MediaSong;
 use App\Models\Theme;
@@ -44,6 +45,10 @@ class ExploreController extends Controller
      */
     protected function items(ExploreCategory $exploreCategory): Collection
     {
+        if (ExploreCategoryTypes::generatesLiveAction($exploreCategory->type)) {
+            return $exploreCategory->liveActions(null, 25)->exploreCategoryItems->pluck('model');
+        }
+
         $exploreCategory = match ($exploreCategory->type) {
             ExploreCategoryTypes::UpNextEpisodes => $exploreCategory->upNextEpisodes(10),
             ExploreCategoryTypes::MostPopularShows => $exploreCategory->mostPopular(Anime::class, null, 25),
@@ -89,6 +94,14 @@ class ExploreController extends Controller
                         },
                         Genre::class => function (Builder $query) {
                             $query->with(['media']);
+                        },
+                        LiveAction::class => function (Builder $query) {
+                            $query->with(['genres', 'mediaStat', 'media', 'translation', 'themes'])
+                                ->when(auth()->user(), function ($query, $user) {
+                                    return $query->with(['library' => function ($query) use ($user) {
+                                        $query->where('user_id', '=', $user->id);
+                                    }]);
+                                });
                         },
                         Manga::class => function (Builder $query) {
                             $query->with(['genres', 'mediaStat', 'media', 'translation', 'themes'])

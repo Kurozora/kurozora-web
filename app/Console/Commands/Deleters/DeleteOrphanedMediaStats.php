@@ -6,6 +6,7 @@ use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\MediaStat;
 use App\Models\Person;
@@ -43,6 +44,7 @@ class DeleteOrphanedMediaStats extends Command
         Character::class,
         Episode::class,
         Game::class,
+        LiveAction::class,
         Manga::class,
         Person::class,
         Song::class,

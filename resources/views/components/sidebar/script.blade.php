@@ -15,6 +15,7 @@
         SidebarPinKind::Episode => asset('images/placeholders/episode_banner.webp'),
         SidebarPinKind::Genre => asset('images/logos/logo.webp'),
         SidebarPinKind::Theme => asset('images/logos/logo.webp'),
+        SidebarPinKind::LiveAction => asset('images/placeholders/anime_poster.webp'),
     ];
 @endphp
 
@@ -33,7 +34,7 @@
         const script = document.currentScript;
         const account = script.dataset.sidebarAccount;
         const libraryKind = '7';
-        const artworkShapes = ['poster', 'book', 'icon', 'circle', 'circle', 'circle', 'circle', null, 'music', 'episode', 'category', 'category', 'recap'];
+        const artworkShapes = ['poster', 'book', 'icon', 'circle', 'circle', 'circle', 'circle', null, 'music', 'episode', 'category', 'category', 'recap', null, 'film'];
         const placeholders = @js($placeholders);
         const pageFilters = { 7: { name: 'status', value: null }, 12: { name: 'year', value: String(new Date().getFullYear()) } };
         const activeClasses = ['bg-tint', 'btn-text-tinted'];

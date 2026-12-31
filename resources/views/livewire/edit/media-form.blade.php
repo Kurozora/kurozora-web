@@ -236,7 +236,11 @@
 
                 <div class="bg-secondary rounded-xl">
                     <button type="button" class="flex items-center justify-between gap-4 w-full min-h-11 pl-4 pr-4 text-sm text-left text-secondary cursor-pointer lg:hidden" wire:click="$toggle('isServicesExpanded')">
-                        <span>{{ $entry instanceof \App\Models\Game ? __('IDs on IGDB and VNDB') : __('IDs on MyAnimeList, AniDB, AniList and other services') }}</span>
+                        <span>{{ match (true) {
+                            $entry instanceof \App\Models\Game => __('IDs on IGDB and VNDB'),
+                            $entry instanceof \App\Models\LiveAction => __('IDs on IMDb, TMDB and Wikidata'),
+                            default => __('IDs on MyAnimeList, AniDB, AniList and other services'),
+                        } }}</span>
                         <span class="text-tint">{{ $isServicesExpanded ? __('Hide') : __('Show') }}</span>
                     </button>
 

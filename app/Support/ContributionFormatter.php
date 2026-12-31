@@ -15,6 +15,7 @@ use App\Models\ContributionChange;
 use App\Models\Episode;
 use App\Models\Franchise;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Genre;
 use App\Models\Manga;
 use App\Models\Media;
@@ -179,6 +180,7 @@ final class ContributionFormatter
                 Anime::class => ['translation'],
                 Manga::class => ['translation'],
                 Game::class => ['translation'],
+                LiveAction::class => ['translation'],
                 Character::class => ['translation'],
                 Season::class => ['anime' => fn ($query) => $query->withoutGlobalScopes()->with('translation')],
                 Episode::class => ['season' => fn ($query) => $query->withoutGlobalScopes()->with(['anime' => fn ($query) => $query->withoutGlobalScopes()->with('translation')])],
@@ -396,6 +398,7 @@ final class ContributionFormatter
             $title instanceof Anime => route('anime.details', $title),
             $title instanceof Manga => route('manga.details', $title),
             $title instanceof Game => route('games.details', $title),
+            $title instanceof LiveAction => route('live-action.details', $title),
             $title instanceof Person => route('people.details', $title),
             $title instanceof Character => route('characters.details', $title),
             $title instanceof Season => route('seasons.episodes', $title),
@@ -439,6 +442,7 @@ final class ContributionFormatter
             return match (Relation::getMorphedModel($contribution->model_type) ?? $contribution->model_type) {
                 Manga::class => __('New manga: :x', ['x' => $name]),
                 Game::class => __('New game: :x', ['x' => $name]),
+                LiveAction::class => __('New live action: :x', ['x' => $name]),
                 Person::class => __('New person: :x', ['x' => $name]),
                 Character::class => __('New character: :x', ['x' => $name]),
                 Studio::class => __('New studio: :x', ['x' => $name]),

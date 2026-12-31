@@ -2,7 +2,7 @@
 
 @php
     $libraryStatuses = match ($model->getMorphClass()) {
-        \App\Models\Anime::class => \App\Enums\UserLibraryStatus::asAnimeSelectArray(),
+        \App\Models\Anime::class, \App\Models\LiveAction::class => \App\Enums\UserLibraryStatus::asAnimeSelectArray(),
         \App\Models\Game::class => \App\Enums\UserLibraryStatus::asGameSelectArray(),
         \App\Models\Manga::class => \App\Enums\UserLibraryStatus::asMangaSelectArray(),
     };
@@ -11,7 +11,7 @@
         'type' => $model->getMorphClass(),
         'id' => $model->id,
         'slug' => $model->slug,
-        'kind' => $kind,
+        'kind' => \App\Enums\UserLibraryKind::fromTitle($model),
         'status' => auth()->check() ? ($model->library->first()?->status ?? -1) : -1,
         'authenticated' => auth()->check(),
     ];

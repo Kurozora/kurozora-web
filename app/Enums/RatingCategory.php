@@ -4,6 +4,7 @@ namespace App\Enums;
 
 use App\Models\Anime;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use BenSampo\Enum\Enum;
 use BenSampo\Enum\Exceptions\InvalidEnumMemberException;
@@ -34,6 +35,16 @@ use Illuminate\Support\Collection;
  * @method static RatingCategory GameSound()
  * @method static RatingCategory GameReplayability()
  * @method static RatingCategory GameEnjoyment()
+ * @method static RatingCategory LiveActionStory()
+ * @method static RatingCategory LiveActionCharacters()
+ * @method static RatingCategory LiveActionWorldBuilding()
+ * @method static RatingCategory LiveActionPacing()
+ * @method static RatingCategory LiveActionDirection()
+ * @method static RatingCategory LiveActionEmotionalImpact()
+ * @method static RatingCategory LiveActionActing()
+ * @method static RatingCategory LiveActionVisuals()
+ * @method static RatingCategory LiveActionSound()
+ * @method static RatingCategory LiveActionEnjoyment()
  */
 final class RatingCategory extends Enum
 {
@@ -61,6 +72,16 @@ final class RatingCategory extends Enum
     const int GameSound = 22;
     const int GameReplayability = 23;
     const int GameEnjoyment = 24;
+    const int LiveActionStory = 25;
+    const int LiveActionCharacters = 26;
+    const int LiveActionWorldBuilding = 27;
+    const int LiveActionPacing = 28;
+    const int LiveActionDirection = 29;
+    const int LiveActionEmotionalImpact = 30;
+    const int LiveActionActing = 31;
+    const int LiveActionVisuals = 32;
+    const int LiveActionSound = 33;
+    const int LiveActionEnjoyment = 34;
 
     /**
      * The kind of title, slug, name, description, weight and position of every enum member.
@@ -92,6 +113,16 @@ final class RatingCategory extends Enum
         self::GameSound => ['model_type' => Game::class, 'slug' => 'sound', 'name' => 'Sound', 'description' => 'Music, sound effects, and voice acting quality.', 'weight' => 1.0, 'display_order' => 6],
         self::GameReplayability => ['model_type' => Game::class, 'slug' => 'replayability', 'name' => 'Replayability', 'description' => 'The value of replaying the game.', 'weight' => 0.75, 'display_order' => 7],
         self::GameEnjoyment => ['model_type' => Game::class, 'slug' => 'enjoyment', 'name' => 'Enjoyment', 'description' => 'Your personal enjoyment and entertainment value.', 'weight' => 1.0, 'display_order' => 8],
+        self::LiveActionStory => ['model_type' => LiveAction::class, 'slug' => 'story', 'name' => 'Story', 'description' => 'The quality of the narrative, plot, and storytelling.', 'weight' => 1.5, 'display_order' => 1],
+        self::LiveActionCharacters => ['model_type' => LiveAction::class, 'slug' => 'characters', 'name' => 'Characters', 'description' => 'The depth, development, and relatability of characters.', 'weight' => 1.5, 'display_order' => 2],
+        self::LiveActionWorldBuilding => ['model_type' => LiveAction::class, 'slug' => 'world_building', 'name' => 'World', 'description' => 'The depth and consistency of the fictional world.', 'weight' => 1.0, 'display_order' => 3],
+        self::LiveActionPacing => ['model_type' => LiveAction::class, 'slug' => 'pacing', 'name' => 'Pacing', 'description' => 'The flow and rhythm of the narrative.', 'weight' => 1.0, 'display_order' => 4],
+        self::LiveActionDirection => ['model_type' => LiveAction::class, 'slug' => 'direction', 'name' => 'Direction', 'description' => 'The quality of directing and scene composition.', 'weight' => 1.0, 'display_order' => 5],
+        self::LiveActionEmotionalImpact => ['model_type' => LiveAction::class, 'slug' => 'emotional_impact', 'name' => 'Emotional', 'description' => 'How effectively it evokes emotions.', 'weight' => 1.0, 'display_order' => 6],
+        self::LiveActionActing => ['model_type' => LiveAction::class, 'slug' => 'acting', 'name' => 'Acting', 'description' => 'How well the cast brings the characters to life.', 'weight' => 1.0, 'display_order' => 7],
+        self::LiveActionVisuals => ['model_type' => LiveAction::class, 'slug' => 'visuals', 'name' => 'Visuals', 'description' => 'The quality of the sets, costumes, and effects.', 'weight' => 1.0, 'display_order' => 8],
+        self::LiveActionSound => ['model_type' => LiveAction::class, 'slug' => 'sound', 'name' => 'Sound', 'description' => 'The quality of the music and sound effects.', 'weight' => 1.0, 'display_order' => 9],
+        self::LiveActionEnjoyment => ['model_type' => LiveAction::class, 'slug' => 'enjoyment', 'name' => 'Enjoyment', 'description' => 'Your personal enjoyment and entertainment value.', 'weight' => 1.0, 'display_order' => 10],
     ];
 
     /**

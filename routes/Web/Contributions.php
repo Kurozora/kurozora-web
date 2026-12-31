@@ -23,6 +23,9 @@ Route::prefix('/contributions')
                 Route::get('/games', [EntryEditController::class, 'createGame'])
                     ->name('.games');
 
+                Route::get('/live-action', [EntryEditController::class, 'createLiveAction'])
+                    ->name('.live-action');
+
                 Route::get('/people', [EntryEditController::class, 'createPerson'])
                     ->name('.people');
 

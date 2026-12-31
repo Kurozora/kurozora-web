@@ -10,6 +10,7 @@ use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Media;
 use App\Models\MediaRating;
@@ -181,6 +182,7 @@ class ShareCardContent
             $model instanceof Anime => $this->fillAnime($model),
             $model instanceof Manga => $this->fillManga($model),
             $model instanceof Game => $this->fillGame($model),
+            $model instanceof LiveAction => $this->fillLiveAction($model),
             $model instanceof Season => $this->fillSeason($model),
             $model instanceof Episode => $this->fillEpisode($model),
             $model instanceof Character => $this->fillCharacter($model),
@@ -245,16 +247,33 @@ class ShareCardContent
     }
 
     /**
-     * Fills the parts every title shares.
+     * Fills the card of a live action.
      *
-     * @param Anime|Manga|Game $model
-     * @param string           $shape
-     * @param string|null      $detail
-     * @param array|null       $length
+     * @param LiveAction $liveAction
      *
      * @return void
      */
-    private function fillTitle(Anime|Manga|Game $model, string $shape, ?string $detail, ?array $length = null): void
+    private function fillLiveAction(LiveAction $liveAction): void
+    {
+        $this->url = route('live-action.details', $liveAction);
+        $this->fillTitle($liveAction, 'film', self::detail([
+            $liveAction->mediaType?->name,
+            $liveAction->episode_count > 1 ? __(':x episodes', ['x' => $liveAction->episode_count]) : null,
+            $liveAction->started_at?->year,
+        ]), self::count($liveAction->episode_count, __('Episodes')));
+    }
+
+    /**
+     * Fills the parts every title shares.
+     *
+     * @param Anime|Manga|Game|LiveAction $model
+     * @param string                      $shape
+     * @param string|null                 $detail
+     * @param array|null                  $length
+     *
+     * @return void
+     */
+    private function fillTitle(Anime|Manga|Game|LiveAction $model, string $shape, ?string $detail, ?array $length = null): void
     {
         $this->name = $model->title;
         $this->detail = $detail;
@@ -692,17 +711,17 @@ class ShareCardContent
      */
     public static function isTrackable(Model $model): bool
     {
-        return in_array($model::class, [Anime::class, Manga::class, Game::class, Season::class, Episode::class], true);
+        return in_array($model::class, [Anime::class, Manga::class, Game::class, LiveAction::class, Season::class, Episode::class], true);
     }
 
     /**
-     * Returns the anime, manga or game people can add to their library.
+     * Returns the title people can add to their library.
      *
-     * @return Anime|Manga|Game|null
+     * @return Anime|Manga|Game|LiveAction|null
      */
-    public function libraryTitle(): Anime|Manga|Game|null
+    public function libraryTitle(): Anime|Manga|Game|LiveAction|null
     {
-        return $this->model instanceof Anime || $this->model instanceof Manga || $this->model instanceof Game ? $this->model : null;
+        return $this->model instanceof Anime || $this->model instanceof Manga || $this->model instanceof Game || $this->model instanceof LiveAction ? $this->model : null;
     }
 
     /**

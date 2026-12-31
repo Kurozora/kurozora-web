@@ -5,6 +5,7 @@ namespace App\View\Components;
 use App\Enums\UserLibraryKind;
 use App\Models\Anime;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
@@ -29,9 +30,9 @@ class RelationsSection extends Component
     /**
      * The anime, manga, or game whose relations are shown.
      *
-     * @var Anime|Manga|Game $model
+     * @var Anime|Manga|Game|LiveAction $model
      */
-    public Anime|Manga|Game $model;
+    public Anime|Manga|Game|LiveAction $model;
 
     /**
      * The relations shown in the section.
@@ -64,11 +65,11 @@ class RelationsSection extends Component
     /**
      * Create the component.
      *
-     * @param int              $kind
-     * @param int              $relatedKind
-     * @param Anime|Manga|Game $model
+     * @param int                         $kind
+     * @param int                         $relatedKind
+     * @param Anime|Manga|Game|LiveAction $model
      */
-    public function __construct(int $kind, int $relatedKind, Anime|Manga|Game $model)
+    public function __construct(int $kind, int $relatedKind, Anime|Manga|Game|LiveAction $model)
     {
         $this->kind = $kind;
         $this->relatedKind = $relatedKind;
@@ -84,6 +85,13 @@ class RelationsSection extends Component
             [UserLibraryKind::Game, UserLibraryKind::Game] => __('Related'),
             [UserLibraryKind::Game, UserLibraryKind::Anime] => __('Shows'),
             [UserLibraryKind::Game, UserLibraryKind::Manga] => __('Literatures'),
+            [UserLibraryKind::Anime, UserLibraryKind::LiveAction],
+            [UserLibraryKind::Manga, UserLibraryKind::LiveAction],
+            [UserLibraryKind::Game, UserLibraryKind::LiveAction] => __('Live Action'),
+            [UserLibraryKind::LiveAction, UserLibraryKind::LiveAction] => __('Related'),
+            [UserLibraryKind::LiveAction, UserLibraryKind::Anime] => __('Anime'),
+            [UserLibraryKind::LiveAction, UserLibraryKind::Manga] => __('Manga'),
+            [UserLibraryKind::LiveAction, UserLibraryKind::Game] => __('Games'),
         };
         $this->seeAllUrl = match ([$kind, $relatedKind]) {
             [UserLibraryKind::Anime, UserLibraryKind::Anime] => route('anime.related-anime', $model),
@@ -95,16 +103,25 @@ class RelationsSection extends Component
             [UserLibraryKind::Game, UserLibraryKind::Game] => route('games.related-games', $model),
             [UserLibraryKind::Game, UserLibraryKind::Anime] => route('games.related-anime', $model),
             [UserLibraryKind::Game, UserLibraryKind::Manga] => route('games.related-literatures', $model),
+            [UserLibraryKind::Anime, UserLibraryKind::LiveAction] => route('anime.related-live-action', $model),
+            [UserLibraryKind::Manga, UserLibraryKind::LiveAction] => route('manga.related-live-action', $model),
+            [UserLibraryKind::Game, UserLibraryKind::LiveAction] => route('games.related-live-action', $model),
+            [UserLibraryKind::LiveAction, UserLibraryKind::LiveAction] => route('live-action.related-live-action', $model),
+            [UserLibraryKind::LiveAction, UserLibraryKind::Anime] => route('live-action.related-anime', $model),
+            [UserLibraryKind::LiveAction, UserLibraryKind::Manga] => route('live-action.related-mangas', $model),
+            [UserLibraryKind::LiveAction, UserLibraryKind::Game] => route('live-action.related-games', $model),
         };
         $section = match ($relatedKind) {
             UserLibraryKind::Anime => 'related-anime',
             UserLibraryKind::Manga => 'related-manga',
             UserLibraryKind::Game => 'related-games',
+            UserLibraryKind::LiveAction => 'related-live-action',
         };
         $this->refreshUrl = match ($kind) {
             UserLibraryKind::Anime => route('anime.section', [$model, $section], false),
             UserLibraryKind::Manga => route('manga.section', [$model, $section], false),
             UserLibraryKind::Game => route('games.section', [$model, $section], false),
+            UserLibraryKind::LiveAction => route('live-action.section', [$model, $section], false),
         };
     }
 
@@ -141,6 +158,7 @@ class RelationsSection extends Component
             UserLibraryKind::Anime => $model->animeRelations(),
             UserLibraryKind::Manga => $model->mangaRelations(),
             UserLibraryKind::Game => $model->gameRelations(),
+            UserLibraryKind::LiveAction => $model->liveActionRelations(),
         };
 
         return $relation
@@ -170,6 +188,7 @@ class RelationsSection extends Component
             UserLibraryKind::Anime => Anime::MAXIMUM_RELATIONSHIPS_LIMIT,
             UserLibraryKind::Manga => Manga::MAXIMUM_RELATIONSHIPS_LIMIT,
             UserLibraryKind::Game => Game::MAXIMUM_RELATIONSHIPS_LIMIT,
+            UserLibraryKind::LiveAction => LiveAction::MAXIMUM_RELATIONSHIPS_LIMIT,
         };
     }
 }

@@ -43,7 +43,7 @@
             <div class="flex flex-col gap-4 pt-4 pb-4 pl-4 pr-4">
                 <p class="text-sm">
                     {{ match ($kind) {
-                        'manga', 'game' => $isOwner
+                        'manga', 'game', 'live-action' => $isOwner
                             ? __('The title is hidden everywhere at once. Libraries, ratings and favorites are kept, and come back if the title is restored.')
                             : __('The title is hidden everywhere in 48 hours, or once the owner approves when it’s in more than 25 libraries. Libraries, ratings and favorites are kept, and come back if the title is restored.'),
                         'person' => $isOwner
@@ -87,14 +87,14 @@
                         :picked="$this->keepers"
                         :limit="\App\Services\ContributionService::DELETE_DUPLICATE_LIMIT"
                         :is-disabled="$reason !== \App\Enums\TitleDeletionReason::Duplicate"
-                        :placeholder="match ($kind) { 'manga' => __('Search for the manga it duplicates'), 'game' => __('Search for the game it duplicates'), 'person' => __('Search for the person it duplicates'), 'character' => __('Search for the character it duplicates'), 'song' => __('Search for the song it duplicates'), 'season' => __('Search for the season it duplicates'), default => __('Search for the episode it duplicates') }"
-                        :empty-text="!$isDuplicate ? __('Only a duplicate names other entries.') : match ($kind) { 'manga' => __('Add the titles this manga duplicates.'), 'game' => __('Add the titles this game duplicates.'), 'person' => __('Add the people this person duplicates.'), 'character' => __('Add the characters this character duplicates.'), 'song' => __('Add the songs this song duplicates.'), 'season' => __('Add the seasons this season duplicates.'), default => __('Add the episodes this episode duplicates.') }"
+                        :placeholder="match ($kind) { 'manga' => __('Search for the manga it duplicates'), 'game' => __('Search for the game it duplicates'), 'live-action' => __('Search for the live action it duplicates'), 'person' => __('Search for the person it duplicates'), 'character' => __('Search for the character it duplicates'), 'song' => __('Search for the song it duplicates'), 'season' => __('Search for the season it duplicates'), default => __('Search for the episode it duplicates') }"
+                        :empty-text="!$isDuplicate ? __('Only a duplicate names other entries.') : match ($kind) { 'manga' => __('Add the titles this manga duplicates.'), 'game' => __('Add the titles this game duplicates.'), 'live-action' => __('Add the titles this live action duplicates.'), 'person' => __('Add the people this person duplicates.'), 'character' => __('Add the characters this character duplicates.'), 'song' => __('Add the songs this song duplicates.'), 'season' => __('Add the seasons this season duplicates.'), default => __('Add the episodes this episode duplicates.') }"
                         toggle-action="toggleKeeper"
                         remove-action="removeKeeper"
                     />
 
                     <p class="mt-2 text-xs text-secondary">{{ match ($kind) {
-                        'manga', 'game' => __('Libraries and ratings stay with a deleted duplicate. To move them to the title that stays, merge instead.'),
+                        'manga', 'game', 'live-action' => __('Libraries and ratings stay with a deleted duplicate. To move them to the title that stays, merge instead.'),
                         'person', 'character' => __('Credits and ratings stay with a deleted duplicate. To move them to the one that stays, merge instead.'),
                         'song' => __('Titles, artists and ratings stay with a deleted duplicate. To move them to the song that stays, merge instead.'),
                         default => __('Watched episodes and ratings stay with a deleted duplicate. To move them to the one that stays, merge instead.'),
@@ -154,7 +154,7 @@
             <div class="flex flex-col gap-4 pt-4 pb-4 pl-4 pr-4">
                 <p class="text-sm">{{ match (true) {
                     $this->appliedMerge === null => __('It shows everywhere again with what it had when it was deleted.'),
-                    in_array($kind, ['manga', 'game'], true) => __('It shows everywhere again, and the libraries, ratings, favorites and notes the merge moved go back to it.'),
+                    in_array($kind, ['manga', 'game', 'live-action'], true) => __('It shows everywhere again, and the libraries, ratings, favorites and notes the merge moved go back to it.'),
                     in_array($kind, ['person', 'character'], true) => __('It shows everywhere again, and the credits, ratings and notes the merge moved go back to it.'),
                     $kind === 'song' => __('It shows everywhere again, and the titles, artists, lyrics, ratings and notes the merge moved go back to it.'),
                     default => __('It shows everywhere again, and the episodes, watched episodes, ratings, notes and comments the merge moved go back to it.'),

@@ -11,6 +11,7 @@ use App\Models\ExploreCategory;
 use App\Models\ExploreCategoryItem;
 use App\Models\Game;
 use App\Models\Genre;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\MediaSong;
 use App\Models\Person;
@@ -26,7 +27,7 @@ class ExploreCategoryForm extends RecordForm
      *
      * @var string[]
      */
-    const array ITEM_KINDS = [Anime::class, Manga::class, Game::class, Character::class, Person::class, MediaSong::class, Genre::class, Theme::class];
+    const array ITEM_KINDS = [Anime::class, Manga::class, Game::class, LiveAction::class, Character::class, Person::class, MediaSong::class, Genre::class, Theme::class];
 
     /**
      * Prepare the component.
@@ -54,6 +55,7 @@ class ExploreCategoryForm extends RecordForm
             ExploreCategoryTypes::Themes => Theme::class,
             ExploreCategoryTypes::Songs => MediaSong::class,
             default => match (true) {
+                ExploreCategoryTypes::listsLiveAction((string) $this->values['type']) => LiveAction::class,
                 str_contains($this->values['type'], 'literatures') => Manga::class,
                 str_contains($this->values['type'], 'games') => Game::class,
                 default => Anime::class,
@@ -120,6 +122,14 @@ class ExploreCategoryForm extends RecordForm
             ExploreCategoryTypes::UpcomingGames => __('Upcoming Games'),
             ExploreCategoryTypes::NewGames => __('New Games'),
             ExploreCategoryTypes::RecentlyUpdateGames => __('Recently Updated Games'),
+            ExploreCategoryTypes::LiveActions => __('Live Action'),
+            ExploreCategoryTypes::MostPopularLiveActions => __('Most Popular Live Action'),
+            ExploreCategoryTypes::ContinuingLiveActions => __('Continuing Live Action'),
+            ExploreCategoryTypes::LiveActionsSeason => __('Live Action of the Season'),
+            ExploreCategoryTypes::UpcomingLiveActions => __('Upcoming Live Action'),
+            ExploreCategoryTypes::NewLiveActions => __('New Live Action'),
+            ExploreCategoryTypes::RecentlyUpdateLiveActions => __('Recently Updated Live Action'),
+            ExploreCategoryTypes::RecentlyFinishedLiveActions => __('Recently Finished Live Action'),
             ExploreCategoryTypes::Characters => __('Characters'),
             ExploreCategoryTypes::UpNextEpisodes => __('Up Next Episodes'),
             ExploreCategoryTypes::Episodes => __('Episodes'),

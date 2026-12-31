@@ -181,7 +181,7 @@ class SpoilerSubjects
     }
 
     /**
-     * Returns the title of an anime, manga or game.
+     * Returns the name of a title.
      *
      * @param Model $title
      *
@@ -246,7 +246,7 @@ class SpoilerSubjects
     }
 
     /**
-     * Returns the manga and games the user is busy with.
+     * Returns the manga, games and live action the user is busy with.
      *
      * @param User $user
      *
@@ -254,7 +254,7 @@ class SpoilerSubjects
      */
     private static function recentTitles(User $user): Collection
     {
-        return (new Collection([SpoilerSubjectType::Manga(), SpoilerSubjectType::Game()]))
+        return (new Collection([SpoilerSubjectType::Manga(), SpoilerSubjectType::Game(), SpoilerSubjectType::LiveAction()]))
             ->flatMap(function (SpoilerSubjectType $type) use ($user) {
                 $titleIDs = $user->library()
                     ->where('trackable_type', '=', $type->model())
@@ -272,7 +272,7 @@ class SpoilerSubjects
     }
 
     /**
-     * Returns the anime, manga and games that match the query.
+     * Returns the titles that match the query.
      *
      * @param string $query
      *
@@ -280,7 +280,7 @@ class SpoilerSubjects
      */
     private static function search(string $query): Collection
     {
-        $types = [SpoilerSubjectType::Anime(), SpoilerSubjectType::Manga(), SpoilerSubjectType::Game()];
+        $types = [SpoilerSubjectType::Anime(), SpoilerSubjectType::Manga(), SpoilerSubjectType::Game(), SpoilerSubjectType::LiveAction()];
         $results = array_map(fn (SpoilerSubjectType $type) => $type->model()::search($query)
             ->query(fn (Builder $builder) => $builder->with(static::eagerLoads($type)))
             ->take(self::MAX_RESULTS)

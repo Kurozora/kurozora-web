@@ -23,6 +23,7 @@
             <x-search.browse-tile :href="route('anime.index')" image="anime" :title="__('Anime')" />
             <x-search.browse-tile :href="route('manga.index')" image="manga" :title="__('Manga')" />
             <x-search.browse-tile :href="route('games.index')" image="games" :title="__('Games')" />
+            <x-search.browse-tile :href="route('live-action.index')" image="live-action" :title="__('Live Action')" />
             <x-search.browse-tile :href="route('songs.index')" image="songs" :title="__('Songs')" />
             <x-search.browse-tile :href="route('episodes.index')" image="episodes" :title="__('Episodes')" />
             <x-search.browse-tile :href="route('characters.index')" image="characters" :title="__('Characters')" />

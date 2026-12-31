@@ -1,10 +1,12 @@
 <?php
 
+use App\Enums\UserLibraryKind;
 use App\Http\Controllers\Web\CatalogImageController;
 use App\Http\Controllers\Web\SearchController;
 use App\Http\Controllers\Web\SearchSuggestionsController;
 use App\Models\Anime;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 
 Route::prefix('/search')
@@ -38,4 +40,9 @@ Route::prefix('/random')
             return to_route('games.details', Game::randomFirst());
         })
             ->name('.games');
+
+        Route::get('/live-action', function () {
+            return to_route('live-action.details', LiveAction::randomFirst());
+        })
+            ->name('.live-action');
     });

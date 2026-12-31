@@ -56,6 +56,7 @@
                 :search-types="$searchTypes"
                 :empty-state="['image' => $emptyImage, 'heading' => $emptyHeading, 'description' => $emptyDescription]"
                 listing="favorites"
+                :parameters="['kind' => $kind]"
                 :owner="$user"
             />
         </div>

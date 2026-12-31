@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\MediaStaff;
 use Illuminate\Http\Request;
@@ -33,6 +34,7 @@ class MediaStaffResource extends JsonResource
             'href' => match ($this->resource->model->getMorphClass()) {
                 Episode::class => route('api.episodes.staff', $this->resource->model, false),
                 Game::class => route('api.games.staff', $this->resource->model, false),
+                LiveAction::class => route('api.live-action.staff', $this->resource->model, false),
                 Manga::class => route('api.manga.staff', $this->resource->model, false),
                 default => route('api.anime.staff', $this->resource->model, false),
             },

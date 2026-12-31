@@ -7,6 +7,7 @@ use App\Models\Character;
 use App\Models\Editorial;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\MediaRating;
 use App\Models\Person;
@@ -79,6 +80,7 @@ class Reviews extends Component
             Anime::class => route('anime.section', $parameters, false),
             Manga::class => route('manga.section', $parameters, false),
             Game::class => route('games.section', $parameters, false),
+            LiveAction::class => route('live-action.section', $parameters, false),
             Character::class => route('characters.section', $parameters, false),
             Person::class => route('people.section', $parameters, false),
             Studio::class => route('studios.section', $parameters, false),

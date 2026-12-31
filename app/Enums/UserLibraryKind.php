@@ -4,19 +4,82 @@ namespace App\Enums;
 
 use App\Models\Anime;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use BenSampo\Enum\Enum;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * @method static UserLibraryKind Anime()
  * @method static UserLibraryKind Manga()
  * @method static UserLibraryKind Game()
+ * @method static UserLibraryKind LiveAction()
  */
 final class UserLibraryKind extends Enum
 {
     const int Anime = 0;
     const int Manga = 1;
     const int Game = 2;
+    const int LiveAction = 3;
+
+    /**
+     * The model class of the titles of the given kind.
+     *
+     * @param int $kind
+     *
+     * @return string
+     */
+    public static function modelClass(int $kind): string
+    {
+        return match ($kind) {
+            self::Anime => Anime::class,
+            self::Manga => Manga::class,
+            self::Game => Game::class,
+            self::LiveAction => LiveAction::class,
+        };
+    }
+
+    /**
+     * The kind the given title belongs to.
+     *
+     * @param Anime|Manga|Game|LiveAction $title
+     *
+     * @return int
+     */
+    public static function fromTitle(Anime|Manga|Game|LiveAction $title): int
+    {
+        return self::fromMorphClass($title->getMorphClass());
+    }
+
+    /**
+     * Limit the query for titles to the given kind.
+     *
+     * @param Builder|Relation $query
+     * @param int              $kind
+     *
+     * @return Builder|Relation
+     */
+    public static function constrain(Builder|Relation $query, int $kind): Builder|Relation
+    {
+        return $query;
+    }
+
+    /**
+     * Limit the query for rows about titles to the given kind.
+     *
+     * @param Builder|QueryBuilder|Relation $query
+     * @param int                           $kind
+     * @param string                        $typeColumn
+     * @param string                        $keyColumn
+     *
+     * @return Builder|QueryBuilder|Relation
+     */
+    public static function constrainMorph(Builder|QueryBuilder|Relation $query, int $kind, string $typeColumn, string $keyColumn): Builder|QueryBuilder|Relation
+    {
+        return $query->where($typeColumn, '=', self::modelClass($kind));
+    }
 
     /**
      * The trackable type each sync stream carries.
@@ -29,6 +92,7 @@ final class UserLibraryKind extends Enum
             'shows' => Anime::class,
             'literatures' => Manga::class,
             'games' => Game::class,
+            'liveActions' => LiveAction::class,
         ];
     }
 
@@ -44,6 +108,7 @@ final class UserLibraryKind extends Enum
         return match ($morphClass) {
             Manga::class => self::Manga,
             Game::class => self::Game,
+            LiveAction::class => self::LiveAction,
             default => self::Anime,
         };
     }
@@ -58,6 +123,7 @@ final class UserLibraryKind extends Enum
         return match ($this->value) {
             self::Manga => 'empty_manga_library.webp',
             self::Game => 'empty_game_library.webp',
+            self::LiveAction => 'empty_live_action_library.webp',
             default => 'empty_anime_library.webp',
         };
     }
@@ -72,6 +138,7 @@ final class UserLibraryKind extends Enum
         return match ($this->value) {
             self::Manga => __('No Manga'),
             self::Game => __('No Games'),
+            self::LiveAction => __('No Live Action'),
             default => __('No Shows'),
         };
     }
@@ -88,6 +155,7 @@ final class UserLibraryKind extends Enum
         return match ($this->value) {
             self::Manga => __('Add a manga to your :x list and it will show up here.', ['x' => $status]),
             self::Game => __('Add a game to your :x list and it will show up here.', ['x' => $status]),
+            self::LiveAction => __('Add a live action to your :x list and it will show up here.', ['x' => $status]),
             default => __('Add a show to your :x list and it will show up here.', ['x' => $status]),
         };
     }

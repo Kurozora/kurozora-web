@@ -30,6 +30,11 @@ use BenSampo\Enum\Exceptions\InvalidEnumMemberException;
  * @method static TitleType AnimePV()
  * @method static TitleType GameEpisode()
  * @method static TitleType GameSeason()
+ * @method static TitleType LiveActionUnknown()
+ * @method static TitleType LiveActionTV()
+ * @method static TitleType LiveActionMovie()
+ * @method static TitleType LiveActionTVSpecial()
+ * @method static TitleType LiveActionWebSeries()
  */
 final class TitleType extends Enum
 {
@@ -57,6 +62,11 @@ final class TitleType extends Enum
     const int AnimePV = 22;
     const int GameEpisode = 23;
     const int GameSeason = 24;
+    const int LiveActionUnknown = 25;
+    const int LiveActionTV = 26;
+    const int LiveActionMovie = 27;
+    const int LiveActionTVSpecial = 28;
+    const int LiveActionWebSeries = 29;
 
     /**
      * The display name of one of the enum members.
@@ -96,10 +106,10 @@ final class TitleType extends Enum
     public static function getName(mixed $value): string
     {
         return match ((int) $value) {
-            self::AnimeUnknown, self::MangaUnknown => 'Unknown',
-            self::AnimeTV => 'TV',
+            self::AnimeUnknown, self::MangaUnknown, self::LiveActionUnknown => 'Unknown',
+            self::AnimeTV, self::LiveActionTV => 'TV',
             self::AnimeOVA => 'OVA',
-            self::AnimeMovie => 'Movie',
+            self::AnimeMovie, self::LiveActionMovie => 'Movie',
             self::AnimeSpecial => 'Special',
             self::AnimeONA => 'ONA',
             self::AnimeMusic => 'Music',
@@ -114,7 +124,8 @@ final class TitleType extends Enum
             self::GameDLC => 'DLC',
             self::GameMOD => 'MOD',
             self::GameFullGame => 'Full Game',
-            self::AnimeTVSpecial => 'TV Special',
+            self::AnimeTVSpecial, self::LiveActionTVSpecial => 'TV Special',
+            self::LiveActionWebSeries => 'Web Series',
             self::AnimeCM => 'CM',
             self::AnimePV => 'PV',
             self::GameEpisode => 'Episode',
@@ -134,6 +145,7 @@ final class TitleType extends Enum
             self::AnimeUnknown, self::AnimeTV, self::AnimeOVA, self::AnimeMovie, self::AnimeSpecial, self::AnimeONA, self::AnimeMusic, self::AnimeTVSpecial, self::AnimeCM, self::AnimePV => 'anime',
             self::MangaUnknown, self::MangaDoujinshi, self::MangaManhwa, self::MangaManhua, self::MangaOEL, self::MangaNovel, self::MangaManga, self::MangaLightNovel, self::MangaOneShot => 'manga',
             self::GameDLC, self::GameMOD, self::GameFullGame, self::GameEpisode, self::GameSeason => 'game',
+            self::LiveActionUnknown, self::LiveActionTV, self::LiveActionMovie, self::LiveActionTVSpecial, self::LiveActionWebSeries => 'live-action',
         };
     }
 
@@ -146,10 +158,10 @@ final class TitleType extends Enum
     public static function getDescription(mixed $value): string
     {
         return match ((int) $value) {
-            self::AnimeUnknown, self::MangaUnknown => __('Type is unknown due to old age and other factors.'),
-            self::AnimeTV => __('A show that aired on television.'),
+            self::AnimeUnknown, self::MangaUnknown, self::LiveActionUnknown => __('Type is unknown due to old age and other factors.'),
+            self::AnimeTV, self::LiveActionTV => __('A show that aired on television.'),
             self::AnimeOVA => __('Original Video Animation in home video formats.'),
-            self::AnimeMovie => __('A short or feature length film.'),
+            self::AnimeMovie, self::LiveActionMovie => __('A short or feature length film.'),
             self::AnimeSpecial => __('A standalone series with a self-contained story.'),
             self::AnimeONA => __('Original Net Animation that is released on the internet.'),
             self::AnimeMusic => __('A short film that integrates a song.'),
@@ -164,7 +176,8 @@ final class TitleType extends Enum
             self::GameDLC => __('Downloadable content that can be purchased online and added on to a video game, as to enhance its features.'),
             self::GameMOD => __('Modification is performed to change the operations of a game in par with the requirements, environment, or experience.'),
             self::GameFullGame => __('A standalone video game that doesn\'t require any additional content or downloads to play.'),
-            self::AnimeTVSpecial => __('A standalone television series or episode with a self-contained story.'),
+            self::AnimeTVSpecial, self::LiveActionTVSpecial => __('A standalone television series or episode with a self-contained story.'),
+            self::LiveActionWebSeries => __('A series that is released on the internet.'),
             self::AnimeCM => __('A short advertisement usually shown on television.'),
             self::AnimePV => __('A promotional video that previews the storyline of a series.'),
             self::GameEpisode => __('A single self-contained part of a larger, serialized release.'),

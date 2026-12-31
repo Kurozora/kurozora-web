@@ -1,6 +1,6 @@
 @php
     $name = fn (?\Illuminate\Database\Eloquent\Model $model) => \App\Support\EntryPresentation::displayName($model);
-    $isTitle = in_array($kind, ['manga', 'game'], true);
+    $isTitle = in_array($kind, ['manga', 'game', 'live-action'], true);
     $isProfile = in_array($kind, ['person', 'character'], true);
 @endphp
 
@@ -44,6 +44,9 @@
                         'manga' => $isOwner
                             ? __('Libraries, ratings, favorites and notes move to the title that stays, and this manga is deleted. Its address leads to the title that stays.')
                             : __('Libraries, ratings, favorites and notes move to the title that stays, and this manga is deleted. That happens in 48 hours, or once the owner approves when the manga is in more than 25 libraries.'),
+                        'live-action' => $isOwner
+                            ? __('Libraries, ratings, favorites and notes move to the title that stays, and this live action is deleted. Its address leads to the title that stays.')
+                            : __('Libraries, ratings, favorites and notes move to the title that stays, and this live action is deleted. That happens in 48 hours, or once the owner approves when the live action is in more than 25 libraries.'),
                         'person' => $isOwner
                             ? __('Credits, ratings and notes move to the person that stays, and this person is deleted. Their address leads to the person that stays.')
                             : __('Credits, ratings and notes move to the person that stays, and this person is deleted. That happens in 48 hours.'),
@@ -59,15 +62,15 @@
                 </p>
 
                 <div>
-                    <label class="block text-sm font-semibold mb-2" for="entry-keeper-search">{{ match ($kind) { 'manga', 'game' => __('Title That Stays'), 'person' => __('Person That Stays'), 'character' => __('Character That Stays'), 'song' => __('Song That Stays'), 'season' => __('Season That Stays'), default => __('Episode That Stays') } }}</label>
+                    <label class="block text-sm font-semibold mb-2" for="entry-keeper-search">{{ match ($kind) { 'manga', 'game', 'live-action' => __('Title That Stays'), 'person' => __('Person That Stays'), 'character' => __('Character That Stays'), 'song' => __('Song That Stays'), 'season' => __('Season That Stays'), default => __('Episode That Stays') } }}</label>
 
                     <x-edit.title-picker
                         id="entry-keeper-search"
                         :matches="$this->matches"
                         :picked="new \Illuminate\Database\Eloquent\Collection(array_filter([$this->keeper]))"
                         :limit="1"
-                        :placeholder="match ($kind) { 'game' => __('Search for the game to keep'), 'manga' => __('Search for the manga to keep'), 'person' => __('Search for the person to keep'), 'character' => __('Search for the character to keep'), 'song' => __('Search for the song to keep'), 'season' => __('Search for the season to keep'), default => __('Search for the episode to keep') }"
-                        :empty-text="match ($kind) { 'manga', 'game' => __('Search for the title that stays.'), 'person' => __('Search for the person that stays.'), 'character' => __('Search for the character that stays.'), 'song' => __('Search by title or artist for the song that stays.'), 'season' => __('Search for the season that stays.'), default => __('Search by number or title for the episode that stays.') }"
+                        :placeholder="match ($kind) { 'game' => __('Search for the game to keep'), 'manga' => __('Search for the manga to keep'), 'live-action' => __('Search for the live action to keep'), 'person' => __('Search for the person to keep'), 'character' => __('Search for the character to keep'), 'song' => __('Search for the song to keep'), 'season' => __('Search for the season to keep'), default => __('Search for the episode to keep') }"
+                        :empty-text="match ($kind) { 'manga', 'game', 'live-action' => __('Search for the title that stays.'), 'person' => __('Search for the person that stays.'), 'character' => __('Search for the character that stays.'), 'song' => __('Search by title or artist for the song that stays.'), 'season' => __('Search for the season that stays.'), default => __('Search by number or title for the episode that stays.') }"
                         toggle-action="pickKeeper"
                         remove-action="clearKeeper"
                     />

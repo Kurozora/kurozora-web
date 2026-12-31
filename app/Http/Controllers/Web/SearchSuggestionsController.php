@@ -8,6 +8,7 @@ use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\SearchQuery;
@@ -42,6 +43,7 @@ class SearchSuggestionsController extends Controller
         Anime::class,
         Manga::class,
         Game::class,
+        LiveAction::class,
         Episode::class,
         Character::class,
         Person::class,
@@ -161,6 +163,7 @@ class SearchSuggestionsController extends Controller
         switch ($searchableModel) {
             case Anime::class:
             case Game::class:
+            case LiveAction::class:
             case Manga::class:
                 $query->with(['genres', 'media', 'mediaStat', 'themes', 'translation'])
                     ->when(auth()->user(), function ($query, $user) {

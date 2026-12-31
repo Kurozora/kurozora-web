@@ -110,6 +110,9 @@ class MediaStudio extends MorphPivot implements Sitemapable
             Game::class => Url::create(route('games.studios', $this->model))
                 ->setChangeFrequency('weekly')
             ->setLastModificationDate($this->updated_at),
+            LiveAction::class => Url::create(route('live-action.studios', $this->model))
+                ->setChangeFrequency('weekly')
+                ->setLastModificationDate($this->updated_at),
             default => [],
         };
     }

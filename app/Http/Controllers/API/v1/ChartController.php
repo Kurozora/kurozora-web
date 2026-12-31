@@ -11,6 +11,7 @@ use App\Http\Resources\CharacterResourceIdentity;
 use App\Http\Resources\EpisodeResourceIdentity;
 use App\Http\Resources\GameResourceIdentity;
 use App\Http\Resources\LiteratureResourceIdentity;
+use App\Http\Resources\LiveActionResourceIdentity;
 use App\Http\Resources\PersonResourceIdentity;
 use App\Http\Resources\SongResourceIdentity;
 use App\Http\Resources\StudioResourceIdentity;
@@ -18,6 +19,7 @@ use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Song;
@@ -67,6 +69,7 @@ class ChartController extends Controller
             ChartKind::Characters => Character::class,
             ChartKind::Episodes => Episode::class,
             ChartKind::Games => Game::class,
+            ChartKind::LiveAction => LiveAction::class,
             ChartKind::Manga => Manga::class,
             ChartKind::People => Person::class,
             ChartKind::Songs => Song::class,
@@ -89,6 +92,7 @@ class ChartController extends Controller
             ChartKind::Characters => CharacterResourceIdentity::collection($entries),
             ChartKind::Episodes => EpisodeResourceIdentity::collection($entries),
             ChartKind::Games => GameResourceIdentity::collection($entries),
+            ChartKind::LiveAction => LiveActionResourceIdentity::collection($entries),
             ChartKind::Manga => LiteratureResourceIdentity::collection($entries),
             ChartKind::People => PersonResourceIdentity::collection($entries),
             ChartKind::Songs => SongResourceIdentity::collection($entries),

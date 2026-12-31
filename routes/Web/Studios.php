@@ -22,7 +22,7 @@ Route::prefix('/studios')
                     ->name('.details');
 
                 Route::get('/sections/{section}', [SectionController::class, 'studio'])
-                    ->where('section', 'anime|manga|games|reviews')
+                    ->where('section', 'anime|manga|games|live-action|reviews')
                     ->middleware('auth')
                     ->name('.section');
 
@@ -45,6 +45,9 @@ Route::prefix('/studios')
 
                 Route::get('/games', [StudioController::class, 'games'])
                     ->name('.games');
+
+                Route::get('/live-action', [StudioController::class, 'liveAction'])
+                    ->name('.live-action');
 
                 Route::get('/manga', [StudioController::class, 'manga'])
                     ->name('.manga');

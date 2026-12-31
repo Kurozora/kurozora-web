@@ -11,7 +11,7 @@ class GetLibrarySyncRequest extends FormRequest
      *
      * @var array
      */
-    public const array CURSORED_STREAMS = ['entries', 'shows', 'literatures', 'games'];
+    public const array CURSORED_STREAMS = ['entries', 'shows', 'literatures', 'games', 'liveActions'];
 
     /**
      * Determine if the user is authorized to make this request.

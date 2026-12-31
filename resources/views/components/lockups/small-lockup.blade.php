@@ -1,4 +1,4 @@
-@props(['anime', 'manga', 'game', 'relation', 'rank', 'eyebrow' => null, 'detail' => null, 'favoriteStatus' => null, 'trackingEnabled' => true, 'showsSchedule' => false, 'isRanked' => false, 'isRow' => true, 'inLibrary' => false])
+@props(['anime', 'manga', 'game', 'liveAction', 'relation', 'rank', 'eyebrow' => null, 'detail' => null, 'favoriteStatus' => null, 'trackingEnabled' => true, 'showsSchedule' => false, 'isRanked' => false, 'isRow' => true, 'inLibrary' => false])
 
 @if (!empty($anime))
     <x-lockups.media-lockup
@@ -33,6 +33,25 @@
         :favorite-status="$favoriteStatus"
         :tracking-enabled="$trackingEnabled"
         :shows-schedule="$showsSchedule"
+        :is-ranked="$isRanked"
+        :is-row="$isRow"
+        :in-library="$inLibrary"
+        {{ $attributes }}
+    />
+@elseif (!empty($liveAction))
+    <x-lockups.media-lockup
+        :model="$liveAction"
+        :kind="\App\Enums\UserLibraryKind::LiveAction"
+        :schedule-date="$showsSchedule ? $liveAction->broadcast_date : null"
+        :schedule-duration="$liveAction->duration ?? 0"
+        :schedule-title="$showsSchedule ? __('Broadcasts at :x', ['x' => $liveAction->broadcast_date?->format('H:i T')]) : null"
+        :relation="$relation ?? null"
+        :rank="$rank ?? null"
+        :eyebrow="$eyebrow"
+        :detail="$detail"
+        :favorite-status="$favoriteStatus"
+        :tracking-enabled="$trackingEnabled"
+        :shows-schedule="$showsSchedule && !empty($liveAction->air_time) && !empty($liveAction->broadcast_date)"
         :is-ranked="$isRanked"
         :is-row="$isRow"
         :in-library="$inLibrary"

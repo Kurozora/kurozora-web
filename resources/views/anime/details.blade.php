@@ -507,6 +507,8 @@
 
                     <x-relations-section :kind="\App\Enums\UserLibraryKind::Anime" :related-kind="\App\Enums\UserLibraryKind::Game" :model="$anime" />
 
+                    <x-relations-section :kind="\App\Enums\UserLibraryKind::Anime" :related-kind="\App\Enums\UserLibraryKind::LiveAction" :model="$anime" />
+
                     @if (!empty($anime->copyright))
                         <section class="border-t border-primary xl:safe-area-inset">
                             <div class="pt-4 pr-4 pb-4 pl-4">

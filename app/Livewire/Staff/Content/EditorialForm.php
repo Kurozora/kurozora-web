@@ -6,6 +6,7 @@ use App\Livewire\Staff\RecordForm;
 use App\Models\Anime;
 use App\Models\Editorial;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Support\StaffSubjectSearch;
 use Illuminate\Database\Eloquent\Model;
@@ -18,7 +19,7 @@ class EditorialForm extends RecordForm
      *
      * @var string[]
      */
-    const array SUBJECT_KINDS = [Anime::class, Manga::class, Game::class];
+    const array SUBJECT_KINDS = [Anime::class, Manga::class, Game::class, LiveAction::class];
 
     /**
      * Prepare the component.

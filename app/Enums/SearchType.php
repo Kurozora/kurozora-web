@@ -7,6 +7,7 @@ use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Franchise;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Platform;
@@ -24,6 +25,7 @@ use BenSampo\Enum\Exceptions\InvalidEnumKeyException;
  * @method static SearchType Episodes()
  * @method static SearchType Franchises()
  * @method static SearchType Games()
+ * @method static SearchType LiveAction()
  * @method static SearchType Literatures()
  * @method static SearchType People()
  * @method static SearchType Platforms()
@@ -41,6 +43,7 @@ final class SearchType extends Enum
     const string Episodes = 'episodes';
     const string Franchises = 'franchises';
     const string Games = 'games';
+    const string LiveAction = 'live-action';
     const string Literatures = 'literatures';
     const string People = 'people';
     const string Platforms = 'platforms';
@@ -66,6 +69,7 @@ final class SearchType extends Enum
             Anime::class => SearchType::Shows(),
             Manga::class => SearchType::Literatures(),
             Game::class => SearchType::Games(),
+            LiveAction::class => SearchType::LiveAction(),
             Character::class => SearchType::Characters(),
             Episode::class => SearchType::Episodes(),
             Post::class => SearchType::Posts(),
@@ -95,11 +99,13 @@ final class SearchType extends Enum
                 SearchType::Shows,
                 SearchType::Literatures,
                 SearchType::Games,
+                SearchType::LiveAction,
             ],
             SearchScope::Kurozora => [
                 SearchType::Shows,
                 SearchType::Literatures,
                 SearchType::Games,
+                SearchType::LiveAction,
                 SearchType::Episodes,
                 SearchType::Characters,
                 SearchType::People,
@@ -124,6 +130,7 @@ final class SearchType extends Enum
             SearchType::Shows => __('Anime'),
             SearchType::Literatures => __('Manga'),
             SearchType::Games => __('Games'),
+            SearchType::LiveAction => __('Live Action'),
         ];
 
         if ($scope != SearchScope::Library || ($scope instanceof SearchScope && $scope->value != SearchScope::Library)) {

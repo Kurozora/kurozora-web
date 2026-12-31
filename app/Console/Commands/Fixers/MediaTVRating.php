@@ -5,6 +5,7 @@ namespace App\Console\Commands\Fixers;
 use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Season;
 use DB;
@@ -27,7 +28,7 @@ class MediaTVRating extends Command
      *
      * @var string
      */
-    protected $description = 'Fix anime, manga, games, seasons, and episodes without a TV rating.';
+    protected $description = 'Fix anime, manga, games, live action, seasons, and episodes without a TV rating.';
 
     /**
      * Execute the console command.
@@ -41,7 +42,7 @@ class MediaTVRating extends Command
 
         $chunkSize = 2000;
 
-        foreach ([Anime::class, Manga::class, Game::class] as $modelClass) {
+        foreach ([Anime::class, Manga::class, Game::class, LiveAction::class] as $modelClass) {
             $ratedCount = 0;
 
             $modelClass::withoutGlobalScopes()

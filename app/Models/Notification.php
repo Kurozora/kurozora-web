@@ -16,6 +16,7 @@ use App\Notifications\NewFeedMessageLike;
 use App\Notifications\NewFeedMessageReply;
 use App\Notifications\NewFeedMessageReShare;
 use App\Notifications\NewFollower;
+use App\Notifications\NewLiveActionEpisode;
 use App\Notifications\NewSession;
 use App\Notifications\NewUserMention;
 use App\Notifications\SubscriptionStatus;
@@ -155,6 +156,10 @@ class Notification extends DatabaseNotification
                     'count' => $count,
                     'title' => self::getData('animeTitle'),
                 ]);
+            case NewLiveActionEpisode::class:
+                return self::getData('isPremiere')
+                    ? __(':title premieres today.', ['title' => self::getData('liveActionTitle')])
+                    : __('A new episode of :title airs today.', ['title' => self::getData('liveActionTitle')]);
             // Digest notifications
             case NewDigest::class:
                 return __('Your weekly digest is ready. See what dropped on your list.');
@@ -229,7 +234,7 @@ class Notification extends DatabaseNotification
             NewUserMention::class => __('Mention'),
             SubscriptionStatus::class => __('Subscription Update'),
             UserTimedOut::class, UserTimeoutExpired::class => __('Moderation'),
-            NewEpisode::class, NewEpisodes::class => __('New Episode'),
+            NewEpisode::class, NewEpisodes::class, NewLiveActionEpisode::class => __('New Episode'),
             NewDigest::class => __('Your week'),
             ContributionReviewed::class => __('Contributions'),
             AchievementUnlocked::class => __('Achievement'),
@@ -256,7 +261,7 @@ class Notification extends DatabaseNotification
             LibraryImportUnsupported::class => 'rectangle.stack.fill',
             SubscriptionStatus::class => 'unlock',
             UserTimedOut::class, UserTimeoutExpired::class => 'shield.checkered',
-            NewEpisode::class, NewEpisodes::class => 'tv.sparkle',
+            NewEpisode::class, NewEpisodes::class, NewLiveActionEpisode::class => 'tv.sparkle',
             NewDigest::class => 'library.chart.bar.xaxis.ascending.badge.clock',
             AchievementUnlocked::class => 'rosette.star.fill',
             default => 'notifications',
@@ -310,6 +315,9 @@ class Notification extends DatabaseNotification
             case NewEpisodes::class:
                 $episodeID = self::getData('episodeID');
                 return $episodeID !== null ? route('episodes.details', $episodeID) : null;
+            case NewLiveActionEpisode::class:
+                $liveActionSlug = self::getData('liveActionSlug');
+                return $liveActionSlug !== null ? route('live-action.details', $liveActionSlug) : null;
             case NewDigest::class:
                 return route('digest.index');
             case ContributionReviewed::class:

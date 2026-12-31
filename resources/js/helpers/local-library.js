@@ -3,7 +3,7 @@
 export default class LocalLibrary {
     #databaseName = 'library'
     #storeName = 'libraryData'
-    #kinds = ['Anime', 'Manga', 'Game']
+    #kinds = ['Anime', 'Manga', 'Game', 'LiveAction']
 
     /**
      * The saved titles by their identifier.

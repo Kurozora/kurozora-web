@@ -7,6 +7,7 @@ use App\Enums\UserLibraryKind;
 use App\Jobs\Concerns\ReportsLibraryImportProgress;
 use App\Models\Anime;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\User;
 use App\Models\UserLibrary;
@@ -148,6 +149,8 @@ class ProcessLocalLibraryImport implements ShouldQueue
             UserLibraryKind::Manga => Manga::withoutGlobalScopes()
                 ->firstWhere($column, '=', $slug),
             UserLibraryKind::Game => Game::withoutGlobalScopes()
+                ->firstWhere($column, '=', $slug),
+            UserLibraryKind::LiveAction => LiveAction::withoutGlobalScopes()
                 ->firstWhere($column, '=', $slug),
         };
 

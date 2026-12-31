@@ -27,6 +27,14 @@ use BenSampo\Enum\Enum;
  * @method static ExploreCategoryTypes UpcomingGames()
  * @method static ExploreCategoryTypes NewGames()
  * @method static ExploreCategoryTypes RecentlyUpdateGames()
+ * @method static ExploreCategoryTypes LiveActions()
+ * @method static ExploreCategoryTypes MostPopularLiveActions()
+ * @method static ExploreCategoryTypes ContinuingLiveActions()
+ * @method static ExploreCategoryTypes LiveActionsSeason()
+ * @method static ExploreCategoryTypes UpcomingLiveActions()
+ * @method static ExploreCategoryTypes NewLiveActions()
+ * @method static ExploreCategoryTypes RecentlyUpdateLiveActions()
+ * @method static ExploreCategoryTypes RecentlyFinishedLiveActions()
  * @method static ExploreCategoryTypes Characters()
  * @method static ExploreCategoryTypes UpNextEpisodes()
  * @method static ExploreCategoryTypes Episodes()
@@ -60,6 +68,14 @@ final class ExploreCategoryTypes extends Enum
     const string UpcomingGames = 'upcoming-games';
     const string NewGames = 'new-games';
     const string RecentlyUpdateGames = 'recently-update-games';
+    const string LiveActions = 'live-actions';
+    const string MostPopularLiveActions = 'most-popular-live-actions';
+    const string ContinuingLiveActions = 'live-actions-continuing';
+    const string LiveActionsSeason = 'live-actions-season';
+    const string UpcomingLiveActions = 'upcoming-live-actions';
+    const string NewLiveActions = 'new-live-actions';
+    const string RecentlyUpdateLiveActions = 'recently-update-live-actions';
+    const string RecentlyFinishedLiveActions = 'recently-finished-live-actions';
     const string Characters = 'characters';
     const string UpNextEpisodes = 'up-next-episodes';
     const string Episodes = 'episodes';
@@ -82,8 +98,33 @@ final class ExploreCategoryTypes extends Enum
             self::Shows, self::MostPopularShows, self::ContinuingShows, self::ShowsSeason, self::UpcomingShows, self::NewShows, self::RecentlyUpdateShows, self::RecentlyFinishedShows => UserLibraryKind::Anime,
             self::Literatures, self::MostPopularLiteratures, self::ContinuingLiteratures, self::LiteraturesSeason, self::UpcomingLiteratures, self::NewLiteratures, self::RecentlyUpdateLiteratures, self::RecentlyFinishedLiteratures => UserLibraryKind::Manga,
             self::Games, self::MostPopularGames, self::GamesSeason, self::UpcomingGames, self::NewGames, self::RecentlyUpdateGames => UserLibraryKind::Game,
+            self::LiveActions, self::MostPopularLiveActions, self::ContinuingLiveActions, self::LiveActionsSeason, self::UpcomingLiveActions, self::NewLiveActions, self::RecentlyUpdateLiveActions, self::RecentlyFinishedLiveActions => UserLibraryKind::LiveAction,
             default => null,
         };
+    }
+
+    /**
+     * Whether the given category type lists live action titles.
+     *
+     * @param string $type
+     *
+     * @return bool
+     */
+    public static function listsLiveAction(string $type): bool
+    {
+        return self::libraryKind($type) === UserLibraryKind::LiveAction;
+    }
+
+    /**
+     * Whether the given category type fills itself with live action titles.
+     *
+     * @param string $type
+     *
+     * @return bool
+     */
+    public static function generatesLiveAction(string $type): bool
+    {
+        return self::listsLiveAction($type) && !in_array($type, [self::LiveActions], true);
     }
 
     /**
@@ -98,7 +139,7 @@ final class ExploreCategoryTypes extends Enum
     {
         return match ($type) {
             self::MostPopularShows => 'banner',
-            self::UpcomingShows, self::UpcomingLiteratures, self::UpcomingGames => 'upcoming',
+            self::UpcomingShows, self::UpcomingLiteratures, self::UpcomingGames, self::UpcomingLiveActions => 'upcoming',
             self::Genres, self::Themes => 'medium',
             self::Characters, self::People => 'person',
             self::Songs => 'music',

@@ -5,6 +5,7 @@ namespace App\Enums;
 use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use BenSampo\Enum\Enum;
 use Illuminate\Database\Eloquent\Model;
@@ -14,6 +15,7 @@ use Illuminate\Database\Eloquent\Model;
  * @method static SpoilerSubjectType Manga()
  * @method static SpoilerSubjectType Game()
  * @method static SpoilerSubjectType Episode()
+ * @method static SpoilerSubjectType LiveAction()
  */
 final class SpoilerSubjectType extends Enum
 {
@@ -21,6 +23,7 @@ final class SpoilerSubjectType extends Enum
     const string Manga = 'manga';
     const string Game = 'game';
     const string Episode = 'episode';
+    const string LiveAction = 'live-action';
 
     /**
      * Returns the type of the given model.
@@ -36,6 +39,7 @@ final class SpoilerSubjectType extends Enum
             Manga::class => self::Manga(),
             Game::class => self::Game(),
             Episode::class => self::Episode(),
+            LiveAction::class => self::LiveAction(),
         };
     }
 
@@ -51,6 +55,7 @@ final class SpoilerSubjectType extends Enum
             self::Manga => Manga::class,
             self::Game => Game::class,
             self::Episode => Episode::class,
+            self::LiveAction => LiveAction::class,
         };
     }
 
@@ -66,6 +71,7 @@ final class SpoilerSubjectType extends Enum
             self::Manga => __('Manga'),
             self::Game => __('Game'),
             self::Episode => __('Episode'),
+            self::LiveAction => __('Live Action'),
         };
     }
 }

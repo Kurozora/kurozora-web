@@ -6,6 +6,7 @@ use App\Enums\FavoriteKind;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\MediaRating;
 use App\Models\MediaStat;
@@ -247,6 +248,7 @@ class CalculateFavorites extends Command
             Anime::class => Anime::withoutGlobalScopes(),
             Character::class => Character::withoutGlobalScopes(),
             Game::class => Game::withoutGlobalScopes(),
+            LiveAction::class => LiveAction::withoutGlobalScopes(),
             Manga::class => Manga::withoutGlobalScopes(),
             Person::class => Person::withoutGlobalScopes(),
             Song::class => Song::withoutGlobalScopes(),

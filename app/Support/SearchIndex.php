@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\UserLibraryKind;
 use App\Enums\UserLibraryStatus;
 use App\Models\MediaRating;
 use App\Models\MediaStat;
@@ -225,6 +226,18 @@ final class SearchIndex
         $this->wheres[$attribute] = $value;
 
         return $this;
+    }
+
+    /**
+     * Limits the results to the given library kind.
+     *
+     * @param int $kind
+     *
+     * @return self
+     */
+    public function libraryKind(int $kind): self
+    {
+        return $this->index(fn (EloquentBuilder|Relation $query) => UserLibraryKind::constrain($query, $kind));
     }
 
     /**

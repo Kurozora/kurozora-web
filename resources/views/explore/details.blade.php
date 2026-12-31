@@ -104,6 +104,16 @@
                         @case(\App\Enums\ExploreCategoryTypes::Games)
                             <x-rows.small-lockup :games="$items" :is-row="false" />
                             @break
+                        @case(\App\Enums\ExploreCategoryTypes::LiveActions)
+                        @case(\App\Enums\ExploreCategoryTypes::MostPopularLiveActions)
+                        @case(\App\Enums\ExploreCategoryTypes::UpcomingLiveActions)
+                        @case(\App\Enums\ExploreCategoryTypes::NewLiveActions)
+                        @case(\App\Enums\ExploreCategoryTypes::RecentlyUpdateLiveActions)
+                        @case(\App\Enums\ExploreCategoryTypes::RecentlyFinishedLiveActions)
+                        @case(\App\Enums\ExploreCategoryTypes::ContinuingLiveActions)
+                        @case(\App\Enums\ExploreCategoryTypes::LiveActionsSeason)
+                            <x-rows.small-lockup :live-actions="$items" :is-row="false" />
+                            @break
                         @case(\App\Enums\ExploreCategoryTypes::Genres)
                             <section class="{{ $gridClass }}">
                                 @foreach ($items as $categoryItem)

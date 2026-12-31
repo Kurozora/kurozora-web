@@ -7,6 +7,7 @@ use App\Enums\TitleType;
 use App\Enums\UserLibraryKind;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GetSearchIndexRequest;
+use App\Models\LiveAction;
 use App\Services\TitleBrowseService;
 use App\Support\SearchCriteria;
 use App\Traits\Controller\ResolvesKind;
@@ -14,6 +15,7 @@ use BenSampo\Enum\Exceptions\InvalidEnumKeyException;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 
@@ -75,6 +77,17 @@ class BrowseController extends Controller
                 'emptyHeading' => __('No Upcoming Games'),
                 'emptyDescription' => __('There are currently no upcoming games.'),
             ],
+            UserLibraryKind::LiveAction => [
+                'noun' => __('Live Action'),
+                'heading' => __('Upcoming Live Action'),
+                'description' => __('Browse the upcoming live action shows and movies based on anime and manga on :x.', ['x' => config('app.name')]),
+                'canonicalUrl' => route('live-action.upcoming.index'),
+                'randomUrl' => route('live-action.upcoming.random'),
+                'randomLabel' => 'random upcoming live action',
+                'emptyImage' => 'empty_live_action_library.webp',
+                'emptyHeading' => __('No Upcoming Live Action'),
+                'emptyDescription' => __('There are currently no upcoming live action titles.'),
+            ],
         };
 
         return view('browse.upcoming', $copy + [
@@ -84,6 +97,7 @@ class BrowseController extends Controller
             'query' => $request->safe()->except('page'),
             'searchTypes' => $searchTypes,
             'parameters' => [
+                'kind' => $kind,
                 'dateColumn' => $this->dateColumn($kind),
             ],
         ]);
@@ -108,6 +122,7 @@ class BrowseController extends Controller
             UserLibraryKind::Anime => to_route('anime.details', $item),
             UserLibraryKind::Manga => to_route('manga.details', $item),
             UserLibraryKind::Game => to_route('games.details', $item),
+            UserLibraryKind::LiveAction => to_route('live-action.details', $item),
         };
     }
 
@@ -215,7 +230,7 @@ class BrowseController extends Controller
         $year = (int) $year;
         $modelClass = $this->modelClass($kind);
         $seasonColumn = match ($kind) {
-            UserLibraryKind::Anime => 'air_season',
+            UserLibraryKind::Anime, UserLibraryKind::LiveAction => 'air_season',
             UserLibraryKind::Manga, UserLibraryKind::Game => 'publication_season',
         };
         $dateColumn = $this->dateColumn($kind);
@@ -228,6 +243,9 @@ class BrowseController extends Controller
                 [$dateColumn, '<=', $year . '-12-31'],
             ])
             ->whereNotNull('media_type_id')
+            ->when($modelClass === LiveAction::class, function (Builder $query) {
+                $query->whereNull('deleted_at');
+            })
             ->groupBy('media_type_id')
             ->orderBy('media_type_id')
             ->pluck('media_type_id')
@@ -261,6 +279,15 @@ class BrowseController extends Controller
                 'emptyImage' => 'empty_game_library.webp',
                 'emptyHeading' => __('No Games'),
                 'emptyDescription' => __('There are no games publishing this season.'),
+            ],
+            UserLibraryKind::LiveAction => [
+                'noun' => __('Live Action'),
+                'heading' => __('Seasonal Live Action'),
+                'description' => __('Browse the live action shows and movies of :x :y on :z.', ['x' => $seasonOfYear->key, 'y' => $year, 'z' => config('app.name')]),
+                'canonicalUrl' => route('live-action.seasons.year.season', [$year, $seasonOfYear->key]),
+                'emptyImage' => 'empty_live_action_library.webp',
+                'emptyHeading' => __('No Live Action'),
+                'emptyDescription' => __('There are no live action titles airing this season.'),
             ],
         };
 
@@ -301,6 +328,12 @@ class BrowseController extends Controller
                 'description' => __('Browse the archive of game seasons. Join the :x community and create your anime, manga and game list. Discover songs, episodes and read reviews and news!', ['x' => config('app.name')]),
                 'canonicalUrl' => route('games.seasons.archive'),
             ],
+            UserLibraryKind::LiveAction => [
+                'noun' => __('Live Action'),
+                'heading' => __('Seasonal Live Action Archive'),
+                'description' => __('Browse every season of live action shows and movies on :x.', ['x' => config('app.name')]),
+                'canonicalUrl' => route('live-action.seasons.archive'),
+            ],
         };
 
         return view('browse.archive', $copy + [
@@ -334,6 +367,7 @@ class BrowseController extends Controller
             UserLibraryKind::Anime => to_route('anime.seasons.index'),
             UserLibraryKind::Manga => to_route('manga.seasons.index'),
             UserLibraryKind::Game => to_route('games.seasons.index'),
+            UserLibraryKind::LiveAction => to_route('live-action.seasons.index'),
         };
     }
 }

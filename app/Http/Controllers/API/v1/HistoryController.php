@@ -13,6 +13,7 @@ use App\Models\Character;
 use App\Models\Contribution;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Season;
@@ -72,6 +73,19 @@ class HistoryController extends Controller
     public function game(GetPaginatedRequest $request, Game $game): JsonResponse
     {
         return $this->history($request, $game);
+    }
+
+    /**
+     * Returns the applied contributions of a live action title, newest first.
+     *
+     * @param GetPaginatedRequest $request
+     * @param LiveAction          $liveAction
+     *
+     * @return JsonResponse
+     */
+    public function liveAction(GetPaginatedRequest $request, LiveAction $liveAction): JsonResponse
+    {
+        return $this->history($request, $liveAction);
     }
 
     /**

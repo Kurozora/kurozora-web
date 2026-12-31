@@ -8,6 +8,7 @@ use App\Models\Character;
 use App\Models\Episode;
 use App\Models\FieldLock;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Franchise;
@@ -62,6 +63,18 @@ class TitleLockController extends Controller
     public function game(Game $game): Application|Factory|View
     {
         return $this->locks($game, route('games.details', $game), $game->title);
+    }
+
+    /**
+     * Show the locks on a live action.
+     *
+     * @param LiveAction $liveAction
+     *
+     * @return Application|Factory|View
+     */
+    public function liveAction(LiveAction $liveAction): Application|Factory|View
+    {
+        return $this->locks($liveAction, route('live-action.details', $liveAction), $liveAction->title);
     }
 
     /**

@@ -201,6 +201,58 @@
             }
         },
         {
+            "id": "tracking.live_action",
+            "label": "Live action",
+            "description": "Track live action films and series next to the anime and manga they come from.",
+            "support": {
+                "kurozora": {
+                    "value": true,
+                    "note": "Titles link to the anime and manga they're adapted from, and tokusatsu has its own genre."
+                },
+                "anidb": {
+                    "value": false
+                },
+                "myanimelist": {
+                    "value": false
+                },
+                "anilist": {
+                    "value": false
+                },
+                "anime-planet": {
+                    "value": false
+                },
+                "kitsu": {
+                    "value": false
+                },
+                "notify-moe": {
+                    "value": false
+                },
+                "imdb": {
+                    "value": "partial",
+                    "note": "Films and series can be rated and added to a watchlist, but there is no manga."
+                },
+                "livechart": {
+                    "value": false
+                },
+                "simkl": {
+                    "value": "partial",
+                    "note": "Tracks films and series next to anime, but has no manga."
+                },
+                "thetvdb": {
+                    "value": false,
+                    "note": "Lists films and series, but doesn't track progress."
+                },
+                "tmdb": {
+                    "value": "partial",
+                    "note": "Films and series can be rated and added to a watchlist, but there is no episode progress and no manga."
+                },
+                "trakt": {
+                    "value": "partial",
+                    "note": "Tracks films and series next to anime, but has no manga."
+                }
+            }
+        },
+        {
             "id": "tracking.rewatch",
             "label": "Rewatch tracking",
             "description": "Log every rewatch, of a whole title or a single episode, with the date of each viewing.",

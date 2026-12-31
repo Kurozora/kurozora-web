@@ -150,6 +150,17 @@ class Theme extends KModel implements HasMedia, Sitemapable
     }
 
     /**
+     * Returns the live action titles with the theme
+     *
+     * @return MorphToMany
+     */
+    public function liveActions(): MorphToMany
+    {
+        return $this->morphedByMany(LiveAction::class, 'model', MediaTheme::class)
+            ->withTimestamps();
+    }
+
+    /**
      * Modify the query used to retrieve models when making all of the models searchable.
      *
      * @param Builder $query

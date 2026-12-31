@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Video;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -60,9 +61,11 @@ class VideoResource extends JsonResource
 
         return [
             'parent' => [
-                'data' => $parent instanceof Game
-                    ? GameResourceIdentity::collection([$parent])
-                    : AnimeResourceIdentity::collection([$parent]),
+                'data' => match ($parent::class) {
+                    Game::class => GameResourceIdentity::collection([$parent]),
+                    LiveAction::class => LiveActionResourceIdentity::collection([$parent]),
+                    default => AnimeResourceIdentity::collection([$parent]),
+                },
             ],
         ];
     }

@@ -2,6 +2,7 @@
     $libraryKind = \App\Enums\UserLibraryKind::fromValue($libraryEmbed->kind);
     $isGame = $libraryEmbed->kind === \App\Enums\UserLibraryKind::Game;
     $isManga = $libraryEmbed->kind === \App\Enums\UserLibraryKind::Manga;
+    $isFilm = $libraryEmbed->kind === \App\Enums\UserLibraryKind::LiveAction;
     $cellStyle = $libraryEmbed->cell_style ?? \App\Enums\LibraryCellStyle::List;
     $titleCount = $titles->count();
     $titleMaximumLines = $libraryEmbed->shows_full_titles ? null : 2;
@@ -128,6 +129,8 @@
 
     @if ($isManga)
         <x-book-cover-definitions />
+    @elseif ($isFilm)
+        <x-film-cover-definitions />
     @endif
 
     @unless ($libraryEmbed->has_transparent_background)
@@ -171,8 +174,12 @@
                     <image href="{{ $banners[$trackable->id] }}" x="{{ $cellX }}" y="{{ $cellY }}" width="{{ $cellWidth }}" height="180" preserveAspectRatio="xMidYMid slice" />
                     <rect x="{{ $cellX }}" y="{{ $cellY }}" width="{{ $cellWidth }}" height="180" fill="url(#banner-shade)" />
 
-                    <rect class="cell" x="{{ $cellX + 12 }}" y="{{ $cellY + 180 - 12 - $detailPosterHeight }}" width="70" height="{{ $detailPosterHeight }}" rx="{{ $detailPosterRadius }}" />
-                    <image href="{{ $posters[$trackable->id] }}" x="{{ $cellX + 12 }}" y="{{ $cellY + 180 - 12 - $detailPosterHeight }}" width="70" height="{{ $detailPosterHeight }}" preserveAspectRatio="xMidYMid slice" clip-path="url(#poster-{{ $index }})" />
+                    @if ($isFilm)
+                        <x-embeds.film-poster :href="$posters[$trackable->id]" :x="$cellX + 12" :y="$cellY + 180 - 12 - $detailPosterHeight" width="70" :height="$detailPosterHeight" />
+                    @else
+                        <rect class="cell" x="{{ $cellX + 12 }}" y="{{ $cellY + 180 - 12 - $detailPosterHeight }}" width="70" height="{{ $detailPosterHeight }}" rx="{{ $detailPosterRadius }}" />
+                        <image href="{{ $posters[$trackable->id] }}" x="{{ $cellX + 12 }}" y="{{ $cellY + 180 - 12 - $detailPosterHeight }}" width="70" height="{{ $detailPosterHeight }}" preserveAspectRatio="xMidYMid slice" clip-path="url(#poster-{{ $index }})" />
+                    @endif
 
                     @if ($isManga)
                         <svg x="{{ $cellX + 12 }}" y="{{ $cellY + 180 - 12 - $detailPosterHeight }}" width="70" height="{{ $detailPosterHeight }}" viewBox="0 0 112 160"><x-book-cover-sheen /></svg>
@@ -205,8 +212,12 @@
                     <rect x="{{ $cellX }}" y="{{ $cellY }}" width="{{ $posterWidth }}" height="{{ $posterHeight }}" rx="{{ $posterRadius }}" />
                 </clipPath>
 
-                <rect class="cell" x="{{ $cellX }}" y="{{ $cellY }}" width="{{ $posterWidth }}" height="{{ $posterHeight }}" rx="{{ $posterRadius }}" />
-                <image href="{{ $posters[$trackable->id] }}" x="{{ $cellX }}" y="{{ $cellY }}" width="{{ $posterWidth }}" height="{{ $posterHeight }}" preserveAspectRatio="xMidYMid slice" clip-path="url(#poster-{{ $index }})" />
+                @if ($isFilm)
+                    <x-embeds.film-poster :href="$posters[$trackable->id]" :x="$cellX" :y="$cellY" :width="$posterWidth" :height="$posterHeight" />
+                @else
+                    <rect class="cell" x="{{ $cellX }}" y="{{ $cellY }}" width="{{ $posterWidth }}" height="{{ $posterHeight }}" rx="{{ $posterRadius }}" />
+                    <image href="{{ $posters[$trackable->id] }}" x="{{ $cellX }}" y="{{ $cellY }}" width="{{ $posterWidth }}" height="{{ $posterHeight }}" preserveAspectRatio="xMidYMid slice" clip-path="url(#poster-{{ $index }})" />
+                @endif
 
                 @if ($isManga)
                     <svg x="{{ $cellX }}" y="{{ $cellY }}" width="{{ $posterWidth }}" height="{{ $posterHeight }}" viewBox="0 0 112 160"><x-book-cover-sheen /></svg>
@@ -236,8 +247,12 @@
                     <rect x="{{ $cellX }}" y="{{ $cellY }}" width="{{ $posterWidth }}" height="{{ $posterHeight }}" rx="{{ $posterRadius }}" />
                 </clipPath>
 
-                <rect class="cell" x="{{ $cellX }}" y="{{ $cellY }}" width="{{ $posterWidth }}" height="{{ $posterHeight }}" rx="{{ $posterRadius }}" />
-                <image href="{{ $posters[$trackable->id] }}" x="{{ $cellX }}" y="{{ $cellY }}" width="{{ $posterWidth }}" height="{{ $posterHeight }}" preserveAspectRatio="xMidYMid slice" clip-path="url(#poster-{{ $index }})" />
+                @if ($isFilm)
+                    <x-embeds.film-poster :href="$posters[$trackable->id]" :x="$cellX" :y="$cellY" :width="$posterWidth" :height="$posterHeight" />
+                @else
+                    <rect class="cell" x="{{ $cellX }}" y="{{ $cellY }}" width="{{ $posterWidth }}" height="{{ $posterHeight }}" rx="{{ $posterRadius }}" />
+                    <image href="{{ $posters[$trackable->id] }}" x="{{ $cellX }}" y="{{ $cellY }}" width="{{ $posterWidth }}" height="{{ $posterHeight }}" preserveAspectRatio="xMidYMid slice" clip-path="url(#poster-{{ $index }})" />
+                @endif
 
                 @if ($isManga)
                     <svg x="{{ $cellX }}" y="{{ $cellY }}" width="{{ $posterWidth }}" height="{{ $posterHeight }}" viewBox="0 0 112 160"><x-book-cover-sheen /></svg>

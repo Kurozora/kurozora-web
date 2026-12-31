@@ -20,6 +20,9 @@
                     @case ('games')
                         <x-lockups.small-lockup :game="$entry" :rank="$rank" :is-row="false" />
                         @break
+                    @case ('live-action')
+                        <x-lockups.small-lockup :live-action="$entry" :rank="$rank" :is-row="false" />
+                        @break
                     @case ('episodes')
                         <x-lockups.episode-lockup :episode="$entry" :rank="$rank" :is-row="false" />
                         @break

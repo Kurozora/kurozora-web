@@ -29,6 +29,8 @@ use App\Models\Genre;
 use App\Models\GenreTranslation;
 use App\Models\Hashtag;
 use App\Models\LinkPreview;
+use App\Models\LiveAction;
+use App\Models\LiveActionTranslation;
 use App\Models\Manga;
 use App\Models\MangaTranslation;
 use App\Models\Media;
@@ -491,6 +493,8 @@ class AppServiceProvider extends ServiceProvider
         MangaTranslation::observe(ContributionTranslationObserver::class);
         Game::observe(ContributionObserver::class);
         GameTranslation::observe(ContributionTranslationObserver::class);
+        LiveAction::observe(ContributionObserver::class);
+        LiveActionTranslation::observe(ContributionTranslationObserver::class);
         Person::observe(ContributionObserver::class);
         Character::observe(ContributionObserver::class);
         CharacterTranslation::observe(ContributionTranslationObserver::class);
@@ -677,6 +681,8 @@ class AppServiceProvider extends ServiceProvider
                 Franchise::class,
                 Game::class,
                 GameTranslation::class,
+                LiveAction::class,
+                LiveActionTranslation::class,
                 Manga::class,
                 MangaTranslation::class,
                 MediaCast::class,

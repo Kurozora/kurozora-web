@@ -125,6 +125,7 @@ class MediaRating extends KModel
             $translatedTitle(Anime::class, 'title'),
             $translatedTitle(Manga::class, 'title'),
             $translatedTitle(Game::class, 'title'),
+            $translatedTitle(LiveAction::class, 'title'),
             $translatedTitle(Episode::class, 'title'),
             $translatedTitle(Song::class, 'title'),
             $translatedTitle(Character::class, 'name'),

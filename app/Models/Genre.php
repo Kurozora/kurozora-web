@@ -150,6 +150,17 @@ class Genre extends KModel implements HasMedia, Sitemapable
     }
 
     /**
+     * Returns the live action titles with the genre
+     *
+     * @return MorphToMany
+     */
+    public function liveActions(): MorphToMany
+    {
+        return $this->morphedByMany(LiveAction::class, 'model', MediaGenre::class)
+            ->withTimestamps();
+    }
+
+    /**
      * Get the indexable data array for the model.
      *
      * @return array

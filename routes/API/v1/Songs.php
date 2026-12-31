@@ -98,6 +98,10 @@ Route::prefix('/songs')
                     ->middleware('auth.kurozora:optional')
                     ->name('.games');
 
+                Route::get('/live-action', [SongController::class, 'liveActions'])
+                    ->middleware('auth.kurozora:optional')
+                    ->name('.live-action');
+
                 Route::get('/artists', [SongController::class, 'artists'])
                     ->middleware('auth.kurozora:optional')
                     ->name('.artists');

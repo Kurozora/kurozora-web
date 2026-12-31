@@ -77,6 +77,7 @@ class UpdateLibraryEmbedForm extends Component
             UserLibraryKind::Anime => __('Anime'),
             UserLibraryKind::Manga => __('Manga'),
             UserLibraryKind::Game => __('Games'),
+            UserLibraryKind::LiveAction => __('Live Action'),
         ];
     }
 

@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\MediaSong;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -66,6 +67,7 @@ class MediaSongResourceBasic extends JsonResource
     {
         return match ($this->resource->model_type) {
             Game::class => ['game' => GameResourceBasic::make($this->resource->model)],
+            LiveAction::class => ['liveAction' => LiveActionResourceBasic::make($this->resource->model)],
             default => ['show' => AnimeResourceBasic::make($this->resource->model)]
         };
     }

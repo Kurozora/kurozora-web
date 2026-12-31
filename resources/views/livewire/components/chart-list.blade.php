@@ -23,6 +23,9 @@
                     @case (\App\Enums\ChartKind::Games)
                         <x-lockups.small-lockup :game="$entry" :rank="$rank" :is-ranked="true" :is-row="false" :in-library="auth()->check() && $entry->library->isNotEmpty()" />
                         @break
+                    @case (\App\Enums\ChartKind::LiveAction)
+                        <x-lockups.small-lockup :live-action="$entry" :rank="$rank" :is-ranked="true" :is-row="false" :in-library="auth()->check() && $entry->library->isNotEmpty()" />
+                        @break
                     @case (\App\Enums\ChartKind::Manga)
                         <x-lockups.small-lockup :manga="$entry" :rank="$rank" :is-ranked="true" :is-row="false" :in-library="auth()->check() && $entry->library->isNotEmpty()" />
                         @break

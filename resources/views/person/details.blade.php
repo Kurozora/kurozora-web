@@ -206,6 +206,8 @@
 
             <x-person.media-section :person="$person" :type="\App\Models\Game::class" />
 
+            <x-person.media-section :person="$person" :type="\App\Models\LiveAction::class" />
+
             <x-person.media-section :person="$person" :type="\App\Models\Song::class" />
 
             <x-person.media-section :person="$person" :type="\App\Models\Character::class" />

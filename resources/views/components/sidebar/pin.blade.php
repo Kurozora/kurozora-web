@@ -6,6 +6,7 @@
         UserLibraryKind::Anime . '.' . UserLibraryStatus::InProgress => 'play_fill',
         UserLibraryKind::Manga . '.' . UserLibraryStatus::InProgress => 'book',
         UserLibraryKind::Game . '.' . UserLibraryStatus::InProgress => 'gamecontroller',
+        UserLibraryKind::LiveAction . '.' . UserLibraryStatus::InProgress => 'play_fill',
         UserLibraryStatus::Planning => 'clock',
         UserLibraryStatus::Completed => 'checkmark',
         UserLibraryStatus::OnHold => 'pause_fill',
@@ -36,6 +37,10 @@
         <x-book-cover style="width: 1.4rem; height: 2rem;" hidden data-sidebar-pin-artwork="book">
             <img class="w-full h-full object-cover" alt="" draggable="false" data-sidebar-pin-image />
         </x-book-cover>
+
+        <x-film-cover style="width: 1.4rem; height: 2rem;" hidden data-sidebar-pin-artwork="film">
+            <img class="w-full h-full object-cover" alt="" draggable="false" data-sidebar-pin-image />
+        </x-film-cover>
 
         <span class="relative shrink-0 w-7 h-7 rounded-sm overflow-hidden" hidden data-sidebar-pin-artwork="recap">
             <x-recap-artwork />

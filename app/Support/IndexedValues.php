@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Anime;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Platform;
 use Meilisearch\Client as MeilisearchClient;
@@ -21,6 +22,7 @@ final class IndexedValues
         Anime::class => ['audio_languages', 'subtitle_languages', 'country_id'],
         Manga::class => ['text_languages', 'country_id'],
         Game::class => ['audio_languages', 'subtitle_languages', 'interface_languages', 'country_id'],
+        LiveAction::class => ['audio_languages', 'subtitle_languages', 'country_id'],
         Platform::class => ['generation'],
     ];
 

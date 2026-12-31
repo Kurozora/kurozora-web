@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Anime;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Mention;
 use App\Models\Post;
@@ -24,11 +25,11 @@ class TitlePolls
     /**
      * Returns the polls about the given title.
      *
-     * @param Anime|Manga|Game $title
+     * @param Anime|Manga|Game|LiveAction $title
      *
      * @return Collection
      */
-    public static function get(Anime|Manga|Game $title): Collection
+    public static function get(Anime|Manga|Game|LiveAction $title): Collection
     {
         $postIDs = PostPoll::where('ends_at', '>', now()->subHours(self::RESULT_HOURS))
             ->whereIn('post_id', Mention::where('model_type', '=', (new Post())->getMorphClass())
@@ -68,12 +69,12 @@ class TitlePolls
     /**
      * Returns the posts of the polls about the given title.
      *
-     * @param Anime|Manga|Game $title
+     * @param Anime|Manga|Game|LiveAction $title
      * @param User|null        $user
      *
      * @return Collection
      */
-    public static function posts(Anime|Manga|Game $title, ?User $user): Collection
+    public static function posts(Anime|Manga|Game|LiveAction $title, ?User $user): Collection
     {
         $polls = static::get($title)->keyBy('post_id');
 

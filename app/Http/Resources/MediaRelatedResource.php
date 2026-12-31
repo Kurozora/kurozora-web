@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Models\Anime;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\MediaRelation;
 use Illuminate\Http\Request;
@@ -42,6 +43,12 @@ class MediaRelatedResource extends JsonResource
             ],
             Game::class => [
                 'game' => GameResourceBasic::make($this->resource->related),
+                'attributes' => [
+                    'relation' => ['name' => $this->resource->relation->name, 'description' => $this->resource->relation->description],
+                ],
+            ],
+            LiveAction::class => [
+                'liveAction' => LiveActionResourceBasic::make($this->resource->related),
                 'attributes' => [
                     'relation' => ['name' => $this->resource->relation->name, 'description' => $this->resource->relation->description],
                 ],

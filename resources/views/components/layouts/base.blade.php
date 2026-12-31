@@ -82,6 +82,8 @@
     <body class="app-theme bg-primary text-primary">
         <x-book-cover-definitions />
 
+        <x-film-cover-definitions />
+
         <svg viewBox="0 0 1 1" style="position: absolute; pointer-events: none; top: -1px; left: -1px; width: 1px; height: 1px;">
             <defs>
                 <mask id="svg-mask-avatar-status-round-80" maskContentUnits="objectBoundingBox" viewBox="0 0 1 1">

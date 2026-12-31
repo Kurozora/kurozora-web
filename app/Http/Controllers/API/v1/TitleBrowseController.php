@@ -14,6 +14,7 @@ use App\Http\Resources\AnimeResourceIdentity;
 use App\Http\Resources\EpisodeResourceIdentity;
 use App\Http\Resources\GameResourceIdentity;
 use App\Http\Resources\LiteratureResourceIdentity;
+use App\Http\Resources\LiveActionResourceIdentity;
 use App\Models\Season;
 use App\Services\TitleBrowseService;
 use App\Traits\Controller\QueriesTrailers;
@@ -169,6 +170,7 @@ class TitleBrowseController extends Controller
             UserLibraryKind::Anime => AnimeResourceIdentity::collection($titles),
             UserLibraryKind::Manga => LiteratureResourceIdentity::collection($titles),
             UserLibraryKind::Game => GameResourceIdentity::collection($titles),
+            UserLibraryKind::LiveAction => LiveActionResourceIdentity::collection($titles),
         };
     }
 

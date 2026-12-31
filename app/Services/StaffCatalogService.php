@@ -7,6 +7,7 @@ use App\Enums\TvRating;
 use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Season;
 use App\Models\User;
@@ -39,7 +40,7 @@ class StaffCatalogService
      *
      * @var string[]
      */
-    const array TV_RATING_KINDS = ['anime', 'manga', 'games'];
+    const array TV_RATING_KINDS = ['anime', 'manga', 'games', 'live-action'];
 
     /**
      * The anime whose episode count differs from the episodes on Kurozora.
@@ -187,6 +188,7 @@ class StaffCatalogService
         return match ($kind) {
             'manga' => Manga::class,
             'games' => Game::class,
+            'live-action' => LiveAction::class,
             default => Anime::class,
         };
     }

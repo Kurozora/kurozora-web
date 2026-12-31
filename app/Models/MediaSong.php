@@ -97,6 +97,9 @@ class MediaSong extends KModel implements Sitemapable
             Game::class => Url::create(route('games.songs', $this->model))
                 ->setChangeFrequency('weekly')
                 ->setLastModificationDate($this->updated_at),
+            LiveAction::class => Url::create(route('live-action.songs', $this->model))
+                ->setChangeFrequency('weekly')
+                ->setLastModificationDate($this->updated_at),
             default => [],
         };
     }

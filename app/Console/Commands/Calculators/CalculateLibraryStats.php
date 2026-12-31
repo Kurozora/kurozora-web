@@ -5,6 +5,7 @@ namespace App\Console\Commands\Calculators;
 use App\Enums\UserLibraryStatus;
 use App\Models\Anime;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\MediaStat;
 use App\Models\UserLibrary;
@@ -72,6 +73,7 @@ class CalculateLibraryStats extends Command
             Anime::class => Anime::withoutGlobalScopes(),
             Manga::class => Manga::withoutGlobalScopes(),
             Game::class => Game::withoutGlobalScopes(),
+            LiveAction::class => LiveAction::withoutGlobalScopes(),
             default => null
         };
 

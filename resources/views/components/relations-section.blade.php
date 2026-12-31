@@ -20,6 +20,9 @@
             @case (\App\Enums\UserLibraryKind::Manga)
                 <x-rows.small-lockup :related-mangas="$relations" />
                 @break
+            @case (\App\Enums\UserLibraryKind::LiveAction)
+                <x-rows.small-lockup :related-live-actions="$relations" />
+                @break
             @default
                 <x-rows.small-lockup :related-games="$relations" />
         @endswitch

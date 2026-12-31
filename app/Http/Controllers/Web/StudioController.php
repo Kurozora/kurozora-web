@@ -126,4 +126,18 @@ class StudioController extends Controller
             'studio' => $studio->load(['media']),
         ]);
     }
+
+    /**
+     * Show the live action titles of a studio.
+     *
+     * @param Studio $studio
+     *
+     * @return Application|Factory|View
+     */
+    public function liveAction(Studio $studio): Application|Factory|View
+    {
+        return view('studio.live-action', [
+            'studio' => $studio->load(['media']),
+        ]);
+    }
 }

@@ -596,6 +596,16 @@ class Character extends KModel implements HasMedia, Sitemapable
     }
 
     /**
+     * Returns the live action titles the character belongs to.
+     *
+     * @return HasManyThrough
+     */
+    public function liveActions(): HasManyThrough
+    {
+        return $this->viewableViaParent($this->titlesCastIn(LiveAction::class));
+    }
+
+    /**
      * Returns the titles of the given kind the character is cast in.
      *
      * @param class-string<Anime|Manga|Game> $modelClass
@@ -626,15 +636,16 @@ class Character extends KModel implements HasMedia, Sitemapable
     }
 
     /**
-     * Returns the most viewed anime, manga or game the character appears in.
+     * Returns the most viewed title the character appears in.
      *
-     * @return Anime|Manga|Game|null
+     * @return Anime|Manga|Game|LiveAction|null
      */
-    public function mostViewedSeries(): Anime|Manga|Game|null
+    public function mostViewedSeries(): Anime|Manga|Game|LiveAction|null
     {
         return $this->anime()->with(['translation'])->orderByDesc(Anime::TABLE_NAME . '.view_count')->first()
             ?? $this->manga()->with(['translation'])->orderByDesc(Manga::TABLE_NAME . '.view_count')->first()
-            ?? $this->games()->with(['translation'])->orderByDesc(Game::TABLE_NAME . '.view_count')->first();
+            ?? $this->games()->with(['translation'])->orderByDesc(Game::TABLE_NAME . '.view_count')->first()
+            ?? $this->liveActions()->with(['translation'])->orderByDesc(LiveAction::TABLE_NAME . '.view_count')->first();
     }
 
     /**

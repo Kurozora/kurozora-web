@@ -12,6 +12,7 @@ use App\Http\Resources\RecapStatResource;
 use App\Models\Anime;
 use App\Models\Game;
 use App\Models\Genre;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Post;
 use App\Models\PostBoard;
@@ -20,6 +21,7 @@ use App\Models\Recap;
 use App\Models\RecapStat;
 use App\Models\Theme;
 use App\Models\User;
+use App\Support\ClientKinds;
 use App\Support\RecapDeck;
 use App\Support\RecapPeriod;
 use Illuminate\Database\Eloquent\Builder;
@@ -145,7 +147,7 @@ class RecapController extends Controller
         }
 
         return $this->recapResponse($post->user, $post->user->recaps()
-            ->whereIn('type', [Anime::class, Manga::class, Game::class])
+            ->whereIn('type', [Anime::class, Manga::class, Game::class, LiveAction::class])
             ->where(function (Builder $query) use ($postRecap) {
                 $query->where(fn (Builder $query) => $query->where('year', '=', $postRecap->year)->whereBetween('month', [1, 12]))
                     ->orWhere(fn (Builder $query) => $query->where('year', '=', $postRecap->year - 1)->where('month', '=', 0));
@@ -183,6 +185,7 @@ class RecapController extends Controller
     {
         $isShared = !$user->is(auth()->user());
         $recaps = $recaps
+            ->when(!ClientKinds::includesLiveAction(), fn ($query) => $query->where('type', '!=', LiveAction::class))
             ->with([
                 'recapItems' => fn (HasMany $query) => $query->when($onlyTopTitles, fn ($query) => $query->where('position', '=', 1)),
                 'recapItems.model' => function (MorphTo $morphTo) use ($isShared) {
@@ -196,6 +199,9 @@ class RecapController extends Controller
                             },
                             Genre::class => function (Builder $query) {
                                 $query->with(['media']);
+                            },
+                            LiveAction::class => function (Builder $query) {
+                                $query->with(['genres', 'mediaStat', 'media', 'translation', 'themes']);
                             },
                             Manga::class => function (Builder $query) {
                                 $query->with(['genres', 'mediaStat', 'media', 'translation', 'themes']);

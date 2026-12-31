@@ -32,4 +32,13 @@ Route::prefix('/museum')
             ->defaults('kind', UserLibraryKind::Game)
             ->whereNumber('year')
             ->name('.games.year');
+
+        Route::get('/live-action', [MuseumController::class, 'index'])
+            ->defaults('kind', UserLibraryKind::LiveAction)
+            ->name('.live-action');
+
+        Route::get('/live-action/{year}', [MuseumController::class, 'byYear'])
+            ->defaults('kind', UserLibraryKind::LiveAction)
+            ->whereNumber('year')
+            ->name('.live-action.year');
     });

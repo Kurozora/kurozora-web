@@ -35,6 +35,9 @@
                             @case(\App\Models\Game::TABLE_NAME)
                                 <x-rows.small-lockup :safe-area-inset-enabled="false" :games="$searchResult['results']" />
                             @break
+                            @case(\App\Models\LiveAction::TABLE_NAME)
+                                <x-rows.small-lockup :safe-area-inset-enabled="false" :live-actions="$searchResult['results']" />
+                            @break
                             @case(\App\Models\Episode::TABLE_NAME)
                                 <x-rows.episode-lockup :safe-area-inset-enabled="false" :episodes="$searchResult['results']" />
                             @break

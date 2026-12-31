@@ -10,9 +10,7 @@ use App\Http\Requests\GetUserListRandomRequest;
 use App\Http\Resources\AnimeResourceIdentity;
 use App\Http\Resources\GameResourceIdentity;
 use App\Http\Resources\LiteratureResourceIdentity;
-use App\Models\Anime;
-use App\Models\Game;
-use App\Models\Manga;
+use App\Http\Resources\LiveActionResourceIdentity;
 use App\Models\User;
 use App\Services\UserListRandomService;
 use Illuminate\Database\Eloquent\Model;
@@ -39,7 +37,7 @@ class UserListRandomController extends Controller
         };
         $kind = $request->kind();
 
-        return $this->picked($kind, $userListRandomService->library($user, $this->modelClass($kind), $status));
+        return $this->picked($kind, $userListRandomService->library($user, $kind, $status));
     }
 
     /**
@@ -55,7 +53,7 @@ class UserListRandomController extends Controller
     {
         $kind = $request->kind();
 
-        return $this->picked($kind, $userListRandomService->favorite($user, $this->modelClass($kind)));
+        return $this->picked($kind, $userListRandomService->favorite($user, $kind));
     }
 
     /**
@@ -70,23 +68,7 @@ class UserListRandomController extends Controller
     {
         $kind = $request->kind();
 
-        return $this->picked($kind, $userListRandomService->reminder(auth()->user(), $this->modelClass($kind)));
-    }
-
-    /**
-     * The model class of a kind of title.
-     *
-     * @param int $kind
-     *
-     * @return string
-     */
-    private function modelClass(int $kind): string
-    {
-        return match ($kind) {
-            UserLibraryKind::Manga => Manga::class,
-            UserLibraryKind::Game => Game::class,
-            default => Anime::class,
-        };
+        return $this->picked($kind, $userListRandomService->reminder(auth()->user(), $kind));
     }
 
     /**
@@ -105,6 +87,7 @@ class UserListRandomController extends Controller
             'data' => match ($kind) {
                 UserLibraryKind::Manga => LiteratureResourceIdentity::collection($titles),
                 UserLibraryKind::Game => GameResourceIdentity::collection($titles),
+                UserLibraryKind::LiveAction => LiveActionResourceIdentity::collection($titles),
                 default => AnimeResourceIdentity::collection($titles),
             },
         ]);

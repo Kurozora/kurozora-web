@@ -921,11 +921,14 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     }
 
     /**
-     * Returns the content of the calendar generated from the user's anime reminders.
+     * Returns the content of the calendar generated from the user's reminders.
+     *
+     * @param Carbon $startDate
+     * @param Carbon $endDate
      *
      * @return string
      */
-    public function getCalendar(): string
+    public function getCalendar(Carbon $startDate, Carbon $endDate): string
     {
         $reminders = $this->reminders;
 
@@ -934,7 +937,7 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
         $cacheKey = UserReminder::TABLE_NAME . '-id_' . $this->id . '-last_updated-' . $lastUpdated;
 
         // Retrieve or save cached result
-        return Cache::remember($cacheKey, self::CACHE_KEY_CALENDAR_SECONDS, function () use ($reminders) {
+        return Cache::remember($cacheKey, self::CACHE_KEY_CALENDAR_SECONDS, function () use ($reminders, $startDate, $endDate) {
             $appName = config('app.name');
             $appDomain = config('app.domain');
             $appLocale = config('app.locale');
@@ -953,8 +956,20 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
                 );
 
             foreach ($reminders as $reminder) {
-                /** @var Anime $anime */
+                if ($reminder->remindable instanceof LiveAction) {
+                    foreach ($reminder->remindable->calendarEvents($startDate, $endDate) as $calendarEvent) {
+                        $calendar->event($calendarEvent);
+                    }
+
+                    continue;
+                }
+
+                /** @var Anime|null $anime */
                 $anime = $reminder->remindable;
+
+                if ($anime === null) {
+                    continue;
+                }
 
                 foreach ($anime->episodes as $episode) {
                     // Generate a deterministic UID instead of random UUID

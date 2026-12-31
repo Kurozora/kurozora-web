@@ -15,6 +15,7 @@ use App\Models\Comment;
 use App\Models\Contribution;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\MediaArtist;
 use App\Models\MediaCast;
@@ -223,7 +224,7 @@ class TitleMergeService
             return $this->blockedPlan(__('Only entries of the same kind can be merged.'));
         }
 
-        $isTitle = $duplicate instanceof Anime || $duplicate instanceof Manga || $duplicate instanceof Game;
+        $isTitle = $duplicate instanceof Anime || $duplicate instanceof Manga || $duplicate instanceof Game || $duplicate instanceof LiveAction;
         $blockers = [];
 
         if ($duplicate->is($keeper)) {
@@ -265,7 +266,7 @@ class TitleMergeService
         $this->ensureMayMerge($staffMember);
 
         if ($this->pendingMerge($duplicate) !== null || app(ContributionService::class)->pendingDelete($duplicate) !== null) {
-            throw new ConflictHttpException($duplicate instanceof Anime || $duplicate instanceof Manga || $duplicate instanceof Game ? __('This title is already waiting to be deleted or merged.') : __('This is already waiting to be deleted or merged.'));
+            throw new ConflictHttpException($duplicate instanceof Anime || $duplicate instanceof Manga || $duplicate instanceof Game || $duplicate instanceof LiveAction ? __('This title is already waiting to be deleted or merged.') : __('This is already waiting to be deleted or merged.'));
         }
 
         $plan = $this->plan($duplicate, $keeper);
@@ -900,6 +901,7 @@ class TitleMergeService
     {
         $columns = match (true) {
             $duplicate instanceof Game => ['igdb_id', 'igdb_slug', 'vndb_id'],
+            $duplicate instanceof LiveAction => ['imdb_id', 'tmdb_movie_id', 'tmdb_tv_id', 'wikidata_id'],
             $duplicate instanceof Person => ['mal_id', 'anidb_id', 'anison_id', 'bgmtv_id', 'discogs_id', 'egs_id', 'imdb_id', 'mbrainz_id', 'mobygames_id', 'vgmdb_id', 'vndb_id', 'wikidata_id'],
             $duplicate instanceof Character => ['mal_id', 'vndb_id'],
             $duplicate instanceof Song => ['amazon_id', 'am_id', 'deezer_id', 'mal_id', 'spotify_id', 'youtube_id'],

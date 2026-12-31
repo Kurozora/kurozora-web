@@ -43,6 +43,8 @@
     <main class="flex flex-col h-full">
         @if ($libraryEmbed->kind === \App\Enums\UserLibraryKind::Manga)
             <x-book-cover-definitions />
+        @elseif ($libraryEmbed->kind === \App\Enums\UserLibraryKind::LiveAction)
+            <x-film-cover-definitions />
         @endif
 
         @if ($libraryEmbed->shows_header)

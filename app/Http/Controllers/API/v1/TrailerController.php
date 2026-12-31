@@ -8,8 +8,6 @@ use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GetTrailersRequest;
 use App\Http\Resources\VideoResource;
-use App\Models\Anime;
-use App\Models\Game;
 use App\Models\Video;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Http\JsonResponse;
@@ -37,6 +35,8 @@ class TrailerController extends Controller
         $modelClass = $this->modelClass($kind);
 
         $videos = Video::whereHasMorph('videoable', [$modelClass], function (EloquentBuilder $query) use ($kind, $modelClass, $sort) {
+            UserLibraryKind::constrain($query, $kind);
+
             if ($sort === TrailerSort::MostAnticipated) {
                 $query->whereDate($modelClass::TABLE_NAME . '.' . $this->releaseDateColumn($kind), '>', today());
             }
@@ -107,9 +107,6 @@ class TrailerController extends Controller
      */
     private function modelClass(int $kind): string
     {
-        return match ($kind) {
-            UserLibraryKind::Game => Game::class,
-            default => Anime::class,
-        };
+        return UserLibraryKind::modelClass($kind);
     }
 }

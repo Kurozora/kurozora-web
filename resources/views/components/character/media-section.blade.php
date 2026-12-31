@@ -30,6 +30,9 @@
             @case(\App\Models\Game::class)
                 <x-rows.small-lockup :games="$models" />
                 @break
+            @case(\App\Models\LiveAction::class)
+                <x-rows.small-lockup :live-actions="$models" />
+                @break
             @case(\App\Models\Song::class)
                 <x-rows.music-lockup :songs="$models" :show-episodes="false" />
                 @break

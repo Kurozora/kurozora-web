@@ -6,6 +6,7 @@ use App\Enums\UserLibraryKind;
 use App\Enums\UserLibraryStatus;
 use App\Models\Anime;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\User;
 use App\Services\ProfileShowcaseService;
@@ -134,11 +135,11 @@ class Showcase extends Component
     /**
      * The library kind of a title.
      *
-     * @param Anime|Manga|Game $title
+     * @param Anime|Manga|Game|LiveAction $title
      *
      * @return int
      */
-    public function kind(Anime|Manga|Game $title): int
+    public function kind(Anime|Manga|Game|LiveAction $title): int
     {
         return ProfileShowcaseService::kind($title);
     }
@@ -157,6 +158,7 @@ class Showcase extends Component
         return match ($this->kind($this->favorites->first())) {
             UserLibraryKind::Manga => route('profile.manga.favorites', $this->user),
             UserLibraryKind::Game => route('profile.games.favorites', $this->user),
+            UserLibraryKind::LiveAction => route('profile.live-action.favorites', $this->user),
             default => route('profile.anime.favorites', $this->user),
         };
     }
@@ -186,6 +188,7 @@ class Showcase extends Component
         return match ($kind) {
             UserLibraryKind::Manga => route('profile.manga.library', $parameters),
             UserLibraryKind::Game => route('profile.games.library', $parameters),
+            UserLibraryKind::LiveAction => route('profile.live-action.library', $parameters),
             default => route('profile.anime.library', $parameters),
         };
     }
@@ -193,14 +196,18 @@ class Showcase extends Component
     /**
      * The progress of a title in progress.
      *
-     * @param Anime|Manga|Game $title
+     * @param Anime|Manga|Game|LiveAction $title
      *
      * @return string
      */
-    public function progress(Anime|Manga|Game $title): string
+    public function progress(Anime|Manga|Game|LiveAction $title): string
     {
         if ($title instanceof Manga && $title->chapter_count > 0) {
             return __(':x Chapters', ['x' => number_format($title->chapter_count)]);
+        }
+
+        if ($title instanceof LiveAction && $title->episode_count > 1) {
+            return __(':x Episodes', ['x' => number_format($title->episode_count)]);
         }
 
         if (!$title instanceof Anime) {
@@ -217,17 +224,36 @@ class Showcase extends Component
     /**
      * The part of the anime the user watched in percent.
      *
-     * @param Anime|Manga|Game $title
+     * @param Anime|Manga|Game|LiveAction $title
      *
      * @return float|null
      */
-    public function progressPercentage(Anime|Manga|Game $title): ?float
+    public function progressPercentage(Anime|Manga|Game|LiveAction $title): ?float
     {
         if (!$title instanceof Anime || empty($title->episode_count)) {
             return null;
         }
 
         return min(100, round(($this->watchedCounts[$title->id] ?? 0) / $title->episode_count * 100, 1));
+    }
+
+    /**
+     * The names of the library kinds the totals can show.
+     *
+     * @return array
+     */
+    public function trackingKinds(): array
+    {
+        $kinds = [
+            UserLibraryKind::Anime => __('Anime'),
+            UserLibraryKind::Manga => __('Manga'),
+            UserLibraryKind::Game => __('Games'),
+        ];
+        $optionalKinds = [
+            UserLibraryKind::LiveAction => __('Live Action'),
+        ];
+
+        return $kinds + array_filter($optionalKinds, fn (int $kind) => !empty($this->tracking[$kind]['statuses']), ARRAY_FILTER_USE_KEY);
     }
 
     /**

@@ -361,6 +361,8 @@
                 <x-song.media-section :song="$song" :type="\App\Models\Anime::class" />
 
                 <x-song.media-section :song="$song" :type="\App\Models\Game::class" />
+
+                <x-song.media-section :song="$song" :type="\App\Models\LiveAction::class" />
             </div>
 
             <div class="bg-tinted">

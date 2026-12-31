@@ -5,6 +5,7 @@ namespace App\Traits\Model;
 use App\Enums\AdaptedAnimeFilter;
 use App\Models\Anime;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\MediaRelation;
 use App\Support\SoftDeleteCascade;
@@ -73,6 +74,20 @@ trait HasMediaRelations
         return $this->mediaRelations()
             ->where('related_type', '=', Game::class)
             ->whereHasMorph('related', [Game::class], function ($query) {
+                $this->viewableViaParent($query);
+            });
+    }
+
+    /**
+     * The related live action titles of this model.
+     *
+     * @return MorphMany
+     */
+    public function liveActionRelations(): MorphMany
+    {
+        return $this->mediaRelations()
+            ->where('related_type', '=', LiveAction::class)
+            ->whereHasMorph('related', [LiveAction::class], function ($query) {
                 $this->viewableViaParent($query);
             });
     }

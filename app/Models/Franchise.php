@@ -87,6 +87,17 @@ class Franchise extends KModel
     }
 
     /**
+     * The live action titles belonging to the franchise.
+     *
+     * @return MorphToMany
+     */
+    public function liveActions(): MorphToMany
+    {
+        return $this->morphedByMany(LiveAction::class, 'model', MediaFranchise::class)
+            ->withTimestamps();
+    }
+
+    /**
      * Get the indexable data array for the model.
      *
      * @return array

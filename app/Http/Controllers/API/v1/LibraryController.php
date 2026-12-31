@@ -21,6 +21,7 @@ use App\Http\Requests\MergeLocalLibraryRequest;
 use App\Http\Requests\UpdateLibraryRequest;
 use App\Http\Resources\AnimeResourceBasic;
 use App\Http\Resources\GameResourceBasic;
+use App\Http\Resources\LiveActionResourceBasic;
 use App\Http\Resources\LiteratureResourceBasic;
 use App\Http\Resources\MediaResource;
 use App\Jobs\EvaluateAchievementsJob;
@@ -29,6 +30,7 @@ use App\Models\Achievement;
 use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\MediaRating;
 use App\Models\Season;
@@ -40,6 +42,7 @@ use App\Scopes\IgnoreListScope;
 use App\Services\AchievementService;
 use App\Services\LibraryImporter;
 use App\Services\LibraryImportParser;
+use App\Support\ClientKinds;
 use App\Traits\Controller\WithStateVersionETag;
 use App\Traits\Model\Remindable;
 use BenSampo\Enum\Exceptions\InvalidEnumKeyException;
@@ -50,6 +53,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\GoneHttpException;
@@ -109,13 +113,9 @@ class LibraryController extends Controller
         $page = max(1, (int) ($data['page'] ?? 1));
 
         // Get morph class
-        $morphClass = match ($kind) {
-            UserLibraryKind::Manga => Manga::class,
-            UserLibraryKind::Game => Game::class,
-            default => Anime::class,
-        };
+        $morphClass = UserLibraryKind::modelClass($kind);
 
-        $query = $user->whereTracked($morphClass)
+        $query = UserLibraryKind::constrain($user->whereTracked($morphClass), $kind)
             ->withoutGlobalScopes([IgnoreListScope::class])
             ->when(auth()->id() !== $user->id, function (Builder $query) {
                 $query->where(UserLibrary::TABLE_NAME.'.is_hidden', '=', false);
@@ -164,6 +164,7 @@ class LibraryController extends Controller
         $resourceData = match ($kind) {
             UserLibraryKind::Manga => ['literatures' => LiteratureResourceBasic::collection($items)],
             UserLibraryKind::Game => ['games' => GameResourceBasic::collection($items)],
+            UserLibraryKind::LiveAction => ['liveActions' => LiveActionResourceBasic::collection($items)],
             default => ['shows' => AnimeResourceBasic::collection($items)],
         };
 
@@ -187,7 +188,7 @@ class LibraryController extends Controller
         $syncTime = now()->timestamp;
 
         $entries = $this->syncEntries($user, $since['entries'] ?? [], $limit, $syncTime);
-        $results = collect(UserLibraryKind::syncStreams())
+        $results = $this->syncStreams()
             ->map(fn (string $morphClass, string $stream) => $this->syncTrackables(
                 $user,
                 $morphClass,
@@ -217,6 +218,17 @@ class LibraryController extends Controller
     }
 
     /**
+     * Returns the trackable type of each sync stream the client can show.
+     *
+     * @return Collection
+     */
+    private function syncStreams(): Collection
+    {
+        return collect(UserLibraryKind::syncStreams())
+            ->filter(fn (string $morphClass) => ClientKinds::includes(UserLibraryKind::fromMorphClass($morphClass)));
+    }
+
+    /**
      * Returns the complete index of a user's library for one kind.
      *
      * @param GetLibraryIndexRequest $request
@@ -234,11 +246,7 @@ class LibraryController extends Controller
         }
 
         $kind = (int) $request->validated('kind');
-        $morphClass = match ($kind) {
-            UserLibraryKind::Manga => Manga::class,
-            UserLibraryKind::Game => Game::class,
-            default => Anime::class,
-        };
+        $morphClass = UserLibraryKind::modelClass($kind);
 
         $fingerprint = [
             'route' => 'library.index',
@@ -257,7 +265,7 @@ class LibraryController extends Controller
         $table = $morphClass::TABLE_NAME;
         $libraryTable = UserLibrary::TABLE_NAME;
 
-        $trackables = $morphClass::withoutGlobalScopes([IgnoreListScope::class])
+        $trackables = UserLibraryKind::constrain($morphClass::withoutGlobalScopes([IgnoreListScope::class]), $kind)
             ->with(['translation', 'media', 'genres', 'mediaStat', 'studios'])
             ->when($morphClass === Anime::class, function ($query) {
                 $query->with(['latestAiredEpisode', 'nextEpisode']);
@@ -335,7 +343,7 @@ class LibraryController extends Controller
         $libraryTable = UserLibrary::TABLE_NAME;
 
         $query = $this->libraryEntryRowsQuery($user)
-            ->whereIn($libraryTable . '.trackable_type', array_values(UserLibraryKind::syncStreams()));
+            ->whereIn($libraryTable . '.trackable_type', $this->syncStreams()->values()->all());
 
         $cursor = $this->applyCursor($query, $libraryTable, $since, true);
 
@@ -656,12 +664,7 @@ class LibraryController extends Controller
             : UserLibraryStatus::fromKey($data['status']);
 
         // Get the models
-        $libraryKind = UserLibraryKind::fromValue((int) $data['kind']);
-        $modelClass = match ($libraryKind->value) {
-            UserLibraryKind::Manga => Manga::class,
-            UserLibraryKind::Game => Game::class,
-            default => Anime::class,
-        };
+        $modelClass = UserLibraryKind::modelClass((int) $data['kind']);
         $modelIDs = $data['model_ids'] ?? [$data['model_id']];
         $models = $modelClass::withoutGlobalScopes()
             ->whereIn('id', $modelIDs)
@@ -700,7 +703,9 @@ class LibraryController extends Controller
         })->all();
 
         // A title the user has never tracked before is reminded unless it lands in a muted list.
-        $addedModels = $models->reject(fn ($model) => $userLibraries->has($model->id));
+        $addedModels = in_array(Remindable::class, class_uses_recursive($modelType))
+            ? $models->reject(fn ($model) => $userLibraries->has($model->id))
+            : $models->take(0);
 
         // A title already sitting in a muted list keeps whatever reminder the user gave it.
         $mutedModels = $models->reject(function ($model) use ($userLibraries) {
@@ -789,13 +794,8 @@ class LibraryController extends Controller
         // Authenticated user
         $user = auth()->user();
 
-        // Determine library kind and morph type
-        $libraryKind = UserLibraryKind::fromValue((int) $data['kind']);
-        $modelType = match ($libraryKind->value) {
-            UserLibraryKind::Manga => Manga::class,
-            UserLibraryKind::Game => Game::class,
-            default => Anime::class,
-        };
+        // Determine the morph type
+        $modelType = UserLibraryKind::modelClass((int) $data['kind']);
 
         // Get the authenticated user
         $modelIDs = $data['model_ids'] ?? [$data['model_id']];
@@ -860,12 +860,7 @@ class LibraryController extends Controller
         $user = auth()->user();
 
         // Get the models
-        $libraryKind = UserLibraryKind::fromValue((int) $data['kind']);
-        $modelClass = match ($libraryKind->value) {
-            UserLibraryKind::Manga => Manga::class,
-            UserLibraryKind::Game => Game::class,
-            default => Anime::class,
-        };
+        $modelClass = UserLibraryKind::modelClass((int) $data['kind']);
         $modelIDs = $data['model_ids'] ?? [$data['model_id']];
         $models = $modelClass::withoutGlobalScopes()
             ->whereIn('id', $modelIDs)
@@ -969,20 +964,14 @@ class LibraryController extends Controller
         // Get the authenticated user
         $user = auth()->user();
 
-        // Get the user
-        $libraryKind = UserLibraryKind::fromValue((int) $data['kind']);
-        $type = match ($libraryKind->value) {
-            UserLibraryKind::Anime => Anime::class,
-            UserLibraryKind::Manga => Manga::class,
-            UserLibraryKind::Game => Game::class
-        };
+        $kind = (int) $data['kind'];
 
         // Clear the specified library
-        DB::transaction(function () use ($user, $type) {
-            $user->clearLibrary($type);
-            $user->clearFavorites($type);
-            $user->clearReminders($type);
-            $user->clearRatings($type);
+        DB::transaction(function () use ($user, $kind) {
+            $user->clearLibrary($kind);
+            $user->clearFavorites($kind);
+            $user->clearReminders($kind);
+            $user->clearRatings($kind);
 
             $user->bumpStateVersion();
         });
@@ -1035,11 +1024,11 @@ class LibraryController extends Controller
     /**
      * Projects a catalog model into the trackables-stream shape.
      *
-     * @param Anime|Manga|Game $trackable
+     * @param Anime|Manga|Game|LiveAction $trackable
      * @param string $morphClass
      * @return array
      */
-    private function buildTrackableRow(Anime|Manga|Game $trackable, string $morphClass): array
+    private function buildTrackableRow(Anime|Manga|Game|LiveAction $trackable, string $morphClass): array
     {
         $poster = $trackable->media->where('collection_name', '=', MediaCollection::Poster)
             ->sortBy('order_column')
@@ -1048,30 +1037,31 @@ class LibraryController extends Controller
             ->sortBy('order_column')
             ->first();
         $airingDate = match ($morphClass) {
-            Anime::class => $trackable->broadcast_date?->timestamp,
+            Anime::class, LiveAction::class => $trackable->broadcast_date?->timestamp,
             Manga::class => $trackable->publication_date?->timestamp,
             default => null,
         };
         $airTime = match ($morphClass) {
-            Anime::class => $trackable->air_time,
+            Anime::class, LiveAction::class => $trackable->air_time,
             Manga::class => $trackable->publication_time,
             default => null,
         };
         $scheduleDay = match ($morphClass) {
             Anime::class => $trackable->local_air_day?->value,
+            LiveAction::class => $trackable->air_day?->value,
             default => $trackable->local_publication_day?->value,
         };
         $scheduleSeason = match ($morphClass) {
-            Anime::class => $trackable->air_season?->value,
+            Anime::class, LiveAction::class => $trackable->air_season?->value,
             default => $trackable->publication_season?->value,
         };
         $episodeCount = match ($morphClass) {
-            Anime::class => $trackable->episode_count,
+            Anime::class, LiveAction::class => $trackable->episode_count,
             Manga::class => $trackable->chapter_count,
             default => $trackable->edition_count,
         };
         $seasonCount = match ($morphClass) {
-            Anime::class => $trackable->season_count,
+            Anime::class, LiveAction::class => $trackable->season_count,
             Manga::class => $trackable->volume_count,
             default => null,
         };
@@ -1084,7 +1074,7 @@ class LibraryController extends Controller
 
         return [
             'id' => (string) $trackable->id,
-            'kind' => UserLibraryKind::fromMorphClass($morphClass),
+            'kind' => UserLibraryKind::fromTitle($trackable),
             'slug' => $trackable->slug,
             'title' => $trackable->title,
             'sortTitle' => $this->normalizedSortTitle($trackable->title),

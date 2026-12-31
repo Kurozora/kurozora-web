@@ -122,14 +122,16 @@
     border-radius: 12px;
   }
 
-  [data-card-artwork='book'] {
+  [data-card-artwork='book'],
+  [data-card-artwork='film'] {
     overflow: visible;
     border-radius: 0;
     box-shadow: none;
     filter: drop-shadow(0 12px 18px rgb(0 0 0 / 50%));
   }
 
-  [data-card-artwork='book']::after {
+  [data-card-artwork='book']::after,
+  [data-card-artwork='film']::after {
     box-shadow: none;
   }
 

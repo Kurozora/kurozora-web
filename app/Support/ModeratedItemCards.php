@@ -9,6 +9,7 @@ use App\Models\Comment;
 use App\Models\Episode;
 use App\Models\Post;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Genre;
 use App\Models\Manga;
 use App\Models\MediaRating;
@@ -32,7 +33,7 @@ final class ModeratedItemCards
      *
      * @var string[]
      */
-    const array TV_RATED_KINDS = [Anime::class, Manga::class, Game::class, Season::class, Episode::class, Studio::class, Genre::class, Theme::class];
+    const array TV_RATED_KINDS = [Anime::class, Manga::class, Game::class, LiveAction::class, Season::class, Episode::class, Studio::class, Genre::class, Theme::class];
 
     /**
      * Limits a query to the items on entries within the viewer's TV rating.

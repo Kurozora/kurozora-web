@@ -504,7 +504,7 @@ class PostComposer extends Component
     {
         return $this->asAuthor(function () use ($type) {
             $user = auth()->user();
-            $type = in_array($type, ['anime', 'manga', 'game'], true) ? MentionableType::fromWireKey($type) : null;
+            $type = in_array($type, ['anime', 'manga', 'game', 'liveaction'], true) ? MentionableType::fromWireKey($type) : null;
 
             return $user === null || $type === null ? [] : PostBoard::suggestions($user, $type);
         }, []);

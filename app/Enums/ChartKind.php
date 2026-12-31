@@ -9,6 +9,7 @@ use BenSampo\Enum\Enum;
  * @method static ChartKind Characters()
  * @method static ChartKind Episodes()
  * @method static ChartKind Games()
+ * @method static ChartKind LiveAction()
  * @method static ChartKind Manga()
  * @method static ChartKind People()
  * @method static ChartKind Songs()
@@ -20,6 +21,7 @@ final class ChartKind extends Enum
     const string Characters = 'characters';
     const string Episodes = 'episodes';
     const string Games = 'games';
+    const string LiveAction = 'live-action';
     const string Manga = 'manga';
     const string People = 'people';
     const string Songs = 'songs';
@@ -38,6 +40,7 @@ final class ChartKind extends Enum
             self::Anime => UserLibraryKind::Anime,
             self::Manga => UserLibraryKind::Manga,
             self::Games => UserLibraryKind::Game,
+            self::LiveAction => UserLibraryKind::LiveAction,
             default => null,
         };
     }

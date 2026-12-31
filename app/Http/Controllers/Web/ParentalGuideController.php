@@ -7,6 +7,7 @@ use App\Enums\UserLibraryKind;
 use App\Http\Controllers\Controller;
 use App\Models\Anime;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\ParentalGuideEntry;
 use App\Traits\Controller\ResolvesTitle;
@@ -22,17 +23,18 @@ class ParentalGuideController extends Controller
     /**
      * Show the parental guide of a title.
      *
-     * @param Request    $request
-     * @param Anime|null $anime
-     * @param Manga|null $manga
-     * @param Game|null  $game
+     * @param Request         $request
+     * @param Anime|null      $anime
+     * @param Manga|null      $manga
+     * @param Game|null       $game
+     * @param LiveAction|null $liveAction
      *
      * @return Application|Factory|View
      */
-    public function index(Request $request, ?Anime $anime = null, ?Manga $manga = null, ?Game $game = null): Application|Factory|View
+    public function index(Request $request, ?Anime $anime = null, ?Manga $manga = null, ?Game $game = null, ?LiveAction $liveAction = null): Application|Factory|View
     {
         $kind = $this->kind($request);
-        $title = $this->title($request, $anime, $manga, $game)
+        $title = $this->title($request, $anime, $manga, $game, $liveAction)
             ->loadMissing(['media', 'translation', 'parentalGuideStat']);
         $categories = collect(ParentalGuideCategory::getInstances());
 
@@ -49,6 +51,7 @@ class ParentalGuideController extends Controller
                 UserLibraryKind::Anime => route('anime.parentalguide', $title),
                 UserLibraryKind::Manga => route('manga.parentalguide', $title),
                 UserLibraryKind::Game => route('games.parentalguide', $title),
+                UserLibraryKind::LiveAction => route('live-action.parentalguide', $title),
             },
             'categoryUrls' => match ($kind) {
                 UserLibraryKind::Anime => $categories->mapWithKeys(fn (ParentalGuideCategory $category) => [
@@ -60,6 +63,9 @@ class ParentalGuideController extends Controller
                 UserLibraryKind::Game => $categories->mapWithKeys(fn (ParentalGuideCategory $category) => [
                     $category->value => route('games.parentalguide.category', ['game' => $title, 'category' => $category->urlSlug()]),
                 ])->all(),
+                UserLibraryKind::LiveAction => $categories->mapWithKeys(fn (ParentalGuideCategory $category) => [
+                    $category->value => route('live-action.parentalguide.category', ['liveAction' => $title, 'category' => $category->urlSlug()]),
+                ])->all(),
             },
         ]);
     }
@@ -67,18 +73,19 @@ class ParentalGuideController extends Controller
     /**
      * Show the parental guide entries of a single category.
      *
-     * @param Request    $request
-     * @param Anime|null $anime
-     * @param Manga|null $manga
-     * @param Game|null  $game
-     * @param string     $category
+     * @param Request         $request
+     * @param Anime|null      $anime
+     * @param Manga|null      $manga
+     * @param Game|null       $game
+     * @param LiveAction|null $liveAction
+     * @param string          $category
      *
      * @return Application|Factory|View
      */
-    public function category(Request $request, ?Anime $anime = null, ?Manga $manga = null, ?Game $game = null, string $category = ''): Application|Factory|View
+    public function category(Request $request, ?Anime $anime = null, ?Manga $manga = null, ?Game $game = null, ?LiveAction $liveAction = null, string $category = ''): Application|Factory|View
     {
         $kind = $this->kind($request);
-        $title = $this->title($request, $anime, $manga, $game)
+        $title = $this->title($request, $anime, $manga, $game, $liveAction)
             ->loadMissing(['media', 'translation']);
         $categoryEnum = ParentalGuideCategory::fromSlug($category);
 
@@ -100,11 +107,13 @@ class ParentalGuideController extends Controller
                 UserLibraryKind::Anime => route('anime.parentalguide.category', ['anime' => $title, 'category' => $categoryEnum->urlSlug()]),
                 UserLibraryKind::Manga => route('manga.parentalguide.category', ['manga' => $title, 'category' => $categoryEnum->urlSlug()]),
                 UserLibraryKind::Game => route('games.parentalguide.category', ['game' => $title, 'category' => $categoryEnum->urlSlug()]),
+                UserLibraryKind::LiveAction => route('live-action.parentalguide.category', ['liveAction' => $title, 'category' => $categoryEnum->urlSlug()]),
             },
             'parentalGuideUrl' => match ($kind) {
                 UserLibraryKind::Anime => route('anime.parentalguide', $title),
                 UserLibraryKind::Manga => route('manga.parentalguide', $title),
                 UserLibraryKind::Game => route('games.parentalguide', $title),
+                UserLibraryKind::LiveAction => route('live-action.parentalguide', $title),
             },
         ]);
     }

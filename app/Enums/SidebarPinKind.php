@@ -7,6 +7,7 @@ use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
 use App\Models\Genre;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Recap;
@@ -31,6 +32,7 @@ use Illuminate\Database\Eloquent\Model;
  * @method static SidebarPinKind Genre()
  * @method static SidebarPinKind Theme()
  * @method static SidebarPinKind Recap()
+ * @method static SidebarPinKind LiveAction()
  */
 final class SidebarPinKind extends Enum
 {
@@ -47,6 +49,7 @@ final class SidebarPinKind extends Enum
     const int Genre = 10;
     const int Theme = 11;
     const int Recap = 12;
+    const int LiveAction = 14;
 
     /**
      * The kind of page a model has.
@@ -69,6 +72,7 @@ final class SidebarPinKind extends Enum
             Genre::class => self::Genre,
             Theme::class => self::Theme,
             Recap::class => self::Recap,
+            LiveAction::class => self::LiveAction,
             default => self::Anime,
         });
     }
@@ -81,7 +85,7 @@ final class SidebarPinKind extends Enum
     public function relations(): array
     {
         return match ($this->value) {
-            self::Anime, self::Manga, self::Game, self::Character => ['media', 'translation'],
+            self::Anime, self::Manga, self::Game, self::LiveAction, self::Character => ['media', 'translation'],
             self::Episode => ['media', 'translation', 'anime.translation'],
             default => ['media'],
         };
@@ -106,6 +110,7 @@ final class SidebarPinKind extends Enum
             self::Episode => Episode::class,
             self::Genre => Genre::class,
             self::Theme => Theme::class,
+            self::LiveAction => LiveAction::class,
             default => null,
         };
     }
@@ -136,6 +141,7 @@ final class SidebarPinKind extends Enum
             self::Anime => UserLibraryKind::Anime,
             self::Manga => UserLibraryKind::Manga,
             self::Game => UserLibraryKind::Game,
+            self::LiveAction => UserLibraryKind::LiveAction,
             default => null,
         };
     }
@@ -162,6 +168,7 @@ final class SidebarPinKind extends Enum
             self::Genre => route('genres.details', $key, absolute: false),
             self::Theme => route('themes.details', $key, absolute: false),
             self::Recap => route('recap.index', ['year' => $key], absolute: false),
+            self::LiveAction => route('live-action.details', $key, absolute: false),
             default => null,
         };
     }
@@ -186,6 +193,7 @@ final class SidebarPinKind extends Enum
             self::Genre => __('Pin Genre'),
             self::Theme => __('Pin Theme'),
             self::Recap => __('Pin Re:CAP'),
+            self::LiveAction => __('Pin Live Action'),
             default => __('Pin Anime'),
         };
     }
@@ -210,6 +218,7 @@ final class SidebarPinKind extends Enum
             self::Genre => __('Unpin Genre'),
             self::Theme => __('Unpin Theme'),
             self::Recap => __('Unpin Re:CAP'),
+            self::LiveAction => __('Unpin Live Action'),
             default => __('Unpin Anime'),
         };
     }

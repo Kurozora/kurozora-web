@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
  * @method static ShareCardKind Anime()
  * @method static ShareCardKind Manga()
  * @method static ShareCardKind Game()
+ * @method static ShareCardKind LiveAction()
  * @method static ShareCardKind Character()
  * @method static ShareCardKind Person()
  * @method static ShareCardKind Studio()
@@ -30,6 +31,7 @@ final class ShareCardKind extends Enum
     const int Song = SidebarPinKind::Song;
     const int Episode = SidebarPinKind::Episode;
     const int Season = 13;
+    const int LiveAction = SidebarPinKind::LiveAction;
 
     /**
      * Returns the kind of the given page.
@@ -115,7 +117,7 @@ final class ShareCardKind extends Enum
     public function relations(): array
     {
         return match ($this->value) {
-            self::Anime, self::Manga, self::Game => ['media', 'translation', 'mediaStat'],
+            self::Anime, self::Manga, self::Game, self::LiveAction => ['media', 'translation', 'mediaStat'],
             self::Season => ['media', 'translation', 'anime.media', 'anime.translation'],
             self::Episode => ['media', 'translation', 'mediaStat', 'season', 'anime.media', 'anime.translation'],
             self::Character => ['media', 'translation'],

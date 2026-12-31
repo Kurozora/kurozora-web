@@ -7,6 +7,7 @@ use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Song;
@@ -84,6 +85,7 @@ class ChartList extends Component
                     ]);
                 }),
             ChartKind::Games => $this->hydrateTitles(Game::query()),
+            ChartKind::LiveAction => $this->hydrateTitles(LiveAction::query()),
             ChartKind::Manga => $this->hydrateTitles(Manga::query()),
             ChartKind::People => Person::with(['media']),
             ChartKind::Songs => Song::with(['media']),

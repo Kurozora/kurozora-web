@@ -61,7 +61,8 @@ class ExploreCategoryResource extends JsonResource
         return match ($this->resource->type) {
             ExploreCategoryTypes::ShowsSeason,
             ExploreCategoryTypes::LiteraturesSeason,
-            ExploreCategoryTypes::GamesSeason => season_of_year(today()->addDays(3))->key . ' ' . today()->addDays(3)->year,
+            ExploreCategoryTypes::GamesSeason,
+            ExploreCategoryTypes::LiveActionsSeason => season_of_year(today()->addDays(3))->key . ' ' . today()->addDays(3)->year,
             default => $this->resource->title,
         };
     }
@@ -77,6 +78,19 @@ class ExploreCategoryResource extends JsonResource
     private function getTypeSpecificData(Request $request): array
     {
         $nextPageURL = str_replace($request->root(), '', $this->resource->next_page_url ?? '');
+
+        if (ExploreCategoryTypes::listsLiveAction($this->resource->type)) {
+            return [
+                'liveActions' => [
+                    'data' => LiveActionResourceIdentity::collection($this->resource
+                        ->exploreCategoryItems
+                        ->pluck('model')
+                        ->filter()
+                    ),
+                    'next' => empty($nextPageURL) ? null : $nextPageURL,
+                ]
+            ];
+        }
 
         switch ($this->resource->type) {
             case ExploreCategoryTypes::UpNextEpisodes:
@@ -163,14 +177,6 @@ class ExploreCategoryResource extends JsonResource
                     ]
                 ];
             case ExploreCategoryTypes::Literatures:
-                return [
-                    'literatures' => [
-                        'data' => LiteratureResourceIdentity::collection($this->resource
-                            ->pluck('model')
-                        ),
-                        'next' => empty($nextPageURL) ? null : $nextPageURL,
-                    ]
-                ];
             case ExploreCategoryTypes::NewLiteratures:
             case ExploreCategoryTypes::RecentlyUpdateLiteratures:
             case ExploreCategoryTypes::RecentlyFinishedLiteratures:
@@ -188,14 +194,6 @@ class ExploreCategoryResource extends JsonResource
                     ]
                 ];
             case ExploreCategoryTypes::Games:
-                return [
-                    'games' => [
-                        'data' => GameResourceIdentity::collection($this->resource
-                            ->pluck('model')
-                        ),
-                        'next' => empty($nextPageURL) ? null : $nextPageURL,
-                    ]
-                ];
             case ExploreCategoryTypes::NewGames:
             case ExploreCategoryTypes::RecentlyUpdateGames:
             case ExploreCategoryTypes::GamesSeason:

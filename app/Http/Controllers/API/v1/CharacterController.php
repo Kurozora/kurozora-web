@@ -17,6 +17,7 @@ use App\Http\Resources\CharacterResource;
 use App\Http\Resources\EpisodeResourceIdentity;
 use App\Http\Resources\GameResourceIdentity;
 use App\Http\Resources\LiteratureResourceIdentity;
+use App\Http\Resources\LiveActionResourceIdentity;
 use App\Http\Resources\MediaRatingResource;
 use App\Http\Resources\MediaRatingResourceIdentity;
 use App\Http\Resources\MediaResource;
@@ -464,6 +465,27 @@ class CharacterController extends Controller
         // Return character games
         return JSONResult::success([
             'data' => GameResourceIdentity::collection($games),
+            'next' => empty($nextPageURL) ? null : $nextPageURL
+        ]);
+    }
+
+    /**
+     * Returns the live action titles of the character.
+     *
+     * @param GetPaginatedRequest $request
+     * @param Character           $character
+     *
+     * @return JsonResponse
+     */
+    public function liveActions(GetPaginatedRequest $request, Character $character): JsonResponse
+    {
+        $data = $request->validated();
+        $liveActions = $character->liveActions()
+            ->cursorPaginate($data['limit'] ?? 25);
+        $nextPageURL = str_replace($request->root(), '', $liveActions->nextPageUrl() ?? '');
+
+        return JSONResult::success([
+            'data' => LiveActionResourceIdentity::collection($liveActions),
             'next' => empty($nextPageURL) ? null : $nextPageURL
         ]);
     }

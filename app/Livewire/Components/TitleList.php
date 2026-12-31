@@ -5,6 +5,7 @@ namespace App\Livewire\Components;
 use App\Enums\Language;
 use App\Models\Anime;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Season;
 use App\Traits\Livewire\WithScrollPagination;
@@ -32,10 +33,10 @@ class TitleList extends Component
     /**
      * The title whose list is shown.
      *
-     * @var Anime|Manga|Game $title
+     * @var Anime|Manga|Game|LiveAction $title
      */
     #[Locked]
-    public Anime|Manga|Game $title;
+    public Anime|Manga|Game|LiveAction $title;
 
     /**
      * The list being shown.
@@ -56,13 +57,13 @@ class TitleList extends Component
     /**
      * Prepare the component.
      *
-     * @param Anime|Manga|Game $title
-     * @param string           $list
-     * @param string|null      $castLanguage
+     * @param Anime|Manga|Game|LiveAction $title
+     * @param string                      $list
+     * @param string|null                 $castLanguage
      *
      * @return void
      */
-    public function mount(Anime|Manga|Game $title, string $list, ?string $castLanguage = null): void
+    public function mount(Anime|Manga|Game|LiveAction $title, string $list, ?string $castLanguage = null): void
     {
         $this->title = $title;
         $this->list = $list;
@@ -90,6 +91,7 @@ class TitleList extends Component
             'related-anime' => $this->relations($this->title->animeRelations()),
             'related-manga' => $this->relations($this->title->mangaRelations()),
             'related-games' => $this->relations($this->title->gameRelations()),
+            'related-live-action' => $this->relations($this->title->liveActionRelations()),
             'seasons' => $this->seasons(),
         };
 

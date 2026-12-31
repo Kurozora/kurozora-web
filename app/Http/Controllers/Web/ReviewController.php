@@ -8,6 +8,7 @@ use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Song;
@@ -86,6 +87,29 @@ class ReviewController extends Controller
             'appArgument' => 'games/' . $game->id . '/reviews',
             'ogType' => 'video.tv_show',
             'ogImage' => $game->getFirstMediaFullUrl(MediaCollection::Poster()) ?? asset('images/placeholders/anime_poster.webp'),
+        ]);
+    }
+
+    /**
+     * Show the reviews of a live action.
+     *
+     * @param Request    $request
+     * @param LiveAction $liveAction
+     *
+     * @return Application|Factory|View
+     */
+    public function liveAction(Request $request, LiveAction $liveAction): Application|Factory|View
+    {
+        $liveAction->loadMissing(['media', 'translation']);
+
+        return $this->page($request, $liveAction, [
+            'kind' => 'live-action',
+            'name' => $liveAction->title,
+            'backUrl' => $liveAction->schemaUrl(),
+            'canonicalUrl' => route('live-action.reviews', $liveAction),
+            'appArgument' => 'live-action/' . $liveAction->id . '/reviews',
+            'ogType' => 'video.tv_show',
+            'ogImage' => $liveAction->getFirstMediaFullUrl(MediaCollection::Poster()) ?? asset('images/placeholders/anime_poster.webp'),
         ]);
     }
 

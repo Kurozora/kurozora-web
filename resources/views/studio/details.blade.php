@@ -317,6 +317,8 @@
             <x-studio.media-section :studio="$studio" :type="\App\Models\Manga::class" />
 
             <x-studio.media-section :studio="$studio" :type="\App\Models\Game::class" />
+
+            <x-studio.media-section :studio="$studio" :type="\App\Models\LiveAction::class" />
         </div>
 
         <x-reviews.report-modal />

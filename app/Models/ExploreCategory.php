@@ -145,6 +145,7 @@ class ExploreCategory extends KModel implements Sitemapable, Sortable
         ExploreCategoryTypes::Shows,
         ExploreCategoryTypes::Literatures,
         ExploreCategoryTypes::Games,
+        ExploreCategoryTypes::LiveActions,
         ExploreCategoryTypes::Episodes,
         ExploreCategoryTypes::Genres,
         ExploreCategoryTypes::Themes,
@@ -166,6 +167,7 @@ class ExploreCategory extends KModel implements Sitemapable, Sortable
     public const array ITEM_RELATIONS = [
         Anime::class => self::TITLE_RELATIONS,
         Game::class => self::TITLE_RELATIONS,
+        LiveAction::class => self::TITLE_RELATIONS,
         Manga::class => self::TITLE_RELATIONS,
         Genre::class => ['media'],
         Theme::class => ['media'],
@@ -221,7 +223,7 @@ class ExploreCategory extends KModel implements Sitemapable, Sortable
                     return;
                 }
 
-                if ($user !== null && in_array($class, [Anime::class, Game::class, Manga::class], true)) {
+                if ($user !== null && in_array($class, [Anime::class, Game::class, LiveAction::class, Manga::class], true)) {
                     $relations['library'] = function ($query) use ($user) {
                         $query->where('user_id', '=', $user->id);
                     };
@@ -229,6 +231,19 @@ class ExploreCategory extends KModel implements Sitemapable, Sortable
 
                 EloquentCollection::make($models->all())->loadMissing($relations);
             });
+
+        if ($user !== null) {
+            $exploreCategories->filter(fn (ExploreCategory $exploreCategory) => ExploreCategoryTypes::lockup($exploreCategory->type) === 'upcoming')
+                ->flatMap(fn (ExploreCategory $exploreCategory) => $itemsByCategory[$exploreCategory->id])
+                ->groupBy(fn ($model) => $model::class)
+                ->only([Anime::class, LiveAction::class])
+                ->each(function (Collection $models) use ($user) {
+                    EloquentCollection::make($models->all())
+                        ->loadExists(['reminderers as isReminded' => function ($query) use ($user) {
+                            $query->where('user_id', '=', $user->id);
+                        }]);
+                });
+        }
 
         return $itemsByCategory;
     }
@@ -243,6 +258,10 @@ class ExploreCategory extends KModel implements Sitemapable, Sortable
      */
     public function items(Genre|Theme|null $genreOrTheme = null, bool $withRelations = true): Collection
     {
+        if (ExploreCategoryTypes::generatesLiveAction($this->type)) {
+            return $this->liveActions($genreOrTheme, 10, $withRelations)->exploreCategoryItems->pluck('model');
+        }
+
         $exploreCategory = match ($this->type) {
             ExploreCategoryTypes::MostPopularShows => $this->mostPopular(Anime::class, $genreOrTheme, 10, $withRelations),
             ExploreCategoryTypes::UpcomingShows => $this->upcoming(Anime::class, $genreOrTheme, 10, $withRelations),
@@ -278,6 +297,7 @@ class ExploreCategory extends KModel implements Sitemapable, Sortable
                         Genre::class => function (Builder $query) {
                             $query->with(['media']);
                         },
+                        LiveAction::class => fn (Builder $query) => self::withTitleRelations($query),
                         Manga::class => fn (Builder $query) => self::withTitleRelations($query),
                         MediaSong::class => function (Builder $query) {
                             $query->with(['song.media', 'model.translation']);
@@ -303,6 +323,53 @@ class ExploreCategory extends KModel implements Sitemapable, Sortable
         return $exploreCategory->exploreCategoryItems->map(function ($exploreCategoryItem) {
             return $exploreCategoryItem?->model;
         })->filter();
+    }
+
+    /**
+     * Fills the category with the live action titles of its type.
+     *
+     * @param Genre|Theme|null $genreOrTheme
+     * @param int              $limit
+     * @param bool             $withRelations
+     *
+     * @return ExploreCategory
+     */
+    public function liveActions(Genre|Theme|null $genreOrTheme = null, int $limit = 10, bool $withRelations = true): ExploreCategory
+    {
+        $isNSFW = (bool) $genreOrTheme?->is_nsfw;
+        $query = match (true) {
+            $genreOrTheme instanceof Genre => LiveAction::whereGenre($genreOrTheme->id),
+            $genreOrTheme instanceof Theme => LiveAction::whereTheme($genreOrTheme->id),
+            default => LiveAction::query(),
+        };
+        $query->ofLibraryKind(ExploreCategoryTypes::libraryKind($this->type));
+
+        $models = match ($this->type) {
+            ExploreCategoryTypes::MostPopularLiveActions => $query->mostPopular($limit, null, $isNSFW),
+            ExploreCategoryTypes::ContinuingLiveActions => $query->ongoing($limit, $isNSFW),
+            ExploreCategoryTypes::LiveActionsSeason => $query->currentSeason($limit, $isNSFW),
+            ExploreCategoryTypes::UpcomingLiveActions => $query->upcoming($limit, $isNSFW),
+            ExploreCategoryTypes::NewLiveActions => $query->recentlyAdded($limit, $isNSFW),
+            ExploreCategoryTypes::RecentlyUpdateLiveActions => $query->recentlyUpdated($limit, $isNSFW),
+            ExploreCategoryTypes::RecentlyFinishedLiveActions => $query->recentlyFinished($limit, $isNSFW),
+        };
+        $models = $models
+            ->when($withRelations, fn ($query) => self::withTitleRelations($query)
+                ->when(auth()->user(), function ($query, $user) {
+                    $query->withExists(['reminderers as isReminded' => function ($query) use ($user) {
+                        $query->where('user_id', '=', $user->id);
+                    }]);
+                }))
+            ->cursorPaginate($limit);
+
+        $this->next_page_url = $models->nextPageUrl();
+        $this->exploreCategoryItems = $models->map(function ($model) {
+            return new ExploreCategoryItem([
+                'model' => $model
+            ]);
+        });
+
+        return $this;
     }
 
     /**

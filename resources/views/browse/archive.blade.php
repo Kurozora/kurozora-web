@@ -21,7 +21,7 @@
 
             <section>
                 <div id="mediaTypeHeader" class="pt-4 pb-5 bg-primary z-10">
-                    <x-season-pagination :type="$modelClass" />
+                    <x-season-pagination :kind="$kind" />
                 </div>
 
                 <div class="pl-4 pr-4">
@@ -68,6 +68,9 @@
                                                     @break
                                                 @case (\App\Enums\UserLibraryKind::Game)
                                                     <x-simple-link href="{{ route('games.seasons.year.season', [$year, $seasonOfYear]) }}" wire:navigate>{{ $seasonOfYear }}</x-simple-link>
+                                                    @break
+                                                @case (\App\Enums\UserLibraryKind::LiveAction)
+                                                    <x-simple-link href="{{ route('live-action.seasons.year.season', [$year, $seasonOfYear]) }}" wire:navigate>{{ $seasonOfYear }}</x-simple-link>
                                                     @break
                                                 @default
                                                     <x-simple-link href="{{ route('anime.seasons.year.season', [$year, $seasonOfYear]) }}" wire:navigate>{{ $seasonOfYear }}</x-simple-link>

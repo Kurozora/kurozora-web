@@ -68,6 +68,15 @@ class ReminderController extends Controller
                 'emptyDescription' => __('Add a game to reminders and it will show up here.'),
                 'canonicalUrl' => route('profile.games.reminders', $user),
             ],
+            UserLibraryKind::LiveAction => [
+                'title' => __('Live Action Reminders'),
+                'randomUrl' => route('profile.live-action.reminders.random', $user),
+                'randomLabel' => 'random live action',
+                'emptyImage' => 'empty_live_action_library.webp',
+                'emptyHeading' => __('No Reminded Live Action'),
+                'emptyDescription' => __('Add a live action to reminders and it will show up here.'),
+                'canonicalUrl' => route('profile.live-action.reminders', $user),
+            ],
         };
 
         return view('profile.library.reminders', $copy + [
@@ -77,6 +86,10 @@ class ReminderController extends Controller
             'criteria' => $criteria,
             'query' => $request->safe()->except('page'),
             'searchTypes' => $searchTypes,
+            'kindLinks' => [
+                UserLibraryKind::Anime => ['title' => __('Anime'), 'url' => route('profile.anime.reminders', $user)],
+                UserLibraryKind::LiveAction => ['title' => __('Live Action'), 'url' => route('profile.live-action.reminders', $user)],
+            ],
         ]);
     }
 
@@ -90,7 +103,7 @@ class ReminderController extends Controller
      */
     public function random(User $user, int $kind): RedirectResponse
     {
-        $item = app(UserListRandomService::class)->reminder($user, $this->modelClass($kind));
+        $item = app(UserListRandomService::class)->reminder($user, $kind);
 
         if ($item === null) {
             return back();
@@ -100,6 +113,7 @@ class ReminderController extends Controller
             UserLibraryKind::Anime => to_route('anime.details', $item),
             UserLibraryKind::Manga => to_route('manga.details', $item),
             UserLibraryKind::Game => to_route('games.details', $item),
+            UserLibraryKind::LiveAction => to_route('live-action.details', $item),
         };
     }
 }

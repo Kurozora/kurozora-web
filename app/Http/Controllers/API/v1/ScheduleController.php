@@ -10,6 +10,7 @@ use App\Http\Resources\ScheduleResource;
 use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use Carbon\Carbon;
 use DB;
@@ -32,13 +33,12 @@ class ScheduleController extends Controller
         $dateRanges = $this->getDateRanges($dates);
 
         $libraryKind = ScheduleKind::fromValue((int) $data['type']);
-        $model = match ($libraryKind->value) {
-            ScheduleKind::Game => Game::class,
-            ScheduleKind::Manga => Manga::class,
-            default => Anime::class
+        $schedule = match ($libraryKind->value) {
+            ScheduleKind::Game => $this->fetchSchedule(Game::class, $dateRanges),
+            ScheduleKind::Manga => $this->fetchSchedule(Manga::class, $dateRanges),
+            ScheduleKind::LiveAction => $this->fetchLiveActionSchedule(array_column($dateRanges, 'date')),
+            default => $this->fetchSchedule(Anime::class, $dateRanges),
         };
-
-        $schedule = $this->fetchSchedule($model, $dateRanges);
 
         return JSONResult::success([
             'data' => ScheduleResource::collection($schedule),
@@ -87,6 +87,30 @@ class ScheduleController extends Controller
             ->sortBy('date')
             ->values()
             ->toArray();
+    }
+
+    /**
+     * Returns the live action titles grouped by the days they release on.
+     *
+     * @param string[] $dates
+     *
+     * @return array
+     */
+    private function fetchLiveActionSchedule(array $dates): array
+    {
+        $liveActions = LiveAction::withSchedule($dates)
+            ->withResourceRelations(auth()->user())
+            ->get();
+
+        return collect($dates)
+            ->map(fn (string $date) => [
+                'date' => $date,
+                'type' => LiveAction::class,
+                'models' => $liveActions->filter(fn (LiveAction $liveAction) => $liveAction->isReleasedOn($date))->values(),
+            ])
+            ->filter(fn (array $day) => $day['models']->isNotEmpty())
+            ->values()
+            ->all();
     }
 
     private function queryAnimeSchedule(array $dateRanges)

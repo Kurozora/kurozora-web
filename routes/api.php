@@ -41,6 +41,7 @@ Route::prefix('/v1')
         require 'API/v1/Languages.php';
         require 'API/v1/Leaderboards.php';
         require 'API/v1/Legal.php';
+        require 'API/v1/LiveAction.php';
         require 'API/v1/Manga.php';
         require 'API/v1/Me.php';
         require 'API/v1/MyAnimeList.php';

@@ -5,6 +5,7 @@ namespace App\Livewire\Edit;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Season;
@@ -198,7 +199,7 @@ class EntryMerging extends Component
             'keeper' => ['required'],
             'note' => ['required', 'string', 'max:1000'],
         ], [], ['keeper' => match (EntryPresentation::kind($this->entry)) {
-            'manga', 'game' => __('title that stays'),
+            'manga', 'game', 'live-action' => __('title that stays'),
             'person' => __('person that stays'),
             'character' => __('character that stays'),
             'song' => __('song that stays'),
@@ -288,6 +289,7 @@ class EntryMerging extends Component
         return match (true) {
             $entry instanceof Manga => route('manga.edit', $entry),
             $entry instanceof Game => route('games.edit', $entry),
+            $entry instanceof LiveAction => route('live-action.edit', $entry),
             $entry instanceof Person => route('people.edit', $entry),
             $entry instanceof Character => route('characters.edit', $entry),
             $entry instanceof Season => route('seasons.edit', $entry),

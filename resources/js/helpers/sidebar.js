@@ -20,9 +20,9 @@ export default class SidebarManager {
     #songKind = 8
     #episodeKind = 9
     #recapKind = 12
-    #trackableKinds = [0, 1, 2]
+    #trackableKinds = [0, 1, 2, 14]
     #namedKinds = [3, 4, 5, 6]
-    #copyableKinds = [0, 1, 2, 3, 4, 5, 6, 8]
+    #copyableKinds = [0, 1, 2, 3, 4, 5, 6, 8, 14]
     #menuTargetSelector = '[data-sidebar-heading], [data-sidebar-pin], [data-catalog-item]'
     #catalogLinkSelector = 'a[data-catalog-item]'
 
@@ -607,7 +607,7 @@ export default class SidebarManager {
             return null
         }
 
-        const { catalogItem, catalogTitle, catalogImage, catalogUrl, catalogStatus, catalogHidden, catalogMusic, catalogArtwork } = target.dataset
+        const { catalogItem, catalogTitle, catalogImage, catalogUrl, catalogLibraryKind, catalogStatus, catalogHidden, catalogMusic, catalogArtwork } = target.dataset
         const separator = catalogItem.indexOf('.')
         const lockup = target.closest('[data-episode-lockup]') ?? target.parentElement
         const image = target.querySelector('img') ?? lockup?.querySelector('img')
@@ -619,6 +619,7 @@ export default class SidebarManager {
             title: catalogTitle,
             imageURL: this.#artworkURL(catalogImage ?? image?.currentSrc),
             url: catalogUrl ?? target.pathname + target.search,
+            libraryKind: catalogLibraryKind && Number(catalogLibraryKind),
             status: catalogStatus === undefined ? null : Number(catalogStatus),
             isHidden: catalogHidden !== undefined,
             artwork: catalogArtwork && JSON.parse(catalogArtwork),
@@ -640,7 +641,7 @@ export default class SidebarManager {
 
     #status(item) {
         if (!this.#account && this.#trackableKinds.includes(item.kind)) {
-            return localLibrary.status(item.kind, item.key)
+            return localLibrary.status(item.libraryKind ?? item.kind, item.key)
         }
 
         const select = this.#librarySelect(this.#identifier(item))
@@ -733,7 +734,7 @@ export default class SidebarManager {
 
     #updateStatus(pin, status) {
         if (!this.#account) {
-            localLibrary.save(pin.kind, pin.key, status)
+            localLibrary.save(pin.libraryKind ?? pin.kind, pin.key, status)
             return
         }
 

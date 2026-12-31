@@ -22,6 +22,10 @@
                 <x-rows.small-lockup :mangas="$moreByStudio" />
                 @break
 
+            @case (\App\Enums\UserLibraryKind::LiveAction)
+                <x-rows.small-lockup :live-actions="$moreByStudio" />
+                @break
+
             @default
                 <x-rows.small-lockup :games="$moreByStudio" />
         @endswitch

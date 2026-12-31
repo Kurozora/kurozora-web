@@ -101,6 +101,27 @@
             </div>
 
             <div class="w-1/2 sm:w-1/3 text-center md:w-1/4 md:text-left lg:w-1/6">
+                <h5 class="uppercase text-sm mb-2 font-semibold">{{ __('Live Action') }}</h5>
+                <ul class="m-0 mb-4 list-none">
+                    <li class="mt-2">
+                        <x-footer-link href="{{ route('live-action.index') }}" wire:navigate>{{ __('Live Action') }}</x-footer-link>
+                    </li>
+
+                    <li class="mt-2">
+                        <x-footer-link href="{{ route('live-action.upcoming.index') }}" wire:navigate>{{ __('Upcoming Live Action') }}</x-footer-link>
+                    </li>
+
+                    <li class="mt-2">
+                        <x-footer-link href="{{ route('museum.live-action') }}" wire:navigate>{{ __('Live Action Museum') }}</x-footer-link>
+                    </li>
+
+                    <li class="mt-2">
+                        <x-footer-link href="{{ route('live-action.trailers') }}" wire:navigate>{{ __('Live Action Trailers') }}</x-footer-link>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="w-1/2 sm:w-1/3 text-center md:w-1/4 md:text-left lg:w-1/6">
                 <h5 class="uppercase text-sm mb-2 font-semibold">{{ __('Discover') }}</h5>
                 <ul class="m-0 mb-4 list-none">
                     <li class="mt-2">

@@ -8,6 +8,7 @@ use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Post;
@@ -127,6 +128,7 @@ class SearchResults extends Component
             Anime::class => ['url' => route('contributions.create.anime'), 'label' => __('Suggest a New Anime')],
             Manga::class => ['url' => route('contributions.create.manga'), 'label' => __('Suggest a New Manga')],
             Game::class => ['url' => route('contributions.create.games'), 'label' => __('Suggest a New Game')],
+            LiveAction::class => ['url' => route('contributions.create.live-action'), 'label' => __('Suggest a New Live Action')],
             Person::class => ['url' => route('contributions.create.people'), 'label' => __('Suggest a New Person')],
             Character::class => ['url' => route('contributions.create.characters'), 'label' => __('Suggest a New Character')],
             default => null,
@@ -211,7 +213,7 @@ class SearchResults extends Component
     protected function hydration(): Closure
     {
         return match ($this->model) {
-            Anime::class, Game::class, Manga::class => fn (Builder $query) => $this->hydrateTitles($query),
+            Anime::class, Game::class, Manga::class, LiveAction::class => fn (Builder $query) => $this->hydrateTitles($query),
             Character::class, Song::class => fn (Builder $query) => $query->with(['media', 'translation']),
             Episode::class => fn (Builder $query) => $this->hydrateEpisodes($query),
             Post::class => fn (Builder $query) => $query->visibleTo(auth()->user())

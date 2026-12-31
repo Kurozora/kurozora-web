@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Anime;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\UserLibrary;
 
@@ -20,7 +21,7 @@ class UserLibraryTouch
      */
     public static function touch(int $userID, string $morphClass, array|int $trackableIDs): void
     {
-        if (!in_array($morphClass, [Anime::class, Manga::class, Game::class], true)) {
+        if (!in_array($morphClass, [Anime::class, Manga::class, Game::class, LiveAction::class], true)) {
             return;
         }
 
@@ -49,7 +50,7 @@ class UserLibraryTouch
         $query = UserLibrary::where('user_id', '=', $userID);
 
         if ($morphClass !== null) {
-            if (!in_array($morphClass, [Anime::class, Manga::class, Game::class], true)) {
+            if (!in_array($morphClass, [Anime::class, Manga::class, Game::class, LiveAction::class], true)) {
                 return;
             }
             $query->where('trackable_type', '=', $morphClass);

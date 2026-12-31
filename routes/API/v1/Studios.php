@@ -54,6 +54,10 @@ Route::prefix('/studios')
                     ->middleware('auth.kurozora:optional')
                     ->name('.games');
 
+                Route::get('/live-action', [StudioController::class, 'liveActions'])
+                    ->middleware('auth.kurozora:optional')
+                    ->name('.live-action');
+
                 Route::prefix('rate')
                     ->middleware(['auth.kurozora', 'user.not-timed-out'])
                     ->group(function () {

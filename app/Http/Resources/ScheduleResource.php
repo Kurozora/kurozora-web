@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Models\Anime;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -29,9 +30,10 @@ class ScheduleResource extends JsonResource
             Anime::class => 'shows',
             Game::class => 'games',
             Manga::class => 'literatures',
+            LiveAction::class => 'liveActions',
         };
         $date = match ($this->resource['type']) {
-            Anime::class, Game::class => Carbon::createFromFormat('Y-m-d', $this->resource['date'])->startOfDay()->timestamp,
+            Anime::class, Game::class, LiveAction::class => Carbon::createFromFormat('Y-m-d', $this->resource['date'])->startOfDay()->timestamp,
             Manga::class => $this->resource['date'],
         };
 
@@ -46,6 +48,7 @@ class ScheduleResource extends JsonResource
                         Anime::class => AnimeResource::collection($this->resource['models']),
                         Game::class => GameResource::collection($this->resource['models']),
                         Manga::class => LiteratureResource::collection($this->resource['models']),
+                        LiveAction::class => LiveActionResource::collection($this->resource['models']),
                     }
                 ]
             ]

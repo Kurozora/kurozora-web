@@ -8,6 +8,7 @@ use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Franchise;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Platform;
@@ -67,6 +68,7 @@ class Import extends ImportCommand
         $this->call('scout:import', ['model' => AppTheme::class]);
         $this->call('scout:import', ['model' => Manga::class]);
         $this->call('scout:import', ['model' => Game::class]);
+        $this->call('scout:import', ['model' => LiveAction::class]);
         $this->call('scout:import', ['model' => Song::class]);
         $this->call('scout:import', ['model' => Studio::class]);
         $this->call('scout:import', ['model' => Character::class]);

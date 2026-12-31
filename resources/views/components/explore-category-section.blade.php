@@ -21,6 +21,7 @@
                             @case(\App\Enums\ExploreCategoryTypes::ShowsSeason)
                             @case(\App\Enums\ExploreCategoryTypes::LiteraturesSeason)
                             @case(\App\Enums\ExploreCategoryTypes::GamesSeason)
+                            @case(\App\Enums\ExploreCategoryTypes::LiveActionsSeason)
                                 {{ season_of_year(today()->addDays(3))->key . ' ' . today()->addDays(3)->year }}
                             @break
                             @default
@@ -48,6 +49,9 @@
                             @break
                             @case(\App\Enums\ExploreCategoryTypes::GamesSeason)
                                 <x-section-nav-link href="{{ route('games.seasons.year.season', [today()->addDays(3)->year, season_of_year(today()->addDays(3))->key]) }}">{{ __('See All') }}</x-section-nav-link>
+                            @break
+                            @case(\App\Enums\ExploreCategoryTypes::LiveActionsSeason)
+                                <x-section-nav-link href="{{ route('live-action.seasons.year.season', [today()->addDays(3)->year, season_of_year(today()->addDays(3))->key]) }}">{{ __('See All') }}</x-section-nav-link>
                             @break
                             @default
                                 <x-section-nav-link href="{{ $exploreCategory->secondary_slug ? url($exploreCategory->secondary_slug) : route('explore.details', $exploreCategory) }}">{{ __('See All') }}</x-section-nav-link>
@@ -129,6 +133,22 @@
                     @case(\App\Enums\ExploreCategoryTypes::RecentlyUpdateGames)
                     @case(\App\Enums\ExploreCategoryTypes::GamesSeason)
                         <x-rows.small-lockup :games="$exploreCategoryItems" />
+                    @break
+                    @case(\App\Enums\ExploreCategoryTypes::UpcomingLiveActions)
+                        <div class="flex flex-nowrap gap-4 pl-4 pr-4 snap-mandatory snap-x scroll-pl-4 overflow-x-scroll no-scrollbar xl:safe-area-inset-scroll">
+                            @foreach ($exploreCategoryItems as $liveAction)
+                                <x-lockups.upcoming-lockup :live-action="$liveAction" />
+                            @endforeach
+                        </div>
+                    @break
+                    @case(\App\Enums\ExploreCategoryTypes::LiveActions)
+                    @case(\App\Enums\ExploreCategoryTypes::MostPopularLiveActions)
+                    @case(\App\Enums\ExploreCategoryTypes::NewLiveActions)
+                    @case(\App\Enums\ExploreCategoryTypes::RecentlyUpdateLiveActions)
+                    @case(\App\Enums\ExploreCategoryTypes::RecentlyFinishedLiveActions)
+                    @case(\App\Enums\ExploreCategoryTypes::ContinuingLiveActions)
+                    @case(\App\Enums\ExploreCategoryTypes::LiveActionsSeason)
+                        <x-rows.small-lockup :live-actions="$exploreCategoryItems" />
                     @break
                     @case(\App\Enums\ExploreCategoryTypes::Genres)
                         <div class="flex flex-nowrap gap-4 pl-4 pr-4 snap-mandatory snap-x scroll-pl-4 overflow-x-scroll no-scrollbar xl:safe-area-inset-scroll">

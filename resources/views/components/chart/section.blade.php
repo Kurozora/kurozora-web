@@ -1,7 +1,7 @@
 <section data-section class="pb-8">
     <x-section-nav class="flex flex-nowrap justify-between mb-5 pt-4 xl:safe-area-inset-scroll">
         <x-slot:title>
-            {{ __(':x Top Charts', ['x' => ucfirst($chartKind)]) }}
+            {{ __(':x Top Charts', ['x' => str($chartKind)->headline()]) }}
         </x-slot:title>
 
         <x-slot:action>
@@ -25,6 +25,9 @@
                 @break
             @case(App\Enums\ChartKind::Games)
                 <x-rows.small-lockup :games="$chart" :is-ranked="true" :is-row="true" />
+                @break
+            @case(App\Enums\ChartKind::LiveAction)
+                <x-rows.small-lockup :live-actions="$chart" :is-ranked="true" :is-row="true" />
                 @break
             @case(App\Enums\ChartKind::Manga)
                 <x-rows.small-lockup :mangas="$chart" :is-ranked="true" :is-row="true" />

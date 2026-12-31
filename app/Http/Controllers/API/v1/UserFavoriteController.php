@@ -13,6 +13,8 @@ use App\Http\Resources\AnimeResourceIdentity;
 use App\Http\Resources\CharacterResourceIdentity;
 use App\Http\Resources\GameResourceBasic;
 use App\Http\Resources\GameResourceIdentity;
+use App\Http\Resources\LiveActionResourceBasic;
+use App\Http\Resources\LiveActionResourceIdentity;
 use App\Http\Resources\LiteratureResourceBasic;
 use App\Http\Resources\LiteratureResourceIdentity;
 use App\Http\Resources\PersonResourceIdentity;
@@ -21,6 +23,7 @@ use App\Http\Resources\StudioResourceIdentity;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Song;
@@ -78,14 +81,10 @@ class UserFavoriteController extends Controller
         $etag = $this->stateVersionETag($user, $fingerprint);
 
         // Get morph class
-        $morphClass = match ($kind) {
-            UserLibraryKind::Manga => Manga::class,
-            UserLibraryKind::Game => Game::class,
-            default => Anime::class,
-        };
+        $morphClass = UserLibraryKind::modelClass($kind);
 
         // Paginate the favorited model
-        $userFavorites = $user->whereFavorited($morphClass)
+        $userFavorites = UserLibraryKind::constrain($user->whereFavorited($morphClass), $kind)
             ->when(auth()->id() !== $user->id, function (Builder $query) use ($user) {
                 $query->join(UserLibrary::TABLE_NAME, UserFavorite::TABLE_NAME . '.favorable_id', '=', UserLibrary::TABLE_NAME . '.trackable_id')
                     ->whereColumn(UserLibrary::TABLE_NAME . '.trackable_type', '=', UserFavorite::TABLE_NAME . '.favorable_type')
@@ -125,6 +124,7 @@ class UserFavoriteController extends Controller
         $data = match ($kind) {
             UserLibraryKind::Manga => ['literatures' => LiteratureResourceBasic::collection($userFavorites)],
             UserLibraryKind::Game => ['games' => GameResourceBasic::collection($userFavorites)],
+            UserLibraryKind::LiveAction => ['liveActions' => LiveActionResourceBasic::collection($userFavorites)],
             default => ['shows' => AnimeResourceBasic::collection($userFavorites)],
         };
 
@@ -212,6 +212,7 @@ class UserFavoriteController extends Controller
         return match ($kind->value) {
             FavoriteKind::Manga => Manga::class,
             FavoriteKind::Game => Game::class,
+            FavoriteKind::LiveAction => LiveAction::class,
             FavoriteKind::Character => Character::class,
             FavoriteKind::Person => Person::class,
             FavoriteKind::Studio => Studio::class,
@@ -289,6 +290,7 @@ class UserFavoriteController extends Controller
         return match ($kind->value) {
             FavoriteKind::Manga => 'literatures',
             FavoriteKind::Game => 'games',
+            FavoriteKind::LiveAction => 'liveActions',
             FavoriteKind::Character => 'characters',
             FavoriteKind::Person => 'people',
             FavoriteKind::Studio => 'studios',
@@ -308,6 +310,7 @@ class UserFavoriteController extends Controller
         return match ($kind->value) {
             FavoriteKind::Manga => LiteratureResourceIdentity::class,
             FavoriteKind::Game => GameResourceIdentity::class,
+            FavoriteKind::LiveAction => LiveActionResourceIdentity::class,
             FavoriteKind::Character => CharacterResourceIdentity::class,
             FavoriteKind::Person => PersonResourceIdentity::class,
             FavoriteKind::Studio => StudioResourceIdentity::class,

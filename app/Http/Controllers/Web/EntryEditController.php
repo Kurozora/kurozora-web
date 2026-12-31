@@ -7,6 +7,7 @@ use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Franchise;
@@ -100,6 +101,16 @@ class EntryEditController extends Controller
     public function createGame(): Application|Factory|View
     {
         return $this->newEntryPage(new Game, __('New Game'), route('games.index'), __('Games'));
+    }
+
+    /**
+     * Show the page that suggests a new live action.
+     *
+     * @return Application|Factory|View
+     */
+    public function createLiveAction(): Application|Factory|View
+    {
+        return $this->newEntryPage(new LiveAction, __('New Live Action'), route('live-action.index'), __('Live Action'));
     }
 
     /**

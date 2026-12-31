@@ -18,4 +18,8 @@ Route::prefix('/random')
         Route::get('/games', [TitleBrowseController::class, 'random'])
             ->defaults('kind', UserLibraryKind::Game)
             ->name('.games');
+
+        Route::get('/live-action', [TitleBrowseController::class, 'random'])
+            ->defaults('kind', UserLibraryKind::LiveAction)
+            ->name('.live-action');
     });

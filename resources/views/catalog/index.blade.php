@@ -58,6 +58,7 @@
                 :query="$query"
                 :search-types="$searchTypes"
                 :empty-state="['image' => $emptyImage, 'heading' => $emptyHeading, 'description' => $emptyDescription]"
+                :parameters="$parameters"
             />
         </div>
     </main>

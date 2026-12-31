@@ -5,6 +5,7 @@ namespace App\Enums;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Song;
@@ -19,6 +20,7 @@ use BenSampo\Enum\Enum;
  * @method static FavoriteKind Person()
  * @method static FavoriteKind Studio()
  * @method static FavoriteKind Song()
+ * @method static FavoriteKind LiveAction()
  */
 final class FavoriteKind extends Enum
 {
@@ -29,6 +31,7 @@ final class FavoriteKind extends Enum
     const int Person = 4;
     const int Studio = 5;
     const int Song = 6;
+    const int LiveAction = 7;
 
     /**
      * Returns the kind of the given morph class.
@@ -47,6 +50,7 @@ final class FavoriteKind extends Enum
             Person::class => static::Person(),
             Studio::class => static::Studio(),
             Song::class => static::Song(),
+            LiveAction::class => static::LiveAction(),
             default => null,
         };
     }
@@ -58,6 +62,6 @@ final class FavoriteKind extends Enum
      */
     public function isLibraryTrackable(): bool
     {
-        return in_array($this->value, [self::Anime, self::Manga, self::Game], true);
+        return in_array($this->value, [self::Anime, self::Manga, self::Game, self::LiveAction], true);
     }
 }

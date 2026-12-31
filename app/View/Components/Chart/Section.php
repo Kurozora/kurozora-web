@@ -7,6 +7,7 @@ use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Song;
@@ -93,6 +94,12 @@ class Section extends Component
                 ]);
             }),
             ChartKind::Games => Game::with(['genres', 'media', 'mediaStat', 'themes', 'translation'])
+                ->when(auth()->user(), function ($query, $user) {
+                    $query->with(['library' => function ($query) use ($user) {
+                        $query->where('user_id', '=', $user->id);
+                    }]);
+                }),
+            ChartKind::LiveAction => LiveAction::with(['genres', 'media', 'mediaStat', 'themes', 'translation'])
                 ->when(auth()->user(), function ($query, $user) {
                     $query->with(['library' => function ($query) use ($user) {
                         $query->where('user_id', '=', $user->id);

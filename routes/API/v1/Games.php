@@ -8,6 +8,7 @@ use App\Http\Controllers\API\v1\GameMergeController;
 use App\Http\Controllers\API\v1\HistoryController;
 use App\Http\Controllers\API\v1\MuseumController;
 use App\Http\Controllers\API\v1\ParentalGuideController;
+use App\Http\Controllers\API\v1\RelatedLiveActionController;
 use App\Http\Controllers\API\v1\TitleBrowseController;
 use App\Http\Controllers\API\v1\TitlePollController;
 use App\Http\Controllers\API\v1\TrailerController;
@@ -192,6 +193,10 @@ Route::prefix('/games')
                 Route::get('/related-games', [GameController::class, 'relatedGames'])
                     ->middleware('auth.kurozora:optional')
                     ->name('.related-games');
+
+                Route::get('/related-live-action', [RelatedLiveActionController::class, 'indexForGame'])
+                    ->middleware('auth.kurozora:optional')
+                    ->name('.related-live-action');
 
                 Route::get('/songs', [GameController::class, 'songs'])
                     ->middleware('auth.kurozora:optional')

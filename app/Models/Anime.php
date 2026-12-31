@@ -131,7 +131,7 @@ class Anime extends KModel implements HasMedia, Sitemapable
      *
      * @var string[]
      */
-    const array RELATED_TYPES = [Anime::class, Manga::class, Game::class];
+    const array RELATED_TYPES = [Anime::class, Manga::class, Game::class, LiveAction::class];
 
     // Table name
     const string TABLE_NAME = 'animes';

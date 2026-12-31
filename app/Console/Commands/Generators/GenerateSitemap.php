@@ -7,6 +7,7 @@ use App\Models\Character;
 use App\Models\Episode;
 use App\Models\ExploreCategory;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Genre;
 use App\Models\Manga;
 use App\Models\Person;
@@ -139,6 +140,16 @@ class GenerateSitemap extends Command
                     'game_songs'     => 'games.songs',
                     'game_staff'     => 'games.staff',
                     'game_studios'   => 'games.studios',
+                ],
+                'select'       => ['id', 'slug', 'updated_at'],
+                'soft_deletes' => true,
+            ],
+            LiveAction::class => [
+                'streams' => [
+                    LiveAction::TABLE_NAME => 'live-action.details',
+                    'live_action_cast'     => 'live-action.cast',
+                    'live_action_staff'    => 'live-action.staff',
+                    'live_action_studios'  => 'live-action.studios',
                 ],
                 'select'       => ['id', 'slug', 'updated_at'],
                 'soft_deletes' => true,
@@ -412,11 +423,14 @@ class GenerateSitemap extends Command
             route('manga.index'),
             route('games.index'),
             route('games.trailers'),
+            route('live-action.index'),
+            route('live-action.trailers'),
             route('charts.index'),
             route('compare.index'),
             route('museum.anime'),
             route('museum.manga'),
             route('museum.games'),
+            route('museum.live-action'),
             route('legal.privacy-policy'),
             route('legal.terms-of-use'),
             route('misc.team'),

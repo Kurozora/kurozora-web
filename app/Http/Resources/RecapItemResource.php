@@ -6,6 +6,7 @@ use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Game;
 use App\Models\Genre;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\MediaStaff;
 use App\Models\Person;
@@ -96,6 +97,14 @@ class RecapItemResource extends JsonResource
                     'data' => GameResourceIdentity::collection($this->resource
                         ->recapItems
                         ->pluck('model'))
+                ]
+            ],
+            LiveAction::class => [
+                'liveActions' => [
+                    'data' => LiveActionResourceIdentity::collection($this->resource
+                        ->recapItems
+                        ->pluck('model')
+                        ->filter())
                 ]
             ],
             Studio::class => [

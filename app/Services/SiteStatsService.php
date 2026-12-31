@@ -7,6 +7,7 @@ use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Song;
@@ -52,6 +53,7 @@ class SiteStatsService
         'anime' => Anime::TABLE_NAME,
         'manga' => Manga::TABLE_NAME,
         'games' => Game::TABLE_NAME,
+        'live-action' => LiveAction::TABLE_NAME,
         'episodes' => Episode::TABLE_NAME,
         'characters' => Character::TABLE_NAME,
         'people' => Person::TABLE_NAME,
@@ -70,6 +72,7 @@ class SiteStatsService
             'anime' => __('Anime'),
             'manga' => __('Manga'),
             'games' => __('Games'),
+            'live-action' => __('Live Action'),
             'episodes' => __('Episodes'),
             'characters' => __('Characters'),
             'people' => __('People'),

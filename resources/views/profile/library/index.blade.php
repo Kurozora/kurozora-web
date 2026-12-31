@@ -61,7 +61,7 @@
                 </section>
 
                 @if ($user)
-                    @livewire('components.index-results', $results + ['parameters' => ['status' => $statusValue], 'owner' => $user])
+                    @livewire('components.index-results', $results + ['parameters' => ['status' => $statusValue, 'kind' => $kind], 'owner' => $user])
                 @else
                     <livewire:components.guest-library :kind="$kind" :status="$statusValue" results="components.index-results" :options="$results" />
                 @endif

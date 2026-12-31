@@ -166,6 +166,21 @@
                         @endforeach
                     </div>
                 @break
+            @case(\App\Models\LiveAction::class)
+                <div class="flex justify-center gap-4 h-40" style="width: 147%;">
+                    @foreach ($recap->recapItems->concat($recap->recapItems)->take(4)->pad(4, $recap->recapItems->last()) as $key => $recapItem)
+                        @php($posterSrcset = $recapItem->model->getFirstMedia(\App\Enums\MediaCollection::Poster)?->srcset())
+                        <x-catalog-link class="flex w-1/3 mt-auto" style="min-height: 108px; aspect-ratio: 112 / 160;" :model="$recapItem->model">
+                            <x-film-cover
+                                class="w-full"
+                                :fill-style="$recapItem->model->getFirstMedia(\App\Enums\MediaCollection::Poster)?->cssColorDeclarations('fill', 'background_color') ?? 'fill: var(--bg-secondary-color);'"
+                            >
+                                <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $recapItem->model->getFirstMediaFullUrl(\App\Enums\MediaCollection::Poster()) ?? asset('images/placeholders/anime_poster.webp') }}" @if ($posterSrcset) data-srcset="{{ $posterSrcset }}" @endif alt="{{ $recapItem->model->title }} Poster" title="{{ $recapItem->model->title }}">
+                            </x-film-cover>
+                        </x-catalog-link>
+                    @endforeach
+                </div>
+                @break
             @default
        @endswitch
     @endif

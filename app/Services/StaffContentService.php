@@ -22,6 +22,7 @@ use App\Models\Editorial;
 use App\Models\ExploreCategory;
 use App\Models\ExploreCategoryItem;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Minigames\Kotodama\DailyPuzzle;
 use App\Models\Minigames\Kotodama\Word;
@@ -87,14 +88,14 @@ class StaffContentService
      *
      * @var string[]
      */
-    const array TITLE_KINDS = [Anime::class, Manga::class, Game::class];
+    const array TITLE_KINDS = [Anime::class, Manga::class, Game::class, LiveAction::class];
 
     /**
      * The subjects whose names live in translations.
      *
      * @var string[]
      */
-    const array TRANSLATED_SUBJECTS = [Anime::class, Manga::class, Game::class, Character::class, Song::class];
+    const array TRANSLATED_SUBJECTS = [Anime::class, Manga::class, Game::class, LiveAction::class, Character::class, Song::class];
 
     /**
      * The most records a page lists.

@@ -6,11 +6,13 @@
         SidebarPinKind::Anime => UserLibraryStatus::asAnimeSelectArray(),
         SidebarPinKind::Manga => UserLibraryStatus::asMangaSelectArray(),
         SidebarPinKind::Game => UserLibraryStatus::asGameSelectArray(),
+        SidebarPinKind::LiveAction => UserLibraryStatus::asAnimeSelectArray(),
     ];
     $editUrls = [
         SidebarPinKind::Anime => route('anime.edit', '__key__', false),
         SidebarPinKind::Manga => route('manga.edit', '__key__', false),
         SidebarPinKind::Game => route('games.edit', '__key__', false),
+        SidebarPinKind::LiveAction => route('live-action.edit', '__key__', false),
         SidebarPinKind::Character => route('characters.edit', '__key__', false),
         SidebarPinKind::Person => route('people.edit', '__key__', false),
         SidebarPinKind::Studio => route('studios.edit', '__key__', false),

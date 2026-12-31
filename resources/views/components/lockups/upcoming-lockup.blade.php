@@ -1,6 +1,14 @@
-@props(['anime' => null, 'manga' => null, 'game' => null])
+@props(['anime' => null, 'manga' => null, 'game' => null, 'liveAction' => null])
 
-@if (!empty($anime))
+@if (!empty($liveAction))
+    <x-lockups.upcoming-body :model="$liveAction">
+        @auth
+            <x-reminder-button :model="$liveAction" />
+        @else
+            <x-library-button :model="$liveAction" />
+        @endauth
+    </x-lockups.upcoming-body>
+@elseif (!empty($anime))
     <x-lockups.upcoming-body :model="$anime">
         @auth
             <x-reminder-button :model="$anime" />

@@ -59,6 +59,7 @@ class GetInCommonRequest extends FormRequest
                 UserLibraryKind::Anime => 'anime',
                 UserLibraryKind::Manga => 'manga',
                 UserLibraryKind::Game => 'games',
+                UserLibraryKind::LiveAction => 'live-action',
                 default => null,
             },
             'filter' => $filters,

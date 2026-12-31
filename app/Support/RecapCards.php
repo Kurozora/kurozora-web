@@ -11,6 +11,7 @@ use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
 use App\Models\Genre;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Media;
 use App\Models\MediaStaff;
@@ -61,6 +62,7 @@ class RecapCards
         'anime' => Anime::class,
         'manga' => Manga::class,
         'games' => Game::class,
+        'live-action' => LiveAction::class,
     ];
 
     /**
@@ -398,19 +400,21 @@ class RecapCards
         $minutes = $this->minutes()->sum();
         $values = [
             'minutes' => trans_choice(':x minute|:x minutes', $minutes, ['x' => number_format($minutes)]),
-            ...collect(['first', 'second', 'third'])->take($values->count())->combine($values)->all(),
+            ...collect(['first', 'second', 'third', 'fourth'])->take($values->count())->combine($values)->all(),
         ];
 
         $sentence = match (true) {
             $minutes === 0 => match (count($names)) {
                 1 => __('I tracked :first.'),
                 2 => __('I tracked :first and :second.'),
-                default => __('I tracked :first, :second and :third.'),
+                3 => __('I tracked :first, :second and :third.'),
+                default => __('I tracked :first, :second, :third and :fourth.'),
             },
             default => match (count($names)) {
                 1 => __('I spent :minutes on :first.'),
                 2 => __('I spent :minutes on :first and :second.'),
-                default => __('I spent :minutes on :first, :second and :third.'),
+                3 => __('I spent :minutes on :first, :second and :third.'),
+                default => __('I spent :minutes on :first, :second, :third and :fourth.'),
             },
         };
         $runs = $this->runs($sentence, $values);
@@ -499,6 +503,7 @@ class RecapCards
             'caption' => match ($name) {
                 'manga' => __('manga in :x', ['x' => $this->periodName()]),
                 'games' => trans_choice('game in :x|games in :x', $count, ['x' => $this->periodName()]),
+                'live-action' => __('live action in :x', ['x' => $this->periodName()]),
                 default => __('anime in :x', ['x' => $this->periodName()]),
             },
             'figure' => self::figure(RecapFigureKind::Wall, $artworks),
@@ -614,6 +619,7 @@ class RecapCards
             'text' => $this->runs(match ($recap->type) {
                 Manga::class => __('I read more manga than :percent of Kurozora.'),
                 Game::class => __('I played more games than :percent of Kurozora.'),
+                LiveAction::class => __('I watched more live action than :percent of Kurozora.'),
                 default => __('I watched more anime than :percent of Kurozora.'),
             }, ['percent' => $percent]),
             'figure' => self::figure(RecapFigureKind::Crowd, [[
@@ -849,6 +855,7 @@ class RecapCards
                 Anime::class => $withTitleRelations,
                 Manga::class => $withTitleRelations,
                 Game::class => $withTitleRelations,
+                LiveAction::class => $withTitleRelations,
                 Character::class => $withTitleRelations,
                 Person::class => $withMedia,
                 Studio::class => $withMedia,
@@ -964,6 +971,7 @@ class RecapCards
                 $isProfile => 'circle',
                 $model instanceof Manga => 'book',
                 $model instanceof Game => 'square',
+                $model instanceof LiveAction && ClientKinds::includesLiveAction() => 'film',
                 default => 'poster',
             },
         ];
@@ -972,11 +980,11 @@ class RecapCards
     /**
      * The widest image of a title.
      *
-     * @param Anime|Manga|Game $model
+     * @param Anime|Manga|Game|LiveAction $model
      *
      * @return Media|null
      */
-    private static function banner(Anime|Manga|Game $model): ?Media
+    private static function banner(Anime|Manga|Game|LiveAction $model): ?Media
     {
         return $model->getFirstMedia(MediaCollection::Banner) ?? $model->getFirstMedia(MediaCollection::Poster);
     }
@@ -1040,6 +1048,7 @@ class RecapCards
         return match ($name) {
             'manga' => __(':x manga', ['x' => number_format($count)]),
             'games' => trans_choice(':x game|:x games', $count, ['x' => number_format($count)]),
+            'live-action' => __(':x live action', ['x' => number_format($count)]),
             default => __(':x anime', ['x' => number_format($count)]),
         };
     }
@@ -1056,6 +1065,7 @@ class RecapCards
         return match ($name) {
             'manga' => __('Manga'),
             'games' => __('Games'),
+            'live-action' => __('Live Action'),
             default => __('Anime'),
         };
     }
@@ -1072,6 +1082,7 @@ class RecapCards
         return match ($name) {
             'manga' => __('Top Manga'),
             'games' => __('Top Game'),
+            'live-action' => __('Top Live Action'),
             default => __('Top Anime'),
         };
     }
@@ -1088,6 +1099,7 @@ class RecapCards
         return match ($name) {
             'manga' => __('My Manga'),
             'games' => __('My Games'),
+            'live-action' => __('My Live Action'),
             default => __('My Anime'),
         };
     }
@@ -1104,6 +1116,7 @@ class RecapCards
         return match ($name) {
             'manga' => __('Top Manga by Month'),
             'games' => __('Top Games by Month'),
+            'live-action' => __('Top Live Action by Month'),
             default => __('Top Anime by Month'),
         };
     }

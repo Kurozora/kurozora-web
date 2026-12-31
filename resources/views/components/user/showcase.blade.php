@@ -44,11 +44,7 @@
             <div class="flex-1 ml-4 mr-4 pt-4 pb-4 pl-4 pr-4 bg-secondary rounded-2xl">
                 <x-segmented-control
                     :label="__('Tracking')"
-                    :options="[
-                        \App\Enums\UserLibraryKind::Anime => __('Anime'),
-                        \App\Enums\UserLibraryKind::Manga => __('Manga'),
-                        \App\Enums\UserLibraryKind::Game => __('Games'),
-                    ]"
+                    :options="$trackingKinds()"
                     :selected="$trackingKind"
                     expression="kind"
                     x-on:click="kind = Number($event.target.dataset.segment ?? kind)"

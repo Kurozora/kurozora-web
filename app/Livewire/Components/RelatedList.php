@@ -74,6 +74,7 @@ class RelatedList extends Component
             'anime' => $this->hydrateTitles($this->parent->anime()),
             'manga' => $this->hydrateTitles($this->parent->manga()),
             'games' => $this->hydrateTitles($this->parent->games()),
+            'live-action' => $this->hydrateTitles($this->parent->liveActions()),
             'episodes' => $this->episodes(),
             'people' => $this->parent->people()
                 ->with(['media']),

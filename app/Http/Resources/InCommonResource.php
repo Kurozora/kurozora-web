@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Services\TasteMatchService;
+use App\Support\ClientKinds;
 use App\Traits\ReferencesTitles;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -36,7 +37,12 @@ class InCommonResource extends JsonResource
     {
         parent::__construct($resource);
 
-        $this->sections = $sections;
+        $this->sections = $sections->map(fn (array $section) => [
+            ...$section,
+            'entries' => $section['entries']
+                ->filter(fn (array $entry) => ClientKinds::canShow($entry['title']))
+                ->values(),
+        ]);
     }
 
     /**

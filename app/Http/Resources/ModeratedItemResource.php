@@ -6,6 +6,7 @@ use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Song;
@@ -105,6 +106,7 @@ class ModeratedItemResource extends JsonResource
             Anime::class => ['shows' => ['data' => AnimeResourceIdentity::collection([$id])]],
             Manga::class => ['literatures' => ['data' => LiteratureResourceIdentity::collection([$id])]],
             Game::class => ['games' => ['data' => GameResourceIdentity::collection([$id])]],
+            LiveAction::class => ['liveActions' => ['data' => LiveActionResourceIdentity::collection([$id])]],
             Episode::class => ['episodes' => ['data' => EpisodeResourceIdentity::collection(Episode::withoutGlobalScopes()->whereKey($id)->get(['id', 'public_id']))]],
             Character::class => ['characters' => ['data' => CharacterResourceIdentity::collection([$id])]],
             Person::class => ['people' => ['data' => PersonResourceIdentity::collection([$id])]],

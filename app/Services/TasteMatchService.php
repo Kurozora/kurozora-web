@@ -9,6 +9,7 @@ use App\Enums\UserLibraryStatus;
 use App\Models\Anime;
 use App\Models\Game;
 use App\Models\Genre;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\MediaGenre;
 use App\Models\MediaRating;
@@ -356,6 +357,7 @@ class TasteMatchService
                 UserLibraryKind::Anime => 'Anime',
                 UserLibraryKind::Manga => 'Manga',
                 UserLibraryKind::Game => 'Games',
+                UserLibraryKind::LiveAction => 'Live Action',
             ],
         );
     }

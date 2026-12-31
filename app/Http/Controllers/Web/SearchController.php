@@ -12,6 +12,7 @@ use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Post;
@@ -91,6 +92,7 @@ class SearchController extends Controller
         return match ($searchType) {
             SearchType::Literatures => Manga::class,
             SearchType::Games => Game::class,
+            SearchType::LiveAction => LiveAction::class,
             SearchType::Episodes => Episode::class,
             SearchType::Characters => Character::class,
             SearchType::People => Person::class,

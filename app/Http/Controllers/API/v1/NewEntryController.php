@@ -6,6 +6,7 @@ use App\Http\Requests\CreateEntryRequest;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Franchise;
 use App\Models\Genre;
@@ -32,6 +33,7 @@ class NewEntryController extends EntryEditingController
         'anime' => Anime::class,
         'manga' => Manga::class,
         'games' => Game::class,
+        'live-action' => LiveAction::class,
         'people' => Person::class,
         'characters' => Character::class,
         'studios' => Studio::class,

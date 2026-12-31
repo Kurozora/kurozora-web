@@ -38,6 +38,10 @@
                     <x-book-cover style="width: 70px; height: 100px;">
                         <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $posterURL }}" @if ($posterMedia?->srcset()) data-srcset="{{ $posterMedia->srcset() }}" @endif alt="{{ $model->title }} Poster">
                     </x-book-cover>
+                @elseif ($kind === \App\Enums\UserLibraryKind::LiveAction)
+                    <x-film-cover style="width: 70px; height: 100px;">
+                        <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $posterURL }}" @if ($posterMedia?->srcset()) data-srcset="{{ $posterMedia->srcset() }}" @endif alt="{{ $model->title }} Poster">
+                    </x-film-cover>
                 @else
                     <picture
                         class="relative shrink-0 overflow-hidden {{ $isGame ? 'rounded-xl' : 'rounded-lg' }}"

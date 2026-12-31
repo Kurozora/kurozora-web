@@ -5,8 +5,10 @@ namespace App\Traits;
 use App\Http\Resources\AnimeResourceBasic;
 use App\Http\Resources\GameResourceBasic;
 use App\Http\Resources\LiteratureResourceBasic;
+use App\Http\Resources\LiveActionResourceBasic;
 use App\Models\Anime;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Services\ProfileShowcaseService;
 use Illuminate\Support\Collection;
@@ -31,6 +33,9 @@ trait ReferencesTitles
             ],
             'games' => [
                 'data' => GameResourceBasic::collection($this->titlesOfType($titles, Game::class)),
+            ],
+            'liveActions' => [
+                'data' => LiveActionResourceBasic::collection($this->titlesOfType($titles, LiveAction::class)),
             ],
         ];
     }
@@ -59,17 +64,17 @@ trait ReferencesTitles
      */
     protected function references(Collection $titles): Collection
     {
-        return $titles->map(fn (Anime|Manga|Game $title) => $this->reference($title));
+        return $titles->map(fn (Anime|Manga|Game|LiveAction $title) => $this->reference($title));
     }
 
     /**
      * Returns what tells the title apart in the relationships.
      *
-     * @param Anime|Manga|Game $title
+     * @param Anime|Manga|Game|LiveAction $title
      *
      * @return array
      */
-    protected function reference(Anime|Manga|Game $title): array
+    protected function reference(Anime|Manga|Game|LiveAction $title): array
     {
         return [
             'kind' => ProfileShowcaseService::kind($title),

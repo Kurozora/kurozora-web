@@ -4,9 +4,6 @@ namespace App\Traits\Controller;
 
 use App\Enums\TitleType;
 use App\Enums\UserLibraryKind;
-use App\Models\Anime;
-use App\Models\Game;
-use App\Models\Manga;
 
 trait ResolvesKind
 {
@@ -19,11 +16,7 @@ trait ResolvesKind
      */
     protected function modelClass(int $kind): string
     {
-        return match ($kind) {
-            UserLibraryKind::Anime => Anime::class,
-            UserLibraryKind::Manga => Manga::class,
-            UserLibraryKind::Game => Game::class,
-        };
+        return UserLibraryKind::modelClass($kind);
     }
 
     /**
@@ -39,6 +32,7 @@ trait ResolvesKind
             UserLibraryKind::Anime => 'anime',
             UserLibraryKind::Manga => 'manga',
             UserLibraryKind::Game => 'game',
+            UserLibraryKind::LiveAction => 'live-action',
         };
     }
 

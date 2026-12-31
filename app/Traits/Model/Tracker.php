@@ -2,6 +2,7 @@
 
 namespace App\Traits\Model;
 
+use App\Enums\UserLibraryKind;
 use App\Enums\UserLibraryStatus;
 use App\Models\Anime;
 use App\Models\Episode;
@@ -158,30 +159,30 @@ trait Tracker
     }
 
     /**
-     * Soft-deletes every library entry of the given type.
+     * Soft-deletes every library entry of the given library kind.
      *
-     * @param string|null $type
+     * @param int|null $kind
      *
      * @return bool
      * @throws ConnectionException
      */
-    public function clearLibrary(?string $type = null): bool
+    public function clearLibrary(?int $kind = null): bool
     {
-        // Bulk soft-delete bypasses model events; unsearchable explicitly before deleting.
+        // Bulk soft-delete bypasses the model events that update the search index.
         $this->library()
-            ->when($type != null, function ($query) use ($type) {
-                $query->where('trackable_type', '=', $type);
+            ->when($kind !== null, function ($query) use ($kind) {
+                UserLibraryKind::constrainMorph($query, $kind, 'trackable_type', 'trackable_id');
             })
             ->unsearchable();
 
         $cleared = (bool) $this->library()
-            ->when($type != null, function ($query) use ($type) {
-                $query->where('trackable_type', '=', $type);
+            ->when($kind !== null, function ($query) use ($kind) {
+                UserLibraryKind::constrainMorph($query, $kind, 'trackable_type', 'trackable_id');
             })
             ->delete();
 
         // You can't have watched episodes once the anime library is cleared.
-        if ($type === Anime::class || $type === null) {
+        if ($kind === UserLibraryKind::Anime || $kind === null) {
             $this->userWatchedEpisodes()->delete();
         }
 

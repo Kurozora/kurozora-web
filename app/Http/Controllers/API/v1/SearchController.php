@@ -14,6 +14,7 @@ use App\Http\Resources\EpisodeResourceIdentity;
 use App\Http\Resources\PostResource;
 use App\Http\Resources\GameResourceIdentity;
 use App\Http\Resources\LiteratureResourceIdentity;
+use App\Http\Resources\LiveActionResourceIdentity;
 use App\Http\Resources\PersonResourceIdentity;
 use App\Http\Resources\PlatformResourceIdentity;
 use App\Http\Resources\SongResourceIdentity;
@@ -28,6 +29,7 @@ use App\Models\Episode;
 use App\Models\Post;
 use App\Models\Franchise;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Platform;
@@ -128,6 +130,24 @@ class SearchController extends Controller
 
                     $response[SearchType::Games] = [
                         'data' => GameResourceIdentity::collection($resource),
+                        'next' => empty($nextPageURL) ? null : $nextPageURL
+                    ];
+                    break;
+                case SearchType::LiveAction:
+                    if ($scope == SearchScope::Library) {
+                        $resource = $this->libraryScopedSearch(LiveAction::class, $data['query'] ?? '', $request, $data['limit'] ?? 5);
+                    } else {
+                        $resource = LiveAction::search($data['query'] ?? '');
+                        $this->filter(LiveAction::class, $request, $resource);
+                        $this->order(LiveAction::class, $request, $resource);
+                        $resource = $resource->paginate($data['limit'] ?? 5)
+                            ->appends($data);
+                    }
+
+                    $nextPageURL = $this->nextPageUrlFor($request, $resource, $type);
+
+                    $response[SearchType::LiveAction] = [
+                        'data' => LiveActionResourceIdentity::collection($resource),
                         'next' => empty($nextPageURL) ? null : $nextPageURL
                     ];
                     break;
@@ -449,7 +469,7 @@ class SearchController extends Controller
      */
     private function libraryStatusExpressions(string $model, mixed $value): array
     {
-        if (!auth()->check() || !in_array($model, [Anime::class, Manga::class, Game::class], true)) {
+        if (!auth()->check() || !in_array($model, [Anime::class, Manga::class, Game::class, LiveAction::class], true)) {
             return [];
         }
 
@@ -639,6 +659,21 @@ class SearchController extends Controller
                                 return $item['title'];
                             })
                             ->toArray();
+                    }
+
+                    $response = $response->merge($resource);
+                    break;
+                case SearchType::LiveAction:
+                    if ($scope == SearchScope::Library) {
+                        $resource = $this->libraryScopedSuggestions(LiveAction::class, $data['query'] ?? '', $data['limit'] ?? 5);
+                    } elseif (trim($query) === '') {
+                        $resource = $this->trendingTitles(LiveAction::class, 'title', $data['limit'] ?? 5);
+                    } else {
+                        $resource = collect(LiveAction::search($query)
+                            ->take($data['limit'] ?? 5)
+                            ->raw()['hits'])
+                            ->map(fn (array $item): ?string => $item['title'])
+                            ->all();
                     }
 
                     $response = $response->merge($resource);
@@ -857,7 +892,7 @@ class SearchController extends Controller
      */
     public function filters(): JsonResponse
     {
-        $values = IndexedValues::of([Anime::class, Manga::class, Game::class, Platform::class]);
+        $values = IndexedValues::of([Anime::class, Manga::class, Game::class, LiveAction::class, Platform::class]);
 
         return JSONResult::success([
             'data' => [
@@ -875,6 +910,11 @@ class SearchController extends Controller
                     'subtitleLanguages' => $values[Game::class]['subtitle_languages'],
                     'interfaceLanguages' => $values[Game::class]['interface_languages'],
                     'countries' => $values[Game::class]['country_id'],
+                ],
+                SearchType::LiveAction => [
+                    'audioLanguages' => $values[LiveAction::class]['audio_languages'],
+                    'subtitleLanguages' => $values[LiveAction::class]['subtitle_languages'],
+                    'countries' => $values[LiveAction::class]['country_id'],
                 ],
                 SearchType::Platforms => [
                     'generations' => $values[Platform::class]['generation'],

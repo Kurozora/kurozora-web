@@ -1,0 +1,119 @@
+<?php
+
+namespace App\Http\Resources;
+
+use App\Enums\MediaCollection;
+use App\Models\LiveAction;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+class LiveActionResourceBasic extends JsonResource
+{
+    /**
+     * The resource instance.
+     *
+     * @var LiveAction $resource
+     */
+    public $resource;
+
+    /**
+     * Transform the resource into an array.
+     *
+     * @param Request $request
+     * @return array
+     */
+    public function toArray(Request $request): array
+    {
+        $resource = LiveActionResourceIdentity::make($this->resource)->toArray($request);
+        $studio = $this->resource->studios;
+        $studio = $studio->firstWhere('is_studio', '=', true) ?? $studio->first();
+        $resource = array_merge($resource, [
+            'attributes'    => [
+                'imdbID'                => $this->resource->imdb_id,
+                'tmdbMovieID'           => $this->resource->tmdb_movie_id,
+                'tmdbTVID'              => $this->resource->tmdb_tv_id,
+                'slug'                  => $this->resource->slug,
+                'videoUrl'              => $this->resource->video_url,
+                'poster'                => $this->image(MediaCollection::Poster),
+                'banner'                => $this->image(MediaCollection::Banner),
+                'logo'                  => $this->image(MediaCollection::Logo),
+                'originalTitle'         => $this->resource->original_title,
+                'title'                 => $this->resource->title,
+                'synonymTitles'         => $this->resource->synonym_titles,
+                'tagline'               => $this->resource->tagline,
+                'synopsis'              => $this->resource->synopsis,
+                'genres'                => $this->resource->genres->pluck('name'),
+                'themes'                => $this->resource->themes->pluck('name'),
+                'studio'                => $studio?->name,
+                'languageSupport'       => LanguageSupportResource::make($this->resource),
+                'countryOfOrigin'       => CountryResource::make($this->resource->countryOfOrigin),
+                'tvRating'              => ['name' => $this->resource->tvRating->name, 'description' => $this->resource->tvRating->description],
+                'type'                  => ['name' => $this->resource->mediaType->name, 'description' => $this->resource->mediaType->description],
+                'source'                => ['name' => $this->resource->source->name, 'description' => $this->resource->source->description],
+                'status'                => ['name' => $this->resource->status->name, 'description' => $this->resource->status->description, 'color' => $this->resource->status->color],
+                'episodeCount'          => $this->resource->episode_count,
+                'seasonCount'           => $this->resource->season_count,
+                'stats'                 => MediaStatsResource::make($this->resource->mediaStat),
+                'startedAt'             => $this->resource->started_at?->timestamp,
+                'endedAt'               => $this->resource->ended_at?->timestamp,
+                'nextBroadcastAt'       => $this->resource->broadcast_date?->timestamp,
+                'duration'              => $this->resource->duration_string,
+                'durationCount'         => $this->resource->duration,
+                'durationTotal'         => $this->resource->duration_total_string,
+                'durationTotalCount'    => $this->resource->duration_total,
+                'airSeason'             => $this->resource->air_season?->description,
+                'airTime'               => $this->resource->air_time,
+                'airDay'                => $this->resource->air_day?->description,
+                'isNSFW'                => (bool) $this->resource->is_nsfw,
+                'copyright'             => $this->resource->copyright,
+            ]
+        ]);
+
+        if (auth()->check()) {
+            $resource['attributes'] = array_merge($resource['attributes'], $this->getUserSpecificDetails());
+        }
+
+        return $resource;
+    }
+
+    /**
+     * Returns the first image of the given collection.
+     *
+     * @param string $collection
+     *
+     * @return MediaResource
+     */
+    protected function image(string $collection): MediaResource
+    {
+        return MediaResource::make(
+            $this->resource->media->where('collection_name', '=', $collection)
+                ->sortBy('order_column')
+                ->first()
+        );
+    }
+
+    /**
+     * Returns the user-specific details for the resource.
+     *
+     * @return array
+     */
+    protected function getUserSpecificDetails(): array
+    {
+        $givenRating = $this->resource->mediaRatings->first();
+        $library = $this->resource->relationLoaded('library')
+            ? $this->resource->library->first()
+            : $this->resource->pivot;
+
+        return [
+            'library' => [
+                'rating' => (float) $givenRating?->rating,
+                'review' => $givenRating?->description,
+                'status' => $library?->status,
+                'rewatchCount' => $library?->rewatch_count,
+                'isHidden' => (bool) $library?->is_hidden,
+                'isFavorited' => (bool) $this->resource->isFavorited,
+                'isReminded' => (bool) $this->resource->isReminded,
+            ]
+        ];
+    }
+}

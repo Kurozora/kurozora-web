@@ -7,6 +7,7 @@ use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\MediaRating;
 use App\Models\MediaSong;
@@ -120,6 +121,9 @@ class RatingList extends Component
                             ]);
                         },
                         Game::class => function (Builder $query) {
+                            $query->with(['media', 'translation']);
+                        },
+                        LiveAction::class => function (Builder $query) {
                             $query->with(['media', 'translation']);
                         },
                         Manga::class => function (Builder $query) {

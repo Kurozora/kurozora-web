@@ -960,6 +960,7 @@ export default class RecapShare {
             case 'circle':
                 return { width, height: width }
             case 'book':
+            case 'film':
                 return { width, height: Math.min(width * (160 / 112), posterHeight) }
             default:
                 return { width, height: posterHeight }
@@ -979,7 +980,7 @@ export default class RecapShare {
      * @param {boolean} isStacked
      */
     #drawArtwork(context, image, artwork, x, y, width, height, isStacked) {
-        const path = CardCanvas.roundedPath(x, y, width, height, CardCanvas.radii[artwork.shape] * width)
+        const path = CardCanvas.artworkPath(artwork.shape, [x, y, width, height])
         const fill = CSSColor.supported(artwork.color) || this.#theme.secondaryBackground
 
         context.save()
@@ -989,10 +990,10 @@ export default class RecapShare {
             context.shadowOffsetY = 24
         }
         context.fillStyle = fill
-        context.fill(path)
+        context.fill(path, 'evenodd')
         context.restore()
 
-        if (artwork.shape !== 'book') {
+        if (!['book', 'film'].includes(artwork.shape)) {
             context.save()
             context.lineWidth = 4
             context.strokeStyle = isStacked ? 'rgba(0, 0, 0, 0.2)' : 'rgba(255, 255, 255, 0.14)'

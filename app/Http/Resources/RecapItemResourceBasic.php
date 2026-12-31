@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Models\Character;
 use App\Models\Game;
 use App\Models\Genre;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\MediaStaff;
 use App\Models\Person;
@@ -40,6 +41,7 @@ class RecapItemResourceBasic extends JsonResource
                 'type' => match ($this->resource->type) {
                     Game::class => 'games',
                     Manga::class => 'literatures',
+                    LiveAction::class => 'liveActions',
                     Genre::class => 'genres',
                     Theme::class => 'themes',
                     Studio::class => 'studios',

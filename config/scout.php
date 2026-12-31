@@ -185,6 +185,13 @@ return [
                 'filterableAttributes'=> ['id', 'letter', 'duration', 'country_id', 'tv_rating_id', 'media_type_id', 'source_id', 'status_id', 'genres.id', 'themes.id', 'audio_languages', 'subtitle_languages', 'interface_languages', 'publication_day', 'publication_season', 'is_nsfw', 'edition_count', 'published_at'],
                 'pagination' => ['maxTotalHits' => 10000],
             ],
+            \App\Models\LiveAction::TABLE_NAME => [
+                'searchableAttributes' => ['original_title', 'title', 'synonym_titles', 'translations', 'synopsis', 'tagline', 'tags'],
+                'sortableAttributes'=> ['original_title', 'title', 'title_sort', 'duration', 'air_season', 'rank_total', 'view_count', 'episode_count', 'started_at', 'ended_at', 'created_at', 'updated_at'],
+                'rankingRules' => ['sort', 'words', 'typo', 'proximity', 'attribute', 'exactness', 'rank_total:asc'],
+                'filterableAttributes'=> ['id', 'letter', 'country_id', 'tv_rating_id', 'media_type_id', 'source_id', 'status_id', 'genres.id', 'themes.id', 'audio_languages', 'subtitle_languages', 'duration', 'air_season', 'is_nsfw', 'episode_count', 'season_count', 'started_at', 'ended_at'],
+                'pagination' => ['maxTotalHits' => 10000],
+            ],
             \App\Models\Manga::TABLE_NAME => [
                 'searchableAttributes' => ['original_title', 'title', 'synonym_titles', 'translations', 'synopsis', 'tagline', 'tags'],
                 'sortableAttributes'=> ['original_title', 'title', 'title_sort', 'duration', 'publication_time', 'publication_day', 'publication_season', 'rank_total', 'started_at', 'ended_at', 'created_at', 'updated_at'],

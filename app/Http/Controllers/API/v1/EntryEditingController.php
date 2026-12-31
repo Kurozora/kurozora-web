@@ -19,6 +19,7 @@ use App\Livewire\Edit\EntryEditForm;
 use App\Livewire\Edit\LockForm;
 use App\Livewire\Episode\EditForm as EpisodeEditForm;
 use App\Livewire\Game\EditForm as GameEditForm;
+use App\Livewire\LiveAction\EditForm as LiveActionEditForm;
 use App\Livewire\Manga\EditForm as MangaEditForm;
 use App\Livewire\Person\EditForm as PersonEditForm;
 use App\Livewire\Franchise\EditForm as FranchiseEditForm;
@@ -40,6 +41,7 @@ use App\Models\FieldLock;
 use App\Models\Franchise;
 use App\Models\Game;
 use App\Models\Genre;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Media;
 use App\Models\Person;
@@ -94,6 +96,7 @@ abstract class EntryEditingController extends Controller
         Anime::class => AnimeEditForm::class,
         Manga::class => MangaEditForm::class,
         Game::class => GameEditForm::class,
+        LiveAction::class => LiveActionEditForm::class,
         Season::class => SeasonEditForm::class,
         Episode::class => EpisodeEditForm::class,
         Person::class => PersonEditForm::class,

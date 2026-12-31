@@ -11,6 +11,7 @@ use App\Http\Resources\ParentalGuideStatsResource;
 use App\Jobs\UpdateParentalGuideStatsJob;
 use App\Models\Anime;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\ParentalGuideEntry;
 use Illuminate\Database\Eloquent\Model;
@@ -59,6 +60,19 @@ class ParentalGuideController extends Controller
     }
 
     /**
+     * Get the parental guide aggregate + entries for a live action title.
+     *
+     * @param Request    $request
+     * @param LiveAction $liveAction
+     *
+     * @return JsonResponse
+     */
+    public function indexForLiveAction(Request $request, LiveAction $liveAction): JsonResponse
+    {
+        return $this->index($request, $liveAction);
+    }
+
+    /**
      * Submit (or upsert) a parental guide entry for a show.
      *
      * @param StoreParentalGuideEntryRequest $request
@@ -98,7 +112,20 @@ class ParentalGuideController extends Controller
     }
 
     /**
-     * Read implementation shared between anime / manga / game.
+     * Submit (or upsert) a parental guide entry for a live action title.
+     *
+     * @param StoreParentalGuideEntryRequest $request
+     * @param LiveAction                     $liveAction
+     *
+     * @return JsonResponse
+     */
+    public function storeForLiveAction(StoreParentalGuideEntryRequest $request, LiveAction $liveAction): JsonResponse
+    {
+        return $this->store($request, $liveAction);
+    }
+
+    /**
+     * Read implementation shared between every kind of title.
      *
      * @param Request $request
      * @param Model   $model

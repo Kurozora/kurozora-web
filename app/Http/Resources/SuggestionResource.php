@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Models\Anime;
 use App\Models\ContributionChange;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Support\ContributionFormatter;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -80,6 +81,7 @@ class SuggestionResource extends JsonResource
             Anime::class => ['shows' => ['data' => AnimeResourceIdentity::collection([$this->resource->model_id])]],
             Manga::class => ['literatures' => ['data' => LiteratureResourceIdentity::collection([$this->resource->model_id])]],
             Game::class => ['games' => ['data' => GameResourceIdentity::collection([$this->resource->model_id])]],
+            LiveAction::class => ['liveActions' => ['data' => LiveActionResourceIdentity::collection([$this->resource->model_id])]],
             default => [],
         };
     }

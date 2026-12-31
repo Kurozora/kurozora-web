@@ -46,7 +46,7 @@
                 @else
                     <p class="leading-tight line-clamp-2">{{ __('Unknown') }}</p>
                 @endif
-                <p class="text-xs leading-tight opacity-75 line-clamp-1">{{ $cast->language?->name ?? __('Voice actor') }}</p>
+                <p class="text-xs leading-tight opacity-75 line-clamp-1">{{ $cast->model_type === \App\Models\LiveAction::class ? __('Actor') : ($cast->language?->name ?? __('Voice actor')) }}</p>
             </div>
         </section>
 

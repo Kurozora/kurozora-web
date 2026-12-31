@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\MediaCollection;
 use App\Enums\MentionableType;
+use App\Support\ClientKinds;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -63,6 +64,7 @@ class PostPollOption extends KModel
             Anime::class => ['translations', 'media'],
             Manga::class => ['translations', 'media'],
             Game::class => ['translations', 'media'],
+            LiveAction::class => ['translations', 'media'],
             Character::class => ['translations', 'media'],
             Person::class => ['media'],
             Studio::class => ['media'],
@@ -71,7 +73,7 @@ class PostPollOption extends KModel
     }
 
     /**
-     * Returns the kind of what the option stands for.
+     * Returns the kind of the subject of the option.
      *
      * @return MentionableType|null
      */
@@ -91,7 +93,7 @@ class PostPollOption extends KModel
     {
         $type = $subject === null ? null : MentionableType::fromModelClass($subject::class);
 
-        return $type === null ? null : [
+        return $type === null || !ClientKinds::canShow($subject) ? null : [
             'type' => Str::lower($type->key),
             'id' => (string) $subject->getKey(),
             'name' => $type->displayName($subject),
@@ -110,7 +112,7 @@ class PostPollOption extends KModel
     public static function imageColor(Model $subject): ?string
     {
         $collection = match ($subject::class) {
-            Anime::class, Manga::class, Game::class => MediaCollection::Poster,
+            Anime::class, Manga::class, Game::class, LiveAction::class => MediaCollection::Poster,
             Song::class => MediaCollection::Artwork,
             default => MediaCollection::Profile,
         };

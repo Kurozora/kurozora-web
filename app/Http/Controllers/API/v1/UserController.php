@@ -21,10 +21,12 @@ use App\Http\Resources\PostResource;
 use App\Http\Resources\ProfileShowcaseResource;
 use App\Http\Resources\UserResource;
 use App\Http\Resources\UserResourceIdentity;
+use App\Models\LiveAction;
 use App\Models\MediaRating;
 use App\Models\User;
 use App\Services\ProfileShowcaseService;
 use App\Services\TasteMatchService;
+use App\Support\ClientKinds;
 use App\Support\PostThreads;
 use App\Traits\Controller\WithStateVersionETag;
 use BenSampo\Enum\Exceptions\InvalidEnumKeyException;
@@ -274,6 +276,7 @@ class UserController extends Controller
                 'user' => fn($query) => $this->eagerLoadUser($query)
             ], MediaRating::lockupEagerLoads(auth()->user())))
             ->when($kind, fn ($query) => $query->where('model_type', '=', $kind->getMorphClass()))
+            ->when(!$kind && !ClientKinds::includesLiveAction(), fn ($query) => $query->where('model_type', '!=', LiveAction::class))
             ->when($hasReview === 1, fn ($query) => $query->whereNotNull('description'))
             ->when($hasReview === 0, fn ($query) => $query->whereNull('description'))
             ->when($rating !== null, function ($query) use ($rating) {

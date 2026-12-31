@@ -11,6 +11,7 @@ use App\Models\Episode;
 use App\Models\Franchise;
 use App\Models\Game;
 use App\Models\Genre;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Platform;
@@ -90,6 +91,7 @@ class ContributionResource extends JsonResource
                 'entryKind' => match (Relation::getMorphedModel($contribution->model_type) ?? $contribution->model_type) {
                     Manga::class => 'manga',
                     Game::class => 'games',
+                    LiveAction::class => 'live-action',
                     Season::class => 'seasons',
                     Episode::class => 'episodes',
                     Person::class => 'people',

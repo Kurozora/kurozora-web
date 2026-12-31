@@ -8,6 +8,7 @@ use App\Enums\UserLibraryKind;
 use App\Enums\UserLibraryStatus;
 use App\Models\Episode;
 use App\Models\Genre;
+use App\Models\LiveAction;
 use App\Models\Recap;
 use App\Models\Song;
 use App\Models\Theme;
@@ -180,6 +181,9 @@ class SidebarPinService
                 UserLibraryKind::Game => $user
                     ? route('profile.games.library', $parameters, absolute: false)
                     : route('gamelist', $parameters, absolute: false),
+                UserLibraryKind::LiveAction => $user
+                    ? route('profile.live-action.library', $parameters, absolute: false)
+                    : route('liveactionlist', $parameters, absolute: false),
                 default => $user
                     ? route('profile.anime.library', $parameters, absolute: false)
                     : route('animelist', $parameters, absolute: false),
@@ -556,7 +560,7 @@ class SidebarPinService
     public function imageURL(Model $model): ?string
     {
         return match (SidebarPinKind::fromModel($model)->value) {
-            SidebarPinKind::Anime, SidebarPinKind::Manga, SidebarPinKind::Game => $model->getFirstMediaFullUrl(MediaCollection::Poster()),
+            SidebarPinKind::Anime, SidebarPinKind::Manga, SidebarPinKind::Game, SidebarPinKind::LiveAction => $model->getFirstMediaFullUrl(MediaCollection::Poster()),
             SidebarPinKind::Studio => $model->getFirstMediaFullUrl(MediaCollection::Profile()) ?? $model->getFirstMediaFullUrl(MediaCollection::Logo()),
             SidebarPinKind::Song => $model->getFirstMediaFullUrl(MediaCollection::Artwork()),
             SidebarPinKind::Episode => $model->getFirstMediaFullUrl(MediaCollection::Banner()),

@@ -5,6 +5,7 @@ namespace App\View\Components\Browse;
 use App\Enums\MediaCollection;
 use App\Enums\SeasonOfYear;
 use App\Enums\TitleType;
+use App\Enums\UserLibraryKind;
 use App\Models\Game;
 use App\Models\Genre;
 use App\Models\Manga;
@@ -15,6 +16,13 @@ use Illuminate\View\Component;
 
 class SeasonsSection extends Component
 {
+    /**
+     * The library kind of the browsed titles.
+     *
+     * @var int $kind
+     */
+    public int $kind;
+
     /**
      * The class of the browsed titles.
      *
@@ -46,21 +54,23 @@ class SeasonsSection extends Component
     /**
      * Create a new component instance.
      *
-     * @param string    $class
+     * @param int       $kind
      * @param TitleType $mediaType
      * @param int       $seasonOfYear
      * @param int       $year
      */
-    public function __construct(string $class, TitleType $mediaType, int $seasonOfYear, int $year)
+    public function __construct(int $kind, TitleType $mediaType, int $seasonOfYear, int $year)
     {
-        $this->class = $class;
+        $this->kind = $kind;
+        $this->class = UserLibraryKind::modelClass($kind);
         $this->mediaType = $mediaType;
         $this->models = $this->loadModels($seasonOfYear, $year);
 
         $seasonKey = SeasonOfYear::fromValue($seasonOfYear)->key;
-        $this->refreshUrl = match ($class) {
-            Game::class => route('games.seasons.year.season.section', [$year, $seasonKey, 'mediaType' => $mediaType->value], false),
-            Manga::class => route('manga.seasons.year.season.section', [$year, $seasonKey, 'mediaType' => $mediaType->value], false),
+        $this->refreshUrl = match ($kind) {
+            UserLibraryKind::LiveAction => route('live-action.seasons.year.season.section', [$year, $seasonKey, 'mediaType' => $mediaType->value], false),
+            UserLibraryKind::Game => route('games.seasons.year.season.section', [$year, $seasonKey, 'mediaType' => $mediaType->value], false),
+            UserLibraryKind::Manga => route('manga.seasons.year.season.section', [$year, $seasonKey, 'mediaType' => $mediaType->value], false),
             default => route('anime.seasons.year.season.section', [$year, $seasonKey, 'mediaType' => $mediaType->value], false),
         };
     }
@@ -105,7 +115,7 @@ class SeasonsSection extends Component
         };
         $translationKey = (new $this->class)->getTranslationRelationKey();
 
-        return $this->class::where([
+        return UserLibraryKind::constrain($this->class::query(), $this->kind)->where([
             [$seasonOfYearKey, '=', $seasonOfYear],
             ['media_type_id', '=', $this->mediaType->value],
             [$startedAtKey, '>=', $year . '-01-01'],

@@ -8,6 +8,7 @@ use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Platform;
 use App\Models\Season;
@@ -29,7 +30,7 @@ class StaffLogService
      *
      * @var string[]
      */
-    const array TRANSLATED_SUBJECTS = [Anime::class, Manga::class, Game::class, Character::class, Season::class, Episode::class, Song::class, Platform::class];
+    const array TRANSLATED_SUBJECTS = [Anime::class, Manga::class, Game::class, LiveAction::class, Character::class, Season::class, Episode::class, Song::class, Platform::class];
 
     /**
      * The names of the kinds of actions by value.
@@ -66,6 +67,7 @@ class StaffLogService
                     Anime::class => ['translation', ...EntryPresentation::withImages(MediaCollection::Poster)],
                     Manga::class => ['translation', ...EntryPresentation::withImages(MediaCollection::Poster)],
                     Game::class => ['translation', ...EntryPresentation::withImages(MediaCollection::Poster)],
+                    LiveAction::class => ['translation', ...EntryPresentation::withImages(MediaCollection::Poster)],
                     Character::class => ['translation', ...EntryPresentation::withImages(MediaCollection::Profile)],
                     User::class => EntryPresentation::withImages(MediaCollection::Profile),
                 ]),
@@ -97,7 +99,7 @@ class StaffLogService
             ?? $subject->getAttribute('reference_name')
             ?? $subject->getAttribute('answer');
         $contentKind = array_search($subject::class, StaffContentService::KINDS, true);
-        $isTitle = $subject instanceof Anime || $subject instanceof Manga || $subject instanceof Game;
+        $isTitle = $subject instanceof Anime || $subject instanceof Manga || $subject instanceof Game || $subject instanceof LiveAction;
 
         return [
             'name' => is_string($name) && $name !== '' ? __(':x: :y', ['x' => $kind, 'y' => $name]) : __(':x #:y', ['x' => $kind, 'y' => $subject->getKey()]),

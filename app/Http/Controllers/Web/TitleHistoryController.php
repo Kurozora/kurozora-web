@@ -11,6 +11,7 @@ use App\Models\Character;
 use App\Models\Contribution;
 use App\Models\Episode;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Person;
 use App\Models\Franchise;
@@ -39,16 +40,17 @@ class TitleHistoryController extends Controller
     /**
      * Show the history of a title.
      *
-     * @param Request    $request
-     * @param Anime|null $anime
-     * @param Manga|null $manga
-     * @param Game|null  $game
+     * @param Request         $request
+     * @param Anime|null      $anime
+     * @param Manga|null      $manga
+     * @param Game|null       $game
+     * @param LiveAction|null $liveAction
      *
      * @return Application|Factory|View
      */
-    public function index(Request $request, ?Anime $anime = null, ?Manga $manga = null, ?Game $game = null): Application|Factory|View
+    public function index(Request $request, ?Anime $anime = null, ?Manga $manga = null, ?Game $game = null, ?LiveAction $liveAction = null): Application|Factory|View
     {
-        $title = $this->title($request, $anime, $manga, $game)
+        $title = $this->title($request, $anime, $manga, $game, $liveAction)
             ->loadMissing(['media', 'translation']);
 
         return $this->history($title, $title->schemaUrl(), $title->title);

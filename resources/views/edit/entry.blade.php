@@ -101,6 +101,8 @@
                     <livewire:manga.edit-form :manga="$entry" />
                 @elseif ($entry instanceof \App\Models\Game)
                     <livewire:game.edit-form :game="$entry" />
+                @elseif ($entry instanceof \App\Models\LiveAction)
+                    <livewire:live-action.edit-form :live-action="$entry" />
                 @elseif ($entry instanceof \App\Models\Person)
                     <livewire:person.edit-form :person="$entry" />
                 @elseif ($entry instanceof \App\Models\Character)

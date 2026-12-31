@@ -15,7 +15,7 @@ class GetBoardTitlesRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'type' => ['bail', 'required', 'string', Rule::in(['anime', 'manga', 'game'])],
+            'type' => ['bail', 'required', 'string', Rule::in(['anime', 'manga', 'game', 'liveaction'])],
         ];
     }
 }

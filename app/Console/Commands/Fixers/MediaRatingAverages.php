@@ -4,6 +4,7 @@ namespace App\Console\Commands\Fixers;
 
 use App\Models\Anime;
 use App\Models\Game;
+use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\MediaRating;
 use App\Models\MediaStat;
@@ -38,6 +39,7 @@ class MediaRatingAverages extends Command
     protected const array MODELS = [
         Anime::class,
         Game::class,
+        LiveAction::class,
         Manga::class,
     ];
 

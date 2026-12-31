@@ -2,6 +2,7 @@
 
 namespace App\Traits\Model;
 
+use App\Enums\UserLibraryKind;
 use App\Models\UserReminder;
 use App\Support\UserLibraryTouch;
 use Illuminate\Database\Eloquent\Collection;
@@ -142,21 +143,21 @@ trait Reminder
     }
 
     /**
-     * Clears the reminders of the given type.
+     * Clears the reminders of the given library kind.
      *
-     * @param string|null $type
+     * @param int|null $kind
      *
      * @return bool
      */
-    public function clearReminders(?string $type = null): bool
+    public function clearReminders(?int $kind = null): bool
     {
         $affected = (bool) $this->reminders()
-            ->when($type != null, function ($query) use ($type) {
-                $query->where('remindable_type', '=', $type);
+            ->when($kind !== null, function ($query) use ($kind) {
+                UserLibraryKind::constrainMorph($query, $kind, 'remindable_type', 'remindable_id');
             })
             ->forceDelete();
 
-        UserLibraryTouch::touchAll($this->id, $type);
+        UserLibraryTouch::touchAll($this->id, $kind === null ? null : UserLibraryKind::modelClass($kind));
 
         return $affected;
     }
