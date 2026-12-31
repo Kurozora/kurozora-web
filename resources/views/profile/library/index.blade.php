@@ -34,6 +34,7 @@
             @if ($user) data-library-display="{{ $displayValue }}" @endif
             @if ($titlesUrl) data-library-titles-url="{{ $titlesUrl }}" @endif
             @if ($display->isOwner) data-is-owner @endif
+            @if ($display->isOwner || !$user) data-library-keeps-place @endif
         >
             @if ($display->isOwner)
                 <x-library.selection-bar :kind="$kind" />
@@ -76,7 +77,7 @@
                                 class="pl-4 pr-4 pb-2 border-b hover:border-tint {{ $status === $slug ? 'border-tint' : 'border-primary' }}"
                                 type="button"
                                 form="search-bar"
-                                value="{{ $slug === $defaultStatus ? '' : $slug }}"
+                                value="{{ $slug }}"
                                 data-search-choice="status"
                                 data-toggle="tab"
                                 data-library-drop="{{ $statusKey }}"
@@ -88,7 +89,7 @@
 
             <div>
                 <section class="mt-8 xl:safe-area-inset" data-library-browsing>
-                    <x-search-bar :criteria="$criteria" :action="$canonicalUrl" :hidden="$listStatus === null ? [] : ['status' => $status === $defaultStatus ? '' : $status]" :has-pages="$listStatus !== null">
+                    <x-search-bar :criteria="$criteria" :action="$canonicalUrl" :hidden="$listStatus === null ? [] : ['status' => $status]" :has-pages="$listStatus !== null">
                         <x-slot:rightBarButtonItems>
                             @if ($user)
                                 <x-square-link href="{{ $randomUrl }}" wire:navigate>

@@ -98,7 +98,11 @@ export default class PaginationManager {
         }
 
         try {
-            const response = await fetch(url, { headers: { Accept: 'text/html' }, signal: request.signal })
+            const headers = { Accept: 'text/html' }
+
+            window.dispatchEvent(new CustomEvent('kurozora:page-loading', { detail: { url, headers } }))
+
+            const response = await fetch(url, { headers, signal: request.signal })
 
             if (!response.ok) {
                 window.Livewire.navigate(url)
@@ -114,6 +118,7 @@ export default class PaginationManager {
             }
 
             replacement.dataset.paginatedUrl = url
+            window.dispatchEvent(new CustomEvent('kurozora:page-changing'))
             this.#morph(container, replacement.outerHTML)
 
             if (history !== null && !container.closest('[data-paginated-without-history]')) {

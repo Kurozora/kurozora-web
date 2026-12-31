@@ -17,14 +17,17 @@ use App\Models\UserLibrary;
 use App\Services\LibraryBatchService;
 use App\Services\LibraryCopyService;
 use App\Support\LibraryDisplay;
+use App\Support\SearchCriteria;
 use App\Support\UserLibraryTouch;
 use App\Traits\Livewire\PresentsAlert;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Renderless;
@@ -34,12 +37,26 @@ class LibraryResults extends IndexResults
     use PresentsAlert;
 
     /**
+     * The most titles drawn at once.
+     *
+     * @var int MAXIMUM_DRAWN_TITLES
+     */
+    const int MAXIMUM_DRAWN_TITLES = 500;
+
+    /**
      * The stored value of the list's display.
      *
      * @var string $displayValue
      */
     #[Locked]
     public string $displayValue = '';
+
+    /**
+     * The number of pages being drawn at once.
+     *
+     * @var int $drawnPages
+     */
+    protected int $drawnPages = 1;
 
     /**
      * Prepare the component.
@@ -52,10 +69,11 @@ class LibraryResults extends IndexResults
      * @param array     $parameters
      * @param User|null $owner
      * @param string    $displayValue
+     * @param int       $openedPage
      *
      * @return void
      */
-    public function mount(string $model, array $query, array $emptyState, array $searchTypes = [], string $listing = 'all', array $parameters = [], ?User $owner = null, string $displayValue = ''): void
+    public function mount(string $model, array $query, array $emptyState, array $searchTypes = [], string $listing = 'all', array $parameters = [], ?User $owner = null, string $displayValue = '', int $openedPage = 1): void
     {
         parent::mount($model, $query, $emptyState, $searchTypes, $listing, $parameters, $owner);
 
@@ -63,7 +81,80 @@ class LibraryResults extends IndexResults
 
         if ($this->isSingleList()) {
             $this->setPage(1);
+        } else if ($openedPage > 1) {
+            $this->open($openedPage);
         }
+    }
+
+    /**
+     * Starts the list at the pages it opens with.
+     *
+     * @return void
+     */
+    public function mountWithScrollPagination(): void
+    {
+        parent::mountWithScrollPagination();
+
+        if ($this->drawnPages > 1) {
+            $this->lastPage = $this->results->currentPage();
+        }
+    }
+
+    /**
+     * The page of results loaded last, or every page the list opens with.
+     *
+     * @return Paginator
+     */
+    #[Computed]
+    public function results(): Paginator
+    {
+        $results = parent::results();
+
+        if ($this->drawnPages === 1) {
+            return $results;
+        }
+
+        $perPage = intdiv($results->perPage(), $this->drawnPages);
+        $count = count($results->items());
+
+        return (new LengthAwarePaginator($results->items(), $count + (int) $results->hasMorePages(), $perPage, max(1, (int) ceil($count / $perPage))))
+            ->withPath($results->path())
+            ->appends($this->query);
+    }
+
+    /**
+     * Opens the list with every page up to the given one, or with only that page when it is too far down.
+     *
+     * @param int $page
+     *
+     * @return void
+     */
+    protected function open(int $page): void
+    {
+        $perPage = $this->criteria()->perPage;
+
+        if ($this->listing === 'guest-library') {
+            $page = min($page, max(1, (int) ceil(count($this->parameters['slugs']) / $perPage)));
+        }
+
+        if ($page * $perPage > self::MAXIMUM_DRAWN_TITLES) {
+            $this->setPage($page);
+        } else {
+            $this->drawnPages = $page;
+        }
+    }
+
+    /**
+     * The criteria the results match.
+     *
+     * @return SearchCriteria
+     */
+    protected function criteria(): SearchCriteria
+    {
+        $criteria = parent::criteria();
+        $criteria->perPage *= $this->drawnPages;
+
+        return $criteria;
     }
 
     /**

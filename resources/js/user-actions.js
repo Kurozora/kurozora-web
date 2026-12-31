@@ -237,7 +237,8 @@ document.addEventListener('alpine:init', () => {
             this.isEmpty = slugs.length === 0 && status !== null
 
             if (!this.isEmpty) {
-                this.$wire.load(slugs)
+                await this.$wire.load(slugs)
+                window.dispatchEvent(new CustomEvent('kurozora:library-loaded'))
             }
         },
     }))

@@ -163,11 +163,7 @@ class SidebarPinService
         }
 
         [$libraryKind, $status] = $this->libraryFilter($key);
-        $parameters = $user ? ['user' => $user->slug] : [];
-
-        if ($status !== UserLibraryStatus::InProgress) {
-            $parameters['status'] = strtolower($title);
-        }
+        $parameters = ($user ? ['user' => $user->slug] : []) + ['status' => strtolower($title)];
 
         return [
             'kind' => SidebarPinKind::Library,

@@ -13,6 +13,7 @@ use App\Models\UserLibrary;
 use App\Services\LibraryCopyService;
 use App\Services\UserListRandomService;
 use App\Support\LibraryDisplay;
+use App\Support\LibraryPlace;
 use App\Support\OrderOptions;
 use App\Support\SearchCriteria;
 use App\Traits\Controller\ResolvesKind;
@@ -58,6 +59,39 @@ class LibraryController extends Controller
     }
 
     /**
+     * Sends the user to the library they looked at last.
+     *
+     * @param Request $request
+     *
+     * @return RedirectResponse
+     */
+    public function latest(Request $request): RedirectResponse
+    {
+        $user = auth()->user();
+        $kind = LibraryPlace::fromRequest($request)->kind;
+
+        if ($user === null) {
+            $data = $request->except('user');
+
+            return match ($kind) {
+                UserLibraryKind::Manga => to_route('mangalist', $data),
+                UserLibraryKind::Game => to_route('gamelist', $data),
+                UserLibraryKind::LiveAction => to_route('liveactionlist', $data),
+                default => to_route('animelist', $data),
+            };
+        }
+
+        $data = ['user' => $user] + $request->query();
+
+        return match ($kind) {
+            UserLibraryKind::Manga => to_route('profile.manga.library', $data),
+            UserLibraryKind::Game => to_route('profile.games.library', $data),
+            UserLibraryKind::LiveAction => to_route('profile.live-action.library', $data),
+            default => to_route('profile.anime.library', $data),
+        };
+    }
+
+    /**
      * Show a user's library of a kind.
      *
      * @param GetSearchIndexRequest $request
@@ -85,9 +119,7 @@ class LibraryController extends Controller
         $modelClass = $this->modelClass($kind);
         $status = $this->status($request, $kind);
         $statusSlug = strtolower($this->statusDescription($kind, $status->value));
-        $viewMode = $user !== null
-            ? LibraryDisplay::viewMode($request, $kind)
-            : LibraryViewMode::Pages();
+        $viewMode = $this->viewMode($request, $user, $kind);
         $listStatus = $viewMode->is(LibraryViewMode::SingleList) ? null : $status->value;
 
         $filters = $modelClass::webSearchFilters();
@@ -157,6 +189,14 @@ class LibraryController extends Controller
         $displayValue = $user !== null
             ? LibraryDisplay::storedValue($request, $kind, $listStatus, $isOwner)
             : '';
+        $total = $user ? $this->total($user, $kind, $listStatus, $isOwner) : null;
+        $openedPage = $listStatus === null || $criteria->isNarrowing() || $request->filled('page')
+            ? 1
+            : LibraryPlace::fromRequest($request)->page($listStatus);
+
+        if ($total !== null) {
+            $openedPage = min($openedPage, max(1, (int) ceil($total / $criteria->perPage)));
+        }
 
         if ($user !== null && $listStatus !== null) {
             $copy['randomUrl'] .= '?status=' . $statusSlug;
@@ -167,10 +207,10 @@ class LibraryController extends Controller
             'displayValue' => $displayValue,
             'viewMode' => $viewMode,
             'titlesUrl' => $listStatus === null ? $this->titlesURL($user, $kind) : null,
-            'kindURLs' => $this->kindURLs($user, $status),
+            'kindURLs' => $this->kindURLs($request, $user, $listStatus),
             'kind' => $kind,
             'user' => $user,
-            'total' => $user ? $this->total($user, $kind, $listStatus, $isOwner) : null,
+            'total' => $total,
             'criteria' => $criteria,
             'results' => [
                 'model' => $modelClass,
@@ -178,12 +218,12 @@ class LibraryController extends Controller
                 'searchTypes' => $searchTypes,
                 'emptyState' => ['libraryKind' => $kind, 'libraryStatus' => $statusSlug],
                 'listing' => $user ? 'library' : 'guest-library',
+                'openedPage' => $openedPage,
             ],
             'statusValue' => $status->value,
             'listStatus' => $listStatus,
             'openedStatus' => $listStatus === null && $request->filled('status') ? $status->value : null,
             'status' => $statusSlug,
-            'defaultStatus' => strtolower($this->statusDescription($kind, UserLibraryStatus::InProgress)),
             'statuses' => UserLibraryStatus::titles($kind),
         ]);
     }
@@ -251,18 +291,37 @@ class LibraryController extends Controller
     }
 
     /**
-     * The address of each library kind in the same status.
+     * How the browser shows a user's library of a kind.
      *
-     * @param User|null         $user
-     * @param UserLibraryStatus $status
+     * @param Request   $request
+     * @param User|null $user
+     * @param int       $kind
+     *
+     * @return LibraryViewMode
+     */
+    protected function viewMode(Request $request, ?User $user, int $kind): LibraryViewMode
+    {
+        return $user === null
+            ? LibraryViewMode::Pages()
+            : LibraryDisplay::viewMode($request, $kind);
+    }
+
+    /**
+     * The address of each library kind, in the same status when both show one status at a time.
+     *
+     * @param Request   $request
+     * @param User|null $user
+     * @param int|null  $status
      *
      * @return array
      */
-    protected function kindURLs(?User $user, UserLibraryStatus $status): array
+    protected function kindURLs(Request $request, ?User $user, ?int $status): array
     {
         $parameters = fn (int $kind) => array_filter([
             'user' => $user,
-            'status' => $status->is(UserLibraryStatus::InProgress) ? null : strtolower($this->statusDescription($kind, $status->value)),
+            'status' => $status !== null && $this->viewMode($request, $user, $kind)->is(LibraryViewMode::Pages)
+                ? strtolower($this->statusDescription($kind, $status))
+                : null,
         ]);
 
         return [
@@ -309,7 +368,7 @@ class LibraryController extends Controller
     }
 
     /**
-     * The library status the request names.
+     * The library status the request names, or the one the browser showed last in that library.
      *
      * @param Request $request
      * @param int     $kind
@@ -319,7 +378,7 @@ class LibraryController extends Controller
     protected function status(Request $request, int $kind): UserLibraryStatus
     {
         return UserLibraryStatus::fromSlug($request->string('status')->value())
-            ?? UserLibraryStatus::InProgress();
+            ?? LibraryPlace::fromRequest($request)->status($kind);
     }
 
     /**

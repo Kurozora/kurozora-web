@@ -2,6 +2,7 @@ import LibraryCopy from './LibraryCopy'
 import LibraryDisplay from './LibraryDisplay'
 import LibraryDisplayStore from './LibraryDisplayStore'
 import LibraryDragging from './LibraryDragging'
+import LibraryPositions from './LibraryPositions'
 import LibraryRow from './LibraryRow'
 import LibrarySelection from './LibrarySelection'
 import LibrarySingleList from './LibrarySingleList'
@@ -52,6 +53,7 @@ export default class LibraryManager {
         setInterval(() => this.#renderCountdowns(), 1000)
 
         this.#connect()
+        new LibraryPositions(this)
         this.#reloadStaleList()
     }
 
@@ -162,7 +164,7 @@ export default class LibraryManager {
         const url = new URL(root.dataset.paginatedUrl ?? window.location.href)
 
         for (const name of [...url.searchParams.keys()]) {
-            if (name === 'page' || name === 'perPage' || name.startsWith('order[')) {
+            if (['page', 'perPage', 'status'].includes(name) || name.startsWith('order[')) {
                 url.searchParams.delete(name)
             }
         }
