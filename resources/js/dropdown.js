@@ -25,6 +25,10 @@ document.addEventListener('alpine:init', () => {
         },
 
         toggle() {
+            if (this.$refs.trigger?.querySelector('button:disabled')) {
+                return
+            }
+
             this.open = !this.open
 
             if (this.open) {

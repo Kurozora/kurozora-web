@@ -101,6 +101,7 @@ return Application::configure(basePath: dirname(__DIR__))
             })
             ->encryptCookies(except: [
                 'journal_view',
+                'library_display',
                 'library_sort',
                 'notification_grouping',
                 'sidebar_account',

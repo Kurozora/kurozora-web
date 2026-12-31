@@ -129,6 +129,19 @@ class IndexResults extends Component
     #[Computed]
     public function results(): Paginator
     {
+        return $this->searchIndex()
+            ->simplePaginate()
+            ->withPath(Livewire::originalUrl())
+            ->appends($this->query);
+    }
+
+    /**
+     * The index of everything the listing matches.
+     *
+     * @return SearchIndex
+     */
+    protected function searchIndex(): SearchIndex
+    {
         $filters = $this->model::webSearchFilters();
 
         if (in_array($this->listing, ['library', 'guest-library'], true)) {
@@ -174,9 +187,7 @@ class IndexResults extends Component
             $searchIndex->matchLibraryStatuses(auth()->user());
         }
 
-        return $searchIndex->simplePaginate()
-            ->withPath(Livewire::originalUrl())
-            ->appends($this->query);
+        return $searchIndex;
     }
 
     /**

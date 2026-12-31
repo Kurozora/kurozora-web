@@ -925,7 +925,7 @@ export default class SidebarManager {
         this.#draggedItem = { link, item: this.#item(link), marker: null, place: null }
         this.#endPress()
         this.#closeMenu()
-        event.dataTransfer.effectAllowed = 'copyLink'
+        event.dataTransfer.effectAllowed = 'all'
 
         if (image) {
             event.dataTransfer.setDragImage(image, image.clientWidth / 2, image.clientHeight / 2)

@@ -1,7 +1,7 @@
 @props(['title' => null, 'inlineTitle' => null])
 
 <section {{ $attributes->merge(['class' => 'sticky top-0 z-10 pt-4 pb-8 xl:safe-area-inset']) }} data-page-header>
-    <x-edge-blur height="100%" plateau="calc(100% - 2rem)" />
+    <x-edge-blur height="calc(100% + var(--page-header-accessory-height, 0px))" plateau="calc(100% - 2rem)" />
 
     <div class="relative flex flex-col gap-1 pl-4 pr-4">
         {{ $navigation ?? '' }}

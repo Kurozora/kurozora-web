@@ -7,8 +7,9 @@ use App\Enums\UserLibraryStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GetSearchIndexRequest;
 use App\Models\User;
-use App\Services\SidebarPinService;
+use App\Models\UserLibrary;
 use App\Services\UserListRandomService;
+use App\Support\LibraryDisplay;
 use App\Support\OrderOptions;
 use App\Support\SearchCriteria;
 use App\Traits\Controller\ResolvesKind;
@@ -137,9 +138,18 @@ class LibraryController extends Controller
             $copy['title'] = __(':x’s :y', ['x' => $user->username, 'y' => $copy['title']]);
         }
 
+        $isOwner = $user !== null && auth()->id() === $user->id;
+        $displayValue = auth()->check() && $user !== null
+            ? LibraryDisplay::storedValue($request, $kind, $status->value, $isOwner)
+            : '';
+
         return view('profile.library.index', $copy + [
+            'display' => LibraryDisplay::fromValue($displayValue, $kind, $isOwner),
+            'displayValue' => $displayValue,
+            'kindURLs' => $this->kindURLs($user, $status),
             'kind' => $kind,
             'user' => $user,
+            'total' => $user ? $this->total($user, $kind, $status, $isOwner) : null,
             'criteria' => $criteria,
             'results' => [
                 'model' => $modelClass,
@@ -152,10 +162,59 @@ class LibraryController extends Controller
             'status' => $statusSlug,
             'defaultStatus' => strtolower($this->statusDescription($kind, UserLibraryStatus::InProgress)),
             'statuses' => $this->statuses($kind),
-            'sidebarPin' => auth()->id() === $user?->id
-                ? app(SidebarPinService::class)->libraryPin($user, $kind . '.' . $status->value)
-                : null,
         ]);
+    }
+
+    /**
+     * The number of titles a user keeps in a status.
+     *
+     * @param User              $user
+     * @param int               $kind
+     * @param UserLibraryStatus $status
+     * @param bool              $isOwner
+     *
+     * @return int
+     */
+    protected function total(User $user, int $kind, UserLibraryStatus $status, bool $isOwner): int
+    {
+        return UserLibraryKind::constrain($user->whereTracked($this->modelClass($kind)), $kind)
+            ->withoutIgnoreList()
+            ->wherePivot('status', '=', $status->value)
+            ->when(!$isOwner, function ($query) {
+                $query->where(UserLibrary::TABLE_NAME . '.is_hidden', '=', false);
+            })
+            ->count();
+    }
+
+    /**
+     * The address of each library kind in the same status.
+     *
+     * @param User|null         $user
+     * @param UserLibraryStatus $status
+     *
+     * @return array
+     */
+    protected function kindURLs(?User $user, UserLibraryStatus $status): array
+    {
+        $parameters = fn (int $kind) => array_filter([
+            'user' => $user,
+            'status' => $status->is(UserLibraryStatus::InProgress) ? null : strtolower($this->statusDescription($kind, $status->value)),
+        ]);
+
+        return [
+            UserLibraryKind::Anime => $user
+                ? route('profile.anime.library', $parameters(UserLibraryKind::Anime))
+                : route('animelist', $parameters(UserLibraryKind::Anime)),
+            UserLibraryKind::Manga => $user
+                ? route('profile.manga.library', $parameters(UserLibraryKind::Manga))
+                : route('mangalist', $parameters(UserLibraryKind::Manga)),
+            UserLibraryKind::Game => $user
+                ? route('profile.games.library', $parameters(UserLibraryKind::Game))
+                : route('gamelist', $parameters(UserLibraryKind::Game)),
+            UserLibraryKind::LiveAction => $user
+                ? route('profile.live-action.library', $parameters(UserLibraryKind::LiveAction))
+                : route('liveactionlist', $parameters(UserLibraryKind::LiveAction)),
+        ];
     }
 
     /**

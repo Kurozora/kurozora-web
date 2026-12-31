@@ -1,0 +1,108 @@
+export default class LibraryDragging {
+    #library
+    #selection
+
+    /**
+     * The titles being dragged and the status under them.
+     *
+     * @type {?{slugs: string[], target: ?HTMLElement}}
+     */
+    #drag = null
+
+    constructor(library, selection) {
+        this.#library = library
+        this.#selection = selection
+
+        document.addEventListener('mousedown', (event) => this.#onMouseDown(event), true)
+        document.addEventListener('dragstart', (event) => this.#onDragStart(event))
+        document.addEventListener('dragover', (event) => this.#onDragOver(event))
+        document.addEventListener('drop', (event) => this.#onDrop(event))
+        document.addEventListener('dragend', () => this.#end())
+    }
+
+    #item(event) {
+        const item = event.target.closest?.('[data-library-item]')
+
+        return item && this.#library.isOwner && this.#library.root.contains(item) ? item : null
+    }
+
+    #onMouseDown(event) {
+        if (this.#item(event) && event.target.closest('a[data-catalog-item]')) {
+            // Livewire's own link handling cancels dragging.
+            event.preventDefault = () => {}
+        }
+    }
+
+    #onDragStart(event) {
+        const item = this.#item(event)
+
+        if (!item) {
+            return
+        }
+
+        const slugs = this.#selection.isActive ? this.#selection.slugs : [item.dataset.libraryItem]
+
+        if (this.#selection.isActive) {
+            event.dataTransfer.effectAllowed = 'move'
+            event.dataTransfer.setData('text/plain', slugs.join('\n'))
+        }
+
+        this.#drag = { slugs, target: null }
+        // Chrome cancels a drag when the page changes while it starts.
+        setTimeout(() => this.#showStatuses(this.#drag !== null))
+    }
+
+    #onDragOver(event) {
+        if (!this.#drag) {
+            return
+        }
+
+        const status = event.target.closest?.('[data-library-drop]')
+        const target = status?.dataset.libraryDrop === this.#library.status ? null : status
+
+        this.#mark(target ?? null)
+
+        if (target) {
+            event.preventDefault()
+            event.dataTransfer.dropEffect = 'move'
+        }
+    }
+
+    #onDrop(event) {
+        if (!this.#drag?.target) {
+            return
+        }
+
+        event.preventDefault()
+
+        const { slugs, target } = this.#drag
+
+        if (this.#selection.isActive) {
+            this.#selection.end()
+        }
+
+        this.#library.moveTitles(slugs, Number(target.dataset.libraryDrop))
+    }
+
+    #end() {
+        if (this.#drag) {
+            this.#mark(null)
+            this.#drag = null
+            this.#showStatuses(false)
+        }
+    }
+
+    #mark(target) {
+        this.#drag.target?.removeAttribute('data-drop-target')
+        target?.setAttribute('data-drop-target', '')
+        this.#drag.target = target
+    }
+
+    #showStatuses(isShown) {
+        const bar = this.#library.root?.querySelector('[data-library-drop-bar]')
+
+        if (bar) {
+            bar.hidden = !isShown
+        }
+    }
+}

@@ -1,7 +1,8 @@
-@props(['model', 'kind', 'title' => null, 'compact' => false])
+@props(['model', 'kind', 'title' => null, 'compact' => false, 'variant' => 'standard'])
 
 @php
     $size = match (true) {
+        $variant === 'library' => '',
         $kind == \App\Enums\UserLibraryKind::Game => $compact ? 'w-10 h-10' : 'w-28 h-28',
         default => $compact ? 'w-10' : 'w-28 h-40',
     };
@@ -16,6 +17,6 @@
     $posterSrcset = $posterMedia?->srcset($posterFullUrl);
 @endphp
 
-<x-media-artwork :kind="$kind" :background-style="$backgroundStyle" :fill-style="$fillStyle" :class="$size">
+<x-media-artwork {{ $attributes->class([$size]) }} :kind="$kind" :background-style="$backgroundStyle" :fill-style="$fillStyle" :variant="$variant">
     <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $posterUrl }}" @if ($posterSrcset) data-srcset="{{ $posterSrcset }}" @endif alt="{{ $title }} Poster" title="{{ $title }}">
 </x-media-artwork>

@@ -215,6 +215,46 @@ final class TitleType extends Enum
     }
 
     /**
+     * The types in the order a library counts them.
+     *
+     * @return array
+     */
+    public static function libraryOrder(): array
+    {
+        return [
+            self::AnimeUnknown,
+            self::AnimeTV,
+            self::AnimeMovie,
+            self::AnimeOVA,
+            self::AnimeONA,
+            self::AnimeTVSpecial,
+            self::AnimeSpecial,
+            self::AnimeMusic,
+            self::AnimePV,
+            self::AnimeCM,
+            self::MangaUnknown,
+            self::MangaManga,
+            self::MangaManhwa,
+            self::MangaManhua,
+            self::MangaLightNovel,
+            self::MangaNovel,
+            self::MangaOneShot,
+            self::MangaDoujinshi,
+            self::MangaOEL,
+            self::GameFullGame,
+            self::GameSeason,
+            self::GameEpisode,
+            self::GameDLC,
+            self::GameMOD,
+            self::LiveActionUnknown,
+            self::LiveActionTV,
+            self::LiveActionMovie,
+            self::LiveActionTVSpecial,
+            self::LiveActionWebSeries,
+        ];
+    }
+
+    /**
      * The type as the search engine stores it.
      *
      * @return array

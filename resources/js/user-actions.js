@@ -233,6 +233,7 @@ document.addEventListener('alpine:init', () => {
 
             const slugs = await localLibrary.slugs(kind, status)
 
+            window.dispatchEvent(new CustomEvent('kurozora:library-counted', { detail: { total: slugs.length } }))
             this.isEmpty = slugs.length === 0 && status !== null
 
             if (!this.isEmpty) {
