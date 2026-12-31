@@ -99,7 +99,7 @@ class LiteratureResourceBasic extends JsonResource
                 'review' => $givenRating?->description,
                 'status' => $library?->status,
                 'rewatchCount' => $library?->rewatch_count,
-                'isHidden' => (bool) $library?->isHidden,
+                'isHidden' => (bool) $library?->is_hidden,
                 'isFavorited' => (bool) $this->resource->isFavorited,
                 'isReminded' => $this->resource->isReminded,
             ]
