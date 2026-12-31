@@ -45,6 +45,10 @@ Route::get('topmanga', function () {
     return to_route('charts.top', ['chart' => ChartKind::Manga]);
 });
 
+Route::get('topnovels', function () {
+    return to_route('charts.top', ['chart' => ChartKind::Novels]);
+});
+
 Route::get('toppeople', function () {
     return to_route('charts.top', ['chart' => ChartKind::People]);
 });

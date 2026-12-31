@@ -77,7 +77,7 @@ final class LibraryCardNumber extends Enum
     {
         return match ($this->value) {
             self::Days => __('Days'),
-            self::Progress => $kind === UserLibraryKind::Manga ? __('Chapters') : __('Episodes'),
+            self::Progress => in_array($kind, [UserLibraryKind::Manga, UserLibraryKind::Novel], true) ? __('Chapters') : __('Episodes'),
             self::MeanScore => __('Mean Score'),
             self::Favorites => __('Favorites'),
             default => __(UserLibraryStatus::getKindDescription($kind, $this->status())),

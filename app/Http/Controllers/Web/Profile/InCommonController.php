@@ -84,9 +84,8 @@ class InCommonController extends Controller
 
         return match (true) {
             $title instanceof Anime => to_route('anime.details', $title),
-            $title instanceof Manga => to_route('manga.details', $title),
+            $title instanceof Manga, $title instanceof LiveAction => redirect($title->schemaUrl()),
             $title instanceof Game => to_route('games.details', $title),
-            $title instanceof LiveAction => to_route('live-action.details', $title),
             default => back(),
         };
     }

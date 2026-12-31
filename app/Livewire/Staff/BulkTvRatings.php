@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Staff;
 
+use App\Enums\ChartKind;
 use App\Services\StaffCatalogService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Foundation\Application;
@@ -212,6 +213,7 @@ class BulkTvRatings extends Component
         $dateColumn = app(StaffCatalogService::class)->dateColumnOf($this->kind);
 
         return view('livewire.staff.bulk-tv-ratings', [
+            'libraryKind' => ChartKind::libraryKind($this->kind),
             'yearOf' => fn (Model $title) => $title->getAttribute($dateColumn)?->format('Y'),
         ]);
     }

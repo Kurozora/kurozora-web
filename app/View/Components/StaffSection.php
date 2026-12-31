@@ -70,12 +70,14 @@ class StaffSection extends Component
         $this->seeAllUrl = match ($kind) {
             UserLibraryKind::Anime => route('anime.staff', $model),
             UserLibraryKind::Manga => route('manga.staff', $model),
+            UserLibraryKind::Novel => route('novels.staff', $model),
             UserLibraryKind::Game => route('games.staff', $model),
             UserLibraryKind::LiveAction => route('live-action.staff', $model),
         };
         $this->refreshUrl = match ($kind) {
             UserLibraryKind::Anime => route('anime.section', [$model, 'staff'], false),
             UserLibraryKind::Manga => route('manga.section', [$model, 'staff'], false),
+            UserLibraryKind::Novel => route('novels.section', [$model, 'staff'], false),
             UserLibraryKind::Game => route('games.section', [$model, 'staff'], false),
             UserLibraryKind::LiveAction => route('live-action.section', [$model, 'staff'], false),
         };
@@ -129,7 +131,7 @@ class StaffSection extends Component
     {
         return match ($this->kind) {
             UserLibraryKind::Anime => Anime::MAXIMUM_RELATIONSHIPS_LIMIT,
-            UserLibraryKind::Manga => Manga::MAXIMUM_RELATIONSHIPS_LIMIT,
+            UserLibraryKind::Manga, UserLibraryKind::Novel => Manga::MAXIMUM_RELATIONSHIPS_LIMIT,
             UserLibraryKind::Game => Game::MAXIMUM_RELATIONSHIPS_LIMIT,
             UserLibraryKind::LiveAction => LiveAction::MAXIMUM_RELATIONSHIPS_LIMIT,
         };

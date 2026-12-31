@@ -73,6 +73,20 @@ class CatalogController extends Controller
                 'emptyHeading' => __('Manga Not Found'),
                 'emptyDescription' => __('No manga found with the selected criteria.'),
             ],
+            UserLibraryKind::Novel => [
+                'heading' => __('Novels'),
+                'description' => __('Browse all light novels and novels on :x. Join the :x community and create your anime, manga and game list. Discover songs, episodes and read reviews and news!', ['x' => config('app.name')]),
+                'canonicalUrl' => route('novels.index'),
+                'randomUrl' => route('random.novels'),
+                'randomLabel' => 'random novel',
+                'newEntryUrl' => route('contributions.create.manga'),
+                'newEntryLabel' => __('Suggest a New Novel'),
+                'adaptedUrl' => route('novels.adapted'),
+                'trailersUrl' => null,
+                'emptyImage' => 'empty_novel_library.webp',
+                'emptyHeading' => __('Novels Not Found'),
+                'emptyDescription' => __('No novels found with the selected criteria.'),
+            ],
             UserLibraryKind::Game => [
                 'heading' => __('Games'),
                 'description' => __('Browse all games on :x. Join the :x community and create your anime, manga and game list. Discover songs, episodes and read reviews and news!', ['x' => config('app.name')]),
@@ -153,6 +167,19 @@ class CatalogController extends Controller
                 'emptyDescription' => __('No games found with the selected criteria.'),
                 'dimStorageKey' => 'adapted-dim-library',
             ],
+            UserLibraryKind::Novel => [
+                'heading' => __('Novels Adapted to Anime'),
+                'description' => __('Discover light novels and novels with anime adaptations airing now or slated to premiere on :x.', ['x' => config('app.name')]),
+                'canonicalUrl' => route('novels.adapted'),
+                'randomUrl' => route('novels.adapted.random'),
+                'randomLabel' => 'random novel',
+                'parentUrl' => route('novels.index'),
+                'parentLabel' => __('Novels'),
+                'emptyImage' => 'empty_novel_library.webp',
+                'emptyHeading' => __('Novels Not Found'),
+                'emptyDescription' => __('No novels found with the selected criteria.'),
+                'dimStorageKey' => 'adapted-dim-library',
+            ],
             default => [
                 'heading' => __('Manga Adapted to Anime'),
                 'description' => __('Discover manga with anime adaptations airing now or slated to premiere on :x.', ['x' => config('app.name')]),
@@ -175,6 +202,7 @@ class CatalogController extends Controller
             'query' => $request->safe()->except('page') + array_filter(['show' => $request->query('show')]),
             'searchTypes' => $searchTypes,
             'parameters' => [
+                'kind' => $kind,
                 'adaptation' => $adaptation->value,
             ],
             'adaptation' => $selectedAdaptation,
@@ -201,6 +229,7 @@ class CatalogController extends Controller
         return match ($kind) {
             UserLibraryKind::Anime => to_route('anime.details', $item),
             UserLibraryKind::Manga => to_route('manga.details', $item),
+            UserLibraryKind::Novel => to_route('novels.details', $item),
             UserLibraryKind::Game => to_route('games.details', $item),
         };
     }

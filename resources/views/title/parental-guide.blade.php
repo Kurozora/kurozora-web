@@ -24,6 +24,7 @@
                 <meta property="video:release_date" content="{{ $parent->started_at?->toIso8601String() }}" />
                 @break
             @case (\App\Enums\UserLibraryKind::Manga)
+            @case (\App\Enums\UserLibraryKind::Novel)
                 <meta property="book:release_date" content="{{ $parent->started_at?->toIso8601String() }}" />
                 @foreach ($parent->tags() as $tag)
                     <meta property="book:tag" content="{{ $tag->name }}" />

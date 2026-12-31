@@ -32,9 +32,14 @@ Route::prefix('/random')
             ->name('.anime');
 
         Route::get('/manga', function () {
-            return to_route('manga.details', Manga::randomFirst());
+            return to_route('manga.details', Manga::ofLibraryKind(UserLibraryKind::Manga)->randomFirst());
         })
             ->name('.manga');
+
+        Route::get('/novels', function () {
+            return to_route('novels.details', Manga::ofLibraryKind(UserLibraryKind::Novel)->randomFirst());
+        })
+            ->name('.novels');
 
         Route::get('/games', function () {
             return to_route('games.details', Game::randomFirst());

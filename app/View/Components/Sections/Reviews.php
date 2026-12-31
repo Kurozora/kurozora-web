@@ -2,6 +2,7 @@
 
 namespace App\View\Components\Sections;
 
+use App\Enums\UserLibraryKind;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Editorial;
@@ -78,7 +79,9 @@ class Reviews extends Component
         $parameters = [$model, 'reviews', 'reviewBox' => $reviewBoxId];
         $this->refreshUrl = match ($model::class) {
             Anime::class => route('anime.section', $parameters, false),
-            Manga::class => route('manga.section', $parameters, false),
+            Manga::class => $model->libraryKind() === UserLibraryKind::Novel
+                ? route('novels.section', $parameters, false)
+                : route('manga.section', $parameters, false),
             Game::class => route('games.section', $parameters, false),
             LiveAction::class => route('live-action.section', $parameters, false),
             Character::class => route('characters.section', $parameters, false),

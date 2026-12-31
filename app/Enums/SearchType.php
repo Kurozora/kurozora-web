@@ -18,7 +18,6 @@ use App\Models\Tag;
 use App\Models\Tool;
 use App\Models\User;
 use BenSampo\Enum\Enum;
-use BenSampo\Enum\Exceptions\InvalidEnumKeyException;
 
 /**
  * @method static SearchType Characters()
@@ -27,6 +26,7 @@ use BenSampo\Enum\Exceptions\InvalidEnumKeyException;
  * @method static SearchType Games()
  * @method static SearchType LiveAction()
  * @method static SearchType Literatures()
+ * @method static SearchType Novels()
  * @method static SearchType People()
  * @method static SearchType Platforms()
  * @method static SearchType Posts()
@@ -45,6 +45,7 @@ final class SearchType extends Enum
     const string Games = 'games';
     const string LiveAction = 'live-action';
     const string Literatures = 'literatures';
+    const string Novels = 'novels';
     const string People = 'people';
     const string Platforms = 'platforms';
     const string Posts = 'posts';
@@ -56,32 +57,49 @@ final class SearchType extends Enum
     const string Users = 'users';
 
     /**
-     * Make an enum instance from a given model.
+     * The searched model of the given type.
      *
-     * @param string $model
-     * @return static
+     * @param string $type
      *
-     * @throws InvalidEnumKeyException
+     * @return string
      */
-    public static function fromModel(string $model): self
+    public static function modelClass(string $type): string
     {
-        return match ($model) {
-            Anime::class => SearchType::Shows(),
-            Manga::class => SearchType::Literatures(),
-            Game::class => SearchType::Games(),
-            LiveAction::class => SearchType::LiveAction(),
-            Character::class => SearchType::Characters(),
-            Episode::class => SearchType::Episodes(),
-            Post::class => SearchType::Posts(),
-            Person::class => SearchType::People(),
-            Platform::class => SearchType::Platforms(),
-            Song::class => SearchType::Songs(),
-            Studio::class => SearchType::Studios(),
-            Tag::class => SearchType::Tags(),
-            Franchise::class => SearchType::Franchises(),
-            Tool::class => SearchType::Tools(),
-            User::class => SearchType::Users(),
-            default => throw new InvalidEnumKeyException($model, SearchType::class)
+        return match ($type) {
+            self::Shows => Anime::class,
+            self::Literatures, self::Novels => Manga::class,
+            self::Games => Game::class,
+            self::LiveAction => LiveAction::class,
+            self::Characters => Character::class,
+            self::Episodes => Episode::class,
+            self::Posts => Post::class,
+            self::People => Person::class,
+            self::Platforms => Platform::class,
+            self::Songs => Song::class,
+            self::Studios => Studio::class,
+            self::Tags => Tag::class,
+            self::Franchises => Franchise::class,
+            self::Tools => Tool::class,
+            self::Users => User::class,
+        };
+    }
+
+    /**
+     * The library kind the titles of the given type belong to.
+     *
+     * @param string $type
+     *
+     * @return int|null
+     */
+    public static function libraryKind(string $type): ?int
+    {
+        return match ($type) {
+            self::Shows => UserLibraryKind::Anime,
+            self::Literatures => UserLibraryKind::Manga,
+            self::Novels => UserLibraryKind::Novel,
+            self::Games => UserLibraryKind::Game,
+            self::LiveAction => UserLibraryKind::LiveAction,
+            default => null,
         };
     }
 
@@ -98,12 +116,14 @@ final class SearchType extends Enum
             SearchScope::Library => [
                 SearchType::Shows,
                 SearchType::Literatures,
+                SearchType::Novels,
                 SearchType::Games,
                 SearchType::LiveAction,
             ],
             SearchScope::Kurozora => [
                 SearchType::Shows,
                 SearchType::Literatures,
+                SearchType::Novels,
                 SearchType::Games,
                 SearchType::LiveAction,
                 SearchType::Episodes,
@@ -129,6 +149,7 @@ final class SearchType extends Enum
         $selectArray = [
             SearchType::Shows => __('Anime'),
             SearchType::Literatures => __('Manga'),
+            SearchType::Novels => __('Novels'),
             SearchType::Games => __('Games'),
             SearchType::LiveAction => __('Live Action'),
         ];

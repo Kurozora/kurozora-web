@@ -21,7 +21,7 @@
 
     <main>
         <x-back-link
-            :url="route('manga.details', $manga)"
+            :url="$manga->schemaUrl()"
             :label="$manga->title"
             :title="__('Edit')"
         >

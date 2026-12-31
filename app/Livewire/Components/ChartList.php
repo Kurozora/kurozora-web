@@ -86,13 +86,14 @@ class ChartList extends Component
                 }),
             ChartKind::Games => $this->hydrateTitles(Game::query()),
             ChartKind::LiveAction => $this->hydrateTitles(LiveAction::query()),
-            ChartKind::Manga => $this->hydrateTitles(Manga::query()),
+            ChartKind::Manga, ChartKind::Novels => $this->hydrateTitles(Manga::query()),
             ChartKind::People => Person::with(['media']),
             ChartKind::Songs => Song::with(['media']),
             ChartKind::Studios => Studio::with(['media']),
         };
 
-        return $query->where('rank_total', '!=', 0)
+        return ChartKind::constrain($query, $this->chartKind)
+            ->where('rank_total', '!=', 0)
             ->orderBy('rank_total')
             ->simplePaginate(self::PER_PAGE)
             ->withPath(Livewire::originalUrl());

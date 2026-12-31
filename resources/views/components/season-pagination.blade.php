@@ -4,12 +4,14 @@
     $seasonIndexRouteName = match ($kind) {
         \App\Enums\UserLibraryKind::Game => 'games.seasons.index',
         \App\Enums\UserLibraryKind::Manga => 'manga.seasons.index',
+        \App\Enums\UserLibraryKind::Novel => 'novels.seasons.index',
         \App\Enums\UserLibraryKind::LiveAction => 'live-action.seasons.index',
         default => 'anime.seasons.index'
     };
     $seasonYearRouteName = match ($kind) {
         \App\Enums\UserLibraryKind::Game => 'games.seasons.year.season',
         \App\Enums\UserLibraryKind::Manga => 'manga.seasons.year.season',
+        \App\Enums\UserLibraryKind::Novel => 'novels.seasons.year.season',
         \App\Enums\UserLibraryKind::LiveAction => 'live-action.seasons.year.season',
         default => 'anime.seasons.year.season'
     };
@@ -17,6 +19,7 @@
     $seasonArchiveRouteName = match ($kind) {
         \App\Enums\UserLibraryKind::Game => 'games.seasons.archive',
         \App\Enums\UserLibraryKind::Manga => 'manga.seasons.archive',
+        \App\Enums\UserLibraryKind::Novel => 'novels.seasons.archive',
         \App\Enums\UserLibraryKind::LiveAction => 'live-action.seasons.archive',
         default => 'anime.seasons.archive'
     };

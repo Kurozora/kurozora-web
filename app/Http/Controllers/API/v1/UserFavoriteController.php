@@ -122,7 +122,7 @@ class UserFavoriteController extends Controller
 
         // Get data collection
         $data = match ($kind) {
-            UserLibraryKind::Manga => ['literatures' => LiteratureResourceBasic::collection($userFavorites)],
+            UserLibraryKind::Manga, UserLibraryKind::Novel => ['literatures' => LiteratureResourceBasic::collection($userFavorites)],
             UserLibraryKind::Game => ['games' => GameResourceBasic::collection($userFavorites)],
             UserLibraryKind::LiveAction => ['liveActions' => LiveActionResourceBasic::collection($userFavorites)],
             default => ['shows' => AnimeResourceBasic::collection($userFavorites)],

@@ -2022,9 +2022,8 @@ abstract class EntryEditForm extends Component
             ->get()
             ->map(fn (Model $entry) => EntryPresentation::pickerRow($entry) + ['url' => match (true) {
                 $entry instanceof Anime => route('anime.details', $entry),
-                $entry instanceof Manga => route('manga.details', $entry),
+                $entry instanceof Manga, $entry instanceof LiveAction => $entry->schemaUrl(),
                 $entry instanceof Game => route('games.details', $entry),
-                $entry instanceof LiveAction => route('live-action.details', $entry),
                 $entry instanceof Person => route('people.details', $entry),
                 $entry instanceof Character => route('characters.details', $entry),
                 $entry instanceof Studio => route('studios.details', $entry),

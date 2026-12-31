@@ -62,12 +62,14 @@ class StudiosSection extends Component
         $this->seeAllUrl = match ($kind) {
             UserLibraryKind::Anime => route('anime.studios', $model),
             UserLibraryKind::Manga => route('manga.studios', $model),
+            UserLibraryKind::Novel => route('novels.studios', $model),
             UserLibraryKind::Game => route('games.studios', $model),
             UserLibraryKind::LiveAction => route('live-action.studios', $model),
         };
         $this->refreshUrl = match ($kind) {
             UserLibraryKind::Anime => route('anime.section', [$model, 'studios'], false),
             UserLibraryKind::Manga => route('manga.section', [$model, 'studios'], false),
+            UserLibraryKind::Novel => route('novels.section', [$model, 'studios'], false),
             UserLibraryKind::Game => route('games.section', [$model, 'studios'], false),
             UserLibraryKind::LiveAction => route('live-action.section', [$model, 'studios'], false),
         };
@@ -120,7 +122,7 @@ class StudiosSection extends Component
     {
         return match ($this->kind) {
             UserLibraryKind::Anime => Anime::MAXIMUM_RELATIONSHIPS_LIMIT,
-            UserLibraryKind::Manga => Manga::MAXIMUM_RELATIONSHIPS_LIMIT,
+            UserLibraryKind::Manga, UserLibraryKind::Novel => Manga::MAXIMUM_RELATIONSHIPS_LIMIT,
             UserLibraryKind::Game => Game::MAXIMUM_RELATIONSHIPS_LIMIT,
             UserLibraryKind::LiveAction => LiveAction::MAXIMUM_RELATIONSHIPS_LIMIT,
         };

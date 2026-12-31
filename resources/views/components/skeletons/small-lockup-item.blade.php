@@ -11,6 +11,7 @@
                 <p class="shrink-0 w-28 h-28 bg-secondary rounded-3xl"></p>
                 @break
             @case(\App\Enums\UserLibraryKind::Manga)
+            @case(\App\Enums\UserLibraryKind::Novel)
                 <svg class="relative shrink-0 w-28 h-40 overflow-hidden">
                     <rect width="100%" height="100%" fill="var(--bg-secondary-color)" mask="url(#svg-mask-book-cover)" />
                 </svg>

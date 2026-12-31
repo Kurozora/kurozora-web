@@ -86,15 +86,17 @@ class SectionController extends Controller
      */
     public function manga(Request $request, Manga $manga, string $section): Response
     {
+        $kind = $manga->libraryKind();
+
         return $this->render(match ($section) {
-            'cast' => new CastSection(UserLibraryKind::Manga, $manga),
-            'staff' => new StaffSection(UserLibraryKind::Manga, $manga),
-            'studios' => new StudiosSection(UserLibraryKind::Manga, $manga),
-            'more-by-studio' => new MoreByStudioSection(UserLibraryKind::Manga, $manga, $this->requestedStudio($request)),
-            'related-manga' => new RelationsSection(UserLibraryKind::Manga, UserLibraryKind::Manga, $manga),
-            'related-anime' => new RelationsSection(UserLibraryKind::Manga, UserLibraryKind::Anime, $manga),
-            'related-games' => new RelationsSection(UserLibraryKind::Manga, UserLibraryKind::Game, $manga),
-            'related-live-action' => new RelationsSection(UserLibraryKind::Manga, UserLibraryKind::LiveAction, $manga),
+            'cast' => new CastSection($kind, $manga),
+            'staff' => new StaffSection($kind, $manga),
+            'studios' => new StudiosSection($kind, $manga),
+            'more-by-studio' => new MoreByStudioSection($kind, $manga, $this->requestedStudio($request)),
+            'related-manga' => new RelationsSection($kind, UserLibraryKind::Manga, $manga),
+            'related-anime' => new RelationsSection($kind, UserLibraryKind::Anime, $manga),
+            'related-games' => new RelationsSection($kind, UserLibraryKind::Game, $manga),
+            'related-live-action' => new RelationsSection($kind, UserLibraryKind::LiveAction, $manga),
             'reviews' => new ReviewsSection($manga, $this->requestedReviewBox($request)),
         });
     }
@@ -135,16 +137,18 @@ class SectionController extends Controller
      */
     public function liveAction(Request $request, LiveAction $liveAction, string $section): Response
     {
+        $kind = UserLibraryKind::LiveAction;
+
         return $this->render(match ($section) {
-            'cast' => new CastSection(UserLibraryKind::LiveAction, $liveAction),
-            'staff' => new StaffSection(UserLibraryKind::LiveAction, $liveAction),
-            'songs' => new SongsSection(UserLibraryKind::LiveAction, $liveAction),
-            'studios' => new StudiosSection(UserLibraryKind::LiveAction, $liveAction),
-            'more-by-studio' => new MoreByStudioSection(UserLibraryKind::LiveAction, $liveAction, $this->requestedStudio($request)),
-            'related-live-action' => new RelationsSection(UserLibraryKind::LiveAction, UserLibraryKind::LiveAction, $liveAction),
-            'related-anime' => new RelationsSection(UserLibraryKind::LiveAction, UserLibraryKind::Anime, $liveAction),
-            'related-manga' => new RelationsSection(UserLibraryKind::LiveAction, UserLibraryKind::Manga, $liveAction),
-            'related-games' => new RelationsSection(UserLibraryKind::LiveAction, UserLibraryKind::Game, $liveAction),
+            'cast' => new CastSection($kind, $liveAction),
+            'staff' => new StaffSection($kind, $liveAction),
+            'songs' => new SongsSection($kind, $liveAction),
+            'studios' => new StudiosSection($kind, $liveAction),
+            'more-by-studio' => new MoreByStudioSection($kind, $liveAction, $this->requestedStudio($request)),
+            'related-live-action' => new RelationsSection($kind, UserLibraryKind::LiveAction, $liveAction),
+            'related-anime' => new RelationsSection($kind, UserLibraryKind::Anime, $liveAction),
+            'related-manga' => new RelationsSection($kind, UserLibraryKind::Manga, $liveAction),
+            'related-games' => new RelationsSection($kind, UserLibraryKind::Game, $liveAction),
             'reviews' => new ReviewsSection($liveAction, $this->requestedReviewBox($request)),
         });
     }

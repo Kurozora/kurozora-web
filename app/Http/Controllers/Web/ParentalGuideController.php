@@ -50,8 +50,10 @@ class ParentalGuideController extends Controller
             'canonicalUrl' => match ($kind) {
                 UserLibraryKind::Anime => route('anime.parentalguide', $title),
                 UserLibraryKind::Manga => route('manga.parentalguide', $title),
+                UserLibraryKind::Novel => route('novels.parentalguide', $title),
                 UserLibraryKind::Game => route('games.parentalguide', $title),
                 UserLibraryKind::LiveAction => route('live-action.parentalguide', $title),
+
             },
             'categoryUrls' => match ($kind) {
                 UserLibraryKind::Anime => $categories->mapWithKeys(fn (ParentalGuideCategory $category) => [
@@ -59,6 +61,9 @@ class ParentalGuideController extends Controller
                 ])->all(),
                 UserLibraryKind::Manga => $categories->mapWithKeys(fn (ParentalGuideCategory $category) => [
                     $category->value => route('manga.parentalguide.category', ['manga' => $title, 'category' => $category->urlSlug()]),
+                ])->all(),
+                UserLibraryKind::Novel => $categories->mapWithKeys(fn (ParentalGuideCategory $category) => [
+                    $category->value => route('novels.parentalguide.category', ['manga' => $title, 'category' => $category->urlSlug()]),
                 ])->all(),
                 UserLibraryKind::Game => $categories->mapWithKeys(fn (ParentalGuideCategory $category) => [
                     $category->value => route('games.parentalguide.category', ['game' => $title, 'category' => $category->urlSlug()]),
@@ -106,14 +111,17 @@ class ParentalGuideController extends Controller
             'canonicalUrl' => match ($kind) {
                 UserLibraryKind::Anime => route('anime.parentalguide.category', ['anime' => $title, 'category' => $categoryEnum->urlSlug()]),
                 UserLibraryKind::Manga => route('manga.parentalguide.category', ['manga' => $title, 'category' => $categoryEnum->urlSlug()]),
+                UserLibraryKind::Novel => route('novels.parentalguide.category', ['manga' => $title, 'category' => $categoryEnum->urlSlug()]),
                 UserLibraryKind::Game => route('games.parentalguide.category', ['game' => $title, 'category' => $categoryEnum->urlSlug()]),
                 UserLibraryKind::LiveAction => route('live-action.parentalguide.category', ['liveAction' => $title, 'category' => $categoryEnum->urlSlug()]),
             },
             'parentalGuideUrl' => match ($kind) {
                 UserLibraryKind::Anime => route('anime.parentalguide', $title),
                 UserLibraryKind::Manga => route('manga.parentalguide', $title),
+                UserLibraryKind::Novel => route('novels.parentalguide', $title),
                 UserLibraryKind::Game => route('games.parentalguide', $title),
                 UserLibraryKind::LiveAction => route('live-action.parentalguide', $title),
+
             },
         ]);
     }

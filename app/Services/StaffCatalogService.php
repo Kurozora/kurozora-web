@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\MediaCollection;
 use App\Enums\TvRating;
+use App\Enums\UserLibraryKind;
 use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\Game;
@@ -40,7 +41,7 @@ class StaffCatalogService
      *
      * @var string[]
      */
-    const array TV_RATING_KINDS = ['anime', 'manga', 'games', 'live-action'];
+    const array TV_RATING_KINDS = ['anime', 'manga', 'novels', 'games', 'live-action'];
 
     /**
      * The anime whose episode count differs from the episodes on Kurozora.
@@ -121,6 +122,12 @@ class StaffCatalogService
             ->select($model->qualifyColumn('*'))
             ->whereNull($model->qualifyColumn('deleted_at'));
 
+        if ($kind === 'novels') {
+            $query->ofLibraryKind(UserLibraryKind::Novel);
+        } elseif ($kind === 'manga' && UserLibraryKind::separatesNovels()) {
+            $query->ofLibraryKind(UserLibraryKind::Manga);
+        }
+
         if (mb_strlen($search) >= 2) {
             EntryPresentation::whereNameMatches($query, $search, ['original_title'], ['title']);
         } else {
@@ -186,7 +193,7 @@ class StaffCatalogService
     public function modelClassOf(string $kind): string
     {
         return match ($kind) {
-            'manga' => Manga::class,
+            'manga', 'novels' => Manga::class,
             'games' => Game::class,
             'live-action' => LiveAction::class,
             default => Anime::class,

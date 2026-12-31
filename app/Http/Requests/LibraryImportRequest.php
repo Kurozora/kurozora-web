@@ -32,7 +32,7 @@ class LibraryImportRequest extends FormRequest
         $importService = ImportService::coerce((int) $this->input('service'));
 
         return [
-            'kind'      => ['bail', Rule::requiredIf(!$importService?->canInferLibraryKind()), 'nullable', 'integer', $kindRule, Rule::notIn([UserLibraryKind::LiveAction])],
+            'kind'      => ['bail', Rule::requiredIf(!$importService?->canInferLibraryKind()), 'nullable', 'integer', $kindRule, Rule::notIn([UserLibraryKind::LiveAction, UserLibraryKind::Novel])],
             'service'   => ['bail', 'required', 'integer', new EnumValue(ImportService::class, false)],
             'behavior'  => ['bail', 'required', 'integer', new EnumValue(ImportBehavior::class, false)],
             'file'      => ['bail', 'required', 'file', 'mimes:xml,gz,zip', 'max:' . config('import.max_xml_file_size')],

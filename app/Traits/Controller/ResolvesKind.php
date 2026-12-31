@@ -4,6 +4,8 @@ namespace App\Traits\Controller;
 
 use App\Enums\TitleType;
 use App\Enums\UserLibraryKind;
+use App\Models\Manga;
+use Illuminate\Support\Collection;
 
 trait ResolvesKind
 {
@@ -30,7 +32,7 @@ trait ResolvesKind
     {
         return match ($kind) {
             UserLibraryKind::Anime => 'anime',
-            UserLibraryKind::Manga => 'manga',
+            UserLibraryKind::Manga, UserLibraryKind::Novel => 'manga',
             UserLibraryKind::Game => 'game',
             UserLibraryKind::LiveAction => 'live-action',
         };
@@ -46,6 +48,7 @@ trait ResolvesKind
     protected function mediaTypes(int $kind): array
     {
         return collect(TitleType::names($this->mediaTypeKind($kind)))
+            ->when($this->modelClass($kind) === Manga::class, fn (Collection $names) => $names->except(Manga::typesOutsideKind($kind)))
             ->sort(SORT_FLAG_CASE | SORT_STRING)
             ->prepend(__('All'), 'all')
             ->toArray();

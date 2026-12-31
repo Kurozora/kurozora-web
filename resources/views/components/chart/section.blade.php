@@ -30,6 +30,7 @@
                 <x-rows.small-lockup :live-actions="$chart" :is-ranked="true" :is-row="true" />
                 @break
             @case(App\Enums\ChartKind::Manga)
+            @case(App\Enums\ChartKind::Novels)
                 <x-rows.small-lockup :mangas="$chart" :is-ranked="true" :is-row="true" />
                 @break
             @case(App\Enums\ChartKind::People)

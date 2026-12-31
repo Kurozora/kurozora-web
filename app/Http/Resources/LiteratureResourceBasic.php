@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Enums\MediaCollection;
+use App\Enums\UserLibraryKind;
 use App\Models\Manga;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -37,6 +38,7 @@ class LiteratureResourceBasic extends JsonResource
                 'anisearchID'           => $this->resource->anisearch_id,
                 'kitsuID'               => $this->resource->kitsu_id,
                 'malID'                 => $this->resource->mal_id,
+                'kind'                  => UserLibraryKind::fromTitle($this->resource),
                 'slug'                  => $this->resource->slug,
                 'poster'                => MediaResource::make($this->resource->getFirstMedia(MediaCollection::Poster)),
                 'banner'                => MediaResource::make($this->resource->getFirstMedia(MediaCollection::Banner)),

@@ -104,6 +104,7 @@ require 'Web/Museum.php';
 require 'Web/MyAnimeList.php';
 require 'Web/Notifications.php';
 require 'Web/Notify.php';
+require 'Web/Novels.php';
 require 'Web/People.php';
 require 'Web/Platforms.php';
 require 'Web/Players.php';

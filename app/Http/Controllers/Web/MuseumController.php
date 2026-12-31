@@ -170,6 +170,7 @@ class MuseumController extends Controller
     {
         return match ($kind) {
             UserLibraryKind::Manga => 'manga',
+            UserLibraryKind::Novel => 'novels',
             UserLibraryKind::Game => 'games',
             UserLibraryKind::LiveAction => 'live-action',
             default => 'anime',
@@ -187,6 +188,7 @@ class MuseumController extends Controller
     {
         return match ($kind) {
             UserLibraryKind::Manga => route('museum.manga'),
+            UserLibraryKind::Novel => route('museum.novels'),
             UserLibraryKind::Game => route('museum.games'),
             UserLibraryKind::LiveAction => route('museum.live-action'),
             default => route('museum.anime'),
@@ -204,6 +206,7 @@ class MuseumController extends Controller
     {
         return match ($kind) {
             UserLibraryKind::Manga => __('Walk through every manga year by year on :x, from the earliest releases to the newest. Explore the full timeline of anime, manga and games on the largest, free online database!', ['x' => config('app.name')]),
+            UserLibraryKind::Novel => __('Walk through every novel year by year on :x, from the earliest releases to the newest. Explore the full timeline of anime, manga and games on the largest, free online database!', ['x' => config('app.name')]),
             UserLibraryKind::Game => __('Walk through every game year by year on :x, from the earliest releases to the newest. Explore the full timeline of anime, manga and games on the largest, free online database!', ['x' => config('app.name')]),
             UserLibraryKind::LiveAction => __('Walk through every live action title year by year on :x, from the earliest releases to the newest. Explore the full timeline of anime, manga and games on the largest, free online database!', ['x' => config('app.name')]),
             default => __('Walk through every anime year by year on :x, from the earliest releases to the newest. Explore the full timeline of anime, manga and games on the largest, free online database!', ['x' => config('app.name')]),
@@ -222,6 +225,7 @@ class MuseumController extends Controller
     {
         return match ($kind) {
             UserLibraryKind::Manga => route('manga.details', $entry->slug),
+            UserLibraryKind::Novel => route('novels.details', $entry->slug),
             UserLibraryKind::Game => route('games.details', $entry->slug),
             UserLibraryKind::LiveAction => route('live-action.details', $entry->slug),
             default => route('anime.details', $entry->slug),

@@ -251,6 +251,11 @@ class SettingsController extends Controller
                     'statuses' => collect($statuses)->mapWithKeys(fn (int $status) => [$status => UserLibraryStatus::getMangaDescription($status)]),
                     'orders' => $this->libraryOrders(Manga::class),
                 ],
+                UserLibraryKind::Novel => [
+                    'title' => __('Novels'),
+                    'statuses' => collect($statuses)->mapWithKeys(fn (int $status) => [$status => UserLibraryStatus::getMangaDescription($status)]),
+                    'orders' => $this->libraryOrders(Manga::class),
+                ],
                 UserLibraryKind::Game => [
                     'title' => __('Games'),
                     'statuses' => collect($statuses)->mapWithKeys(fn (int $status) => [$status => UserLibraryStatus::getGameDescription($status)]),

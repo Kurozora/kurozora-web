@@ -68,7 +68,7 @@ final class LibraryColumn extends Enum
     {
         return match ($this->value) {
             self::Reminder, self::Episodes => in_array($kind, [UserLibraryKind::Anime, UserLibraryKind::LiveAction], true),
-            self::Chapters, self::Volumes => $kind === UserLibraryKind::Manga,
+            self::Chapters, self::Volumes => in_array($kind, [UserLibraryKind::Manga, UserLibraryKind::Novel], true),
             self::Editions => $kind === UserLibraryKind::Game,
             default => true,
         };

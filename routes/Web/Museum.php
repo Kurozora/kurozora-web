@@ -24,6 +24,15 @@ Route::prefix('/museum')
             ->whereNumber('year')
             ->name('.manga.year');
 
+        Route::get('/novels', [MuseumController::class, 'index'])
+            ->defaults('kind', UserLibraryKind::Novel)
+            ->name('.novels');
+
+        Route::get('/novels/{year}', [MuseumController::class, 'byYear'])
+            ->defaults('kind', UserLibraryKind::Novel)
+            ->whereNumber('year')
+            ->name('.novels.year');
+
         Route::get('/games', [MuseumController::class, 'index'])
             ->defaults('kind', UserLibraryKind::Game)
             ->name('.games');

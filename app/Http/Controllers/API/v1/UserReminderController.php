@@ -86,7 +86,7 @@ class UserReminderController extends Controller
 
         // Get data collection
         $data = match ($library) {
-            UserLibraryKind::Manga => ['literatures' => LiteratureResourceBasic::collection($userReminders)],
+            UserLibraryKind::Manga, UserLibraryKind::Novel => ['literatures' => LiteratureResourceBasic::collection($userReminders)],
             UserLibraryKind::Game => ['games' => GameResourceBasic::collection($userReminders)],
             UserLibraryKind::LiveAction => ['liveActions' => LiveActionResourceBasic::collection($userReminders)],
             default => ['shows' => AnimeResourceBasic::collection($userReminders)],

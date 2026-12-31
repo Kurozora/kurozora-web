@@ -5,6 +5,7 @@
     $icons = [
         UserLibraryKind::Anime . '.' . UserLibraryStatus::InProgress => 'play_fill',
         UserLibraryKind::Manga . '.' . UserLibraryStatus::InProgress => 'book',
+        UserLibraryKind::Novel . '.' . UserLibraryStatus::InProgress => 'book_closed',
         UserLibraryKind::Game . '.' . UserLibraryStatus::InProgress => 'gamecontroller',
         UserLibraryKind::LiveAction . '.' . UserLibraryStatus::InProgress => 'play_fill',
         UserLibraryStatus::Planning => 'clock',

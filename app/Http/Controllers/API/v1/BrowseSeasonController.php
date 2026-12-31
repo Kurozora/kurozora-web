@@ -4,6 +4,7 @@ namespace App\Http\Controllers\API\v1;
 
 use App\Enums\BrowseSeasonKind;
 use App\Enums\SeasonOfYear;
+use App\Enums\UserLibraryKind;
 use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GetBrowseSeasonRequest;
@@ -15,7 +16,6 @@ use App\Models\Manga;
 use BenSampo\Enum\Exceptions\InvalidEnumKeyException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\DB;
 
 class BrowseSeasonController extends Controller
 {
@@ -38,13 +38,15 @@ class BrowseSeasonController extends Controller
 
         $model = match ($browseSectionKind->value) {
             BrowseSeasonKind::Game => Game::class,
-            BrowseSeasonKind::Manga => Manga::class,
+            BrowseSeasonKind::Manga,
+            BrowseSeasonKind::Novel => Manga::class,
             BrowseSeasonKind::LiveAction => LiveAction::class,
             default => Anime::class,
         };
         $seasonOfYearKey = match ($browseSectionKind->value) {
             BrowseSeasonKind::Game,
-            BrowseSeasonKind::Manga => 'publication_season',
+            BrowseSeasonKind::Manga,
+            BrowseSeasonKind::Novel => 'publication_season',
             default => 'air_season'
         };
         $startedAtKey = match ($browseSectionKind->value) {
@@ -75,6 +77,7 @@ class BrowseSeasonController extends Controller
                 [$startedAtKey, '>=', $year . '-01-01'],
                 [$startedAtKey, '<=', $year . '-12-31'],
             ])
+            ->tap(fn ($query) => UserLibraryKind::constrain($query, $browseSectionKind->value))
             ->when($mediaTypes !== [], function ($query) use ($mediaTypes) {
                 $query->whereIn('media_type_id', $mediaTypes);
             })
@@ -83,30 +86,10 @@ class BrowseSeasonController extends Controller
             ->limit(200) // This is arbitrary to prevent huge payloads. Adjust as needed.
             ->get();
 
-        $orderedMediaTypeIds = DB::table($model::TABLE_NAME)
-            ->select('media_type_id')
-            ->where([
-                [$seasonOfYearKey, '=', $season],
-                [$startedAtKey, '>=', $year . '-01-01'],
-                [$startedAtKey, '<=', $year . '-12-31'],
-            ])
-            ->whereNotNull('media_type_id')
-            ->when($mediaTypes !== [], function ($query) use ($mediaTypes) {
-                $query->whereIn('media_type_id', $mediaTypes);
-            })
-            ->groupBy('media_type_id')
-            ->orderBy('media_type_id')
-            ->pluck('media_type_id')
-            ->map(fn (mixed $mediaTypeID) => (int) $mediaTypeID)
-            ->toArray();
-
         // Group items by media type and order sections by the website's MediaType list.
         $browseSeason = $items
             ->groupBy('media_type_id')
-            ->sortBy(function ($models, $mediaTypeId) use ($orderedMediaTypeIds) {
-                $position = array_search($mediaTypeId, $orderedMediaTypeIds, true);
-                return $position === false ? PHP_INT_MAX : $position;
-            })
+            ->sortKeys()
             ->map(fn($models) => [
                 'mediaType' => $models->first()->mediaType,
                 'type' => $model,

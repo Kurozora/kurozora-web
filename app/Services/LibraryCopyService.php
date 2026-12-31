@@ -544,7 +544,7 @@ class LibraryCopyService
 
         return $titles->mapWithKeys(fn (Model $title) => [
             $title->id => match ($this->kind) {
-                UserLibraryKind::Manga, UserLibraryKind::Game => $title->publication_date?->timestamp,
+                UserLibraryKind::Manga, UserLibraryKind::Novel, UserLibraryKind::Game => $title->publication_date?->timestamp,
                 default => $title->broadcast_date?->timestamp,
             },
         ])->all();

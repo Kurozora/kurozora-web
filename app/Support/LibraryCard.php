@@ -360,6 +360,7 @@ class LibraryCard
         if ($this->status === null) {
             return __(':x’s :y', ['x' => $this->user->username, 'y' => match ($this->kind) {
                 UserLibraryKind::Manga => __('Manga Library'),
+            UserLibraryKind::Novel => __('Novel Library'),
                 UserLibraryKind::Game => __('Game Library'),
                 UserLibraryKind::LiveAction => __('Live Action Library'),
                 default => __('Anime Library'),
@@ -370,6 +371,7 @@ class LibraryCard
 
         return match ($this->kind) {
             UserLibraryKind::Manga => __(':x’s :y Manga', $names),
+            UserLibraryKind::Novel => __(':x’s :y Novels', $names),
             UserLibraryKind::Game => __(':x’s :y Games', $names),
             UserLibraryKind::LiveAction => __(':x’s :y Live Action', $names),
             default => __(':x’s :y Anime', $names),
@@ -387,6 +389,7 @@ class LibraryCard
 
         return match ($this->kind) {
             UserLibraryKind::Manga => __(':x manga', $total),
+            UserLibraryKind::Novel => trans_choice(':x novel|:x novels', $this->total, $total),
             UserLibraryKind::Game => trans_choice(':x game|:x games', $this->total, $total),
             UserLibraryKind::LiveAction => __(':x live action', $total),
             default => __(':x anime', $total),
@@ -408,6 +411,7 @@ class LibraryCard
 
         return match ($this->kind) {
             UserLibraryKind::Manga => route('profile.manga.library', $parameters),
+            UserLibraryKind::Novel => route('profile.novels.library', $parameters),
             UserLibraryKind::Game => route('profile.games.library', $parameters),
             UserLibraryKind::LiveAction => route('profile.live-action.library', $parameters),
             default => route('profile.anime.library', $parameters),
@@ -626,7 +630,7 @@ class LibraryCard
         return $this->library($this->status ?? UserLibraryStatus::Completed)
             ->join($titles, $titles . '.id', '=', UserLibrary::TABLE_NAME . '.trackable_id')
             ->selectRaw(match ($this->kind) {
-                UserLibraryKind::Manga => "COALESCE(SUM($titles.chapter_count), 0) as total_count, COALESCE(SUM($titles.duration * $titles.page_count), 0) as total_duration",
+                UserLibraryKind::Manga, UserLibraryKind::Novel => "COALESCE(SUM($titles.chapter_count), 0) as total_count, COALESCE(SUM($titles.duration * $titles.page_count), 0) as total_duration",
                 UserLibraryKind::LiveAction => "COALESCE(SUM($titles.episode_count), 0) as total_count, COALESCE(SUM($titles.duration * $titles.episode_count), 0) as total_duration",
                 default => "COUNT(*) as total_count, COALESCE(SUM($titles.duration), 0) as total_duration",
             })

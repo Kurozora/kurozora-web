@@ -27,6 +27,7 @@
                         <x-lockups.small-lockup :live-action="$entry" :rank="$rank" :is-ranked="true" :is-row="false" :in-library="auth()->check() && $entry->library->isNotEmpty()" />
                         @break
                     @case (\App\Enums\ChartKind::Manga)
+                    @case (\App\Enums\ChartKind::Novels)
                         <x-lockups.small-lockup :manga="$entry" :rank="$rank" :is-ranked="true" :is-row="false" :in-library="auth()->check() && $entry->library->isNotEmpty()" />
                         @break
                     @case (\App\Enums\ChartKind::People)

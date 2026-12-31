@@ -45,8 +45,8 @@ class ExploreController extends Controller
      */
     protected function items(ExploreCategory $exploreCategory): Collection
     {
-        if (ExploreCategoryTypes::generatesLiveAction($exploreCategory->type)) {
-            return $exploreCategory->liveActions(null, 25)->exploreCategoryItems->pluck('model');
+        if (ExploreCategoryTypes::generatesTitlesOfKind($exploreCategory->type)) {
+            return $exploreCategory->titlesOfKind(null, 25)->exploreCategoryItems->pluck('model');
         }
 
         $exploreCategory = match ($exploreCategory->type) {

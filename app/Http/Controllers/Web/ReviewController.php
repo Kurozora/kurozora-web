@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Enums\MediaCollection;
+use App\Enums\UserLibraryKind;
 use App\Http\Controllers\Controller;
 use App\Models\Anime;
 use App\Models\Character;
@@ -60,7 +61,9 @@ class ReviewController extends Controller
             'kind' => 'manga',
             'name' => $manga->title,
             'backUrl' => $manga->schemaUrl(),
-            'canonicalUrl' => route('manga.reviews', $manga),
+            'canonicalUrl' => $manga->libraryKind() === UserLibraryKind::Novel
+                ? route('novels.reviews', $manga)
+                : route('manga.reviews', $manga),
             'appArgument' => 'manga/' . $manga->id . '/reviews',
             'ogType' => 'book',
             'ogImage' => $manga->getFirstMediaFullUrl(MediaCollection::Poster()) ?? asset('images/placeholders/anime_poster.webp'),

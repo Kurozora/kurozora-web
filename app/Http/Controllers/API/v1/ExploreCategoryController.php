@@ -88,8 +88,8 @@ class ExploreCategoryController extends Controller
 
         // Loop and set special exploreCategoryItems.model relations
         $exploreCategories = $exploreCategories->map(function (ExploreCategory $exploreCategory) use ($genreOrTheme) {
-            if (ExploreCategoryTypes::generatesLiveAction($exploreCategory->type)) {
-                return $exploreCategory->liveActions($genreOrTheme, 10, false);
+            if (ExploreCategoryTypes::generatesTitlesOfKind($exploreCategory->type)) {
+                return $exploreCategory->titlesOfKind($genreOrTheme, 10, false);
             }
 
             return match ($exploreCategory->type) {
@@ -191,10 +191,10 @@ class ExploreCategoryController extends Controller
             $genreOrTheme = Theme::firstWhere('id', '=', $themeID);
         }
 
-        if (ExploreCategoryTypes::generatesLiveAction($exploreCategory->type)) {
+        if (ExploreCategoryTypes::generatesTitlesOfKind($exploreCategory->type)) {
             return JSONResult::success([
                 'data' => ExploreCategoryResource::collection([
-                    $exploreCategory->liveActions($genreOrTheme, $data['limit'] ?? 25, false),
+                    $exploreCategory->titlesOfKind($genreOrTheme, $data['limit'] ?? 25, false),
                 ]),
             ]);
         }

@@ -36,6 +36,7 @@ class ProfileShowcaseService
     const array TYPES = [
         UserLibraryKind::Anime => Anime::class,
         UserLibraryKind::Manga => Manga::class,
+        UserLibraryKind::Novel => Manga::class,
         UserLibraryKind::Game => Game::class,
         UserLibraryKind::LiveAction => LiveAction::class,
     ];
@@ -201,7 +202,7 @@ class ProfileShowcaseService
      */
     public function tracking(): array
     {
-        $cacheKey = implode(':', ['profile-showcase', $this->user->id, $this->user->state_version, (int) $this->isOwner()]);
+        $cacheKey = implode(':', ['profile-showcase', $this->user->id, $this->user->state_version, (int) $this->isOwner(), (int) UserLibraryKind::separatesNovels()]);
 
         return Cache::remember($cacheKey, now()->addMinutes(10), function () {
             $statuses = $this->statusCounts();
@@ -211,12 +212,11 @@ class ProfileShowcaseService
                 ->get()
                 ->mapWithKeys(fn (object $score) => [$this->kindOfRow($score) => $score->mean_score]);
             $liveActionColumns = 'COALESCE(SUM(' . LiveAction::TABLE_NAME . '.episode_count), 0) as total_count, COALESCE(SUM(' . LiveAction::TABLE_NAME . '.duration * ' . LiveAction::TABLE_NAME . '.episode_count), 0) as total_duration';
+            $mangaColumns = 'COALESCE(SUM(' . Manga::TABLE_NAME . '.chapter_count), 0) as total_count, COALESCE(SUM(' . Manga::TABLE_NAME . '.duration * ' . Manga::TABLE_NAME . '.page_count), 0) as total_duration';
             $totals = [
                 UserLibraryKind::Anime => $this->watchedTotals(),
-                UserLibraryKind::Manga => $this->completedTotals(
-                    UserLibraryKind::Manga,
-                    'COALESCE(SUM(' . Manga::TABLE_NAME . '.chapter_count), 0) as total_count, COALESCE(SUM(' . Manga::TABLE_NAME . '.duration * ' . Manga::TABLE_NAME . '.page_count), 0) as total_duration'
-                ),
+                UserLibraryKind::Manga => $this->completedTotals(UserLibraryKind::Manga, $mangaColumns),
+                UserLibraryKind::Novel => $this->completedTotals(UserLibraryKind::Novel, $mangaColumns),
                 UserLibraryKind::Game => $this->completedTotals(
                     UserLibraryKind::Game,
                     'COUNT(*) as total_count, COALESCE(SUM(' . Game::TABLE_NAME . '.duration), 0) as total_duration'
@@ -297,7 +297,8 @@ class ProfileShowcaseService
     {
         $typeColumn = $table . '.' . $morphName . '_type';
 
-        return $query->groupBy($typeColumn)
+        return UserLibraryKind::selectKind($query, $typeColumn, $table . '.' . $morphName . '_id')
+            ->groupBy($typeColumn, 'is_novel')
             ->selectRaw($typeColumn . ' as title_type');
     }
 
@@ -310,7 +311,7 @@ class ProfileShowcaseService
      */
     protected function kindOfRow(object $row): int
     {
-        return UserLibraryKind::fromMorphClass($row->title_type);
+        return UserLibraryKind::fromRow($row, $row->title_type);
     }
 
     /**

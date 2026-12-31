@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Enums\UserLibraryKind;
 use App\Enums\UserLibraryStatus;
+use App\Models\Manga;
 use App\Models\MediaRating;
 use App\Models\MediaStat;
 use App\Models\User;
@@ -132,6 +133,13 @@ final class SearchIndex
     protected array $excludedLibraryStatuses = [];
 
     /**
+     * The media types left out of the results.
+     *
+     * @var int[] $excludedTypes
+     */
+    protected array $excludedTypes = [];
+
+    /**
      * Whether hidden library entries are left out.
      *
      * @var bool $excludesHidden
@@ -237,7 +245,25 @@ final class SearchIndex
      */
     public function libraryKind(int $kind): self
     {
-        return $this->index(fn (EloquentBuilder|Relation $query) => UserLibraryKind::constrain($query, $kind));
+        $this->index(fn (EloquentBuilder|Relation $query) => UserLibraryKind::constrain($query, $kind));
+
+        return $this->modelClass === Manga::class
+            ? $this->excludingTypes(Manga::typesOutsideKind($kind))
+            : $this;
+    }
+
+    /**
+     * Leaves the given media types out of every search.
+     *
+     * @param int[] $types
+     *
+     * @return self
+     */
+    protected function excludingTypes(array $types): self
+    {
+        $this->excludedTypes = $types;
+
+        return $this;
     }
 
     /**
@@ -902,6 +928,13 @@ final class SearchIndex
 
         if (!empty($excludedLibraryIds)) {
             $whereNotIns['id'] = $excludedLibraryIds;
+        }
+
+        if (!empty($this->excludedTypes)) {
+            $whereNotIns['media_type_id'] = array_values(array_unique([
+                ...($whereNotIns['media_type_id'] ?? []),
+                ...$this->excludedTypes,
+            ]));
         }
 
         return [$wheres, $whereIns, $whereNotIns];

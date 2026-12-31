@@ -146,7 +146,7 @@ class ProcessLocalLibraryImport implements ShouldQueue
         $model = match ($libraryKind->value) {
             UserLibraryKind::Anime => Anime::withoutGlobalScopes()
                 ->firstWhere($column, '=', $slug),
-            UserLibraryKind::Manga => Manga::withoutGlobalScopes()
+            UserLibraryKind::Manga, UserLibraryKind::Novel => Manga::withoutGlobalScopes()
                 ->firstWhere($column, '=', $slug),
             UserLibraryKind::Game => Game::withoutGlobalScopes()
                 ->firstWhere($column, '=', $slug),

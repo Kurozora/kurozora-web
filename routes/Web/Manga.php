@@ -15,6 +15,7 @@ use App\Http\Controllers\Web\TitleLockController;
 use App\Http\Controllers\Web\TitleRelationController;
 use App\Http\Controllers\Web\TitleStaffController;
 use App\Http\Controllers\Web\TitleStudioController;
+use App\Http\Middleware\RedirectToTitleKind;
 use App\Models\Manga;
 
 Route::prefix('/manga')
@@ -88,6 +89,7 @@ Route::prefix('/manga')
             });
 
         Route::prefix('{manga}')
+            ->middleware(RedirectToTitleKind::class)
             ->group(function () {
                 Route::get('/', [MangaController::class, 'show'])
                     ->name('.details');

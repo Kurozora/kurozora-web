@@ -58,6 +58,7 @@ class GetInCommonRequest extends FormRequest
             'type' => match ($kind === null ? null : (int) $kind) {
                 UserLibraryKind::Anime => 'anime',
                 UserLibraryKind::Manga => 'manga',
+                UserLibraryKind::Novel => 'novels',
                 UserLibraryKind::Game => 'games',
                 UserLibraryKind::LiveAction => 'live-action',
                 default => null,

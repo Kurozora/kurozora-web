@@ -8,6 +8,7 @@ use App\Enums\UserLibraryKind;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GetSearchIndexRequest;
 use App\Models\LiveAction;
+use App\Models\Manga;
 use App\Services\TitleBrowseService;
 use App\Support\SearchCriteria;
 use App\Traits\Controller\ResolvesKind;
@@ -66,6 +67,17 @@ class BrowseController extends Controller
                 'emptyHeading' => __('No Upcoming Manga'),
                 'emptyDescription' => __('There are currently no upcoming manga.'),
             ],
+            UserLibraryKind::Novel => [
+                'noun' => __('Novels'),
+                'heading' => __('Upcoming Novels'),
+                'description' => __('Browse the upcoming novel season. Join the :x community and create your anime, manga and game list. Discover songs, episodes and read reviews and news!', ['x' => config('app.name')]),
+                'canonicalUrl' => route('novels.upcoming.index'),
+                'randomUrl' => route('novels.upcoming.random'),
+                'randomLabel' => 'random upcoming novel',
+                'emptyImage' => 'empty_novel_library.webp',
+                'emptyHeading' => __('No Upcoming Novels'),
+                'emptyDescription' => __('There are currently no upcoming novels.'),
+            ],
             UserLibraryKind::Game => [
                 'noun' => __('Games'),
                 'heading' => __('Upcoming Games'),
@@ -121,6 +133,7 @@ class BrowseController extends Controller
         return match ($kind) {
             UserLibraryKind::Anime => to_route('anime.details', $item),
             UserLibraryKind::Manga => to_route('manga.details', $item),
+            UserLibraryKind::Novel => to_route('novels.details', $item),
             UserLibraryKind::Game => to_route('games.details', $item),
             UserLibraryKind::LiveAction => to_route('live-action.details', $item),
         };
@@ -169,6 +182,17 @@ class BrowseController extends Controller
                 'emptyHeading' => __('No Continuing Manga'),
                 'emptyDescription' => __('There are currently no ongoing manga.'),
             ],
+            UserLibraryKind::Novel => [
+                'noun' => __('Novels'),
+                'heading' => __('Continuing Novels'),
+                'description' => __('Browse the novels continuing this season. Join the :x community and create your anime, manga and game list. Discover songs, episodes and read reviews and news!', ['x' => config('app.name')]),
+                'canonicalUrl' => route('novels.continuing.index'),
+                'randomUrl' => route('novels.continuing.random'),
+                'randomLabel' => 'random continuing novel',
+                'emptyImage' => 'empty_novel_library.webp',
+                'emptyHeading' => __('No Continuing Novels'),
+                'emptyDescription' => __('There are currently no ongoing novels.'),
+            ],
         };
 
         return view('browse.continuing', $copy + [
@@ -178,6 +202,7 @@ class BrowseController extends Controller
             'query' => $request->safe()->except('page'),
             'searchTypes' => $searchTypes,
             'parameters' => [
+                'kind' => $kind,
                 'dateColumn' => $this->dateColumn($kind),
                 'statusID' => app(TitleBrowseService::class)->continuingStatusID($kind),
                 'seasonStartDate' => app(TitleBrowseService::class)->seasonStartDate()->toDateString(),
@@ -203,6 +228,7 @@ class BrowseController extends Controller
         return match ($kind) {
             UserLibraryKind::Anime => to_route('anime.details', $item),
             UserLibraryKind::Manga => to_route('manga.details', $item),
+            UserLibraryKind::Novel => to_route('novels.details', $item),
         };
     }
 
@@ -231,7 +257,7 @@ class BrowseController extends Controller
         $modelClass = $this->modelClass($kind);
         $seasonColumn = match ($kind) {
             UserLibraryKind::Anime, UserLibraryKind::LiveAction => 'air_season',
-            UserLibraryKind::Manga, UserLibraryKind::Game => 'publication_season',
+            UserLibraryKind::Manga, UserLibraryKind::Novel, UserLibraryKind::Game => 'publication_season',
         };
         $dateColumn = $this->dateColumn($kind);
 
@@ -245,6 +271,9 @@ class BrowseController extends Controller
             ->whereNotNull('media_type_id')
             ->when($modelClass === LiveAction::class, function (Builder $query) {
                 $query->whereNull('deleted_at');
+            })
+            ->when($modelClass === Manga::class, function (Builder $query) use ($kind) {
+                $query->whereNotIn('media_type_id', Manga::typesOutsideKind($kind));
             })
             ->groupBy('media_type_id')
             ->orderBy('media_type_id')
@@ -270,6 +299,15 @@ class BrowseController extends Controller
                 'emptyImage' => 'empty_manga_library.webp',
                 'emptyHeading' => __('No Manga'),
                 'emptyDescription' => __('There are no manga publishing this season.'),
+            ],
+            UserLibraryKind::Novel => [
+                'noun' => __('Novels'),
+                'heading' => __('Seasonal Novels'),
+                'description' => __('Browse the :x :y novel season. Join the :z community and create your anime, manga and game list. Discover songs, episodes and read reviews and news!', ['x' => $seasonOfYear->key, 'y' => $year, 'z' => config('app.name')]),
+                'canonicalUrl' => route('novels.seasons.year.season', [$year, $seasonOfYear->key]),
+                'emptyImage' => 'empty_novel_library.webp',
+                'emptyHeading' => __('No Novels'),
+                'emptyDescription' => __('There are no novels publishing this season.'),
             ],
             UserLibraryKind::Game => [
                 'noun' => __('Games'),
@@ -322,6 +360,12 @@ class BrowseController extends Controller
                 'description' => __('Browse the archive of manga seasons. Join the :x community and create your anime, manga and game list. Discover songs, episodes and read reviews and news!', ['x' => config('app.name')]),
                 'canonicalUrl' => route('manga.seasons.archive'),
             ],
+            UserLibraryKind::Novel => [
+                'noun' => __('Novels'),
+                'heading' => __('Seasonal Novels Archive'),
+                'description' => __('Browse the archive of novel seasons. Join the :x community and create your anime, manga and game list. Discover songs, episodes and read reviews and news!', ['x' => config('app.name')]),
+                'canonicalUrl' => route('novels.seasons.archive'),
+            ],
             UserLibraryKind::Game => [
                 'noun' => __('Games'),
                 'heading' => __('Seasonal Games Archive'),
@@ -366,6 +410,7 @@ class BrowseController extends Controller
         return match ($kind) {
             UserLibraryKind::Anime => to_route('anime.seasons.index'),
             UserLibraryKind::Manga => to_route('manga.seasons.index'),
+            UserLibraryKind::Novel => to_route('novels.seasons.index'),
             UserLibraryKind::Game => to_route('games.seasons.index'),
             UserLibraryKind::LiveAction => to_route('live-action.seasons.index'),
         };

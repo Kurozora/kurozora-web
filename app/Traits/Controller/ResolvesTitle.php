@@ -46,7 +46,7 @@ trait ResolvesTitle
     {
         return match ($this->kind($request)) {
             UserLibraryKind::Anime => $anime,
-            UserLibraryKind::Manga => $manga,
+            UserLibraryKind::Manga, UserLibraryKind::Novel => $manga,
             UserLibraryKind::Game => $game,
             UserLibraryKind::LiveAction => $liveAction,
         };
@@ -67,11 +67,11 @@ trait ResolvesTitle
             'parent' => $title,
             'ogType' => match ($kind) {
                 UserLibraryKind::Anime, UserLibraryKind::Game, UserLibraryKind::LiveAction => 'video.tv_show',
-                UserLibraryKind::Manga => 'book',
+                UserLibraryKind::Manga, UserLibraryKind::Novel => 'book',
             },
             'appArgumentSegment' => match ($kind) {
                 UserLibraryKind::Anime => 'anime',
-                UserLibraryKind::Manga => 'manga',
+                UserLibraryKind::Manga, UserLibraryKind::Novel => 'manga',
                 UserLibraryKind::Game => 'games',
                 UserLibraryKind::LiveAction => 'live-action',
             },

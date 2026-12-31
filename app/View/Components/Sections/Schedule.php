@@ -93,7 +93,7 @@ class Schedule extends Component
     public static function modelsFor(ScheduleKind $kind, Carbon $date, bool $withRelations = true): Collection
     {
         $query = match ($kind->value) {
-            ScheduleKind::Manga => static::queryMangaSchedule($date),
+            ScheduleKind::Manga, ScheduleKind::Novel => static::queryMangaSchedule($kind, $date),
             ScheduleKind::Game => static::queryGameSchedule($date),
             ScheduleKind::LiveAction => static::queryLiveActionSchedule($date),
             default => static::queryAnimeSchedule($date),
@@ -145,15 +145,17 @@ class Schedule extends Component
     }
 
     /**
-     * The manga publishing on the given date's weekday.
+     * The manga or novels publishing on the given date's weekday.
      *
-     * @param Carbon $date
+     * @param ScheduleKind $kind
+     * @param Carbon       $date
      *
      * @return Builder
      */
-    private static function queryMangaSchedule(Carbon $date): Builder
+    private static function queryMangaSchedule(ScheduleKind $kind, Carbon $date): Builder
     {
-        return Manga::withSchedule([$date->dayOfWeek])
+        return Manga::ofLibraryKind($kind->value)
+            ->withSchedule([$date->dayOfWeek])
             ->select(Manga::TABLE_NAME . '.*');
     }
 

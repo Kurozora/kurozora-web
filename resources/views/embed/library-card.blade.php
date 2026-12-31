@@ -1,7 +1,7 @@
 @php
     $libraryKind = \App\Enums\UserLibraryKind::fromValue($libraryEmbed->kind);
     $isGame = $libraryEmbed->kind === \App\Enums\UserLibraryKind::Game;
-    $isManga = $libraryEmbed->kind === \App\Enums\UserLibraryKind::Manga;
+    $isManga = in_array($libraryEmbed->kind, [\App\Enums\UserLibraryKind::Manga, \App\Enums\UserLibraryKind::Novel], true);
     $isFilm = $libraryEmbed->kind === \App\Enums\UserLibraryKind::LiveAction;
     $cellStyle = $libraryEmbed->cell_style ?? \App\Enums\LibraryCellStyle::List;
     $titleCount = $titles->count();

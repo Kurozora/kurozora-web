@@ -16,7 +16,6 @@ use App\Models\Song;
 use App\Models\Studio;
 use App\Models\User;
 use App\Support\DiscoverFeed;
-use BenSampo\Enum\Exceptions\InvalidEnumKeyException;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -35,21 +34,22 @@ class SearchSuggestionsController extends Controller
     protected string $searchQuery = '';
 
     /**
-     * The array of searchable models.
+     * The suggested search types.
      *
-     * @var array|string[] $searchableModels
+     * @var string[] $suggestedTypes
      */
-    protected array $searchableModels = [
-        Anime::class,
-        Manga::class,
-        Game::class,
-        LiveAction::class,
-        Episode::class,
-        Character::class,
-        Person::class,
-        Song::class,
-        Studio::class,
-        User::class,
+    protected array $suggestedTypes = [
+        SearchType::Shows,
+        SearchType::Literatures,
+        SearchType::Novels,
+        SearchType::Games,
+        SearchType::LiveAction,
+        SearchType::Episodes,
+        SearchType::Characters,
+        SearchType::People,
+        SearchType::Songs,
+        SearchType::Studios,
+        SearchType::Users,
     ];
 
     /**
@@ -58,7 +58,6 @@ class SearchSuggestionsController extends Controller
      * @param Request $request
      *
      * @return Application|Factory|View
-     * @throws InvalidEnumKeyException
      */
     public function index(Request $request): Application|Factory|View
     {
@@ -71,7 +70,6 @@ class SearchSuggestionsController extends Controller
      * Render the suggestions.
      *
      * @return Application|Factory|View
-     * @throws InvalidEnumKeyException
      */
     protected function render(): Application|Factory|View
     {
@@ -86,11 +84,12 @@ class SearchSuggestionsController extends Controller
         $hits = $this->searchHits();
         $phraseSuggestions = SearchQuery::completions($hits[SearchQuery::class], $this->searchQuery, static::PHRASE_SUGGESTION_COUNT);
 
-        foreach ($this->searchableModels as $searchableModel) {
-            $results = $this->loadResults($searchableModel, array_column($hits[$searchableModel], 'id'));
+        foreach ($this->suggestedTypes as $suggestedType) {
+            $searchableModel = SearchType::modelClass($suggestedType);
+            $results = $this->loadResults($searchableModel, array_column($hits[$suggestedType], 'id'));
 
             if ($results->isNotEmpty()) {
-                $title = $searchTypes[SearchType::fromModel($searchableModel)->value];
+                $title = $searchTypes[$suggestedType];
                 $searchResults[] = [
                     'title' => $title,
                     'type' => $searchableModel::TABLE_NAME,
@@ -118,19 +117,20 @@ class SearchSuggestionsController extends Controller
     private const int RESULT_COUNT = 5;
 
     /**
-     * Searches every kind and the popular phrases in one request.
+     * Searches every type and the popular phrases in one request.
      *
-     * @return array<class-string, array>
+     * @return array<string, array>
      */
     protected function searchHits(): array
     {
         $queries = array_map(
-            fn (string $searchableModel) => (new MeilisearchQuery())
-                ->setIndexUid((new $searchableModel)->searchableAs())
+            fn (string $suggestedType) => (new MeilisearchQuery())
+                ->setIndexUid((new (SearchType::modelClass($suggestedType)))->searchableAs())
                 ->setQuery($this->searchQuery)
+                ->setFilter($this->typeFilter($suggestedType))
                 ->setAttributesToRetrieve(['id'])
                 ->setLimit(static::RESULT_COUNT),
-            $this->searchableModels
+            $this->suggestedTypes
         );
         $queries[] = (new MeilisearchQuery())
             ->setIndexUid((new SearchQuery)->searchableAs())
@@ -140,7 +140,21 @@ class SearchSuggestionsController extends Controller
 
         $results = app(MeilisearchClient::class)->multiSearch($queries)['results'];
 
-        return array_combine([...$this->searchableModels, SearchQuery::class], array_column($results, 'hits'));
+        return array_combine([...$this->suggestedTypes, SearchQuery::class], array_column($results, 'hits'));
+    }
+
+    /**
+     * The search index filter that keeps the entries of the given type.
+     *
+     * @param string $suggestedType
+     *
+     * @return string[]
+     */
+    protected function typeFilter(string $suggestedType): array
+    {
+        return SearchType::modelClass($suggestedType) === Manga::class
+            ? [Manga::indexFilter(SearchType::libraryKind($suggestedType))]
+            : [];
     }
 
     /**

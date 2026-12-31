@@ -59,6 +59,15 @@ class FavoriteController extends Controller
                 'emptyDescription' => __('Favorite a manga and it will show up here.'),
                 'canonicalUrl' => route('profile.manga.favorites', $user),
             ],
+            UserLibraryKind::Novel => [
+                'title' => __(':x’s Favorite Novels', ['x' => $user->username]),
+                'randomUrl' => route('profile.novels.favorites.random', $user),
+                'randomLabel' => 'random novel',
+                'emptyImage' => 'empty_novel_library.webp',
+                'emptyHeading' => __('No Favorite Novels'),
+                'emptyDescription' => __('Favorite a novel and it will show up here.'),
+                'canonicalUrl' => route('profile.novels.favorites', $user),
+            ],
             UserLibraryKind::Game => [
                 'title' => __(':x’s Favorite Game', ['x' => $user->username]),
                 'randomUrl' => route('profile.games.favorites.random', $user),
@@ -89,6 +98,7 @@ class FavoriteController extends Controller
             'kindLinks' => [
                 UserLibraryKind::Anime => ['title' => __('Anime'), 'url' => route('profile.anime.favorites', $user)],
                 UserLibraryKind::Manga => ['title' => __('Manga'), 'url' => route('profile.manga.favorites', $user)],
+                UserLibraryKind::Novel => ['title' => __('Novels'), 'url' => route('profile.novels.favorites', $user)],
                 UserLibraryKind::Game => ['title' => __('Games'), 'url' => route('profile.games.favorites', $user)],
                 UserLibraryKind::LiveAction => ['title' => __('Live Action'), 'url' => route('profile.live-action.favorites', $user)],
             ],
@@ -114,6 +124,7 @@ class FavoriteController extends Controller
         return match ($kind) {
             UserLibraryKind::Anime => to_route('anime.details', $item),
             UserLibraryKind::Manga => to_route('manga.details', $item),
+            UserLibraryKind::Novel => to_route('novels.details', $item),
             UserLibraryKind::Game => to_route('games.details', $item),
             UserLibraryKind::LiveAction => to_route('live-action.details', $item),
         };

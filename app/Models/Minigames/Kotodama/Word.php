@@ -129,7 +129,7 @@ class Word extends KModel
     {
         return match (true) {
             $this->subject instanceof Anime => route('anime.details', $this->subject),
-            $this->subject instanceof Manga => route('manga.details', $this->subject),
+            $this->subject instanceof Manga => $this->subject->schemaUrl(),
             $this->subject instanceof Game => route('games.details', $this->subject),
             $this->subject instanceof Character => route('characters.details', $this->subject),
             $this->subject instanceof Person => route('people.details', $this->subject),

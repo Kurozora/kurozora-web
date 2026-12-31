@@ -127,7 +127,7 @@ class MuseumController extends Controller
     private function posterCollection(int $kind, mixed $entries): AnonymousResourceCollection
     {
         return match ($kind) {
-            UserLibraryKind::Manga => LiteratureResourcePoster::collection($entries),
+            UserLibraryKind::Manga, UserLibraryKind::Novel => LiteratureResourcePoster::collection($entries),
             UserLibraryKind::Game => GameResourcePoster::collection($entries),
             UserLibraryKind::LiveAction => LiveActionResourcePoster::collection($entries),
             default => AnimeResourcePoster::collection($entries),

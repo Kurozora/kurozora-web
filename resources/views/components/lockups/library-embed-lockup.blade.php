@@ -34,7 +34,7 @@
             <div class="absolute top-0 left-0 w-full h-full" style="background: linear-gradient(transparent 35%, rgba(0, 0, 0, 0.85));"></div>
 
             <div class="absolute bottom-0 left-0 right-0 flex items-end gap-3 pt-2 pr-3 pb-3 pl-3">
-                @if ($kind === \App\Enums\UserLibraryKind::Manga)
+                @if (in_array($kind, [\App\Enums\UserLibraryKind::Manga, \App\Enums\UserLibraryKind::Novel], true))
                     <x-book-cover style="width: 70px; height: 100px;">
                         <img class="w-full h-full object-cover lazyload" data-sizes="auto" data-src="{{ $posterURL }}" @if ($posterMedia?->srcset()) data-srcset="{{ $posterMedia->srcset() }}" @endif alt="{{ $model->title }} Poster">
                     </x-book-cover>

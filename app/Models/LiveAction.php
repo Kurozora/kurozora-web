@@ -484,7 +484,7 @@ class LiveAction extends KModel implements HasMedia, Sitemapable
                 ->startsAt($releaseDate)
                 ->endsAt($releaseDate->copy()->addSeconds($this->duration ?? 0))
                 ->uniqueIdentifier('live-action-' . $this->id . '-' . $releaseDate->toDateString() . '@' . $appDomain)
-                ->appendProperty(TextProperty::create('URL', route('live-action.details', $this->slug)));
+                ->appendProperty(TextProperty::create('URL', $this->schemaUrl()));
 
             return empty($this->air_time) ? $event->fullDay() : $event;
         }, $this->releaseDates($from, $to));
@@ -916,7 +916,7 @@ class LiveAction extends KModel implements HasMedia, Sitemapable
      */
     public function toSitemapTag(): Url|string|array
     {
-        return Url::create(route('live-action.details', $this))
+        return Url::create($this->schemaUrl())
             ->setChangeFrequency('daily')
             ->setLastModificationDate($this->updated_at);
     }

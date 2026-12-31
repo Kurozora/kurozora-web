@@ -18,10 +18,12 @@ Route::prefix('/manga')
     ->group(function () {
         Route::get('/', [MangaController::class, 'index'])
             ->middleware('auth.kurozora:optional')
+            ->defaults('kind', UserLibraryKind::Manga)
             ->name('.index');
 
         Route::get('/upcoming', [MangaController::class, 'upcoming'])
             ->middleware('auth.kurozora:optional')
+            ->defaults('kind', UserLibraryKind::Manga)
             ->name('.upcoming');
 
         Route::get('/upcoming/random', [TitleBrowseController::class, 'randomUpcoming'])
@@ -41,6 +43,7 @@ Route::prefix('/manga')
 
         Route::get('/adapted', [MangaController::class, 'adapted'])
             ->middleware('auth.kurozora:optional')
+            ->defaults('kind', UserLibraryKind::Manga)
             ->name('.adapted');
 
         Route::get('/adapted/random', [TitleBrowseController::class, 'randomAdapted'])
@@ -50,6 +53,7 @@ Route::prefix('/manga')
 
         Route::get('/seasons', [MangaController::class, 'browseSeason'])
             ->middleware('auth.kurozora:optional')
+            ->defaults('kind', UserLibraryKind::Manga)
             ->name('.seasons');
 
         Route::get('/museum', [MuseumController::class, 'index'])

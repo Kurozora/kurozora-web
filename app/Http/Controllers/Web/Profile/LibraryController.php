@@ -53,8 +53,10 @@ class LibraryController extends Controller
         return match ($kind) {
             UserLibraryKind::Anime => to_route('profile.anime.library', $data),
             UserLibraryKind::Manga => to_route('profile.manga.library', $data),
+            UserLibraryKind::Novel => to_route('profile.novels.library', $data),
             UserLibraryKind::Game => to_route('profile.games.library', $data),
             UserLibraryKind::LiveAction => to_route('profile.live-action.library', $data),
+
         };
     }
 
@@ -75,6 +77,7 @@ class LibraryController extends Controller
 
             return match ($kind) {
                 UserLibraryKind::Manga => to_route('mangalist', $data),
+            UserLibraryKind::Novel => to_route('novellist', $data),
                 UserLibraryKind::Game => to_route('gamelist', $data),
                 UserLibraryKind::LiveAction => to_route('liveactionlist', $data),
                 default => to_route('animelist', $data),
@@ -85,8 +88,10 @@ class LibraryController extends Controller
 
         return match ($kind) {
             UserLibraryKind::Manga => to_route('profile.manga.library', $data),
+            UserLibraryKind::Novel => to_route('profile.novels.library', $data),
             UserLibraryKind::Game => to_route('profile.games.library', $data),
             UserLibraryKind::LiveAction => to_route('profile.live-action.library', $data),
+
             default => to_route('profile.anime.library', $data),
         };
     }
@@ -166,6 +171,12 @@ class LibraryController extends Controller
                 'randomUrl' => $user ? route('profile.manga.library.random', $user) : route('manga.details', '__key__', false),
                 'randomLabel' => 'random manga from ' . $listName,
                 'canonicalUrl' => $user ? route('profile.manga.library', $user) : route('mangalist'),
+            ],
+            UserLibraryKind::Novel => [
+                'title' => __('Novel Library'),
+                'randomUrl' => $user ? route('profile.novels.library.random', $user) : route('novels.details', '__key__', false),
+                'randomLabel' => 'random novel from ' . $listName,
+                'canonicalUrl' => $user ? route('profile.novels.library', $user) : route('novellist'),
             ],
             UserLibraryKind::Game => [
                 'title' => __('Game Library'),
@@ -262,6 +273,7 @@ class LibraryController extends Controller
         return match ($kind) {
             UserLibraryKind::Anime => route('profile.anime.library.titles', $user, false),
             UserLibraryKind::Manga => route('profile.manga.library.titles', $user, false),
+            UserLibraryKind::Novel => route('profile.novels.library.titles', $user, false),
             UserLibraryKind::Game => route('profile.games.library.titles', $user, false),
             UserLibraryKind::LiveAction => route('profile.live-action.library.titles', $user, false),
         };
@@ -331,6 +343,9 @@ class LibraryController extends Controller
             UserLibraryKind::Manga => $user
                 ? route('profile.manga.library', $parameters(UserLibraryKind::Manga))
                 : route('mangalist', $parameters(UserLibraryKind::Manga)),
+            UserLibraryKind::Novel => $user
+                ? route('profile.novels.library', $parameters(UserLibraryKind::Novel))
+                : route('novellist', $parameters(UserLibraryKind::Novel)),
             UserLibraryKind::Game => $user
                 ? route('profile.games.library', $parameters(UserLibraryKind::Game))
                 : route('gamelist', $parameters(UserLibraryKind::Game)),
@@ -362,6 +377,7 @@ class LibraryController extends Controller
         return match ($kind) {
             UserLibraryKind::Anime => to_route('anime.details', $item),
             UserLibraryKind::Manga => to_route('manga.details', $item),
+            UserLibraryKind::Novel => to_route('novels.details', $item),
             UserLibraryKind::Game => to_route('games.details', $item),
             UserLibraryKind::LiveAction => to_route('live-action.details', $item),
         };
@@ -418,7 +434,7 @@ class LibraryController extends Controller
     {
         return match ($kind) {
             UserLibraryKind::Anime, UserLibraryKind::LiveAction => UserLibraryStatus::getAnimeDescription($status),
-            UserLibraryKind::Manga => UserLibraryStatus::getMangaDescription($status),
+            UserLibraryKind::Manga, UserLibraryKind::Novel => UserLibraryStatus::getMangaDescription($status),
             UserLibraryKind::Game => UserLibraryStatus::getGameDescription($status),
         };
     }

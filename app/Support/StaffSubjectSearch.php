@@ -123,9 +123,8 @@ final class StaffSubjectSearch
     {
         return match (true) {
             $subject instanceof Anime => route('anime.details', $subject),
-            $subject instanceof Manga => route('manga.details', $subject),
+            $subject instanceof Manga, $subject instanceof LiveAction => $subject->schemaUrl(),
             $subject instanceof Game => route('games.details', $subject),
-            $subject instanceof LiveAction => route('live-action.details', $subject),
             $subject instanceof Character => route('characters.details', $subject),
             $subject instanceof Person => route('people.details', $subject),
             $subject instanceof Studio => route('studios.details', $subject),

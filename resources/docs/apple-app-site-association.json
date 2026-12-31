@@ -20,6 +20,14 @@
                         "comment": "Matches any URL whose path starts with /manga/"
                     },
                     {
+                        "/": "/novels/*",
+                        "comment": "Matches any URL whose path starts with /novels/"
+                    },
+                    {
+                        "/": "/live-action/*",
+                        "comment": "Matches any URL whose path starts with /live-action/"
+                    },
+                    {
                         "/": "/games/*",
                         "comment": "Matches any URL whose path starts with /games/"
                     },

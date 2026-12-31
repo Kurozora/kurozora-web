@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\Calculators;
 
+use App\Models\Manga;
 use App\Models\MediaStat;
 use DB;
 use Illuminate\Console\Command;
@@ -46,7 +47,7 @@ class CalculateRankings extends Command
         Pulse::stopRecording();
         Telescope::stopRecording();
 
-        $page = 1;
+        $ranks = [];
         $perPage = 2000;
         $byesianPrior = 500; // Bayesian smoothing weight applied against the rating average.
         $class = $this->argument('model');
@@ -90,19 +91,22 @@ class CalculateRankings extends Command
 
         $mediaStat = MediaStat::withoutGlobalScopes()
             ->orderByRaw($bayesianScoreSql, [$globalAverage])
-            ->orderBy('rating_count', 'desc');
+            ->orderBy('rating_count', 'desc')
+            ->orderBy('id');
 
         if (!empty($class)) {
             $mediaStat->where('model_type', '=', $class);
         }
 
-        $mediaStat->chunk($perPage, function ($mediaStats) use ($class, $isGlobal, $rankColumn, $perPage, &$page) {
-            DB::transaction(function () use ($mediaStats, $class, $isGlobal, $rankColumn, $perPage, &$page) {
+        $mediaStat->chunk($perPage, function ($mediaStats) use ($class, $isGlobal, $rankColumn, &$ranks) {
+            DB::transaction(function () use ($mediaStats, $class, $isGlobal, $rankColumn, &$ranks) {
                 $statRows = [];
                 $modelGroups = [];
+                $libraryKinds = $this->libraryKinds($class, $mediaStats->pluck('model_id')->all());
 
-                foreach ($mediaStats as $index => $mediaStat) {
-                    $rank = ($page - 1) * $perPage + $index + 1;
+                foreach ($mediaStats as $mediaStat) {
+                    $libraryKind = $libraryKinds[$mediaStat->model_id] ?? 0;
+                    $rank = $ranks[$libraryKind] = ($ranks[$libraryKind] ?? 0) + 1;
 
                     $statRows[] = [
                         'id' => $mediaStat->id,
@@ -131,8 +135,6 @@ class CalculateRankings extends Command
 
                 $key = $mediaStats->last()->id;
                 $this->line('<comment>Calculated [' . $class . '] models up to ID:</comment> ' . $key);
-
-                $page++;
             });
         });
 
@@ -140,5 +142,26 @@ class CalculateRankings extends Command
         Telescope::startRecording();
 
         return Command::SUCCESS;
+    }
+
+    /**
+     * The library kind of each title whose model is split into separate charts.
+     *
+     * @param string|null $class
+     * @param array       $modelIDs
+     *
+     * @return array
+     */
+    protected function libraryKinds(?string $class, array $modelIDs): array
+    {
+        if ($class !== Manga::class) {
+            return [];
+        }
+
+        return Manga::withoutGlobalScopes()
+            ->whereIntegerInRaw('id', $modelIDs)
+            ->get(['id', 'media_type_id'])
+            ->mapWithKeys(fn (Manga $manga) => [$manga->id => $manga->libraryKind()])
+            ->all();
     }
 }

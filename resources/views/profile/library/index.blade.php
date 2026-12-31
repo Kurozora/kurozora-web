@@ -61,6 +61,7 @@
                         :options="[
                             $kindURLs[\App\Enums\UserLibraryKind::Anime] => __('Anime'),
                             $kindURLs[\App\Enums\UserLibraryKind::Manga] => __('Manga'),
+                            $kindURLs[\App\Enums\UserLibraryKind::Novel] => __('Novels'),
                             $kindURLs[\App\Enums\UserLibraryKind::Game] => __('Games'),
                             $kindURLs[\App\Enums\UserLibraryKind::LiveAction] => __('Live Action'),
                         ]"

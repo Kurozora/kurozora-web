@@ -274,7 +274,7 @@ class LibraryEmbed extends KModel
     public function statusDescription(): string
     {
         return match ($this->kind) {
-            UserLibraryKind::Manga => UserLibraryStatus::getMangaDescription($this->status),
+            UserLibraryKind::Manga, UserLibraryKind::Novel => UserLibraryStatus::getMangaDescription($this->status),
             UserLibraryKind::Game => UserLibraryStatus::getGameDescription($this->status),
             default => UserLibraryStatus::getAnimeDescription($this->status),
         };
@@ -495,6 +495,7 @@ class LibraryEmbed extends KModel
     {
         return match ($this->kind) {
             UserLibraryKind::Manga => route('manga.details', $title->slug),
+            UserLibraryKind::Novel => route('novels.details', $title->slug),
             UserLibraryKind::Game => route('games.details', $title->slug),
             UserLibraryKind::LiveAction => route('live-action.details', $title->slug),
             default => route('anime.details', $title->slug),
@@ -532,6 +533,7 @@ class LibraryEmbed extends KModel
     {
         $kind = match ($this->kind) {
             UserLibraryKind::Manga => __('Manga'),
+            UserLibraryKind::Novel => __('Novels'),
             UserLibraryKind::Game => __('Games'),
             UserLibraryKind::LiveAction => __('Live Action'),
             default => __('Anime'),
@@ -564,6 +566,7 @@ class LibraryEmbed extends KModel
 
         return match ($this->kind) {
             UserLibraryKind::Manga => __(':x’s :y', ['x' => $username, 'y' => __('Manga Library')]),
+            UserLibraryKind::Novel => __(':x’s :y', ['x' => $username, 'y' => __('Novel Library')]),
             UserLibraryKind::Game => __(':x’s :y', ['x' => $username, 'y' => __('Game Library')]),
             UserLibraryKind::LiveAction => __(':x’s :y', ['x' => $username, 'y' => __('Live Action Library')]),
             default => __(':x’s :y', ['x' => $username, 'y' => __('Anime Library')]),
@@ -581,6 +584,7 @@ class LibraryEmbed extends KModel
 
         return match ($this->kind) {
             UserLibraryKind::Manga => route('profile.manga.library', $parameters),
+            UserLibraryKind::Novel => route('profile.novels.library', $parameters),
             UserLibraryKind::Game => route('profile.games.library', $parameters),
             UserLibraryKind::LiveAction => route('profile.live-action.library', $parameters),
             default => route('profile.anime.library', $parameters),

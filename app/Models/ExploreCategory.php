@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ExploreCategoryTypes;
+use App\Enums\UserLibraryKind;
 use App\Scopes\ExploreCategoryIsEnabledScope;
 use App\Traits\Model\HasSlug;
 use Illuminate\Database\Eloquent\Builder;
@@ -144,6 +145,7 @@ class ExploreCategory extends KModel implements Sitemapable, Sortable
     private const array STORED_ITEM_TYPES = [
         ExploreCategoryTypes::Shows,
         ExploreCategoryTypes::Literatures,
+        ExploreCategoryTypes::Novels,
         ExploreCategoryTypes::Games,
         ExploreCategoryTypes::LiveActions,
         ExploreCategoryTypes::Episodes,
@@ -258,8 +260,8 @@ class ExploreCategory extends KModel implements Sitemapable, Sortable
      */
     public function items(Genre|Theme|null $genreOrTheme = null, bool $withRelations = true): Collection
     {
-        if (ExploreCategoryTypes::generatesLiveAction($this->type)) {
-            return $this->liveActions($genreOrTheme, 10, $withRelations)->exploreCategoryItems->pluck('model');
+        if (ExploreCategoryTypes::generatesTitlesOfKind($this->type)) {
+            return $this->titlesOfKind($genreOrTheme, 10, $withRelations)->exploreCategoryItems->pluck('model');
         }
 
         $exploreCategory = match ($this->type) {
@@ -326,7 +328,7 @@ class ExploreCategory extends KModel implements Sitemapable, Sortable
     }
 
     /**
-     * Fills the category with the live action titles of its type.
+     * Fills the category with the live action or novel titles of its type.
      *
      * @param Genre|Theme|null $genreOrTheme
      * @param int              $limit
@@ -334,28 +336,30 @@ class ExploreCategory extends KModel implements Sitemapable, Sortable
      *
      * @return ExploreCategory
      */
-    public function liveActions(Genre|Theme|null $genreOrTheme = null, int $limit = 10, bool $withRelations = true): ExploreCategory
+    public function titlesOfKind(Genre|Theme|null $genreOrTheme = null, int $limit = 10, bool $withRelations = true): ExploreCategory
     {
         $isNSFW = (bool) $genreOrTheme?->is_nsfw;
+        $kind = ExploreCategoryTypes::libraryKind($this->type);
+        $modelClass = UserLibraryKind::modelClass($kind);
         $query = match (true) {
-            $genreOrTheme instanceof Genre => LiveAction::whereGenre($genreOrTheme->id),
-            $genreOrTheme instanceof Theme => LiveAction::whereTheme($genreOrTheme->id),
-            default => LiveAction::query(),
+            $genreOrTheme instanceof Genre => $modelClass::whereGenre($genreOrTheme->id),
+            $genreOrTheme instanceof Theme => $modelClass::whereTheme($genreOrTheme->id),
+            default => $modelClass::query(),
         };
-        $query->ofLibraryKind(ExploreCategoryTypes::libraryKind($this->type));
+        UserLibraryKind::constrain($query, $kind);
 
         $models = match ($this->type) {
-            ExploreCategoryTypes::MostPopularLiveActions => $query->mostPopular($limit, null, $isNSFW),
-            ExploreCategoryTypes::ContinuingLiveActions => $query->ongoing($limit, $isNSFW),
-            ExploreCategoryTypes::LiveActionsSeason => $query->currentSeason($limit, $isNSFW),
-            ExploreCategoryTypes::UpcomingLiveActions => $query->upcoming($limit, $isNSFW),
-            ExploreCategoryTypes::NewLiveActions => $query->recentlyAdded($limit, $isNSFW),
-            ExploreCategoryTypes::RecentlyUpdateLiveActions => $query->recentlyUpdated($limit, $isNSFW),
-            ExploreCategoryTypes::RecentlyFinishedLiveActions => $query->recentlyFinished($limit, $isNSFW),
+            ExploreCategoryTypes::MostPopularLiveActions, ExploreCategoryTypes::MostPopularNovels => $query->mostPopular($limit, null, $isNSFW),
+            ExploreCategoryTypes::ContinuingLiveActions, ExploreCategoryTypes::ContinuingNovels => $query->ongoing($limit, $isNSFW),
+            ExploreCategoryTypes::LiveActionsSeason, ExploreCategoryTypes::NovelsSeason => $query->currentSeason($limit, $isNSFW),
+            ExploreCategoryTypes::UpcomingLiveActions, ExploreCategoryTypes::UpcomingNovels => $query->upcoming($limit, $isNSFW),
+            ExploreCategoryTypes::NewLiveActions, ExploreCategoryTypes::NewNovels => $query->recentlyAdded($limit, $isNSFW),
+            ExploreCategoryTypes::RecentlyUpdateLiveActions, ExploreCategoryTypes::RecentlyUpdateNovels => $query->recentlyUpdated($limit, $isNSFW),
+            ExploreCategoryTypes::RecentlyFinishedLiveActions, ExploreCategoryTypes::RecentlyFinishedNovels => $query->recentlyFinished($limit, $isNSFW),
         };
         $models = $models
             ->when($withRelations, fn ($query) => self::withTitleRelations($query)
-                ->when(auth()->user(), function ($query, $user) {
+                ->when($modelClass === LiveAction::class ? auth()->user() : null, function ($query, $user) {
                     $query->withExists(['reminderers as isReminded' => function ($query) use ($user) {
                         $query->where('user_id', '=', $user->id);
                     }]);

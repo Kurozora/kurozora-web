@@ -50,7 +50,7 @@ class TitleLockController extends Controller
      */
     public function manga(Manga $manga): Application|Factory|View
     {
-        return $this->locks($manga, route('manga.details', $manga), $manga->title);
+        return $this->locks($manga, $manga->schemaUrl(), $manga->title);
     }
 
     /**
@@ -74,7 +74,7 @@ class TitleLockController extends Controller
      */
     public function liveAction(LiveAction $liveAction): Application|Factory|View
     {
-        return $this->locks($liveAction, route('live-action.details', $liveAction), $liveAction->title);
+        return $this->locks($liveAction, $liveAction->schemaUrl(), $liveAction->title);
     }
 
     /**

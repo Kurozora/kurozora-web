@@ -70,12 +70,14 @@ class CastSection extends Component
         $this->seeAllUrl = match ($kind) {
             UserLibraryKind::Anime => route('anime.cast', $model),
             UserLibraryKind::Manga => route('manga.cast', $model),
+            UserLibraryKind::Novel => route('novels.cast', $model),
             UserLibraryKind::Game => route('games.cast', $model),
             UserLibraryKind::LiveAction => route('live-action.cast', $model),
         };
         $this->refreshUrl = match ($kind) {
             UserLibraryKind::Anime => route('anime.section', [$model, 'cast'], false),
             UserLibraryKind::Manga => route('manga.section', [$model, 'cast'], false),
+            UserLibraryKind::Novel => route('novels.section', [$model, 'cast'], false),
             UserLibraryKind::Game => route('games.section', [$model, 'cast'], false),
             UserLibraryKind::LiveAction => route('live-action.section', [$model, 'cast'], false),
         };
@@ -109,7 +111,7 @@ class CastSection extends Component
     protected function loadCast(): Collection
     {
         $eagerLoads = match ($this->kind) {
-            UserLibraryKind::Manga => [
+            UserLibraryKind::Manga, UserLibraryKind::Novel => [
                 'character' => function ($query) {
                     $query->with(['media', 'translation']);
                 },
@@ -125,7 +127,7 @@ class CastSection extends Component
             ],
         };
 
-        $cast = $this->kind === UserLibraryKind::Manga ? $this->model->cast() : $this->model->castIn(null);
+        $cast = $this->model instanceof Manga ? $this->model->cast() : $this->model->castIn(null);
 
         return $cast->with($eagerLoads)
             ->unless($this->model instanceof Episode, function ($query) {
@@ -143,7 +145,7 @@ class CastSection extends Component
     {
         return match ($this->kind) {
             UserLibraryKind::Anime => Anime::MAXIMUM_RELATIONSHIPS_LIMIT,
-            UserLibraryKind::Manga => Manga::MAXIMUM_RELATIONSHIPS_LIMIT,
+            UserLibraryKind::Manga, UserLibraryKind::Novel => Manga::MAXIMUM_RELATIONSHIPS_LIMIT,
             UserLibraryKind::Game => Game::MAXIMUM_RELATIONSHIPS_LIMIT,
             UserLibraryKind::LiveAction => LiveAction::MAXIMUM_RELATIONSHIPS_LIMIT,
         };

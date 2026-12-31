@@ -86,7 +86,7 @@ final class UserLibraryStatus extends Enum
     public static function getKindDescription(int $kind, int $value): string
     {
         return match ($kind) {
-            UserLibraryKind::Manga => self::getMangaDescription($value),
+            UserLibraryKind::Manga, UserLibraryKind::Novel => self::getMangaDescription($value),
             UserLibraryKind::Game => self::getGameDescription($value),
             default => self::getAnimeDescription($value),
         };
@@ -122,7 +122,7 @@ final class UserLibraryStatus extends Enum
     public static function titles(int $kind): array
     {
         return match ($kind) {
-            UserLibraryKind::Manga => self::asMangaSelectArray(),
+            UserLibraryKind::Manga, UserLibraryKind::Novel => self::asMangaSelectArray(),
             UserLibraryKind::Game => self::asGameSelectArray(),
             default => self::asAnimeSelectArray(),
         };
@@ -140,7 +140,7 @@ final class UserLibraryStatus extends Enum
     {
         return match ($value) {
             self::InProgress => match ($kind) {
-                UserLibraryKind::Manga => 'book_fill',
+                UserLibraryKind::Manga, UserLibraryKind::Novel => 'book_fill',
                 UserLibraryKind::Game => 'gamecontroller_fill',
                 default => 'play_fill',
             },

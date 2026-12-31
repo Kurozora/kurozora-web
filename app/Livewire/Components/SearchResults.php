@@ -3,6 +3,7 @@
 namespace App\Livewire\Components;
 
 use App\Enums\SearchScope;
+use App\Enums\UserLibraryKind;
 use App\Http\Controllers\Web\SearchSuggestionsController;
 use App\Models\Anime;
 use App\Models\Character;
@@ -82,18 +83,28 @@ class SearchResults extends Component
     public array $parameters;
 
     /**
+     * The library kind the searched titles belong to.
+     *
+     * @var int|null $libraryKind
+     */
+    #[Locked]
+    public ?int $libraryKind = null;
+
+    /**
      * Prepare the component.
      *
-     * @param string $model
-     * @param array  $query
-     * @param array  $searchTypes
-     * @param string $scope
-     * @param array  $parameters
+     * @param string   $model
+     * @param array    $query
+     * @param array    $searchTypes
+     * @param string   $scope
+     * @param array    $parameters
+     * @param int|null $libraryKind
      *
      * @return void
      */
-    public function mount(string $model, array $query, array $searchTypes, string $scope, array $parameters = []): void
+    public function mount(string $model, array $query, array $searchTypes, string $scope, array $parameters = [], ?int $libraryKind = null): void
     {
+        $this->libraryKind = $libraryKind;
         $this->parameters = $parameters;
         $this->model = $model;
         $this->query = $query;
@@ -126,7 +137,10 @@ class SearchResults extends Component
 
         $newEntry = match ($this->model) {
             Anime::class => ['url' => route('contributions.create.anime'), 'label' => __('Suggest a New Anime')],
-            Manga::class => ['url' => route('contributions.create.manga'), 'label' => __('Suggest a New Manga')],
+            Manga::class => [
+                'url' => route('contributions.create.manga'),
+                'label' => $this->libraryKind === UserLibraryKind::Novel ? __('Suggest a New Novel') : __('Suggest a New Manga'),
+            ],
             Game::class => ['url' => route('contributions.create.games'), 'label' => __('Suggest a New Game')],
             LiveAction::class => ['url' => route('contributions.create.live-action'), 'label' => __('Suggest a New Live Action')],
             Person::class => ['url' => route('contributions.create.people'), 'label' => __('Suggest a New Person')],
@@ -169,6 +183,10 @@ class SearchResults extends Component
                 ->withoutIndex()
                 ->type(null)
                 ->hydrate($this->hydration());
+
+            if ($this->libraryKind !== null) {
+                $searchIndex->libraryKind($this->libraryKind);
+            }
 
             if ($user !== null && $this->scope === SearchScope::Library) {
                 $searchIndex->library($user);

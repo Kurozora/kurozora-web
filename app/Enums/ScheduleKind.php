@@ -9,6 +9,7 @@ use BenSampo\Enum\Enum;
  * @method static ScheduleKind Manga()
  * @method static ScheduleKind Game()
  * @method static ScheduleKind LiveAction()
+ * @method static ScheduleKind Novel()
  */
 final class ScheduleKind extends Enum
 {
@@ -16,6 +17,7 @@ final class ScheduleKind extends Enum
     const int Manga = 1;
     const int Game = 2;
     const int LiveAction = 3;
+    const int Novel = 5;
 
     /**
      * The kind scheduled under the given query type.
@@ -29,6 +31,7 @@ final class ScheduleKind extends Enum
         return self::fromValue(match (strtolower($type)) {
             'game' => self::Game,
             'manga' => self::Manga,
+            'novels' => self::Novel,
             'live-action' => self::LiveAction,
             default => self::Anime,
         });
@@ -44,6 +47,7 @@ final class ScheduleKind extends Enum
         return match ($this->value) {
             self::Game => 'game',
             self::Manga => 'manga',
+            self::Novel => 'novels',
             self::LiveAction => 'live-action',
             default => 'anime',
         };
@@ -59,6 +63,7 @@ final class ScheduleKind extends Enum
         return match ($this->value) {
             self::Game => __('Game'),
             self::Manga => __('Manga'),
+            self::Novel => __('Novels'),
             self::LiveAction => __('Live Action'),
             default => __('Anime'),
         };

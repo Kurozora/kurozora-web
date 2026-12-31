@@ -4,7 +4,7 @@
     $isLibrary = $variant === 'library';
 @endphp
 
-@if ($kind == \App\Enums\UserLibraryKind::Manga)
+@if (in_array($kind, [\App\Enums\UserLibraryKind::Manga, \App\Enums\UserLibraryKind::Novel]))
     <x-book-cover {{ $attributes->merge(['style' => $isLibrary ? 'aspect-ratio: 2 / 3;' : 'aspect-ratio: 112 / 160;']) }} :fill-style="$fillStyle" :variant="$isLibrary ? 'tall' : 'standard'">
         {{ $slot }}
     </x-book-cover>

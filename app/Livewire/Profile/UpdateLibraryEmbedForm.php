@@ -76,6 +76,7 @@ class UpdateLibraryEmbedForm extends Component
         return [
             UserLibraryKind::Anime => __('Anime'),
             UserLibraryKind::Manga => __('Manga'),
+            UserLibraryKind::Novel => __('Novels'),
             UserLibraryKind::Game => __('Games'),
             UserLibraryKind::LiveAction => __('Live Action'),
         ];
@@ -90,7 +91,7 @@ class UpdateLibraryEmbedForm extends Component
     public function libraryStatuses(): array
     {
         $statuses = match ($this->libraryEmbed->kind) {
-            UserLibraryKind::Manga => UserLibraryStatus::asMangaSelectArray(),
+            UserLibraryKind::Manga, UserLibraryKind::Novel => UserLibraryStatus::asMangaSelectArray(),
             UserLibraryKind::Game => UserLibraryStatus::asGameSelectArray(),
             default => UserLibraryStatus::asAnimeSelectArray(),
         };

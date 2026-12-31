@@ -3,7 +3,14 @@
 export default class LocalLibrary {
     #databaseName = 'library'
     #storeName = 'libraryData'
-    #kinds = ['Anime', 'Manga', 'Game', 'LiveAction']
+    #kinds = ['Anime', 'Manga', 'Game', 'LiveAction', null, 'Novel']
+
+    /**
+     * The kind that shares its titles' addresses with each kind.
+     *
+     * @type {Object<number, number>}
+     */
+    #relatedKinds = { 1: 5, 5: 1 }
 
     /**
      * The saved titles by their identifier.
@@ -36,18 +43,21 @@ export default class LocalLibrary {
      */
     status(kind, slug) {
         const entry = this.#entries.get(this.#identifier(kind, slug))
+            ?? this.#entries.get(this.#identifier(this.#relatedKinds[kind], slug))
 
         return entry ? Number(entry.libraryCategory) : null
     }
 
     /**
-     * Returns the slugs of the titles with a kind and status.
+     * Returns the slugs of the titles with a kind and status, or of both related kinds without a status.
      */
     async slugs(kind, status = null) {
         await this.reload()
 
+        const kinds = status === null ? [kind, this.#relatedKinds[kind]] : [kind]
+
         return [...this.#entries.values()]
-            .filter((entry) => entry.libraryKind === this.#kinds[kind])
+            .filter((entry) => kinds.includes(this.#kinds.indexOf(entry.libraryKind)))
             .filter((entry) => status === null || Number(entry.libraryCategory) === status)
             .map((entry) => entry.slug)
     }
@@ -88,6 +98,7 @@ export default class LocalLibrary {
      */
     save(kind, slug, status) {
         const id = this.#identifier(kind, slug)
+        const relatedID = this.#identifier(this.#relatedKinds[kind], slug)
         const entry = status < 0 ? null : {
             id,
             slug,
@@ -102,9 +113,12 @@ export default class LocalLibrary {
             this.#entries.delete(id)
         }
 
+        const isRelatedSaved = this.#entries.delete(relatedID)
+
         this.#dispatchChange()
         this.#pending = this.#pending
             .then(() => this.#write(id, entry))
+            .then(() => isRelatedSaved ? this.#write(relatedID, null) : null)
             .then(() => this.#load())
     }
 

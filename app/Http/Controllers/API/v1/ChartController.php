@@ -41,7 +41,7 @@ class ChartController extends Controller
     {
         $data = $request->validated();
 
-        $entries = $this->modelClass($chart)::where('rank_total', '!=', 0)
+        $entries = ChartKind::constrain($this->modelClass($chart)::where('rank_total', '!=', 0), $chart)
             ->orderBy('rank_total')
             ->orderBy('id')
             ->cursorPaginate($data['limit'] ?? 25);
@@ -70,7 +70,7 @@ class ChartController extends Controller
             ChartKind::Episodes => Episode::class,
             ChartKind::Games => Game::class,
             ChartKind::LiveAction => LiveAction::class,
-            ChartKind::Manga => Manga::class,
+            ChartKind::Manga, ChartKind::Novels => Manga::class,
             ChartKind::People => Person::class,
             ChartKind::Songs => Song::class,
             ChartKind::Studios => Studio::class,
@@ -93,7 +93,7 @@ class ChartController extends Controller
             ChartKind::Episodes => EpisodeResourceIdentity::collection($entries),
             ChartKind::Games => GameResourceIdentity::collection($entries),
             ChartKind::LiveAction => LiveActionResourceIdentity::collection($entries),
-            ChartKind::Manga => LiteratureResourceIdentity::collection($entries),
+            ChartKind::Manga, ChartKind::Novels => LiteratureResourceIdentity::collection($entries),
             ChartKind::People => PersonResourceIdentity::collection($entries),
             ChartKind::Songs => SongResourceIdentity::collection($entries),
             ChartKind::Studios => StudioResourceIdentity::collection($entries),

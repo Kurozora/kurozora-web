@@ -15,6 +15,10 @@ Route::prefix('/random')
             ->defaults('kind', UserLibraryKind::Manga)
             ->name('.manga');
 
+        Route::get('/novels', [TitleBrowseController::class, 'random'])
+            ->defaults('kind', UserLibraryKind::Novel)
+            ->name('.novels');
+
         Route::get('/games', [TitleBrowseController::class, 'random'])
             ->defaults('kind', UserLibraryKind::Game)
             ->name('.games');

@@ -65,6 +65,7 @@ class MoreByStudioSection extends Component
         $this->refreshUrl = match ($kind) {
             UserLibraryKind::Anime => route('anime.section', [$model, 'more-by-studio', 'studio' => $studio->id], false),
             UserLibraryKind::Manga => route('manga.section', [$model, 'more-by-studio', 'studio' => $studio->id], false),
+            UserLibraryKind::Novel => route('novels.section', [$model, 'more-by-studio', 'studio' => $studio->id], false),
             UserLibraryKind::Game => route('games.section', [$model, 'more-by-studio', 'studio' => $studio->id], false),
             UserLibraryKind::LiveAction => route('live-action.section', [$model, 'more-by-studio', 'studio' => $studio->id], false),
         };
@@ -99,7 +100,7 @@ class MoreByStudioSection extends Component
     {
         $relation = match ($this->kind) {
             UserLibraryKind::Anime => $this->studio->anime(),
-            UserLibraryKind::Manga => $this->studio->manga(),
+            UserLibraryKind::Manga, UserLibraryKind::Novel => $this->studio->manga(),
             UserLibraryKind::Game => $this->studio->games(),
             UserLibraryKind::LiveAction => $this->studio->liveActions(),
         };

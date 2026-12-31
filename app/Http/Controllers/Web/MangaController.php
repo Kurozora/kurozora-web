@@ -69,6 +69,7 @@ class MangaController extends Controller
 
         return view('manga.details', [
             'manga' => $manga,
+            'kind' => $manga->libraryKind(),
             'studio' => $manga->studios->first(),
             'userRating' => $manga->mediaRatings,
             'isTracking' => $manga->library->isNotEmpty(),

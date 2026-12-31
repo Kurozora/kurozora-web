@@ -1,6 +1,6 @@
 <x-base-layout>
     <x-slot:title>
-        {!! __(':x — Manga, Characters & Reviews', ['x' => $manga->title]) !!}
+        {!! $kind === \App\Enums\UserLibraryKind::Novel ? __(':x — Novel, Characters & Reviews', ['x' => $manga->title]) : __(':x — Manga, Characters & Reviews', ['x' => $manga->title]) !!}
     </x-slot:title>
 
     <x-slot:description>
@@ -24,7 +24,7 @@
         @if ($manga->is_nsfw)
             <meta name="rating" content="adult" />
         @endif
-        <link rel="canonical" href="{{ route('manga.details', $manga) }}">
+        <link rel="canonical" href="{{ $manga->schemaUrl() }}">
         <x-misc.schema :data="$schema" />
     </x-slot:meta>
 
@@ -36,6 +36,7 @@
         $bannerMedia = $manga->getFirstMedia(\App\Enums\MediaCollection::Banner) ?? $manga->getFirstMedia(\App\Enums\MediaCollection::Poster);
         $bannerSrcset = $bannerMedia?->srcset();
         $posterSrcset = $manga->getFirstMedia(\App\Enums\MediaCollection::Poster)?->srcset();
+        $isNovel = $kind === \App\Enums\UserLibraryKind::Novel;
     @endphp
 
     <main x-data>
@@ -96,13 +97,13 @@
                                     <x-library-button :model="$manga" />
 
                                     @can('contribute')
-                                        <x-circle-link href="{{ route('manga.edit', $manga) }}" rel="nofollow" :title="__('Edit')" wire:navigate>
+                                        <x-circle-link href="{{ $isNovel ? route('novels.edit', $manga) : route('manga.edit', $manga) }}" rel="nofollow" :title="__('Edit')" wire:navigate>
                                             @svg('pencil', 'fill-current', ['width' => '44'])
                                         </x-circle-link>
                                     @endcan
 
                                     @can('edit-catalog')
-                                        <x-circle-link href="{{ route('manga.history', $manga) }}" rel="nofollow" :title="__('History')" wire:navigate>
+                                        <x-circle-link href="{{ $isNovel ? route('novels.history', $manga) : route('manga.history', $manga) }}" rel="nofollow" :title="__('History')" wire:navigate>
                                             @svg('list_bullet_rectangle', 'fill-current', ['width' => '44'])
                                         </x-circle-link>
                                     @endcan
@@ -158,7 +159,7 @@
 
                     @if ($manga->started_at && $manga->publication_season)
                         <div id="seasonBadge" class="grow px-12 border-l border-primary">
-                            <a class="flex flex-col items-center" href="{{ route('manga.seasons.year.season', [$manga->started_at->year, $manga->publication_season->key]) }}" wire:navigate>
+                            <a class="flex flex-col items-center" href="{{ $isNovel ? route('novels.seasons.year.season', [$manga->started_at->year, $manga->publication_season->key]) : route('manga.seasons.year.season', [$manga->started_at->year, $manga->publication_season->key]) }}" wire:navigate>
                                 <p class="font-bold">{{ $manga->publication_season->description }}</p>
                                 <p class="text-tint">
                                     {{ $manga->publication_season->symbol() }}
@@ -179,7 +180,7 @@
                     @endif
 
                     <div id="rankingBadge" class="grow px-12 border-l border-primary">
-                        <a class="flex flex-col items-center" href="{{ route('charts.top', App\Enums\ChartKind::Manga) }}" wire:navigate>
+                        <a class="flex flex-col items-center" href="{{ route('charts.top', $isNovel ? App\Enums\ChartKind::Novels : App\Enums\ChartKind::Manga) }}" wire:navigate>
                             <p class="font-bold">{{ trans_choice('{0} -|[1,*] #:x', $manga?->mediaStat?->rank_total ?? 0, ['x' => $manga?->mediaStat?->rank_total ?? 0]) }}</p>
                             <p class="text-tint">
                                 @svg('chart_bar_fill', 'fill-current', ['width' => '20'])
@@ -189,7 +190,7 @@
                     </div>
 
                     <div id="tvRatingBadge" class="grow px-12 border-l border-primary">
-                        <a class="flex flex-col items-center" href="{{ route('manga.parentalguide', $manga) }}" wire:navigate>
+                        <a class="flex flex-col items-center" href="{{ $isNovel ? route('novels.parentalguide', $manga) : route('manga.parentalguide', $manga) }}" wire:navigate>
                             <p class="font-bold">{{ $manga->tvRating->name }}</p>
                             <p class="text-tint">
                                 @svg('tv_fill', 'fill-current', ['width' => '20'])
@@ -270,7 +271,7 @@
                         </x-slot:title>
 
                         <x-slot:action>
-                            <x-section-nav-link href="{{ route('manga.reviews', $manga) }}">{{ __('See All') }}</x-section-nav-link>
+                            <x-section-nav-link href="{{ $isNovel ? route('novels.reviews', $manga) : route('manga.reviews', $manga) }}">{{ __('See All') }}</x-section-nav-link>
                         </x-slot:action>
                     </x-section-nav>
 
@@ -478,24 +479,24 @@
                     </div>
                 </section>
 
-                <x-cast-section :kind="\App\Enums\UserLibraryKind::Manga" :model="$manga" />
+                <x-cast-section :kind="$kind" :model="$manga" />
 
-                <x-staff-section :kind="\App\Enums\UserLibraryKind::Manga" :model="$manga" />
+                <x-staff-section :kind="$kind" :model="$manga" />
 
-                <x-studios-section :kind="\App\Enums\UserLibraryKind::Manga" :model="$manga" />
+                <x-studios-section :kind="$kind" :model="$manga" />
 
                 <div class="bg-tinted">
                     @if (!empty($studio))
-                        <x-more-by-studio-section :kind="\App\Enums\UserLibraryKind::Manga" :model="$manga" :studio="$studio" />
+                        <x-more-by-studio-section :kind="$kind" :model="$manga" :studio="$studio" />
                     @endif
 
-                    <x-relations-section :kind="\App\Enums\UserLibraryKind::Manga" :related-kind="\App\Enums\UserLibraryKind::Manga" :model="$manga" />
+                    <x-relations-section :kind="$kind" :related-kind="\App\Enums\UserLibraryKind::Manga" :model="$manga" />
 
-                    <x-relations-section :kind="\App\Enums\UserLibraryKind::Manga" :related-kind="\App\Enums\UserLibraryKind::Anime" :model="$manga" />
+                    <x-relations-section :kind="$kind" :related-kind="\App\Enums\UserLibraryKind::Anime" :model="$manga" />
 
-                    <x-relations-section :kind="\App\Enums\UserLibraryKind::Manga" :related-kind="\App\Enums\UserLibraryKind::Game" :model="$manga" />
+                    <x-relations-section :kind="$kind" :related-kind="\App\Enums\UserLibraryKind::Game" :model="$manga" />
 
-                    <x-relations-section :kind="\App\Enums\UserLibraryKind::Manga" :related-kind="\App\Enums\UserLibraryKind::LiveAction" :model="$manga" />
+                    <x-relations-section :kind="$kind" :related-kind="\App\Enums\UserLibraryKind::LiveAction" :model="$manga" />
 
                     @if (!empty($manga->copyright))
                         <section class="border-t border-primary xl:safe-area-inset">

@@ -19,6 +19,7 @@
                 @break
 
             @case (\App\Enums\UserLibraryKind::Manga)
+            @case (\App\Enums\UserLibraryKind::Novel)
                 <x-rows.small-lockup :mangas="$moreByStudio" />
                 @break
 

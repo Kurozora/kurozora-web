@@ -240,7 +240,7 @@ class ShareCardContent
      */
     private function fillManga(Manga $manga): void
     {
-        $this->url = route('manga.details', $manga);
+        $this->url = $manga->schemaUrl();
         $this->fillTitle($manga, 'book', self::detail([
             $manga->mediaType?->name,
             $manga->started_at?->year,
@@ -272,7 +272,7 @@ class ShareCardContent
      */
     private function fillLiveAction(LiveAction $liveAction): void
     {
-        $this->url = route('live-action.details', $liveAction);
+        $this->url = $liveAction->schemaUrl();
         $this->fillTitle($liveAction, 'film', self::detail([
             $liveAction->mediaType?->name,
             $liveAction->episode_count > 1 ? __(':x episodes', ['x' => $liveAction->episode_count]) : null,

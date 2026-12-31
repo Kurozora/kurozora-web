@@ -3,7 +3,7 @@
         <section class="flex flex-col gap-4 pt-4 pb-4 pl-4 pr-4 bg-secondary rounded-xl">
             <x-segmented-control
                 :label="__('Kind')"
-                :options="['anime' => __('Anime'), 'manga' => __('Manga'), 'games' => __('Games'), 'live-action' => __('Live Action')]"
+                :options="['anime' => __('Anime'), 'manga' => __('Manga'), 'novels' => __('Novels'), 'games' => __('Games'), 'live-action' => __('Live Action')]"
                 :selected="$kind"
                 wire-model="kind"
             />
@@ -68,7 +68,16 @@
                             $isNSFW = \App\Support\EntryPresentation::isAboveViewerTvRating($title);
                         @endphp
 
-                        <x-edit.thumbnail :url="\App\Support\EntryPresentation::firstImage($title, \App\Enums\MediaCollection::Poster, 'anime_poster')" class="w-8 h-11" :is-blurred="$isNSFW" />
+                        <span class="flex items-center justify-center shrink-0 w-8 h-11">
+                            <x-media-artwork class="w-full overflow-hidden" :kind="$libraryKind" fill-style="fill: var(--bg-primary-color);">
+                                <img
+                                    @class(['w-full h-full object-cover', 'blur-sm scale-125' => $isNSFW])
+                                    src="{{ \App\Support\EntryPresentation::firstImage($title, \App\Enums\MediaCollection::Poster, 'anime_poster') }}"
+                                    alt=""
+                                    loading="lazy"
+                                >
+                            </x-media-artwork>
+                        </span>
 
                         <span class="flex flex-col flex-1 min-w-0">
                             <span class="flex flex-wrap items-center gap-x-2 break-words">

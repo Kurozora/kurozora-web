@@ -14,6 +14,7 @@ use App\Enums\Source;
 use App\Enums\Status;
 use App\Enums\TitleType;
 use App\Enums\TvRating;
+use App\Enums\UserLibraryKind;
 use App\Enums\UserLibraryStatus;
 use App\Support\BreadcrumbNode;
 use App\Support\ContributionField;
@@ -118,6 +119,13 @@ class Manga extends KModel implements HasMedia, Sitemapable
     // Table name
     const string TABLE_NAME = 'mangas';
     protected $table = self::TABLE_NAME;
+
+    /**
+     * The media types shown as novels.
+     *
+     * @var int[]
+     */
+    const array NOVEL_TYPES = [TitleType::MangaNovel, TitleType::MangaLightNovel];
 
     /**
      * Translatable attributes.
@@ -361,6 +369,44 @@ class Manga extends KModel implements HasMedia, Sitemapable
     }
 
     /**
+     * The library kind the title is shown under.
+     *
+     * @return int
+     */
+    public function libraryKind(): int
+    {
+        return in_array((int) $this->media_type_id, self::NOVEL_TYPES, true)
+            ? UserLibraryKind::Novel
+            : UserLibraryKind::Manga;
+    }
+
+    /**
+     * The media types that belong to the other library kind.
+     *
+     * @param int $kind
+     *
+     * @return int[]
+     */
+    public static function typesOutsideKind(int $kind): array
+    {
+        return $kind === UserLibraryKind::Novel
+            ? array_values(array_diff(array_keys(TitleType::names('manga')), self::NOVEL_TYPES))
+            : self::NOVEL_TYPES;
+    }
+
+    /**
+     * The search index filter that keeps the titles of the given library kind.
+     *
+     * @param int $kind
+     *
+     * @return string
+     */
+    public static function indexFilter(int $kind): string
+    {
+        return 'media_type_id NOT IN [' . implode(', ', self::typesOutsideKind($kind)) . ']';
+    }
+
+    /**
      * Minimum ratings required to calculate average
      *
      * @return int
@@ -413,7 +459,9 @@ class Manga extends KModel implements HasMedia, Sitemapable
      */
     public function schemaUrl(): string
     {
-        return route('manga.details', $this);
+        return $this->libraryKind() === UserLibraryKind::Novel
+            ? route('novels.details', $this)
+            : route('manga.details', $this);
     }
 
     /**
@@ -423,7 +471,7 @@ class Manga extends KModel implements HasMedia, Sitemapable
      */
     public function schemaKeywordsPrefix(): string
     {
-        return 'manga';
+        return $this->libraryKind() === UserLibraryKind::Novel ? 'novel' : 'manga';
     }
 
     /**
@@ -443,11 +491,9 @@ class Manga extends KModel implements HasMedia, Sitemapable
      */
     public function schemaBreadcrumbParent(): BreadcrumbNode
     {
-        return new BreadcrumbNode(
-            __('Manga'),
-            route('manga.index'),
-            BreadcrumbNode::home(),
-        );
+        return $this->libraryKind() === UserLibraryKind::Novel
+            ? new BreadcrumbNode(__('Novels'), route('novels.index'), BreadcrumbNode::home())
+            : new BreadcrumbNode(__('Manga'), route('manga.index'), BreadcrumbNode::home());
     }
 
     /**
@@ -1077,6 +1123,19 @@ class Manga extends KModel implements HasMedia, Sitemapable
     }
 
     /**
+     * Eloquent builder scope that limits the query to one of the two library kinds.
+     *
+     * @param Builder $query
+     * @param int     $kind
+     *
+     * @return Builder
+     */
+    public function scopeOfLibraryKind(Builder $query, int $kind): Builder
+    {
+        return $query->whereIn(self::TABLE_NAME . '.media_type_id', self::NOVEL_TYPES, not: $kind !== UserLibraryKind::Novel);
+    }
+
+    /**
      * Eloquent builder scope that limits the query to the most popular shows.
      *
      * @param Builder $query
@@ -1252,7 +1311,7 @@ class Manga extends KModel implements HasMedia, Sitemapable
      */
     public function toSitemapTag(): Url|string|array
     {
-        return Url::create(route('manga.details', $this))
+        return Url::create($this->schemaUrl())
             ->setChangeFrequency('daily')
             ->setLastModificationDate($this->updated_at);
     }

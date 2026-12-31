@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\Generators;
 
+use App\Enums\UserLibraryKind;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
@@ -130,7 +131,13 @@ class GenerateSitemap extends Command
                     'manga_staff'     => 'manga.staff',
                     'manga_studios'   => 'manga.studios',
                 ],
-                'select'       => ['id', 'slug', 'updated_at'],
+                'split_streams' => [
+                    Manga::TABLE_NAME => 'novels.details',
+                    'manga_cast'      => 'novels.cast',
+                    'manga_staff'     => 'novels.staff',
+                    'manga_studios'   => 'novels.studios',
+                ],
+                'select'       => ['id', 'slug', 'media_type_id', 'updated_at'],
                 'soft_deletes' => true,
             ],
             Game::class => [
@@ -295,7 +302,9 @@ class GenerateSitemap extends Command
                     $detailsLastmod = $row->latestAiredEpisode->started_at;
                 }
 
-                foreach ($config['streams'] as $streamKey => $routeName) {
+                $isSplit = $row instanceof Manga && $row->libraryKind() === UserLibraryKind::Novel;
+
+                foreach ($config[$isSplit ? 'split_streams' : 'streams'] as $streamKey => $routeName) {
                     $streamXml[$streamKey] .= $this->urlElement(
                         route($routeName, $row),
                         $streamKey === $tableName ? $detailsLastmod : $row->updated_at,
@@ -421,6 +430,7 @@ class GenerateSitemap extends Command
             route('anime.trailers'),
             route('episodes.index'),
             route('manga.index'),
+            route('novels.index'),
             route('games.index'),
             route('games.trailers'),
             route('live-action.index'),
@@ -429,6 +439,7 @@ class GenerateSitemap extends Command
             route('compare.index'),
             route('museum.anime'),
             route('museum.manga'),
+            route('museum.novels'),
             route('museum.games'),
             route('museum.live-action'),
             route('legal.privacy-policy'),

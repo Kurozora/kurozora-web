@@ -49,7 +49,7 @@ class TitleBrowseService
     public function dateColumn(int $kind): string
     {
         return match ($kind) {
-            UserLibraryKind::Anime, UserLibraryKind::Manga, UserLibraryKind::LiveAction => 'started_at',
+            UserLibraryKind::Anime, UserLibraryKind::Manga, UserLibraryKind::Novel, UserLibraryKind::LiveAction => 'started_at',
             UserLibraryKind::Game => 'published_at',
         };
     }
@@ -65,7 +65,7 @@ class TitleBrowseService
     {
         return match ($kind) {
             UserLibraryKind::Anime => 3,
-            UserLibraryKind::Manga => 8,
+            UserLibraryKind::Manga, UserLibraryKind::Novel => 8,
             UserLibraryKind::Game => 14,
             UserLibraryKind::LiveAction => Status::LiveActionCurrentlyAiring,
         };
@@ -140,7 +140,7 @@ class TitleBrowseService
      */
     public function randomAdapted(int $kind, AdaptedAnimeFilter $filter): ?Model
     {
-        return $this->modelClass($kind)::adaptedToAnime($filter)
+        return $this->titles($kind)->adaptedToAnime($filter)
             ->inRandomOrder()
             ->first();
     }

@@ -20,6 +20,7 @@
                             @switch($exploreCategory->type)
                             @case(\App\Enums\ExploreCategoryTypes::ShowsSeason)
                             @case(\App\Enums\ExploreCategoryTypes::LiteraturesSeason)
+                            @case(\App\Enums\ExploreCategoryTypes::NovelsSeason)
                             @case(\App\Enums\ExploreCategoryTypes::GamesSeason)
                             @case(\App\Enums\ExploreCategoryTypes::LiveActionsSeason)
                                 {{ season_of_year(today()->addDays(3))->key . ' ' . today()->addDays(3)->year }}
@@ -46,6 +47,9 @@
                             @break
                             @case(\App\Enums\ExploreCategoryTypes::LiteraturesSeason)
                                 <x-section-nav-link href="{{ route('manga.seasons.year.season', [today()->addDays(3)->year, season_of_year(today()->addDays(3))->key]) }}">{{ __('See All') }}</x-section-nav-link>
+                            @break
+                            @case(\App\Enums\ExploreCategoryTypes::NovelsSeason)
+                                <x-section-nav-link href="{{ route('novels.seasons.year.season', [today()->addDays(3)->year, season_of_year(today()->addDays(3))->key]) }}">{{ __('See All') }}</x-section-nav-link>
                             @break
                             @case(\App\Enums\ExploreCategoryTypes::GamesSeason)
                                 <x-section-nav-link href="{{ route('games.seasons.year.season', [today()->addDays(3)->year, season_of_year(today()->addDays(3))->key]) }}">{{ __('See All') }}</x-section-nav-link>
@@ -107,6 +111,7 @@
                         @endswitch
                     @break
                     @case(\App\Enums\ExploreCategoryTypes::UpcomingLiteratures)
+                    @case(\App\Enums\ExploreCategoryTypes::UpcomingNovels)
                         <div class="flex flex-nowrap gap-4 pl-4 pr-4 snap-mandatory snap-x scroll-pl-4 overflow-x-scroll no-scrollbar xl:safe-area-inset-scroll">
                             @foreach ($exploreCategoryItems as $literature)
                                 <x-lockups.upcoming-lockup :manga="$literature" />
@@ -119,6 +124,13 @@
                     @case(\App\Enums\ExploreCategoryTypes::RecentlyFinishedLiteratures)
                     @case(\App\Enums\ExploreCategoryTypes::ContinuingLiteratures)
                     @case(\App\Enums\ExploreCategoryTypes::LiteraturesSeason)
+                    @case(\App\Enums\ExploreCategoryTypes::Novels)
+                    @case(\App\Enums\ExploreCategoryTypes::MostPopularNovels)
+                    @case(\App\Enums\ExploreCategoryTypes::NewNovels)
+                    @case(\App\Enums\ExploreCategoryTypes::RecentlyUpdateNovels)
+                    @case(\App\Enums\ExploreCategoryTypes::RecentlyFinishedNovels)
+                    @case(\App\Enums\ExploreCategoryTypes::ContinuingNovels)
+                    @case(\App\Enums\ExploreCategoryTypes::NovelsSeason)
                         <x-rows.small-lockup :mangas="$exploreCategoryItems" />
                     @break
                     @case(\App\Enums\ExploreCategoryTypes::UpcomingGames)

@@ -32,6 +32,8 @@
 
         <x-sidebar.row :title="__('Manga')" icon="book" :href="$user ? route('profile.manga.library', $user) : route('mangalist')" :active="request()->routeIs($user ? 'profile.manga.library' : 'mangalist')" :count-key="\App\Enums\UserLibraryKind::Manga" />
 
+        <x-sidebar.row :title="__('Novels')" icon="book_closed" :href="$user ? route('profile.novels.library', $user) : route('novellist')" :active="request()->routeIs($user ? 'profile.novels.library' : 'novellist')" :count-key="\App\Enums\UserLibraryKind::Novel" />
+
         <x-sidebar.row :title="__('Games')" icon="gamecontroller" :href="$user ? route('profile.games.library', $user) : route('gamelist')" :active="request()->routeIs($user ? 'profile.games.library' : 'gamelist')" :count-key="\App\Enums\UserLibraryKind::Game" />
 
         <x-sidebar.row name="live-action" :title="__('Live Action')" icon="film" :href="$user ? route('profile.live-action.library', $user) : route('liveactionlist')" :active="request()->routeIs($user ? 'profile.live-action.library' : 'liveactionlist')" :count-key="\App\Enums\UserLibraryKind::LiveAction" />

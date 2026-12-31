@@ -4,6 +4,7 @@ namespace App\Http\Controllers\API\v1;
 
 use App\Enums\SearchScope;
 use App\Enums\SearchType;
+use App\Enums\UserLibraryKind;
 use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SearchPhrasesRequest;
@@ -152,10 +153,12 @@ class SearchController extends Controller
                     ];
                     break;
                 case SearchType::Literatures:
+                case SearchType::Novels:
                     if ($scope == SearchScope::Library) {
-                        $resource = $this->libraryScopedSearch(Manga::class, $data['query'] ?? '', $request, $data['limit'] ?? 5);
+                        $resource = $this->libraryScopedSearch(Manga::class, $data['query'] ?? '', $request, $data['limit'] ?? 5, $type);
                     } else {
                         $resource = Manga::search($data['query'] ?? '');
+                        $this->limitToKind($type, $resource);
                         $this->filter(Manga::class, $request, $resource);
                         $this->order(Manga::class, $request, $resource);
                         $resource = $resource->paginate($data['limit'] ?? 5)
@@ -164,7 +167,7 @@ class SearchController extends Controller
 
                     $nextPageURL = $this->nextPageUrlFor($request, $resource, $type);
 
-                    $response[SearchType::Literatures] = [
+                    $response[$type] = [
                         'data' => LiteratureResourceIdentity::collection($resource),
                         'next' => empty($nextPageURL) ? null : $nextPageURL
                     ];
@@ -311,6 +314,21 @@ class SearchController extends Controller
         return JSONResult::success([
             'data' => $response
         ]);
+    }
+
+    /**
+     * Keeps manga and novels apart for the clients that tell them apart.
+     *
+     * @param string  $type
+     * @param Builder $resource
+     *
+     * @return void
+     */
+    private function limitToKind(string $type, Builder $resource): void
+    {
+        if ($type === SearchType::Novels || ($type === SearchType::Literatures && UserLibraryKind::separatesNovels())) {
+            $resource->whereNotIn('media_type_id', Manga::typesOutsideKind(SearchType::libraryKind($type)));
+        }
     }
 
     /**
@@ -679,12 +697,14 @@ class SearchController extends Controller
                     $response = $response->merge($resource);
                     break;
                 case SearchType::Literatures:
+                case SearchType::Novels:
                     if ($scope == SearchScope::Library) {
-                        $resource = $this->libraryScopedSuggestions(Manga::class, $data['query'] ?? '', $data['limit'] ?? 5);
+                        $resource = $this->libraryScopedSuggestions(Manga::class, $data['query'] ?? '', $data['limit'] ?? 5, $type);
                     } elseif (trim($query) === '') {
-                        $resource = $this->trendingTitles(Manga::class, 'title', $data['limit'] ?? 5);
+                        $resource = $this->trendingTitles(Manga::class, 'title', $data['limit'] ?? 5, SearchType::libraryKind($type));
                     } else {
                         $resource = collect(Manga::search($query)
+                            ->tap(fn (Builder $search) => $this->limitToKind($type, $search))
                             ->take($data['limit'] ?? 5)
                             ->raw()['hits'])
                             ->map(function (array $item): ?string {
@@ -801,13 +821,17 @@ class SearchController extends Controller
     }
 
     /** Returns a daily-reseeded random order of the top-ranked pool. */
-    private function trendingPool(string $modelClass): Collection
+    private function trendingPool(string $modelClass, ?int $libraryKind = null): Collection
     {
         $seed = now()->format('Y-m-d');
 
         $query = $modelClass::where('rank_total', '!=', 0)
             ->orderBy('rank_total')
             ->take(static::TRENDING_POOL_SIZE);
+
+        if ($libraryKind !== null) {
+            UserLibraryKind::constrain($query, $libraryKind);
+        }
 
         if (method_exists($modelClass, 'translation')) {
             $query->with('translation');
@@ -819,9 +843,9 @@ class SearchController extends Controller
     }
 
     /** Returns the title-ish column of the first entries of a daily-reseeded random sample from the top-ranked pool. */
-    private function trendingTitles(string $modelClass, string $column, int $limit): array
+    private function trendingTitles(string $modelClass, string $column, int $limit, ?int $libraryKind = null): array
     {
-        return $this->trendingPool($modelClass)
+        return $this->trendingPool($modelClass, $libraryKind)
             ->take($limit)
             ->map(fn ($model) => $model->{$column})
             ->filter()
@@ -892,7 +916,9 @@ class SearchController extends Controller
      */
     public function filters(): JsonResponse
     {
-        $values = IndexedValues::of([Anime::class, Manga::class, Game::class, LiveAction::class, Platform::class]);
+        $mangaKind = UserLibraryKind::separatesNovels() ? UserLibraryKind::Manga : null;
+        $values = IndexedValues::of([Anime::class, Manga::class, Game::class, LiveAction::class, Platform::class], $mangaKind);
+        $novelValues = IndexedValues::of([Manga::class], UserLibraryKind::Novel)[Manga::class];
 
         return JSONResult::success([
             'data' => [
@@ -904,6 +930,10 @@ class SearchController extends Controller
                 SearchType::Literatures => [
                     'textLanguages' => $values[Manga::class]['text_languages'],
                     'countries' => $values[Manga::class]['country_id'],
+                ],
+                SearchType::Novels => [
+                    'textLanguages' => $novelValues['text_languages'],
+                    'countries' => $novelValues['country_id'],
                 ],
                 SearchType::Games => [
                     'audioLanguages' => $values[Game::class]['audio_languages'],
@@ -953,7 +983,7 @@ class SearchController extends Controller
     }
 
     /** Searches the user's library for the given trackable class. */
-    protected function libraryScopedSearch(string $modelClass, string $query, SearchRequest $request, int $limit): LengthAwarePaginator
+    protected function libraryScopedSearch(string $modelClass, string $query, SearchRequest $request, int $limit, string $type = ''): LengthAwarePaginator
     {
         $page = max(1, (int) $request->input('page', 1));
         $tvRating = $request->tvRating();
@@ -972,6 +1002,7 @@ class SearchController extends Controller
         $search = $modelClass::search($query)
             ->options(['attributesToRetrieve' => ['id']])
             ->whereIn('id', $libraryIds);
+        $this->limitToKind($type, $search);
         $this->filter($modelClass, $request, $search);
 
         if ($tvRating > 0) {
@@ -1024,7 +1055,7 @@ class SearchController extends Controller
     }
 
     /** Returns suggestion titles for the user's library. */
-    protected function libraryScopedSuggestions(string $modelClass, string $query, int $limit): array
+    protected function libraryScopedSuggestions(string $modelClass, string $query, int $limit, string $type = ''): array
     {
         $libraryIds = UserLibrary::where('user_id', auth()->id())
             ->where('trackable_type', $modelClass)
@@ -1042,6 +1073,7 @@ class SearchController extends Controller
         $hits = $modelClass::search($query)
             ->options(['attributesToRetrieve' => ['id', 'title']])
             ->when($tvRating > 0, fn (Builder $search) => $search->where('tv_rating_id', ['<=', $tvRating]))
+            ->tap(fn (Builder $search) => $this->limitToKind($type, $search))
             ->take($cap)
             ->raw()['hits'] ?? [];
 

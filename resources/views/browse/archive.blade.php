@@ -66,6 +66,9 @@
                                                 @case (\App\Enums\UserLibraryKind::Manga)
                                                     <x-simple-link href="{{ route('manga.seasons.year.season', [$year, $seasonOfYear]) }}" wire:navigate>{{ $seasonOfYear }}</x-simple-link>
                                                     @break
+                                                @case (\App\Enums\UserLibraryKind::Novel)
+                                                    <x-simple-link href="{{ route('novels.seasons.year.season', [$year, $seasonOfYear]) }}" wire:navigate>{{ $seasonOfYear }}</x-simple-link>
+                                                    @break
                                                 @case (\App\Enums\UserLibraryKind::Game)
                                                     <x-simple-link href="{{ route('games.seasons.year.season', [$year, $seasonOfYear]) }}" wire:navigate>{{ $seasonOfYear }}</x-simple-link>
                                                     @break

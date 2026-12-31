@@ -210,7 +210,7 @@ class EditForm extends EntryEditForm
      */
     protected function detailsURL(): string
     {
-        return route('live-action.details', $this->entry->refresh());
+        return $this->entry->refresh()->schemaUrl();
     }
 
     /**

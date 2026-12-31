@@ -105,13 +105,12 @@ final class MentionableType extends Enum
         return match ($this->value) {
             self::User => route('profile.details', $model->slug),
             self::Anime => route('anime.details', $model->slug),
-            self::Manga => route('manga.details', $model->slug),
+            self::Manga, self::LiveAction => $model->schemaUrl(),
             self::Game => route('games.details', $model->slug),
             self::Character => route('characters.details', $model->slug),
             self::Person => route('people.details', $model->slug),
             self::Studio => route('studios.details', $model->slug),
             self::Song => route('songs.details', $model->slug),
-            self::LiveAction => route('live-action.details', $model->slug),
         };
     }
 

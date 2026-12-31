@@ -30,7 +30,7 @@
 
                         <div class="flex flex-wrap flex-1 justify-end items-center w-full">
                             @auth
-                                @if (in_array($chartKind, [App\Enums\ChartKind::Anime, App\Enums\ChartKind::Games, App\Enums\ChartKind::Manga]))
+                                @if (in_array($chartKind, [App\Enums\ChartKind::Anime, App\Enums\ChartKind::Games, App\Enums\ChartKind::Manga, App\Enums\ChartKind::Novels, App\Enums\ChartKind::LiveAction]))
                                     <x-toggle-button data-charts-library-toggle title="{{ __('Dim library') }}" aria-label="{{ __('Dim library') }}">
                                         <span data-charts-library-icon-off>@svg('rectangle_stack_fill', 'fill-current', ['width' => '16'])</span>
                                         <span data-charts-library-icon-on hidden>@svg('rectangle_stack_slash_fill', 'fill-current', ['width' => '16'])</span>

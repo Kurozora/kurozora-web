@@ -9,6 +9,7 @@ use App\Enums\UserLibraryStatus;
 use App\Models\Episode;
 use App\Models\Genre;
 use App\Models\LiveAction;
+use App\Models\Manga;
 use App\Models\Recap;
 use App\Models\Song;
 use App\Models\Theme;
@@ -122,9 +123,14 @@ class SidebarPinService
      */
     public function libraryCounts(User $user): array
     {
-        $rows = UserLibrary::where('user_id', '=', $user->id)
-            ->selectRaw('trackable_type, status, count(*) as title_count')
-            ->groupBy('trackable_type', 'status')
+        $library = UserLibrary::TABLE_NAME;
+        $rows = UserLibraryKind::selectKind(
+            UserLibrary::where($library . '.user_id', '=', $user->id),
+            $library . '.trackable_type',
+            $library . '.trackable_id'
+        )
+            ->selectRaw("$library.trackable_type, $library.status, count(*) as title_count")
+            ->groupBy($library . '.trackable_type', 'is_novel', $library . '.status')
             ->toBase()
             ->get();
         $counts = [];
@@ -138,9 +144,9 @@ class SidebarPinService
         }
 
         foreach ($rows as $row) {
-            $kind = UserLibraryKind::fromMorphClass($row->trackable_type);
+            $kind = UserLibraryKind::fromRow($row, $row->trackable_type);
             $counts[$kind] += (int) $row->title_count;
-            $counts[$kind . '.' . $row->status] = (int) $row->title_count;
+            $counts[$kind . '.' . $row->status] += (int) $row->title_count;
         }
 
         return $counts;
@@ -174,6 +180,9 @@ class SidebarPinService
                 UserLibraryKind::Manga => $user
                     ? route('profile.manga.library', $parameters, absolute: false)
                     : route('mangalist', $parameters, absolute: false),
+                UserLibraryKind::Novel => $user
+                    ? route('profile.novels.library', $parameters, absolute: false)
+                    : route('novellist', $parameters, absolute: false),
                 UserLibraryKind::Game => $user
                     ? route('profile.games.library', $parameters, absolute: false)
                     : route('gamelist', $parameters, absolute: false),
@@ -197,6 +206,10 @@ class SidebarPinService
      */
     public function url(Model $model): string
     {
+        if ($model instanceof LiveAction || $model instanceof Manga) {
+            return parse_url($model->schemaUrl(), PHP_URL_PATH);
+        }
+
         $kind = SidebarPinKind::fromModel($model);
 
         return $kind->url((string) $model->{$kind->keyColumn()});
@@ -224,6 +237,7 @@ class SidebarPinService
                 ? json_encode($this->musicLinks($model), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)
                 : null,
             'data-catalog-artwork' => $artwork === null ? null : json_encode($artwork, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+            'data-catalog-library-kind' => $model instanceof Manga ? $model->libraryKind() : null,
             'data-catalog-status' => $libraryEntry?->status,
             'data-catalog-hidden' => $libraryEntry?->is_hidden ? '' : null,
         ], fn (mixed $value) => $value !== null);
@@ -520,7 +534,7 @@ class SidebarPinService
         }
 
         return match ($libraryKind) {
-            UserLibraryKind::Manga => UserLibraryStatus::getMangaDescription($status),
+            UserLibraryKind::Manga, UserLibraryKind::Novel => UserLibraryStatus::getMangaDescription($status),
             UserLibraryKind::Game => UserLibraryStatus::getGameDescription($status),
             default => UserLibraryStatus::getAnimeDescription($status),
         };

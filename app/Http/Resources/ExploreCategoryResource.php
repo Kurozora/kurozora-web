@@ -61,6 +61,7 @@ class ExploreCategoryResource extends JsonResource
         return match ($this->resource->type) {
             ExploreCategoryTypes::ShowsSeason,
             ExploreCategoryTypes::LiteraturesSeason,
+            ExploreCategoryTypes::NovelsSeason,
             ExploreCategoryTypes::GamesSeason,
             ExploreCategoryTypes::LiveActionsSeason => season_of_year(today()->addDays(3))->key . ' ' . today()->addDays(3)->year,
             default => $this->resource->title,
@@ -184,6 +185,14 @@ class ExploreCategoryResource extends JsonResource
             case ExploreCategoryTypes::LiteraturesSeason:
             case ExploreCategoryTypes::MostPopularLiteratures:
             case ExploreCategoryTypes::UpcomingLiteratures:
+            case ExploreCategoryTypes::Novels:
+            case ExploreCategoryTypes::NewNovels:
+            case ExploreCategoryTypes::RecentlyUpdateNovels:
+            case ExploreCategoryTypes::RecentlyFinishedNovels:
+            case ExploreCategoryTypes::ContinuingNovels:
+            case ExploreCategoryTypes::NovelsSeason:
+            case ExploreCategoryTypes::MostPopularNovels:
+            case ExploreCategoryTypes::UpcomingNovels:
                 return [
                     'literatures' => [
                         'data' => LiteratureResourceIdentity::collection($this->resource

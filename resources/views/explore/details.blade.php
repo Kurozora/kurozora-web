@@ -26,6 +26,13 @@
             @case(\App\Enums\ExploreCategoryTypes::Literatures)
                 {{ __('Explore the latest :x manga only on :y, the largest, free online anime, manga, game & music database in the world.', ['x' => $exploreCategory->title, 'y' => config('app.name')]) }} {{ $exploreCategory->description }}
                 @break
+            @case(\App\Enums\ExploreCategoryTypes::MostPopularNovels)
+            @case(\App\Enums\ExploreCategoryTypes::UpcomingNovels)
+            @case(\App\Enums\ExploreCategoryTypes::NewNovels)
+            @case(\App\Enums\ExploreCategoryTypes::RecentlyUpdateNovels)
+            @case(\App\Enums\ExploreCategoryTypes::Novels)
+                {{ __('Explore the latest :x novels only on :y, the largest, free online anime, manga, game & music database in the world.', ['x' => $exploreCategory->title, 'y' => config('app.name')]) }} {{ $exploreCategory->description }}
+                @break
             @case(\App\Enums\ExploreCategoryTypes::MostPopularGames)
             @case(\App\Enums\ExploreCategoryTypes::UpcomingGames)
             @case(\App\Enums\ExploreCategoryTypes::NewGames)
@@ -94,6 +101,14 @@
                         @case(\App\Enums\ExploreCategoryTypes::ContinuingLiteratures)
                         @case(\App\Enums\ExploreCategoryTypes::LiteraturesSeason)
                         @case(\App\Enums\ExploreCategoryTypes::Literatures)
+                        @case(\App\Enums\ExploreCategoryTypes::MostPopularNovels)
+                        @case(\App\Enums\ExploreCategoryTypes::UpcomingNovels)
+                        @case(\App\Enums\ExploreCategoryTypes::NewNovels)
+                        @case(\App\Enums\ExploreCategoryTypes::RecentlyUpdateNovels)
+                        @case(\App\Enums\ExploreCategoryTypes::RecentlyFinishedNovels)
+                        @case(\App\Enums\ExploreCategoryTypes::ContinuingNovels)
+                        @case(\App\Enums\ExploreCategoryTypes::NovelsSeason)
+                        @case(\App\Enums\ExploreCategoryTypes::Novels)
                             <x-rows.small-lockup :mangas="$items" :is-row="false" />
                             @break
                         @case(\App\Enums\ExploreCategoryTypes::MostPopularGames)

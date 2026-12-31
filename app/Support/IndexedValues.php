@@ -30,16 +30,18 @@ final class IndexedValues
      * The values each attribute of the given models has in the search index.
      *
      * @param string[] $modelClasses
+     * @param int|null $kind
      *
      * @return array[]
      * @throws ExceptionInterface
      */
-    public static function of(array $modelClasses): array
+    public static function of(array $modelClasses, ?int $kind = null): array
     {
         $queries = array_map(
             fn (string $modelClass) => (new SearchQuery())
                 ->setIndexUid((new $modelClass)->searchableAs())
                 ->setQuery('')
+                ->setFilter(self::kindFilter($modelClass, $kind))
                 ->setFacets(self::ATTRIBUTES[$modelClass])
                 ->setLimit(0),
             $modelClasses
@@ -81,5 +83,18 @@ final class IndexedValues
 
             return $none;
         }
+    }
+
+    /**
+     * The index filter that keeps the manga or the novels.
+     *
+     * @param string   $modelClass
+     * @param int|null $kind
+     *
+     * @return string[]
+     */
+    private static function kindFilter(string $modelClass, ?int $kind): array
+    {
+        return $modelClass === Manga::class && $kind !== null ? [Manga::indexFilter($kind)] : [];
     }
 }

@@ -22,6 +22,7 @@
                 <x-rows.small-lockup :games="$models" :shows-schedule="true" :is-row="false" />
                 @break
             @case(\App\Enums\ScheduleKind::Manga)
+            @case(\App\Enums\ScheduleKind::Novel)
                 <x-rows.small-lockup :mangas="$models" :shows-schedule="true" :is-row="false" />
                 @break
             @case(\App\Enums\ScheduleKind::LiveAction)

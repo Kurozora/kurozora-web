@@ -11,6 +11,7 @@
     $isOwner = $display->isOwner;
     $favoritesURL = match ($kind) {
         UserLibraryKind::Manga => route('profile.manga.favorites', $user),
+        UserLibraryKind::Novel => route('profile.novels.favorites', $user),
         UserLibraryKind::Game => route('profile.games.favorites', $user),
         UserLibraryKind::LiveAction => route('profile.live-action.favorites', $user),
         default => route('profile.anime.favorites', $user),

@@ -21,7 +21,7 @@
 
     <main>
         <x-back-link
-            :url="route('live-action.details', $liveAction)"
+            :url="$liveAction->schemaUrl()"
             :label="$liveAction->title"
             :title="__('Edit')"
         >

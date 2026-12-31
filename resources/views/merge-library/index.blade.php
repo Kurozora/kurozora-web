@@ -72,6 +72,7 @@
                         const statusArrayMap = {
                             'Anime': {{ json_encode(\App\Enums\UserLibraryStatus::asAnimeSelectArray()) }},
                             'Manga': {{ json_encode(\App\Enums\UserLibraryStatus::asMangaSelectArray()) }},
+                            'Novel': {{ json_encode(\App\Enums\UserLibraryStatus::asMangaSelectArray()) }},
                             'Game': {{ json_encode(\App\Enums\UserLibraryStatus::asGameSelectArray()) }},
                             'LiveAction': {{ json_encode(\App\Enums\UserLibraryStatus::asAnimeSelectArray()) }}
                         }

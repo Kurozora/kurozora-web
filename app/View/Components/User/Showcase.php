@@ -157,6 +157,7 @@ class Showcase extends Component
 
         return match ($this->kind($this->favorites->first())) {
             UserLibraryKind::Manga => route('profile.manga.favorites', $this->user),
+            UserLibraryKind::Novel => route('profile.novels.favorites', $this->user),
             UserLibraryKind::Game => route('profile.games.favorites', $this->user),
             UserLibraryKind::LiveAction => route('profile.live-action.favorites', $this->user),
             default => route('profile.anime.favorites', $this->user),
@@ -187,6 +188,7 @@ class Showcase extends Component
 
         return match ($kind) {
             UserLibraryKind::Manga => route('profile.manga.library', $parameters),
+            UserLibraryKind::Novel => route('profile.novels.library', $parameters),
             UserLibraryKind::Game => route('profile.games.library', $parameters),
             UserLibraryKind::LiveAction => route('profile.live-action.library', $parameters),
             default => route('profile.anime.library', $parameters),
@@ -271,7 +273,7 @@ class Showcase extends Component
         return [
             __('Days') => number_format($days, $days > 0 && $days < 10 ? 1 : 0),
             match ($kind) {
-                UserLibraryKind::Manga => __('Chapters'),
+                UserLibraryKind::Manga, UserLibraryKind::Novel => __('Chapters'),
                 UserLibraryKind::Game => __('Games'),
                 default => __('Episodes'),
             } => number_format($totals['count']),

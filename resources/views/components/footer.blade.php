@@ -64,6 +64,22 @@
                     <li class="mt-2">
                         <x-footer-link href="{{ route('manga.adapted') }}" wire:navigate>{{ __('Manga Adapted to Anime') }}</x-footer-link>
                     </li>
+
+                    <li class="mt-2">
+                        <x-footer-link href="{{ route('novels.index') }}" wire:navigate>{{ __('Novels') }}</x-footer-link>
+                    </li>
+
+                    <li class="mt-2">
+                        <x-footer-link href="{{ route('novels.upcoming.index') }}" wire:navigate>{{ __('Upcoming Novels') }}</x-footer-link>
+                    </li>
+
+                    <li class="mt-2">
+                        <x-footer-link href="{{ route('museum.novels') }}" wire:navigate>{{ __('Novels Museum') }}</x-footer-link>
+                    </li>
+
+                    <li class="mt-2">
+                        <x-footer-link href="{{ route('novels.adapted') }}" wire:navigate>{{ __('Novels Adapted to Anime') }}</x-footer-link>
+                    </li>
                 </ul>
             </div>
 

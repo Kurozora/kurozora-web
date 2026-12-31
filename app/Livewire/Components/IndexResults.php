@@ -198,7 +198,8 @@ class IndexResults extends Component
                 ->letter('original_name'),
         };
 
-        if (isset($this->parameters['kind'])) {
+        // Guests keep titles under the kind they saved them with.
+        if (isset($this->parameters['kind']) && $this->listing !== 'guest-library') {
             $searchIndex->libraryKind($this->parameters['kind']);
         }
 

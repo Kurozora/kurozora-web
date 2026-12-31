@@ -25,6 +25,7 @@
                 @break
 
             @case (\App\Enums\UserLibraryKind::Manga)
+            @case (\App\Enums\UserLibraryKind::Novel)
                 <x-section-nav class="pt-4 xl:safe-area-inset-scroll">
                     <x-slot:title>
                         {{ __('Cast') }}

@@ -71,6 +71,7 @@ class SeasonsSection extends Component
             UserLibraryKind::LiveAction => route('live-action.seasons.year.season.section', [$year, $seasonKey, 'mediaType' => $mediaType->value], false),
             UserLibraryKind::Game => route('games.seasons.year.season.section', [$year, $seasonKey, 'mediaType' => $mediaType->value], false),
             UserLibraryKind::Manga => route('manga.seasons.year.season.section', [$year, $seasonKey, 'mediaType' => $mediaType->value], false),
+            UserLibraryKind::Novel => route('novels.seasons.year.season.section', [$year, $seasonKey, 'mediaType' => $mediaType->value], false),
             default => route('anime.seasons.year.season.section', [$year, $seasonKey, 'mediaType' => $mediaType->value], false),
         };
     }

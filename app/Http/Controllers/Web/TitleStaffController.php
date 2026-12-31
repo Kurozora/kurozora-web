@@ -48,6 +48,7 @@ class TitleStaffController extends Controller
             'canonicalUrl' => match ($kind) {
                 UserLibraryKind::Anime => route('anime.staff', $title),
                 UserLibraryKind::Manga => route('manga.staff', $title),
+                UserLibraryKind::Novel => route('novels.staff', $title),
                 UserLibraryKind::Game => route('games.staff', $title),
                 UserLibraryKind::LiveAction => route('live-action.staff', $title),
             },

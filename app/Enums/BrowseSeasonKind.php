@@ -9,6 +9,7 @@ use BenSampo\Enum\Enum;
  * @method static BrowseSeasonKind Manga()
  * @method static BrowseSeasonKind Game()
  * @method static BrowseSeasonKind LiveAction()
+ * @method static BrowseSeasonKind Novel()
  */
 final class BrowseSeasonKind extends Enum
 {
@@ -16,4 +17,5 @@ final class BrowseSeasonKind extends Enum
     const int Manga =   1;
     const int Game =    2;
     const int LiveAction = 3;
+    const int Novel = 5;
 }

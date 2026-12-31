@@ -3,6 +3,7 @@
 namespace App\Enums;
 
 use BenSampo\Enum\Enum;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * @method static ChartKind Anime()
@@ -11,6 +12,7 @@ use BenSampo\Enum\Enum;
  * @method static ChartKind Games()
  * @method static ChartKind LiveAction()
  * @method static ChartKind Manga()
+ * @method static ChartKind Novels()
  * @method static ChartKind People()
  * @method static ChartKind Songs()
  * @method static ChartKind Studios()
@@ -23,6 +25,7 @@ final class ChartKind extends Enum
     const string Games = 'games';
     const string LiveAction = 'live-action';
     const string Manga = 'manga';
+    const string Novels = 'novels';
     const string People = 'people';
     const string Songs = 'songs';
     const string Studios = 'studios';
@@ -39,10 +42,26 @@ final class ChartKind extends Enum
         return match ($kind) {
             self::Anime => UserLibraryKind::Anime,
             self::Manga => UserLibraryKind::Manga,
+            self::Novels => UserLibraryKind::Novel,
             self::Games => UserLibraryKind::Game,
             self::LiveAction => UserLibraryKind::LiveAction,
             default => null,
         };
+    }
+
+    /**
+     * Limit the query to the titles the given chart lists.
+     *
+     * @param Builder $query
+     * @param string  $kind
+     *
+     * @return Builder
+     */
+    public static function constrain(Builder $query, string $kind): Builder
+    {
+        $libraryKind = self::libraryKind($kind);
+
+        return $libraryKind === null ? $query : UserLibraryKind::constrain($query, $libraryKind);
     }
 
     /**

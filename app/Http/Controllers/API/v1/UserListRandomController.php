@@ -85,7 +85,7 @@ class UserListRandomController extends Controller
 
         return JSONResult::success([
             'data' => match ($kind) {
-                UserLibraryKind::Manga => LiteratureResourceIdentity::collection($titles),
+                UserLibraryKind::Manga, UserLibraryKind::Novel => LiteratureResourceIdentity::collection($titles),
                 UserLibraryKind::Game => GameResourceIdentity::collection($titles),
                 UserLibraryKind::LiveAction => LiveActionResourceIdentity::collection($titles),
                 default => AnimeResourceIdentity::collection($titles),

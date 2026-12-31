@@ -263,6 +263,7 @@ class LibraryResults extends IndexResults
         $title = new $this->model;
         $title->forceFill([
             'slug' => '__slug__',
+            'media_type_id' => $this->kind() === UserLibraryKind::Novel ? TitleType::MangaLightNovel : null,
         ]);
         $translation = new ($title->getTranslationModelName());
         $translation->forceFill([
@@ -294,13 +295,13 @@ class LibraryResults extends IndexResults
 
         $typeColumn = $this->model::TABLE_NAME . '.media_type_id';
         $titles = $this->owner !== null
-            ? $this->owner->whereTracked($this->model)
+            ? UserLibraryKind::constrain($this->owner->whereTracked($this->model), $this->kind())
                 ->withoutIgnoreList()
                 ->when(!$this->isSingleList(), function ($query) {
                     $query->where(UserLibrary::TABLE_NAME . '.status', '=', $this->parameters['status']);
                 })
             : $this->model::whereIn($this->model::TABLE_NAME . '.slug', $this->parameters['slugs']);
-        $counts = UserLibraryKind::constrain($titles, $this->kind())->toBase()
+        $counts = $titles->toBase()
             ->selectRaw($typeColumn . ', COUNT(*) as title_count')
             ->groupBy($typeColumn)
             ->pluck('title_count', 'media_type_id');

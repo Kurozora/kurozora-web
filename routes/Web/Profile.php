@@ -298,7 +298,32 @@ Route::prefix('/profile')
 //                            ->name('.reminders');
                     });
 
-                Route::get('/achievements', [AchievementController::class, 'index'])
+                Route::prefix('/novels')
+                    ->name('.novels')
+                    ->group(function () {
+                        Route::get('/', [LibraryController::class, 'show'])
+                            ->defaults('kind', UserLibraryKind::Novel)
+                            ->name('.library');
+
+                        Route::get('/random', [LibraryController::class, 'random'])
+                            ->defaults('kind', UserLibraryKind::Novel)
+                            ->name('.library.random');
+
+                        Route::get('/titles', [LibraryController::class, 'titles'])
+                            ->defaults('kind', UserLibraryKind::Novel)
+                            ->middleware('throttle:api.library')
+                            ->name('.library.titles');
+
+                        Route::get('/favorites', [FavoriteController::class, 'index'])
+                            ->defaults('kind', UserLibraryKind::Novel)
+                            ->name('.favorites');
+
+                        Route::get('/favorites/random', [FavoriteController::class, 'random'])
+                            ->defaults('kind', UserLibraryKind::Novel)
+                            ->name('.favorites.random');
+                    });
+
+                Route::get('/achievements',[AchievementController::class, 'index'])
                     ->name('.achievements');
 
                 Route::get('/followers', [FollowerController::class, 'index'])
@@ -337,6 +362,10 @@ Route::prefix('/profile')
  Route::get('/mangalist/{user?}', [LibraryController::class, 'index'])
     ->defaults('kind', UserLibraryKind::Manga)
     ->name('mangalist');
+
+ Route::get('/novellist/{user?}', [LibraryController::class, 'index'])
+    ->defaults('kind', UserLibraryKind::Novel)
+    ->name('novellist');
 
  Route::get('/gamelist/{user?}', [LibraryController::class, 'index'])
     ->defaults('kind', UserLibraryKind::Game)

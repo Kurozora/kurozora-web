@@ -28,7 +28,7 @@
         @if ($liveAction->is_nsfw)
             <meta name="rating" content="adult" />
         @endif
-        <link rel="canonical" href="{{ route('live-action.details', $liveAction) }}">
+        <link rel="canonical" href="{{ $liveAction->schemaUrl() }}">
         <x-misc.schema :data="$schema" />
     </x-slot:meta>
 
@@ -465,26 +465,26 @@
                     </div>
                 </section>
 
-                <x-cast-section :kind="\App\Enums\UserLibraryKind::LiveAction" :model="$liveAction" />
+                <x-cast-section :kind="$kind" :model="$liveAction" />
 
-                <x-staff-section :kind="\App\Enums\UserLibraryKind::LiveAction" :model="$liveAction" />
+                <x-staff-section :kind="$kind" :model="$liveAction" />
 
-                <x-songs-section :kind="\App\Enums\UserLibraryKind::LiveAction" :model="$liveAction" />
+                <x-songs-section :kind="$kind" :model="$liveAction" />
 
-                <x-studios-section :kind="\App\Enums\UserLibraryKind::LiveAction" :model="$liveAction" />
+                <x-studios-section :kind="$kind" :model="$liveAction" />
 
                 <div class="bg-tinted">
                     @if (!empty($studio))
-                        <x-more-by-studio-section :kind="\App\Enums\UserLibraryKind::LiveAction" :model="$liveAction" :studio="$studio" />
+                        <x-more-by-studio-section :kind="$kind" :model="$liveAction" :studio="$studio" />
                     @endif
 
-                    <x-relations-section :kind="\App\Enums\UserLibraryKind::LiveAction" :related-kind="\App\Enums\UserLibraryKind::LiveAction" :model="$liveAction" />
+                    <x-relations-section :kind="$kind" :related-kind="\App\Enums\UserLibraryKind::LiveAction" :model="$liveAction" />
 
-                    <x-relations-section :kind="\App\Enums\UserLibraryKind::LiveAction" :related-kind="\App\Enums\UserLibraryKind::Anime" :model="$liveAction" />
+                    <x-relations-section :kind="$kind" :related-kind="\App\Enums\UserLibraryKind::Anime" :model="$liveAction" />
 
-                    <x-relations-section :kind="\App\Enums\UserLibraryKind::LiveAction" :related-kind="\App\Enums\UserLibraryKind::Manga" :model="$liveAction" />
+                    <x-relations-section :kind="$kind" :related-kind="\App\Enums\UserLibraryKind::Manga" :model="$liveAction" />
 
-                    <x-relations-section :kind="\App\Enums\UserLibraryKind::LiveAction" :related-kind="\App\Enums\UserLibraryKind::Game" :model="$liveAction" />
+                    <x-relations-section :kind="$kind" :related-kind="\App\Enums\UserLibraryKind::Game" :model="$liveAction" />
 
                     @if (!empty($liveAction->copyright))
                         <section class="border-t border-primary xl:safe-area-inset">

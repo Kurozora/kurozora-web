@@ -162,7 +162,7 @@ class LibraryController extends Controller
 
         // Get data collection
         $resourceData = match ($kind) {
-            UserLibraryKind::Manga => ['literatures' => LiteratureResourceBasic::collection($items)],
+            UserLibraryKind::Manga, UserLibraryKind::Novel => ['literatures' => LiteratureResourceBasic::collection($items)],
             UserLibraryKind::Game => ['games' => GameResourceBasic::collection($items)],
             UserLibraryKind::LiveAction => ['liveActions' => LiveActionResourceBasic::collection($items)],
             default => ['shows' => AnimeResourceBasic::collection($items)],
@@ -403,7 +403,7 @@ class LibraryController extends Controller
         $remindersTable = UserReminder::TABLE_NAME;
 
         // Only `user_libraries` soft-deletes.
-        return UserLibrary::leftJoin($ratingsTable, function ($join) use ($ratingsTable, $libraryTable) {
+        $query = UserLibrary::leftJoin($ratingsTable, function ($join) use ($ratingsTable, $libraryTable) {
             $join->on($ratingsTable . '.user_id', '=', $libraryTable . '.user_id')
                 ->on($ratingsTable . '.model_id', '=', $libraryTable . '.trackable_id')
                 ->on($ratingsTable . '.model_type', '=', $libraryTable . '.trackable_type');
@@ -433,6 +433,8 @@ class LibraryController extends Controller
                 $remindersTable . '.id as reminder_id',
                 $remindersTable . '.created_at as reminded_at',
             ]);
+
+        return UserLibraryKind::selectKind($query, $libraryTable . '.trackable_type', $libraryTable . '.trackable_id');
     }
 
     /**
@@ -993,7 +995,7 @@ class LibraryController extends Controller
 
         return [
             'id' => (string) $row->id,
-            'kind' => UserLibraryKind::fromMorphClass($row->trackable_type),
+            'kind' => UserLibraryKind::fromRow($row, $row->trackable_type),
             'trackableID' => (string) $row->trackable_id,
             'status' => (int) $row->status,
             'rewatchCount' => (int) $row->rewatch_count,

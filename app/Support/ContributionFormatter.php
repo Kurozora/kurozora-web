@@ -396,9 +396,8 @@ final class ContributionFormatter
 
         return match (true) {
             $title instanceof Anime => route('anime.details', $title),
-            $title instanceof Manga => route('manga.details', $title),
+            $title instanceof Manga, $title instanceof LiveAction => $title->schemaUrl(),
             $title instanceof Game => route('games.details', $title),
-            $title instanceof LiveAction => route('live-action.details', $title),
             $title instanceof Person => route('people.details', $title),
             $title instanceof Character => route('characters.details', $title),
             $title instanceof Season => route('seasons.episodes', $title),

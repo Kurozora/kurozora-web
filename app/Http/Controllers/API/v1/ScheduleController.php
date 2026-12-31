@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\API\v1;
 
 use App\Enums\ScheduleKind;
+use App\Enums\UserLibraryKind;
 use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GetScheduleRequest;
@@ -14,8 +15,8 @@ use App\Models\LiveAction;
 use App\Models\Manga;
 use Carbon\Carbon;
 use DB;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
-use InvalidArgumentException;
 
 class ScheduleController extends Controller
 {
@@ -34,10 +35,10 @@ class ScheduleController extends Controller
 
         $libraryKind = ScheduleKind::fromValue((int) $data['type']);
         $schedule = match ($libraryKind->value) {
-            ScheduleKind::Game => $this->fetchSchedule(Game::class, $dateRanges),
-            ScheduleKind::Manga => $this->fetchSchedule(Manga::class, $dateRanges),
+            ScheduleKind::Game => $this->fetchSchedule($this->queryGameSchedule($dateRanges), Game::class),
+            ScheduleKind::Manga, ScheduleKind::Novel => $this->fetchSchedule(UserLibraryKind::constrain($this->queryMangaSchedule($dateRanges), $libraryKind->value), Manga::class),
             ScheduleKind::LiveAction => $this->fetchLiveActionSchedule(array_column($dateRanges, 'date')),
-            default => $this->fetchSchedule(Anime::class, $dateRanges),
+            default => $this->fetchSchedule($this->queryAnimeSchedule($dateRanges), Anime::class),
         };
 
         return JSONResult::success([
@@ -68,15 +69,16 @@ class ScheduleController extends Controller
         ], $dates);
     }
 
-    private function fetchSchedule(string $model, array $dateRanges): array
+    /**
+     * Returns the titles of the given query grouped by the days they release on.
+     *
+     * @param Builder $query
+     * @param string  $model
+     *
+     * @return array
+     */
+    private function fetchSchedule(Builder $query, string $model): array
     {
-        $query = match ($model) {
-            Anime::class => $this->queryAnimeSchedule($dateRanges),
-            Manga::class => $this->queryMangaSchedule($dateRanges),
-            Game::class => $this->queryGameSchedule($dateRanges),
-            default => throw new InvalidArgumentException('Unsupported model type'),
-        };
-
         return $query->get()
             ->groupBy('grouping_date')
             ->map(fn($models, $groupingDate) => [

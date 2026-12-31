@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\API\v1;
 
 use App\Enums\AdaptedAnimeFilter;
-use App\Enums\BrowseSeasonKind;
 use App\Enums\MediaCollection;
 use App\Enums\SearchScope;
 use App\Enums\SearchType;
+use App\Enums\UserLibraryKind;
 use App\Events\ModelViewed;
 use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
@@ -68,8 +68,8 @@ class MangaController extends Controller
             $request->merge([
                 'scope' => SearchScope::Kurozora,
                 'types' => [
-                    SearchType::Literatures
-                ]
+                    (int) $request->route('kind') === UserLibraryKind::Novel ? SearchType::Novels : SearchType::Literatures
+                ],
             ]);
             // Convert request type
             $app = app();
@@ -328,7 +328,7 @@ class MangaController extends Controller
     {
         // Override parameters
         $request->merge([
-            'kind' => BrowseSeasonKind::Manga
+            'kind' => (int) $request->route('kind'),
         ]);
 
         // Convert request type
@@ -775,7 +775,7 @@ class MangaController extends Controller
     {
         $data = $request->validated();
 
-        $manga = Manga::upcoming(-1, nsfwAllowed: true)
+        $manga = UserLibraryKind::constrain(Manga::upcoming(-1, nsfwAllowed: true), (int) $request->route('kind'))
             ->cursorPaginate($data['limit'] ?? 25);
 
         // Get next page url minus domain
@@ -801,7 +801,7 @@ class MangaController extends Controller
             ? AdaptedAnimeFilter::fromValue((int) $data['filter'])
             : AdaptedAnimeFilter::Airing();
 
-        $manga = Manga::adaptedToAnime($filter)
+        $manga = UserLibraryKind::constrain(Manga::adaptedToAnime($filter), (int) $request->route('kind'))
             ->orderBy(Manga::TABLE_NAME . '.id')
             ->cursorPaginate($data['limit'] ?? 25);
 

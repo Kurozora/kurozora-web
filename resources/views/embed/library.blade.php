@@ -41,7 +41,7 @@
     </x-slot:scripts>
 
     <main class="flex flex-col h-full">
-        @if ($libraryEmbed->kind === \App\Enums\UserLibraryKind::Manga)
+        @if (in_array($libraryEmbed->kind, [\App\Enums\UserLibraryKind::Manga, \App\Enums\UserLibraryKind::Novel], true))
             <x-book-cover-definitions />
         @elseif ($libraryEmbed->kind === \App\Enums\UserLibraryKind::LiveAction)
             <x-film-cover-definitions />

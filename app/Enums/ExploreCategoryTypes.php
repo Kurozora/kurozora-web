@@ -21,6 +21,14 @@ use BenSampo\Enum\Enum;
  * @method static ExploreCategoryTypes NewLiteratures()
  * @method static ExploreCategoryTypes RecentlyUpdateLiteratures()
  * @method static ExploreCategoryTypes RecentlyFinishedLiteratures()
+ * @method static ExploreCategoryTypes Novels()
+ * @method static ExploreCategoryTypes MostPopularNovels()
+ * @method static ExploreCategoryTypes ContinuingNovels()
+ * @method static ExploreCategoryTypes NovelsSeason()
+ * @method static ExploreCategoryTypes UpcomingNovels()
+ * @method static ExploreCategoryTypes NewNovels()
+ * @method static ExploreCategoryTypes RecentlyUpdateNovels()
+ * @method static ExploreCategoryTypes RecentlyFinishedNovels()
  * @method static ExploreCategoryTypes Games()
  * @method static ExploreCategoryTypes MostPopularGames()
  * @method static ExploreCategoryTypes GamesSeason()
@@ -62,6 +70,14 @@ final class ExploreCategoryTypes extends Enum
     const string NewLiteratures = 'new-literatures';
     const string RecentlyUpdateLiteratures = 'recently-update-literatures';
     const string RecentlyFinishedLiteratures = 'recently-finished-literatures';
+    const string Novels = 'novels';
+    const string MostPopularNovels = 'most-popular-novels';
+    const string ContinuingNovels = 'novels-continuing';
+    const string NovelsSeason = 'novels-season';
+    const string UpcomingNovels = 'upcoming-novels';
+    const string NewNovels = 'new-novels';
+    const string RecentlyUpdateNovels = 'recently-update-novels';
+    const string RecentlyFinishedNovels = 'recently-finished-novels';
     const string Games = 'games';
     const string MostPopularGames = 'most-popular-games';
     const string GamesSeason = 'games-season';
@@ -97,6 +113,7 @@ final class ExploreCategoryTypes extends Enum
         return match ($type) {
             self::Shows, self::MostPopularShows, self::ContinuingShows, self::ShowsSeason, self::UpcomingShows, self::NewShows, self::RecentlyUpdateShows, self::RecentlyFinishedShows => UserLibraryKind::Anime,
             self::Literatures, self::MostPopularLiteratures, self::ContinuingLiteratures, self::LiteraturesSeason, self::UpcomingLiteratures, self::NewLiteratures, self::RecentlyUpdateLiteratures, self::RecentlyFinishedLiteratures => UserLibraryKind::Manga,
+            self::Novels, self::MostPopularNovels, self::ContinuingNovels, self::NovelsSeason, self::UpcomingNovels, self::NewNovels, self::RecentlyUpdateNovels, self::RecentlyFinishedNovels => UserLibraryKind::Novel,
             self::Games, self::MostPopularGames, self::GamesSeason, self::UpcomingGames, self::NewGames, self::RecentlyUpdateGames => UserLibraryKind::Game,
             self::LiveActions, self::MostPopularLiveActions, self::ContinuingLiveActions, self::LiveActionsSeason, self::UpcomingLiveActions, self::NewLiveActions, self::RecentlyUpdateLiveActions, self::RecentlyFinishedLiveActions => UserLibraryKind::LiveAction,
             default => null,
@@ -116,15 +133,16 @@ final class ExploreCategoryTypes extends Enum
     }
 
     /**
-     * Whether the given category type fills itself with live action titles.
+     * Whether the given category type fills itself with live action or novel titles.
      *
      * @param string $type
      *
      * @return bool
      */
-    public static function generatesLiveAction(string $type): bool
+    public static function generatesTitlesOfKind(string $type): bool
     {
-        return self::listsLiveAction($type) && !in_array($type, [self::LiveActions], true);
+        return in_array(self::libraryKind($type), [UserLibraryKind::LiveAction, UserLibraryKind::Novel], true)
+            && !in_array($type, [self::LiveActions, self::Novels], true);
     }
 
     /**
@@ -139,13 +157,13 @@ final class ExploreCategoryTypes extends Enum
     {
         return match ($type) {
             self::MostPopularShows => 'banner',
-            self::UpcomingShows, self::UpcomingLiteratures, self::UpcomingGames, self::UpcomingLiveActions => 'upcoming',
+            self::UpcomingShows, self::UpcomingLiteratures, self::UpcomingNovels, self::UpcomingGames, self::UpcomingLiveActions => 'upcoming',
             self::Genres, self::Themes => 'medium',
             self::Characters, self::People => 'person',
             self::Songs => 'music',
             self::ReCAP => 'recap',
             self::UpNextEpisodes, self::Episodes => 'episode',
-            self::Shows, self::Literatures, self::Games => $size === ExploreCategorySize::Video ? 'video' : 'small',
+            self::Shows, self::Literatures, self::Novels, self::Games => $size === ExploreCategorySize::Video ? 'video' : 'small',
             default => 'small',
         };
     }

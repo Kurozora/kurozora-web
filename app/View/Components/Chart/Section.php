@@ -105,7 +105,7 @@ class Section extends Component
                         $query->where('user_id', '=', $user->id);
                     }]);
                 }),
-            ChartKind::Manga => Manga::with(['genres', 'media', 'mediaStat', 'themes', 'translation'])
+            ChartKind::Manga, ChartKind::Novels => Manga::with(['genres', 'media', 'mediaStat', 'themes', 'translation'])
                 ->when(auth()->user(), function ($query, $user) {
                     $query->with(['library' => function ($query) use ($user) {
                         $query->where('user_id', '=', $user->id);
@@ -116,7 +116,8 @@ class Section extends Component
             ChartKind::Studios => Studio::with(['media'])
         };
 
-        return $model->where('rank_total', '!=', 0)
+        return ChartKind::constrain($model, $this->chartKind)
+            ->where('rank_total', '!=', 0)
             ->orderBy('rank_total')
             ->limit(15)
             ->get();

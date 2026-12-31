@@ -356,6 +356,7 @@ class TasteMatchService
                 'all' => 'All',
                 UserLibraryKind::Anime => 'Anime',
                 UserLibraryKind::Manga => 'Manga',
+                UserLibraryKind::Novel => 'Novels',
                 UserLibraryKind::Game => 'Games',
                 UserLibraryKind::LiveAction => 'Live Action',
             ],
@@ -421,6 +422,12 @@ class TasteMatchService
         if ($criteria->typeValue !== null) {
             $type = ProfileShowcaseService::TYPES[$criteria->typeValue];
             $rows = $rows->where('type', '=', $type);
+
+            if (in_array($type, [LiveAction::class, Manga::class], true)) {
+                $rows = $rows->whereIn('key', UserLibraryKind::constrain($type::withoutGlobalScopes(), (int) $criteria->typeValue)
+                    ->whereKey($rows->pluck('key'))
+                    ->pluck('id'));
+            }
         }
 
         $rows = $this->filtered($rows, $criteria);
@@ -469,9 +476,9 @@ class TasteMatchService
      *
      * @param InCommonSection $section
      *
-     * @return Anime|Manga|Game|null
+     * @return Anime|Manga|Game|LiveAction|null
      */
-    public function random(InCommonSection $section): Anime|Manga|Game|null
+    public function random(InCommonSection $section): Anime|Manga|Game|LiveAction|null
     {
         $rows = $this->rows($section);
 
@@ -677,7 +684,7 @@ class TasteMatchService
         $rowsByTitle = $rows->keyBy($this->reference(...));
 
         return $this->titles($rows)
-            ->map(function (Anime|Manga|Game $title) use ($rowsByTitle) {
+            ->map(function (Anime|Manga|Game|LiveAction $title) use ($rowsByTitle) {
                 $row = $rowsByTitle[$title::class . ':' . $title->id];
 
                 return [

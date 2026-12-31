@@ -168,7 +168,7 @@ class TitleBrowseController extends Controller
     {
         return match ($kind) {
             UserLibraryKind::Anime => AnimeResourceIdentity::collection($titles),
-            UserLibraryKind::Manga => LiteratureResourceIdentity::collection($titles),
+            UserLibraryKind::Manga, UserLibraryKind::Novel => LiteratureResourceIdentity::collection($titles),
             UserLibraryKind::Game => GameResourceIdentity::collection($titles),
             UserLibraryKind::LiveAction => LiveActionResourceIdentity::collection($titles),
         };

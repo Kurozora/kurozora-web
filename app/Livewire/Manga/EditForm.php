@@ -204,7 +204,7 @@ class EditForm extends EntryEditForm
      */
     protected function detailsURL(): string
     {
-        return route('manga.details', $this->entry->refresh());
+        return $this->entry->refresh()->schemaUrl();
     }
 
     /**

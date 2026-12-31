@@ -135,11 +135,18 @@ class ProcessMALImport implements ShouldQueue
 
             // Wipe current library if behavior is set to overwrite
             if ($this->behavior->value === ImportBehavior::Overwrite) {
-                $kind = UserLibraryKind::fromMorphClass($modelClass);
-                $this->user->clearLibrary($kind);
-                $this->user->clearFavorites($kind);
-                $this->user->clearReminders($kind);
-                $this->user->clearRatings($kind);
+                // Manga exports list novels too.
+                $kinds = $modelClass === Manga::class
+                    ? [UserLibraryKind::Manga, UserLibraryKind::Novel]
+                    : [UserLibraryKind::Anime];
+
+                foreach ($kinds as $kind) {
+                    $this->user->clearLibrary($kind);
+                    $this->user->clearFavorites($kind);
+                    $this->user->clearReminders($kind);
+                    $this->user->clearRatings($kind);
+                }
+
                 $this->user->clearNotes($modelClass);
             }
 
