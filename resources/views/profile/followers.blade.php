@@ -37,7 +37,7 @@
             @if ($hasFollowers)
                 <livewire:components.user-list :user="$user" list="followers" />
             @else
-                <x-empty-state image="empty_anime_library.webp" alt="No followers" :heading="__('No Followers')">
+                <x-empty-state image="empty_anime_library.webp" :heading="__('No Followers')">
                     @if ($user->id != auth()->user()?->id)
                         <p class="text-sm text-secondary">{{ __('Be the first to follow :x!', ['x' => $user->username]) }}</p>
                         <x-follow-button :user="$user" :is-followed="$isFollowed" />

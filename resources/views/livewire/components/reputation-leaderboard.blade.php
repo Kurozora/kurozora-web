@@ -4,7 +4,7 @@
     @endphp
 
     @if ($this->users->isEmpty() && $this->users->onFirstPage())
-        <x-empty-state image="empty_anime_library.webp" alt="No leaderboard yet" :heading="__('No Users')" :description="__('The leaderboard is empty. Check back later!')" />
+        <x-empty-state image="empty_anime_library.webp" :heading="__('No Users')" :description="__('The leaderboard is empty. Check back later!')" />
     @else
         @if ($podiumUsers->count() === 3)
             <section class="mb-6 xl:safe-area-inset">

@@ -22,8 +22,8 @@
             </div>
         </section>
     @elseif ($this->criteria->isFiltering() || $this->criteria->typeValue !== null)
-        <x-empty-state image="empty_anime_library.webp" alt="No reviews" :heading="__('No Reviews')" :description="__('No reviews found with the selected criteria.')" />
+        <x-empty-state image="empty_anime_library.webp" :heading="__('No Reviews')" :description="__('No reviews found with the selected criteria.')" />
     @else
-        <x-empty-state image="empty_anime_library.webp" alt="No reviews" :heading="__('No Reviews')" :description="__(':x has not reviewed any titles yet.', ['x' => $user->username])" />
+        <x-empty-state image="empty_anime_library.webp" :heading="__('No Reviews')" :description="__(':x has not reviewed any titles yet.', ['x' => $user->username])" />
     @endif
 </div>

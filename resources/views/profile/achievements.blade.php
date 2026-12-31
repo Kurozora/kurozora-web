@@ -37,7 +37,7 @@
             @if ($hasAchievements)
                 <livewire:components.user-list :user="$user" list="achievements" />
             @else
-                <x-empty-state image="empty_anime_library.webp" alt="No achievements" :heading="__('No Achievements')">
+                <x-empty-state image="empty_anime_library.webp" :heading="__('No Achievements')">
                     @if ($user->id == auth()->user()?->id)
                         <p class="text-sm text-secondary">{{ __('Your unlocked achievements will show up here!') }}</p>
                     @else
