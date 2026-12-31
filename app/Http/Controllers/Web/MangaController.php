@@ -35,6 +35,7 @@ class MangaController extends Controller
             'media',
             'mediaStat',
             'mediaLanguages',
+            'mediaPublishers.studio',
             'themes',
             'translation',
             'studios' => function (BelongsToMany $query) {

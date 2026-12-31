@@ -31,6 +31,7 @@ use App\Traits\Model\HasMediaCasts;
 use App\Traits\Model\HasMediaFranchises;
 use App\Traits\Model\HasMediaGenres;
 use App\Traits\Model\HasMediaLanguages;
+use App\Traits\Model\HasMediaPublishers;
 use App\Traits\Model\HasMediaRatings;
 use App\Traits\Model\HasMediaRelations;
 use App\Traits\Model\HasMediaStaff;
@@ -85,6 +86,7 @@ class Manga extends KModel implements HasMedia, Sitemapable
         HasMediaFranchises,
         HasMediaGenres,
         HasMediaLanguages,
+        HasMediaPublishers,
         HasMediaRatings,
         HasMediaRelations,
         HasMediaStaff,
@@ -308,7 +310,7 @@ class Manga extends KModel implements HasMedia, Sitemapable
             MediaContributionFields::themes(),
             MediaContributionFields::tags(),
             MediaContributionFields::studios('serializers', __('Serialized In'), 'is_serializer', __('The magazines and platforms that release its chapters.')),
-            MediaContributionFields::studios('publishers', __('Publishers'), 'is_publisher', __('The companies that publish it.')),
+            MediaContributionFields::publishers(),
             MediaContributionFields::studios('studios', __('Studios'), 'is_studio', __('The studios that make it.')),
             MediaContributionFields::studios('producers', __('Producers'), 'is_producer', __('The companies that produce it.')),
             MediaContributionFields::studios('licensors', __('Licensors'), 'is_licensor', __('The companies that license it.')),

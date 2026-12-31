@@ -3,6 +3,7 @@
 namespace App\Console\Commands\Fixers;
 
 use App\Models\Media;
+use App\Models\MediaPublisher;
 use App\Models\MediaStudio;
 use App\Models\PreviousSlug;
 use App\Models\Studio;
@@ -74,7 +75,7 @@ class MergeStudios extends Command
         Pulse::stopRecording();
         Telescope::stopRecording();
 
-        $snapshot = ['studios' => [], 'media_studios' => [], 'media' => [], 'previous_slugs' => []];
+        $snapshot = ['studios' => [], 'media_studios' => [], 'media_publishers' => [], 'media' => [], 'previous_slugs' => []];
         $plans = [];
 
         foreach ($pairs as [$keptID, $mergedID]) {
@@ -230,6 +231,18 @@ class MergeStudios extends Command
             $link->delete();
         }
 
+        foreach (DB::table(MediaPublisher::TABLE_NAME)->where('studio_id', '=', $merged->id)->get() as $row) {
+            $snapshot['media_publishers'][] = (array) $row;
+            $publication = DB::table(MediaPublisher::TABLE_NAME)->where('id', '=', $row->id);
+            $isKept = DB::table(MediaPublisher::TABLE_NAME)
+                ->where('model_type', '=', $row->model_type)
+                ->where('model_id', '=', $row->model_id)
+                ->where('language_id', '=', $row->language_id)
+                ->where('studio_id', '=', $kept->id)
+                ->exists();
+            $isKept ? $publication->delete() : $publication->update(['studio_id' => $kept->id]);
+        }
+
         if (in_array('mal_id', $plan['filledFields'], true)) {
             $merged->update(['mal_id' => null]);
         }
@@ -297,6 +310,10 @@ class MergeStudios extends Command
 
             foreach ($snapshot['media_studios'] as $row) {
                 DB::table(MediaStudio::TABLE_NAME)->where('id', '=', $row['id'])->update($row);
+            }
+
+            foreach ($snapshot['media_publishers'] ?? [] as $row) {
+                DB::table(MediaPublisher::TABLE_NAME)->updateOrInsert(['id' => $row['id']], $row);
             }
 
             foreach ($snapshot['media'] as $row) {

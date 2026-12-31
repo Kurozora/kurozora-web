@@ -14,6 +14,7 @@
         ->map(fn ($grouped) => [
             'language' => $grouped->first()['language'],
             'labels' => $grouped->pluck('label')->unique()->values(),
+            'publishers' => $model instanceof \App\Models\Manga ? $model->publishersIn($grouped->first()['language']->value) : collect(),
         ])
         ->sortBy(fn ($row) => [
             $row['language']->code === $primary?->code ? 0 : ($row['language']->code === $originCode ? 1 : 2),
@@ -76,6 +77,14 @@
                         <div class="flex flex-wrap gap-1 mt-1.5">
                             @foreach ($row['labels'] as $label)
                                 <span class="pt-0.5 pr-1.5 pb-0.5 pl-1.5 bg-secondary text-xs rounded-sm">{{ $label }}</span>
+                            @endforeach
+                        </div>
+                    @endif
+
+                    @if ($row['publishers']->isNotEmpty())
+                        <div class="flex flex-wrap gap-1 mt-1.5">
+                            @foreach ($row['publishers'] as $publisher)
+                                <a class="pt-0.5 pr-1.5 pb-0.5 pl-1.5 bg-secondary text-xs rounded-sm hover:bg-tertiary" href="{{ route('studios.details', $publisher) }}" wire:navigate>{{ $publisher->name }}</a>
                             @endforeach
                         </div>
                     @endif

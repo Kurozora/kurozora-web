@@ -297,6 +297,17 @@
                 </section>
             @endif
 
+            @if (array_key_exists('publishers', $this->sectionNames))
+                <section class="flex flex-col gap-8 mb-8 scroll-mt-26" data-edit-section-panel="publishers" wire:key="section-publishers">
+                    @island(name: 'publishers', defer: true, always: true)
+                    @placeholder
+                    <x-edit.loading-card :title="$this->fields['publications']->name" />
+                    @endplaceholder
+                    <x-edit.row-list-section key="publications" />
+                    @endisland
+                </section>
+            @endif
+
             @if (array_key_exists('related', $this->sectionNames))
                 <section class="flex flex-col gap-8 mb-8 scroll-mt-26" data-edit-section-panel="related" wire:key="section-related">
                     @island(name: 'relations', defer: true, always: true)

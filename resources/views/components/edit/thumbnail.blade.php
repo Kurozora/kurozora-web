@@ -4,11 +4,12 @@
     $shapeClasses = match ($shape) {
         'poster' => 'w-8 h-11 rounded-sm',
         'circle' => 'w-11 h-11 rounded-full',
+        'small-circle' => 'w-8 h-8 rounded-full',
         'square' => 'w-11 h-11 rounded-sm',
         'banner' => 'w-20 h-11 rounded-sm',
         default => 'rounded-sm',
     };
-    $cornerClass = $shape === 'circle' ? 'rounded-full' : 'rounded-sm';
+    $cornerClass = in_array($shape, ['circle', 'small-circle'], true) ? 'rounded-full' : 'rounded-sm';
 @endphp
 
 <span {{ $attributes->merge(['class' => 'relative shrink-0 overflow-hidden bg-tertiary ' . $shapeClasses]) }} @if (filled($musicId)) data-music-detail data-am-id="{{ $musicId }}" @endif>

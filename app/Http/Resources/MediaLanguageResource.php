@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Models\MediaLanguage;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Collection;
 
 class MediaLanguageResource extends JsonResource
 {
@@ -30,6 +31,7 @@ class MediaLanguageResource extends JsonResource
             'iso6393' => $this->resource->language->iso_639_3,
             'type' => $this->resource->type->value,
             'isOriginal' => $this->resource->language->code === $this->resource->model?->originLanguage(),
+            'publishers' => $this->whenLoaded('publishers', fn (Collection $publishers) => $publishers->pluck('name')),
         ];
     }
 }

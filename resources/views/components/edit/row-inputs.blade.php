@@ -11,7 +11,7 @@
                 @case ('search')
                     @if (isset($labels[$column]))
                         <span class="inline-flex items-center self-start gap-2 h-10 pl-1 pr-2 bg-tertiary rounded-md">
-                            <x-edit.thumbnail :url="$labels[$column]['image'] ?? null" :music-id="$labels[$column]['musicID'] ?? null" class="h-8 {{ ($input['isSquare'] ?? false) ? 'w-8' : 'w-6' }}" />
+                            <x-edit.thumbnail :url="$labels[$column]['image'] ?? null" :music-id="$labels[$column]['musicID'] ?? null" :shape="($input['isRound'] ?? false) ? 'small-circle' : null" class="h-8 {{ ($input['isSquare'] ?? $input['isRound'] ?? false) ? 'w-8' : 'w-6' }}" />
                             {{ $labels[$column]['label'] }}
 
                             <button type="button" class="text-secondary cursor-pointer hover:text-primary" wire:click="clearRowPick('{{ $key }}', '{{ $draftSlot }}', '{{ $column }}')" title="{{ __('Remove') }}" aria-label="{{ __('Remove') }}">
@@ -26,7 +26,7 @@
                                 <div class="hidden absolute left-0 right-0 z-20 mt-2 pt-2 pb-2 pl-2 pr-2 bg-secondary border border-primary rounded-xl shadow-lg focus:outline-none group-focus-within/search:block sm:right-auto sm:w-96" tabindex="-1">
                                     @foreach ($matches[$column] as $matchValue => $match)
                                         <button type="button" class="flex items-center gap-3 w-full pt-1.5 pb-1.5 pl-2 pr-2 text-left rounded-md cursor-pointer hover:bg-tertiary" wire:key="{{ $key }}-{{ $draftSlot }}-{{ $column }}-match-{{ md5($matchValue) }}" wire:click="pickRowMatch('{{ $key }}', '{{ $draftSlot }}', '{{ $column }}', {{ \Illuminate\Support\Js::from((string) $matchValue) }})">
-                                            <x-edit.thumbnail :url="$match['image']" :music-id="$match['musicID'] ?? null" class="h-11 {{ ($input['isSquare'] ?? false) ? 'w-11' : 'w-8' }}" />
+                                            <x-edit.thumbnail :url="$match['image']" :music-id="$match['musicID'] ?? null" :shape="($input['isRound'] ?? false) ? 'circle' : null" class="h-11 {{ ($input['isSquare'] ?? $input['isRound'] ?? false) ? 'w-11' : 'w-8' }}" />
 
                                             <span class="flex flex-col min-w-0">
                                                 <span class="break-words">{{ $match['label'] }}</span>

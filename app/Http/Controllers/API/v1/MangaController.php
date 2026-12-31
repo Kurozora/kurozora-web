@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\API\v1;
 
 use App\Enums\AdaptedAnimeFilter;
+use App\Enums\LanguageSupportType;
 use App\Enums\MediaCollection;
 use App\Enums\SearchScope;
 use App\Enums\SearchType;
@@ -29,6 +30,7 @@ use App\Http\Resources\MediaResource;
 use App\Http\Resources\MediaStaffResource;
 use App\Http\Resources\StudioResource;
 use App\Models\Manga;
+use App\Models\MediaLanguage;
 use App\Models\MediaRating;
 use App\Models\MediaRelation;
 use App\Support\UserLibraryTouch;
@@ -413,15 +415,7 @@ class MangaController extends Controller
     }
 
     /**
-     * Returns the cast information of a Manga.
-     *
-     * @param GetPaginatedRequest $request
-     * @param Manga               $manga
-     *
-     * @return JsonResponse
-     */
-    /**
-     * Returns the languages the manga is available in.
+     * Returns the languages the manga is available in and who publishes it in each.
      *
      * @param GetPaginatedRequest $request
      * @param Manga               $manga
@@ -433,8 +427,15 @@ class MangaController extends Controller
         $data = $request->validated();
 
         $mediaLanguages = $manga->mediaLanguages()
-            ->with(['model'])
             ->cursorPaginate($data['limit'] ?? 25);
+        $manga->loadMissing('mediaPublishers.studio');
+        $mediaLanguages->each(function (MediaLanguage $mediaLanguage) use ($manga) {
+            $mediaLanguage->setRelation('model', $manga);
+
+            if ($mediaLanguage->type->is(LanguageSupportType::Text)) {
+                $mediaLanguage->setRelation('publishers', $manga->publishersIn($mediaLanguage->language_id));
+            }
+        });
 
         $nextPageURL = str_replace($request->root(), '', $mediaLanguages->nextPageUrl() ?? '');
 
@@ -444,6 +445,14 @@ class MangaController extends Controller
         ]);
     }
 
+    /**
+     * Returns the cast information of a Manga.
+     *
+     * @param GetPaginatedRequest $request
+     * @param Manga               $manga
+     *
+     * @return JsonResponse
+     */
     public function cast(GetPaginatedRequest $request, Manga $manga): JsonResponse
     {
         $data = $request->validated();

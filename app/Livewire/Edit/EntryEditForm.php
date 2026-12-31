@@ -2428,6 +2428,10 @@ abstract class EntryEditForm extends Component
                 'url' => ['kind' => 'text', 'label' => __('Link'), 'isRequired' => true],
                 'countries' => ['kind' => 'text', 'label' => __('Countries')],
             ],
+            'publications' => [
+                'studio_id' => ['kind' => 'search', 'label' => __('Publisher'), 'isRequired' => true, 'isRound' => true],
+                'language_id' => ['kind' => 'select', 'label' => __('Language'), 'options' => $languages, 'isRequired' => true],
+            ],
         ];
     }
 
@@ -2556,6 +2560,16 @@ abstract class EntryEditForm extends Component
                     'detail' => $song->artist ?: null,
                     'image' => $firstImage($song, MediaCollection::Artwork, 'music_album'),
                     'musicID' => $song->am_id,
+                ]])
+                ->all(),
+            'studio_id' => EntryPresentation::whereNameMatches(Studio::query(), $search, ['name', 'japanese_name'])
+                ->with($withImages(MediaCollection::Profile))
+                ->limit(static::SEARCH_LIMIT)
+                ->get()
+                ->mapWithKeys(fn (Studio $studio) => [(string) $studio->id => [
+                    'label' => $studio->name,
+                    'detail' => $studio->japanese_name ?: null,
+                    'image' => $firstImage($studio, MediaCollection::Profile, 'studio_profile'),
                 ]])
                 ->all(),
             default => [],
@@ -2841,7 +2855,7 @@ abstract class EntryEditForm extends Component
                     ->values()
                     ->all(),
             ],
-            'gameplay', 'related', 'people', 'songs', 'videos', 'watch' => array_map(fn (string $key) => $this->card($key, $this->fields()[$key]->name, [$key]), $keys),
+            'gameplay', 'publishers', 'related', 'people', 'songs', 'videos', 'watch' => array_map(fn (string $key) => $this->card($key, $this->fields()[$key]->name, [$key]), $keys),
             'images' => $this->imageCards($keys),
             default => [$this->card($sectionKey, null, $keys)],
         };

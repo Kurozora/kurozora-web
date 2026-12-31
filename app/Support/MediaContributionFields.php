@@ -26,6 +26,7 @@ use App\Models\MediaLanguage;
 use App\Models\MediaPlatform;
 use App\Models\MediaPlayerPerspective;
 use App\Models\MediaProvider;
+use App\Models\MediaPublisher;
 use App\Models\MediaRelation;
 use App\Models\MediaSong;
 use App\Models\MediaStaff;
@@ -398,6 +399,32 @@ final class MediaContributionFields
             ->describeRowsUsing(fn (array $entries) => array_map(fn (array $entry) => PlayerPerspective::hasValue((int) $entry['player_perspective']) ? PlayerPerspective::getDescription((int) $entry['player_perspective']) : __('Unknown'), $entries))
             ->rules(['nullable', 'array', 'max:20'], [
                 'player_perspective' => ['required', 'integer', Rule::in(PlayerPerspective::getValues())],
+            ]);
+    }
+
+    /**
+     * The companies that publish a title and the languages they publish it in.
+     *
+     * @return ContributionField
+     */
+    public static function publishers(): ContributionField
+    {
+        return ContributionField::rows('publications', __('Publishers'), ContributionRisk::Medium, MediaPublisher::class, 'model', ['studio_id', 'language_id'])
+            ->describeRowsUsing(function (array $entries) {
+                $studioNames = Studio::withoutGlobalScopes()
+                    ->whereKey(array_column($entries, 'studio_id'))
+                    ->pluck('name', 'id');
+                $languageNames = Language::names();
+
+                return array_map(fn (array $entry) => [
+                    'text' => $studioNames[$entry['studio_id']] ?? __('Unknown'),
+                    'detail' => $languageNames[$entry['language_id']] ?? __('Unknown language'),
+                ], $entries);
+            })
+            ->help(__('The companies that publish it, one row for each language.'))
+            ->rules(['nullable', 'array', 'max:100'], [
+                'studio_id' => ['required', 'integer', Rule::exists(Studio::TABLE_NAME, 'id')->whereNull('deleted_at')],
+                'language_id' => ['required', 'integer', Rule::in(Language::getValues())],
             ]);
     }
 
