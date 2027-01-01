@@ -18,6 +18,7 @@ use App\Models\Song;
 use App\Models\Studio;
 use App\Models\Theme;
 use App\Models\User;
+use App\Support\ConnectRelease;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use DateTimeInterface;
@@ -449,6 +450,10 @@ class GenerateSitemap extends Command
             route('misc.contact'),
             route('misc.press-kit'),
         ];
+
+        if (ConnectRelease::isAvailable()) {
+            $urls[] = route('misc.connect');
+        }
 
         $xml = $this->openUrlset();
 

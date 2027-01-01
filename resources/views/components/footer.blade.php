@@ -255,6 +255,12 @@
                         <x-footer-link href="{{ route('misc.press-kit') }}" wire:navigate>{{ __('Press-Kit') }}</x-footer-link>
                     </li>
 
+                    @if (\App\Support\ConnectRelease::isAvailable())
+                        <li class="mt-2">
+                            <x-footer-link href="{{ route('misc.connect') }}" wire:navigate>{{ __(':x Connect for Mac', ['x' => config('app.name')]) }}</x-footer-link>
+                        </li>
+                    @endif
+
                     <li class="mt-2">
                         <x-footer-link href="{{ route('stats.index') }}" wire:navigate>{{ __(':x in Numbers', ['x' => config('app.name')]) }}</x-footer-link>
                     </li>

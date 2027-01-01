@@ -15,4 +15,7 @@ Route::name('misc')
 
         Route::get('/press-kit', [MiscController::class, 'pressKit'])
             ->name('.press-kit');
+
+        Route::get('/kurozora-connect', [MiscController::class, 'connect'])
+            ->name('.connect');
     });

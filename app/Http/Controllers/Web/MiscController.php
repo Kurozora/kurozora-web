@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\ConnectRelease;
 use Dedoc\Scramble\Attributes\ExcludeRouteFromDocs;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
@@ -76,6 +77,22 @@ class MiscController extends Controller
     public function pressKit(): Application|Factory|View
     {
         return view('misc.press-kit');
+    }
+
+    /**
+     * Show the Kurozora Connect page.
+     *
+     * @return Application|Factory|View
+     */
+    public function connect(): Application|Factory|View
+    {
+        $release = ConnectRelease::latest();
+
+        abort_if($release === null, 404);
+
+        return view('misc.connect', [
+            'release' => $release,
+        ]);
     }
 
     /**

@@ -74,7 +74,12 @@
                     <p data-room-message="joining">{{ __('Joining…') }}</p>
                     <p data-room-message="joined">{{ __('You’re in. Open the episode where you watch it, then choose Watch Here.') }}</p>
                     <p data-room-message="opened">{{ __('You’re in. The video is open in another tab.') }}</p>
-                    <p data-room-message="connect">{{ __('The room opens in Kurozora Connect. If nothing happens, Kurozora Connect isn’t installed on this Mac.') }}</p>
+                    <p data-room-message="connect">
+                        {{ __('The room opens in Kurozora Connect. If nothing happens, Kurozora Connect isn’t installed on this Mac.') }}
+                        @if (\App\Support\ConnectRelease::isAvailable())
+                            <x-link href="{{ route('misc.connect') }}" target="_blank">{{ __('Get Kurozora Connect') }}</x-link>
+                        @endif
+                    </p>
                     <p data-room-message="blocked">{{ __('Your network or VPN blocks the connection to this room. Try another network, or turn off the VPN.') }}</p>
                     <p data-room-message="failed" data-room-failure>{{ __('Something went wrong. Try again.') }}</p>
                     <p data-room-message="missing">
