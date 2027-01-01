@@ -2,10 +2,13 @@
 
 namespace App\Http\Requests;
 
+use App\Traits\Request\DatesLibraryEdits;
 use Illuminate\Foundation\Http\FormRequest;
 
 class MarkSeasonAsWatchedRequest extends FormRequest
 {
+    use DatesLibraryEdits;
+
     /**
      * Determine if the user is authorized to make this request.
      *
@@ -23,6 +26,9 @@ class MarkSeasonAsWatchedRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [];
+        return [
+            'is_watched' => ['bail', 'nullable', 'boolean'],
+            ...$this->ageRules(),
+        ];
     }
 }

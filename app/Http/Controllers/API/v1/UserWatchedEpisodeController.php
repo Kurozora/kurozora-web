@@ -22,9 +22,10 @@ use App\Models\Season;
 use App\Models\User;
 use App\Models\UserWatchedEpisode;
 use App\Services\EpisodeViewingService;
-use App\Services\ScrobbleService;
+use App\Services\LibraryService;
 use App\Traits\Controller\WithStateVersionETag;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Carbon;
@@ -144,12 +145,12 @@ class UserWatchedEpisodeController extends Controller
      *
      * @param CreateUserWatchedEpisodesRequest $request
      * @param EpisodeViewingService            $viewingService
-     * @param ScrobbleService                  $scrobbleService
+     * @param LibraryService                   $libraryService
      *
      * @return JsonResponse
      * @throws Throwable
      */
-    public function create(CreateUserWatchedEpisodesRequest $request, EpisodeViewingService $viewingService, ScrobbleService $scrobbleService): JsonResponse
+    public function create(CreateUserWatchedEpisodesRequest $request, EpisodeViewingService $viewingService, LibraryService $libraryService): JsonResponse
     {
         $data = $request->validated();
         $user = auth()->user();
@@ -159,7 +160,8 @@ class UserWatchedEpisodeController extends Controller
         $precision = ViewingDatePrecision::fromValue((int) $data['date_precision']);
         $completedAt = $this->viewingMoment($user, $precision, $data['watched_at'] ?? null);
 
-        $this->ensureTracked($user, $episodes->pluck('id'), $scrobbleService);
+        $this->anime($episodes->pluck('id'))
+            ->each(fn (Anime $anime) => $libraryService->track($user, $anime));
 
         $user->withSingleStateBump(function () use ($user, $episodes, $viewingService, $precision, $completedAt, $data) {
             foreach ($episodes as $episode) {
@@ -231,12 +233,12 @@ class UserWatchedEpisodeController extends Controller
      *
      * @param UpdateEpisodesWatchStatusRequest $request
      * @param EpisodeViewingService            $viewingService
-     * @param ScrobbleService                  $scrobbleService
+     * @param LibraryService                   $libraryService
      *
      * @return JsonResponse
      * @throws Throwable
      */
-    public function watched(UpdateEpisodesWatchStatusRequest $request, EpisodeViewingService $viewingService, ScrobbleService $scrobbleService): JsonResponse
+    public function watched(UpdateEpisodesWatchStatusRequest $request, EpisodeViewingService $viewingService, LibraryService $libraryService): JsonResponse
     {
         $data = $request->validated();
         $user = auth()->user();
@@ -245,10 +247,9 @@ class UserWatchedEpisodeController extends Controller
         $isWatched = (bool) $data['is_watched'];
 
         if ($isWatched) {
-            $this->ensureTracked($user, $episodeIDs, $scrobbleService);
-            $viewingService->markWatched($user, $episodeIDs, ViewingSource::Manual());
+            $libraryService->watch($user, $episodeIDs, $request->editedAt());
         } else {
-            $viewingService->markUnwatched($user, $episodeIDs);
+            $viewingService->markUnwatched($user, $episodeIDs, $request->editedAt());
         }
 
         return JSONResult::success([
@@ -336,22 +337,19 @@ class UserWatchedEpisodeController extends Controller
     }
 
     /**
-     * Tracks the anime of the given episodes before they get viewings.
+     * Returns the anime of the given episodes.
      *
-     * @param User            $user
-     * @param Collection      $episodeIDs
-     * @param ScrobbleService $scrobbleService
+     * @param Collection $episodeIDs
      *
-     * @return void
+     * @return EloquentCollection
      */
-    protected function ensureTracked(User $user, Collection $episodeIDs, ScrobbleService $scrobbleService): void
+    protected function anime(Collection $episodeIDs): EloquentCollection
     {
-        Anime::withoutGlobalScopes()
+        return Anime::withoutGlobalScopes()
             ->whereIn('id', Season::withoutGlobalScopes()
                 ->whereIn('id', Episode::withoutGlobalScopes()->whereIn('id', $episodeIDs)->select('season_id'))
                 ->select('anime_id'))
             ->select([Anime::TABLE_NAME . '.id'])
-            ->get()
-            ->each(fn (Anime $anime) => $scrobbleService->ensureTracked($user, $anime));
+            ->get();
     }
 }

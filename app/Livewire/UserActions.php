@@ -32,15 +32,14 @@ use App\Models\PostPoll;
 use App\Models\Report;
 use App\Models\Season;
 use App\Models\User;
-use App\Models\UserLibrary;
 use App\Models\UserMutedWord;
 use App\Models\UserSetting;
 use App\Notifications\NewFollower;
 use App\Services\AchievementService;
 use App\Services\ContributionService;
 use App\Services\EpisodeViewingService;
-use App\Services\ScrobbleService;
-use App\Support\UserLibraryTouch;
+use App\Services\LibraryService;
+use App\Support\LibraryEdits;
 use App\Traits\InteractsWithSessions;
 use App\Traits\Livewire\ActsAsAccount;
 use App\Traits\Livewire\PresentsAlert;
@@ -102,55 +101,19 @@ class UserActions extends Component
         }
 
         $model = $this->trackable($type, $id);
-        $reminded = null;
+        $models = $model->newCollection([$model]);
+        $wasReminded = $user->hasReminded($model);
+        $libraryService = app(LibraryService::class);
 
         if ($status < 0) {
-            DB::transaction(function () use ($user, $model) {
-                $user->untrack($model);
-                $user->unfavorite($model);
-                $user->unremind($model);
-                $user->bumpStateVersion();
-            });
-
             $status = -1;
+            $libraryService->remove($user, $models);
         } else {
             abort_unless(UserLibraryStatus::hasValue($status), 422);
-
-            $previousStatus = $user->library()
-                ->where('trackable_type', '=', $model->getMorphClass())
-                ->where('trackable_id', '=', $model->id)
-                ->value('status');
-
-            $userLibrary = UserLibrary::withoutSyncingToSearch(function () use ($user, $model, $status, $previousStatus, &$reminded) {
-                return DB::transaction(function () use ($user, $model, $status, $previousStatus, &$reminded) {
-                    $userLibrary = UserLibrary::withTrashed()->updateOrCreate([
-                        'user_id' => $user->id,
-                        'trackable_type' => $model->getMorphClass(),
-                        'trackable_id' => $model->id,
-                    ], [
-                        'status' => $status,
-                        'deleted_at' => null,
-                    ]);
-
-                    if (UserLibraryStatus::enablesRemindersByDefault($status)) {
-                        if ($previousStatus === null) {
-                            $user->remind($model);
-                            $reminded = true;
-                        }
-                    } elseif ($previousStatus === null || UserLibraryStatus::enablesRemindersByDefault($previousStatus)) {
-                        $user->unremind($model);
-                        $reminded = false;
-                    }
-
-                    $user->bumpStateVersion();
-
-                    return $userLibrary;
-                });
-            });
-
-            $userLibrary->setRelation('trackable', $model);
-            $userLibrary->searchable();
+            $libraryService->move($user, $models, UserLibraryStatus::fromValue($status));
         }
+
+        $isReminded = $user->hasReminded($model);
 
         $this->dispatch('library-updated', type: $model->getMorphClass(), id: $model->id, status: $status);
         $this->dispatch(match ($model::class) {
@@ -160,20 +123,22 @@ class UserActions extends Component
             LiveAction::class => 'update-live-action',
         }, id: $model->id);
 
-        if ($reminded !== null && ($model instanceof Anime || $model instanceof LiveAction)) {
-            $this->dispatch('title-reminded', type: $model->getMorphClass(), id: $model->id, reminded: $reminded);
+        if ($status >= 0 && $isReminded !== $wasReminded) {
+            $this->dispatch('title-reminded', type: $model->getMorphClass(), id: $model->id, reminded: $isReminded);
         }
     }
 
     /**
-     * Toggle whether the signed-in user has watched an episode.
+     * Mark an episode as watched or unwatched.
      *
-     * @param int $id
+     * @param int  $id
+     * @param bool $watched
+     * @param int  $knownCount
      *
      * @return void
      */
     #[On('episode-watch')]
-    public function toggleEpisodeWatched(int $id): void
+    public function updateEpisodeWatched(int $id, bool $watched, int $knownCount = 0): void
     {
         $user = $this->user();
 
@@ -183,16 +148,22 @@ class UserActions extends Component
 
         $episode = $this->query(Episode::class)->findOrFail($id);
         $viewingService = app(EpisodeViewingService::class);
+        $count = $viewingService->counts($user, [$episode->id])->get($episode->id, 0);
+        $needsConfirmation = !$watched && $count > max(1, $knownCount);
 
-        if ($user->hasWatched($episode)) {
-            $viewingService->markUnwatched($user, [$episode->id]);
-        } else {
+        if ($watched) {
             $this->ensureEpisodeTracked($user, $episode);
             $viewingService->markWatched($user, [$episode->id], ViewingSource::Manual());
             $this->offerEpisodePosts($user, $episode);
+        } elseif (!$needsConfirmation) {
+            $viewingService->markUnwatched($user, [$episode->id]);
         }
 
         $this->dispatchEpisodesWatched($user, collect([$episode->id]), $episode->season_id);
+
+        if ($needsConfirmation) {
+            $this->dispatch('episode-unwatch-confirm', id: $episode->id);
+        }
     }
 
     /**
@@ -475,7 +446,7 @@ class UserActions extends Component
     {
         $wasTracked = $user->hasTracked($anime);
 
-        app(ScrobbleService::class)->ensureTracked($user, $anime);
+        app(LibraryService::class)->track($user, $anime);
 
         if ($wasTracked) {
             return;
@@ -518,14 +489,15 @@ class UserActions extends Component
     }
 
     /**
-     * Toggle whether the signed-in user has watched every episode of a season.
+     * Mark every episode of a season as watched or unwatched.
      *
-     * @param int $id
+     * @param int  $id
+     * @param bool $watched
      *
      * @return void
      */
     #[On('season-watch')]
-    public function toggleSeasonWatched(int $id): void
+    public function updateSeasonWatched(int $id, bool $watched): void
     {
         $user = $this->user();
 
@@ -537,9 +509,7 @@ class UserActions extends Component
         $episodeIDs = $season->episodes()->pluck('id');
         $viewingService = app(EpisodeViewingService::class);
 
-        if ($user->hasWatchedSeason($season)) {
-            $viewingService->markUnwatched($user, $episodeIDs);
-        } else {
+        if ($watched) {
             $anime = $season->anime()->withoutGlobalScopes()
                 ->select([Anime::TABLE_NAME . '.id'])
                 ->first();
@@ -547,6 +517,8 @@ class UserActions extends Component
             $this->ensureAnimeTracked($user, $anime);
 
             $viewingService->markWatched($user, $episodeIDs, ViewingSource::Manual());
+        } else {
+            $viewingService->markUnwatched($user, $episodeIDs);
         }
 
         $this->dispatchEpisodesWatched($user, $episodeIDs, $season->id);
@@ -570,22 +542,16 @@ class UserActions extends Component
         }
 
         $model = $this->trackable($type, $id);
+        $models = $model->newCollection([$model]);
         $isTracking = $this->isTracking($user, $model);
         $wasReminded = $user->hasReminded($model);
+        $libraryService = app(LibraryService::class);
 
-        DB::transaction(function () use ($user, $model, $isTracking, $wasReminded) {
-            if ($wasReminded) {
-                $user->unremind($model);
-            } else {
-                if (!$isTracking) {
-                    $user->track($model, UserLibraryStatus::Planning());
-                }
+        if (!$wasReminded && !$isTracking) {
+            $libraryService->move($user, $models, UserLibraryStatus::Planning());
+        }
 
-                $user->remind($model);
-            }
-
-            $user->bumpStateVersion();
-        });
+        $libraryService->setReminded($user, $models, !$wasReminded);
 
         $this->dispatch('title-reminded', type: $model->getMorphClass(), id: $model->id, reminded: !$wasReminded);
 
@@ -630,15 +596,7 @@ class UserActions extends Component
             ->where('user_id', '=', $user->id)
             ->exists();
 
-        DB::transaction(function () use ($user, $model, $wasFavorited) {
-            if ($wasFavorited) {
-                $user->unfavorite($model);
-            } else {
-                $user->favorite($model);
-            }
-
-            $user->bumpStateVersion();
-        });
+        app(LibraryService::class)->setFavorited($user, $model->newCollection([$model]), !$wasFavorited);
 
         $this->dispatch('title-favorited', type: $model->getMorphClass(), id: $model->id, favorited: !$wasFavorited);
     }
@@ -1406,7 +1364,7 @@ class UserActions extends Component
 
         $mediaRating->delete();
 
-        UserLibraryTouch::touch($mediaRating->user_id, $mediaRating->model_type, [$mediaRating->model_id]);
+        LibraryEdits::record($mediaRating->user_id, $mediaRating->model_type, [$mediaRating->model_id], MediaRating::TABLE_NAME);
 
         $this->dispatch('review-deleted', id: $mediaRating->id);
     }

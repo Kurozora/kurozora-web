@@ -2,6 +2,7 @@ import LibraryCopy from './LibraryCopy'
 
 export default class OwnLibraryCopy extends LibraryCopy {
     #sync
+    #copies
 
     /**
      * The number of the saved copy this one was read from.
@@ -10,9 +11,10 @@ export default class OwnLibraryCopy extends LibraryCopy {
      */
     revision = 0
 
-    constructor(sync, kind, address) {
+    constructor(sync, copies, kind, address) {
         super(address, String(kind))
         this.#sync = sync
+        this.#copies = copies
         this.kind = kind
     }
 
@@ -27,11 +29,11 @@ export default class OwnLibraryCopy extends LibraryCopy {
             return new Set()
         }
 
-        this.revision = this.#sync.savedRevision(this.kind)
+        this.revision = this.#copies.savedRevision(this.kind)
 
         const changed = await super.restore(isForced)
 
-        await this.#sync.applyWaiting(this)
+        await this.#copies.applyWaiting(this)
 
         return changed
     }

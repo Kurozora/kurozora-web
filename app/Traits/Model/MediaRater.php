@@ -10,12 +10,13 @@ use App\Models\MediaRating;
 use App\Models\RatingCategoryScore;
 use App\Scopes\MorphTvRatingScope;
 use App\Services\AchievementService;
+use App\Support\LibraryEdits;
 use App\Support\LowEffortReviewDetector;
-use App\Support\UserLibraryTouch;
 use DB;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 trait MediaRater
@@ -128,7 +129,7 @@ trait MediaRater
             })
             ->delete();
 
-        UserLibraryTouch::touchAll($this->id, $kind === null ? null : UserLibraryKind::modelClass($kind));
+        LibraryEdits::recordAll($this->id, $kind, MediaRating::TABLE_NAME);
 
         return $affected;
     }
@@ -136,12 +137,13 @@ trait MediaRater
     /**
      * Records the user's rating for a media model.
      *
-     * @param Model $model
-     * @param array $attributes
+     * @param Model       $model
+     * @param array       $attributes
+     * @param Carbon|null $editedAt
      *
      * @return null|MediaRating
      */
-    public function rateMediaModel(Model $model, array $attributes): ?MediaRating
+    public function rateMediaModel(Model $model, array $attributes, ?Carbon $editedAt = null): ?MediaRating
     {
         $morphClass = $model->getMorphClass();
         $modelKey = $model->getKey();
@@ -160,17 +162,12 @@ trait MediaRater
 
         $rating = (float) $rating;
 
-        /** @var MediaRating|null $existing */
-        $existing = $this->mediaRatings()
-            ->withoutGlobalScope(MorphTvRatingScope::class)
-            ->where('model_type', '=', $morphClass)
-            ->where('model_id', '=', $modelKey)
-            ->first();
+        $existing = $this->mediaRatingOf($model);
 
         if ($existing !== null) {
             if ($rating <= 0 && !$isDetailed) {
                 $existing->delete();
-                UserLibraryTouch::touch($this->id, $morphClass, [$modelKey]);
+                LibraryEdits::record($this->id, $morphClass, [$modelKey], MediaRating::TABLE_NAME, $editedAt);
                 return null;
             }
 
@@ -179,7 +176,7 @@ trait MediaRater
                 'description' => $description ?? $existing->description,
             ], $this->spoilerAttributeFrom($attributes), $this->recommendationAttributeFrom($attributes), $this->progressAttributeFrom($model, $description), $this->lowEffortAttributeFrom($description)));
             $this->storeCategoryScores($existing, $ratingCategories, $categoryScores, $categoryReviews);
-            UserLibraryTouch::touch($this->id, $morphClass, [$modelKey]);
+            LibraryEdits::record($this->id, $morphClass, [$modelKey], MediaRating::TABLE_NAME, $editedAt);
 
             if (!empty($existing->description)) {
                 DB::afterCommit(fn () => app(AchievementService::class)->evaluate($this));
@@ -197,7 +194,7 @@ trait MediaRater
                 'description' => $description,
             ], $this->spoilerAttributeFrom($attributes), $this->recommendationAttributeFrom($attributes), $this->progressAttributeFrom($model, $description), $this->lowEffortAttributeFrom($description)));
             $this->storeCategoryScores($mediaRating, $ratingCategories, $categoryScores, $categoryReviews);
-            UserLibraryTouch::touch($this->id, $morphClass, [$modelKey]);
+            LibraryEdits::record($this->id, $morphClass, [$modelKey], MediaRating::TABLE_NAME, $editedAt);
 
             if (!empty($description)) {
                 DB::afterCommit(fn () => app(AchievementService::class)->evaluate($this));
@@ -207,6 +204,40 @@ trait MediaRater
         }
 
         return null;
+    }
+
+    /**
+     * Removes the user's rating of a media model.
+     *
+     * @param Model       $model
+     * @param Carbon|null $editedAt
+     *
+     * @return null|MediaRating
+     */
+    public function removeMediaRating(Model $model, ?Carbon $editedAt = null): ?MediaRating
+    {
+        $mediaRating = $this->mediaRatingOf($model);
+
+        $mediaRating?->delete();
+        LibraryEdits::record($this->id, $model->getMorphClass(), [$model->getKey()], MediaRating::TABLE_NAME, $editedAt);
+
+        return $mediaRating;
+    }
+
+    /**
+     * Returns the user's rating of a media model.
+     *
+     * @param Model $model
+     *
+     * @return null|MediaRating
+     */
+    public function mediaRatingOf(Model $model): ?MediaRating
+    {
+        return $this->mediaRatings()
+            ->withoutGlobalScope(MorphTvRatingScope::class)
+            ->where('model_type', '=', $model->getMorphClass())
+            ->where('model_id', '=', $model->getKey())
+            ->first();
     }
 
     /**

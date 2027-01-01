@@ -4,12 +4,13 @@ namespace App\Traits\Model;
 
 use App\Enums\UserLibraryKind;
 use App\Models\UserFavorite;
-use App\Support\UserLibraryTouch;
+use App\Support\LibraryEdits;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
+use Illuminate\Support\Carbon;
 
 trait Favoriter
 {
@@ -80,10 +81,11 @@ trait Favoriter
      * Favorites the given models.
      *
      * @param Model|Model[] $models
+     * @param Carbon|null   $editedAt
      *
      * @return void
      */
-    public function favorite(Model|array|Collection $models): void
+    public function favorite(Model|array|Collection $models, ?Carbon $editedAt = null): void
     {
         if ($models instanceof Model) {
             $models = collect([$models]);
@@ -116,17 +118,18 @@ trait Favoriter
             ['updated_at']
         );
 
-        UserLibraryTouch::touch($this->id, $modelType, $models->map->getKey()->all());
+        LibraryEdits::record($this->id, $modelType, $models->map->getKey()->all(), UserFavorite::TABLE_NAME, $editedAt);
     }
 
     /**
      * Removes the user's favorites for the given models.
      *
      * @param Model|Model[] $models
+     * @param Carbon|null   $editedAt
      *
      * @return bool
      */
-    public function unfavorite(Model|array|Collection $models): bool
+    public function unfavorite(Model|array|Collection $models, ?Carbon $editedAt = null): bool
     {
         if ($models instanceof Model) {
             $models = collect([$models]);
@@ -150,7 +153,7 @@ trait Favoriter
             ->whereIn('favorable_id', $modelKeys)
             ->delete();
 
-        UserLibraryTouch::touch($this->id, $modelType, $modelKeys);
+        LibraryEdits::record($this->id, $modelType, $modelKeys, UserFavorite::TABLE_NAME, $editedAt);
 
         return $affected;
     }
@@ -170,7 +173,7 @@ trait Favoriter
             })
             ->delete();
 
-        UserLibraryTouch::touchAll($this->id, $kind === null ? null : UserLibraryKind::modelClass($kind));
+        LibraryEdits::recordAll($this->id, $kind, UserFavorite::TABLE_NAME);
 
         return $affected;
     }

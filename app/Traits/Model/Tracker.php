@@ -8,11 +8,13 @@ use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\Season;
 use App\Models\UserLibrary;
+use App\Support\LibraryEdits;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Carbon;
 
 trait Tracker
 {
@@ -103,16 +105,19 @@ trait Tracker
                 'deleted_at' => null,
             ]);
         }
+
+        LibraryEdits::record($this->id, $modelType, $models->map->getKey()->all(), 'status');
     }
 
     /**
      * Soft-deletes the user's library entries for the given models.
      *
      * @param Model|Model[] $models
+     * @param Carbon|null   $editedAt
      *
      * @return bool
      */
-    public function untrack(Model|array|Collection $models): bool
+    public function untrack(Model|array|Collection $models, ?Carbon $editedAt = null): bool
     {
         if ($models instanceof Model) {
             $models = collect([$models]);
@@ -136,6 +141,8 @@ trait Tracker
             ->where('trackable_type', '=', $modelType)
             ->whereIn('trackable_id', $modelKeys)
             ->unsearchable();
+
+        LibraryEdits::record($this->id, $modelType, $modelKeys, UserLibrary::REMOVAL, $editedAt);
 
         $untracked = (bool) $this->library()
             ->where('trackable_type', '=', $modelType)
@@ -174,6 +181,8 @@ trait Tracker
                 UserLibraryKind::constrainMorph($query, $kind, 'trackable_type', 'trackable_id');
             })
             ->unsearchable();
+
+        LibraryEdits::recordAll($this->id, $kind, UserLibrary::REMOVAL);
 
         $cleared = (bool) $this->library()
             ->when($kind !== null, function ($query) use ($kind) {

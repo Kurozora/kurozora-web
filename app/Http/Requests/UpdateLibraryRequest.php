@@ -3,12 +3,15 @@
 namespace App\Http\Requests;
 
 use App\Enums\UserLibraryKind;
+use App\Traits\Request\DatesLibraryEdits;
 use BenSampo\Enum\Rules\EnumValue;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateLibraryRequest extends FormRequest
 {
+    use DatesLibraryEdits;
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -50,6 +53,7 @@ class UpdateLibraryRequest extends FormRequest
             'model_ids.*' => ['bail', 'string'],
             'is_hidden' => ['bail', 'nullable', 'boolean'],
             'rewatch_count' => ['bail', 'nullable', 'integer', 'min:0', 'max:100'],
+            ...$this->ageRules(),
         ];
     }
 }

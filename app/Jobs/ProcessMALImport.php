@@ -16,8 +16,10 @@ use App\Models\Season;
 use App\Models\User;
 use App\Models\UserLibrary;
 use App\Services\EpisodeViewingService;
+use App\Services\LibraryService;
 use App\Notifications\LibraryImportFinished;
 use App\Scopes\MorphTvRatingScope;
+use App\Support\LibraryEdits;
 use Artisan;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Model;
@@ -141,10 +143,7 @@ class ProcessMALImport implements ShouldQueue
                     : [UserLibraryKind::Anime];
 
                 foreach ($kinds as $kind) {
-                    $this->user->clearLibrary($kind);
-                    $this->user->clearFavorites($kind);
-                    $this->user->clearReminders($kind);
-                    $this->user->clearRatings($kind);
+                    app(LibraryService::class)->clear($this->user, $kind);
                 }
 
                 $this->user->clearNotes($modelClass);
@@ -245,15 +244,10 @@ class ProcessMALImport implements ShouldQueue
         }
 
         // Add the anime to their library
-        UserLibrary::withTrashed()->updateOrCreate([
-            'user_id' => $this->user->id,
-            'trackable_type' => $model->getMorphClass(),
-            'trackable_id' => $model->id,
-        ], [
+        app(LibraryService::class)->import($this->user, $model, [
             'status' => $status,
             'started_at' => $startedAt,
             'ended_at' => $endedAt,
-            'deleted_at' => null,
             ...$this->trackingAttributes($entry),
         ]);
 
@@ -266,6 +260,7 @@ class ProcessMALImport implements ShouldQueue
             ], [
                 'rating' => $rating,
             ]);
+            LibraryEdits::record($this->user->id, $model->getMorphClass(), [$model->id], MediaRating::TABLE_NAME);
         }
 
         if ($entry['note'] !== null) {

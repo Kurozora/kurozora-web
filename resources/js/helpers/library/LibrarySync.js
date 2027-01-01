@@ -1,16 +1,16 @@
 import LibraryCopyStorage from './LibraryCopyStorage'
 import LibraryOutbox from './LibraryOutbox'
+import LibraryPull from './LibraryPull'
 import LibrarySyncProgress from './LibrarySyncProgress'
 import LibrarySyncState from './LibrarySyncState'
-import OwnLibraryCopy from './OwnLibraryCopy'
+import OwnLibraryCopies from './OwnLibraryCopies'
 
 export default class LibrarySync {
-    #address = '/me/library/sync'
     #lockName = 'library-sync'
     #outbox = new LibraryOutbox()
     #state = new LibrarySyncState()
+    #copies = new OwnLibraryCopies(this, this.#state, this.#outbox)
     #channel = new BroadcastChannel('library-changes')
-    #copies = new Map()
     #scheduleInterval = 600000
     #visibleInterval = 30000
     #backgroundDelay = 1000
@@ -54,15 +54,17 @@ export default class LibrarySync {
      */
     progress = new LibrarySyncProgress()
 
+    #pull = new LibraryPull(this.#copies, this.#state, this.progress)
+
     constructor() {
         document.addEventListener('livewire:navigated', () => this.#connect())
         document.addEventListener('visibilitychange', () => this.#onVisibilityChange())
-        document.addEventListener('click', (event) => this.#onClick(event))
         document.addEventListener('livewire:init', () => {
             window.Livewire.on('library-updated', () => this.sync())
+            window.Livewire.on('library-deleted', ({ kind }) => this.#onDeleted(kind))
         })
         window.addEventListener('online', () => this.sync({ isForced: true }))
-        window.addEventListener('storage', (event) => this.#onStorage(event))
+        window.addEventListener('storage', ({ key }) => this.#onStorage(key))
         window.addEventListener('kurozora:connection-restored', () => this.sync())
         window.addEventListener('kurozora:state-changed', ({ detail }) => this.#noteVersion(detail.stateVersion))
         window.addEventListener('kurozora:library-import-progressed', ({ detail }) => this.progress.updateImport(detail.totalCount))
@@ -70,7 +72,7 @@ export default class LibrarySync {
             this.progress.endImport()
             this.sync()
         })
-        this.#channel.addEventListener('message', ({ data }) => data.account === this.account && this.#take(data))
+        this.#channel.addEventListener('message', ({ data }) => data.account === this.account && this.#copies.take(data))
 
         this.#openAccount()
     }
@@ -81,12 +83,12 @@ export default class LibrarySync {
     }
 
     /**
-     * The slug of the signed-in account.
+     * The identifier of the signed-in account.
      *
      * @returns {string}
      */
     get account() {
-        return LibraryCopyStorage.account
+        return this.#copies.account
     }
 
     /**
@@ -99,25 +101,12 @@ export default class LibrarySync {
     }
 
     /**
-     * The addresses of the libraries by kind.
-     *
-     * @returns {Object}
-     */
-    get #addresses() {
-        return JSON.parse(this.#page?.dataset.librarySyncAddresses ?? '{}')
-    }
-
-    get #kinds() {
-        return Object.keys(this.#addresses).map(Number)
-    }
-
-    /**
      * The number of titles in each saved library by kind.
      *
      * @returns {Object}
      */
     get counts() {
-        return Object.fromEntries(this.#kinds.map((kind) => [kind, this.#state.library(kind)?.count ?? 0]))
+        return Object.fromEntries(this.#copies.kinds.map((kind) => [kind, this.#state.library(kind)?.count ?? 0]))
     }
 
     /**
@@ -126,18 +115,7 @@ export default class LibrarySync {
      * @returns {Object}
      */
     get revisions() {
-        return Object.fromEntries(this.#kinds.map((kind) => [kind, this.savedRevision(kind)]))
-    }
-
-    /**
-     * The kind of the own library on the page.
-     *
-     * @returns {?number}
-     */
-    get #openKind() {
-        const library = document.querySelector('[data-library][data-is-owner]')
-
-        return library ? Number(library.dataset.library.split('.')[0]) : null
+        return Object.fromEntries(this.#copies.kinds.map((kind) => [kind, this.#copies.savedRevision(kind)]))
     }
 
     /**
@@ -147,11 +125,7 @@ export default class LibrarySync {
      * @returns {OwnLibraryCopy}
      */
     copy(kind) {
-        if (!this.#copies.has(kind)) {
-            this.#copies.set(kind, new OwnLibraryCopy(this, kind, this.#addresses[kind]))
-        }
-
-        return this.#copies.get(kind)
+        return this.#copies.copy(kind)
     }
 
     /**
@@ -166,9 +140,9 @@ export default class LibrarySync {
 
         if (this.account === '') {
             this.#state.forget()
-            this.#copies.clear()
+            this.#copies.forget()
         } else if (this.#state.connect(this.account, document.documentElement.lang)) {
-            this.#copies.clear()
+            this.#copies.forget()
         }
     }
 
@@ -189,33 +163,21 @@ export default class LibrarySync {
             this.#state.confirm(Math.min(Date.now(), Number(page.dataset.librarySyncTime) * 1000))
         }
 
-        if (this.#openKind === null) {
+        if (this.#copies.openKind === null) {
             this.#syncInBackground()
         }
     }
 
     /**
-     * Syncs once the page had time to load.
+     * Sends waiting changes at once and syncs the rest once the page had time to load.
      */
     async #syncInBackground() {
         const isFirstLoad = !this.#isComplete
 
-        if ((!isFirstLoad && !this.#isBehind && !await this.#hasWaiting()) || (isFirstLoad && navigator.connection?.saveData)) {
-            return
-        }
-
-        this.#syncAfter(this.#backgroundDelay)
-    }
-
-    async #hasWaiting() {
-        return (await this.#outbox.waiting(this.account)).length > 0
-    }
-
-    #onClick(event) {
-        const form = event.target.closest?.('a, button')?.closest('form')
-
-        if (form?.getAttribute('action')?.endsWith('/sign-out') && this.account !== '') {
-            this.#outbox.clear(this.account)
+        if (await this.#copies.hasWaiting()) {
+            this.sync()
+        } else if (isFirstLoad ? !navigator.connection?.saveData : this.#isBehind) {
+            this.#syncAfter(this.#backgroundDelay)
         }
     }
 
@@ -224,6 +186,27 @@ export default class LibrarySync {
         if (!document.hidden && Date.now() - this.#askedAt > this.#visibleInterval) {
             this.sync()
         }
+    }
+
+    /**
+     * Takes over what another page of the browser synced.
+     *
+     * @param {?string} key
+     */
+    #onStorage(key) {
+        if (key === LibrarySyncState.storageKey && this.account !== '') {
+            this.#copies.restoreOutdated()
+        }
+    }
+
+    /**
+     * Forgets the waiting changes to a library that was deleted.
+     *
+     * @param {number} kind
+     */
+    async #onDeleted(kind) {
+        await this.#outbox.clear(this.account, kind)
+        await this.sync()
     }
 
     #noteVersion(version) {
@@ -249,7 +232,7 @@ export default class LibrarySync {
      * @returns {boolean}
      */
     get #isComplete() {
-        return this.#kinds.every((kind) => this.#state.library(kind) !== null)
+        return this.#copies.kinds.every((kind) => this.#state.library(kind) !== null)
     }
 
     get #needsSchedules() {
@@ -271,7 +254,7 @@ export default class LibrarySync {
     async refresh(kind) {
         const isUpToDate = this.copy(kind).isLoaded && this.#isComplete && !this.#isBehind && !this.#needsSchedules
 
-        if (!isUpToDate || await this.#hasWaiting()) {
+        if (!isUpToDate || await this.#copies.hasWaiting()) {
             await (this.#round ?? this.sync())
         }
     }
@@ -346,8 +329,13 @@ export default class LibrarySync {
      */
     async #perform(request) {
         const isForced = request?.isForced === true
-        const outcome = await this.#outbox.send(this.account, { isForced })
-        const isSettled = !await this.#hasWaiting()
+        const outcome = await this.#outbox.send(this.account, {
+            isForced,
+            onRefuse: (kind) => this.#state.expireLibrary(kind),
+        })
+        const waiting = await this.#outbox.waiting(this.account)
+        const isSettled = waiting.length === 0
+        const holdsPull = waiting.some(({ attempts }) => attempts < LibraryOutbox.maximumAttempts)
 
         this.#present(outcome)
 
@@ -356,18 +344,14 @@ export default class LibrarySync {
         }
 
         // Only a library that was never loaded doesn't wait for the own changes.
-        if ((isSettled || !this.#isComplete) && (request !== null || outcome.hasSent || this.#isBehind)) {
-            await this.#pull(isForced)
+        if ((!holdsPull || !this.#isComplete) && (request !== null || outcome.hasSent || this.#isBehind)) {
+            await this.#takeOver(isForced || this.#needsSchedules)
         }
 
         return isSettled
     }
 
-    #present({ alerts, refusedKinds, hasRated }) {
-        for (const kind of refusedKinds) {
-            this.#state.expireLibrary(kind)
-        }
-
+    #present({ alerts, hasRated }) {
         for (const alert of alerts) {
             window.dispatchEvent(new CustomEvent('present-alert', { detail: alert }))
         }
@@ -377,32 +361,25 @@ export default class LibrarySync {
         }
     }
 
-    // MARK: - Pulling
-    async #pull(isForced) {
+    /**
+     * Takes over the changes of the server and tells the page about them.
+     *
+     * @param {boolean} includesSchedules
+     */
+    async #takeOver(includesSchedules) {
         const knownVersion = this.#knownVersion
-        const includesSchedules = isForced || this.#needsSchedules
 
         this.#askedAt = Date.now()
         this.progress.begin()
 
         try {
-            const answer = await this.#fetchChanges(includesSchedules)
-            const missing = []
+            const version = await this.#pull.run(includesSchedules)
+            const hasChanges = version !== this.#state.version
 
-            for (const [kind, changes] of Object.entries(answer.libraries)) {
-                if (!await this.#takeChanges(Number(kind), changes)) {
-                    missing.push({ kind: Number(kind), total: changes.total })
-                }
-            }
-
-            await this.#load(missing, answer.syncedAt)
-
-            const hasChanges = answer.stateVersion !== this.#state.version
-
-            this.#state.finish(answer.stateVersion, includesSchedules)
+            this.#state.finish(version, includesSchedules)
 
             if (this.#knownVersion === knownVersion) {
-                this.#knownVersion = answer.stateVersion
+                this.#knownVersion = version
             }
 
             if (hasChanges) {
@@ -412,175 +389,6 @@ export default class LibrarySync {
             window.dispatchEvent(new CustomEvent('kurozora:library-server-reached'))
         } finally {
             this.progress.end()
-        }
-    }
-
-    async #fetchChanges(includesSchedules) {
-        const openKind = this.#openKind
-        const parameters = new URLSearchParams({
-            account: this.account,
-            version: this.#state.version,
-            schedules: Number(includesSchedules),
-        })
-
-        for (const kind of this.#kinds) {
-            const library = this.#state.library(kind)
-            const isMissing = library === null || (kind === openKind && !(await this.#currentCopy(kind)).isLoaded)
-
-            if (!isMissing) {
-                parameters.set(`since[${kind}]`, library.since)
-            }
-        }
-
-        const response = await fetch(`${this.#address}?${parameters}`, { headers: { Accept: 'application/json' } })
-
-        if (!response.ok) {
-            throw new Error(`Loading the changes failed: ${response.status}`)
-        }
-
-        return response.json()
-    }
-
-    /**
-     * Takes over what changed in a library and returns whether it matches the server.
-     *
-     * @param {number} kind
-     * @param {Object} changes
-     * @returns {Promise<boolean>}
-     */
-    async #takeChanges(kind, { total, parts, syncedAt, images, titles, removed }) {
-        if (titles === undefined) {
-            return false
-        }
-
-        const hasChanges = (titles.slug?.length ?? 0) + removed.length > 0
-
-        if (!hasChanges && this.#state.library(kind).count === total) {
-            this.#state.saveLibrary(kind, { since: syncedAt })
-            return true
-        }
-
-        const copy = await this.#currentCopy(kind)
-        const changed = new Set()
-
-        if (!copy.isLoaded || parts > 1) {
-            return false
-        }
-
-        copy.merge(titles, changed)
-        removed.forEach((slug) => changed.add(slug))
-        copy.remove(removed)
-        copy.finish({ syncedAt, images })
-
-        const isMatching = copy.total === total || await this.#hasWaiting()
-
-        await this.applyWaiting(copy)
-
-        if (isMatching) {
-            await this.#save(copy, total)
-            this.#announce(kind, changed)
-        }
-
-        return isMatching
-    }
-
-    /**
-     * Loads libraries from the start with the open one first.
-     *
-     * @param {Object[]} libraries
-     * @param {number} syncedAt
-     */
-    async #load(libraries, syncedAt) {
-        const openKind = this.#openKind
-        const expectedCount = libraries.reduce((sum, { total }) => sum + total, 0)
-        let appliedCount = 0
-
-        if (expectedCount > 0) {
-            this.progress.update(appliedCount, expectedCount)
-        }
-
-        libraries.sort((first, second) => Number(second.kind === openKind) - Number(first.kind === openKind))
-
-        for (const { kind, total } of libraries) {
-            const copy = await this.#currentCopy(kind)
-            let changed = new Set()
-
-            if (total > 0) {
-                changed = await copy.load((count) => {
-                    appliedCount += count
-                    this.progress.update(appliedCount, expectedCount)
-                })
-            } else {
-                copy.replace({}, changed)
-                copy.finish({ syncedAt, images: copy.images }, true)
-            }
-
-            const count = copy.total
-
-            await this.applyWaiting(copy)
-            await this.#save(copy, count, Date.now())
-            this.#announce(kind, changed)
-        }
-    }
-
-    /**
-     * Returns the copy of a kind as another page may have saved it.
-     *
-     * @param {number} kind
-     * @returns {Promise<OwnLibraryCopy>}
-     */
-    async #currentCopy(kind) {
-        const copy = this.copy(kind)
-
-        if (!copy.isLoaded || copy.revision !== this.savedRevision(kind)) {
-            await copy.restore(true)
-        }
-
-        return copy
-    }
-
-    /**
-     * Returns the number of the saved copy of a kind.
-     *
-     * @param {number} kind
-     * @returns {number}
-     */
-    savedRevision(kind) {
-        return this.#state.revision(kind)
-    }
-
-    async #save(copy, count, loadedAt = null) {
-        const revision = this.#state.revision(copy.kind) + 1
-
-        await copy.save()
-        copy.revision = revision
-        this.#state.saveLibrary(copy.kind, {
-            revision,
-            count,
-            since: copy.syncedAt,
-            ...(loadedAt === null ? {} : { loadedAt }),
-        })
-    }
-
-    #announce(kind, changed, operation = null) {
-        window.dispatchEvent(new CustomEvent('kurozora:library-changed', { detail: { kind, changed, operation } }))
-    }
-
-    // MARK: - Pages
-    /**
-     * Takes over what another page of the browser synced.
-     *
-     * @param {StorageEvent} event
-     */
-    async #onStorage({ key }) {
-        if (key !== LibrarySyncState.storageKey || this.account === '') {
-            return
-        }
-
-        for (const copy of this.#copies.values()) {
-            if (copy.isLoaded && copy.revision < this.savedRevision(copy.kind)) {
-                this.#announce(copy.kind, await copy.restore(true))
-            }
         }
     }
 
@@ -600,16 +408,17 @@ export default class LibrarySync {
 
         const operation = { account: this.account, change, kind, slugs, value, time: Date.now() / 1000 }
 
-        this.#take(operation)
-        this.#channel.postMessage(operation)
+        this.#copies.take(operation)
 
         try {
             await this.#outbox.add(this.account, operation)
         } catch (error) {
             console.error('Saving a library change failed:', error)
-            this.#state.expireLibrary(kind)
+            await this.#takeBack(operation)
+            return
         }
 
+        this.#channel.postMessage(operation)
         this.#sendLater()
 
         if (!navigator.onLine) {
@@ -620,15 +429,49 @@ export default class LibrarySync {
     }
 
     /**
+     * Whether a change to a title waits to be sent.
+     *
+     * @param {number} kind
+     * @param {string} slug
+     * @returns {Promise<boolean>}
+     */
+    async isWaiting(kind, slug) {
+        try {
+            return (await this.#outbox.waiting(this.account)).some((operation) => operation.kind === kind && operation.slug === slug)
+        } catch (error) {
+            console.error('Reading the waiting library changes failed:', error)
+            return false
+        }
+    }
+
+    /**
+     * Shows titles as they were before a change that couldn't be saved.
+     *
+     * @param {Object} operation
+     */
+    async #takeBack({ kind, slugs }) {
+        const copy = this.copy(kind)
+
+        if (copy.isLoaded) {
+            await copy.restore(true)
+            this.#copies.announce(kind, new Set(slugs))
+        }
+
+        window.dispatchEvent(new CustomEvent('present-alert', { detail: JSON.parse(this.#page.dataset.librarySyncLabels).failure }))
+        this.#state.expireLibrary(kind)
+        await this.sync()
+    }
+
+    /**
      * Saves a library with the changes that wait to be sent.
      *
      * @param {number} kind
      */
     async #keepChanges(kind) {
-        const copy = await this.#currentCopy(kind)
+        const copy = await this.#copies.current(kind)
 
         if (copy.isLoaded) {
-            await this.#save(copy, this.#state.library(kind)?.count ?? copy.total)
+            await this.#copies.save(copy, this.#state.library(kind)?.count ?? copy.total)
         }
     }
 
@@ -642,40 +485,6 @@ export default class LibrarySync {
             await registration?.sync?.register(this.#lockName)
         } catch (error) {
             console.error('Sending the library changes later isn\'t possible:', error)
-        }
-    }
-
-    #take(operation) {
-        const copy = this.#copies.get(operation.kind)
-
-        if (copy?.isLoaded) {
-            this.#apply(copy, operation)
-        }
-
-        this.#announce(operation.kind, new Set(operation.slugs), operation)
-    }
-
-    /**
-     * Applies the changes that wait to be sent to a copy.
-     *
-     * @param {OwnLibraryCopy} copy
-     */
-    async applyWaiting(copy) {
-        const operations = copy.isLoaded ? await this.#outbox.waiting(this.account) : []
-
-        for (const { slug, ...operation } of operations.filter(({ kind }) => kind === copy.kind)) {
-            this.#apply(copy, { ...operation, slugs: [slug] })
-        }
-    }
-
-    #apply(copy, { change, slugs, value, time }) {
-        const { status, removal, favorite, reminder, hidden, rating } = LibraryOutbox.changes
-        const fields = { [status]: 'status', [favorite]: 'favorite', [reminder]: 'reminder', [hidden]: 'hidden', [rating]: 'rating' }
-
-        if (change === removal) {
-            copy.remove(slugs)
-        } else {
-            copy.update(slugs, { [fields[change]]: Number(value), updated: time })
         }
     }
 }

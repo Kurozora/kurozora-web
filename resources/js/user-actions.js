@@ -210,7 +210,7 @@ document.addEventListener('alpine:init', () => {
             }
         },
 
-        update() {
+        async update() {
             const status = Number(this.status)
 
             if (!authenticated) {
@@ -218,7 +218,9 @@ document.addEventListener('alpine:init', () => {
                 return
             }
 
-            if (!navigator.onLine) {
+            this.busy = true
+
+            if (!navigator.onLine || await window.librarySync.isWaiting(kind, slug)) {
                 const { status: statusChange, removal } = LibraryOutbox.changes
 
                 window.librarySync.change(status < 0 ? removal : statusChange, kind, [slug], status < 0 ? null : status)
@@ -226,7 +228,6 @@ document.addEventListener('alpine:init', () => {
                 return
             }
 
-            this.busy = true
             window.Livewire.dispatch('library-update', { type, id, status, fromArchive: hasVisitedArchive() })
         },
 
@@ -372,8 +373,18 @@ document.addEventListener('alpine:init', () => {
                 return
             }
 
+            this.markWatched(this.count === 0)
+        },
+
+        markWatched(isWatched) {
             this.busy = true
-            window.Livewire.dispatch('episode-watch', { id })
+            window.Livewire.dispatch('episode-watch', { id, watched: isWatched })
+        },
+
+        confirmUnwatch({ id: unwatchedId }) {
+            if (unwatchedId === id) {
+                this.openDialog('unwatch')
+            }
         },
 
         press(event) {
@@ -630,8 +641,7 @@ document.addEventListener('alpine:init', () => {
                     window.Livewire.navigate(editUrl)
                     break
                 case 'watch':
-                    this.busy = true
-                    window.Livewire.dispatch('episode-watch', { id })
+                    this.markWatched(true)
                     break
                 case 'again':
                     this.busy = true
@@ -792,7 +802,7 @@ document.addEventListener('alpine:init', () => {
         },
 
         confirmUnwatch() {
-            window.Livewire.dispatch('episode-watch', { id: this.episode.id })
+            window.Livewire.dispatch('episode-watch', { id: this.episode.id, watched: false, knownCount: this.episode.count })
             this.$dispatch('close-modal', { id: 'episode-viewing-unwatch' })
         },
 
@@ -818,8 +828,13 @@ document.addEventListener('alpine:init', () => {
                 return
             }
 
+            if (this.watched) {
+                window.dispatchEvent(new CustomEvent('season-unwatch-modal', { detail: { id, watched: false } }))
+                return
+            }
+
             this.busy = true
-            window.Livewire.dispatch('season-watch', { id })
+            window.Livewire.dispatch('season-watch', { id, watched: true })
         },
 
         sync({ id: updatedId, watched }) {
@@ -867,29 +882,33 @@ document.addEventListener('alpine:init', () => {
         reminded,
         busy: false,
 
-        favorite() {
-            if (!navigator.onLine) {
+        async favorite() {
+            this.busy = true
+
+            if (!navigator.onLine || await window.librarySync.isWaiting(kind, slug)) {
                 this.favorited = !this.favorited
+                this.busy = false
                 window.librarySync.change(LibraryOutbox.changes.favorite, kind, [slug], this.favorited)
                 return
             }
 
-            this.busy = true
             window.Livewire.dispatch('title-favorite', { type, id })
         },
 
-        remind() {
+        async remind() {
             if (!this.reminded) {
                 window.dispatchEvent(new CustomEvent('kurozora:reminder-turned-on'))
             }
 
-            if (!navigator.onLine) {
+            this.busy = true
+
+            if (!navigator.onLine || await window.librarySync.isWaiting(kind, slug)) {
                 this.reminded = !this.reminded
+                this.busy = false
                 window.librarySync.change(LibraryOutbox.changes.reminder, kind, [slug], this.reminded)
                 return
             }
 
-            this.busy = true
             window.Livewire.dispatch('title-remind', { type, id })
         },
 

@@ -8,8 +8,8 @@ use App\Enums\UserLibraryStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ChangeLibraryRequest;
 use App\Http\Requests\GetLibraryChangesRequest;
-use App\Services\LibraryBatchService;
 use App\Services\LibraryCopyService;
+use App\Services\LibraryService;
 use Illuminate\Http\JsonResponse;
 
 class LibrarySyncController extends Controller
@@ -24,7 +24,7 @@ class LibrarySyncController extends Controller
     public function show(GetLibraryChangesRequest $request): JsonResponse
     {
         $user = $request->user();
-        abort_unless($request->validated('account') === $user->slug, 409);
+        abort_unless($request->validated('account') === $user->uuid, 409);
 
         $syncedAt = now()->subSecond()->timestamp;
         $stateVersion = (int) $user->state_version;
@@ -58,43 +58,51 @@ class LibrarySyncController extends Controller
      * Applies a change to titles of the authenticated user.
      *
      * @param ChangeLibraryRequest $request
-     * @param LibraryBatchService  $libraryBatchService
+     * @param LibraryService       $libraryService
      *
      * @return JsonResponse
      */
-    public function update(ChangeLibraryRequest $request, LibraryBatchService $libraryBatchService): JsonResponse
+    public function update(ChangeLibraryRequest $request, LibraryService $libraryService): JsonResponse
     {
         $user = $request->user();
-        abort_unless($request->validated('account') === $user->slug, 409);
+        abort_unless($request->validated('account') === $user->uuid, 409);
 
         $kind = (int) $request->validated('kind');
+        $modelClass = UserLibraryKind::modelClass($kind);
+        $change = (int) $request->validated('change');
         $slugs = array_unique($request->validated('slugs'));
         $value = $request->validated('value');
-        $titles = $libraryBatchService->titles($user, $kind, $slugs);
+        $editedAt = $request->editedAt();
+        $titles = $libraryService->titles($user, $kind, $slugs);
         $restriction = null;
 
-        switch ((int) $request->validated('change')) {
+        switch ($change) {
             case LibraryChange::Status:
-                $status = UserLibraryStatus::fromValue((int) $value);
-                $newSlugs = array_diff($slugs, $titles->pluck('slug')->all());
-
-                $libraryBatchService->move($user, $titles, $status);
-                $libraryBatchService->add($user, UserLibraryKind::modelClass($kind)::whereIn('slug', $newSlugs)->get(), $status);
+                $newTitles = $modelClass::whereIn('slug', array_diff($slugs, $titles->pluck('slug')->all()))->get();
+                $libraryService->move($user, $titles->concat($newTitles), UserLibraryStatus::fromValue((int) $value), $editedAt);
                 break;
             case LibraryChange::Removal:
-                $libraryBatchService->remove($user, $titles);
+                $libraryService->remove($user, $titles, $editedAt);
                 break;
             case LibraryChange::Favorite:
-                $libraryBatchService->setFavorited($user, $titles, (bool) $value);
+                $libraryService->setFavorited($user, $titles, (bool) $value, $editedAt);
                 break;
             case LibraryChange::Reminder:
-                $libraryBatchService->setReminded($user, $titles, (bool) $value);
+                $libraryService->setReminded($user, $titles, (bool) $value, $editedAt);
                 break;
             case LibraryChange::Visibility:
-                $libraryBatchService->setHidden($user, $titles, (bool) $value);
+                $libraryService->update($user, $titles, ['is_hidden' => (bool) $value], $editedAt);
                 break;
             case LibraryChange::Rating:
-                $restriction = $libraryBatchService->rate($user, $titles, (float) $value);
+                foreach ($titles as $title) {
+                    $restriction = $title->ratingRestrictionFor($user);
+
+                    if ($restriction !== null) {
+                        break;
+                    }
+
+                    $libraryService->rate($user, $title, ['rating' => (float) $value], $editedAt);
+                }
                 break;
         }
 

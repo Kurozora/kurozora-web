@@ -4,12 +4,13 @@ namespace App\Traits\Model;
 
 use App\Enums\UserLibraryKind;
 use App\Models\UserReminder;
-use App\Support\UserLibraryTouch;
+use App\Support\LibraryEdits;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
+use Illuminate\Support\Carbon;
 
 trait Reminder
 {
@@ -80,10 +81,11 @@ trait Reminder
      * Reminds the given models.
      *
      * @param Model|Model[] $models
+     * @param Carbon|null   $editedAt
      *
      * @return void
      */
-    public function remind(Model|array|Collection $models): void
+    public function remind(Model|array|Collection $models, ?Carbon $editedAt = null): void
     {
         if ($models instanceof Model) {
             $models = collect([$models]);
@@ -105,17 +107,18 @@ trait Reminder
         $this->remindedModels($modelType)
             ->syncWithoutDetaching($modelKeys->all());
 
-        UserLibraryTouch::touch($this->id, $modelType, $modelKeys->all());
+        LibraryEdits::record($this->id, $modelType, $modelKeys->all(), UserReminder::TABLE_NAME, $editedAt);
     }
 
     /**
      * Un-remind the given models.
      *
      * @param Model|Model[] $models
+     * @param Carbon|null   $editedAt
      *
      * @return bool
      */
-    public function unremind(Model|array|Collection $models): bool
+    public function unremind(Model|array|Collection $models, ?Carbon $editedAt = null): bool
     {
         if ($models instanceof Model) {
             $models = collect([$models]);
@@ -137,7 +140,7 @@ trait Reminder
         $affected = (bool) $this->remindedModels($modelType)
             ->detach($modelKeys);
 
-        UserLibraryTouch::touch($this->id, $modelType, $modelKeys->all());
+        LibraryEdits::record($this->id, $modelType, $modelKeys->all(), UserReminder::TABLE_NAME, $editedAt);
 
         return $affected;
     }
@@ -157,7 +160,7 @@ trait Reminder
             })
             ->forceDelete();
 
-        UserLibraryTouch::touchAll($this->id, $kind === null ? null : UserLibraryKind::modelClass($kind));
+        LibraryEdits::recordAll($this->id, $kind, UserReminder::TABLE_NAME);
 
         return $affected;
     }

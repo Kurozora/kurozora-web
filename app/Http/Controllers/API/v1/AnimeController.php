@@ -12,6 +12,7 @@ use App\Enums\SearchType;
 use App\Events\ModelViewed;
 use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\DeleteRatingRequest;
 use App\Http\Requests\GetAnimeSeasonsRequest;
 use App\Http\Requests\GetBrowseSeasonRequest;
 use App\Http\Requests\GetCastRequest;
@@ -41,8 +42,8 @@ use App\Models\Anime;
 use App\Models\Contribution;
 use App\Models\MediaRating;
 use App\Models\MediaRelation;
+use App\Services\LibraryService;
 use App\Support\ContributionFormatter;
-use App\Support\UserLibraryTouch;
 use App\Traits\Controller\WithCatalogCacheHeaders;
 use BenSampo\Enum\Exceptions\InvalidEnumKeyException;
 use Exception;
@@ -971,13 +972,14 @@ class AnimeController extends Controller
      * Adds a rating for an Anime item
      *
      * @param RateModelRequest $request
+     * @param LibraryService   $libraryService
      * @param Anime            $anime
      *
      * @return JsonResponse
      * @throws AuthorizationException
      * @throws Exception
      */
-    public function rate(RateModelRequest $request, Anime $anime): JsonResponse
+    public function rate(RateModelRequest $request, LibraryService $libraryService, Anime $anime): JsonResponse
     {
         $user = auth()->user();
 
@@ -987,8 +989,7 @@ class AnimeController extends Controller
             throw new AuthorizationException($restriction);
         }
 
-        $data = $request->validated();
-        $mediaRating = $user->rateMediaModel($anime, $data);
+        $mediaRating = $libraryService->rate($user, $anime, $request->validated(), $request->editedAt());
 
         return JSONResult::success([
             'data' => MediaRatingResourceIdentity::collection(array_filter([$mediaRating])),
@@ -998,24 +999,15 @@ class AnimeController extends Controller
     /**
      * Delete the user's media rating associated with the given model.
      *
-     * @param Anime $anime
+     * @param DeleteRatingRequest $request
+     * @param LibraryService      $libraryService
+     * @param Anime               $anime
      *
      * @return JsonResponse
      */
-    public function deleteRating(Anime $anime)
+    public function deleteRating(DeleteRatingRequest $request, LibraryService $libraryService, Anime $anime): JsonResponse
     {
-        $user = auth()->user();
-
-        $mediaRating = $user->mediaRatings()
-            ->where([
-                ['model_id', '=', $anime->id],
-                ['model_type', '=', $anime->getMorphClass()],
-            ])
-            ->first();
-
-        $mediaRating?->delete();
-
-        UserLibraryTouch::touch($user->id, $anime->getMorphClass(), [$anime->id]);
+        $mediaRating = $libraryService->removeRating(auth()->user(), $anime, $request->editedAt());
 
         return JSONResult::success([
             'data' => MediaRatingResourceIdentity::collection(array_filter([$mediaRating])),

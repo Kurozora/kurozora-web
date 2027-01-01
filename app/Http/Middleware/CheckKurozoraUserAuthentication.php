@@ -6,6 +6,7 @@ use Closure;
 use Exception;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Request;
+use Laravel\Sanctum\Exceptions\MissingAbilityException;
 
 /*
  * This middleware checks the Kurozora user's authentication details before
@@ -31,6 +32,10 @@ class CheckKurozoraUserAuthentication
 
         // Continue with the request if the user exists
         if ($request->user()) {
+            if ($this->exceedsAbilities($request)) {
+                throw new MissingAbilityException('*');
+            }
+
             return $next($request);
         }
 
@@ -41,5 +46,23 @@ class CheckKurozoraUserAuthentication
 
         // Throw an exception when authentication required but missing
         throw new AuthorizationException(__('The request wasn’t accepted due to an issue with the bearer token or because it’s using incorrect authentication.'));
+    }
+
+    /**
+     * Whether a token limited to certain abilities is used for another change.
+     *
+     * @param Request $request
+     *
+     * @return bool
+     */
+    private function exceedsAbilities(Request $request): bool
+    {
+        if ($request->isMethodSafe() || ($request->user()->currentAccessToken()?->can('*') ?? true)) {
+            return false;
+        }
+
+        // A route naming its ability checks the token itself.
+        return !collect($request->route()->gatherMiddleware())
+            ->contains(fn (mixed $middleware) => is_string($middleware) && str_starts_with($middleware, 'ability:'));
     }
 }

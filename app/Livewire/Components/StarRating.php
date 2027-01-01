@@ -3,7 +3,7 @@
 namespace App\Livewire\Components;
 
 use App\Models\MediaRating;
-use App\Support\UserLibraryTouch;
+use App\Support\LibraryEdits;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\View\View;
@@ -205,7 +205,7 @@ class StarRating extends Component
             $this->dispatch('present-notice', kind: 'rated');
         }
 
-        UserLibraryTouch::touch($user->id, $this->modelType, [$this->modelID]);
+        LibraryEdits::record($user->id, $this->modelType, [$this->modelID], MediaRating::TABLE_NAME);
 
         $this->dispatch($this->listenerKey(), id: $this->getID(), modelID: $this->modelID, modelType: $this->modelType, rating: $this->rating);
     }
@@ -234,7 +234,7 @@ class StarRating extends Component
         $this->hasReview = false;
         $this->confirmingRemoval = false;
 
-        UserLibraryTouch::touch($user->id, $this->modelType, [$this->modelID]);
+        LibraryEdits::record($user->id, $this->modelType, [$this->modelID], MediaRating::TABLE_NAME);
 
         $this->dispatch($this->listenerKey(), id: $this->getID(), modelID: $this->modelID, modelType: $this->modelType, rating: $this->rating);
     }

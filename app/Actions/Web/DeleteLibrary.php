@@ -5,6 +5,7 @@ namespace App\Actions\Web;
 use App\Contracts\DeletesLibraries;
 use App\Enums\UserLibraryKind;
 use App\Models\User;
+use App\Services\LibraryService;
 use Illuminate\Support\Facades\Validator;
 
 class DeleteLibrary implements DeletesLibraries
@@ -23,11 +24,6 @@ class DeleteLibrary implements DeletesLibraries
             'library' => ['required', 'integer', 'in:' . implode(',', UserLibraryKind::getValues())],
         ])->validateWithBag('deleteUserLibrary');
 
-        $kind = (int) $input['library'];
-
-        $user->clearLibrary($kind);
-        $user->clearFavorites($kind);
-        $user->clearReminders($kind);
-        $user->clearRatings($kind);
+        app(LibraryService::class)->clear($user, (int) $input['library']);
     }
 }

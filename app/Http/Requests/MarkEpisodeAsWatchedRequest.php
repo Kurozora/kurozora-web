@@ -23,6 +23,8 @@ class MarkEpisodeAsWatchedRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [];
+        return [
+            'is_watched' => ['bail', 'nullable', 'boolean'],
+        ];
     }
 }

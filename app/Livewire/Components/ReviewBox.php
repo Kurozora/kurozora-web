@@ -7,8 +7,8 @@ use App\Enums\RatingStyle;
 use App\Enums\ReviewRecommendation;
 use App\Models\MediaRating;
 use App\Models\RatingCategoryScore;
+use App\Support\LibraryEdits;
 use App\Support\LowEffortReviewDetector;
-use App\Support\UserLibraryTouch;
 use BenSampo\Enum\Rules\EnumValue;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
@@ -350,7 +350,7 @@ class ReviewBox extends Component
                 'model_id' => $this->modelID,
             ], $attributes);
 
-        UserLibraryTouch::touch(auth()->id(), $this->modelType, [$this->modelID]);
+        LibraryEdits::record(auth()->id(), $this->modelType, [$this->modelID], MediaRating::TABLE_NAME);
 
         $this->showPopup = false;
 
@@ -419,7 +419,7 @@ class ReviewBox extends Component
         $this->clearReview();
         $this->confirmingRemoval = false;
 
-        UserLibraryTouch::touch(auth()->id(), $this->modelType, [$this->modelID]);
+        LibraryEdits::record(auth()->id(), $this->modelType, [$this->modelID], MediaRating::TABLE_NAME);
 
         $this->showPopup = false;
 

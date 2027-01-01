@@ -3,11 +3,14 @@
 namespace App\Http\Requests;
 
 use App\Enums\UserLibraryKind;
+use App\Traits\Request\DatesLibraryEdits;
 use BenSampo\Enum\Rules\EnumValue;
 use Illuminate\Foundation\Http\FormRequest;
 
 class DeleteFromLibraryRequest extends FormRequest
 {
+    use DatesLibraryEdits;
+
     /**
      * Determine if the user is authorized to make this request.
      *
@@ -49,6 +52,7 @@ class DeleteFromLibraryRequest extends FormRequest
             'model_id' => ['bail', 'string'],
             'model_ids' => ['bail', 'array', 'max:25'],
             'model_ids.*' => ['bail', 'string'],
+            ...$this->ageRules(),
         ];
     }
 }

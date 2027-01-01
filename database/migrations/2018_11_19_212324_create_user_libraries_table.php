@@ -30,6 +30,7 @@ return new class extends Migration
             $table->boolean('is_hidden')->default(false);
             $table->timestamp('started_at', 6)->nullable();
             $table->timestamp('ended_at', 6)->nullable();
+            $table->json('edit_times')->nullable();
             $table->timestamps(6);
             $table->softDeletes('deleted_at', 6);
         });

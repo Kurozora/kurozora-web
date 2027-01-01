@@ -75,7 +75,7 @@
         </div>
     </section>
 
-    <div data-library-empty>
+    <div data-library-blank>
         @if ($isEmpty)
             <x-library-empty-state :kind="$kind" :status="strtolower($isSingleList ? '' : $statuses[$page['status']])" />
         @else

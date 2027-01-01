@@ -84,7 +84,7 @@ async function sendLibraryChanges() {
     const outbox = new LibraryOutbox()
 
     for (const account of await outbox.accounts()) {
-        await outbox.send(account, { isForced: true, keepsRefused: true })
+        await outbox.send(account, { isForced: true })
     }
 
     if ((await outbox.accounts()).length > 0) {

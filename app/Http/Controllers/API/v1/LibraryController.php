@@ -24,7 +24,6 @@ use App\Http\Resources\GameResourceBasic;
 use App\Http\Resources\LiveActionResourceBasic;
 use App\Http\Resources\LiteratureResourceBasic;
 use App\Http\Resources\MediaResource;
-use App\Jobs\EvaluateAchievementsJob;
 use App\Jobs\ProcessLocalLibraryImport;
 use App\Models\Achievement;
 use App\Models\Anime;
@@ -42,6 +41,7 @@ use App\Scopes\IgnoreListScope;
 use App\Services\AchievementService;
 use App\Services\LibraryImporter;
 use App\Services\LibraryImportParser;
+use App\Services\LibraryService;
 use App\Support\ClientKinds;
 use App\Traits\Controller\WithStateVersionETag;
 use App\Traits\Model\Remindable;
@@ -53,8 +53,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\GoneHttpException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
@@ -648,12 +648,15 @@ class LibraryController extends Controller
     /**
      * Adds a model to the authenticated user's library
      *
+     * @param AddToLibraryRequest $request
+     * @param LibraryService      $libraryService
      *
+     * @return JsonResponse
      * @throws InvalidEnumKeyException
      * @throws InvalidEnumMemberException
      * @throws Throwable
      */
-    public function create(AddToLibraryRequest $request): JsonResponse
+    public function create(AddToLibraryRequest $request, LibraryService $libraryService): JsonResponse
     {
         $data = $request->validated();
 
@@ -670,69 +673,13 @@ class LibraryController extends Controller
         $modelIDs = $data['model_ids'] ?? [$data['model_id']];
         $models = $modelClass::withoutGlobalScopes()
             ->whereIn('id', $modelIDs)
-            ->with(['translation', 'media', 'genres', 'mediaStat'])
             ->get();
 
         if ($models->isEmpty()) {
             throw new ModelNotFoundException(__('No valid titles were found to add to your library.'));
         }
 
-        // The raw upsert bypasses `$dateFormat`; format explicitly for microsecond precision.
-        $modelType = $models->first()->getMorphClass();
-        $now = now()->format('Y-m-d H:i:s.u');
-
-        $userLibraries = $user->library()
-            ->where('trackable_type', '=', $modelType)
-            ->whereIn('trackable_id', $modelIDs)
-            ->get()
-            ->keyBy('trackable_id');
-
-        $records = $models->map(function ($model) use ($user, $userLibraries, $userLibraryStatus, $modelType, $now) {
-            $existingUserLibraryModel = $userLibraries->get($model->id) ?? new UserLibrary;
-            $existingUserLibraryModel->updateStatus($userLibraryStatus->value);
-
-            return [
-                'user_id' => $user->id,
-                'trackable_type' => $modelType,
-                'trackable_id' => $model->id,
-                'status' => $userLibraryStatus->value,
-                'started_at' => $existingUserLibraryModel->started_at,
-                'ended_at' => $existingUserLibraryModel->ended_at,
-                'deleted_at' => null,
-                'created_at' => $existingUserLibraryModel->created_at ?? $now,
-                'updated_at' => $now,
-            ];
-        })->all();
-
-        // A title the user has never tracked before is reminded unless it lands in a muted list.
-        $addedModels = in_array(Remindable::class, class_uses_recursive($modelType))
-            ? $models->reject(fn ($model) => $userLibraries->has($model->id))
-            : $models->take(0);
-
-        // A title already sitting in a muted list keeps whatever reminder the user gave it.
-        $mutedModels = $models->reject(function ($model) use ($userLibraries) {
-            $status = $userLibraries->get($model->id)?->status;
-            return $status !== null && !UserLibraryStatus::enablesRemindersByDefault($status);
-        });
-
-        // Clearing `deleted_at` restores a soft-deleted row on re-add.
-        DB::transaction(function () use ($records, $user, $mutedModels, $addedModels, $userLibraryStatus) {
-            UserLibrary::upsert(
-                $records,
-                ['user_id', 'trackable_type', 'trackable_id'],
-                ['status', 'started_at', 'ended_at', 'deleted_at', 'updated_at']
-            );
-
-            if (UserLibraryStatus::enablesRemindersByDefault($userLibraryStatus->value)) {
-                $user->remind($addedModels);
-            } else {
-                $user->unremind($mutedModels);
-            }
-
-            $user->bumpStateVersion();
-        });
-
-        EvaluateAchievementsJob::dispatch($user);
+        $libraryService->move($user, $models, $userLibraryStatus, $request->editedAt());
 
         if ((bool) ($data['from_archive'] ?? false)) {
             $explorer = Achievement::where('code', '=', 'explorer')->first();
@@ -742,26 +689,10 @@ class LibraryController extends Controller
             }
         }
 
-        // Fetch upserted models
-        $userLibraries = $user->library()
-            ->where('trackable_type', '=', $modelType)
-            ->whereIn('trackable_id', $models->pluck('id'))
-            ->get();
-
-        // Map each trackable model to its library entry in memory
-        $modelMap = $models->keyBy('id');
-        foreach ($userLibraries as $library) {
-            if (isset($modelMap[$library->trackable_id])) {
-                $library->setRelation('trackable', $modelMap[$library->trackable_id]);
-            }
-        }
-
-        // Make searchable
-        $userLibraries->searchable();
-
         // Project each row into the LibrarySyncEntry shape for the response.
         $entries = $this->libraryEntryRowsQuery($user)
-            ->whereIn(UserLibrary::TABLE_NAME . '.id', $userLibraries->pluck('id'))
+            ->where(UserLibrary::TABLE_NAME . '.trackable_type', '=', $modelClass)
+            ->whereIn(UserLibrary::TABLE_NAME . '.trackable_id', $models->modelKeys())
             ->get()
             ->map(fn ($library) => $this->buildEntryRow($library));
 
@@ -785,53 +716,35 @@ class LibraryController extends Controller
     /**
      * Update a model in the authenticated user's library
      *
+     * @param UpdateLibraryRequest $request
+     * @param LibraryService       $libraryService
      *
+     * @return JsonResponse
      * @throws AuthorizationException
      * @throws Throwable
      */
-    public function update(UpdateLibraryRequest $request): JsonResponse
+    public function update(UpdateLibraryRequest $request, LibraryService $libraryService): JsonResponse
     {
         $data = $request->validated();
 
         // Authenticated user
         $user = auth()->user();
 
-        // Determine the morph type
-        $modelType = UserLibraryKind::modelClass((int) $data['kind']);
-
-        // Get the authenticated user
+        $modelClass = UserLibraryKind::modelClass((int) $data['kind']);
         $modelIDs = $data['model_ids'] ?? [$data['model_id']];
-        $userLibraries = $user->library()
-            ->where('trackable_type', '=', $modelType)
-            ->whereIn('trackable_id', $modelIDs)
+        $models = $modelClass::withoutGlobalScopes()
+            ->whereIn('id', $user->library()
+                ->where('trackable_type', '=', $modelClass)
+                ->whereIn('trackable_id', $modelIDs)
+                ->select('trackable_id'))
             ->get();
 
-        if ($userLibraries->isEmpty()) {
+        if ($models->isEmpty()) {
             throw new AuthorizationException(__('None of the selected titles are in your library.'));
         }
 
-        // The raw upsert bypasses `$dateFormat`; format explicitly for microsecond precision.
-        $now = now()->format('Y-m-d H:i:s.u');
-
-        $records = $userLibraries->map(fn ($library) => [
-            'user_id' => $library->user_id,
-            'trackable_type' => $library->trackable_type,
-            'trackable_id' => $library->trackable_id,
-            'status' => $library->status,
-            'is_hidden' => $data['is_hidden'] ?? $library->is_hidden,
-            'rewatch_count' => $data['rewatch_count'] ?? $library->rewatch_count,
-            'updated_at' => $now,
-        ])->all();
-
-        DB::transaction(function () use ($records, $user) {
-            UserLibrary::upsert(
-                $records,
-                ['user_id', 'trackable_type', 'trackable_id'],
-                ['is_hidden', 'rewatch_count', 'updated_at']
-            );
-
-            $user->bumpStateVersion();
-        });
+        $values = array_filter(Arr::only($data, ['is_hidden', 'rewatch_count']), fn ($value) => $value !== null);
+        $libraryService->update($user, $models, $values, $request->editedAt());
 
         // Successful response; `relationships.libraries` stays empty here.
         return JSONResult::success([
@@ -850,11 +763,13 @@ class LibraryController extends Controller
     /**
      * Removes a model from the authenticated user's library
      *
+     * @param DeleteFromLibraryRequest $request
+     * @param LibraryService           $libraryService
      *
-     * @throws AuthorizationException
+     * @return JsonResponse
      * @throws Throwable
      */
-    public function delete(DeleteFromLibraryRequest $request): JsonResponse
+    public function delete(DeleteFromLibraryRequest $request, LibraryService $libraryService): JsonResponse
     {
         $data = $request->validated();
 
@@ -868,14 +783,7 @@ class LibraryController extends Controller
             ->whereIn('id', $modelIDs)
             ->get();
 
-        // Library rows are soft-deleted; favorites/reminders are still hard-deleted.
-        DB::transaction(function () use ($user, $models) {
-            $user->untrack($models);
-            $user->unfavorite($models);
-            $user->unremind($models);
-
-            $user->bumpStateVersion();
-        });
+        $libraryService->remove($user, $models, $request->editedAt());
 
         return JSONResult::success([
             'data' => [
@@ -956,27 +864,17 @@ class LibraryController extends Controller
     /**
      * Delete the user's library.
      *
+     * @param ClearUserLibraryRequest $request
+     * @param LibraryService          $libraryService
      *
+     * @return JsonResponse
      * @throws Throwable
      */
-    public function clearLibrary(ClearUserLibraryRequest $request): JsonResponse
+    public function clearLibrary(ClearUserLibraryRequest $request, LibraryService $libraryService): JsonResponse
     {
         $data = $request->validated();
 
-        // Get the authenticated user
-        $user = auth()->user();
-
-        $kind = (int) $data['kind'];
-
-        // Clear the specified library
-        DB::transaction(function () use ($user, $kind) {
-            $user->clearLibrary($kind);
-            $user->clearFavorites($kind);
-            $user->clearReminders($kind);
-            $user->clearRatings($kind);
-
-            $user->bumpStateVersion();
-        });
+        $libraryService->clear(auth()->user(), (int) $data['kind']);
 
         return JSONResult::success();
     }

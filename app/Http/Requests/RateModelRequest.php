@@ -5,11 +5,14 @@ namespace App\Http\Requests;
 use App\Enums\ReviewRecommendation;
 use App\Models\MediaRating;
 use App\Models\RatingCategoryScore;
+use App\Traits\Request\DatesLibraryEdits;
 use BenSampo\Enum\Rules\EnumValue;
 use Illuminate\Foundation\Http\FormRequest;
 
 class RateModelRequest extends FormRequest
 {
+    use DatesLibraryEdits;
+
     /**
      * Determine if the user is authorized to make this request.
      *
@@ -36,7 +39,8 @@ class RateModelRequest extends FormRequest
             'categoryScores' => ['bail', 'array', 'min:1'],
             'categoryScores.*' => ['bail', 'numeric', 'between:' . RatingCategoryScore::MIN_SCORE_VALUE . ',' . RatingCategoryScore::MAX_SCORE_VALUE],
             'categoryReviews' => ['bail', 'array'],
-            'categoryReviews.*' => ['bail', 'nullable', 'string']
+            'categoryReviews.*' => ['bail', 'nullable', 'string'],
+            ...$this->ageRules(),
         ];
     }
 }

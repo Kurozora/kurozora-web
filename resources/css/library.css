@@ -37,7 +37,7 @@ html:has([data-library-pages][data-is-swipeable]:hover) {
 
 [data-library-page]:not([data-is-open], [data-is-beside]),
 [data-library-page][data-is-empty] [data-library-filled],
-[data-library-page]:not([data-is-empty]) [data-library-empty] {
+[data-library-page]:not([data-is-empty]) [data-library-blank] {
   display: none;
 }
 

@@ -78,6 +78,7 @@ class DeleteLibraryForm extends Component
         $deleter->delete(auth()->user(), $this->state);
 
         $this->dispatch('deleted');
+        $this->dispatch('library-deleted', kind: (int) $this->state['library']);
     }
 
     /**

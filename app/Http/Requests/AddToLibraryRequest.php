@@ -4,11 +4,14 @@ namespace App\Http\Requests;
 
 use App\Enums\UserLibraryKind;
 use App\Rules\ValidateLibraryStatus;
+use App\Traits\Request\DatesLibraryEdits;
 use BenSampo\Enum\Rules\EnumValue;
 use Illuminate\Foundation\Http\FormRequest;
 
 class AddToLibraryRequest extends FormRequest
 {
+    use DatesLibraryEdits;
+
     /**
      * Determine if the user is authorized to make this request.
      *
@@ -52,6 +55,7 @@ class AddToLibraryRequest extends FormRequest
             'model_ids' => ['bail', 'array', 'max:25'],
             'model_ids.*' => ['bail', 'string'],
             'from_archive' => ['bail', 'sometimes', 'boolean'],
+            ...$this->ageRules(),
         ];
     }
 }

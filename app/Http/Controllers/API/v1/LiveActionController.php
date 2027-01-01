@@ -9,6 +9,7 @@ use App\Enums\SearchType;
 use App\Events\ModelViewed;
 use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\DeleteRatingRequest;
 use App\Http\Requests\GetBrowseSeasonRequest;
 use App\Http\Requests\GetCastRequest;
 use App\Http\Requests\GetIndexRequest;
@@ -31,7 +32,7 @@ use App\Http\Resources\StudioResource;
 use App\Models\LiveAction;
 use App\Models\MediaRating;
 use App\Models\MediaRelation;
-use App\Support\UserLibraryTouch;
+use App\Services\LibraryService;
 use App\Traits\Controller\WithCatalogCacheHeaders;
 use BenSampo\Enum\Exceptions\InvalidEnumKeyException;
 use Exception;
@@ -389,13 +390,14 @@ class LiveActionController extends Controller
      * Rates a live action.
      *
      * @param RateModelRequest $request
+     * @param LibraryService   $libraryService
      * @param LiveAction       $liveAction
      *
      * @return JsonResponse
      * @throws AuthorizationException
      * @throws Exception
      */
-    public function rate(RateModelRequest $request, LiveAction $liveAction): JsonResponse
+    public function rate(RateModelRequest $request, LibraryService $libraryService, LiveAction $liveAction): JsonResponse
     {
         $user = auth()->user();
         $restriction = $liveAction->ratingRestrictionFor($user);
@@ -404,7 +406,7 @@ class LiveActionController extends Controller
             throw new AuthorizationException($restriction);
         }
 
-        $mediaRating = $user->rateMediaModel($liveAction, $request->validated());
+        $mediaRating = $libraryService->rate($user, $liveAction, $request->validated(), $request->editedAt());
 
         return JSONResult::success([
             'data' => MediaRatingResourceIdentity::collection(array_filter([$mediaRating])),
@@ -414,22 +416,15 @@ class LiveActionController extends Controller
     /**
      * Deletes the user's rating of a live action.
      *
-     * @param LiveAction $liveAction
+     * @param DeleteRatingRequest $request
+     * @param LibraryService      $libraryService
+     * @param LiveAction          $liveAction
      *
      * @return JsonResponse
      */
-    public function deleteRating(LiveAction $liveAction): JsonResponse
+    public function deleteRating(DeleteRatingRequest $request, LibraryService $libraryService, LiveAction $liveAction): JsonResponse
     {
-        $user = auth()->user();
-        $mediaRating = $user->mediaRatings()
-            ->where([
-                ['model_id', '=', $liveAction->id],
-                ['model_type', '=', $liveAction->getMorphClass()],
-            ])
-            ->first();
-        $mediaRating?->delete();
-
-        UserLibraryTouch::touch($user->id, $liveAction->getMorphClass(), [$liveAction->id]);
+        $mediaRating = $libraryService->removeRating(auth()->user(), $liveAction, $request->editedAt());
 
         return JSONResult::success([
             'data' => MediaRatingResourceIdentity::collection(array_filter([$mediaRating])),

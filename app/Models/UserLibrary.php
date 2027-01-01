@@ -14,6 +14,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Laravel\Scout\Searchable;
 
 class UserLibrary extends Pivot
@@ -26,11 +28,25 @@ class UserLibrary extends Pivot
     protected $table = self::TABLE_NAME;
 
     /**
+     * The name a removal from the library is recorded under.
+     *
+     * @var string REMOVAL
+     */
+    const string REMOVAL = 'removal';
+
+    /**
      * The storage format of the model's date columns.
      *
      * @var string|null
      */
     protected $dateFormat = 'Y-m-d H:i:s.u';
+
+    /**
+     * The attributes left out of arrays and the search index.
+     *
+     * @var string[]
+     */
+    protected $hidden = ['edit_times'];
 
     /**
      * Indicates if the IDs are auto-incrementing.
@@ -54,6 +70,7 @@ class UserLibrary extends Pivot
             'storage_amount' => 'decimal:2',
             'tags' => 'array',
             'is_hidden' => 'boolean',
+            'edit_times' => 'array',
             'started_at' => 'datetime',
             'ended_at' => 'datetime',
         ];
@@ -119,6 +136,26 @@ class UserLibrary extends Pivot
                 $this->started_at = null;
                 $this->ended_at = null;
         }
+    }
+
+    /**
+     * Whether a value of the title was edited after the given moment.
+     *
+     * @param Carbon      $moment
+     * @param string|null $value
+     *
+     * @return bool
+     */
+    public function wasEditedAfter(Carbon $moment, ?string $value = null): bool
+    {
+        // Entries from before edit times were kept only know their last change.
+        if ($this->edit_times === null) {
+            return $this->updated_at->isAfter($moment);
+        }
+
+        $editTimes = $value === null ? $this->edit_times : Arr::only($this->edit_times, [$value, self::REMOVAL]);
+
+        return max([0, ...array_values($editTimes)]) > $moment->getTimestampMs();
     }
 
     /**

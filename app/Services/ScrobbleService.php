@@ -16,7 +16,6 @@ use App\Models\PendingScrobble;
 use App\Models\Provider;
 use App\Models\Season;
 use App\Models\User;
-use App\Models\UserLibrary;
 use App\Models\UserWatchedEpisode;
 use App\Scopes\PublicScope;
 use Carbon\Carbon;
@@ -60,13 +59,22 @@ class ScrobbleService
     protected ?array $providerHostMap = null;
 
     /**
+     * The service changing the libraries of users.
+     *
+     * @var LibraryService $libraryService
+     */
+    protected LibraryService $libraryService;
+
+    /**
      * Create a new service instance.
      *
      * @param EpisodeResolverService $episodeResolver
+     * @param LibraryService         $libraryService
      */
-    public function __construct(EpisodeResolverService $episodeResolver)
+    public function __construct(EpisodeResolverService $episodeResolver, LibraryService $libraryService)
     {
         $this->episodeResolver = $episodeResolver;
+        $this->libraryService = $libraryService;
     }
 
     /**
@@ -86,7 +94,7 @@ class ScrobbleService
         }
 
         // Surface the anime as in progress the moment playback begins.
-        $this->ensureTracked($user, $this->animeFor($episode));
+        $this->libraryService->track($user, $this->animeFor($episode));
 
         $result = $this->upsertSession($user, $episode, WatchState::Watching(), $eventPayload, 'start');
 
@@ -281,58 +289,6 @@ class ScrobbleService
     }
 
     /**
-     * Returns the user's library entry for the anime and creates it when absent.
-     *
-     * @param User        $user
-     * @param Anime       $anime
-     * @param Carbon|null $startedAt
-     *
-     * @return UserLibrary
-     */
-    public function ensureTracked(User $user, Anime $anime, ?Carbon $startedAt = null): UserLibrary
-    {
-        $libraryEntry = $user->library()
-            ->where('trackable_type', '=', $anime->getMorphClass())
-            ->where('trackable_id', '=', $anime->getKey())
-            ->first();
-
-        if ($libraryEntry === null) {
-            $now = now();
-            // The raw upsert bypasses the model's `$dateFormat`.
-            $nowPrecise = $now->format('Y-m-d H:i:s.u');
-
-            // Upsert restores soft-deleted rows by clearing `deleted_at`.
-            UserLibrary::upsert([[
-                'user_id' => $user->id,
-                'trackable_type' => $anime->getMorphClass(),
-                'trackable_id' => $anime->getKey(),
-                'status' => UserLibraryStatus::InProgress,
-                'started_at' => $startedAt ?? $now,
-                'ended_at' => null,
-                'deleted_at' => null,
-                'created_at' => $nowPrecise,
-                'updated_at' => $nowPrecise,
-            ]], ['user_id', 'trackable_type', 'trackable_id'], ['status', 'started_at', 'ended_at', 'deleted_at', 'updated_at']);
-
-            $libraryEntry = $user->library()
-                ->where('trackable_type', '=', $anime->getMorphClass())
-                ->where('trackable_id', '=', $anime->getKey())
-                ->first();
-            $libraryEntry->searchable();
-            $user->bumpStateVersion();
-
-            return $libraryEntry;
-        }
-
-        if ($libraryEntry->started_at === null) {
-            $libraryEntry->started_at = $startedAt ?? now();
-            $libraryEntry->save();
-        }
-
-        return $libraryEntry;
-    }
-
-    /**
      * Resolves the event payload to an Episode and scrapes the catalog on a miss.
      *
      * @param array $eventPayload
@@ -493,7 +449,8 @@ class ScrobbleService
             return $this->committedResult($episode, $completedRows->count() - 1);
         }
 
-        $libraryEntry = $this->ensureTracked($user, $this->animeFor($episode), $watchedAt);
+        $anime = $this->animeFor($episode);
+        $libraryEntry = $this->libraryService->track($user, $anime, $watchedAt);
 
         // An unfinished play becomes the viewing.
         $watchedEpisode = $watchRows->whereNull('completed_at')->first();
@@ -516,13 +473,10 @@ class ScrobbleService
 
         $watchedEpisode->save();
 
-        if ($this->isFinalAiredEpisode($episode) && $user->completesTitles()) {
-            $libraryEntry->status = UserLibraryStatus::Completed;
-            $libraryEntry->updateStatus(UserLibraryStatus::Completed);
-        }
+        $isCompleted = (int) $libraryEntry->status === UserLibraryStatus::Completed;
 
-        if ($libraryEntry->isDirty()) {
-            $libraryEntry->save();
+        if (!$isCompleted && $this->isFinalAiredEpisode($episode) && $user->completesTitles()) {
+            $this->libraryService->move($user, $anime->newCollection([$anime]), UserLibraryStatus::Completed());
         }
 
         return $this->committedResult($episode, $completedRows->count());

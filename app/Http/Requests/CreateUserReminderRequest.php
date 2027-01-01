@@ -3,11 +3,14 @@
 namespace App\Http\Requests;
 
 use App\Enums\UserLibraryKind;
+use App\Traits\Request\DatesLibraryEdits;
 use BenSampo\Enum\Rules\EnumValue;
 use Illuminate\Foundation\Http\FormRequest;
 
 class CreateUserReminderRequest extends FormRequest
 {
+    use DatesLibraryEdits;
+
     /**
      * Determine if the user is authorized to make this request.
      *
@@ -43,6 +46,7 @@ class CreateUserReminderRequest extends FormRequest
             'model_ids' => ['bail', 'array', 'max:25'],
             'model_ids.*' => ['bail', 'string'],
             'is_reminded' => ['bail', 'nullable', 'boolean'],
+            ...$this->ageRules(),
         ];
     }
 }

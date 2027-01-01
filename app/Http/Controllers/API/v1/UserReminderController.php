@@ -17,13 +17,13 @@ use App\Models\LiveAction;
 use App\Models\UserLibrary;
 use App\Models\UserReminder;
 use App\Rules\ValidateModelIsTracked;
+use App\Services\LibraryService;
 use App\Traits\Model\Remindable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Response;
 use Throwable;
 
@@ -103,11 +103,12 @@ class UserReminderController extends Controller
      * Adds a model to the user's reminders.
      *
      * @param CreateUserReminderRequest $request
+     * @param LibraryService            $libraryService
      *
      * @return JsonResponse
      * @throws Throwable
      */
-    function create(CreateUserReminderRequest $request): JsonResponse
+    function create(CreateUserReminderRequest $request, LibraryService $libraryService): JsonResponse
     {
         $data = $request->validated();
 
@@ -131,25 +132,12 @@ class UserReminderController extends Controller
         ])
             ->validate();
 
-        $requestedState = array_key_exists('is_reminded', $data) && $data['is_reminded'] !== null
+        // TODO: Remove the toggle fallback once the forced update ships and every client sends `is_reminded`.
+        $isReminded = isset($data['is_reminded'])
             ? $request->boolean('is_reminded')
-            : null;
+            : !$user->hasReminded($models);
 
-        $isReminded = DB::transaction(function () use ($user, $models, $requestedState) {
-            if ($requestedState === null) {
-                // TODO: Remove the toggle fallback once the forced update ships and every client sends `is_reminded`.
-                $result = $user->toggleReminder($models);
-            } elseif ($requestedState) {
-                $user->remind($models);
-                $result = true;
-            } else {
-                $user->unremind($models);
-                $result = false;
-            }
-
-            $user->bumpStateVersion();
-            return $result;
-        });
+        $libraryService->setReminded($user, $models, $isReminded, $request->editedAt());
 
         // Successful response
         return JSONResult::success([

@@ -4246,6 +4246,7 @@
     "This reason contains spoilers — click to view": "この理由にはネタバレが含まれます — クリックして表示",
     "This removes all :count viewings of this episode, including their dates. To remove a single viewing, open Viewing History instead.": "このエピソードの :count 件の視聴記録が、日付も含めてすべて削除されます。1件だけ削除する場合は、代わりに視聴履歴を開いてください。",
     "This removes every viewing of episodes 1 to :number, including their dates.": "エピソード 1〜:number のすべての視聴記録が、日付も含めて削除されます。",
+    "This removes every viewing of this season’s episodes, including their dates.": "このシーズンのエピソードのすべての視聴記録が、日付も含めて削除されます。",
     "This replaces the lines you have now.": "現在の行が置き換えられます。",
     "This request took a wrong turn somewhere in the desert.": "このリクエストは砂漠のどこかで道を間違えてしまったようです。",
     "This review contains spoilers. Click to view": "このレビューにはネタバレが含まれています。クリックして表示",

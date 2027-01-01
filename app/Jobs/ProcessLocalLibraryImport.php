@@ -10,8 +10,8 @@ use App\Models\Game;
 use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\User;
-use App\Models\UserLibrary;
 use App\Notifications\LocalLibraryImportFinished;
+use App\Services\LibraryService;
 use BenSampo\Enum\Exceptions\InvalidEnumKeyException;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -104,9 +104,7 @@ class ProcessLocalLibraryImport implements ShouldQueue
         $this->user->withSingleStateBump(function () use ($json): void {
             // Wipe current library if behavior is set to overwrite
             if ($this->behavior->value === ImportBehavior::Overwrite) {
-                $this->user->clearLibrary();
-                $this->user->clearFavorites();
-                $this->user->mediaRatings()->delete();
+                app(LibraryService::class)->clear($this->user);
             }
 
             $this->startImportProgress(count($json));
@@ -165,16 +163,11 @@ class ProcessLocalLibraryImport implements ShouldQueue
         $createdAt = $this->convertDate($creationDate);
 
         // Add entry to their library
-        UserLibrary::withTrashed()->updateOrCreate([
-            'user_id' => $this->user->id,
-            'trackable_type' => $model->getMorphClass(),
-            'trackable_id' => $model->id,
-        ], [
+        app(LibraryService::class)->import($this->user, $model, [
             'status' => $status,
             'started_at' => $startedAt,
             'ended_at' => $endedAt,
             'created_at' => $createdAt,
-            'deleted_at' => null,
         ]);
 
         $this->registerSuccess($libraryKind, $model->id, $slug, $status);

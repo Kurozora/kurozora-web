@@ -64,6 +64,30 @@
             </x-back-link>
 
             <livewire:components.season-episodes :season="$season" :query="$query" :character-slug="$characterSlug" />
+
+            @auth
+                <div
+                    x-data="confirmModal({ modal: 'season-unwatch', event: 'season-watch' })"
+                    x-on:season-unwatch-modal.window="open($event.detail)"
+                    x-on:season-watched.window="settle()"
+                    x-on:user-actions-failed.window="busy = false"
+                >
+                    <x-dialog-modal id="season-unwatch" maxWidth="md">
+                        <x-slot:title>
+                            {{ __('Mark All as Unwatched?') }}
+                        </x-slot:title>
+
+                        <x-slot:content>
+                            <p class="pl-4 pr-4 pt-4 pb-4 text-sm">{{ __('This removes every viewing of this season’s episodes, including their dates.') }}</p>
+                        </x-slot:content>
+
+                        <x-slot:footer>
+                            <x-button type="button" variant="secondary" x-on:click="close()" x-bind:disabled="busy">{{ __('Cancel') }}</x-button>
+                            <x-danger-button class="ml-2" x-on:click="confirm()" x-bind:disabled="busy">{{ __('Mark All as Unwatched') }}</x-danger-button>
+                        </x-slot:footer>
+                    </x-dialog-modal>
+                </div>
+            @endauth
         </div>
     </main>
 </x-base-layout>

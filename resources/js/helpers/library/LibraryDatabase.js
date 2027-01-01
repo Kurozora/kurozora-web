@@ -12,13 +12,21 @@ export default class LibraryDatabase {
         })
     }
 
+    /**
+     * Starts the copies over and keeps the changes that wait to be sent.
+     *
+     * @param {IDBDatabase} database
+     */
     static #createStores(database) {
-        for (const name of [...database.objectStoreNames]) {
-            database.deleteObjectStore(name)
+        if (database.objectStoreNames.contains('copies')) {
+            database.deleteObjectStore('copies')
         }
 
         database.createObjectStore('copies')
-        database.createObjectStore('operations', { keyPath: 'id', autoIncrement: true })
+
+        if (!database.objectStoreNames.contains('operations')) {
+            database.createObjectStore('operations', { keyPath: 'id', autoIncrement: true })
+        }
     }
 
     /**
@@ -34,7 +42,7 @@ export default class LibraryDatabase {
 
         try {
             return await new Promise((resolve, reject) => {
-                const transaction = database.transaction(storeName, mode)
+                const transaction = database.transaction(storeName, mode, { durability: 'strict' })
                 let result
 
                 transaction.oncomplete = () => resolve(result)

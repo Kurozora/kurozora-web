@@ -32,6 +32,7 @@ use App\Models\User;
 use App\Models\UserFavorite;
 use App\Models\UserLibrary;
 use App\Rules\ValidateModelIsTracked;
+use App\Services\LibraryService;
 use App\Traits\Controller\WithStateVersionETag;
 use App\Traits\Model\Remindable;
 use BenSampo\Enum\Exceptions\InvalidEnumKeyException;
@@ -40,7 +41,6 @@ use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class UserFavoriteController extends Controller
@@ -138,11 +138,12 @@ class UserFavoriteController extends Controller
      * Adds a model to the user's favorites.
      *
      * @param CreateUserFavoriteRequest $request
+     * @param LibraryService            $libraryService
      *
      * @return JsonResponse
      * @throws ValidationException
      */
-    function create(CreateUserFavoriteRequest $request): JsonResponse
+    function create(CreateUserFavoriteRequest $request, LibraryService $libraryService): JsonResponse
     {
         $data = $request->validated();
 
@@ -173,25 +174,12 @@ class UserFavoriteController extends Controller
                 ->validate();
         }
 
-        $requestedState = array_key_exists('is_favorited', $data) && $data['is_favorited'] !== null
+        // TODO: Remove the toggle fallback once the forced update ships and every client sends `is_favorited`.
+        $isFavorited = isset($data['is_favorited'])
             ? $request->boolean('is_favorited')
-            : null;
+            : !$user->hasFavorited($models);
 
-        $isFavorited = DB::transaction(function () use ($user, $models, $requestedState) {
-            if ($requestedState === null) {
-                // TODO: Remove the toggle fallback once the forced update ships and every client sends `is_favorited`.
-                $result = $user->toggleFavorite($models);
-            } elseif ($requestedState) {
-                $user->favorite($models);
-                $result = true;
-            } else {
-                $user->unfavorite($models);
-                $result = false;
-            }
-
-            $user->bumpStateVersion();
-            return $result;
-        });
+        $libraryService->setFavorited($user, $models, $isFavorited, $request->editedAt());
 
         // Successful response
         return JSONResult::success([

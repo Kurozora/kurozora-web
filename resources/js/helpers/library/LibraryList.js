@@ -22,7 +22,7 @@ export default class LibraryList {
     #maximumPasses = 5
     #fallbackHeight = 160
     #itemSelector = '[data-library-item]'
-    #partSelector = '[data-library-summary],[data-library-items] > [data-library-header], [data-library-groups], [data-library-empty]'
+    #partSelector = '[data-library-summary],[data-library-items] > [data-library-header], [data-library-groups], [data-library-blank]'
     #resizeObserver = new ResizeObserver(() => this.#onResize())
 
     /**
@@ -378,7 +378,7 @@ export default class LibraryList {
 
     #renderEmptyState() {
         const { isEmpty } = this
-        const template = this.element.querySelector('[data-library-empty] > template')
+        const template = this.element.querySelector('[data-library-blank] > template')
 
         this.element.toggleAttribute('data-is-empty', isEmpty)
 

@@ -4,7 +4,7 @@ export default class LibraryCopyStorage {
     static #storeName = 'copies'
 
     /**
-     * The slug of the signed-in account.
+     * The identifier of the signed-in account.
      *
      * @returns {string}
      */

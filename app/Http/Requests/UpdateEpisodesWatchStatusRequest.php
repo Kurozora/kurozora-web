@@ -2,10 +2,13 @@
 
 namespace App\Http\Requests;
 
+use App\Traits\Request\DatesLibraryEdits;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateEpisodesWatchStatusRequest extends FormRequest
 {
+    use DatesLibraryEdits;
+
     /**
      * Determine if the user is authorized to make this request.
      *
@@ -40,6 +43,7 @@ class UpdateEpisodesWatchStatusRequest extends FormRequest
             'model_ids' => ['bail', 'required_without:model_id', 'array', 'max:500'],
             'model_ids.*' => ['bail', 'string'],
             'is_watched' => ['bail', 'required', 'boolean'],
+            ...$this->ageRules(),
         ];
     }
 }

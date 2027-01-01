@@ -8,7 +8,7 @@ use App\Enums\WatchState;
 use App\Models\Episode;
 use App\Models\User;
 use App\Models\UserWatchedEpisode;
-use App\Observers\UserStateObserver;
+use App\Support\LibraryEdits;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
@@ -42,11 +42,12 @@ class EpisodeViewingService
      * @param ViewingSource    $source
      * @param Carbon|null      $completedAt
      * @param bool             $restores
+     * @param Carbon|null      $editedAt
      *
      * @return Collection
      * @throws Throwable
      */
-    public function markWatched(User $user, Collection|array $episodeIDs, ViewingSource $source, ?Carbon $completedAt = null, bool $restores = true): Collection
+    public function markWatched(User $user, Collection|array $episodeIDs, ViewingSource $source, ?Carbon $completedAt = null, bool $restores = true, ?Carbon $editedAt = null): Collection
     {
         $episodeIDs = $this->normalize($episodeIDs);
 
@@ -54,7 +55,7 @@ class EpisodeViewingService
             return collect();
         }
 
-        return DB::transaction(function () use ($user, $episodeIDs, $source, $completedAt, $restores) {
+        return DB::transaction(function () use ($user, $episodeIDs, $source, $completedAt, $restores, $editedAt) {
             $watchedIDs = $user->userWatchedEpisodes()
                 ->completed()
                 ->whereIn('episode_id', $episodeIDs)
@@ -69,12 +70,13 @@ class EpisodeViewingService
             $restoredIDs = $restores ? $this->restore($user, $unwatchedIDs) : collect();
             $remainingIDs = $unwatchedIDs->diff($restoredIDs)->values();
             $batchID = $remainingIDs->count() > 1 ? (string) Str::ulid() : null;
-            $attributes = $this->completedAttributes($source, $completedAt ?? now(), ViewingDatePrecision::Exact(), $batchID);
+            $attributes = $this->completedAttributes($source, $completedAt ?? $editedAt ?? now(), ViewingDatePrecision::Exact(), $batchID);
 
             // An unfinished play becomes the episode's viewing.
             $inProgressIDs = $user->userWatchedEpisodes()
                 ->inProgress()
                 ->whereIn('episode_id', $remainingIDs)
+                ->when($editedAt, fn ($query) => $query->where('updated_at', '<=', LibraryEdits::deadline($editedAt)))
                 ->distinct()
                 ->pluck('episode_id');
 
@@ -82,12 +84,12 @@ class EpisodeViewingService
                 $user->userWatchedEpisodes()
                     ->inProgress()
                     ->whereIn('episode_id', $inProgressIDs)
-                    ->update($attributes);
+                    ->update($attributes + ['updated_at' => $editedAt ?? now()]);
             }
 
-            $this->insert($user, $remainingIDs->diff($inProgressIDs), $attributes, 1);
+            $this->insert($user, $remainingIDs->diff($inProgressIDs), $attributes, 1, $editedAt);
 
-            $this->bump($user);
+            $user->bumpStateVersion();
             $this->evaluateAchievements($user);
 
             return $unwatchedIDs;
@@ -99,11 +101,12 @@ class EpisodeViewingService
      *
      * @param User             $user
      * @param Collection|array $episodeIDs
+     * @param Carbon|null      $editedAt
      *
      * @return Collection
      * @throws Throwable
      */
-    public function markUnwatched(User $user, Collection|array $episodeIDs): Collection
+    public function markUnwatched(User $user, Collection|array $episodeIDs, ?Carbon $editedAt = null): Collection
     {
         $episodeIDs = $this->normalize($episodeIDs);
 
@@ -111,9 +114,10 @@ class EpisodeViewingService
             return collect();
         }
 
-        return DB::transaction(function () use ($user, $episodeIDs) {
+        return DB::transaction(function () use ($user, $episodeIDs, $editedAt) {
             $rows = $user->userWatchedEpisodes()
                 ->whereIn('episode_id', $episodeIDs)
+                ->when($editedAt, fn ($query) => $query->where('updated_at', '<=', LibraryEdits::deadline($editedAt)))
                 ->get();
 
             if ($rows->isEmpty()) {
@@ -130,10 +134,10 @@ class EpisodeViewingService
                 });
 
             $user->userWatchedEpisodes()
-                ->whereIn('episode_id', $episodeIDs)
+                ->whereKey($rows->modelKeys())
                 ->delete();
 
-            $this->bump($user);
+            $user->bumpStateVersion();
 
             // The removed rows stay restorable for a short moment.
             DB::afterCommit(function () use ($snapshots) {
@@ -166,7 +170,7 @@ class EpisodeViewingService
         DB::transaction(function () use ($user, $episode, $attributes, $times) {
             $this->insert($user, collect([$episode->id]), $attributes, $times);
 
-            $this->bump($user);
+            $user->bumpStateVersion();
             $this->evaluateAchievements($user);
         });
     }
@@ -187,7 +191,7 @@ class EpisodeViewingService
                 ->whereKey($viewing->id)
                 ->delete();
 
-            $this->bump($user);
+            $user->bumpStateVersion();
         });
     }
 
@@ -213,7 +217,7 @@ class EpisodeViewingService
                     'updated_at' => now(),
                 ]);
 
-            $this->bump($user);
+            $user->bumpStateVersion();
         });
     }
 
@@ -345,16 +349,17 @@ class EpisodeViewingService
     /**
      * Inserts completed viewings for the given episodes.
      *
-     * @param User       $user
-     * @param Collection $episodeIDs
-     * @param array      $attributes
-     * @param int        $times
+     * @param User        $user
+     * @param Collection  $episodeIDs
+     * @param array       $attributes
+     * @param int         $times
+     * @param Carbon|null $createdAt
      *
      * @return void
      */
-    protected function insert(User $user, Collection $episodeIDs, array $attributes, int $times): void
+    protected function insert(User $user, Collection $episodeIDs, array $attributes, int $times, ?Carbon $createdAt = null): void
     {
-        $timestamp = now();
+        $timestamp = $createdAt ?? now();
         $rows = $episodeIDs->flatMap(function (int $episodeID) use ($user, $attributes, $times, $timestamp) {
             return array_fill(0, $times, array_merge($attributes, [
                 'user_id' => $user->id,
@@ -403,20 +408,6 @@ class EpisodeViewingService
     protected function restoreKey(User $user, int $episodeID): string
     {
         return 'episode-viewings-restore:' . $user->id . ':' . $episodeID;
-    }
-
-    /**
-     * Bumps the user's state version unless a bulk write bumps it once at the end.
-     *
-     * @param User $user
-     *
-     * @return void
-     */
-    protected function bump(User $user): void
-    {
-        if (!UserStateObserver::isSuppressed($user->id)) {
-            $user->bumpStateVersion();
-        }
     }
 
     /**

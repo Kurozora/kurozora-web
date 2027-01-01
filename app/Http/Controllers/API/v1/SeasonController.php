@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\API\v1;
 
 use App\Enums\EpisodeFillerKind;
-use App\Enums\ViewingSource;
 use App\Events\ModelViewed;
 use App\Helpers\JSONResult;
 use App\Http\Controllers\Controller;
@@ -18,7 +17,7 @@ use App\Models\Casting;
 use App\Models\Episode;
 use App\Models\Season;
 use App\Services\EpisodeViewingService;
-use App\Services\ScrobbleService;
+use App\Services\LibraryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Throwable;
@@ -156,39 +155,36 @@ class SeasonController extends Controller
     }
 
     /**
-     * Marks an episode as watched or not watched.
+     * Marks a season as watched or not watched.
      *
      * @param MarkSeasonAsWatchedRequest $request
-     * @param ScrobbleService            $scrobbleService
+     * @param LibraryService             $libraryService
      * @param EpisodeViewingService      $viewingService
      * @param Season                     $season
      *
      * @return JsonResponse
      * @throws Throwable
      */
-    public function watched(MarkSeasonAsWatchedRequest $request, ScrobbleService $scrobbleService, EpisodeViewingService $viewingService, Season $season): JsonResponse
+    public function watched(MarkSeasonAsWatchedRequest $request, LibraryService $libraryService, EpisodeViewingService $viewingService, Season $season): JsonResponse
     {
+        $data = $request->validated();
         $user = auth()->user();
         $episodeIDs = $season->episodes()->pluck('id');
 
-        // Find if the user has watched the season
-        $isAlreadyWatched = $user->hasWatchedSeason($season);
+        // TODO: Remove the toggle fallback once the forced update ships and every client sends `is_watched`.
+        $isWatched = isset($data['is_watched'])
+            ? $request->boolean('is_watched')
+            : !$user->hasWatchedSeason($season);
 
-        if ($isAlreadyWatched) {
-            $viewingService->markUnwatched($user, $episodeIDs);
+        if ($isWatched) {
+            $libraryService->watch($user, $episodeIDs, $request->editedAt());
         } else {
-            // Marking watched implies tracking.
-            $anime = $season->anime()->withoutGlobalScopes()
-                ->select(['id'])
-                ->first();
-            $scrobbleService->ensureTracked($user, $anime);
-
-            $viewingService->markWatched($user, $episodeIDs, ViewingSource::Manual());
+            $viewingService->markUnwatched($user, $episodeIDs, $request->editedAt());
         }
 
         return JSONResult::success([
             'data' => [
-                'isWatched' => !$isAlreadyWatched,
+                'isWatched' => $isWatched,
             ],
         ]);
     }

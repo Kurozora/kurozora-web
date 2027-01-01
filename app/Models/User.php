@@ -870,6 +870,11 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
      */
     public function bumpStateVersion(): void
     {
+        // A bulk write bumps once at the end.
+        if (UserStateObserver::isSuppressed($this->getKey())) {
+            return;
+        }
+
         $this->increment('state_version');
 
         PublishUserStateChange::dispatch($this->getKey())->afterCommit();

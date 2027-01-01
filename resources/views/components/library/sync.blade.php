@@ -28,12 +28,16 @@
         'hour' => __('Last synced :x hour ago', ['x' => '__count__']),
         'hours' => __('Last synced :x hours ago', ['x' => '__count__']),
         'date' => __('Last synced on :x', ['x' => '__date__']),
+        'failure' => [
+            'title' => __('Library'),
+            'message' => __('Something went wrong. Try again.'),
+        ],
     ];
 @endphp
 
 <div
     hidden
-    data-library-sync="{{ $user?->slug }}"
+    data-library-sync="{{ $user?->uuid }}"
     data-library-offline-pages="{{ json_encode($offlinePages, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES) }}"
     @if ($user)
         data-library-sync-version="{{ (int) $user->state_version }}"

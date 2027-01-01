@@ -158,7 +158,7 @@ class LibraryCopyService
         $removals = UserLibrary::onlyTrashed()
             ->where('user_id', '=', $this->owner->id)
             ->where('trackable_type', '=', $this->modelClass)
-            ->where('deleted_at', '>=', $since)
+            ->where('updated_at', '>=', $since)
             ->select('trackable_id');
 
         return $this->part(1, $since, $includesSchedules) + [
