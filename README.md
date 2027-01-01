@@ -20,6 +20,16 @@
 
 Please refer to the **[Installation guide](INSTALLATION.md)** to learn how you can install `kurozora-web`.
 
+# Testing
+
+You can test your local copy of the website in Firefox, WebKit and Chromium. Install the browsers once, then run the tests:
+```bash
+npx playwright-core install firefox webkit chromium-headless-shell
+npm run test:browser
+```
+
+Please refer to the **[Browser tests guide](tests/Browser/README.md)** to learn what you need, how to run a single test and how to write your own.
+
 # Contributing
 
 Read our [Contributing Guide](CONTRIBUTING.md) to learn about reporting issues, contributing code, and more ways to contribute.
