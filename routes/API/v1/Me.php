@@ -101,6 +101,7 @@ Route::prefix('/me')
         require 'Me/Access-Tokens.php';
         require 'Me/Achievements.php';
         require 'Me/Digest.php';
+        require 'Me/Discord.php';
         require 'Me/Episodes.php';
         require 'Me/Family.php';
         require 'Me/Favorites.php';

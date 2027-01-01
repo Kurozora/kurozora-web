@@ -108,6 +108,9 @@ Route::prefix('/profile')
                         Route::get('/account/patreon', [SettingsController::class, 'accountPatreon'])
                             ->name('.settings.account.patreon');
 
+                        Route::get('/account/discord', [SettingsController::class, 'accountDiscord'])
+                            ->name('.settings.account.discord');
+
                         Route::get('/family', [SettingsController::class, 'family'])
                             ->name('.settings.family');
 

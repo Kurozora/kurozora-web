@@ -66,6 +66,12 @@ return [
         'track' => 'https://deezer.com/track/',
     ],
 
+    'discord' => [
+        'client_id' => env('DISCORD_CLIENT_ID', '954674154924294184'),
+        'client_secret' => env('DISCORD_CLIENT_SECRET'),
+        'redirect' => env('DISCORD_REDIRECT_URI', '/discord/callback'),
+    ],
+
     'klipy' => [
         'key' => env('KLIPY_API_KEY'),
     ],

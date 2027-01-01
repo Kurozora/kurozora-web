@@ -7,6 +7,7 @@ use App\Enums\DiscordPresenceImage;
 use App\Enums\KTheme;
 use App\Enums\RatingStyle;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class UserSetting extends KModel
 {
@@ -59,6 +60,16 @@ class UserSetting extends KModel
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * The Discord account connected by the user the settings belong to.
+     *
+     * @return HasOne
+     */
+    public function discordConnection(): HasOne
+    {
+        return $this->hasOne(DiscordConnection::class, 'user_id', 'user_id');
     }
 
     /**

@@ -12,7 +12,7 @@
     <span class="relative shrink-0">
         <span class="{{ $disabled ? 'text-secondary' : 'text-tint' }}">{{ $value }}</span>
 
-        <select {{ $attributes->merge(['class' => 'absolute inset-0 w-full h-full opacity-0 ' . ($disabled ? 'cursor-default' : 'cursor-pointer'), 'aria-label' => $title]) }} @disabled($disabled)>
+        <select {{ $attributes->merge(['class' => 'absolute inset-0 w-full h-full opacity-0 ' . ($disabled ? 'invisible' : 'cursor-pointer'), 'aria-label' => $title]) }} @disabled($disabled)>
             {{ $slot }}
         </select>
     </span>

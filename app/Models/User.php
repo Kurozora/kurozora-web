@@ -833,6 +833,16 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     }
 
     /**
+     * The user's connected Discord account.
+     *
+     * @return HasOne
+     */
+    public function discordConnection(): HasOne
+    {
+        return $this->hasOne(DiscordConnection::class);
+    }
+
+    /**
      * The user's connected Patreon account.
      *
      * @return HasOne

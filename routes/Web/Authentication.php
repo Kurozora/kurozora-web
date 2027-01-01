@@ -6,6 +6,7 @@ use App\Http\Controllers\Web\Auth\PasskeyController;
 use App\Http\Controllers\Web\Auth\SignInWithAppleController;
 use App\Http\Controllers\Web\AuthenticatedSessionController;
 use App\Http\Controllers\Web\ConfirmedTwoFactorAuthenticationController;
+use App\Http\Controllers\Web\DiscordController;
 use App\Http\Controllers\Web\EmailChangeController;
 use App\Http\Controllers\Web\EmailVerificationNotificationController;
 use App\Http\Controllers\Web\EmailVerificationPromptController;
@@ -151,6 +152,17 @@ Route::prefix('/siwa')
             ->name('.link.store');
 
         Route::post('/callback', [SignInWithAppleController::class, 'callback'])
+            ->name('.callback');
+    });
+
+Route::prefix('/discord')
+    ->name('discord')
+    ->group(function () {
+        Route::get('/connect', [DiscordController::class, 'connect'])
+            ->middleware(['auth', 'password.confirm'])
+            ->name('.connect');
+
+        Route::get('/callback', [DiscordController::class, 'callback'])
             ->name('.callback');
     });
 

@@ -63,6 +63,13 @@
                     :detail="$user->patreonConnection === null ? __('Off') : __('On')"
                     separated
                 />
+                <x-settings.row
+                    :href="route('profile.settings.account.discord')"
+                    brand="discord"
+                    :title="__('Discord')"
+                    :detail="$user->discordConnection === null ? __('Off') : __('On')"
+                    separated
+                />
             </x-settings.section>
 
             <x-settings.section>

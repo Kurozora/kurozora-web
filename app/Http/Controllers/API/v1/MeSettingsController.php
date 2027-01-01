@@ -124,6 +124,7 @@ class MeSettingsController extends Controller
     {
         return auth()->user()
             ->settings()
+            ->with(['discordConnection'])
             ->firstOrCreate();
     }
 }

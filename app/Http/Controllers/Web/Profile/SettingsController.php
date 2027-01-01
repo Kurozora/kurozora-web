@@ -145,6 +145,16 @@ class SettingsController extends Controller
     }
 
     /**
+     * Show the Discord settings of the signed-in user.
+     *
+     * @return Application|Factory|View
+     */
+    public function accountDiscord(): Application|Factory|View
+    {
+        return view('profile.settings.account.discord');
+    }
+
+    /**
      * Show the family settings of the signed-in user.
      *
      * @param Request $request

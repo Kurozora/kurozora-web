@@ -33,6 +33,8 @@ class UserSettingResource extends JsonResource
             'attributes' => [
                 'scrobbleThreshold' => (int) $this->resource->scrobble_threshold,
                 'completesTitles' => $this->resource->completes_titles ?? true,
+                'discordUserID' => $this->resource->discordConnection?->discord_user_id,
+                'discordUsername' => $this->resource->discordConnection?->username,
                 'discordRichPresenceEnabled' => (bool) $this->resource->discord_rich_presence_enabled,
                 'discordPresenceImage' => (int) $this->resource->discord_presence_image,
                 'discordActivityName' => (int) $this->resource->discord_activity_name,
