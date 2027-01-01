@@ -468,13 +468,6 @@ export default class LibraryManager {
             return
         }
 
-        const kind = target.closest('[data-library-kinds] [data-segment]')
-
-        if (kind) {
-            window.Livewire.navigate(kind.dataset.segment)
-            return
-        }
-
         const option = target.closest('[data-library-menu] [data-menu-item]')
 
         if (option) {

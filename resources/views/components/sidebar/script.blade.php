@@ -137,11 +137,13 @@
 
                 row.hidden = isHidden && !isCustomizing;
                 checkbox.hidden = !isCustomizing;
-                row.querySelector('[data-sidebar-checkbox-space]').hidden = !isCustomizing;
                 checkbox.checked = !isHidden;
+                row.querySelector('[data-sidebar-checkbox-space]')?.toggleAttribute('hidden', !isCustomizing);
             }
 
-            sections.querySelector('[data-sidebar-done]')?.classList.toggle('invisible', !isCustomizing);
+            for (const button of sections.querySelectorAll('[data-sidebar-done]')) {
+                button.classList.toggle('invisible', !isCustomizing);
+            }
         };
 
         const renderPins = (sections, storage, pins, isChanged) => {

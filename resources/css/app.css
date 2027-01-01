@@ -753,6 +753,30 @@ main:has(a[data-load-more]) [data-related-posts] {
  * .form-input { ... }
  */
 
+  [data-segments] [role='radio'][aria-checked='true'] {
+    touch-action: pan-y;
+  }
+
+  [data-segments] [role='radio']:focus:not(:focus-visible) {
+    box-shadow: none;
+  }
+
+  [data-segment-pill] {
+    @apply bg-tertiary shadow-sm;
+  }
+
+  [data-segments] [role='radio']:not([aria-checked='true'], [data-drop-target]) > [data-segment-pill] {
+    visibility: hidden;
+  }
+
+  @media (hover: hover) {
+    [data-segments] [role='radio']:not([aria-checked='true'], [data-drop-target]):hover > [data-segment-pill] {
+      visibility: visible;
+      background-color: color-mix(in srgb, var(--primary-text-color) 10%, transparent);
+      box-shadow: none;
+    }
+  }
+
   /* Global styles */
   ul,
   ol {

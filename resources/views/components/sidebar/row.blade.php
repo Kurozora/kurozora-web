@@ -15,14 +15,7 @@
     @endif
 >
     @if ($name)
-        <input
-            type="checkbox"
-            class="form-checkbox absolute z-10 ml-2 h-4 w-4 text-tint rounded-sm shadow-xs cursor-pointer focus:border-tint focus:ring-tint"
-            style="border-color: rgb(0 0 0 / 0.2);"
-            aria-label="{{ $title }}"
-            hidden
-            data-sidebar-checkbox
-        />
+        <x-sidebar.checkbox class="absolute z-10 ml-2" :label="$title" />
     @endif
 
     <x-sidebar-nav-link {{ $attributes->merge(['class' => 'grow min-w-0', 'style' => $name ? 'color: inherit;' : null]) }} wire:navigate :active="$active" :data-sidebar-library="$countKey">

@@ -1,6 +1,6 @@
 @props(['id', 'label', 'active' => false])
 
-<x-dropdown :id="$id" align="left" width="48" content-classes="p-1 bg-secondary">
+<x-dropdown :id="$id" align="left" width="64" max-height="calc(100vh - 5rem)" content-classes="p-1 bg-secondary">
     <x-slot:trigger>
         <button
             type="button"

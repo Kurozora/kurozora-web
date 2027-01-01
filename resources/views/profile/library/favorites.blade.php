@@ -15,21 +15,10 @@
     </x-slot:meta>
 
     <main>
-        <div class="pt-4 pb-6" data-paginated="favorites">
-            <div class="xl:safe-area-inset">
-                <div class="flex flex-nowrap gap-4 justify-between pl-4 pr-4 text-center whitespace-nowrap overflow-x-scroll no-scrollbar safe-area-inset-bleed">
-                    @foreach ($kindLinks as $linkKind => $link)
-                        <a
-                            class="grow pl-4 pr-4 pb-2 border-b hover:border-tint {{ $linkKind === $kind ? 'border-tint' : 'border-primary' }}"
-                            href="{{ $link['url'] }}"
-                            @if ($linkKind === $kind) aria-current="page" @endif
-                            wire:navigate
-                        >{{ $link['title'] }}</a>
-                    @endforeach
-                </div>
-            </div>
-
+        <div class="pb-6" data-paginated="favorites">
             <x-page-header :title="$title">
+                <x-library.kind-control :urls="$kindURLs" :kind="$kind" />
+
                 <x-search-bar :criteria="$criteria" :action="$canonicalUrl">
                     <x-slot:rightBarButtonItems>
                         <x-square-link href="{{ $randomUrl }}" wire:navigate>

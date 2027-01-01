@@ -490,23 +490,24 @@ body:has([data-music-player]:not(.translate-y-full)) [data-library-bottom-bars] 
 
 [data-library-status]:hover,
 [data-library-status][aria-checked='true'],
+[data-library-status][data-is-under-pill],
 [data-library-status-bar][data-is-drop-only] [data-library-status] {
   color: var(--primary-text-color);
 }
 
-[data-library-status-indicator] {
-  background-color: color-mix(in srgb, var(--primary-text-color) 25%, transparent);
+[data-library-status] [data-segment-pill] {
+  box-shadow: none;
 }
 
-[data-library-status]:not([aria-checked='true'], [data-drop-target]) [data-library-status-indicator] {
-  visibility: hidden;
+[data-library-status][aria-checked='true'] [data-segment-pill] {
+  background-color: color-mix(in srgb, var(--primary-text-color) 25%, transparent);
 }
 
 [data-library-status][data-drop-target] {
   color: var(--btn-tinted-text-color);
 }
 
-[data-library-status][data-drop-target] [data-library-status-indicator] {
+[data-library-status][data-drop-target] [data-segment-pill] {
   background-color: var(--tint-color);
 }
 

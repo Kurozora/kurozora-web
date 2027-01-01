@@ -6,7 +6,7 @@ export default class LibraryStatusBar {
     #trackSelector = '[data-library-status-track]'
     #statusSelector = '[data-library-status]'
     #selectedSelector = '[data-library-status][aria-checked="true"]'
-    #indicatorSelector = '[data-library-status-indicator]'
+    #indicatorSelector = '[data-segment-pill]'
     #slide = { duration: 300, easing: 'ease' }
     #revealMargin = 80
 

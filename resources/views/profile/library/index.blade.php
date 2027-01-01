@@ -53,21 +53,13 @@
                     data-many-label="{{ __(':x Items', ['x' => '__count__']) }}"
                 >{{ $total === null ? '' : __($total === 1 ? ':x Item' : ':x Items', ['x' => number_format($total)]) }}</p>
 
-                <div class="flex justify-center pt-2 {{ $display->isOwner || !$user ? 'xl:hidden' : '' }}" data-library-browsing data-library-kinds>
-                    <x-segmented-control
-                        class="w-full max-w-lg"
-                        variant="secondary"
-                        :label="__('Library')"
-                        :options="[
-                            $kindURLs[\App\Enums\UserLibraryKind::Anime] => __('Anime'),
-                            $kindURLs[\App\Enums\UserLibraryKind::Manga] => __('Manga'),
-                            $kindURLs[\App\Enums\UserLibraryKind::Novel] => __('Novels'),
-                            $kindURLs[\App\Enums\UserLibraryKind::Game] => __('Games'),
-                            $kindURLs[\App\Enums\UserLibraryKind::LiveAction] => __('Live Action'),
-                        ]"
-                        :selected="$kindURLs[$kind]"
-                    />
-                </div>
+                <x-library.kind-control
+                    :class="$display->isOwner || !$user ? 'xl:hidden' : ''"
+                    :urls="$kindURLs"
+                    :kind="$kind"
+                    data-library-browsing
+                    data-library-kinds
+                />
 
                 <div data-library-browsing>
                     <x-search-bar :criteria="$criteria" :action="$canonicalUrl" :hidden="$listStatus === null ? [] : ['status' => $status]" :has-pages="$listStatus !== null">

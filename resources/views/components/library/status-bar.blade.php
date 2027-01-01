@@ -5,7 +5,7 @@
     data-library-status-bar
     @if ($status === null) data-is-drop-only @endif
 >
-    <div class="flex h-full overflow-x-scroll no-scrollbar select-none" role="radiogroup" aria-label="{{ __('Status') }}" data-library-status-track>
+    <div class="flex h-full pl-1 pr-1 overflow-x-scroll no-scrollbar select-none" role="radiogroup" aria-label="{{ __('Status') }}" data-library-status-track data-segments>
         @foreach ($statuses as $value => $title)
             <button
                 class="relative grow shrink-0 h-full pl-3 pr-3 font-semibold whitespace-nowrap text-secondary"
@@ -18,7 +18,7 @@
                 data-library-status="{{ $value }}"
                 data-library-drop="{{ $value }}"
             >
-                <span class="absolute inset-x-0 rounded-full" style="top: 4px; bottom: 4px;" data-library-status-indicator></span>
+                <span class="absolute inset-x-0 rounded-full" style="top: 4px; bottom: 4px;" data-segment-pill></span>
                 <span class="relative z-10 pointer-events-none">{{ __($title) }}</span>
             </button>
         @endforeach

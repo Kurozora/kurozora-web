@@ -82,9 +82,9 @@ class ReminderController extends Controller
             'model' => $modelClass,
             'criteria' => $criteria,
             'query' => $request->safe()->except('page'),
-            'kindLinks' => [
-                UserLibraryKind::Anime => ['title' => __('Anime'), 'url' => route('profile.anime.reminders', $user)],
-                UserLibraryKind::LiveAction => ['title' => __('Live Action'), 'url' => route('profile.live-action.reminders', $user)],
+            'kindURLs' => [
+                UserLibraryKind::Anime => route('profile.anime.reminders', $user),
+                UserLibraryKind::LiveAction => route('profile.live-action.reminders', $user),
             ],
         ]);
     }

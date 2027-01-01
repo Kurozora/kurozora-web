@@ -21,7 +21,7 @@
     id="{{ $id }}"
     class="relative"
     x-data="dropdown({{ $autoPlacement ? 'true' : 'false' }})"
-    @click.away="open = false"
+    @click.away="closeFromOutside($event)"
     @close.stop="open = false"
     x-on:menu-opened.window="closeUnless($event)"
     x-on:settings-opened.window="open = false"

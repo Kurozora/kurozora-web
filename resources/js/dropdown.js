@@ -6,6 +6,7 @@ document.addEventListener('alpine:init', () => {
         autoPlacement,
         anchor: null,
         point: null,
+        innerMenu: null,
         stopFollowing: null,
 
         init() {
@@ -51,7 +52,7 @@ document.addEventListener('alpine:init', () => {
         },
 
         announce() {
-            window.dispatchEvent(new CustomEvent('menu-opened', { detail: { source: this.$root } }))
+            window.dispatchEvent(new CustomEvent('menu-opened', { detail: { source: this.$root, anchor: this.anchor } }))
         },
 
         setExpanded(isExpanded) {
@@ -80,7 +81,16 @@ document.addEventListener('alpine:init', () => {
         },
 
         closeUnless(event) {
-            if (event.detail?.source !== this.$root) {
+            const { source, anchor } = event.detail ?? {}
+
+            if (source === this.$root) {
+                return
+            }
+
+            // A menu opened from a row inside this one leaves it open.
+            this.innerMenu = anchor && this.$root.contains(anchor) ? source : null
+
+            if (!this.innerMenu) {
                 this.open = false
             }
         },
@@ -88,7 +98,7 @@ document.addEventListener('alpine:init', () => {
         closeFromOutside(event) {
             const isTrigger = this.point === null && this.anchor?.contains(event.target)
 
-            if (!isTrigger) {
+            if (!isTrigger && !this.innerMenu?.contains(event.target)) {
                 this.open = false
             }
         },

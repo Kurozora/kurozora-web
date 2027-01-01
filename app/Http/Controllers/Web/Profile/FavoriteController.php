@@ -91,12 +91,12 @@ class FavoriteController extends Controller
             'model' => $modelClass,
             'criteria' => $criteria,
             'query' => $request->safe()->except('page'),
-            'kindLinks' => [
-                UserLibraryKind::Anime => ['title' => __('Anime'), 'url' => route('profile.anime.favorites', $user)],
-                UserLibraryKind::Manga => ['title' => __('Manga'), 'url' => route('profile.manga.favorites', $user)],
-                UserLibraryKind::Novel => ['title' => __('Novels'), 'url' => route('profile.novels.favorites', $user)],
-                UserLibraryKind::Game => ['title' => __('Games'), 'url' => route('profile.games.favorites', $user)],
-                UserLibraryKind::LiveAction => ['title' => __('Live Action'), 'url' => route('profile.live-action.favorites', $user)],
+            'kindURLs' => [
+                UserLibraryKind::Anime => route('profile.anime.favorites', $user),
+                UserLibraryKind::Manga => route('profile.manga.favorites', $user),
+                UserLibraryKind::Novel => route('profile.novels.favorites', $user),
+                UserLibraryKind::Game => route('profile.games.favorites', $user),
+                UserLibraryKind::LiveAction => route('profile.live-action.favorites', $user),
             ],
         ]);
     }

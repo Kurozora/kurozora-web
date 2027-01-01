@@ -961,6 +961,11 @@ export default class SidebarManager {
         const hoveredPin = [...list.children].find((pin) => pin.contains(event.target)) ?? null
         const pin = hoveredPin ?? (list.hidden ? null : list.lastElementChild)
         const marker = pin ?? (group.hidden ? this.#rowBefore(group) : group.querySelector('[data-sidebar-pins-toggle]'))
+
+        if (!marker.checkVisibility()) {
+            return
+        }
+
         const rect = marker.getBoundingClientRect()
         const isAfter = !hoveredPin || event.clientY > rect.top + rect.height / 2
 
