@@ -276,8 +276,15 @@ export default class EpisodeStage {
         }
 
         const choice = toggle.dataset.watchToggle
+        const isOn = !this.#isOn(choice)
 
-        localStorage.setItem(EpisodeStage.choices[choice].key, String(!this.#isOn(choice)))
+        if (choice === 'danmaku' && this.#element.dataset.seesDanmaku) {
+            this.#element.dataset.seesDanmaku = String(isOn)
+            window.Livewire.dispatch('danmaku-update', { enabled: isOn })
+        } else {
+            localStorage.setItem(EpisodeStage.choices[choice].key, String(isOn))
+        }
+
         this.#applyChoices()
 
         if (choice === 'danmaku') {
@@ -294,6 +301,10 @@ export default class EpisodeStage {
      */
     #isOn(choice) {
         const { key, isOnByDefault } = EpisodeStage.choices[choice]
+
+        if (choice === 'danmaku' && this.#element.dataset.seesDanmaku) {
+            return this.#element.dataset.seesDanmaku === 'true'
+        }
 
         return (localStorage.getItem(key) ?? String(isOnByDefault)) === 'true'
     }

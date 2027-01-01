@@ -11,7 +11,7 @@ return [
     |
     */
 
-    'watched_threshold' => env('SCROBBLE_WATCHED_THRESHOLD', 80),
+    'watched_threshold' => env('SCROBBLE_WATCHED_THRESHOLD', 90),
 
     /*
     |--------------------------------------------------------------------------

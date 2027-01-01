@@ -43,6 +43,18 @@ class MeSettingsController extends Controller
             $settings->scrobble_threshold = $data['scrobbleThreshold'];
         }
 
+        if ($request->has('completesTitles')) {
+            $settings->completes_titles = $request->boolean('completesTitles');
+        }
+
+        if ($request->has('danmakuEnabled')) {
+            $settings->danmaku_enabled = $request->boolean('danmakuEnabled');
+        }
+
+        if (array_key_exists('segmentSkipMode', $data)) {
+            $settings->segment_skip_mode = (int) $data['segmentSkipMode'];
+        }
+
         if ($request->has('discordRichPresenceEnabled')) {
             $settings->discord_rich_presence_enabled = $request->boolean('discordRichPresenceEnabled');
         }

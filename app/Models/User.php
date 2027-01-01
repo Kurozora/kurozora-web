@@ -802,6 +802,26 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     }
 
     /**
+     * Whether a title is marked as completed once its last episode is tracked.
+     *
+     * @return bool
+     */
+    public function completesTitles(): bool
+    {
+        return $this->settings()->first()?->completes_titles ?? true;
+    }
+
+    /**
+     * Whether comments cross the video for the user.
+     *
+     * @return bool
+     */
+    public function seesDanmaku(): bool
+    {
+        return $this->settings()->first()?->danmaku_enabled ?? true;
+    }
+
+    /**
      * The user's personal custom themes.
      *
      * @return HasMany

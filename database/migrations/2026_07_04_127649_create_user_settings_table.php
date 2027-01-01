@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\RatingStyle;
+use App\Enums\SegmentSkipMode;
 use App\Models\User;
 use App\Models\UserSetting;
 use Illuminate\Database\Migrations\Migration;
@@ -20,11 +21,14 @@ return new class extends Migration
             $table->id();
             $table->unsignedBigInteger('user_id');
             $table->unsignedTinyInteger('scrobble_threshold')->default(90);
+            $table->boolean('completes_titles')->default(true);
             $table->boolean('discord_rich_presence_enabled')->default(true);
             $table->unsignedTinyInteger('discord_presence_image')->default(0);
             $table->unsignedTinyInteger('discord_activity_name')->default(0);
             $table->unsignedTinyInteger('rating_style')->default(RatingStyle::Standard);
             $table->boolean('episode_posts_prompt_enabled')->default(true);
+            $table->boolean('danmaku_enabled')->default(true);
+            $table->unsignedTinyInteger('segment_skip_mode')->default(SegmentSkipMode::Button);
             $table->json('sidebar_pins')->nullable();
             $table->json('library_cards')->nullable();
             $table->string('profile_theme', 32)->nullable();

@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\DiscordActivityName;
 use App\Enums\DiscordPresenceImage;
 use App\Enums\RatingStyle;
+use App\Enums\SegmentSkipMode;
 use App\Enums\SidebarPinKind;
 use App\Models\UserSetting;
 use BenSampo\Enum\Rules\EnumValue;
@@ -32,8 +33,11 @@ class UpdateSettingsRequest extends FormRequest
     {
         return [
             'scrobbleThreshold' => ['bail', 'integer', 'min:80', 'max:100'],
+            'completesTitles' => ['bail', 'boolean'],
             'discordRichPresenceEnabled' => ['bail', 'boolean'],
             'episodePostsPromptEnabled' => ['bail', 'boolean'],
+            'danmakuEnabled' => ['bail', 'boolean'],
+            'segmentSkipMode' => ['bail', 'integer', new EnumValue(SegmentSkipMode::class, false)],
             'discordPresenceImage' => ['bail', 'integer', new EnumValue(DiscordPresenceImage::class, false)],
             'discordActivityName' => ['bail', 'integer', new EnumValue(DiscordActivityName::class, false)],
             'ratingStyle' => ['bail', 'integer', new EnumValue(RatingStyle::class, false)],

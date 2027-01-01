@@ -114,6 +114,9 @@ Route::prefix('/profile')
                         Route::get('/sessions', [SessionController::class, 'index'])
                             ->name('.settings.sessions');
 
+                        Route::get('/library/tracking', [SettingsController::class, 'libraryTracking'])
+                            ->name('.settings.library.tracking');
+
                         Route::get('/library/import', [SettingsController::class, 'libraryImport'])
                             ->name('.settings.library.import');
 

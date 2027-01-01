@@ -28,6 +28,7 @@
         @if ($isTimed) data-timed @endif
         @can('moderate') data-moderates @endcan
         @if ($user)
+            data-sees-danmaku="{{ $user->seesDanmaku() ? 'true' : 'false' }}"
             x-data="GlyphPicker.extend({
                 get pickerHeader() {
                     return this.$root.hasAttribute('data-fullscreen') ? null : document.querySelector('[data-page-header]')

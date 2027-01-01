@@ -282,6 +282,21 @@ class UserActions extends Component
     }
 
     /**
+     * Turn the comments that cross the video on or off.
+     *
+     * @param bool $enabled
+     *
+     * @return void
+     */
+    #[On('danmaku-update')]
+    public function setDanmaku(bool $enabled): void
+    {
+        $settings = $this->user()?->settings()->firstOrCreate();
+
+        $settings?->update(['danmaku_enabled' => $enabled]);
+    }
+
+    /**
      * Record another viewing of an episode the signed-in user has watched.
      *
      * @param int $id

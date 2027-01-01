@@ -283,6 +283,16 @@ class SettingsController extends Controller
     }
 
     /**
+     * Show the library tracking settings.
+     *
+     * @return Application|Factory|View
+     */
+    public function libraryTracking(): Application|Factory|View
+    {
+        return view('profile.settings.library-tracking');
+    }
+
+    /**
      * Show the library import settings.
      *
      * @return Application|Factory|View

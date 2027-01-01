@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Enums\RatingStyle;
+use App\Enums\SegmentSkipMode;
 use App\Models\UserSetting;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -31,11 +32,14 @@ class UserSettingResource extends JsonResource
             'href' => route('api.me.settings', [], false),
             'attributes' => [
                 'scrobbleThreshold' => (int) $this->resource->scrobble_threshold,
+                'completesTitles' => $this->resource->completes_titles ?? true,
                 'discordRichPresenceEnabled' => (bool) $this->resource->discord_rich_presence_enabled,
                 'discordPresenceImage' => (int) $this->resource->discord_presence_image,
                 'discordActivityName' => (int) $this->resource->discord_activity_name,
                 'ratingStyle' => (int) ($this->resource->rating_style?->value ?? RatingStyle::Standard),
                 'episodePostsPromptEnabled' => $this->resource->episode_posts_prompt_enabled ?? true,
+                'danmakuEnabled' => $this->resource->danmaku_enabled ?? true,
+                'segmentSkipMode' => (int) ($this->resource->segment_skip_mode ?? SegmentSkipMode::Button),
                 'sidebarPins' => $this->resource->sidebar_pins,
                 'profileTheme' => $this->resource->profile_theme,
             ],

@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\DiscordActivityName;
+use App\Enums\DiscordPresenceImage;
 use App\Enums\KTheme;
 use App\Enums\RatingStyle;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -20,6 +22,18 @@ class UserSetting extends KModel
     const string PROFILE_THEME_TARGET = 'profile';
 
     /**
+     * The settings of a new account.
+     *
+     * @var array
+     */
+    protected $attributes = [
+        'scrobble_threshold' => 90,
+        'discord_rich_presence_enabled' => true,
+        'discord_presence_image' => DiscordPresenceImage::Poster,
+        'discord_activity_name' => DiscordActivityName::Title,
+    ];
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array
@@ -28,7 +42,10 @@ class UserSetting extends KModel
     {
         return [
             'rating_style' => RatingStyle::class,
+            'completes_titles' => 'boolean',
+            'discord_rich_presence_enabled' => 'boolean',
             'episode_posts_prompt_enabled' => 'boolean',
+            'danmaku_enabled' => 'boolean',
             'sidebar_pins' => 'array',
             'library_cards' => 'array',
         ];

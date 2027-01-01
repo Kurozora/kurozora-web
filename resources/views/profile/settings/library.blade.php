@@ -3,7 +3,9 @@
         <div class="flex flex-col gap-6 pl-4 pr-4">
             @auth
                 <x-settings.section>
-                    <x-settings.row :href="route('profile.settings.library.import')" :title="__('Import Library')" image="library.arrow.down.document" />
+                    <x-settings.row :href="route('profile.settings.library.tracking')" :title="__('Tracking')" image="session" />
+
+                    <x-settings.row :href="route('profile.settings.library.import')" :title="__('Import Library')" image="library.arrow.down.document" :separated="true" />
 
                     <x-settings.row :href="route('profile.settings.library.delete')" :title="__('Delete Library')" image="library.trash" :separated="true" />
                 </x-settings.section>

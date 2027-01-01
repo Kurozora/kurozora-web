@@ -516,7 +516,7 @@ class ScrobbleService
 
         $watchedEpisode->save();
 
-        if ($this->isFinalAiredEpisode($episode)) {
+        if ($this->isFinalAiredEpisode($episode) && $user->completesTitles()) {
             $libraryEntry->status = UserLibraryStatus::Completed;
             $libraryEntry->updateStatus(UserLibraryStatus::Completed);
         }
