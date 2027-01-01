@@ -55,6 +55,8 @@ export default class GlyphField {
             }
 
             onInput()
+            this.#rememberCaret()
+            this.#announceTyping()
         }, { signal })
         document.addEventListener('selectionchange', () => this.#rememberCaret(), { signal })
     }
@@ -123,6 +125,47 @@ export default class GlyphField {
         }
 
         this.#element.dispatchEvent(new InputEvent('input', { bubbles: true }))
+    }
+
+    /**
+     * Replaces the name before the caret with its sticker or emoji.
+     *
+     * @param {string|Object} glyph
+     */
+    complete(glyph) {
+        const typed = this.#typed
+
+        if (typed === null) {
+            return
+        }
+
+        this.#caret.setStart(this.#caret.startContainer, this.#caret.startOffset - typed.name.length - (typed.isFinished ? 2 : 1))
+        this.insert(glyph)
+    }
+
+    /**
+     * The name of a sticker or emoji before the caret.
+     *
+     * @returns {?Object}
+     */
+    get #typed() {
+        const { startContainer, startOffset, collapsed } = this.#caret ?? {}
+
+        return collapsed && startContainer.nodeType === Node.TEXT_NODE && this.#element.contains(startContainer)
+            ? Glyphs.typedIn(startContainer.data.slice(0, startOffset))
+            : null
+    }
+
+    #announceTyping() {
+        const typed = this.#typed
+        const character = typed?.isFinished ? Glyphs.characterFor(typed.name) : null
+
+        if (character !== null) {
+            this.complete(character)
+            return
+        }
+
+        this.#element.dispatchEvent(new CustomEvent('glyph-typed', { bubbles: true, detail: typed === null || typed.isFinished ? null : typed.name }))
     }
 
     #onBeforeInput(event) {

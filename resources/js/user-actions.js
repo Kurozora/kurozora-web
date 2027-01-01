@@ -2,7 +2,10 @@ import './emoji'
 import './gif'
 import './markdown'
 import localLibrary from './db'
+import EmojiNames from './helpers/emoji-names'
 import FeedViewTracker from './helpers/feed-view-tracker'
+import GlyphPreferences from './helpers/glyph-preferences'
+import Glyphs from './helpers/glyphs'
 import LibraryOutbox from './helpers/library/LibraryOutbox'
 import Motion from './helpers/motion'
 import Position from './helpers/position'
@@ -1128,6 +1131,8 @@ document.addEventListener('alpine:init', () => {
     Alpine.data('postLockup', ({ id, content, mentions, glyphs, hashtagIcons, hasLinkPreview, covered, roomLink, hearted, hearts, reposted, reposts, own, pinned, highlighted, bookmarked, bookmarks, muted, author, detailsUrl, shareTitle, authenticated, signInUrl }) => ({
         displayContent: '',
         displayImages: '',
+        sticker: null,
+        hasLargeGlyphs: false,
         isTextCut: false,
         isExpanded: false,
         namesText: false,
@@ -1175,7 +1180,7 @@ document.addEventListener('alpine:init', () => {
 
         measureText(text) {
             if (!this.isExpanded && text.isConnected) {
-                this.isTextCut = text.scrollHeight > text.clientHeight + 1
+                this.isTextCut = !this.hasLargeGlyphs && text.scrollHeight > text.clientHeight + 1
             }
         },
 
@@ -1184,9 +1189,13 @@ document.addEventListener('alpine:init', () => {
             const trimmed = text.replace(/\/?\s*$/, '')
             const written = roomLink !== null && trimmed.endsWith(roomLink) ? trimmed.slice(0, -roomLink.length) : text
             const stripped = written.replace(/(?<!\]\()(?:https?|http):\/\/[\n\S]+$/, (match) => (window.markdown.isImageUrl(match) || !hasLinkPreview) ? match : '')
-            const html = window.markdown.parse(stripped.trim(), 0, null, true, mentions, glyphs, hashtagIcons, covered)
+            const attached = stripped.match(Glyphs.attachedPattern)
+            const sticker = attached === null ? null : Glyphs.find(attached[1], glyphs)
+            const words = sticker === null ? stripped : stripped.replace(attached[0], '')
+            const html = window.markdown.parse(words.trim(), 0, null, true, mentions, glyphs, hashtagIcons, covered)
 
             Object.assign(this, this.splitImages(html))
+            this.sticker = sticker === null ? null : { ...sticker, name: attached[1], image: Glyphs.source(sticker) }
 
             if (covered) {
                 this.isTextRevealed = false
@@ -1211,7 +1220,25 @@ document.addEventListener('alpine:init', () => {
                 }
             }
 
-            return { displayContent: text.innerHTML, displayImages: images.innerHTML }
+            Glyphs.separateEmoji(text.content)
+
+            return { displayContent: text.innerHTML, displayImages: images.innerHTML, hasLargeGlyphs: Glyphs.areAlone(text.content) }
+        },
+
+        showGlyph(event) {
+            const element = event.target.closest('[data-glyph]')
+
+            if (!element || element.closest('.spoiler, a')) {
+                return
+            }
+
+            const name = element.dataset.glyph
+            const glyph = Glyphs.find(name, glyphs)
+
+            event.preventDefault()
+            window.dispatchEvent(new CustomEvent('glyph-info', {
+                detail: { anchor: element, glyph: glyph === null ? { token: name, character: name } : { ...glyph, token: name.split('+')[0] } },
+            }))
         },
 
         // Only the first cover names what's below it.
@@ -1219,7 +1246,7 @@ document.addEventListener('alpine:init', () => {
             this.post.querySelectorAll('[data-content-warning] [data-text-cover]').forEach(cover => {
                 cover.title = cover.closest('[data-content-warning]').dataset.contentWarning
             })
-            this.post.querySelectorAll('[data-post-image]').forEach(image => image.append(this.$refs.imageCover.content.cloneNode(true)))
+            this.post.querySelectorAll('[data-post-image]:not(:has([data-post-cover]))').forEach(image => image.append(this.$refs.imageCover.content.cloneNode(true)))
 
             const covers = [...this.post.querySelectorAll('[data-post-cover]')]
             covers.forEach((cover, index) => cover.querySelectorAll('[data-post-cover-label]').forEach(label => {
@@ -1566,6 +1593,78 @@ document.addEventListener('alpine:init', () => {
             }
 
             this.busy = false
+        },
+    }))
+
+    Alpine.data('glyphInfo', ({ signInUrl, hasPremium, premium, feedUrl }) => ({
+        anchor: null,
+        glyph: null,
+        title: '',
+        others: [],
+        favorites: GlyphPreferences.saved.favorites,
+
+        get isLocked() {
+            return this.glyph?.isPremium === true && !hasPremium
+        },
+
+        get isFavorite() {
+            return signInUrl === null && this.favorites.includes(this.glyph?.token)
+        },
+
+        async present({ anchor, glyph }) {
+            if (glyph.character) {
+                await EmojiNames.load()
+            }
+
+            this.anchor = anchor
+            this.glyph = glyph
+            this.title = glyph.character ? `:${EmojiNames.nameFor(glyph.character) ?? 'emoji'}:` : glyph.name
+            this.others = []
+            this.$dispatch('open-modal', { id: 'glyph-info' })
+
+            if (glyph.isSticker) {
+                this.loadOthers(glyph)
+            }
+        },
+
+        async loadOthers(glyph) {
+            const response = await fetch('/feed/glyphs', { headers: { Accept: 'application/json' } }).catch(() => null)
+            const stickers = response?.ok ? await response.json() : []
+
+            if (this.glyph.token === glyph.token) {
+                this.others = stickers.filter(({ packName, token }) => packName === glyph.packName && token !== glyph.token).slice(0, 5)
+            }
+        },
+
+        source(glyph) {
+            return Glyphs.source(glyph)
+        },
+
+        close() {
+            this.$dispatch('close-modal', { id: 'glyph-info' })
+        },
+
+        toggleFavorite() {
+            if (signInUrl === null) {
+                GlyphPreferences.toggleFavorite(this.glyph.token)
+            } else {
+                window.Livewire.navigate(signInUrl)
+            }
+        },
+
+        getPremium() {
+            this.close()
+            this.$dispatch('present-subscription-sheet', premium)
+        },
+
+        viewAll() {
+            this.close()
+
+            // A composer on the page takes the event.
+            if (window.dispatchEvent(new CustomEvent('show-stickers', { cancelable: true }))) {
+                sessionStorage.setItem('shows-stickers', '')
+                window.Livewire.navigate(feedUrl)
+            }
         },
     }))
 

@@ -12,6 +12,7 @@ use App\Notifications\NewFeedMessageReply;
 use App\Notifications\NewFeedMessageReShare;
 use App\Parsers\HashtagParser;
 use App\Parsers\MentionParser;
+use App\Rules\ValidateGlyphs;
 use App\Rules\ValidatePostAttachments;
 use App\Support\ClientKinds;
 use App\Support\GlyphCatalog;
@@ -509,13 +510,14 @@ class Post extends KModel
     }
 
     /**
-     * Returns the post's text with words in place of its room link.
+     * Returns the post's text with words in place of its sticker and room link.
      *
      * @return string
      */
     protected function contentWithNamedRoom(): string
     {
-        [$text, $roomID] = Room::splitLink((string) $this->content);
+        $content = preg_replace(GlyphCatalog::LARGE_STICKER_PATTERN, __('Sticker'), (string) $this->content);
+        [$text, $roomID] = Room::splitLink($content);
 
         return $roomID === null ? $text : ltrim($text . "\n" . __('Watch Together'));
     }
@@ -768,7 +770,7 @@ class Post extends KModel
     {
         return [
             'thread' => ['bail', 'sometimes', 'nullable', 'array', 'max:' . (self::MAX_THREAD_LENGTH - 1)],
-            'thread.*.content' => ['bail', 'required', 'string', static::contentLengthRule(), new ValidatePostAttachments()],
+            'thread.*.content' => ['bail', 'required', 'string', static::contentLengthRule(), new ValidatePostAttachments(), new ValidateGlyphs()],
             'thread.*.is_nsfw' => ['bail', 'nullable', 'boolean'],
             'thread.*.is_spoiler' => ['bail', 'nullable', 'boolean'],
             ...static::mentionRules('thread.*.'),
@@ -902,7 +904,7 @@ class Post extends KModel
     }
 
     /**
-     * Returns the number of characters in the given content, without its image and room links.
+     * Returns the number of characters in the given content, without its sticker, image and room links.
      *
      * @param string $content
      *
@@ -912,6 +914,7 @@ class Post extends KModel
     {
         [$text] = Room::splitLink($content);
         $text = preg_replace(self::IMAGE_LINE_PATTERN, '', $text, self::MAX_IMAGE_COUNT);
+        $text = preg_replace(GlyphCatalog::LARGE_STICKER_PATTERN, '', $text, 1);
 
         return mb_strlen(trim((string) $text));
     }

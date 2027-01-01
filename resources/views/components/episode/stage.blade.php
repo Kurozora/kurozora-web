@@ -39,6 +39,9 @@
                 insertEmoji(character) {
                     this.$root.dispatchEvent(new CustomEvent('glyph-picked', { detail: character }))
                 },
+                completeGlyph(glyph) {
+                    this.$root.dispatchEvent(new CustomEvent('glyph-completed', { detail: glyph }))
+                },
             }, {
                 stickers: {{ Js::from(\App\Support\GlyphCatalog::stickersFor($user)) }},
                 emoji: {{ Js::from(\App\Support\GlyphCatalog::emojiFor($user)) }},

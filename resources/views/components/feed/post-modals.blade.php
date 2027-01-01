@@ -169,6 +169,8 @@
     </x-dialog-modal>
 </div>
 
+<x-feed.glyph-info />
+
 @auth
     <x-report-modal subject="post" max-width="md" :title="__('Report Post')" :reasons="App\Enums\ReportReason::offeredForPost()" />
 @endauth

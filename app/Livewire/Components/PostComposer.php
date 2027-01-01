@@ -14,6 +14,7 @@ use App\Models\PostPoll;
 use App\Models\Room;
 use App\Services\AccountSwitcherService;
 use App\Services\GifSearchService;
+use App\Rules\ValidateGlyphs;
 use App\Rules\ValidatePostAttachments;
 use App\Support\GifProxyUrl;
 use App\Support\GlyphCatalog;
@@ -29,6 +30,7 @@ use Illuminate\Pagination\Cursor;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\ComponentAttributeBag;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
@@ -218,7 +220,7 @@ class PostComposer extends Component
     protected function rules(): array
     {
         return [
-            'content' => ['bail', 'string', 'min:1', Post::contentLengthRule(), new ValidatePostAttachments()],
+            'content' => ['bail', 'string', 'min:1', Post::contentLengthRule(), new ValidatePostAttachments(), new ValidateGlyphs()],
             'attachments.*' => 'image|max:2048',
             'audience' => ['bail', 'required', new EnumValue(PostAudience::class)],
             'replyPermission' => ['bail', 'required', new EnumValue(PostReplyPermission::class)],
@@ -680,7 +682,13 @@ class PostComposer extends Component
     protected function createPosts(): void
     {
         $this->fill($this->withIdentifiedCards($this->only(['card', 'thread'])));
-        $this->validate();
+
+        try {
+            $this->validate();
+        } catch (ValidationException $exception) {
+            $this->presentAlert(title: __('Post'), message: $exception->validator->errors()->first());
+            return;
+        }
 
         $user = auth()->user();
         $draft = $this->draft();

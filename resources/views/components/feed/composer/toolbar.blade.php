@@ -5,7 +5,7 @@
         @svg('gif', 'fill-current shrink-0', ['width' => '20'])
     </x-circle-button>
 
-    <x-circle-button type="button" class="shrink-0" tabindex="0" title="{{ __('Add sticker') }}" aria-label="{{ __('Add sticker') }}" data-picker-trigger x-on:click="togglePicker('stickers', $event.currentTarget)">
+    <x-circle-button type="button" class="shrink-0" tabindex="0" title="{{ __('Add sticker') }}" aria-label="{{ __('Add sticker') }}" data-picker-trigger data-composer-stickers x-on:click="togglePicker('stickers', $event.currentTarget)">
         @svg('face_smiling_square_inverse', 'fill-current shrink-0', ['width' => '16'])
     </x-circle-button>
 

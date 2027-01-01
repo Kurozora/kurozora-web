@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\PostAudience;
 use App\Enums\PostReplyPermission;
+use App\Rules\ValidateGlyphs;
 use App\Rules\ValidatePostAttachments;
 use App\Support\PollRelease;
 use App\Support\PostCard;
@@ -104,7 +105,7 @@ class PostDraft extends KModel
     public static function rules(bool $isScheduled): array
     {
         return [
-            'content' => array_filter(['bail', $isScheduled ? 'required' : 'nullable', 'string', Post::contentLengthRule(), $isScheduled ? new ValidatePostAttachments() : null]),
+            'content' => ['bail', $isScheduled ? 'required' : 'nullable', 'string', Post::contentLengthRule(), ...($isScheduled ? [new ValidatePostAttachments(), new ValidateGlyphs()] : [])],
             'parent_id' => ['bail', 'nullable', 'integer', 'required_if_accepted:is_reply', 'required_if_accepted:is_repost', 'exists:' . Post::TABLE_NAME . ',id'],
             'is_nsfw' => ['bail', 'nullable', 'boolean'],
             'is_reply' => ['bail', 'nullable', 'boolean'],

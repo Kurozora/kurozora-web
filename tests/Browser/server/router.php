@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Episode;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Http\Request;
@@ -71,6 +72,10 @@ app(EngineManager::class)->extend('slugs', fn () => new class extends NullEngine
 
     private function ids(Builder $builder, int $offset, int $limit)
     {
+        if ($builder->model instanceof Episode) {
+            return collect();
+        }
+
         $query = $builder->model->newQueryWithoutScopes()
             ->where('slug', 'like', '%' . str_replace(' ', '-', (string) $builder->query) . '%');
 

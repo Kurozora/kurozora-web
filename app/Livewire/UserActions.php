@@ -39,6 +39,7 @@ use App\Services\AchievementService;
 use App\Services\ContributionService;
 use App\Services\EpisodeViewingService;
 use App\Services\LibraryService;
+use App\Support\GlyphCatalog;
 use App\Support\LibraryEdits;
 use App\Traits\InteractsWithSessions;
 use App\Traits\Livewire\ActsAsAccount;
@@ -934,6 +935,12 @@ class UserActions extends Component
 
         $user = auth()->user();
         $post = Post::withinAudienceOf($user)->findOrFail($id);
+        $refusal = GlyphCatalog::refusal($content, $user);
+
+        if ($refusal !== null) {
+            $this->presentAlert(title: __('Quote'), message: $refusal);
+            return null;
+        }
 
         try {
             Post::createFor($user, [
@@ -974,6 +981,13 @@ class UserActions extends Component
         $post = Post::find($id);
 
         if ($post === null || !$user->can('update', $post)) {
+            return;
+        }
+
+        $refusal = GlyphCatalog::refusal($content, $user, $post->content);
+
+        if ($refusal !== null) {
+            $this->presentAlert(title: __('Edit Post'), message: $refusal);
             return;
         }
 

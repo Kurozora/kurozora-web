@@ -1,4 +1,4 @@
-@props(['id' => null, 'maxWidth' => null, 'open' => false, 'isPopover' => false, 'isCentered' => false, 'anchor' => null])
+@props(['id' => null, 'maxWidth' => null, 'open' => false, 'isPopover' => false, 'isCentered' => false, 'fitsContent' => false, 'anchor' => null])
 
 @php
     $id = $id ?? md5($attributes->wire('model'));
@@ -17,6 +17,7 @@
         show: @if ($attributes->get('model')) @entangle($attributes->get('model')).live @else {{ $open ? 'true' : 'false' }} @endif,
         isPopover: {{ $isPopover ? 'true' : 'false' }},
         isCentered: {{ $isCentered ? 'true' : 'false' }},
+        fitsContent: {{ $fitsContent ? 'true' : 'false' }},
         findAnchor: () => {{ $anchor ?? 'null' }}
     })"
     x-on:close.stop="show = false"

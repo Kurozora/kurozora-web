@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Web\FeedController;
+use App\Http\Controllers\Web\GlyphController;
 use App\Http\Controllers\Web\RecapController;
 use App\Http\Controllers\Web\SectionController;
 
@@ -15,6 +16,17 @@ Route::prefix('feed')
 
         Route::get('/mentions/search', [FeedController::class, 'searchMentions'])
             ->name('.mentions.search');
+
+        Route::get('/glyphs', [GlyphController::class, 'index'])
+            ->name('.glyphs');
+
+        Route::get('/glyphs/preferences', [GlyphController::class, 'preferences'])
+            ->middleware('auth')
+            ->name('.glyphs.preferences');
+
+        Route::post('/glyphs/preferences', [GlyphController::class, 'updatePreferences'])
+            ->middleware(['auth', 'throttle:api.feed'])
+            ->name('.glyphs.preferences.update');
 
         Route::post('/views', [FeedController::class, 'recordViews'])
             ->middleware('throttle:api.feed')

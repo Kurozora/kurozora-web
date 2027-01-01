@@ -4,11 +4,11 @@ import Position from './helpers/position'
 DialogStack.listen()
 
 document.addEventListener('alpine:init', () => {
-    window.Alpine.data('dialogModal', ({ show, isPopover = false, isCentered = false, findAnchor = () => null }) => ({
+    window.Alpine.data('dialogModal', ({ show, isPopover = false, isCentered = false, fitsContent = false, findAnchor = () => null }) => ({
         show,
         isPopover,
         isCentered,
-        sheetTop: 'calc(env(safe-area-inset-top, 0px) + 2.5rem)',
+        sheetTop: fitsContent ? 'auto' : 'calc(env(safe-area-inset-top, 0px) + 2.5rem)',
         popoverHeight: 560,
         isSheet: window.matchMedia('(max-width: 639px)').matches,
         entry: null,

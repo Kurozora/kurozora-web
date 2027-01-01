@@ -1,4 +1,4 @@
-import Motion from './motion'
+import Glyphs from './glyphs'
 
 export default class Markdown {
     /**
@@ -825,15 +825,20 @@ export default class Markdown {
      * Renders an emoji or sticker shortcode into its inline display.
      *
      * @param name {string} The shortcode name.
-     * @param glyphs {Object} Inline images keyed by shortcode name, each a {url, alt, staticUrl} entry.
+     * @param glyphs {Object} The stickers and custom emoji by shortcode name.
      *
      * @returns {*|string} The rendered HTML string.
      */
     #renderEmoji(name, glyphs = {}) {
-        if (glyphs[name]) {
-            const src = Motion.isReduced &&glyphs[name].staticUrl ? glyphs[name].staticUrl : glyphs[name].url
+        const glyph = Glyphs.find(name, glyphs)
 
-            return `<img src="${src}" alt="${this.#escapeHTML(glyphs[name].alt ?? '')}" data-emoji-token="${this.#escapeHTML(name)}" class="inline-block w-6 h-6 align-middle pointer-events-none" draggable="false" oncontextmenu="return false">\u200B`
+        if (glyph !== null) {
+            const effect = Glyphs.inlineEffects.includes(glyph.effect) ? ` data-sticker-effect="${glyph.effect}"` : ''
+            const image = `<img src="${Glyphs.source(glyph)}" alt="${this.#escapeHTML(glyph.alt ?? '')}" data-emoji-token="${this.#escapeHTML(name)}"${effect} class="inline-block w-6 h-6 align-middle pointer-events-none" draggable="false" oncontextmenu="return false">`
+
+            return this.#isForView
+                ? `<span class="pointer-events-auto" role="button" tabindex="0" data-glyph="${this.#escapeHTML(name)}">${image}</span>\u200B`
+                : `${image}\u200B`
         }
 
         const map = {smile: '😄', sad: '😢', fire: '🔥', heart: '❤️'}

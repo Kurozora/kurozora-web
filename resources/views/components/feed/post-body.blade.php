@@ -4,7 +4,7 @@
     $quotedPost = $post->is_repost && trim((string) $post->content) !== '' ? $post->parentPost : null;
 @endphp
 
-<div {{ $attributes->merge(['class' => 'isolate relative w-full max-w-prose pointer-events-none']) }}>
+<div {{ $attributes->merge(['class' => 'isolate relative w-full max-w-prose pointer-events-none']) }} x-on:click="showGlyph($event)" x-on:keydown.enter="showGlyph($event)">
     @if ($contentWarning !== null)
         <template x-ref="imageCover">
             <x-feed.post-cover :warning="$contentWarning" />
@@ -17,6 +17,7 @@
             style="white-space: pre-wrap; overflow-wrap: break-word;"
             x-ref="text"
             x-html="displayContent"
+            x-bind:data-large-glyphs="hasLargeGlyphs ? '' : null"
             @unless ($isDetailPage) x-bind:style="isExpanded ? {} : { display: '-webkit-box', '-webkit-box-orient': 'vertical', '-webkit-line-clamp': '8', overflow: 'hidden' }" @endunless
             @if ($contentWarning !== null) data-content-warning="{{ $contentWarning }}" @endif
         ></div>
@@ -35,6 +36,12 @@
     @unless ($isDetailPage)
         <button type="button" class="text-tint pointer-events-auto" style="display: none;" x-show="isTextCut && !isExpanded" x-on:click="isExpanded = true">{{ __('Show more') }}</button>
     @endunless
+
+    <template x-if="sticker !== null">
+        <div class="relative w-40 h-40 mt-2 mb-2 pointer-events-auto" role="button" tabindex="0" x-bind:aria-label="sticker.alt" x-bind:data-glyph="sticker.name" x-on:contextmenu.prevent data-post-image>
+            <img class="w-full h-full object-contain pointer-events-none" alt="" draggable="false" data-sticker-large x-bind:src="sticker.image" x-bind:data-sticker-effect="sticker.effect">
+        </div>
+    </template>
 
     <div x-html="displayImages" @if ($contentWarning !== null) data-content-warning="{{ $contentWarning }}" @endif></div>
 

@@ -5,8 +5,39 @@
         <a class="flex items-center w-full h-10 pr-4 pl-4 border border-primary rounded-2xl text-secondary" href="{{ route('sign-in') }}" wire:navigate data-watch-field-box>{{ __('Sign in to comment') }}</a>
     </div>
 @else
-    <form class="pt-2 pr-2 pb-2 pl-2 bg-primary border-primary" autocomplete="off" data-watch-field>
+    <form
+        class="pt-2 pr-2 pb-2 pl-2 bg-primary border-primary"
+        autocomplete="off"
+        data-watch-field
+        x-on:glyph-typed="suggestGlyphs($event.detail)"
+        x-on:keydown.capture="onSuggestionKey($event)"
+        x-on:focusout="suggestGlyphs(null)"
+    >
         <div class="relative flex flex-col w-full min-w-0 border border-primary rounded-2xl" data-watch-field-box>
+            <div
+                class="absolute left-0 right-0 mb-2 bg-secondary border border-primary rounded-lg shadow-xl overflow-y-auto z-10"
+                style="bottom: 100%; max-height: 13rem; display: none;"
+                x-show="glyphSuggestions.length > 0"
+                data-glyph-suggestions
+            >
+                <p class="sticky top-0 z-9 pt-2 pb-1 pl-3 pr-3 bg-secondary text-xs font-semibold text-secondary truncate" x-text="{{ Js::from(__('Emoji matching :x')) }}.replace(':x', () => `:${typedGlyph}`)"></p>
+
+                <template x-for="(suggestion, index) in glyphSuggestions" :key="suggestion.type + '-' + suggestion.slug">
+                    <button
+                        type="button"
+                        tabindex="-1"
+                        class="flex items-center w-full pt-2 pb-2 pl-3 pr-3 text-left text-sm"
+                        x-effect="if (index === activeSuggestion) $el.scrollIntoView({ block: 'nearest' })"
+                        x-bind:class="{ 'bg-tertiary': index === activeSuggestion }"
+                        x-on:mousedown.prevent="pickSuggestion(suggestion)"
+                        x-on:mouseenter="activeSuggestion = index"
+                        x-on:contextmenu.prevent
+                    >
+                        <x-glyph-picker.suggestion item="suggestion" />
+                    </button>
+                </template>
+            </div>
+
             <p class="absolute left-0 mb-2 pt-1 pr-3 pb-1 pl-3 bg-secondary border border-primary rounded-lg shadow-lg text-sm z-10" style="bottom: 100%;" role="alert" data-watch-error hidden></p>
 
             <div class="flex items-center gap-1 pr-1 pl-3 border-primary text-sm" data-watch-reply hidden>

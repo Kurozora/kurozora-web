@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\API\v1\FeedController;
+use App\Http\Controllers\API\v1\GlyphController;
 use App\Http\Controllers\API\v1\PostDraftController;
 
 Route::prefix('/feed')
@@ -51,6 +52,14 @@ Route::prefix('/feed')
         Route::get('/glyphs', [FeedController::class, 'glyphs'])
             ->middleware('auth.kurozora')
             ->name('.glyphs');
+
+        Route::get('/glyphs/preferences', [GlyphController::class, 'preferences'])
+            ->middleware('auth.kurozora')
+            ->name('.glyphs.preferences');
+
+        Route::post('/glyphs/preferences', [GlyphController::class, 'updatePreferences'])
+            ->middleware('auth.kurozora')
+            ->name('.glyphs.preferences.update');
 
         Route::get('/spoilers', [FeedController::class, 'spoilers'])
             ->middleware('auth.kurozora')

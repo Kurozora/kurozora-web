@@ -192,6 +192,7 @@ export default class CommentPanel {
             this.#input = new GlyphField(input, { signal, onInput: () => this.#onInput(), onSubmit: () => this.#field.requestSubmit() })
             this.#field.addEventListener('submit', (event) => this.#onSubmit(event), { signal })
             element.addEventListener('glyph-picked', (event) => this.#input.insert(event.detail), { signal })
+            element.addEventListener('glyph-completed', (event) => this.#input.complete(event.detail), { signal })
         }
     }
 
@@ -623,6 +624,7 @@ export default class CommentPanel {
         find('name').textContent = comment.username
         find('content').innerHTML = comment.html
         Glyphs.draw(find('content'), comment.glyphs)
+        find('content').toggleAttribute('data-large-glyphs', Glyphs.areAlone(find('content')))
         this.#cover(find('content'), comment)
         find('well-liked').hidden = !comment.isWellLiked
         time.hidden = !this.#isTimed || this.#thread !== null || comment.position === 0

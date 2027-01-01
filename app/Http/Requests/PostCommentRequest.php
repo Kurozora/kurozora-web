@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Comment;
+use App\Rules\ValidateGlyphs;
 use Illuminate\Foundation\Http\FormRequest;
 
 class PostCommentRequest extends FormRequest
@@ -25,7 +26,7 @@ class PostCommentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'content' => ['bail', 'required', 'string', 'max:' . Comment::MAX_CONTENT_LENGTH],
+            'content' => ['bail', 'required', 'string', 'max:' . Comment::MAX_CONTENT_LENGTH, new ValidateGlyphs()],
             'position' => ['bail', 'required_without:parent_id', 'integer', 'min:0', 'max:' . Comment::MAX_POSITION],
             'is_spoiler' => ['bail', 'nullable', 'boolean'],
             'parent_id' => ['bail', 'nullable', 'integer'],

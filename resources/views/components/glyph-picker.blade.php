@@ -12,7 +12,10 @@
     data-glyph-picker
     x-bind:class="{ open: pickerOpen }"
     x-bind:style="pickerStyle"
-    x-on:keydown.escape.window="{{ $onEscape }}"
+    x-init="GlyphPicker.sync()"
+    x-on:get-premium-glyphs="$dispatch('present-subscription-sheet', {{ Js::from(\App\Support\GlyphCatalog::subscriptionSheet()) }})"
+    x-on:glyph-preferences-changed.window="glyphPreferences = $event.detail"
+    x-on:keydown.escape.window="previewsSticker ? closeStickerPreview() : ({{ $onEscape }})"
     x-on:click.away="if (!$event.target.closest('[data-picker-trigger]')) closePicker()"
     x-on:resize.window="if (pickerOpen) positionPicker()"
 >
@@ -23,29 +26,76 @@
             <div class="flex flex-col gap-2">
                 <template x-for="(row, rowIndex) in stickerRows" :key="rowIndex">
                     <div class="flex">
-                        <template x-for="sticker in row" :key="sticker.token">
+                        {{-- A loop variable named like the composer's sticker would receive the picked one. --}}
+                        <template x-for="item in row" :key="item.token">
                             <button
                                 type="button"
                                 class="relative w-1/3 aspect-square rounded-lg p-1 transition"
-                                x-bind:class="{ 'bg-tertiary': hoveredSticker === sticker }"
-                                x-on:click="insertGlyph(sticker)"
-                                x-on:contextmenu.prevent
-                                x-on:mouseenter="hoveredSticker = sticker"
-                                x-on:focus="hoveredSticker = sticker"
+                                x-bind:class="{ 'bg-tertiary': hoveredSticker === item }"
+                                x-on:pointerdown="startHoldingSticker(item, $event)"
+                                x-on:pointerup="stopHoldingSticker()"
+                                x-on:pointerleave="stopHoldingSticker()"
+                                x-on:pointercancel="stopHoldingSticker()"
+                                x-on:contextmenu.prevent="previewSticker(item)"
+                                x-on:click="onStickerClick(item)"
+                                x-on:mouseenter="hoveredSticker = item"
+                                x-on:focus="hoveredSticker = item"
                             >
-                                <img :src="displayUrl(sticker)" :alt="sticker.alt" class="w-full h-full object-cover rounded-md pointer-events-none" draggable="false">
+                                <img :src="displayUrl(item)" :alt="item.alt" x-bind:data-sticker-effect="effectOf(item)" class="w-full h-full object-cover rounded-md pointer-events-none" draggable="false" data-sticker-large>
                             </button>
                         </template>
                     </div>
                 </template>
             </div>
 
-            <div class="text-sm text-secondary text-center pt-8" x-show="filteredStickers.length === 0">
+            <div x-show="filteredLockedStickers.length > 0" data-locked-glyphs>
+                <x-glyph-picker.premium-heading class="pt-4 pb-2" />
+
+                <div class="flex flex-wrap">
+                    <template x-for="item in filteredLockedStickers" :key="item.token">
+                        <button
+                            type="button"
+                            class="relative w-1/3 aspect-square rounded-lg p-1 transition"
+                            x-bind:class="{ 'bg-tertiary': hoveredSticker === item }"
+                            x-on:contextmenu.prevent="previewSticker(item)"
+                            x-on:click="previewSticker(item)"
+                            x-on:mouseenter="hoveredSticker = item"
+                            x-on:focus="hoveredSticker = item"
+                        >
+                            <img :src="displayUrl(item)" :alt="item.alt" class="w-full h-full object-cover rounded-md pointer-events-none" draggable="false">
+                        </button>
+                    </template>
+                </div>
+            </div>
+
+            <div class="text-sm text-secondary text-center pt-8" x-show="filteredStickers.length === 0 && filteredLockedStickers.length === 0">
                 {{ __('No stickers found') }}
             </div>
         </div>
 
         <div class="pl-4 pr-4 pb-20" x-show="activeTab === 'emoji'">
+            <div class="mb-3" x-show="favoriteEmoji.length > 0">
+                <div class="text-xs font-semibold text-secondary mb-1">{{ __('Favorites') }}</div>
+
+                <div class="flex flex-wrap gap-1">
+                    <template x-for="item in favoriteEmoji" :key="item.token ?? item[0]">
+                        <button
+                            type="button"
+                            class="relative w-9 h-9 flex items-center justify-center text-xl rounded-md p-1"
+                            x-bind:class="{ 'bg-tertiary': hoveredEmoji === item }"
+                            x-bind:title="item.alt ?? item[1]"
+                            x-on:click="item.token ? insertGlyph(item) : insertEmoji(item[0])"
+                            x-on:contextmenu.prevent
+                            x-on:mouseenter="hoveredEmoji = item"
+                            x-on:focus="hoveredEmoji = item"
+                        >
+                            <span x-text="item.token ? '' : item[0]"></span>
+                            <img x-show="item.token" :src="item.token ? displayUrl(item) : null" alt="" class="absolute inset-0 w-full h-full object-contain p-1 pointer-events-none" draggable="false">
+                        </button>
+                    </template>
+                </div>
+            </div>
+
             <div class="mb-3" x-show="filteredCustomEmoji.length > 0">
                 <div class="text-xs font-semibold text-secondary mb-1">{{ __('Custom') }}</div>
 
@@ -57,6 +107,27 @@
                             x-bind:class="{ 'bg-tertiary': hoveredEmoji === item }"
                             x-bind:title="item.alt"
                             x-on:click="insertGlyph(item)"
+                            x-on:contextmenu.prevent
+                            x-on:mouseenter="hoveredEmoji = item"
+                            x-on:focus="hoveredEmoji = item"
+                        >
+                            <img :src="displayUrl(item)" :alt="item.alt" class="w-full h-full object-cover rounded-sm pointer-events-none" draggable="false">
+                        </button>
+                    </template>
+                </div>
+            </div>
+
+            <div class="mb-3" x-show="filteredLockedEmoji.length > 0" data-locked-glyphs>
+                <x-glyph-picker.premium-heading class="mb-1" />
+
+                <div class="flex flex-wrap gap-1">
+                    <template x-for="item in filteredLockedEmoji" :key="item.token">
+                        <button
+                            type="button"
+                            class="w-9 h-9 rounded-md p-1"
+                            x-bind:class="{ 'bg-tertiary': hoveredEmoji === item }"
+                            x-bind:title="item.alt"
+                            x-on:click="$dispatch('get-premium-glyphs')"
                             x-on:contextmenu.prevent
                             x-on:mouseenter="hoveredEmoji = item"
                             x-on:focus="hoveredEmoji = item"
@@ -88,7 +159,7 @@
                 </div>
             </template>
 
-            <div class="text-sm text-secondary text-center pt-8" x-show="filteredCustomEmoji.length === 0 && filteredEmojiGroups.length === 0">
+            <div class="text-sm text-secondary text-center pt-8" x-show="filteredCustomEmoji.length === 0 && filteredLockedEmoji.length === 0 && filteredEmojiGroups.length === 0">
                 {{ __('No emoji found') }}
             </div>
         </div>
@@ -134,7 +205,25 @@
 
     {{ $slot }}
 
+    <x-glyph-picker.sticker-preview />
+
     <style>
+        [data-sticker-preview] {
+            visibility: hidden;
+            transform: translateY(100%);
+            transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s 0.3s;
+        }
+        [data-sticker-preview][data-open="true"] {
+            visibility: visible;
+            transform: none;
+            transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+        }
+        @media (prefers-reduced-motion: reduce) {
+            [data-sticker-preview] {
+                transition-duration: 0s;
+                transition-delay: 0s;
+            }
+        }
         [data-glyph-picker] {
             margin: 0;
             pointer-events: none;

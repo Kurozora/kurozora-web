@@ -27,6 +27,8 @@
             >
                 <div class="whitespace-pre-wrap wrap-break-word pointer-events-none" x-bind:style="{ minHeight: editorHeight({{ $isBefore ? 'index === 0' : 'false' }}) }"><span style="color: var(--bg-tertiary-color)" x-show="post.content === ''" x-text="placeholder({{ $isBefore ? 'index === 0' : 'false' }}, post.poll)"></span><span x-html="post.html"></span></div>
 
+                <x-feed.composer.sticker sticker="post.sticker" />
+
                 <template x-if="post.gifs.length > 0">
                     <x-feed.composer.gif-strip gifs="post.gifs" />
                 </template>

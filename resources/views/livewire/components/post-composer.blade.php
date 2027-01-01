@@ -163,10 +163,13 @@
                 </div>
             </template>
 
+            <p class="sticky top-0 z-9 pt-2 pb-1 pl-3 pr-3 bg-secondary text-xs font-semibold text-secondary truncate" x-show="mentionTrigger === ':'" x-text="{{ Js::from(__('Emoji matching :x')) }}.replace(':x', () => `:${mentionQueryText}`)"></p>
+
             <template x-for="(candidate, index) in mentionCandidates" :key="candidate.type + '-' + candidate.slug">
                 <button
                     type="button"
                     tabindex="-1"
+                    x-effect="if (index === mentionActiveIndex) $el.scrollIntoView({ block: 'nearest' })"
                     class="flex items-center gap-2 w-full pt-2 pb-2 pl-3 pr-3 text-left text-sm hover:bg-tertiary"
                     x-bind:class="{ 'bg-tertiary': index === mentionActiveIndex }"
                     x-on:mousedown.prevent="insertMentionCandidate(candidate)"
@@ -175,6 +178,10 @@
                 >
                     <template x-if="candidate.type === 'Hashtag'">
                         <img src="/images/symbols/number.svg" class="w-4 h-4 shrink-0" alt="">
+                    </template>
+
+                    <template x-if="mentionTrigger === ':' && (candidate.glyph || candidate.character)">
+                        <x-glyph-picker.suggestion item="candidate" />
                     </template>
 
                     <x-feed.composer.title-image type="candidate.type" image="candidate.image" />
@@ -192,6 +199,10 @@
                 </button>
             </template>
         </div>
+
+    <x-feed.composer.sticker sticker="sticker">
+        <x-feed.composer.remove-button :title="__('Remove sticker')" x-on:click="sticker = null; keepUnsentText()" />
+    </x-feed.composer.sticker>
 
     <template x-if="selectedGifs.length > 0">
         <x-feed.composer.gif-strip gifs="selectedGifs" x-ref="gifStrip">
@@ -505,6 +516,8 @@
                 lastInputTime: 0,
                 charCount: 0,
                 selectedGifs: [],
+                sticker: null,
+                attachesStickers: true,
                 activeTab: 'gifs',
                 gifQuery: '',
                 gifResults: [],
@@ -576,7 +589,7 @@
                 },
 
                 get replyExpanded() {
-                    return this.usesSheet || this.replyFocused || this.postCount > 1 || this.charCount > 0 || this.selectedGifs.length > 0 || this.attachments.length > 0 || this.poll !== null || this.card !== null || this.board !== null || this.recap !== null || this.room !== null
+                    return this.usesSheet || this.replyFocused || this.postCount > 1 || this.charCount > 0 || this.sticker !== null || this.selectedGifs.length > 0 || this.attachments.length > 0 || this.poll !== null || this.card !== null || this.board !== null || this.recap !== null || this.room !== null
                 },
 
                 get attachmentKind() {
@@ -1122,11 +1135,11 @@
                 },
 
                 isBlank(post) {
-                    return post.content.trim() === '' && post.gifs.length === 0 && post.poll === null && post.card === null && post.board === null && post.recap === null && post.room === null
+                    return post.content.trim() === '' && post.sticker === null && post.gifs.length === 0 && post.poll === null && post.card === null && post.board === null && post.recap === null && post.room === null
                 },
 
                 isPostable(post) {
-                    return (post.charCount > 0 || post.gifs.length > 0 || post.room !== null) && post.charCount <= this.charLimit && this.pollIsValid(post.poll)
+                    return (post.charCount > 0 || post.sticker !== null || post.gifs.length > 0 || post.room !== null) && post.charCount <= this.charLimit && this.pollIsValid(post.poll)
                 },
 
                 placeholder(isFirst, poll = null) {
@@ -1159,6 +1172,7 @@
                         content: this.content ?? '',
                         html: this.displayContent,
                         charCount: this.charCount,
+                        sticker: this.sticker,
                         gifs: this.selectedGifs,
                         mentions: this.mentions,
                         poll: this.poll,
@@ -1171,8 +1185,9 @@
                     }
                 },
 
-                makePost({ content = '', gifs = [], mentions = [], poll = null, card = null, board = null, recap = null, room = null } = {}) {
+                makePost({ content: text = '', gifs = [], mentions = [], poll = null, card = null, board = null, recap = null, room = null } = {}) {
                     let charCount = 0
+                    const { content, sticker } = this.splitSticker(text)
                     const html = content === '' ? '' : this.withTrailingBreak(content, markdown.parse(content, this.charLimit, count => { charCount = count }, false, {}, this.glyphMap))
 
                     return {
@@ -1180,6 +1195,7 @@
                         content,
                         html,
                         charCount,
+                        sticker,
                         gifs,
                         mentions,
                         poll: poll === null ? null : this.makePoll(poll),
@@ -1192,6 +1208,26 @@
                     }
                 },
 
+                splitSticker(text) {
+                    const attached = text.match(Glyphs.attachedPattern)
+                    const [token, ...endings] = attached?.[1].split('+') ?? []
+                    const sticker = this.stickers.find(sticker => sticker.token === token)
+
+                    return sticker === undefined
+                        ? { content: text, sticker: null }
+                        : { content: text.replace(attached[0], ''), sticker: { ...sticker, effect: Glyphs.effects.includes(endings[0]) ? endings[0] : 'original' } }
+                },
+
+                stickerLine(sticker) {
+                    return sticker === null ? null : `:${Glyphs.tokenWith(sticker.token, sticker.effect, true)}:`
+                },
+
+                attachSticker(sticker) {
+                    this.sticker = sticker
+                    this.keepUnsentText()
+                    this.closePicker()
+                },
+
                 showPost(post, posts) {
                     // Puts one post of the thread in the editor
                     const index = posts.indexOf(post)
@@ -1201,6 +1237,7 @@
                     this.after = posts.slice(index + 1)
                     this.activeKey = post.key
                     this.content = post.content
+                    this.sticker = post.sticker
                     this.selectedGifs = post.gifs
                     this.mentions = post.mentions
                     this.poll = post.poll
@@ -1257,7 +1294,7 @@
 
                 payload(post) {
                     return JSON.parse(JSON.stringify({
-                        content: [post.content, ...post.gifs.map(gif => window.markdown.sizedImageUrl(gif)), post.room?.url].filter(Boolean).join('\n'),
+                        content: [post.content, this.stickerLine(post.sticker), ...post.gifs.map(gif => window.markdown.sizedImageUrl(gif)), post.room?.url].filter(Boolean).join('\n'),
                         mentions: post.mentions,
                         poll: this.pollForServer(post.poll),
                         card: this.cardForServer(post.card),
@@ -1536,8 +1573,7 @@
                 useAuthor(slug, { charLimit, stickers, emoji }) {
                     this.author = slug
                     this.charLimit = charLimit
-                    this.stickers = stickers
-                    this.customEmoji = emoji
+                    this.useGlyphs({ stickers, emoji })
                     this.renderEditMode()
                 },
 
@@ -1921,8 +1957,14 @@
                 },
 
                 draftSummary(draft) {
-                    if (draft.content.trim() !== '') {
-                        return draft.content
+                    const { content, sticker } = this.splitSticker(draft.content)
+
+                    if (content.trim() !== '') {
+                        return content
+                    }
+
+                    if (sticker !== null) {
+                        return {{ Js::from(__('Sticker')) }}
                     }
 
                     if (draft.gifs.length > 0) {
@@ -2122,6 +2164,20 @@
                         }
                     }
                     window.addEventListener('board-shared', this.sharedBoardListener)
+
+                    this.stickersListener = event => {
+                        if (!event.defaultPrevented) {
+                            event.preventDefault()
+                            this.showStickers()
+                        }
+                    }
+                    window.addEventListener('show-stickers', this.stickersListener)
+
+                    if (this.presentation === 'inline' && sessionStorage.getItem('shows-stickers') !== null) {
+                        sessionStorage.removeItem('shows-stickers')
+                        this.$nextTick(() => this.showStickers())
+                    }
+
                     this.takeSharedBoard()
                     this.takeSharedRecap()
                 },
@@ -2129,6 +2185,7 @@
                     document.removeEventListener('selectionchange', this.selectionListener)
                     window.removeEventListener('card-shared', this.sharedCardListener)
                     window.removeEventListener('board-shared', this.sharedBoardListener)
+                    window.removeEventListener('show-stickers', this.stickersListener)
                     window.visualViewport?.removeEventListener('resize', this.viewportListener)
                     window.visualViewport?.removeEventListener('scroll', this.viewportListener)
 
@@ -2163,12 +2220,12 @@
 
                     if (this.postCount > 1) {
                         localStorage.setItem(this.threadKey, JSON.stringify(this.posts.map(post => this.unsentText(post))))
-                    } else if (this.content || this.room !== null) {
+                    } else if (this.content || this.sticker !== null || this.room !== null) {
                         localStorage.setItem(this.draftKey, this.unsentText(this.activePost()))
                     }
                 },
-                unsentText({ content, room }) {
-                    return [content, room?.url].filter(Boolean).join('\n')
+                unsentText({ content, sticker, room }) {
+                    return [content, this.stickerLine(sticker), room?.url].filter(Boolean).join('\n')
                 },
                 onInput() {
                     this.saveSelection()
@@ -3043,6 +3100,13 @@
                 detectMentionTrigger() {
                     const offset = this.lastSelection?.start ?? this.content.length
                     const textBeforeCaret = this.content.slice(0, offset)
+                    const typed = Glyphs.typedIn(this.withoutGlyphs(textBeforeCaret))
+
+                    if (typed !== null) {
+                        this.suggestTypedGlyph(typed, offset)
+                        return
+                    }
+
                     const bracketMatch = textBeforeCaret.match(/(\[\[|『|《)((?!\s)[^\[\]『』《》\n]{0,100})$/)
                     const userMatch = !bracketMatch && textBeforeCaret.match(/(?:^|[^\w@])(@)([A-Za-z0-9\-_]{0,30})$/)
                     const hashtagMatch = !bracketMatch && !userMatch && textBeforeCaret.match(/(#)([\p{L}\p{N}_]{1,100})$/u)
@@ -3068,6 +3132,75 @@
                     }
 
                     this.searchMentionCandidatesDebounced(match[2])
+                },
+                withoutGlyphs(text) {
+                    // Keeps the positions of the other characters
+                    return text.replace(/:([\w+-]+):/g, (token, name) => Glyphs.find(name, this.glyphMap) === null ? token : ' '.repeat(token.length))
+                },
+                async suggestTypedGlyph({ name, isFinished }, offset) {
+                    const content = this.content
+
+                    await this.loadEmojiNames()
+
+                    if (content !== this.content || offset !== (this.lastSelection?.start ?? content.length)) return
+
+                    const start = offset - name.length - (isFinished ? 2 : 1)
+
+                    if (isFinished) {
+                        const character = Glyphs.characterFor(name)
+
+                        this.closeMentionDropdown()
+
+                        if (character !== null) {
+                            this.replaceRange(start, offset, character)
+                        }
+
+                        return
+                    }
+
+                    const candidates = Glyphs.suggestions(name, { stickers: this.stickers, emoji: this.customEmoji })
+
+                    if (candidates.length === 0) {
+                        this.closeMentionDropdown()
+                        return
+                    }
+
+                    clearTimeout(this.mentionSearchTimeout)
+                    this.mentionSearchToken++
+                    this.mentionTrigger = ':'
+                    this.mentionQueryStart = start
+                    this.mentionQueryText = name
+                    this.mentionCandidates = candidates
+                    this.mentionHasSearched = true
+                    this.mentionActiveIndex = 0
+                    this.mentionDropdownOpen = true
+                    this.$nextTick(() => this.positionMentionDropdown())
+                },
+                insertSuggestedGlyph({ character, glyph }) {
+                    const start = this.mentionQueryStart
+                    const end = this.lastSelection?.start ?? this.content.length
+                    const effect = glyph?.isSticker ? this.effectOf(glyph) : 'original'
+
+                    this.closeMentionDropdown()
+
+                    if (glyph?.isSticker && !this.fitsInText(glyph)) {
+                        this.replaceRange(start, end, '')
+                        this.attachSticker({ ...glyph, effect })
+                        return
+                    }
+
+                    this.replaceRange(start, end, `${character ?? `:${Glyphs.tokenWith(glyph.token, effect)}:`} `)
+                },
+                showStickers() {
+                    this.openSheet()
+
+                    // Waits for the press that led here to end
+                    setTimeout(() => {
+                        const button = this.root.querySelector('[data-composer-stickers]')
+
+                        button.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+                        this.openPicker('stickers', button)
+                    }, 50)
                 },
                 searchMentionCandidatesDebounced(query) {
                     clearTimeout(this.mentionSearchTimeout)
@@ -3134,6 +3267,11 @@
                     }
                 },
                 insertMentionCandidate(candidate) {
+                    if (this.mentionTrigger === ':') {
+                        this.insertSuggestedGlyph(candidate)
+                        return
+                    }
+
                     const caretOffset = this.lastSelection?.start ?? this.content.length
                     const opener = this.mentionOpener
                     const closer = this.mentionTrigger === 'bracket' ? this.mentionCloser : ''

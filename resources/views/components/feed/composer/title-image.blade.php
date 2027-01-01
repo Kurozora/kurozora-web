@@ -12,6 +12,6 @@
     </x-film-cover>
 </template>
 
-<template x-if="!['Hashtag', 'Manga', 'LiveAction'].includes({{ $type }})">
+<template x-if="!['Hashtag', 'Emoji', 'Sticker', 'Manga', 'LiveAction'].includes({{ $type }})">
     <img x-bind:src="{{ $image }}" x-bind:class="mentionImageClass({{ $type }})" class="shrink-0 object-cover pointer-events-none" alt="">
 </template>
