@@ -5,16 +5,19 @@
             x-on:post-submitted.camel.window="reload()"
             x-on:post-highlighted.window="syncHighlight($event.detail)"
         @endif
+    @elseif ($parentPost !== null)
+        x-data="postReplies({{ Js::from(['sort' => $sort]) }})"
+        x-on:sort-replies.window="show($event.detail.sort)"
     @endif
 >
     @if ($user !== null)
-        <div class="mb-4 pl-4 pr-4 xl:safe-area-inset-scroll">
+        <div class="pl-4 pr-4 xl:safe-area-inset-scroll">
             <x-user.post-tabs :filter="$filter" :sort="$sort" :shows-highlights="$this->showsHighlights" />
         </div>
     @endif
 
     @if ($user !== null)
-        <div x-show="showsShowcase" wire:ignore>
+        <div class="mt-4" x-show="showsShowcase" wire:ignore>
             <x-user.showcase :user="$user" />
         </div>
     @endif
@@ -22,13 +25,16 @@
     <div
         @class([
             'relative flex flex-col',
-            'gap-6 pl-4 pr-4 xl:safe-area-inset-scroll transition duration-200' => $user !== null,
+            'xl:safe-area-inset' => $user !== null,
+            'transition duration-200' => $user !== null || $parentPost !== null,
         ])
-        @if ($user !== null)
-            style="--row-inset: 5.5rem; display: none;"
-            x-show="!showsShowcase"
+        @if ($user !== null || $parentPost !== null)
             x-bind:class="{ 'opacity-50': loading }"
             x-bind:aria-busy="loading"
+        @endif
+        @if ($user !== null)
+            style="display: none;"
+            x-show="!showsShowcase"
         @elseif ($parentPost === null)
             data-posts
             data-feed-latest="{{ $this->latestID }}"
@@ -40,8 +46,12 @@
                     <div class="flex flex-col" wire:key="{{ $filter }}-{{ $sort }}-{{ $post->id }}">
                         <x-feed.post-thread :post="$post" :is-on-profile="true" />
                     </div>
+                @elseif ($parentPost !== null)
+                    <div class="flex flex-col" wire:key="{{ $sort }}-{{ $post->id }}">
+                        <x-feed.post-thread :post="$post" :thread-parent-id="$parentPost->id" />
+                    </div>
                 @else
-                    <x-feed.post-thread :post="$post" :thread-parent-id="$parentPost?->id" />
+                    <x-feed.post-thread :post="$post" />
                 @endif
             @endforeach
 
@@ -62,6 +72,7 @@
             <x-load-more
                 wire:key="more-{{ $filter }}-{{ $sort }}-{{ $this->posts->cursor()?->encode() }}"
                 :paginator="$this->posts"
+                :marks-end="$parentPost === null"
                 island="posts"
                 :action="'loadMore(' . \Illuminate\Support\Js::from($this->posts->nextCursor()?->encode()) . ')'"
             />

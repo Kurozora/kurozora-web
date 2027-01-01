@@ -8,10 +8,12 @@ use App\Models\Post;
 use App\Models\User;
 use App\Support\FeedRanking;
 use App\Support\PostThreads;
+use App\Support\RelevantReplies;
 use App\View\Components\Feed\PostList;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\CursorPaginator;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
@@ -97,7 +99,7 @@ class Posts extends Component
     public string $filter = 'posts';
 
     /**
-     * The order of the posts listed on a profile.
+     * The order of the replies or of the posts on a profile.
      *
      * @var string $sort
      */
@@ -125,6 +127,7 @@ class Posts extends Component
         $this->followUpID = $followUpID;
         $this->bookmarked = $bookmarked;
         $this->parentPost = $parentPost;
+        $this->sort = $parentPost === null ? 'recent' : 'relevant';
         $this->user = $user;
         $this->hashtag = $hashtag;
         $this->following = $following;
@@ -170,6 +173,21 @@ class Posts extends Component
     }
 
     /**
+     * Lists the replies in another order from the start.
+     *
+     * @param string $sort
+     *
+     * @return void
+     */
+    public function sortReplies(string $sort): void
+    {
+        abort_unless($this->parentPost !== null && in_array($sort, Post::REPLY_SORTS, true), 422);
+
+        $this->sort = $sort;
+        $this->setPage('', 'fmc');
+    }
+
+    /**
      * The page of posts loaded last.
      *
      * @return CursorPaginator
@@ -185,6 +203,17 @@ class Posts extends Component
                 ->withPath(Livewire::originalUrl());
         }
 
+        if ($this->parentPost !== null && $this->sort === 'relevant') {
+            $replies = (new RelevantReplies($this->parentPost, $authUser))
+                ->paginate(CursorPaginator::resolveCurrentCursor('fmc'), self::PER_PAGE, 'fmc')
+                ->withPath(Livewire::originalUrl());
+            $loadedReplies = new Collection($replies->items());
+
+            PostThreads::attach($loadedReplies, $authUser);
+
+            return $replies->setCollection($loadedReplies->except([$this->followUpID])->values());
+        }
+
         $query = match (true) {
             $this->bookmarked => $authUser->bookmarkedPosts()
                 ->visibleTo($authUser)
@@ -192,7 +221,8 @@ class Posts extends Component
             $this->parentPost !== null => $this->parentPost->replies()
                 ->notMutedBy($authUser, false)
                 ->when($this->followUpID, fn ($query, $followUpID) => $query->whereKeyNot($followUpID))
-                ->orderBy('created_at', 'desc'),
+                ->when($this->sort === 'likes', fn ($query) => $query->orderByDesc('hearts_count')->orderByDesc('id'))
+                ->when($this->sort === 'recent', fn ($query) => $query->orderByDesc('created_at')),
             $this->user !== null => $this->user->posts()
                 ->forProfile($this->filter, $this->sort),
             $this->hashtag !== null => $this->hashtag->posts()

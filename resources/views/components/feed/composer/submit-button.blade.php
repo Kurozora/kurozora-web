@@ -1,4 +1,4 @@
-@props(['isReply' => false, 'continuesThread' => false])
+@props(['title'])
 
 <x-button
     type="button"
@@ -6,13 +6,9 @@
     x-bind:disabled="!canSubmit"
     {{ $attributes }}
 >
-    @if ($isReply)
-        {{ $continuesThread ? __('Post') : __('Reply') }}
-    @else
-        <span data-composer-labels>
-            <span x-bind:class="{ 'invisible': scheduledAt !== null || postCount > 1 }">{{ __('Post') }}</span>
-            <span class="invisible" x-bind:class="{ 'invisible': scheduledAt !== null || postCount === 1 }">{{ __('Post all') }}</span>
-            <span class="invisible" x-bind:class="{ 'invisible': scheduledAt === null }">{{ __('Schedule') }}</span>
-        </span>
-    @endif
+    <span data-composer-labels>
+        <span x-bind:class="{ 'invisible': scheduledAt !== null || postCount > 1 }" x-text="repliesFromAnotherAccount ? {{ Js::from(__('Reply')) }} : (draftID === null ? {{ Js::from($title) }} : {{ Js::from(__('Post')) }})">{{ $title }}</span>
+        <span class="invisible" x-bind:class="{ 'invisible': scheduledAt !== null || postCount === 1 }">{{ __('Post all') }}</span>
+        <span class="invisible" x-bind:class="{ 'invisible': scheduledAt === null }">{{ __('Schedule') }}</span>
+    </span>
 </x-button>

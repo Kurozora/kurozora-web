@@ -1,4 +1,4 @@
-@props(['post', 'isDetailPage' => false, 'threadParentId' => null, 'isThreadParent' => false, 'isOnProfile' => false, 'isConnectedAbove' => false, 'isConnectedBelow' => false])
+@props(['post', 'isDetailPage' => false, 'threadParentId' => null, 'isThreadParent' => false, 'isOnProfile' => false, 'isConnectedAbove' => false, 'isConnectedBelow' => false, 'hasLineAbove' => null])
 
 @php
     $authUser = auth()->user();
@@ -10,27 +10,20 @@
     $reposter = $isSimpleRepostEnvelope ? $post->user : null;
     $isSelfRepost = $reposter && $authUser && $reposter->id === $authUser->id;
 
-    $isQuoteRepost = $displayPost->is_repost
-        && trim((string) $displayPost->content) !== ''
-        && $displayPost->parentPost;
-    $quoteParent = $isQuoteRepost ? $displayPost->parentPost : null;
-
     $isReplyInViewedThread = $threadParentId !== null && (int) $displayPost->parent_post_id === (int) $threadParentId;
     $replyParent = $displayPost->isReply() && !$isReplyInViewedThread && !$isThreadParent && !$isConnectedAbove ? $displayPost->parentPost : null;
-    $isConnectedBelow = $isConnectedBelow || $isThreadParent;
+    $isConnectedBelow = !$isDetailPage && ($isConnectedBelow || $isThreadParent);
+    $hasLineAbove ??= $replyParent !== null || $isConnectedAbove;
     $isRepliedPostDeleted = $displayPost->is_reply && $displayPost->isParentDeleted() && !$isThreadParent;
 
-    $articleClasses = 'relative flex flex-col pr-4 pl-4 pb-2'
-        . ($replyParent || $isConnectedAbove ? ' pt-2' : ' pt-4')
-        . ($isConnectedBelow ? '' : ' border-b border-primary');
+    $articleClasses = 'relative flex flex-col pt-3 pr-4 pl-4 pb-1' . ($isConnectedBelow ? '' : ' border-b border-primary');
+    $attributionClasses = 'relative flex items-center gap-2 mb-1 text-sm font-semibold text-secondary';
 
-    $totalHearts = (int) $displayPost->hearts_count;
     $isHearted = $authUser && $authUser->getCurrentHeartValueFor($displayPost) == \App\Enums\FeedVoteType::Heart;
     $isReposted = (bool) $displayPost->isReposted;
     $isBookmarked = (bool) $displayPost->isBookmarked;
     $isMuted = $authUser?->hasMutedConversation($displayPost) ?? false;
     $isAuthorMuted = $authUser?->hasMuted($displayPost->user) ?? false;
-    $repostsCount = (int) $displayPost->reposts_count;
     $canReply = $displayPost->canBeRepliedToBy($authUser);
     $canRepost = $displayPost->canBeReposted();
     $canEdit = $authUser?->can('update', $displayPost) ?? false;
@@ -52,9 +45,9 @@
         'covered' => $contentWarning !== null,
         'roomLink' => $room === null ? null : $displayPost->last_link,
         'hearted' => $isHearted,
-        'hearts' => $totalHearts,
+        'hearts' => (int) $displayPost->hearts_count,
         'reposted' => $isReposted,
-        'reposts' => $repostsCount,
+        'reposts' => (int) $displayPost->reposts_count,
         'own' => $canEdit,
         'pinned' => (bool) $displayPost->is_pinned,
         'highlighted' => $displayPost->highlighted_at !== null,
@@ -67,6 +60,7 @@
             'muted' => $isAuthorMuted,
         ],
         'bookmarked' => $isBookmarked,
+        'bookmarks' => $isDetailPage ? (int) $displayPost->bookmarks_count : 0,
         'muted' => $isMuted,
         'detailsUrl' => route('feed.details', $displayPost),
         'shareTitle' => Str::limit($displayPost->contentWithoutSpoilersFor($authUser), 100) . ' - ' . $displayPost->user->username,
@@ -80,6 +74,7 @@
 
 <article
     {{ $attributes->merge(['class' => $articleClasses]) }}
+    @if ($isDetailPage) style="--row-inset: 1rem;" @endif
     x-data="postLockup({{ Js::from($lockup) }})"
     x-on:post-hearted.window="syncHeart($event.detail)"
     x-on:post-reposted.window="syncRepost($event.detail)"
@@ -109,51 +104,62 @@
     @endif
 
     @if ($reposter)
-    <a
-        class="relative flex items-center gap-1 mb-1 ml-12 pl-2 text-xs text-secondary hover:underline z-10"
-        href="{{ route('profile.details', $reposter) }}"
-        wire:navigate.hover
-    >
-        @svg('square_and_arrow_up_on_square_fill', 'fill-current', ['width' => '12'])
+        <a class="{{ $attributionClasses }} hover:underline" href="{{ route('profile.details', $reposter) }}" wire:navigate.hover>
+            <span class="flex justify-end w-12 shrink-0">
+                @svg('arrow_2_squarepath', 'fill-current', ['width' => '16', 'aria-hidden' => 'true'])
+            </span>
 
-        <span>{{ $isSelfRepost ? __('You reposted') : __('Reposted by :user', ['user' => '@' . $reposter->slug]) }}</span>
-    </a>
+            <span>{{ $isSelfRepost ? __('You reposted') : __(':x reposted', ['x' => $reposter->username]) }}</span>
+        </a>
     @endif
 
-    <div class="flex flex-row gap-2">
-        @if ($isConnectedBelow)
-            <div class="relative flex flex-col items-center w-12 shrink-0">
-                <x-profile-image-view class="w-12 h-12 shrink-0" :user="$displayPost->user" />
-                <div class="grow border-l border-primary -mb-2"></div>
-            </div>
-        @else
-            <x-profile-image-view class="w-12 h-12" :user="$displayPost->user" />
-        @endif
+    @if ($isOnProfile)
+        <p class="{{ $attributionClasses }}" x-show="pinned" @if (!$displayPost->is_pinned) style="display: none;" @endif>
+            <span class="flex justify-end w-12 shrink-0">
+                @svg('pin_fill', 'fill-current', ['width' => '14', 'aria-hidden' => 'true'])
+            </span>
 
-        <div class="flex flex-col w-full">
-            <div class="flex gap-2 justify-between items-baseline w-full">
-                <div class="flex flex-col grow min-w-0">
-                    <div class="relative flex gap-1 min-w-0">
-                        <a
-                            class="inline-flex items-center font-semibold whitespace-nowrap overflow-hidden"
-                            href="{{ route('profile.details', $displayPost->user) }}"
-                            wire:navigate
-                        >
-                            {{ $displayPost->user->username }}
-                        </a>
+            <span>{{ __('Pinned') }}</span>
+        </p>
+    @endif
 
-                        <x-user.badge-shelf :user="$displayPost->user" />
+    <div class="flex flex-row gap-2 {{ $isDetailPage ? 'items-center' : '' }}">
+        <div class="relative flex flex-col items-center w-12 shrink-0">
+            @if ($hasLineAbove)
+                <span class="absolute" style="top: -0.75rem; width: 2px; height: 0.5rem; background-color: var(--border-color);" aria-hidden="true"></span>
+            @endif
+
+            <x-profile-image-view class="w-12 h-12 shrink-0" :user="$displayPost->user" />
+
+            @if ($isConnectedBelow)
+                <span class="grow mt-1" style="width: 2px; margin-bottom: -0.25rem; background-color: var(--border-color);" aria-hidden="true"></span>
+            @endif
+        </div>
+
+        <div class="flex flex-col w-full min-w-0">
+            <div class="flex items-center gap-2 w-full">
+                <div class="flex grow min-w-0 {{ $isDetailPage ? 'flex-col' : 'items-center' }}">
+                    <div class="flex items-center min-w-0">
+                        <a class="relative min-w-0 font-bold whitespace-nowrap overflow-hidden text-ellipsis hover:underline" href="{{ route('profile.details', $displayPost->user) }}" wire:navigate>{{ $displayPost->user->username }}</a>
+
+                        <div class="min-w-0" style="flex-shrink: 10;">
+                            <x-user.badge-shelf :user="$displayPost->user" />
+                        </div>
+
+                        @if ($isDetailPage && !$canRepost)
+                            <x-feed.followers-only />
+                        @endif
                     </div>
 
-                    <div class="relative flex">
-                        <a
-                            class="inline-flex items-center text-sm text-secondary whitespace-nowrap overflow-hidden hover:underline"
-                            href="{{ route('profile.details', $displayPost->user) }}"
-                            wire:navigate.hover
-                        >
-                            {{ '@' . $displayPost->user->slug }}
-                        </a>
-                    </div>
+                    <a class="relative min-w-0 text-secondary whitespace-nowrap overflow-hidden text-ellipsis hover:underline" style="flex-shrink: 1000;" href="{{ route('profile.details', $displayPost->user) }}" wire:navigate.hover>{{ '@' . $displayPost->user->slug }}</a>
+
+                    @unless ($isDetailPage)
+                        <a class="relative shrink-0 ml-1 text-secondary whitespace-nowrap hover:underline" title="{{ $displayPost->created_at }}" href="{{ route('feed.details', $displayPost) }}" wire:navigate>· {{ $displayPost->shortAge() }}</a>
+
+                        @if (!$canRepost)
+                            <x-feed.followers-only class="ml-1" />
+                        @endif
+                    @endunless
                 </div>
 
                 @if ($showsFollowButton)
@@ -161,7 +167,7 @@
                         type="button"
                         class="relative shrink-0"
                         color="orange"
-                        style="align-self: center; {{ $displayPost->user->isFollowed ? 'display: none;' : '' }}"
+                        :style="$displayPost->user->isFollowed ? 'display: none;' : ''"
                         title="{{ __('Follow :x', ['x' => $displayPost->user->username]) }}"
                         x-show="!author.followed"
                         x-on:click="follow()"
@@ -169,202 +175,11 @@
                     >{{ __('Follow') }}</x-tinted-pill-button>
                 @endif
 
-                <div class="flex items-center gap-2 text-sm text-secondary whitespace-nowrap">
-                    @if ($isOnProfile)
-                        <span
-                            class="relative"
-                            title="{{ __('Pinned') }}"
-                            x-show="pinned"
-                            @if (!$displayPost->is_pinned) style="display: none;" @endif
-                        >
-                            @svg('pin_fill', 'fill-current', ['width' => '12', 'aria-hidden' => 'true'])
-                            <span class="sr-only">{{ __('Pinned') }}</span>
-                        </span>
-                    @endif
-
-                    @if (!$canRepost)
-                        <span class="relative" title="{{ __('Only followers can see this post') }}">
-                            @svg('person_fill', 'fill-current', ['width' => '12', 'aria-hidden' => 'true'])
-                            <span class="sr-only">{{ __('Only followers can see this post') }}</span>
-                        </span>
-                    @endif
-
-                    <a class="relative hover:underline" title="{{ $displayPost->created_at }}"
-                       href="{{ route('feed.details', $displayPost) }}" wire:navigate>{{ $displayPost->created_at->shortAbsoluteDiffForHumans() }}</a>
-                </div>
-            </div>
-
-            <div class="isolate relative w-full max-w-prose pointer-events-none">
-                @if ($contentWarning !== null)
-                    <template x-ref="imageCover">
-                        <x-feed.post-cover :warning="$contentWarning" />
-                    </template>
-                @endif
-
-                <div @if ($contentWarning !== null) x-bind:data-named-cover="namesText" @endif>
-                    <div
-                        class="pointer-events-none"
-                        style="white-space: pre-wrap; overflow-wrap: break-word;"
-                        x-html="displayContent"
-                        @if ($contentWarning !== null) data-content-warning="{{ $contentWarning }}" @endif
-                    ></div>
-
-                    @if ($contentWarning !== null)
-                        <x-text-cover-label
-                            :title="$contentWarning"
-                            style="display: none;"
-                            x-show="namesText"
-                            x-bind:style="{ visibility: isTextRevealed ? 'hidden' : 'visible' }"
-                            x-on:click="revealText()"
-                        />
-                    @endif
-                </div>
-
-                @if ($hasLinkPreview)
-                    <x-feed.post-attachment :warning="$contentWarning">
-                        <div class="pointer-events-auto">
-                            {!! $linkPreview->render() !!}
-                        </div>
-                    </x-feed.post-attachment>
-                @endif
-
-                @if ($room !== null)
-                    <x-feed.post-attachment :warning="$contentWarning">
-                        <x-feed.room-card class="mt-2 mb-2 pointer-events-auto" :room="$room" />
-                    </x-feed.post-attachment>
-                @endif
-
-                @if ($displayPost->poll)
-                    <x-feed.post-attachment :warning="$contentWarning">
-                        <x-feed.poll class="mt-2 pointer-events-auto" :post="$displayPost" />
-                    </x-feed.post-attachment>
-                @endif
-
-                @if ($displayPost->board)
-                    <div class="flex flex-col items-start gap-2 mt-2 mb-2 pointer-events-auto">
-                        <x-feed.post-attachment :warning="$contentWarning">
-                            <x-feed.board class="w-full" :board="$displayPost->board" :credit="'@' . $displayPost->user->slug" />
-                        </x-feed.post-attachment>
-
-                        <x-tinted-pill-button type="button" color="orange" data-board-action x-on:click="makeBoard({{ Js::from($displayPost->board->forResource()) }}, {{ Js::from(route('feed.index')) }})">
-                            @svg('rectangle_grid_3x2_fill', 'fill-current', ['width' => '14'])
-                            {{ __('Make Yours') }}
-                        </x-tinted-pill-button>
-                    </div>
-                @endif
-
-                @if ($displayPost->recap)
-                    <div class="flex flex-col items-start gap-2 mt-2 mb-2 pointer-events-auto">
-                        <x-feed.post-attachment :warning="$contentWarning">
-                            <x-feed.recap class="w-full" :recap="$displayPost->recap" :title="$displayPost->recap->deck($displayPost->user)->title()" :cards-url="route('feed.recap.cards', $displayPost, false)" />
-                        </x-feed.post-attachment>
-
-                        <x-tinted-pill-button :href="route('feed.recap', $displayPost)" color="orange" wire:navigate>{{ __('View Re:CAP') }}</x-tinted-pill-button>
-                    </div>
-                @endif
-
-                @if ($card !== null)
-                    <x-feed.post-attachment :warning="$contentWarning">
-                        <x-share-card class="mt-2 mb-2 pointer-events-auto" :content="$card" :style="$displayPost->card['style']" :is-interactive="true" :is-posted="true" />
-                    </x-feed.post-attachment>
-                @endif
-
-                @if ($quoteParent)
-                    <x-feed.post-attachment :warning="$contentWarning">
-                        <a class="relative flex flex-col mt-2 p-3 border border-primary rounded-lg bg-secondary hover:bg-tertiary pointer-events-auto"
-                           href="{{ route('feed.details', $quoteParent) }}"
-                           wire:navigate.hover>
-                            <x-feed.quoted-post :post="$quoteParent" />
-                        </a>
-                    </x-feed.post-attachment>
-                @elseif ($displayPost->is_repost && $displayPost->isParentDeleted())
-                    <x-feed.deleted-post class="mt-2" />
-                @endif
-            </div>
-
-            <div class="flex gap-2 justify-between w-full">
-                <div class="relative flex justify-between">
-                    <x-square-button
-                        :class="$canReply ? '' : 'opacity-50'"
-                        :title="$canReply ? __('Reply') : __('You can’t reply to this post')"
-                        :disabled="!$canReply"
-                        x-on:click="reply()"
-                    >
-                        @svg('bubble_left_and_bubble_right_fill', 'fill-current', ['width' => '18'])
-                        <p class="ml-2 mr-2">{{ $displayPost->replies_count ?: '' }}</p>
-                    </x-square-button>
-
-                    <div class="relative">
-                        <x-dropdown id="post-repost-{{ $displayPost->id }}" align="left" width="48" :overflow="false" contentClasses="bg-secondary p-1" :auto-placement="true">
-                            <x-slot:trigger>
-                                <x-square-button
-                                    :class="$canRepost ? ($isReposted ? 'text-tint' : '') : 'opacity-50'"
-                                    x-bind:class="{ 'text-tint': reposted }"
-                                    x-bind:style="reposted ? { color: 'var(--tint-color)' } : {}"
-                                    :title="$canRepost ? __('Repost') : __('You can’t repost a post for followers')"
-                                    :disabled="!$canRepost"
-                                >
-                                    @svg('square_and_arrow_up_on_square_fill', 'fill-current', ['width' => '18'])
-
-                                    <p class="ml-2 mr-2" x-text="reposts || ''">{{ $repostsCount ?: '' }}</p>
-                                </x-square-button>
-                            </x-slot:trigger>
-
-                            <x-slot:content>
-                                <x-feed.repost-items :post="$displayPost" :reposted="$isReposted" />
-                            </x-slot:content>
-                        </x-dropdown>
-                    </div>
-
-                    <x-square-button
-                        :class="$isHearted ? 'text-tint' : ''"
-                        x-bind:class="{ 'text-tint': hearted }"
-                        x-bind:style="hearted ? { color: 'var(--tint-color)' } : {}"
-                        :title="$isHearted ? __('Unlike') : __('Like')"
-                        x-bind:title="hearted ? {{ Js::from(__('Unlike')) }} : {{ Js::from(__('Like')) }}"
-                        x-on:click="heart()"
-                    >
-                        <span class="relative inline-flex">
-                            <x-feed.heart-burst />
-
-                            <span
-                                class="inline-flex"
-                                data-heart-burst-heart
-                                x-bind:style="bursting ? { animation: 'heart-burst-heart 1000ms cubic-bezier(.17, .89, .32, 1.49) both' } : {}"
-                            >
-                                @svg('heart_fill', 'fill-current', ['width' => '18'])
-                            </span>
-                        </span>
-
-                        <p class="ml-2 mr-2" x-text="hearts || ''">{{ $totalHearts ?: '' }}</p>
-                    </x-square-button>
-                </div>
-
-                <div class="relative flex">
-                    <x-square-button
-                        :class="$isBookmarked ? 'text-tint' : ''"
-                        x-bind:class="{ 'text-tint': bookmarked }"
-                        x-bind:style="bookmarked ? { color: 'var(--tint-color)' } : {}"
-                        :title="$isBookmarked ? __('Remove Bookmark') : __('Bookmark')"
-                        x-bind:title="bookmarked ? {{ Js::from(__('Remove Bookmark')) }} : {{ Js::from(__('Bookmark')) }}"
-                        x-bind:aria-pressed="bookmarked"
-                        x-on:click="bookmark()"
-                    >
-                        <span x-show="!bookmarked" @if ($isBookmarked) style="display: none;" @endif>
-                            @svg('bookmark', 'fill-current', ['width' => '18'])
-                        </span>
-
-                        <span x-show="bookmarked" @if (!$isBookmarked) style="display: none;" @endif>
-                            @svg('bookmark_fill', 'fill-current', ['width' => '18'])
-                        </span>
-                    </x-square-button>
-
-                    {{-- More Options --}}
+                {{-- More Options --}}
+                <div class="shrink-0" style="margin: -0.25rem -0.5rem -0.25rem 0;">
                     <x-dropdown id="post-menu-{{ $displayPost->id }}" align="right" width="48" :overflow="false" contentClasses="bg-secondary p-1" :auto-placement="true">
                         <x-slot:trigger>
-                            <x-square-button
-                                title="{{ __('More') }}"
-                            >
+                            <x-square-button title="{{ __('More') }}">
                                 @svg('ellipsis', 'fill-current', ['width' => '18'])
                             </x-square-button>
                         </x-slot:trigger>
@@ -386,8 +201,20 @@
                     </x-dropdown>
                 </div>
             </div>
+
+            @unless ($isDetailPage)
+                <x-feed.post-body :post="$displayPost" :$contentWarning :$card :$room :$hasLinkPreview />
+                <x-feed.post-actions :post="$displayPost" :$canReply :$canRepost :$isHearted :$isReposted :$isBookmarked />
+            @endunless
         </div>
     </div>
+
+    @if ($isDetailPage)
+        <x-feed.post-body class="mt-2" :post="$displayPost" :$contentWarning :$card :$room :$hasLinkPreview :$isDetailPage />
+        <x-feed.post-details class="mt-3" :post="$displayPost" />
+        <x-feed.post-actions class="mt-1" :post="$displayPost" :$canReply :$canRepost :$isHearted :$isReposted :$isBookmarked :$isDetailPage />
+        <x-feed.replies-bar :post="$displayPost" />
+    @endif
 </article>
 
 @if ($isConnectedBelow)

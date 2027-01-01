@@ -79,6 +79,9 @@ class Post extends KModel
     const array PROFILE_FILTERS = ['all', 'posts', 'replies', 'highlights', 'reposts'];
     const array PROFILE_SORTS = ['recent', 'popular'];
 
+    // Orders of the replies to a post
+    const array REPLY_SORTS = ['recent', 'relevant', 'likes'];
+
     /**
      * Whether the thread goes on after the loaded posts.
      *
@@ -515,6 +518,41 @@ class Post extends KModel
         [$text, $roomID] = Room::splitLink((string) $this->content);
 
         return $roomID === null ? $text : ltrim($text . "\n" . __('Watch Together'));
+    }
+
+    /**
+     * Separates the image links at the end of the text from the rest.
+     *
+     * @param string $content
+     *
+     * @return array
+     */
+    public static function splitImages(string $content): array
+    {
+        $lines = explode("\n", $content);
+        $imageURLs = [];
+
+        while (count($imageURLs) < static::MAX_IMAGE_COUNT && preg_match('/^https?:\/\/\S+\.(?:gif|png|jpe?g|webp)(?:\?\S*)?$/i', trim(end($lines) ?: ''))) {
+            array_unshift($imageURLs, trim(array_pop($lines)));
+        }
+
+        return [implode("\n", $lines), $imageURLs];
+    }
+
+    /**
+     * Returns how long ago the post was made, or its date after a week.
+     *
+     * @return string
+     */
+    public function shortAge(): string
+    {
+        if ($this->created_at->isAfter(now()->subWeek())) {
+            return $this->created_at->shortAbsoluteDiffForHumans();
+        }
+
+        $postedAt = $this->created_at->inUserTimezone();
+
+        return localized_date($postedAt, $postedAt->isCurrentYear() ? 'MMMd' : 'yMMMd');
     }
 
     /**

@@ -300,6 +300,11 @@ main:has([data-image-row]) {
   }
 }
 
+/* More posts to discover follow the last reply. */
+main:has(a[data-load-more]) [data-related-posts] {
+  display: none;
+}
+
 @utility background-extension {
   position: absolute;
   top: 0;

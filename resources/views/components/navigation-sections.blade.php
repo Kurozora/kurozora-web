@@ -44,7 +44,7 @@
     </section>
 
     <section class="mt-4">
-        <x-sidebar.row :title="__('Feed')" icon="bubble_left_and_bubble_right" :href="route('feed.index')" :active="request()->routeIs('feed.index')" />
+        <x-sidebar.row :title="__('Feed')" icon="person_crop_circle" :href="route('feed.index')" :active="request()->routeIs('feed.index')" />
 
         <x-sidebar.row :title="__('Notifications')" icon="app_badge" :href="route('notifications.index')" :active="request()->routeIs('notifications.index')" :data-release-reminders-ask="$user !== null">
             <span class="ml-auto bg-tint aspect-square rounded-full" style="width: 0.40rem;" data-nav-notification-badge @if (!$hasUnreadNotifications) hidden @endif></span>

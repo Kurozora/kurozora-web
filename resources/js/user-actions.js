@@ -1058,14 +1058,38 @@ document.addEventListener('alpine:init', () => {
         },
     }))
 
-    Alpine.data('postLockup', ({ id, content, mentions, glyphs, hashtagIcons, hasLinkPreview, covered, roomLink, hearted, hearts, reposted, reposts, own, pinned, highlighted, bookmarked, muted, author, detailsUrl, shareTitle, authenticated, signInUrl }) => ({
+    Alpine.data('postReplies', ({ sort }) => ({
+        sort,
+        loading: false,
+
+        async show(sort) {
+            if (sort === this.sort) {
+                return
+            }
+
+            this.sort = sort
+            this.loading = true
+
+            try {
+                await this.$wire.$island('posts').sortReplies(sort)
+            } finally {
+                this.loading = false
+            }
+        },
+    }))
+
+    Alpine.data('postLockup', ({ id, content, mentions, glyphs, hashtagIcons, hasLinkPreview, covered, roomLink, hearted, hearts, reposted, reposts, own, pinned, highlighted, bookmarked, bookmarks, muted, author, detailsUrl, shareTitle, authenticated, signInUrl }) => ({
         displayContent: '',
+        displayImages: '',
+        isTextCut: false,
+        isExpanded: false,
         namesText: false,
         isTextRevealed: false,
         author,
         pinned,
         highlighted,
         bookmarked,
+        bookmarks,
         muted,
         hearted,
         hearts,
@@ -1085,11 +1109,27 @@ document.addEventListener('alpine:init', () => {
             this.selectionListener = () => this.syncGlyphSelection()
             document.addEventListener('selectionchange', this.selectionListener)
             feedViewTracker.observe(this.$root, id)
+
+            this.$nextTick(() => {
+                const text = this.$refs.text
+
+                if (!text) return
+
+                this.textObserver = new ResizeObserver(() => this.measureText(text))
+                this.textObserver.observe(text)
+            })
         },
 
         destroy() {
             document.removeEventListener('selectionchange', this.selectionListener)
             feedViewTracker.unobserve(this.$root)
+            this.textObserver?.disconnect()
+        },
+
+        measureText(text) {
+            if (!this.isExpanded && text.isConnected) {
+                this.isTextCut = text.scrollHeight > text.clientHeight + 1
+            }
         },
 
         render(text) {
@@ -1097,12 +1137,34 @@ document.addEventListener('alpine:init', () => {
             const trimmed = text.replace(/\/?\s*$/, '')
             const written = roomLink !== null && trimmed.endsWith(roomLink) ? trimmed.slice(0, -roomLink.length) : text
             const stripped = written.replace(/(?<!\]\()(?:https?|http):\/\/[\n\S]+$/, (match) => (window.markdown.isImageUrl(match) || !hasLinkPreview) ? match : '')
-            this.displayContent = window.markdown.parse(stripped.trim(), 0, null, true, mentions, glyphs, hashtagIcons, covered)
+            const html = window.markdown.parse(stripped.trim(), 0, null, true, mentions, glyphs, hashtagIcons, covered)
+
+            Object.assign(this, this.splitImages(html))
 
             if (covered) {
                 this.isTextRevealed = false
                 this.$nextTick(() => this.nameCovers())
             }
+        },
+
+        // Separates the images at the end from the text.
+        splitImages(html) {
+            const text = document.createElement('template')
+            const images = document.createElement('div')
+            const isImage = node => node instanceof Element && (node.matches('img.rounded-lg:not([data-emoji-token]), [data-post-image]') || node.querySelector('[data-post-image]') !== null)
+            const isBlank = node => node instanceof Text && node.data.trim() === ''
+
+            text.innerHTML = html
+
+            for (let last = text.content.lastChild; isImage(last) || isBlank(last); last = text.content.lastChild) {
+                if (isImage(last)) {
+                    images.prepend(last)
+                } else {
+                    last.remove()
+                }
+            }
+
+            return { displayContent: text.innerHTML, displayImages: images.innerHTML }
         },
 
         // Only the first cover names what's below it.
@@ -1191,7 +1253,7 @@ document.addEventListener('alpine:init', () => {
                 return
             }
 
-            this.bookmarked = !this.bookmarked
+            this.countBookmark(!this.bookmarked)
             window.Livewire.dispatch('post-bookmark', { id })
         },
 
@@ -1223,14 +1285,14 @@ document.addEventListener('alpine:init', () => {
         },
 
         reply() {
-            const focusReplyBox = () => document.getElementById('comment-box-message-box')?.focus()
+            const openReply = () => window.dispatchEvent(new CustomEvent('compose-reply'))
 
             if (new URL(detailsUrl).pathname === window.location.pathname) {
-                focusReplyBox()
+                openReply()
                 return
             }
 
-            document.addEventListener('livewire:navigated', () => setTimeout(focusReplyBox), { once: true })
+            document.addEventListener('livewire:navigated', () => setTimeout(openReply), { once: true })
             window.Livewire.navigate(detailsUrl)
         },
 
@@ -1319,7 +1381,14 @@ document.addEventListener('alpine:init', () => {
 
         syncBookmark({ id: updatedId, bookmarked }) {
             if (updatedId === id) {
+                this.countBookmark(bookmarked)
+            }
+        },
+
+        countBookmark(bookmarked) {
+            if (bookmarked !== this.bookmarked) {
                 this.bookmarked = bookmarked
+                this.bookmarks = Math.max(0, this.bookmarks + (bookmarked ? 1 : -1))
             }
         },
 

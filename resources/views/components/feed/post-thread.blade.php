@@ -21,6 +21,7 @@
             <x-feed.post-lockup
                 :post="$followUp"
                 :is-connected-above="true"
+                :has-line-above="!$isDetailPage || !$loop->first"
                 :is-connected-below="!$loop->last || $post->hasMoreThreadPosts"
             />
 

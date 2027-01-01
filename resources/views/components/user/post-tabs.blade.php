@@ -12,7 +12,7 @@
     $otherTabs = [
         'replies' => ['icon' => 'bubble_left_and_bubble_right', 'title' => __('Replies')],
         'highlights' => ['icon' => 'star_fill', 'title' => __('Highlights')],
-        'reposts' => ['icon' => 'square_and_arrow_up_on_square_fill', 'title' => __('Reposts')],
+        'reposts' => ['icon' => 'arrow_2_squarepath', 'title' => __('Reposts')],
     ];
     $tabClasses = 'flex items-center justify-center w-full h-12 text-sm font-semibold border-b-2 transition-colors duration-300';
     $selectedClasses = 'border-tint text-tint';

@@ -9,6 +9,7 @@ use App\Models\Hashtag;
 use App\Models\Post;
 use App\Models\User;
 use App\Support\PostThreads;
+use App\Support\RelatedPosts;
 use App\Support\TrendingHashtags;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
@@ -83,7 +84,7 @@ class FeedController extends Controller
         $authUser = $request->user();
 
         $post->loadMissing(Post::lockupEagerLoads($authUser))
-            ->loadCount(['replies', 'reposts']);
+            ->loadCount(['replies', 'reposts', 'bookmarks']);
 
         if ($authUser !== null) {
             $post->loadExists(Post::viewerStates($authUser));
@@ -97,6 +98,7 @@ class FeedController extends Controller
             'lastPost' => $followUps->last() ?? $post,
             'followUpID' => $followUps->first()?->id,
             'repliesCount' => $post->replies_count - min(1, $followUps->count()),
+            'relatedPosts' => RelatedPosts::get($post, $authUser),
             'continuesThread' => $authUser !== null && $authUser->id === $post->user_id,
             'title' => __(':author on :app: ":content" :url', [
                 'author' => $post->user->username,

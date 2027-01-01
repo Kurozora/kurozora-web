@@ -141,7 +141,7 @@ class PostController extends Controller
     function related(Post $post): JsonResponse
     {
         return JSONResult::success([
-            'data' => PostResource::collection(RelatedPosts::get($post, auth()->user())),
+            'data' => PostResource::collection(RelatedPosts::get($post, auth()->user(), true)),
             'next' => null,
         ]);
     }

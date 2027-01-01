@@ -1,6 +1,6 @@
 @props(['isReply' => false])
 
-<div {{ $attributes->merge(['class' => 'flex gap-2 min-w-0 overflow-x-auto no-scrollbar']) }} role="toolbar" aria-label="{{ __('Formatting') }}" data-composer-toolbar wire:ignore x-init="pageToolbar($el)" x-on:scroll="fadeToolbar($el)">
+<div {{ $attributes->merge(['class' => 'flex grow gap-2 min-w-0 overflow-x-auto no-scrollbar']) }} role="toolbar" aria-label="{{ __('Formatting') }}" data-composer-toolbar wire:ignore x-init="pageToolbar($el)" x-on:scroll="fadeToolbar($el)">
     <x-circle-button type="button" class="shrink-0" tabindex="0" title="{{ __('Add GIF') }}" aria-label="{{ __('Add GIF') }}" data-picker-trigger x-bind:disabled="!canAttach('gif')" x-on:click="togglePicker('gifs', $event.currentTarget)">
         @svg('gif', 'fill-current shrink-0', ['width' => '20'])
     </x-circle-button>
@@ -29,19 +29,19 @@
         @svg('eye_slash_fill', 'fill-current shrink-0', ['width' => '18'])
     </x-circle-button>
 
+    <x-circle-button type="button" class="shrink-0 {{ $isReply ? 'sm:hidden' : '' }}" tabindex="0" title="{{ __('Watch Together') }}" aria-label="{{ __('Watch Together') }}" aria-haspopup="dialog" x-bind:disabled="!canAttach('room')" x-on:click="showRoom($event.currentTarget)">
+        @svg('tv', 'fill-current shrink-0', ['width' => '18'])
+    </x-circle-button>
+
     @unless ($isReply)
-        <x-circle-button type="button" class="shrink-0" tabindex="0" title="{{ __('Watch Together') }}" aria-label="{{ __('Watch Together') }}" aria-haspopup="dialog" x-bind:disabled="!canAttach('room')" x-on:click="showRoom($event.currentTarget)">
-            @svg('tv_fill', 'fill-current shrink-0', ['width' => '18'])
-        </x-circle-button>
-
         <x-circle-button type="button" class="shrink-0" tabindex="0" title="{{ __('Quote a post') }}" aria-label="{{ __('Quote a post') }}" aria-haspopup="dialog" x-bind:disabled="!canQuote" x-bind:style="quote !== null && canQuote && { backgroundColor: 'var(--tint-color)', color: '#fff' }" x-on:click="openQuotes($event.currentTarget)">
-            @svg('quote_bubble', 'fill-current shrink-0', ['width' => '16'])
-        </x-circle-button>
-
-        <x-circle-button type="button" class="shrink-0" tabindex="0" title="{{ __('Schedule post') }}" aria-label="{{ __('Schedule post') }}" aria-haspopup="dialog" data-schedule-trigger x-bind:disabled="hasRoom" x-on:click="showSchedule($event.currentTarget)">
-            @svg('calendar', 'fill-current shrink-0', ['width' => '16'])
+            @svg('quote_closing','fill-current shrink-0', ['width' => '16'])
         </x-circle-button>
     @endunless
+
+    <x-circle-button type="button" class="shrink-0 {{ $isReply ? 'sm:hidden' : '' }}" tabindex="0" title="{{ __('Schedule post') }}" aria-label="{{ __('Schedule post') }}" aria-haspopup="dialog" data-schedule-trigger x-bind:disabled="hasRoom" x-on:click="showSchedule($event.currentTarget)">
+        @svg('calendar', 'fill-current shrink-0', ['width' => '16'])
+    </x-circle-button>
 
     <x-circle-button type="button" class="shrink-0" tabindex="0" title="{{ __('Make text bold') }}" aria-label="{{ __('Make text bold') }}" aria-keyshortcuts="Meta+B Control+B" x-on:mousedown.prevent x-on:click="insertWrappedText('**')">
         @svg('bold', 'fill-current shrink-0', ['width' => '14'])

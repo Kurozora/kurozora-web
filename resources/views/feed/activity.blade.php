@@ -72,7 +72,7 @@
                         @endauth
                     </x-empty-state>
                 @else
-                    <x-empty-state icon="square_and_arrow_up_on_square_fill" :heading="__('Amplify posts you like')" :description="__('Share someone else\'s post on your timeline by reposting it. When you do, it\'ll show up here.')">
+                    <x-empty-state icon="arrow_2_squarepath" :heading="__('Amplify posts you like')" :description="__('Share someone else\'s post on your timeline by reposting it. When you do, it\'ll show up here.')">
                         @auth
                             <x-button
                                 type="button"

@@ -29,31 +29,39 @@
         </x-back-link>
 
         <div class="pb-6 xl:safe-area-inset">
-            <section class="mb-4">
+            <section>
                 <x-feed.post-thread :post="$post" :is-detail-page="true" />
             </section>
 
-            <section class="pb-4 pl-4 pr-4">
-                @if ($post->reply_permission->isNot(\App\Enums\PostReplyPermission::Everyone))
-                    <p class="flex items-center gap-2 pb-4 text-sm text-secondary">
-                        @svg($post->reply_permission->symbol(), 'fill-current shrink-0', ['width' => '14', 'aria-hidden' => 'true'])
-                        <span>{{ $post->reply_permission->audienceSummary() }}</span>
-                    </p>
-                @endif
-
-                @if ($post->canBeRepliedToBy(auth()->user()))
-                    <livewire:components.post-composer :parent-post="$continuesThread ? $lastPost : $post" :continues-thread="$continuesThread" />
-                @endif
-            </section>
-
-            @if ($repliesCount)
-                <section class="border-t border-primary">
-                    <livewire:components.posts :parent-post="$post" :follow-up-id="$followUpID" />
+            @if ($post->canBeRepliedToBy(auth()->user()))
+                <section class="pt-4 pb-4 pl-4 pr-4 border-b border-primary" data-composer-reply-section>
+                    <livewire:components.post-composer :parent-post="$continuesThread ? $lastPost : $post" :continues-thread="$continuesThread" :opened-post-i-d="$post->id" />
                 </section>
             @else
-                <div class="border-t border-primary">
-                    <x-empty-state :inset="false" icon="bubble_left_and_bubble_right_fill" :heading="__('No Replies')" :description="__('Be the first to reply to this post!')" />
-                </div>
+                <section class="sm:hidden">
+                    <livewire:components.post-composer />
+                </section>
+            @endif
+
+            @if ($repliesCount)
+                <section>
+                    <livewire:components.posts :parent-post="$post" :follow-up-id="$followUpID" />
+                </section>
+            @elseif ($relatedPosts->isEmpty())
+                <x-empty-state :inset="false" icon="bubble_left_and_bubble_right_fill" :heading="__('No Replies')" :description="__('Be the first to reply to this post!')" />
+            @endif
+
+            @if ($relatedPosts->isNotEmpty())
+                <section data-related-posts>
+                    <header class="flex flex-col pt-4 pr-4 pb-3 pl-4 border-b border-primary">
+                        <h2 class="text-xl font-bold">{{ __('Discover more') }}</h2>
+                        <p class="text-sm text-secondary">{{ __('Sourced from across :x', ['x' => config('app.name')]) }}</p>
+                    </header>
+
+                    @foreach ($relatedPosts as $relatedPost)
+                        <x-feed.post-lockup :post="$relatedPost" />
+                    @endforeach
+                </section>
             @endif
         </div>
 

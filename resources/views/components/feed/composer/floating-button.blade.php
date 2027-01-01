@@ -1,12 +1,16 @@
-@props(['prefill' => ''])
+@props(['prefill' => '', 'isReply' => false])
 
 @php
-    $title = $prefill === '' ? __('New Post') : __('Mention :x', ['x' => trim($prefill)]);
+    [$icon, $title] = match (true) {
+        $isReply => ['bubble_left_and_bubble_right', __('Reply')],
+        $prefill !== '' => ['at', __('Mention :x', ['x' => trim($prefill)])],
+        default => ['plus', __('New Post')],
+    };
     $options = [
         ['icon' => 'archivebox', 'title' => __('Drafts'), 'action' => 'showDrafts($refs.floatingButton)'],
         ['icon' => 'gif', 'title' => __('GIF'), 'action' => 'startWithGif()'],
         ['icon' => 'rectangle_grid_3x2_fill', 'title' => __('Tier Lists and Grids'), 'action' => 'showBoardKinds($refs.floatingButton)'],
-        ['icon' => 'tv_fill', 'title' => __('Watch Together'), 'action' => 'showRoom($refs.floatingButton)'],
+        ['icon' => 'tv', 'title' => __('Watch Together'), 'action' => 'showRoom($refs.floatingButton)'],
     ];
 @endphp
 
@@ -53,7 +57,7 @@
             x-on:click="onFloatingButtonClick()"
         >
             <span data-composer-floating-icon>
-                @svg($prefill === '' ? 'plus' : 'at', 'fill-current', ['width' => '24', 'aria-hidden' => 'true'])
+                @svg($icon, 'fill-current', ['width' => $isReply ? '32' : '24', 'aria-hidden' => 'true'])
             </span>
 
             <span class="absolute" data-composer-floating-close>

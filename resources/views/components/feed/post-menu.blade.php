@@ -32,9 +32,13 @@
     <x-hr class="my-1" />
 
     @if ($own)
-        <x-menu.item icon="pin_fill" x-on:click="openModal(pinned ? 'unpin' : 'pin')">
-            <span x-text="pinned ? {{ Js::from(__('Unpin')) }} : {{ Js::from(__('Pin')) }}">{{ $post->is_pinned ? __('Unpin') : __('Pin') }}</span>
-        </x-menu.item>
+        <template x-if="!pinned">
+            <x-menu.item icon="pin_fill" x-on:click="openModal('pin')">{{ __('Pin') }}</x-menu.item>
+        </template>
+
+        <template x-if="pinned">
+            <x-menu.item icon="pin_slash_fill" x-on:click="openModal('unpin')">{{ __('Unpin') }}</x-menu.item>
+        </template>
 
         <x-menu.item icon="star_fill" x-on:click="highlight()" x-bind:disabled="busy">
             <span x-text="highlighted ? {{ Js::from(__('Remove from Highlights')) }} : {{ Js::from(__('Add to Highlights')) }}">{{ $post->highlighted_at === null ? __('Add to Highlights') : __('Remove from Highlights') }}</span>
@@ -58,7 +62,7 @@
     @endif
 
     @if ($canRepost)
-        <x-menu.submenu icon="square_and_arrow_up_on_square_fill" :label="__('Repost')">
+        <x-menu.submenu icon="arrow_2_squarepath" :label="__('Repost')">
             <x-feed.repost-items :post="$post" :reposted="$reposted" />
         </x-menu.submenu>
     @endif

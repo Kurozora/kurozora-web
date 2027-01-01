@@ -27,10 +27,11 @@ final class RelatedPosts
      *
      * @param Post      $post
      * @param User|null $viewer
+     * @param bool      $forResource
      *
      * @return EloquentCollection
      */
-    public static function get(Post $post, ?User $viewer): EloquentCollection
+    public static function get(Post $post, ?User $viewer, bool $forResource = false): EloquentCollection
     {
         $positions = self::sharedTopicIDs($post)
             ->merge((new FeedRanking($viewer, true))->topIDs(self::CANDIDATES))
@@ -52,8 +53,11 @@ final class RelatedPosts
             ->sortBy(fn (int $id) => $positions[$id])
             ->take(self::LIMIT);
 
-        return Post::forResource($viewer)
-            ->whereKey($visibleIDs)
+        $query = $forResource
+            ? Post::forResource($viewer)
+            : Post::forLockup($viewer);
+
+        return $query->whereKey($visibleIDs)
             ->get()
             ->sortBy(fn (Post $related) => $positions[$related->id])
             ->values();

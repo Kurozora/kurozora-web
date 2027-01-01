@@ -142,6 +142,14 @@ class PostComposer extends Component
     public ?int $parentID = null;
 
     /**
+     * The ID of the post that's open on the page.
+     *
+     * @var int|null $openedPostID
+     */
+    #[Locked]
+    public ?int $openedPostID = null;
+
+    /**
      * The slug of the user being replied to.
      *
      * @var string|null $parentUsername
@@ -232,11 +240,13 @@ class PostComposer extends Component
      * @param string     $prefill
      * @param bool       $continuesThread
      * @param array|null $subject
+     * @param int|null   $openedPostID
      *
      * @return void
      */
-    public function mount(?Post $parentPost = null, string $presentation = 'inline', string $prefill = '', bool $continuesThread = false, ?array $subject = null): void
+    public function mount(?Post $parentPost = null, string $presentation = 'inline', string $prefill = '', bool $continuesThread = false, ?array $subject = null, ?int $openedPostID = null): void
     {
+        $this->openedPostID = $openedPostID;
         $this->subject = $subject === null ? null : Arr::only($subject, ['type', 'id', 'label']);
         $this->continuesThread = $continuesThread;
         $this->presentation = $parentPost === null ? $presentation : 'reply';
@@ -730,10 +740,15 @@ class PostComposer extends Component
      */
     protected function parentAttributes(?PostDraft $draft, ?int $quotedPostID): array
     {
-        $isReply = $draft?->is_reply || $this->isReply;
+        $isReply = $draft->is_reply ?? $this->isReply;
 
         return [
-            'parent_id' => $isReply ? $draft->parent_post_id ?? $this->parentID : $quotedPostID,
+            'parent_id' => match (true) {
+                !$isReply => $quotedPostID,
+                $draft === null && $this->continuesThread && auth()->user()?->slug !== $this->parentUsername => $this->openedPostID ?? $this->parentID,
+                $draft === null => $this->parentID,
+                default => $draft->parent_post_id,
+            },
             'is_reply' => $isReply,
             'is_repost' => !$isReply && $quotedPostID !== null,
         ];
@@ -997,7 +1012,7 @@ class PostComposer extends Component
     {
         [$text, $roomID] = Room::splitLink($post['content'] ?? '');
         $room = $roomID === null ? null : $this->room($roomID);
-        [$content, $imageURLs] = $this->splitImages($room === null ? $post['content'] ?? '' : $text);
+        [$content, $imageURLs] = Post::splitImages($room === null ? $post['content'] ?? '' : $text);
 
         return [
             'content' => $content,
@@ -1043,25 +1058,6 @@ class PostComposer extends Component
             'duration' => (int) ($poll['duration'] ?? PostPoll::DEFAULT_DURATION),
             'closesWith' => $release === null ? null : Arr::only(PollRelease::forClient($release), ['type', 'id', 'closing']),
         ];
-    }
-
-    /**
-     * Separates the image links at the end of the content from its text.
-     *
-     * @param string $content
-     *
-     * @return array
-     */
-    protected function splitImages(string $content): array
-    {
-        $lines = explode("\n", $content);
-        $imageURLs = [];
-
-        while (count($imageURLs) < Post::MAX_IMAGE_COUNT && preg_match('/^https?:\/\/\S+\.(?:gif|png|jpe?g|webp)(?:\?\S*)?$/i', trim(end($lines) ?: ''))) {
-            array_unshift($imageURLs, trim(array_pop($lines)));
-        }
-
-        return [implode("\n", $lines), $imageURLs];
     }
 
     public function render()

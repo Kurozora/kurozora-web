@@ -24,33 +24,40 @@
     x-on:post-submitted.camel="onPosted()"
     @if ($this->isReply)
         x-on:focusout="if (!$el.contains($event.relatedTarget)) replyFocused = false"
+        x-on:compose-reply.window="openSheet()"
     @endif
 >
     <div
-        class="space-y-4"
+        class="{{ $this->isReply ? 'gap-1' : 'space-y-4' }}"
         data-composer-surface
         x-ref="surface"
         x-bind:role="usesSheet ? 'dialog' : null"
         x-bind:aria-modal="usesSheet && isPhone ? 'true' : null"
         aria-label="{{ $this->isReply ? __('Reply') : __('New Post') }}"
     >
-    @unless ($this->isReply)
-        <header class="flex items-center gap-4 shrink-0 h-14 pr-4 pl-4" data-composer-header>
-            <x-circle-button type="button" title="{{ __('Close') }}" aria-label="{{ __('Close') }}" data-composer-close x-on:click="requestClose()">
-                @svg('xmark', 'fill-current', ['width' => '14'])
-            </x-circle-button>
+    <header class="flex items-center gap-4 shrink-0 h-14 pr-4 pl-4" data-composer-header>
+        <x-circle-button type="button" title="{{ __('Close') }}" aria-label="{{ __('Close') }}" data-composer-close x-on:click="requestClose()">
+            @svg('xmark', 'fill-current', ['width' => '14'])
+        </x-circle-button>
 
-            <button type="button" class="ml-auto font-semibold text-tint" aria-haspopup="dialog" x-on:click="showDrafts($event.currentTarget)">{{ __('Drafts') }}</button>
+        <button type="button" class="ml-auto font-semibold text-tint" aria-haspopup="dialog" x-on:click="showDrafts($event.currentTarget)">{{ __('Drafts') }}</button>
 
-            <x-feed.composer.submit-button />
-        </header>
-    @endunless
+        <x-feed.composer.submit-button :title="$this->isReply && !$continuesThread ? __('Reply') : __('Post')" />
+    </header>
 
     <div data-composer-body>
+    @if ($this->isReply)
+        <div class="mb-4 p-3 border border-primary rounded-lg" style="display: none;" x-show="draftParent !== null">
+            <p class="text-sm text-tint" x-text="draftParent?.label"></p>
+            <p class="text-sm text-secondary line-clamp-2" x-text="draftParent?.excerpt"></p>
+        </div>
+    @endif
+
     @if ($this->isReply && !$continuesThread)
         <div
             class="pb-0.5 text-sm text-secondary transition-opacity duration-200"
             style="padding-left: 3.5rem"
+            x-show="draftID === null"
             x-bind:class="replyExpanded ? 'opacity-100' : 'opacity-0 pointer-events-none'"
         >
             {!! __('Replying to <span class="text-tint">@:x</span>', ['x' => $this->parentUsername]) !!}
@@ -103,12 +110,13 @@
 
         <div
             id="comment-box-message-box"
-            class="w-full rounded-sm whitespace-pre-wrap wrap-break-word focus:ring-0 focus:ring-offset-0 {{ $this->isReply ? 'transition-all duration-200 ease-in-out' : '' }}"
+            class="w-full whitespace-pre-wrap wrap-break-word focus:ring-0 focus:ring-offset-0"
             x-bind:style="{ minHeight: editorHeight(before.length === 0) }"
             @if ($this->isReply)
                 x-on:focus="replyFocused = true"
+                style="box-shadow: none; transition: min-height 0.2s ease-in-out"
             @else
-                style="min-height: 100px"
+                style="min-height: 100px; box-shadow: none"
             @endif
             role="textbox"
             aria-multiline="true"
@@ -252,48 +260,34 @@
 
         <x-feed.composer.parked-posts list="after" :authors="$authors" :is-reply="$this->isReply" />
 
-        @if ($this->isReply)
-            <div class="flex flex-col gap-1 pt-1" style="margin-left: 3.5rem">
-            <x-feed.composer.limit-card />
-
-            <div
-                class="flex flex-wrap justify-between gap-x-4 gap-y-2"
-                x-show="replyExpanded"
-                x-cloak
-                x-transition:enter="transition ease-out duration-200"
-                x-transition:enter-start="opacity-0"
-                x-transition:enter-end="opacity-100"
-            >
-                <x-feed.composer.toolbar :is-reply="true" />
-
-                <div class="flex gap-4 items-center ml-auto">
-                    <x-feed.composer.thread-buttons />
-
-                    <x-feed.composer.submit-button :is-reply="true" :continues-thread="$continuesThread" />
-                </div>
-            </div>
-
-            <x-feed.composer.poll-editor />
-            <x-feed.composer.card-editor />
-            </div>
-        @endif
         </div>
 
-        @unless ($this->isReply)
-            <div class="flex flex-col bg-primary" data-composer-footer>
+            <div
+                class="flex flex-col bg-primary"
+                data-composer-footer
+                @if ($this->isReply)
+                    x-show="replyExpanded"
+                    x-cloak
+                    x-transition:enter="transition ease-out duration-200"
+                    x-transition:enter-start="opacity-0"
+                    x-transition:enter-end="opacity-100"
+                @endif
+            >
                 <x-feed.composer.limit-card />
 
-                <div class="flex items-center justify-between gap-2 pb-2 border-b border-primary">
-                    <button type="button" class="flex items-center gap-1 min-w-0 text-sm font-semibold text-tint" aria-haspopup="menu" aria-expanded="false" x-on:click="showMenu('replies', $event.currentTarget)">
-                        @foreach (\App\Enums\PostReplyPermission::getInstances() as $option)
-                            <span class="flex items-center gap-1 min-w-0" x-show="replyPermission === {{ $option->value }}" @if ($option->value !== $replyPermission) style="display: none;" @endif>
-                                @svg($option->symbol(), 'fill-current shrink-0', ['width' => '14', 'aria-hidden' => 'true'])
-                                <span class="truncate">{{ $option->summary() }}</span>
-                            </span>
-                        @endforeach
-                    </button>
+                <div class="flex items-center justify-between gap-2 pb-2 border-b border-primary {{ $this->isReply ? 'sm:hidden' : '' }}">
+                    @unless ($this->isReply)
+                        <button type="button" class="flex items-center gap-1 min-w-0 text-sm font-semibold text-tint" aria-haspopup="menu" aria-expanded="false" x-on:click="showMenu('replies', $event.currentTarget)">
+                            @foreach (\App\Enums\PostReplyPermission::getInstances() as $option)
+                                <span class="flex items-center gap-1 min-w-0" x-show="replyPermission === {{ $option->value }}" @if ($option->value !== $replyPermission) style="display: none;" @endif>
+                                    @svg($option->symbol(), 'fill-current shrink-0', ['width' => '14', 'aria-hidden' => 'true'])
+                                    <span class="truncate">{{ $option->summary() }}</span>
+                                </span>
+                            @endforeach
+                        </button>
+                    @endunless
 
-                    <div class="flex gap-2 shrink-0">
+                    <div class="flex gap-2 shrink-0 ml-auto">
                         <x-circle-button type="button" title="{{ __('Undo') }}" aria-label="{{ __('Undo') }}" x-bind:disabled="historyIndex <= 0" x-on:mousedown.prevent x-on:click="undo()">
                             @svg('arrow_uturn_backward', 'fill-current shrink-0', ['width' => '14'])
                         </x-circle-button>
@@ -305,18 +299,16 @@
                 </div>
 
                 <div class="flex items-center justify-between gap-4 pt-2">
-                    <x-feed.composer.toolbar />
+                    <x-feed.composer.toolbar :is-reply="$this->isReply" />
 
                     <div class="flex items-center gap-4 shrink-0">
                         <x-feed.composer.thread-buttons />
 
-                        <x-feed.composer.submit-button data-composer-inline-only />
+                        <x-feed.composer.submit-button :title="$this->isReply && !$continuesThread ? __('Reply') : __('Post')" data-composer-inline-only />
                     </div>
                 </div>
             </div>
-        @endunless
 
-        @unless ($this->isReply)
             <div class="flex flex-col gap-4" data-composer-extras>
                 <x-feed.composer.poll-editor />
                 <x-feed.composer.card-editor />
@@ -338,7 +330,6 @@
                     </x-circle-button>
                 </div>
             </div>
-        @endunless
     </div>
 
     <x-glyph-picker
@@ -438,13 +429,14 @@
         <x-feed.composer.author-menu :authors="$authors" />
     @endif
 
+    <x-feed.composer.drafts-dialog />
+    <x-feed.composer.schedule-dialog />
+    <x-feed.composer.room-dialog />
+    <x-feed.composer.floating-button :prefill="$prefill" :is-reply="$this->isReply" />
+
     @unless ($this->isReply)
         <x-feed.composer.access-menus />
-        <x-feed.composer.drafts-dialog />
-        <x-feed.composer.schedule-dialog />
-        <x-feed.composer.room-dialog />
         <x-feed.composer.quote-dialog />
-        <x-feed.composer.floating-button :prefill="$prefill" />
     @endunless
 
     <script>
@@ -579,8 +571,12 @@
                 cardKinds: {{ Js::from(\App\Support\PostCard::searchedKinds()) }},
                 cardKindTitles: {{ Js::from(\App\Support\PostCard::searchedKindTitles()) }},
 
+                get repliesFromAnotherAccount() {
+                    return continuesThread && this.author !== signedInAuthor && this.draftID === null
+                },
+
                 get replyExpanded() {
-                    return this.replyFocused || this.postCount > 1 || this.charCount > 0 || this.selectedGifs.length > 0 || this.attachments.length > 0 || this.poll !== null || this.card !== null || this.board !== null || this.recap !== null || this.room !== null
+                    return this.usesSheet || this.replyFocused || this.postCount > 1 || this.charCount > 0 || this.selectedGifs.length > 0 || this.attachments.length > 0 || this.poll !== null || this.card !== null || this.board !== null || this.recap !== null || this.room !== null
                 },
 
                 get attachmentKind() {
@@ -1138,6 +1134,10 @@
                         return {{ Js::from(__('Ask a question…')) }}
                     }
 
+                    if (isFirst && this.repliesFromAnotherAccount) {
+                        return {{ Js::from(__('Post your reply')) }}
+                    }
+
                     return isFirst ? {{ Js::from($firstPlaceholder) }} : {{ Js::from(__('Add another post')) }}
                 },
 
@@ -1146,7 +1146,7 @@
                         return '3rem'
                     }
 
-                    if (this.presentation !== 'reply') {
+                    if (this.presentation !== 'reply' || this.usesSheet) {
                         return '100px'
                     }
 
@@ -1423,7 +1423,7 @@
                 },
 
                 get usesSheet() {
-                    return this.presentation === 'sheet' || (this.presentation === 'inline' && this.isPhone)
+                    return this.presentation === 'sheet' || this.isPhone
                 },
 
                 get isEmpty() {
@@ -2214,7 +2214,10 @@
                 pageToolbar(toolbar) {
                     // Swipes stop at whole pages with a part of the next button in view
                     const layOut = () => {
-                        const buttons = Array.from(toolbar.children)
+                        const buttons = Array.from(toolbar.children).filter((button) => button.offsetWidth > 0)
+
+                        if (buttons.length === 0) return
+
                         const size = buttons[0].offsetWidth
                         const width = toolbar.clientWidth
                         const peek = size * 0.6
@@ -3411,17 +3414,21 @@
                 margin-bottom: calc(-1rem - 1px);
                 padding-top: 0;
             }
-            [data-composer="inline"] [data-composer-inline-only] {
+            [data-composer-reply-section] {
+                padding: 0;
+                border: 0;
+            }
+            [data-composer] [data-composer-inline-only] {
                 display: none;
             }
-            [data-composer="inline"] [data-composer-header] {
+            [data-composer] [data-composer-header] {
                 display: flex;
                 position: sticky;
                 top: 0;
                 z-index: 1;
                 background-color: var(--bg-primary-color);
             }
-            [data-composer="inline"] [data-composer-surface], [data-composer="sheet"] [data-composer-surface] {
+            [data-composer] [data-composer-surface] {
                 position: fixed;
                 top: var(--composer-top, 0);
                 left: 0;
@@ -3435,32 +3442,35 @@
                 transform: translateY(100%);
                 transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s 0.3s;
             }
-            [data-composer="inline"][data-composer-open] [data-composer-surface], [data-composer="sheet"][data-composer-open] [data-composer-surface] {
+            [data-composer][data-composer-open] [data-composer-surface] {
                 visibility: visible;
                 transform: none;
                 transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
             }
-            [data-composer="inline"] [data-composer-body], [data-composer="inline"] [data-composer-extras] {
+            [data-composer] [data-composer-body], [data-composer] [data-composer-extras] {
                 padding: 0 1rem;
             }
-            [data-composer="inline"] [data-composer-footer] {
+            [data-composer] [data-composer-footer] {
                 position: sticky;
                 bottom: 0;
                 z-index: 1;
                 margin-top: auto;
                 padding: 0.5rem 1rem;
             }
-            [data-composer="inline"] [data-composer-mentions], [data-composer="inline"] [data-glyph-picker] {
+            [data-composer] [data-composer-mentions], [data-composer] [data-glyph-picker] {
                 position: fixed;
                 z-index: 999;
             }
         }
         @media (min-width: 640px) {
-            [data-composer="inline"] [data-composer-floating-button] {
+            [data-composer="inline"] [data-composer-floating-button], [data-composer="reply"] [data-composer-floating-button] {
                 display: none;
             }
-            [data-composer="inline"] [data-composer-footer], [data-composer="inline"] [data-composer-extras] {
+            [data-composer="inline"] [data-composer-footer], [data-composer="inline"] [data-composer-extras], [data-composer="reply"] [data-composer-footer], [data-composer="reply"] [data-composer-extras] {
                 margin-left: 3.5rem;
+            }
+            [data-composer="reply"] [data-composer-footer] {
+                order: 0;
             }
             [data-composer="sheet"] [data-composer-surface] {
                 right: 1rem;
