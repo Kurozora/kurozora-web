@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\Calculators;
 
+use App\Models\Post;
 use App\Models\View;
 use DB;
 use Illuminate\Console\Command;
@@ -53,6 +54,18 @@ class CalculateViews extends Command
         }
 
         $this->info('Calculating views for: ' . $class);
+
+        // Posts count a view right away and only need the last day to tell returning visitors apart.
+        if ($class === Post::class) {
+            View::where('viewable_type', '=', $class)
+                ->where('created_at', '<', now()->subDay())
+                ->forceDelete();
+
+            Pulse::startRecording();
+            Telescope::startRecording();
+
+            return Command::SUCCESS;
+        }
 
         $totalCount = View::select(['viewable_type', 'viewable_id'])
             ->where('viewable_type', '=', $class)
