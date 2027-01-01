@@ -7,11 +7,11 @@
 <x-page-header {{ $attributes }} :title="$title" :inline-title="$inlineTitle">
     <x-slot:navigation>
         @if ($hasBackLink)
-            <a href="{{ $backUrl }}" class="text-secondary text-sm hover:underline" data-settings-back>
+            <a href="{{ $backUrl }}" class="text-secondary text-sm hover:underline" wire:navigate data-settings-back>
                 ← {{ $backLabel }}
             </a>
         @else
-            <a href="{{ route('profile.settings') }}" class="text-secondary text-sm hover:underline xl:hidden" data-settings-back>
+            <a href="{{ route('profile.settings') }}" class="text-secondary text-sm hover:underline xl:hidden" wire:navigate data-settings-back>
                 ← {{ __('Settings') }}
             </a>
         @endif

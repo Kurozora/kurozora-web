@@ -8,6 +8,7 @@
     :class="$external ? 'no-external-icon' : ''"
     :target="$external ? '_blank' : null"
     :rel="$external ? 'noopener' : null"
+    :wire:navigate="!$external"
 >
     @if ($image || $brand || isset($icon))
         <span class="shrink-0">

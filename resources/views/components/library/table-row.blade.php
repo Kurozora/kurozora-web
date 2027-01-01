@@ -1,4 +1,4 @@
-@props(['model', 'kind', 'display', 'text', 'isGrouped' => false])
+@props(['model', 'kind', 'display', 'text'])
 
 @php
     use App\Enums\LibraryColumn;
@@ -50,7 +50,7 @@
                             </div>
                         </div>
 
-                        <span class="absolute bottom-0 h-px pointer-events-none" style="background-color: var(--border-color);" data-library-divider="{{ $isGrouped ? 'grouped' : '' }}"></span>
+                        <span class="absolute bottom-0 h-px pointer-events-none" style="background-color: var(--border-color);" data-library-divider></span>
                         @break
                     @case (LibraryColumn::Rating)
                         <div class="flex justify-center w-full">

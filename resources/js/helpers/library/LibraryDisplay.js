@@ -1,4 +1,6 @@
 export default class LibraryDisplay {
+    static compact = 1
+    static list = 2
     static table = 3
 
     /**
@@ -12,6 +14,7 @@ export default class LibraryDisplay {
 
         this.rules = rules
         this.layout = Number.parseInt(layout, 10) || 0
+        this.shownLayout = layout.endsWith('n') ? LibraryDisplay.list : this.layout
         this.titles = Number(titles) || 0
         this.showsPoster = poster !== '0'
         this.storedColumns = columns ?? ''
@@ -32,6 +35,17 @@ export default class LibraryDisplay {
         }
 
         return [...columns, ...[...rules.values()].map(({ id, width, isHidden }) => ({ id, width, isHidden }))]
+    }
+
+    /**
+     * Whether another display draws its rows the same way.
+     *
+     * @param {LibraryDisplay} display
+     * @returns {boolean}
+     */
+    sharesRows(display) {
+        return this.shownLayout === display.shownLayout
+            && (this.shownLayout !== LibraryDisplay.compact || this.titles === display.titles)
     }
 
     rule(id) {

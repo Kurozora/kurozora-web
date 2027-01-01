@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Web\LibrarySyncController;
 use App\Http\Controllers\Web\MeController;
 use App\Http\Controllers\Web\ShareCardController;
 use App\Http\Controllers\Web\SidebarController;
@@ -34,4 +35,12 @@ Route::prefix('/me')
 
         Route::put('/library/card', [ShareCardController::class, 'update'])
             ->name('me.library.card');
+
+        Route::get('/library/sync', [LibrarySyncController::class, 'show'])
+            ->middleware('throttle:api.library')
+            ->name('me.library.sync');
+
+        Route::post('/library/changes', [LibrarySyncController::class, 'update'])
+            ->middleware('throttle:api.library')
+            ->name('me.library.changes');
     });

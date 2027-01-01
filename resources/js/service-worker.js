@@ -1,7 +1,10 @@
 import {matchPrecache, precacheAndRoute} from 'workbox-precaching'
 import {registerRoute, setCatchHandler} from 'workbox-routing'
 import {NetworkFirst} from 'workbox-strategies'
+import LibraryOfflineStore from './helpers/library/LibraryOfflineStore'
+import LibraryOutbox from './helpers/library/LibraryOutbox'
 
+const LIBRARY_SYNC = 'library-sync'
 const CACHE_VERSION = 'v1'
 const CACHE_NAME = 'general-cache-' + CACHE_VERSION
 const OFFLINE_URL = '/offline.html'
@@ -13,6 +16,7 @@ const exemptEndpoints = [
     '/accounts/',
     '/embed/',
     '/forgot-password',
+    '/me/library',
     '/merge-library',
     '/reset-password',
     '/sign-in',
@@ -23,12 +27,27 @@ const exemptEndpoints = [
     '/two-factor-authentication',
 ]
 
-// Network-first, fall back to runtime cache when the network is unavailable
+// Network-first, fall back to the saved library and the runtime cache when the network is unavailable
 registerRoute(
-    ({ url }) =>
+    ({ url, request }) =>
         url.origin === self.location.origin
+        && !request.headers.has(LibraryOfflineStore.storingHeader)
         && !exemptEndpoints.some(path => url.pathname.includes(path)),
-    new NetworkFirst({ cacheName: CACHE_NAME })
+    new NetworkFirst({
+        cacheName: CACHE_NAME,
+        plugins: [{
+            cachedResponseWillBeUsed: async ({ request, cachedResponse }) => await LibraryOfflineStore.page(request) ?? cachedResponse,
+        }],
+    })
+)
+
+// Saved artwork replaces the images of the library while offline
+registerRoute(
+    ({ url, request }) =>
+        url.origin !== self.location.origin
+        && request.destination === 'image'
+        && !self.navigator.onLine,
+    async ({ request }) => await LibraryOfflineStore.image(request) ?? fetch(request)
 )
 
 // When network and cache both miss, serve the precached offline page for navigations
@@ -56,13 +75,21 @@ self.addEventListener('message', (event) => {
 })
 
 self.addEventListener('sync', (event) => {
-    if (event.tag === 'background-sync') {
-        event.waitUntil(doBackgroundSync())
+    if (event.tag === LIBRARY_SYNC) {
+        event.waitUntil(self.navigator.locks.request(LIBRARY_SYNC, sendLibraryChanges))
     }
 })
 
-async function doBackgroundSync() {
-    console.log('Background sync is triggered!')
+async function sendLibraryChanges() {
+    const outbox = new LibraryOutbox()
+
+    for (const account of await outbox.accounts()) {
+        await outbox.send(account, { isForced: true, keepsRefused: true })
+    }
+
+    if ((await outbox.accounts()).length > 0) {
+        throw new Error('Some library changes are still waiting.')
+    }
 }
 
 // Release reminders

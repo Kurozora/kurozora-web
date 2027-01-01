@@ -21,6 +21,7 @@
     x-data="libraryButton({{ Js::from($libraryButton) }})"
     x-on:library-updated.window="sync($event.detail)"
     x-on:local-library-changed.window="readLocal()"
+    x-on:kurozora:library-changed.window="readSynced($event.detail)"
     x-on:user-actions-failed.window="busy = false"
     data-library-button="{{ $kind }}.{{ $model->slug }}"
     @if ($variant === 'card') data-card-action="page" @endif

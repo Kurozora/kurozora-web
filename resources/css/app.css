@@ -1148,6 +1148,16 @@ main:has(a[data-load-more]) [data-related-posts] {
   }
 }
 
+/* Controls that do nothing while offline. */
+:is([data-needs-connection], [data-navigation-link])[inert] {
+  opacity: 0.5;
+}
+
+/* Images that need a connection leave the color behind them. */
+[data-is-missing] {
+  visibility: hidden;
+}
+
 /* Menus of a header's search bar open above the results. */
 [data-page-header]:has([data-search-bar], [data-search-overlay-form]) {
   z-index: 35;

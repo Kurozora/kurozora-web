@@ -6,7 +6,7 @@
 @endphp
 
 <div
-    class="inline-block relative"
+    {{ $attributes->merge(['class' => 'inline-block relative']) }}
     x-data="themeGetButton({{ Js::from(['id' => $themeId, 'name' => $name, 'slot' => $slotName, 'embed' => $embed, 'embedThemeID' => $embedThemeId]) }})"
     x-on:theme-changed.window="sync($event.detail)"
     x-on:present-subscription-sheet.window="busy = false"

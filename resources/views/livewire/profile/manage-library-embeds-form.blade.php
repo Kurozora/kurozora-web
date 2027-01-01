@@ -16,7 +16,7 @@
             <x-settings.separator />
         @endif
 
-        <x-settings.action-row wire:click="addEmbed" wire:loading.attr="disabled">
+        <x-settings.action-row wire:click="addEmbed" wire:loading.attr="disabled" data-needs-connection>
             {{ __('Add Embed') }}
         </x-settings.action-row>
     </x-settings.section>

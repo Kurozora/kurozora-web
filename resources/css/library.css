@@ -1,3 +1,46 @@
+html:has([data-library-pages]) {
+  overflow-anchor: none;
+}
+
+html:has([data-library-pages][data-is-swipeable]:hover) {
+  overscroll-behavior-x: none;
+}
+
+[data-library-pages] {
+  position: relative;
+  scroll-margin-top: var(--library-list-top);
+}
+
+[data-library-pages][data-is-swipeable] {
+  min-height: calc(100dvh - var(--library-list-top));
+  touch-action: pan-y pinch-zoom;
+}
+
+[data-library-pages][data-is-zoomed],
+[data-library][data-selecting] [data-library-pages] {
+  touch-action: auto;
+}
+
+[data-library-pages][data-is-sliding] {
+  overflow-x: clip;
+}
+
+[data-library-pages][data-is-sliding] [data-library-groups] {
+  will-change: transform;
+}
+
+[data-library-page][data-is-beside] {
+  position: absolute;
+  left: 0;
+  width: 100%;
+}
+
+[data-library-page]:not([data-is-open], [data-is-beside]),
+[data-library-page][data-is-empty] [data-library-filled],
+[data-library-page]:not([data-is-empty]) [data-library-empty] {
+  display: none;
+}
+
 [data-library-list] {
   container-type: inline-size;
 }
@@ -8,12 +51,6 @@
   display: grid;
   grid-template-columns: repeat(var(--library-columns), minmax(0, 1fr));
   gap: 10px;
-  padding: 10px;
-}
-
-[data-library-grid] > [data-load-previous],
-[data-library-grid] > [data-load-more]:not(a) {
-  grid-column: 1 / -1;
 }
 
 @container (min-width: 561px) {
@@ -136,7 +173,6 @@
   left: 100px;
 }
 
-[data-library-item]:nth-last-child(1 of [data-library-item]) [data-library-divider=''],
 [data-library-group][data-is-last] > [data-library-item]:last-child [data-library-divider] {
   display: none;
 }
@@ -350,15 +386,16 @@ html[data-scroll-edge-effect] [data-library][data-header-pinned] {
   --page-header-accessory-height: calc(var(--library-header-height) - 12px);
 }
 
-html:has([data-library-sections]) {
-  overflow-anchor: none;
-}
-
 [data-library-sections][data-library-table] {
   padding: 0;
 }
 
-[data-library-groups] {
+[data-library-items]:not([data-library-table]) [data-library-groups] {
+  padding: 10px 10px 0;
+}
+
+[data-library-sections] [data-library-groups],
+[data-library-sections]:not([data-library-table]) [data-library-groups] {
   padding: 0 38px 0 10px;
 }
 
@@ -521,6 +558,6 @@ body:has([data-music-player]:not(.translate-y-full)) [data-library-bottom-bars] 
   }
 }
 
-[data-library]:has([data-library-results][data-is-empty]) [data-library-edit] {
+[data-library]:has([data-library-page][data-is-open][data-is-empty]) [data-library-edit] {
   display: none;
 }

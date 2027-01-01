@@ -111,7 +111,8 @@
 
                                 <div
                                     class="flex gap-2"
-                                    x-data="titleActions({{ Js::from(['type' => $manga->getMorphClass(), 'id' => $manga->id, 'tracking' => $isTracking, 'favorited' => $isFavorited, 'reminded' => false]) }})"
+                                    x-data="titleActions({{ Js::from(['type' => $manga->getMorphClass(), 'id' => $manga->id, 'slug' => $manga->slug, 'kind' => \App\Enums\UserLibraryKind::fromTitle($manga), 'tracking' => $isTracking, 'favorited' => $isFavorited, 'reminded' => false]) }})"
+                                    x-on:kurozora:library-changed.window="readSynced($event.detail)"
                                     x-on:library-updated.window="syncLibrary($event.detail)"
                                     x-on:title-favorited.window="syncFavorite($event.detail)"
 {{--                                    x-on:title-reminded.window="syncReminder($event.detail)"--}}

@@ -1,6 +1,7 @@
 // sidebar.js
 
 import localLibrary from '../db'
+import LibraryOutbox from './library/LibraryOutbox'
 
 export default class SidebarManager {
     #url = '/me/sidebar'
@@ -21,6 +22,7 @@ export default class SidebarManager {
     #episodeKind = 9
     #recapKind = 12
     #trackableKinds = [0, 1, 2, 14]
+    #libraryKinds = { 0: 0, 1: 1, 2: 2, 14: 3 }
     #namedKinds = [3, 4, 5, 6]
     #copyableKinds = [0, 1, 2, 3, 4, 5, 6, 8, 14]
     #menuTargetSelector = '[data-sidebar-heading], [data-sidebar-pin], [data-catalog-item]'
@@ -98,15 +100,14 @@ export default class SidebarManager {
         document.addEventListener('dragend', () => this.#onDragEnd())
         document.addEventListener('visibilitychange', () => this.#onVisibilityChange())
         document.addEventListener('livewire:navigated', () => this.#onNavigated())
-        document.addEventListener('livewire:init', () => {
-            window.Livewire.on('library-updated', () => this.#sync({ isForced: true }))
-        })
+        window.addEventListener('kurozora:library-synced', () => this.#sync({ isForced: true }))
         window.addEventListener('episode-pin-state', ({ detail }) => this.#describePin(detail))
         window.addEventListener('episode-pin-toggled', ({ detail }) => this.#togglePin(this.#item(detail.target)))
         window.addEventListener('episode-watched', ({ detail }) => this.#updateEpisode(detail))
         window.addEventListener('online', () => this.#sync())
         window.addEventListener('storage', (event) => this.#onStorage(event))
         window.addEventListener('kurozora:page-changed', () => this.render())
+        window.addEventListener('kurozora:library-opened', () => this.render())
         window.addEventListener('local-library-changed', () => this.#updateFromLocalLibrary())
     }
 
@@ -725,7 +726,16 @@ export default class SidebarManager {
             element.toggleAttribute('data-catalog-hidden', isHidden)
         }
 
-        window.Livewire.dispatch('pinned-title-visibility', { kind: pin.kind, slug: pin.key, isHidden })
+        this.#changeTitle(pin, LibraryOutbox.changes.hidden, isHidden)
+    }
+
+    /**
+     * Changes a title in the own library.
+     */
+    #changeTitle(pin, change, value) {
+        const kind = pin.libraryKind ?? this.#libraryKinds[pin.kind]
+
+        window.librarySync.change(change, kind, [pin.key], value)
     }
 
     #itemElements(identifier) {
@@ -746,8 +756,10 @@ export default class SidebarManager {
         if (select) {
             select.value = status < 0 ? '-2' : String(status)
             select.dispatchEvent(new Event('change', { bubbles: true }))
+        } else if (status < 0) {
+            this.#changeTitle(pin, LibraryOutbox.changes.removal, null)
         } else {
-            window.Livewire.dispatch('pinned-title-update', { kind: pin.kind, slug: pin.key, status })
+            this.#changeTitle(pin, LibraryOutbox.changes.status, status)
         }
     }
 

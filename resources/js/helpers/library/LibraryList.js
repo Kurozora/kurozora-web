@@ -1,20 +1,18 @@
+import LibraryDisplay from './LibraryDisplay'
 import LibraryRow from './LibraryRow'
 import LibraryStatusStrip from './LibraryStatusStrip'
 
-export default class LibrarySingleList {
+export default class LibraryList {
     /**
-     * What each list remembers between visits by address.
+     * What each list remembers between visits by library and status.
      *
      * @type {Map}
      */
     static #memories = new Map()
 
-    #library
+    #pages
     #copy
-    #rows
     #strip
-    #order
-    #matches
     #sections
     #memory
     #stickyTop
@@ -23,9 +21,8 @@ export default class LibrarySingleList {
     #keptGroups = 3
     #maximumPasses = 5
     #fallbackHeight = 160
-    #retryDelay = 5000
-    #retryTimer = null
     #itemSelector = '[data-library-item]'
+    #partSelector = '[data-library-summary],[data-library-items] > [data-library-header], [data-library-groups], [data-library-empty]'
     #resizeObserver = new ResizeObserver(() => this.#onResize())
 
     /**
@@ -36,11 +33,25 @@ export default class LibrarySingleList {
     #pool = new Map()
 
     /**
+     * The titles that changed while the list was out of view.
+     *
+     * @type {Set}
+     */
+    #changed = new Set()
+
+    /**
      * The width the titles were laid out in.
      *
      * @type {number}
      */
     #width = 0
+
+    /**
+     * The distance between the top of the pages and a list beside the open one.
+     *
+     * @type {number}
+     */
+    #top = 0
 
     /**
      * The row being dragged.
@@ -50,52 +61,62 @@ export default class LibrarySingleList {
     #heldRow = null
 
     /**
-     * Whether the list left the page.
+     * The titles on screen and the scroll offset the list was left at.
      *
-     * @type {boolean}
+     * @type {?{titles: Object[], offset: number}}
      */
-    #isDisconnected = false
+    place = null
 
     /**
-     * The first load of the copy.
+     * The status of the listed titles, or null when every status is listed.
      *
-     * @type {Promise}
+     * @type {?number}
      */
-    loading
+    status
+
+    /**
+     * The order of the titles.
+     *
+     * @type {string}
+     */
+    order
+
+    /**
+     * The page the titles are on.
+     *
+     * @type {HTMLElement}
+     */
+    element
 
     /**
      * The element that holds the sections.
      *
      * @type {HTMLElement}
      */
-    element
+    items
 
-    constructor(library, copy) {
-        const { root } = library
-        const matches = root.querySelector('[data-library-matches]')
+    constructor(pages, element) {
+        const { libraryPage, libraryOrder } = element.dataset
+        const strip = element.querySelector('[data-library-strip]')
 
-        this.#library = library
-        this.#copy = copy
-        this.element = root.querySelector('[data-library-sections]')
-        this.#rows = new LibraryRow(root.querySelector('template[data-library-template]'), library.isOwner)
-        this.#order = this.element.dataset.libraryOrder
-        this.#matches = matches ? new Set(JSON.parse(matches.textContent)) : null
-        this.#memory = this.#memoryOf(root.dataset.libraryTitlesUrl)
-        this.#stickyTop = this.#measureStickyTop()
-        this.#strip = new LibraryStatusStrip(root.querySelector('[data-library-strip]'), (status) => this.scrollTo(status))
-        this.#sections = [...this.element.querySelectorAll('[data-library-section]')].map((element) => this.#adoptSection(element))
-
-        this.element.addEventListener('click', (event) => this.#onClick(event))
-        this.#start()
-        this.loading = this.#load()
+        this.#pages = pages
+        this.#copy = pages.copy
+        this.element = element
+        this.items = element.querySelector('[data-library-items]')
+        this.status = libraryPage === '' ? null : Number(libraryPage)
+        this.order = libraryOrder
+        this.#memory = this.#memoryOf(`${pages.library.kind}|${pages.address}|${libraryPage}`)
+        this.#strip = strip ? new LibraryStatusStrip(strip, (status) => this.scrollTo(status)) : null
+        this.#sections = [...this.items.querySelectorAll('[data-library-section]')].map((section) => this.#adoptSection(section))
+        this.items.addEventListener('click', (event) => this.#onClick(event))
     }
 
-    #memoryOf(address) {
-        if (!LibrarySingleList.#memories.has(address)) {
-            LibrarySingleList.#memories.set(address, { folded: new Set(), signature: null, columnCount: 1, heights: new Map(), lineHeight: null })
+    #memoryOf(key) {
+        if (!LibraryList.#memories.has(key)) {
+            LibraryList.#memories.set(key, { folded: new Set(), signature: null, columnCount: 1, heights: new Map(), lineHeight: null })
         }
 
-        return LibrarySingleList.#memories.get(address)
+        return LibraryList.#memories.get(key)
     }
 
     /**
@@ -117,8 +138,12 @@ export default class LibrarySingleList {
         }
     }
 
-    get isLoaded() {
-        return this.#copy.isLoaded
+    get isOpen() {
+        return this.element.hasAttribute('data-is-open')
+    }
+
+    get isBeside() {
+        return this.element.hasAttribute('data-is-beside')
     }
 
     /**
@@ -130,85 +155,60 @@ export default class LibrarySingleList {
         return this.#sections.every(({ count }) => count === 0)
     }
 
-    // MARK: - Loading
-    #start() {
-        const { position } = this
-        const opened = this.element.dataset.libraryOpened
+    // MARK: - Drawing the page
+    /**
+     * Draws the page the browser opened.
+     */
+    start() {
+        const { libraryOpened: opened, libraryPart: part } = this.element.dataset
+        const position = part === undefined ? this.position : this.#drawnTitles
 
-        if (this.isLoaded) {
-            this.#arrange()
+        this.#arrange()
+        this.renderDisplay()
+        this.#render(position)
+
+        if (this.#pages.isReady) {
+            this.element.removeAttribute('data-library-part')
         }
 
-        this.#render(position)
         this.element.removeAttribute('data-library-opened')
 
         if (opened !== undefined && window.scrollY === 0) {
             this.scrollTo(Number(opened))
         }
 
-        this.#resizeObserver.observe(this.element)
-    }
-
-    async #load() {
-        if (!this.isLoaded) {
-            await this.#copy.restore()
-
-            if (this.isLoaded) {
-                this.update()
-            }
-        }
-
-        await this.refresh()
+        this.#resizeObserver.observe(this.items)
     }
 
     /**
-     * Shows what changed since the last visit.
-     *
-     * @param {boolean} isForced
-     */
-    async refresh(isForced = false) {
-        clearTimeout(this.#retryTimer)
-
-        try {
-            const changed = await this.#copy.refresh(isForced)
-
-            if (changed !== null) {
-                this.update(changed)
-            }
-        } catch (error) {
-            console.error('Loading the library failed:', error)
-
-            if (!this.isLoaded && !this.#isDisconnected) {
-                this.#retryTimer = setTimeout(() => this.refresh(), this.#retryDelay)
-            }
-        }
-    }
-
-    /**
-     * Draws the list from the copy.
+     * Draws the titles from the copy.
      *
      * @param {Set} changed
      */
     update(changed = new Set()) {
-        if (this.#isDisconnected || !this.isLoaded) {
+        if (!this.isOpen && !this.isBeside) {
+            this.#changed = new Set([...this.#changed, ...changed])
             return
         }
 
-        const { position } = this
+        const position = this.element.hasAttribute('data-library-part') ? this.#drawnTitles : this.position
 
+        this.element.removeAttribute('data-library-part')
         this.#arrange()
+        this.renderDisplay()
         this.#render(position, changed)
-        this.#library.titlesChanged()
     }
 
     disconnect() {
-        this.#isDisconnected = true
         this.#resizeObserver.disconnect()
-        clearTimeout(this.#retryTimer)
     }
 
     #arrange() {
-        const arranged = this.#copy.arrange(this.#order, this.#matches)
+        if (!this.#pages.isReady) {
+            return
+        }
+
+        const arranged = this.#copy.arrange(this.order, this.#pages.matches)
 
         for (const section of this.#sections) {
             section.slugs = arranged.get(section.status) ?? []
@@ -216,14 +216,157 @@ export default class LibrarySingleList {
         }
     }
 
+    // MARK: - Beside the open list
+    /**
+     * Draws the list beside the open one, where it will be once it opens.
+     *
+     * @param {number} offset
+     */
+    appear(offset) {
+        const { titles = [], offset: leftOffset } = this.place ?? {}
+        const changed = this.#changed
+
+        this.#changed = new Set()
+        this.element.setAttribute('data-is-beside', '')
+        this.offset = titles.length > 0 ? leftOffset : offset
+        this.#arrange()
+        this.renderDisplay()
+        this.#render(titles, changed)
+    }
+
+    /**
+     * The scroll offset the page gets once this list opens.
+     *
+     * @returns {number}
+     */
+    get offset() {
+        return window.scrollY - this.#top
+    }
+
+    set offset(offset) {
+        this.#top = window.scrollY - offset
+        this.element.style.top = `${this.#top}px`
+    }
+
+    /**
+     * Moves the content of the page sideways.
+     *
+     * @param {number} distance
+     */
+    slide(distance) {
+        for (const part of this.element.querySelectorAll(this.#partSelector)) {
+            part.style.transform = `translateX(${distance}px)`
+        }
+    }
+
+    /**
+     * Ends the movement and leaves the side of the open list.
+     */
+    rest() {
+        this.element.removeAttribute('data-is-beside')
+        this.element.style.removeProperty('top')
+
+        for (const part of this.element.querySelectorAll(this.#partSelector)) {
+            part.style.removeProperty('transform')
+        }
+    }
+
+    /**
+     * Opens the list.
+     */
+    open() {
+        this.element.setAttribute('data-is-open', '')
+        this.#resizeObserver.observe(this.items)
+    }
+
+    /**
+     * Remembers where the list is and closes it.
+     */
+    close() {
+        this.place = { titles: this.position, offset: window.scrollY }
+        this.#resizeObserver.disconnect()
+        this.element.removeAttribute('data-is-open')
+    }
+
+    // MARK: - Display
+    /**
+     * Swaps the rows when the list should be drawn in another display.
+     */
+    renderDisplay() {
+        const { library, isReady } = this.#pages
+        const { dataset } = this.element
+        const value = library.displayValue(this)
+
+        if (!isReady || dataset.libraryDisplay === value) {
+            return
+        }
+
+        const previous = new LibraryDisplay(dataset.libraryDisplay)
+        const display = new LibraryDisplay(value, this.#pages.rules)
+
+        dataset.libraryDisplay = value
+
+        if (!display.sharesRows(previous)) {
+            this.#replaceLayout(display)
+        }
+
+        if (display.shownLayout === LibraryDisplay.table) {
+            display.apply(this.items)
+        }
+    }
+
+    #replaceLayout(display) {
+        const isTable = display.shownLayout === LibraryDisplay.table
+
+        this.items.removeAttribute('style')
+        this.items.removeAttribute('data-shows-poster')
+        this.items.toggleAttribute('data-library-table', isTable)
+
+        for (const columns of this.items.querySelectorAll(':scope > [data-library-header], [data-library-section-columns]')) {
+            columns.remove()
+        }
+
+        if (isTable) {
+            this.items.dataset.libraryTable = this.#pages.library.kind
+            this.#addColumns()
+        }
+
+        for (const group of this.items.querySelectorAll('[data-library-group]')) {
+            group.replaceChildren()
+            group.removeAttribute('style')
+            group.toggleAttribute('data-library-grid', !isTable)
+
+            if (!isTable) {
+                group.dataset.libraryGrid = display.shownLayout === LibraryDisplay.compact ? 'compact' : 'wide'
+            }
+        }
+    }
+
+    #addColumns() {
+        if (this.status !== null) {
+            this.items.prepend(this.#pages.newColumns())
+            return
+        }
+
+        for (const { element } of this.#sections) {
+            element.querySelector('[data-library-header]').append(this.#pages.newColumns())
+        }
+    }
+
     // MARK: - Layout
     #render(position, changed = new Set()) {
         const focused = this.element.contains(document.activeElement) ? document.activeElement : null
 
-        this.#width = this.element.getBoundingClientRect().width
-        this.#stickyTop = this.#measureStickyTop()
+        this.#renderEmptyState()
+        this.#renderTypes()
+        this.#width = this.items.getBoundingClientRect().width
+        this.#stickyTop = this.#pages.stickyTop
         this.#collectRows(changed)
-        this.#measureColumns()
+
+        if (!this.isEmpty) {
+            this.#measureColumns()
+        }
+
         this.#layOut()
         this.#restorePosition(position)
         this.#pool.clear()
@@ -233,17 +376,37 @@ export default class LibrarySingleList {
         }
     }
 
+    #renderEmptyState() {
+        const { isEmpty } = this
+        const template = this.element.querySelector('[data-library-empty] > template')
+
+        this.element.toggleAttribute('data-is-empty', isEmpty)
+
+        if (isEmpty && template) {
+            template.replaceWith(template.content.cloneNode(true))
+        }
+    }
+
     /**
-     * Returns how far below the top of the screen the headers are pinned.
-     *
-     * @returns {number}
+     * Lists how many titles there are of each type.
      */
-    #measureStickyTop() {
-        return parseFloat(getComputedStyle(this.element.querySelector('[data-library-header]')).top)
+    #renderTypes() {
+        const label = this.element.querySelector('[data-library-types]')
+
+        if (!label || !this.#copy.isLoaded) {
+            return
+        }
+
+        const counts = this.#copy.typeCounts(this.status)
+
+        label.textContent = Object.entries(this.#pages.typeNames)
+            .filter(([type]) => counts.has(type))
+            .map(([type, name]) => `${counts.get(type)} ${name}`)
+            .join(', ')
     }
 
     #collectRows(changed) {
-        for (const row of this.element.querySelectorAll(this.#itemSelector)) {
+        for (const row of this.items.querySelectorAll(this.#itemSelector)) {
             if (!changed.has(row.dataset.libraryItem)) {
                 this.#pool.set(row.dataset.libraryItem, row)
             }
@@ -251,8 +414,8 @@ export default class LibrarySingleList {
     }
 
     #measureColumns() {
-        const { root } = this.#library
-        const signature = [this.#width, root.dataset.libraryDisplay, root.hasAttribute('data-selecting')].join('|')
+        const { root } = this.#pages.library
+        const signature = [this.#width, this.element.dataset.libraryDisplay, root.hasAttribute('data-selecting')].join('|')
 
         if (this.#memory.signature === signature) {
             return
@@ -260,7 +423,7 @@ export default class LibrarySingleList {
 
         const probe = this.#emptyGroup()
 
-        this.element.append(probe)
+        this.items.append(probe)
         this.#memory.signature = signature
         this.#memory.columnCount = Number(getComputedStyle(probe).getPropertyValue('--library-columns')) || 1
         this.#memory.heights.clear()
@@ -274,7 +437,7 @@ export default class LibrarySingleList {
      * @returns {?number}
      */
     #measureLine() {
-        for (const group of this.element.querySelectorAll('[data-library-group]')) {
+        for (const group of this.items.querySelectorAll('[data-library-group]')) {
             const { height } = group.getBoundingClientRect()
 
             if (height > 0 && group.childElementCount > 0 && group.style.height === '') {
@@ -292,7 +455,7 @@ export default class LibrarySingleList {
     #layOut() {
         const { columnCount } = this.#memory
         const size = Math.ceil(this.#groupSize / columnCount) * columnCount
-        const heights = new Map([...this.element.querySelectorAll('[data-library-group]')]
+        const heights = new Map([...this.items.querySelectorAll('[data-library-group]')]
             .filter((group) => group.style.height === '')
             .map((group) => [group, group.getBoundingClientRect().height]))
 
@@ -319,7 +482,7 @@ export default class LibrarySingleList {
             }
         }
 
-        this.#strip.render(new Set(this.#sections.filter(({ count }) => count > 0).map(({ status }) => status)))
+        this.#strip?.render(new Set(this.#sections.filter(({ count }) => count > 0).map(({ status }) => status)))
     }
 
     /**
@@ -371,7 +534,7 @@ export default class LibrarySingleList {
     }
 
     #emptyGroup() {
-        const group = this.element.querySelector('[data-library-group]').cloneNode(false)
+        const group = this.items.querySelector('[data-library-group]').cloneNode(false)
 
         group.removeAttribute('style')
 
@@ -380,6 +543,11 @@ export default class LibrarySingleList {
 
     #renderHeader(section) {
         const label = section.element.querySelector('[data-library-section-count]')
+
+        if (!label) {
+            return
+        }
+
         const isFolded = this.#memory.folded.has(section.status)
 
         section.element.hidden = section.count === 0
@@ -390,7 +558,7 @@ export default class LibrarySingleList {
     }
 
     #onResize() {
-        const { width } = this.element.getBoundingClientRect()
+        const { width } = this.items.getBoundingClientRect()
 
         if (width > 0 && width !== this.#width) {
             this.settle()
@@ -402,10 +570,6 @@ export default class LibrarySingleList {
      * Draws the titles near the screen.
      */
     draw() {
-        if (this.#isDisconnected) {
-            return
-        }
-
         for (let pass = 0; pass < this.#maximumPasses; pass++) {
             if (!this.#drawGroups()) {
                 break
@@ -423,6 +587,7 @@ export default class LibrarySingleList {
      * @returns {boolean}
      */
     #drawGroups() {
+        const margin = this.isOpen ? this.#margin : 0
         const additions = []
         const removals = []
 
@@ -431,11 +596,11 @@ export default class LibrarySingleList {
 
             for (const group of section.groups) {
                 const bottom = top + group.height
-                const distance = Math.max(-this.#margin - bottom, top - window.innerHeight - this.#margin)
+                const distance = Math.max(-margin - bottom, top - window.innerHeight - margin)
 
                 if (distance <= 0 && !group.isFilled) {
                     additions.push({ section, group, isAbove: Math.round(bottom) <= this.#stickyTop })
-                } else if (group.isFilled && this.isLoaded && distance > this.#keptGroups * group.height && !this.#isKept(group)) {
+                } else if (group.isFilled && this.#pages.isReady && distance > this.#keptGroups * group.height && !this.#isKept(group)) {
                     removals.push(group)
                 }
 
@@ -476,15 +641,16 @@ export default class LibrarySingleList {
             group.element.style.height = ''
         }
 
-        this.#library.rowsAdded(rows)
+        this.#pages.library.rowsAdded(rows)
 
         return group.isComplete
     }
 
     #newRow(slug) {
         const title = this.#copy.title(slug)
+        const { shownLayout, titles } = new LibraryDisplay(this.element.dataset.libraryDisplay)
 
-        return title === null ? null : this.#rows.create(title, this.#copy.images)
+        return title === null ? null : this.#pages.rows(shownLayout).create(title, this.#copy.images, titles)
     }
 
     #numberRows(section, group) {
@@ -513,26 +679,55 @@ export default class LibrarySingleList {
             this.#memory.lineHeight ??= height / this.#lineCount(group.count)
         }
 
-        if (Math.abs(shift) >= 1) {
-            window.scrollBy({ top: shift, behavior: 'instant' })
-        }
+        this.#scrollBy(shift)
     }
 
     // MARK: - Position
     /**
-     * The titles on screen and where they are.
+     * Scrolls the page, or moves a list that is beside the open one.
+     *
+     * @param {number} distance
+     */
+    #scrollBy(distance) {
+        if (Math.abs(distance) < 1) {
+            return
+        }
+
+        if (this.isOpen) {
+            window.scrollBy({ top: distance, behavior: 'instant' })
+        } else {
+            this.offset += distance
+        }
+    }
+
+    /**
+     * The titles on screen, or the last one below the end of the list, and where they are.
      *
      * @returns {Object[]}
      */
     get position() {
-        if (this.element.getBoundingClientRect().top >= this.#stickyTop) {
+        const { stickyTop } = this.#pages
+
+        if (this.items.getBoundingClientRect().top >= stickyTop) {
             return []
         }
 
-        return [...this.element.querySelectorAll(this.#itemSelector)]
+        const titles = this.#drawnTitles
+        const shown = titles.filter(({ top, bottom }) => bottom > stickyTop && top < window.innerHeight)
+
+        return shown.length > 0 ? shown : titles.slice(-1)
+    }
+
+    /**
+     * The titles on the page and where they are.
+     *
+     * @returns {Object[]}
+     */
+    get #drawnTitles() {
+        return [...this.items.querySelectorAll(this.#itemSelector)]
             .map((row) => ({ slug: row.dataset.libraryItem, rect: row.getBoundingClientRect() }))
-            .filter(({ rect }) => rect.height > 0 && rect.bottom > this.#stickyTop && rect.top < window.innerHeight)
-            .map(({ slug, rect }) => ({ slug, top: rect.top }))
+            .filter(({ rect }) => rect.height > 0)
+            .map(({ slug, rect }) => ({ slug, top: rect.top, bottom: rect.bottom }))
     }
 
     /**
@@ -587,11 +782,7 @@ export default class LibrarySingleList {
             const row = [...group.element.children].find((row) => row.dataset.libraryItem === slug)
 
             if (row) {
-                const shift = row.getBoundingClientRect().top - top
-
-                if (Math.abs(shift) >= 1) {
-                    window.scrollBy({ top: shift, behavior: 'instant' })
-                }
+                this.#scrollBy(row.getBoundingClientRect().top - top)
 
                 return true
             }
@@ -644,7 +835,7 @@ export default class LibrarySingleList {
         }
 
         this.draw()
-        this.#library.titlesChanged()
+        this.#pages.library.titlesChanged()
     }
 
     // MARK: - Titles
@@ -670,7 +861,7 @@ export default class LibrarySingleList {
      * @returns {string[]}
      */
     texts(column) {
-        const slugs = this.#sections.flatMap(({ slugs }) => slugs)
+        const slugs = this.#sections.flatMap(({ slugs }) => slugs).filter((slug) => this.#copy.has(slug))
 
         return [...new Set(slugs.map((slug) => LibraryRow.text(this.#copy.title(slug), column)))]
     }

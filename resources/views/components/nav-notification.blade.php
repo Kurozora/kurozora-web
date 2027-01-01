@@ -8,6 +8,7 @@
     wire:navigate
     aria-label="{{ __('Notifications') }}"
     title="{{ __('Notifications') }}"
+    data-needs-connection
     @auth data-nav-notification="{{ auth()->id() }}" data-release-reminders-ask @endauth
 >
     <span

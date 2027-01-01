@@ -47,6 +47,10 @@
         <div class="absolute bottom-0 left-0 right-0 z-10">
             <x-edge-blur class="rounded-b-xl" edge="bottom" :tint="false" height="80px" solid-height="72px" surface="sidebar" />
 
+            @auth
+                <p class="absolute top-0 left-4 text-xs text-secondary pointer-events-none" data-library-sync-label hidden>{{ __('Syncing…') }}</p>
+            @endauth
+
             <x-dropdown align="top" width="48" content-classes="left-4 bg-secondary" class="left-4">
                 <x-slot:trigger>
                     <button class="flex items-center w-full pl-4 pt-4 pr-4 pb-4">

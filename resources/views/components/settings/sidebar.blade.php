@@ -34,6 +34,7 @@
                         :href="$user ? route('profile.settings.account') : route('sign-in')"
                         :active="$active === 'account'"
                         :data-settings-row="$user ? 'account' : null"
+                        wire:navigate
                     >
                         <x-user.avatar class="w-10" :user="$user" />
 

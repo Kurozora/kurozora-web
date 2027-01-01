@@ -1,42 +1,15 @@
+import LibraryDatabase from './LibraryDatabase'
+
 export default class LibraryCopyStorage {
-    static #databaseName = 'library-copies'
     static #storeName = 'copies'
-    static #accountKey = 'libraryCopiesAccount'
-
-    static #open() {
-        return new Promise((resolve, reject) => {
-            const request = indexedDB.open(this.#databaseName, 1)
-
-            request.onupgradeneeded = () => request.result.createObjectStore(this.#storeName)
-            request.onsuccess = () => resolve(request.result)
-            request.onerror = () => reject(request.error)
-        })
-    }
-
-    static async #perform(mode, work) {
-        const database = await this.#open()
-
-        try {
-            return await new Promise((resolve, reject) => {
-                const transaction = database.transaction(this.#storeName, mode)
-                const request = work(transaction.objectStore(this.#storeName))
-
-                transaction.oncomplete = () => resolve(request.result)
-                transaction.onerror = () => reject(transaction.error)
-                transaction.onabort = () => reject(transaction.error)
-            })
-        } finally {
-            database.close()
-        }
-    }
 
     /**
      * The slug of the signed-in account.
      *
-     * @returns {?string}
+     * @returns {string}
      */
     static get account() {
-        return document.querySelector('[data-sidebar-script]')?.dataset.sidebarAccount ?? null
+        return document.querySelector('[data-library-sync]')?.dataset.librarySync ?? ''
     }
 
     /**
@@ -47,7 +20,11 @@ export default class LibraryCopyStorage {
      */
     static async read(key) {
         try {
-            return await this.#perform('readonly', (store) => store.get(key)) ?? null
+            return await LibraryDatabase.perform(this.#storeName, 'readonly', (store, resolve) => {
+                const request = store.get([this.account, key])
+
+                request.onsuccess = () => resolve(request.result)
+            }) ?? null
         } catch (error) {
             console.error('Reading the saved library failed:', error)
             return null
@@ -62,23 +39,30 @@ export default class LibraryCopyStorage {
      */
     static async write(key, copy) {
         try {
-            localStorage.setItem(this.#accountKey, this.account)
-            await this.#perform('readwrite', (store) => store.put(copy, key))
+            await LibraryDatabase.perform(this.#storeName, 'readwrite', (store) => store.put(copy, [this.account, key]))
         } catch (error) {
             console.error('Saving the library failed:', error)
         }
     }
 
     /**
-     * Deletes the copies another account left behind.
+     * Deletes the copies other accounts left behind.
      */
-    static forgetOtherAccounts() {
+    static async forgetOthers() {
         const { account } = this
-        const savedAccount = localStorage.getItem(this.#accountKey)
 
-        if (account !== null && savedAccount !== null && savedAccount !== account) {
-            localStorage.removeItem(this.#accountKey)
-            indexedDB.deleteDatabase(this.#databaseName)
+        try {
+            await LibraryDatabase.perform(this.#storeName, 'readwrite', (store) => {
+                const request = store.getAllKeys()
+
+                request.onsuccess = () => {
+                    for (const key of request.result.filter(([keyAccount]) => keyAccount !== account)) {
+                        store.delete(key)
+                    }
+                }
+            })
+        } catch (error) {
+            console.error('Deleting the saved libraries failed:', error)
         }
     }
 }

@@ -3,7 +3,7 @@
                 <ul class="space-y-3 ml-4 mr-4 mb-4">
                     @foreach ($phraseSuggestions as $phraseSuggestion)
                         <li>
-                            <a href="{{ route('search.index', ['q' => $phraseSuggestion]) }}" class="flex items-center gap-2 text-sm text-primary hover:text-tint transition ease-in-out duration-150">
+                            <a href="{{ route('search.index', ['q' => $phraseSuggestion]) }}" class="flex items-center gap-2 text-sm text-primary hover:text-tint transition ease-in-out duration-150" wire:navigate>
                                 @svg('magnifyingglass', 'fill-current text-secondary shrink-0', ['width' => '14'])
                                 <span>{{ $phraseSuggestion }}</span>
                             </a>

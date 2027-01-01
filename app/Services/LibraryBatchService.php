@@ -2,10 +2,12 @@
 
 namespace App\Services;
 
+use App\Enums\UserLibraryKind;
 use App\Enums\UserLibraryStatus;
 use App\Jobs\EvaluateAchievementsJob;
 use App\Models\User;
 use App\Models\UserLibrary;
+use App\Support\UserLibraryTouch;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -24,6 +26,52 @@ class LibraryBatchService
      * @var int MAXIMUM_ATTEMPTS
      */
     const int MAXIMUM_ATTEMPTS = 3;
+
+    /**
+     * The titles with the given slugs that are in a user's library.
+     *
+     * @param User     $user
+     * @param int      $kind
+     * @param string[] $slugs
+     *
+     * @return Collection
+     */
+    public function titles(User $user, int $kind, array $slugs): Collection
+    {
+        $modelClass = UserLibraryKind::modelClass($kind);
+
+        return $modelClass::withoutGlobalScopes()
+            ->with(['genres', 'media', 'mediaStat', 'translation'])
+            ->whereIn('slug', $slugs)
+            ->whereIn('id', UserLibrary::where('user_id', '=', $user->id)
+                ->where('trackable_type', '=', $modelClass)
+                ->select('trackable_id'))
+            ->get();
+    }
+
+    /**
+     * Adds titles to a user's library.
+     *
+     * @param User              $user
+     * @param Collection        $models
+     * @param UserLibraryStatus $status
+     *
+     * @return void
+     */
+    public function add(User $user, Collection $models, UserLibraryStatus $status): void
+    {
+        if ($models->isEmpty()) {
+            return;
+        }
+
+        $user->withSingleStateBump(fn () => DB::transaction(function () use ($user, $models, $status) {
+            $user->track($models, $status);
+
+            if (UserLibraryStatus::enablesRemindersByDefault($status->value)) {
+                $user->remind($models);
+            }
+        }, self::MAXIMUM_ATTEMPTS));
+    }
 
     /**
      * Moves titles in a user's library to a status.
@@ -177,6 +225,39 @@ class LibraryBatchService
 
             $user->bumpStateVersion();
         }, self::MAXIMUM_ATTEMPTS);
+    }
+
+    /**
+     * Rates titles in a user's library and returns why a title can't be rated.
+     *
+     * @param User       $user
+     * @param Collection $models
+     * @param float      $rating
+     *
+     * @return string|null
+     */
+    public function rate(User $user, Collection $models, float $rating): ?string
+    {
+        foreach ($models as $model) {
+            $restriction = $model->ratingRestrictionFor($user);
+
+            if ($restriction !== null) {
+                return $restriction;
+            }
+
+            DB::transaction(function () use ($user, $model, $rating) {
+                $user->mediaRatings()->updateOrCreate([
+                    'model_id' => $model->id,
+                    'model_type' => $model->getMorphClass(),
+                ], [
+                    'rating' => $rating,
+                ]);
+
+                UserLibraryTouch::touch($user->id, $model->getMorphClass(), $model->id);
+            }, self::MAXIMUM_ATTEMPTS);
+        }
+
+        return null;
     }
 
     /**

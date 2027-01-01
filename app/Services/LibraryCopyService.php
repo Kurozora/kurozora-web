@@ -55,11 +55,11 @@ class LibraryCopyService
     ];
 
     /**
-     * The owner of the library.
+     * The owner of the library, or null when a browser keeps it.
      *
-     * @var User $owner
+     * @var User|null $owner
      */
-    protected User $owner;
+    protected ?User $owner;
 
     /**
      * The user looking at the library.
@@ -83,13 +83,13 @@ class LibraryCopyService
     protected string $modelClass;
 
     /**
-     * Creates a copy of a user's library for the visitor looking at it.
+     * Creates a copy of a library for the visitor looking at it.
      *
-     * @param User      $owner
+     * @param User|null $owner
      * @param User|null $viewer
      * @param int       $kind
      */
-    public function __construct(User $owner, ?User $viewer, int $kind)
+    public function __construct(?User $owner, ?User $viewer, int $kind)
     {
         $this->owner = $owner;
         $this->viewer = $viewer;
@@ -98,24 +98,99 @@ class LibraryCopyService
     }
 
     /**
+     * The address of the titles in a user's library of a kind.
+     *
+     * @param User $user
+     * @param int  $kind
+     *
+     * @return string
+     */
+    public static function titlesURL(User $user, int $kind): string
+    {
+        return match ($kind) {
+            UserLibraryKind::Anime => route('profile.anime.library.titles', $user, false),
+            UserLibraryKind::Manga => route('profile.manga.library.titles', $user, false),
+            UserLibraryKind::Novel => route('profile.novels.library.titles', $user, false),
+            UserLibraryKind::Game => route('profile.games.library.titles', $user, false),
+            UserLibraryKind::LiveAction => route('profile.live-action.library.titles', $user, false),
+        };
+    }
+
+    /**
+     * The address of a user's library of a kind, or of the one the browser keeps for guests.
+     *
+     * @param User|null $user
+     * @param int       $kind
+     *
+     * @return string
+     */
+    public static function pageURL(?User $user, int $kind): string
+    {
+        return match ($kind) {
+            UserLibraryKind::Anime => $user ? route('profile.anime.library', $user, false) : route('animelist', absolute: false),
+            UserLibraryKind::Manga => $user ? route('profile.manga.library', $user, false) : route('mangalist', absolute: false),
+            UserLibraryKind::Novel => $user ? route('profile.novels.library', $user, false) : route('novellist', absolute: false),
+            UserLibraryKind::Game => $user ? route('profile.games.library', $user, false) : route('gamelist', absolute: false),
+            UserLibraryKind::LiveAction => $user ? route('profile.live-action.library', $user, false) : route('liveactionlist', absolute: false),
+        };
+    }
+
+    /**
+     * The number of titles in the library.
+     *
+     * @return int
+     */
+    public function total(): int
+    {
+        return $this->query()->count();
+    }
+
+    /**
+     * What changed in the library since the given time.
+     *
+     * @param Carbon $since
+     * @param bool   $includesSchedules
+     *
+     * @return array
+     */
+    public function changes(Carbon $since, bool $includesSchedules): array
+    {
+        $removals = UserLibrary::onlyTrashed()
+            ->where('user_id', '=', $this->owner->id)
+            ->where('trackable_type', '=', $this->modelClass)
+            ->where('deleted_at', '>=', $since)
+            ->select('trackable_id');
+
+        return $this->part(1, $since, $includesSchedules) + [
+            'removed' => $this->modelClass::withoutGlobalScopes()
+                ->whereIn('id', $removals)
+                ->pluck('slug')
+                ->all(),
+        ];
+    }
+
+    /**
      * A part of the library, or the titles that changed since the given time.
      *
      * @param int         $part
      * @param Carbon|null $since
+     * @param bool        $includesSchedules
      *
      * @return array
      */
-    public function part(int $part, ?Carbon $since = null): array
+    public function part(int $part, ?Carbon $since = null, bool $includesSchedules = true): array
     {
         $syncedAt = now()->subSecond()->timestamp;
         $library = UserLibrary::TABLE_NAME;
         $titles = $this->modelClass::TABLE_NAME;
-        $total = $this->query()->count();
+        $total = $this->total();
         $rows = $this->query()
-            ->when($since, function (QueryBuilder $query, Carbon $since) use ($library, $titles) {
-                $query->where(function (QueryBuilder $query) use ($library, $titles, $since) {
+            ->when($since, function (QueryBuilder $query, Carbon $since) use ($library, $titles, $includesSchedules) {
+                $query->where(function (QueryBuilder $query) use ($library, $titles, $since, $includesSchedules) {
                     $query->where($library . '.updated_at', '>=', $since)
-                        ->orWhereIn($titles . '.status_id', self::SCHEDULED_STATUSES);
+                        ->when($includesSchedules, function (QueryBuilder $query) use ($titles) {
+                            $query->orWhereIn($titles . '.status_id', self::SCHEDULED_STATUSES);
+                        });
                 });
             })
             ->orderBy($library . '.id')
@@ -135,6 +210,28 @@ class LibraryCopyService
             'total' => $total,
             'parts' => $since === null ? (int) ceil($total / self::PART_SIZE) : ($isPartial ? 2 : 1),
             'syncedAt' => $syncedAt,
+            'images' => $this->imageAddresses(),
+            'titles' => $this->columns($rows),
+        ];
+    }
+
+    /**
+     * The titles a browser keeps.
+     *
+     * @param string[] $slugs
+     *
+     * @return array
+     */
+    public function titles(array $slugs): array
+    {
+        $titles = $this->modelClass::TABLE_NAME;
+        $rows = $this->modelClass::whereIn($titles . '.slug', $slugs)
+            ->orderBy($titles . '.id')
+            ->toBase()
+            ->get(array_map(fn (string $column) => $titles . '.' . $column, $this->titleColumns()));
+
+        return [
+            'syncedAt' => now()->timestamp,
             'images' => $this->imageAddresses(),
             'titles' => $this->columns($rows),
         ];
@@ -276,7 +373,7 @@ class LibraryCopyService
         $banners = $this->images($keys, MediaCollection::Banner);
         $averages = $this->averages($keys);
         $schedules = $this->schedules($rows);
-        $favorites = $this->marks(UserFavorite::query(), 'favorable');
+        $favorites = $this->owner === null ? [] : $this->marks(UserFavorite::query(), 'favorable');
         $reminders = $this->isOwner() ? $this->marks(UserReminder::query(), 'remindable') : [];
         $ratings = $this->ratings($this->owner);
         $fields = [];
@@ -287,9 +384,6 @@ class LibraryCopyService
                 'slug' => $row->slug,
                 'title' => $translations[$key]->title ?? $row->original_title,
                 'tagline' => $translations[$key]->tagline ?? null,
-                'status' => (int) $row->library_status,
-                'added' => $this->timestamp($row->library_created_at),
-                'updated' => $this->timestamp($row->library_updated_at),
                 'favorite' => (int) isset($favorites[$key]),
                 'rating' => (float) ($ratings[$key] ?? 0),
                 'type' => $this->typeName((int) $row->media_type_id),
@@ -311,6 +405,12 @@ class LibraryCopyService
                 'poster' => $posters[$key] ?? null,
                 'banner' => $banners[$key] ?? null,
             ];
+
+            if ($this->owner !== null) {
+                $values['status'] = (int) $row->library_status;
+                $values['added'] = $this->timestamp($row->library_created_at);
+                $values['updated'] = $this->timestamp($row->library_updated_at);
+            }
 
             if ($this->isOwner()) {
                 $values['hidden'] = (int) $row->library_is_hidden;
@@ -668,6 +768,6 @@ class LibraryCopyService
      */
     protected function isOwner(): bool
     {
-        return $this->owner->id === $this->viewer?->id;
+        return $this->owner !== null && $this->owner->id === $this->viewer?->id;
     }
 }

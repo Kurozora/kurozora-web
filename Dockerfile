@@ -17,6 +17,7 @@ RUN npm ci
 
 # Copy the source files Vite needs to build (resources, configs, public assets)
 COPY resources ./resources
+COPY lang ./lang
 COPY public ./public
 COPY vite.config.js postcss.config.cjs tailwind.config.cjs ./
 

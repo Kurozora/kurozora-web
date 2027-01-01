@@ -74,7 +74,7 @@
                 </x-menu.submenu>
             @endif
 
-            @if ($display->layout->is(LibraryLayout::Table))
+            <div role="none" data-library-options="{{ LibraryLayout::Table }}" @if ($display->layout->isNot(LibraryLayout::Table)) hidden @endif>
                 <x-menu.submenu icon="slider_horizontal_3" :label="__('View Options')" is-menu>
                     <div data-keeps-menu-open>
                         <x-library.option role="menuitemcheckbox" icon="photo" :label="__('Show Poster')" :is-selected="$display->showsPoster" data-library-poster />
@@ -96,7 +96,9 @@
                     <x-hr class="my-1" />
                     <x-menu.item class="text-red-500" role="menuitem" icon="arrow_uturn_backward" data-library-reset>{{ __('Reset to Default') }}</x-menu.item>
                 </x-menu.submenu>
-            @elseif ($display->layout->is(LibraryLayout::Compact))
+            </div>
+
+            <div role="none" data-library-options="{{ LibraryLayout::Compact }}" @if ($display->layout->isNot(LibraryLayout::Compact)) hidden @endif>
                 <x-menu.submenu icon="slider_horizontal_3" :label="__('View Options')" is-menu>
                     @foreach (LibraryTitleVisibility::getInstances() as $titleVisibility)
                         <x-library.option
@@ -108,22 +110,23 @@
                         />
                     @endforeach
                 </x-menu.submenu>
-            @endif
+            </div>
 
-            @if ($isOwner || !$display->layout->in([LibraryLayout::Detailed, LibraryLayout::List]))
+            <div role="none" @unless ($isOwner) data-library-options="{{ LibraryLayout::Table }} {{ LibraryLayout::Compact }}" @if ($display->layout->in([LibraryLayout::Detailed, LibraryLayout::List])) hidden @endif @endunless>
                 <x-hr class="my-1" />
-            @endif
+            </div>
 
-            <x-menu.item role="menuitem" icon="heart_circle" :href="$favoritesURL" :new-tab="false" wire:navigate>{{ __('Favorites') }}</x-menu.item>
+            <x-menu.item role="menuitem" icon="heart_circle" :href="$favoritesURL" :new-tab="false" wire:navigate data-navigation-link>{{ __('Favorites') }}</x-menu.item>
 
             @if ($isOwner)
-                <x-menu.item role="menuitem" icon="bell_circle" :href="$remindersURL" :new-tab="false" wire:navigate>{{ __('Reminders') }}</x-menu.item>
-                <x-menu.item role="menuitem" icon="book_closed_circle" :href="route('journal.index')" :new-tab="false" wire:navigate>{{ __('Journal') }}</x-menu.item>
+                <x-menu.item role="menuitem" icon="bell_circle" :href="$remindersURL" :new-tab="false" wire:navigate data-navigation-link>{{ __('Reminders') }}</x-menu.item>
+                <x-menu.item role="menuitem" icon="book_closed_circle" :href="route('journal.index')" :new-tab="false" wire:navigate data-navigation-link>{{ __('Journal') }}</x-menu.item>
             @endif
 
             <x-menu.item
                 role="menuitem"
                 icon="square_and_arrow_up_fill"
+                data-needs-connection
                 data-library-share="{{ $shareUrl }}"
                 data-library-share-item="{{ \App\Enums\ShareCardKind::Library . '.' . $user->slug }}"
                 data-library-share-kind="{{ $kind instanceof \App\Enums\UserLibraryKind ? $kind->value : $kind }}"

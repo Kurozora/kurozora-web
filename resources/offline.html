@@ -25,12 +25,33 @@
     <body class="app-theme bg-primary text-primary">
         <main class="flex flex-col gap-4 max-w-7xl mx-auto pl-4 pr-4 pb-6 h-full w-full justify-center items-center text-center sm:px-6">
             <img class="w-48 pointer-events-none" src="/images/illustrations/no_signal.webp" alt="" />
-            <h1 class="text-lg font-bold">Network Unavailable</h1>
-            <p>You must connect to a Wi-Fi network or have a cellular data plan to use Kurozora.</p>
+            <h1 class="text-lg font-bold" data-text="title">You're Offline</h1>
+            <p data-text="message">Connect to the internet to see this.</p>
+
+            <div class="flex items-center justify-center gap-2">
+                <button class="inline-flex items-center justify-center gap-1 pl-2 pr-2 pt-1 pb-1 h-8 border border-transparent text-xs font-semibold rounded-full transition ease-in-out duration-150 bg-secondary shadow-md hover:bg-tertiary" type="button" data-text="retry">Try Again</button>
+                <a class="inline-flex items-center justify-center gap-1 pl-2 pr-2 pt-1 pb-1 h-8 border border-transparent text-xs font-semibold rounded-full transition ease-in-out duration-150 bg-tint btn-text-tinted shadow-md hover:bg-tint-800" href="/library" data-text="library" hidden>Library</a>
+            </div>
         </main>
 
         <script>
-            window.addEventListener('online', () => location.reload());
+            (() => {
+                const texts = __OFFLINE_TEXTS__;
+                const { language: savedLanguage, signature } = JSON.parse(localStorage.getItem('libraryOffline') ?? '{}');
+                const languages = [savedLanguage, ...navigator.languages.map((language) => language.split('-')[0])];
+                const language = languages.find((language) => language in texts) ?? 'en';
+
+                document.documentElement.lang = language;
+                document.title = texts[language].title;
+
+                for (const element of document.querySelectorAll('[data-text]')) {
+                    element.textContent = texts[language][element.dataset.text];
+                }
+
+                document.querySelector('a').hidden = signature === undefined;
+                document.querySelector('button').addEventListener('click', () => location.reload());
+                window.addEventListener('online', () => location.reload());
+            })();
         </script>
     </body>
 </html>

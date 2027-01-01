@@ -63,6 +63,17 @@ export default class LocalLibrary {
     }
 
     /**
+     * Returns the status and the added date of the titles of a kind by slug.
+     */
+    async titles(kind) {
+        await this.#pending
+
+        return new Map([...this.#entries.values()]
+            .filter((entry) => this.#kinds.indexOf(entry.libraryKind) === kind)
+            .map((entry) => [entry.slug, { status: Number(entry.libraryCategory), added: entry.creationDate }]))
+    }
+
+    /**
      * Returns the number of titles by kind and status.
      */
     counts() {

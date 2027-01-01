@@ -10,6 +10,7 @@
         href="{{ $paginator->nextPageUrl() }}"
         tabindex="-1"
         aria-hidden="true"
+        wire:navigate
         data-load-more
         x-init="{{ $removesEarlierSentinels }}"
         wire:intersect.once.margin.50%.0px="{{ $action }}"

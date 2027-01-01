@@ -58,9 +58,10 @@ export default class LibraryRow {
      *
      * @param {Object} title
      * @param {Object} images
+     * @param {number} titleVisibility
      * @returns {HTMLElement}
      */
-    create(title, images) {
+    create(title, images, titleVisibility) {
         const row = this.#source.cloneNode(true)
 
         row.dataset.libraryItem = title.slug
@@ -68,6 +69,8 @@ export default class LibraryRow {
         this.#fillLink(row, title)
         this.#fillImages(row, title, images)
         this.#fillTexts(row, title)
+        this.#fillCompactTitle(row, title, titleVisibility)
+        this.#fillCountdown(row, title)
         LibraryRow.renderRating(row, title.rating)
 
         for (const state of ['favorite', 'reminder', 'hidden']) {
@@ -113,19 +116,31 @@ export default class LibraryRow {
         }
     }
 
-    #fillImage(image, [path, version, color, wideColor, width, copies], addresses) {
+    /**
+     * Returns the address of an image that follows a pattern.
+     *
+     * @param {Array} media
+     * @param {string} pattern
+     * @returns {string}
+     */
+    static imageAddress([path, version], pattern) {
         const [directory, file] = path.split('/')
         const extensionStart = file.lastIndexOf('.')
-        const address = (pattern) => pattern
+
+        return pattern
             .replace('__directory__', () => directory)
             .replace('__name__', () => file.slice(0, extensionStart))
             .replace('__extension__', () => file.slice(extensionStart + 1))
             .replace('__version__', () => version)
+    }
+
+    #fillImage(image, media, addresses) {
+        const [, , color, wideColor, width, copies] = media
         const sources = copies
-            .map((copyWidth, index) => copyWidth > 0 ? `${address(addresses.copies[index])} ${copyWidth}w` : null)
+            .map((copyWidth, index) => copyWidth > 0 ? `${LibraryRow.imageAddress(media, addresses.copies[index])} ${copyWidth}w` : null)
             .filter((source) => source !== null)
 
-        image.dataset.src = address(addresses.full)
+        image.dataset.src = LibraryRow.imageAddress(media, addresses.full)
 
         if (sources.length > 0) {
             image.dataset.srcset = [...sources, `${image.dataset.src} ${width}w`].join(', ')
@@ -157,19 +172,16 @@ export default class LibraryRow {
         for (const label of row.querySelectorAll('[data-library-text]')) {
             label.textContent = LibraryRow.text(title, Number(label.closest('[data-column]').dataset.column))
         }
-
-        this.#fillCompactTitle(row, title)
-        this.#fillCountdown(row, title)
     }
 
-    #fillCompactTitle(row, title) {
+    #fillCompactTitle(row, title, titleVisibility) {
         const label = row.querySelector('[data-shown-with]')
 
         if (!label) {
             return
         }
 
-        const isShown = JSON.parse(label.dataset.shownWith)[Number(title.poster !== null)]
+        const isShown = JSON.parse(label.dataset.shownWith)[titleVisibility][Number(title.poster !== null)]
 
         delete label.dataset.shownWith
         LibraryRow.link(row).toggleAttribute('title', !isShown)

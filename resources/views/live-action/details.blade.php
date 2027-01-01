@@ -114,7 +114,8 @@
 
                                 <div
                                     class="flex gap-2"
-                                    x-data="titleActions({{ Js::from(['type' => $liveAction->getMorphClass(), 'id' => $liveAction->id, 'tracking' => $isTracking, 'favorited' => $isFavorited, 'reminded' => $isReminded]) }})"
+                                    x-data="titleActions({{ Js::from(['type' => $liveAction->getMorphClass(), 'id' => $liveAction->id, 'slug' => $liveAction->slug, 'kind' => \App\Enums\UserLibraryKind::fromTitle($liveAction), 'tracking' => $isTracking, 'favorited' => $isFavorited, 'reminded' => $isReminded]) }})"
+                                    x-on:kurozora:library-changed.window="readSynced($event.detail)"
                                     x-on:library-updated.window="syncLibrary($event.detail)"
                                     x-on:title-favorited.window="syncFavorite($event.detail)"
                                     x-on:title-reminded.window="syncReminder($event.detail)"

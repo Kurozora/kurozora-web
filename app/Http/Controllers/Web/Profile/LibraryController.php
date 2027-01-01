@@ -24,6 +24,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 
 class LibraryController extends Controller
 {
@@ -56,7 +57,6 @@ class LibraryController extends Controller
             UserLibraryKind::Novel => to_route('profile.novels.library', $data),
             UserLibraryKind::Game => to_route('profile.games.library', $data),
             UserLibraryKind::LiveAction => to_route('profile.live-action.library', $data),
-
         };
     }
 
@@ -91,7 +91,6 @@ class LibraryController extends Controller
             UserLibraryKind::Novel => to_route('profile.novels.library', $data),
             UserLibraryKind::Game => to_route('profile.games.library', $data),
             UserLibraryKind::LiveAction => to_route('profile.live-action.library', $data),
-
             default => to_route('profile.anime.library', $data),
         };
     }
@@ -127,64 +126,43 @@ class LibraryController extends Controller
         $viewMode = $this->viewMode($request, $user, $kind);
         $listStatus = $viewMode->is(LibraryViewMode::SingleList) ? null : $status->value;
 
-        $filters = $this->searchFilters($kind);
-        unset($filters['library_status']);
-
-        $defaultOrder = auth()->id() === $user?->id && !$request->has('order')
-            ? $this->defaultOrder($request, $kind, $listStatus)
-            : null;
-
-        if ($defaultOrder) {
-            $request->merge(['order' => $defaultOrder]);
-        }
-
-        $criteria = SearchCriteria::fromRequest(
-            $request,
-            filters: $filters,
-            orders: $user ? OrderOptions::library($modelClass) : $modelClass::webSearchOrders(),
+        $isOwner = $user !== null && auth()->id() === $user->id;
+        $statuses = UserLibraryStatus::titles($kind);
+        $pages = array_map(
+            fn (?int $pageStatus) => $this->page($request, $user, $kind, $pageStatus),
+            $listStatus === null ? [null] : array_keys($statuses),
         );
+        $openPage = array_find($pages, fn (array $page) => $page['status'] === $listStatus);
 
-        $query = $request->safe()->except('page');
-
-        if ($defaultOrder) {
-            $query['order'] = $defaultOrder;
-        }
-
-        if ($listStatus === null) {
-            unset($query['perPage']);
-            $query['order'] = $criteria->isOrdering() ? $query['order'] : ['updated_at' => 'desc'];
-        }
-
-        $listName = $listStatus === null ? 'library' : $statusSlug . ' library';
         $copy = match ($kind) {
             UserLibraryKind::Anime => [
                 'title' => __('Anime Library'),
                 'randomUrl' => $user ? route('profile.anime.library.random', $user) : route('anime.details', '__key__', false),
-                'randomLabel' => 'random anime from ' . $listName,
+                'randomLabel' => 'random anime from library',
                 'canonicalUrl' => $user ? route('profile.anime.library', $user) : route('animelist'),
             ],
             UserLibraryKind::Manga => [
                 'title' => __('Manga Library'),
                 'randomUrl' => $user ? route('profile.manga.library.random', $user) : route('manga.details', '__key__', false),
-                'randomLabel' => 'random manga from ' . $listName,
+                'randomLabel' => 'random manga from library',
                 'canonicalUrl' => $user ? route('profile.manga.library', $user) : route('mangalist'),
             ],
             UserLibraryKind::Novel => [
                 'title' => __('Novel Library'),
                 'randomUrl' => $user ? route('profile.novels.library.random', $user) : route('novels.details', '__key__', false),
-                'randomLabel' => 'random novel from ' . $listName,
+                'randomLabel' => 'random novel from library',
                 'canonicalUrl' => $user ? route('profile.novels.library', $user) : route('novellist'),
             ],
             UserLibraryKind::Game => [
                 'title' => __('Game Library'),
                 'randomUrl' => $user ? route('profile.games.library.random', $user) : route('games.details', '__key__', false),
-                'randomLabel' => 'random game from ' . $listName,
+                'randomLabel' => 'random game from library',
                 'canonicalUrl' => $user ? route('profile.games.library', $user) : route('gamelist'),
             ],
             UserLibraryKind::LiveAction => [
                 'title' => __('Live Action Library'),
                 'randomUrl' => $user ? route('profile.live-action.library.random', $user) : route('live-action.details', '__key__', false),
-                'randomLabel' => 'random live action from ' . $listName,
+                'randomLabel' => 'random live action from library',
                 'canonicalUrl' => $user ? route('profile.live-action.library', $user) : route('liveactionlist'),
             ],
         };
@@ -193,46 +171,73 @@ class LibraryController extends Controller
             $copy['title'] = __(':x’s :y', ['x' => $user->username, 'y' => $copy['title']]);
         }
 
-        $isOwner = $user !== null && auth()->id() === $user->id;
-        $displayValue = $user !== null
-            ? LibraryDisplay::storedValue($request, $kind, $listStatus, $isOwner)
-            : '';
-        $total = $user ? $this->total($user, $kind, $listStatus, $isOwner) : null;
-        $openedPage = $listStatus === null || $criteria->isNarrowing() || $request->filled('page')
-            ? 1
-            : LibraryPlace::fromRequest($request)->page($listStatus);
-
-        if ($total !== null) {
-            $openedPage = min($openedPage, max(1, (int) ceil($total / $criteria->perPage)));
-        }
-
         if ($user !== null && $listStatus !== null) {
             $copy['randomUrl'] .= '?status=' . $statusSlug;
         }
 
         return view('profile.library.index', $copy + [
-            'display' => LibraryDisplay::fromValue($displayValue, $kind, $isOwner),
-            'displayValue' => $displayValue,
+            'display' => LibraryDisplay::fromValue($openPage['display'], $kind, $isOwner),
             'viewMode' => $viewMode,
-            'titlesUrl' => $listStatus === null ? $this->titlesURL($user, $kind) : null,
+            'titlesUrl' => $user ? LibraryCopyService::titlesURL($user, $kind) : null,
             'kindURLs' => $this->kindURLs($request, $user, $listStatus),
+            'kindURLsByStatus' => $listStatus === null ? [] : array_map(
+                fn (int $pageStatus) => array_values($this->kindURLs($request, $user, $pageStatus)),
+                array_combine(array_keys($statuses), array_keys($statuses)),
+            ),
             'kind' => $kind,
             'user' => $user,
-            'total' => $total,
-            'criteria' => $criteria,
+            'total' => $user ? $this->total($user, $kind, $listStatus, $isOwner) : null,
+            'openPage' => $openPage,
+            'pages' => $pages,
             'results' => [
                 'model' => $modelClass,
-                'query' => $query,
-                'emptyState' => ['libraryKind' => $kind, 'libraryStatus' => $statusSlug],
+                'query' => $request->safe()->except(['page', 'perPage', 'order']),
+                'emptyState' => ['libraryKind' => $kind],
                 'listing' => $user ? 'library' : 'guest-library',
-                'openedPage' => $openedPage,
+                'pages' => array_map(fn (array $page) => Arr::only($page, ['status', 'display', 'order']), $pages),
+                'drawnPart' => $listStatus === null ? 1 : $request->integer('page', 1),
             ],
-            'statusValue' => $status->value,
             'listStatus' => $listStatus,
             'openedStatus' => $listStatus === null && $request->filled('status') ? $status->value : null,
             'status' => $statusSlug,
-            'statuses' => UserLibraryStatus::titles($kind),
+            'statuses' => $statuses,
         ]);
+    }
+
+    /**
+     * The display and order of a status, or of the list with every status.
+     *
+     * @param Request   $request
+     * @param User|null $user
+     * @param int       $kind
+     * @param int|null  $status
+     *
+     * @return array
+     */
+    protected function page(Request $request, ?User $user, int $kind, ?int $status): array
+    {
+        $modelClass = $this->modelClass($kind);
+        $isOwner = $user !== null && auth()->id() === $user->id;
+        $filters = $this->searchFilters($kind);
+        unset($filters['library_status']);
+
+        $defaultOrder = $isOwner && !$request->filled('order')
+            ? $this->defaultOrder($request, $kind, $status)
+            : null;
+        $criteria = SearchCriteria::fromRequest(
+            new Request(($defaultOrder ? ['order' => $defaultOrder] : []) + $request->query()),
+            filters: $filters,
+            orders: OrderOptions::library($modelClass),
+        );
+        $order = $criteria->orders()[0] ?? ['column' => 'updated_at', 'direction' => 'desc'];
+
+        return [
+            'status' => $status,
+            'display' => $user ? LibraryDisplay::storedValue($request, $kind, $status, $isOwner) : '',
+            'order' => $order['column'] . ':' . $order['direction'],
+            'criteria' => $criteria,
+            'hasDefaultOrder' => $defaultOrder !== null,
+        ];
     }
 
     /**
@@ -254,25 +259,6 @@ class LibraryController extends Controller
             headers: ['Cache-Control' => 'no-store, private'],
             options: JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
         );
-    }
-
-    /**
-     * The address of the titles in a user's library of a kind.
-     *
-     * @param User $user
-     * @param int  $kind
-     *
-     * @return string
-     */
-    protected function titlesURL(User $user, int $kind): string
-    {
-        return match ($kind) {
-            UserLibraryKind::Anime => route('profile.anime.library.titles', $user, false),
-            UserLibraryKind::Manga => route('profile.manga.library.titles', $user, false),
-            UserLibraryKind::Novel => route('profile.novels.library.titles', $user, false),
-            UserLibraryKind::Game => route('profile.games.library.titles', $user, false),
-            UserLibraryKind::LiveAction => route('profile.live-action.library.titles', $user, false),
-        };
     }
 
     /**

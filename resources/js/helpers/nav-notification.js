@@ -5,6 +5,14 @@ import NotificationBanner from './notification-banner'
 export default class NavNotificationManager {
     #banner = new NotificationBanner()
     #events = ['.notification.created', '.notification.read', '.notification.deleted']
+    #importTypes = ['library-import-finished', 'local-library-import-finished', 'library-import-unsupported']
+
+    /**
+     * Whether the live connection was made before.
+     *
+     * @type {boolean}
+     */
+    #wasConnected = false
 
     constructor() {
         this.#subscribe()
@@ -32,6 +40,31 @@ export default class NavNotificationManager {
         }
 
         channel.listen('.notification.created', ({ id }) => this.#banner.present(id))
+        this.#announceLibraryEvents(channel)
+    }
+
+    /**
+     * Tells the page when the libraries may have changed.
+     *
+     * @param {Object} channel
+     */
+    #announceLibraryEvents(channel) {
+        const announce = (name, detail) => window.dispatchEvent(new CustomEvent(`kurozora:${name}`, { detail }))
+
+        channel.listen('.user.state.changed', (state) => announce('state-changed', state))
+        channel.listen('.library.import.progressed', (progress) => announce('library-import-progressed', progress))
+        channel.listen('.notification.created', ({ type }) => {
+            if (this.#importTypes.includes(type)) {
+                announce('library-import-ended')
+            }
+        })
+        window.Echo.connector.pusher.connection.bind('connected', () => {
+            if (this.#wasConnected) {
+                announce('connection-restored')
+            }
+
+            this.#wasConnected = true
+        })
     }
 
     async refresh() {

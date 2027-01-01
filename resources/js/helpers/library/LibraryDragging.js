@@ -48,7 +48,7 @@ export default class LibraryDragging {
         }
 
         this.#drag = { slugs, target: null }
-        this.#library.singleList?.hold(item)
+        this.#library.list.hold(item)
         // Chrome cancels a drag when the page changes while it starts.
         setTimeout(() => this.#library.statusBar.setMoving(this.#drag !== null))
     }
@@ -91,7 +91,7 @@ export default class LibraryDragging {
         if (this.#drag) {
             this.#mark(null)
             this.#drag = null
-            this.#library.singleList?.hold(null)
+            this.#library.list?.hold(null)
             this.#library.statusBar.setMoving(false)
         }
     }

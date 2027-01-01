@@ -31,7 +31,6 @@
             class="min-h-screen pb-6"
             data-paginated="library"
             data-library="{{ $kind }}.{{ $listStatus ?? \App\Support\LibraryDisplay::SINGLE_LIST }}"
-            @if ($user) data-library-display="{{ $displayValue }}" @endif
             @if ($titlesUrl) data-library-titles-url="{{ $titlesUrl }}" @endif
             @if ($display->isOwner) data-is-owner @endif
             @if ($display->isOwner || !$user) data-library-keeps-place @endif
@@ -51,6 +50,10 @@
                     data-library-total="{{ $total }}"
                     data-one-label="{{ __(':x Item', ['x' => '__count__']) }}"
                     data-many-label="{{ __(':x Items', ['x' => '__count__']) }}"
+                    @if ($display->isOwner)
+                        data-one-sync-label="{{ __('Syncing :x Item…', ['x' => '__count__']) }}"
+                        data-many-sync-label="{{ __('Syncing :x Items…', ['x' => '__count__']) }}"
+                    @endif
                 >{{ $total === null ? '' : __($total === 1 ? ':x Item' : ':x Items', ['x' => number_format($total)]) }}</p>
 
                 <x-library.kind-control
@@ -58,20 +61,26 @@
                     :urls="$kindURLs"
                     :kind="$kind"
                     data-library-browsing
-                    data-library-kinds
+                    data-library-kinds="{{ json_encode((object) $kindURLsByStatus, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES) }}"
                 />
 
                 <div data-library-browsing>
-                    <x-search-bar :criteria="$criteria" :action="$canonicalUrl" :hidden="$listStatus === null ? [] : ['status' => $status]" :has-pages="$listStatus !== null">
+                    <x-search-bar
+                        :criteria="$openPage['criteria']"
+                        :action="$canonicalUrl"
+                        :hidden="$listStatus === null ? [] : ['status' => $status]"
+                        :has-pages="false"
+                        :has-default-order="$openPage['hasDefaultOrder']"
+                    >
                         <x-slot:rightBarButtonItems>
                             @if ($user)
-                                <x-square-link href="{{ $randomUrl }}" wire:navigate>
+                                <x-square-link href="{{ $randomUrl }}" wire:navigate data-library-random data-needs-connection>
                                     @svg('dice', 'fill-current', ['aria-labelledby' => $randomLabel, 'width' => '28'])
                                 </x-square-link>
 
                                 <x-library.menu :user="$user" :kind="$kind" :display="$display" :view-mode="$viewMode" :statuses="$statuses" :share-url="$canonicalUrl" />
                             @else
-                                <x-square-button x-data x-on:click="window.localLibrary.openRandom({{ $kind }}, {{ $statusValue }}, '{{ $randomUrl }}')">
+                                <x-square-button data-needs-connection x-data x-on:click="window.localLibrary.openRandom({{ $kind }}, Number($el.closest('[data-library]').dataset.library.split('.')[1]), '{{ $randomUrl }}')">
                                     @svg('dice', 'fill-current', ['aria-labelledby' => $randomLabel, 'width' => '28'])
                                 </x-square-button>
                             @endif
@@ -81,11 +90,7 @@
             </x-page-header>
 
             <div>
-                @if ($user)
-                    @livewire('components.library-results', $results + ['parameters' => ['status' => $listStatus, 'openedStatus' => $openedStatus, 'kind' => $kind], 'owner' => $user, 'displayValue' => $displayValue])
-                @else
-                    <livewire:components.guest-library :kind="$kind" :status="$statusValue" results="components.library-results" :options="$results" />
-                @endif
+                @livewire('components.library-results', $results + ['parameters' => ['status' => $listStatus, 'openedStatus' => $openedStatus, 'kind' => $kind], 'owner' => $user])
             </div>
 
             @if ($display->isOwner || $listStatus !== null)
@@ -100,6 +105,14 @@
                         </div>
                     </div>
                 </div>
+            @endif
+
+            @if (collect($pages)->unique(fn (array $page) => $page['criteria']->order)->count() > 1)
+                @foreach ($pages as $page)
+                    <template data-library-order-menu="{{ $page['status'] }}">
+                        <x-search-order-dropdown :criteria="$page['criteria']" :has-pages="false" :has-default-order="$page['hasDefaultOrder']" />
+                    </template>
+                @endforeach
             @endif
 
             @if ($display->isOwner)

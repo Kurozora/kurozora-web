@@ -114,7 +114,7 @@ final class LibraryDisplay
      */
     public static function viewMode(Request $request, int $kind): LibraryViewMode
     {
-        $value = self::entry($request, [$kind . '.view.']);
+        $value = $request->header('X-Library-View') ?? self::entry($request, [$kind . '.view.']);
 
         return is_numeric($value) && LibraryViewMode::hasValue((int) $value)
             ? LibraryViewMode::fromValue((int) $value)

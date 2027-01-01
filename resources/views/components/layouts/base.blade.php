@@ -106,6 +106,8 @@
             </defs>
         </svg>
 
+        <x-library.sync :user="auth()->user()" />
+
         <div class="flex flex-col grow w-full">
             @if ($showsNavigation)
                 <x-navigation-sidebar :user="auth()->user()" />

@@ -514,7 +514,7 @@
             "support": {
                 "kurozora": {
                     "value": true,
-                    "note": "In the iPhone, iPad, Mac, and Apple Watch apps."
+                    "note": "In the iPhone, iPad, Mac, and Apple Watch apps, and on the website."
                 },
                 "anidb": {
                     "value": false

@@ -19,13 +19,6 @@ final class LibraryPlace
     const string COOKIE_NAME = 'library_place';
 
     /**
-     * The name of the header with the page each status was left at.
-     *
-     * @var string PAGES_HEADER_NAME
-     */
-    const string PAGES_HEADER_NAME = 'X-Library-Pages';
-
-    /**
      * The kind of the last library.
      *
      * @var int $kind
@@ -38,13 +31,6 @@ final class LibraryPlace
      * @var int[] $statuses
      */
     protected array $statuses = [];
-
-    /**
-     * The page each status was left at.
-     *
-     * @var int[] $pages
-     */
-    protected array $pages = [];
 
     /**
      * The place the browser sends along with a request.
@@ -62,10 +48,10 @@ final class LibraryPlace
             $kind = (int) $matches[1];
 
             $place->kind = UserLibraryKind::hasValue($kind) ? $kind : $place->kind;
-            $place->statuses = self::numbers($matches[2], '.');
-        }
 
-        $place->pages = self::numbers($request->header(self::PAGES_HEADER_NAME, ''), ',');
+            preg_match_all('/\.(\d):(\d)/', $matches[2], $statuses);
+            $place->statuses = array_map(intval(...), array_combine($statuses[1], $statuses[2]));
+        }
 
         return $place;
     }
@@ -84,34 +70,5 @@ final class LibraryPlace
         return UserLibraryStatus::hasValue($status)
             ? UserLibraryStatus::fromValue($status)
             : UserLibraryStatus::InProgress();
-    }
-
-    /**
-     * The page a status was left at.
-     *
-     * @param int $status
-     *
-     * @return int
-     */
-    public function page(int $status): int
-    {
-        return max(1, $this->pages[$status] ?? 1);
-    }
-
-    /**
-     * The numbers in a list by their keys.
-     *
-     * @param string $list
-     * @param string $separator
-     *
-     * @return int[]
-     */
-    protected static function numbers(string $list, string $separator): array
-    {
-        $separator = preg_quote($separator, '/');
-
-        preg_match_all("/(?:^|$separator)(\d):(\d{1,5})(?=$separator|$)/", $list, $matches);
-
-        return array_map(intval(...), array_combine($matches[1], $matches[2]));
     }
 }

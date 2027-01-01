@@ -1,4 +1,4 @@
-@props(['criteria', 'hasLetters' => true, 'hasPages' => true])
+@props(['criteria', 'hasLetters' => true, 'hasPages' => true, 'hasDefaultOrder' => false])
 
 @php
     $isActive = $criteria->isOrdering() || ($hasLetters && $criteria->letter !== '');
@@ -6,7 +6,7 @@
 @endphp
 
 @foreach ($criteria->order as $key => $order)
-    <input type="hidden" name="order[{{ $key }}]" value="{{ $order['selected'] }}">
+    <input type="hidden" name="order[{{ $key }}]" value="{{ $hasDefaultOrder ? '' : $order['selected'] }}">
 @endforeach
 
 @if ($hasLetters)
@@ -19,7 +19,7 @@
 
 <x-dropdown id="order-options" width="48" :overflow="false" :auto-placement="true">
     <x-slot:trigger>
-        <x-square-button title="{{ __('Order') }}" aria-label="{{ __('Order') }}" aria-haspopup="menu">
+        <x-square-button title="{{ __('Order') }}" aria-label="{{ __('Order') }}" aria-haspopup="menu" data-search-order-trigger>
             @svg($isActive ? 'arrow_up_arrow_down_circle_fill' : 'arrow_up_arrow_down_circle', 'fill-current', ['width' => '28'])
         </x-square-button>
     </x-slot:trigger>
@@ -32,7 +32,7 @@
                         $selectedOption = $order['selected'] === null ? false : array_search($order['selected'], $order['options'], true);
                     @endphp
 
-                    <x-menu.submenu :label="$order['title']" :subtitle="$selectedOption === false ? null : __($selectedOption)" is-menu>
+                    <x-menu.submenu :label="$order['title']" :subtitle="$selectedOption === false ? '' : __($selectedOption)" is-menu>
                         @foreach ($order['options'] as $optionTitle => $direction)
                             @continue($direction === null)
 
@@ -62,11 +62,11 @@
                 </x-menu.submenu>
             @endif
 
-            @if ($criteria->isOrdering())
+            <div role="none" data-search-ordering @if (!$criteria->isOrdering()) hidden @endif>
                 <x-hr class="my-1" />
 
                 <x-menu.item class="text-red-500" role="menuitem" icon="xmark_circle_fill" data-search-reset="order">{{ __('Stop sorting') }}</x-menu.item>
-            @endif
+            </div>
         </div>
     </x-slot:content>
 </x-dropdown>

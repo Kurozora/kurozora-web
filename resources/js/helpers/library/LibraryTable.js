@@ -30,21 +30,20 @@ export default class LibraryTable {
         document.addEventListener('pointerup', () => this.#finish())
         document.addEventListener('pointercancel', () => this.#finish())
         document.addEventListener('dblclick', (event) => this.#onDoubleClick(event))
-        document.addEventListener('scroll', () => this.#renderPinnedHeader(), { passive: true })
-        window.addEventListener('kurozora:page-changed', () => this.#renderPinnedHeader())
+        document.addEventListener('scroll', () => this.renderPinnedHeader(), { passive: true })
     }
 
     /**
      * Marks the library while the column titles are pinned below the page header.
      */
-    #renderPinnedHeader() {
-        const { root } = this.#library
+    renderPinnedHeader() {
+        const { root, list } = this.#library
 
-        if (!root) {
+        if (!list) {
             return
         }
 
-        const headers = [...root.querySelectorAll('[data-library-header]')]
+        const headers = [...list.items.querySelectorAll('[data-library-header]')]
             .map((element) => {
                 const { top, height } = element.getBoundingClientRect()
 

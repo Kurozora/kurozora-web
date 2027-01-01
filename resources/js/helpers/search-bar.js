@@ -102,7 +102,13 @@ export default class SearchBarManager {
         }
 
         this.#filterSheet.restore(form)
-        this.#paginationManager.load(form, this.#url(form), { history: 'replace' })
+
+        const url = this.#url(form)
+        const event = new CustomEvent('kurozora:searching', { bubbles: true, cancelable: true, detail: { url } })
+
+        if (form.dispatchEvent(event)) {
+            this.#paginationManager.load(form, url, { history: 'replace' })
+        }
     }
 
     /**

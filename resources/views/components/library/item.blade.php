@@ -2,6 +2,7 @@
 
 @php
     use App\Enums\LibraryLayout;
+    use App\Enums\LibraryTitleVisibility;
     use App\Enums\MediaCollection;
     use App\Enums\UserLibraryKind;
 
@@ -27,7 +28,7 @@
                         class="font-semibold leading-tight text-center line-clamp-2"
                         title="{{ $title }}"
                         data-library-field="title"
-                        @if ($isTemplate) data-shown-with="{{ json_encode([$display->titleVisibility->showsTitle(false), $display->titleVisibility->showsTitle(true)], JSON_THROW_ON_ERROR) }}" @endif
+                        @if ($isTemplate) data-shown-with="{{ json_encode(array_map(fn (LibraryTitleVisibility $titleVisibility) => [$titleVisibility->showsTitle(false), $titleVisibility->showsTitle(true)], array_column(LibraryTitleVisibility::getInstances(), null, 'value')), JSON_THROW_ON_ERROR) }}" @endif
                     >{{ $title }}</p>
                 @endif
             </div>

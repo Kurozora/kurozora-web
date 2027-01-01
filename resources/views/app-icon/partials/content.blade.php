@@ -43,6 +43,7 @@
                                 x-on:click="select()"
                                 x-bind:class="{ 'bg-secondary': selected }"
                                 x-bind:disabled="busy"
+                                @if ($appIcon->isPremium()) data-needs-connection @endif
                             >
                                 @if ($appIcon->isAutomatic())
                                     <x-app-icon size="64px" :image-urls="$categoryIcons->reject->isAutomatic()->map->getImage()->values()->all()" />

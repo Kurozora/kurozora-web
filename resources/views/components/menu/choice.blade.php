@@ -12,6 +12,7 @@
     <span class="flex items-center gap-2 {{ $icon ? 'justify-between' : '' }}">
         <span
             class="shrink-0 {{ $selected ? '' : 'invisible' }}"
+            data-menu-check
             @if ($icon) style="order: 1;" @endif
             @if ($expression) x-bind:class="{ 'invisible': !({{ $expression }}) }" @endif
         >@svg('checkmark', 'fill-current', ['width' => 12])</span>

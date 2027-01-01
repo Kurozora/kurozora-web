@@ -12,6 +12,18 @@ function minifyHtml(html) {
         .trim()
 }
 
+async function offlineTexts() {
+    const keys = { title: 'You\'re Offline', message: 'Connect to the internet to see this.', retry: 'Try Again', library: 'Library' }
+    const files = (await readdir(resolve('lang'))).filter((file) => file.endsWith('.json'))
+    const texts = await Promise.all(files.map(async (file) => {
+        const translations = JSON.parse(await readFile(resolve('lang', file), 'utf8'))
+
+        return [file.slice(0, -5), Object.fromEntries(Object.entries(keys).map(([name, key]) => [name, translations[key] ?? key]))]
+    }))
+
+    return JSON.stringify(Object.fromEntries(texts)).replaceAll('<', '\\u003c')
+}
+
 function generateOfflineHtml() {
     return {
         name: 'kurozora:offline-html',
@@ -33,7 +45,11 @@ function generateOfflineHtml() {
 
             const source = await readFile(sourcePath, 'utf8')
             const savedThemeScript = await readFile(resolve('resources/views/components/saved-theme.blade.php'), 'utf8')
-            const output = minifyHtml(source.replaceAll('__APP_CSS__', `/build/${appCss}`).replaceAll('__SAVED_THEME_SCRIPT__', () => savedThemeScript))
+            const texts = await offlineTexts()
+            const output = minifyHtml(source
+                .replaceAll('__APP_CSS__', `/build/${appCss}`)
+                .replaceAll('__SAVED_THEME_SCRIPT__', () => savedThemeScript)
+                .replaceAll('__OFFLINE_TEXTS__', () => texts))
             await writeFile(outputPath, output)
         },
     }

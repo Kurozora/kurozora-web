@@ -6,7 +6,7 @@
 @endphp
 
 <span x-data>
-    <x-square-button data-search-filters-open x-on:click="$dispatch('open-modal', { id: 'search-filters' })" title="{{ __('Filters') }}" aria-label="{{ __('Filters') }}">
+    <x-square-button data-search-filters-open data-needs-connection x-on:click="$dispatch('open-modal', { id: 'search-filters' })" title="{{ __('Filters') }}" aria-label="{{ __('Filters') }}">
         @if ($criteria->isFiltering())
             @svg('line_3_horizontal_decrease_circle_fill', 'fill-current', ['width' => '28'])
         @else

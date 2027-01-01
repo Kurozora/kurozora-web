@@ -1,22 +1,28 @@
 import Motion from '../motion'
+import SegmentPill from '../segment-pill'
 
 export default class LibraryStatusBar {
     #library
+    #animation = { duration: 200, easing: 'ease' }
+    #barsSelector = '[data-library-bottom-bars]'
     #barSelector = '[data-library-status-bar]'
     #trackSelector = '[data-library-status-track]'
     #statusSelector = '[data-library-status]'
-    #selectedSelector = '[data-library-status][aria-checked="true"]'
-    #indicatorSelector = '[data-segment-pill]'
-    #slide = { duration: 300, easing: 'ease' }
     #revealMargin = 80
+
+    /**
+     * The status the pill was dropped on while its list slides in.
+     *
+     * @type {?Object}
+     */
+    #dropped = null
 
     constructor(library) {
         this.#library = library
 
-        document.addEventListener('click', (event) => this.#onClick(event))
+        document.addEventListener('kurozora:segment-dropped', (event) => this.#onDropped(event))
         document.addEventListener('scroll', (event) => this.#onScroll(event), { capture: true, passive: true })
         window.addEventListener('resize', () => this.connect())
-        window.addEventListener('kurozora:page-failed', () => this.#restore())
         document.fonts.ready.then(() => this.connect())
     }
 
@@ -25,72 +31,109 @@ export default class LibraryStatusBar {
     }
 
     /**
-     * Shows the selected status in a bar that was just drawn.
+     * Shows the open status.
      */
     connect() {
         const track = this.#track
+        const { pages } = this.#library
 
-        if (!track) {
+        if (!track || !pages || pages.isMoving) {
             return
         }
 
-        const selected = track.querySelector(this.#selectedSelector)
+        this.#dropped = null
 
-        if (selected) {
-            this.#center(selected, 'instant')
+        if (!pages.isSingleList) {
+            this.setPosition(pages.lists.indexOf(pages.open))
         }
 
         this.#renderFades(track)
     }
 
-    // MARK: - Selecting
-    #onClick(event) {
-        const status = event.target.closest?.(this.#statusSelector)
-
-        if (status?.matches('[data-search-choice]')) {
-            this.#select(status)
-        }
-    }
-
     /**
-     * Slides the pill to a status.
+     * Shows a place between the statuses.
      *
-     * @param {HTMLElement} status
+     * @param {number} position
      */
-    #select(status) {
-        const previous = this.#track.querySelector(this.#selectedSelector)
+    setPosition(position) {
+        const track = this.#track
+        const statuses = [...track.querySelectorAll(this.#statusSelector)]
+        const place = Math.min(statuses.length - 1, Math.max(0, position))
+        const selected = statuses[Math.round(place)]
+        const start = this.#centeredOffset(statuses[Math.floor(place)])
+        const end = this.#centeredOffset(statuses[Math.ceil(place)])
 
-        if (previous === status) {
+        if (this.#dropped && this.#dropped.index === this.#library.pages.target) {
+            this.#scrollToDropped(statuses, place)
             return
         }
 
-        const start = previous.querySelector(this.#indicatorSelector).getBoundingClientRect()
-
-        previous.setAttribute('aria-checked', 'false')
-        status.setAttribute('aria-checked', 'true')
-
-        if (!Motion.isReduced) {
-            const indicator = status.querySelector(this.#indicatorSelector)
-            const end = indicator.getBoundingClientRect()
-
-            indicator.animate([
-                { left: `${start.left - end.left}px`, right: `${end.right - start.right}px` },
-                { left: '0px', right: '0px' },
-            ], this.#slide)
-        }
-
-        this.#center(status, Motion.scrollBehavior)
+        this.#dropped = null
+        track.scrollTo({ left: start + (end - start) * (place % 1), behavior: 'instant' })
+        SegmentPill.select(statuses, selected)
+        SegmentPill.place(statuses, selected, place)
     }
 
     /**
-     * Goes back to the status of the list when another one didn't load.
+     * Brings the status the pill was dropped on to the middle as its list slides in.
+     *
+     * @param {HTMLElement[]} statuses
+     * @param {number} place
      */
-    #restore() {
-        const status = this.#track?.querySelector(`[data-library-status="${this.#library.status}"][data-search-choice]`)
+    #scrollToDropped(statuses, place) {
+        const { index, start, scrollLeft } = this.#dropped
+        const progress = Math.min(1, Math.max(0, (place - start) / (index - start)))
+        const end = this.#centeredOffset(statuses[index])
 
-        if (status) {
-            status.form.elements.status.value = status.value
-            this.#select(status)
+        this.#track.scrollTo({ left: scrollLeft + (end - scrollLeft) * progress, behavior: 'instant' })
+    }
+
+    #onDropped({ target, detail }) {
+        if (!target.matches(this.#trackSelector)) {
+            return
+        }
+
+        const { pages } = this.#library
+        const statuses = [...target.querySelectorAll(this.#statusSelector)]
+
+        this.#dropped = {
+            index: statuses.indexOf(detail.segment),
+            start: pages.lists.indexOf(pages.open),
+            scrollLeft: target.scrollLeft,
+        }
+    }
+
+    /**
+     * Returns how far the bar scrolls to show a status in the middle.
+     *
+     * @param {HTMLElement} status
+     * @returns {number}
+     */
+    #centeredOffset(status) {
+        const { scrollWidth, clientWidth } = this.#track
+
+        return Math.min(scrollWidth - clientWidth, Math.max(0, status.offsetLeft - (clientWidth - status.offsetWidth) / 2))
+    }
+
+    /**
+     * Glides from where the bar was to where a change of the page puts it.
+     *
+     * @param {Function} change
+     */
+    glide(change) {
+        const bars = this.#track.closest(this.#barsSelector)
+        const { top } = bars.getBoundingClientRect()
+
+        for (const animation of bars.getAnimations()) {
+            animation.cancel()
+        }
+
+        change()
+
+        const distance = top - bars.getBoundingClientRect().top
+
+        if (Math.abs(distance) >= 1 && !Motion.isReduced) {
+            bars.animate([{ transform: `translateY(${distance}px)` }, { transform: 'none' }], this.#animation)
         }
     }
 
@@ -126,12 +169,6 @@ export default class LibraryStatusBar {
     }
 
     // MARK: - Scrolling
-    #center(status, behavior) {
-        const track = this.#track
-
-        track.scrollTo({ left: status.offsetLeft - (track.clientWidth - status.offsetWidth) / 2, behavior })
-    }
-
     #onScroll({ target }) {
         if (target instanceof HTMLElement && target.matches(this.#trackSelector)) {
             this.#renderFades(target)

@@ -85,7 +85,7 @@ export default class PaginationManager {
         }
     }
 
-    async load(element, url, { history = null, progress = false } = {}) {
+    async load(element, url, { history = null, progress = false, headers = {} } = {}) {
         const container = element.closest(this.#containerSelector)
         const request = new AbortController()
 
@@ -98,11 +98,7 @@ export default class PaginationManager {
         }
 
         try {
-            const headers = { Accept: 'text/html' }
-
-            window.dispatchEvent(new CustomEvent('kurozora:page-loading', { detail: { url, headers } }))
-
-            const response = await fetch(url, { headers, signal: request.signal })
+            const response = await fetch(url, { headers: { Accept: 'text/html', ...headers }, signal: request.signal })
 
             if (!response.ok) {
                 window.Livewire.navigate(url)
@@ -132,7 +128,6 @@ export default class PaginationManager {
             window.dispatchEvent(new CustomEvent('kurozora:page-changed'))
         } catch (error) {
             if (error.name !== 'AbortError') {
-                window.dispatchEvent(new CustomEvent('kurozora:page-failed'))
                 throw error
             }
         } finally {

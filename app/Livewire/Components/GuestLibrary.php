@@ -20,14 +20,6 @@ class GuestLibrary extends Component
     public int $kind;
 
     /**
-     * The library status of the listed titles.
-     *
-     * @var int|null $status
-     */
-    #[Locked]
-    public ?int $status = null;
-
-    /**
      * The name of the component that lists the titles.
      *
      * @var string $results
@@ -61,19 +53,17 @@ class GuestLibrary extends Component
     /**
      * Prepare the component.
      *
-     * @param int      $kind
-     * @param string   $results
-     * @param array    $options
-     * @param int|null $status
+     * @param int    $kind
+     * @param string $results
+     * @param array  $options
      *
      * @return void
      */
-    public function mount(int $kind, string $results, array $options, ?int $status = null): void
+    public function mount(int $kind, string $results, array $options): void
     {
         $this->kind = $kind;
         $this->results = $results;
         $this->options = $options;
-        $this->status = $status;
     }
 
     /**

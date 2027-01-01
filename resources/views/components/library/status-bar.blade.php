@@ -12,9 +12,7 @@
                 type="button"
                 role="radio"
                 aria-checked="{{ $value === $status ? 'true' : 'false' }}"
-                form="search-bar"
                 value="{{ strtolower($title) }}"
-                @if ($status !== null) data-search-choice="status" @endif
                 data-library-status="{{ $value }}"
                 data-library-drop="{{ $value }}"
             >

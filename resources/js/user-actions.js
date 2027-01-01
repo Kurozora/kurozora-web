@@ -3,6 +3,7 @@ import './gif'
 import './markdown'
 import localLibrary from './db'
 import FeedViewTracker from './helpers/feed-view-tracker'
+import LibraryOutbox from './helpers/library/LibraryOutbox'
 import Motion from './helpers/motion'
 import Position from './helpers/position'
 
@@ -201,11 +202,27 @@ document.addEventListener('alpine:init', () => {
             }
         },
 
+        readSynced({ kind: changedKind, changed }) {
+            const copy = window.librarySync.copy(kind)
+
+            if (authenticated && !this.busy && changedKind === kind && changed.has(slug) && copy.isLoaded) {
+                this.status = String(copy.value(slug, 'status') ?? -1)
+            }
+        },
+
         update() {
             const status = Number(this.status)
 
             if (!authenticated) {
                 localLibrary.save(kind, slug, status)
+                return
+            }
+
+            if (!navigator.onLine) {
+                const { status: statusChange, removal } = LibraryOutbox.changes
+
+                window.librarySync.change(status < 0 ? removal : statusChange, kind, [slug], status < 0 ? null : status)
+                window.dispatchEvent(new CustomEvent('library-updated', { detail: { type, id, status } }))
                 return
             }
 
@@ -223,22 +240,10 @@ document.addEventListener('alpine:init', () => {
         },
     }))
 
-    Alpine.data('guestLibrary', ({ kind, status }) => ({
-        isEmpty: false,
-
+    Alpine.data('guestLibrary', (kind) => ({
         async init() {
-            if (this.$wire.isLoaded) {
-                return
-            }
-
-            const slugs = await localLibrary.slugs(kind, status)
-
-            window.dispatchEvent(new CustomEvent('kurozora:library-counted', { detail: { total: slugs.length } }))
-            this.isEmpty = slugs.length === 0 && status !== null
-
-            if (!this.isEmpty) {
-                await this.$wire.load(slugs)
-                window.dispatchEvent(new CustomEvent('kurozora:library-loaded'))
+            if (!this.$wire.isLoaded) {
+                this.$wire.load(await localLibrary.slugs(kind))
             }
         },
     }))
@@ -856,25 +861,48 @@ document.addEventListener('alpine:init', () => {
         },
     }))
 
-    Alpine.data('titleActions', ({ type, id, tracking, favorited, reminded }) => ({
+    Alpine.data('titleActions', ({ type, id, slug, kind, tracking, favorited, reminded }) => ({
         tracking,
         favorited,
         reminded,
         busy: false,
 
         favorite() {
+            if (!navigator.onLine) {
+                this.favorited = !this.favorited
+                window.librarySync.change(LibraryOutbox.changes.favorite, kind, [slug], this.favorited)
+                return
+            }
+
             this.busy = true
             window.Livewire.dispatch('title-favorite', { type, id })
         },
 
         remind() {
-            this.busy = true
-
             if (!this.reminded) {
                 window.dispatchEvent(new CustomEvent('kurozora:reminder-turned-on'))
             }
 
+            if (!navigator.onLine) {
+                this.reminded = !this.reminded
+                window.librarySync.change(LibraryOutbox.changes.reminder, kind, [slug], this.reminded)
+                return
+            }
+
+            this.busy = true
             window.Livewire.dispatch('title-remind', { type, id })
+        },
+
+        readSynced({ kind: changedKind, changed }) {
+            const copy = window.librarySync.copy(kind)
+
+            if (this.busy || changedKind !== kind || !changed.has(slug) || !copy.isLoaded) {
+                return
+            }
+
+            this.tracking = copy.has(slug)
+            this.favorited = copy.value(slug, 'favorite') === 1
+            this.reminded = copy.value(slug, 'reminder') === 1
         },
 
         syncLibrary({ type: updatedType, id: updatedId, status }) {

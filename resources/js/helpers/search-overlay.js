@@ -109,7 +109,9 @@ export default class SearchOverlay {
     #onKeydown(event) {
         const isCommandK = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k'
 
-        if (isCommandK || (event.key === '/' && !this.#isTyping(event.target))) {
+        const isShortcut = isCommandK || (event.key === '/' && !this.#isTyping(event.target))
+
+        if (isShortcut && navigator.onLine) {
             event.preventDefault()
             this.#open()
             return

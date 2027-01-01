@@ -104,7 +104,7 @@ export default class UnsavedChangesGuard {
         }
 
         event.preventDefault()
-        this.#ask(() => window.location.href = destination.href)
+        this.#ask(() => window.Livewire.navigate(destination.href))
     }
 
     /**

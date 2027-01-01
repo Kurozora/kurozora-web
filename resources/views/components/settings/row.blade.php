@@ -23,6 +23,7 @@
         rel="noopener"
     @elseif ($href && $navigates)
         wire:navigate
+        data-navigation-link
     @endif
 >
     @if ($image || $brand)

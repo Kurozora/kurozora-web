@@ -2,7 +2,6 @@ export default class LibrarySelection {
     #library
     #itemSelector = '[data-library-item]'
     #dragThreshold = 5
-    #states = ['favorite', 'reminder', 'hidden']
 
     /**
      * The slugs of the selected titles.
@@ -58,12 +57,13 @@ export default class LibrarySelection {
     }
 
     async begin() {
-        const { root, component, singleList } = this.#library
+        const { root, component, pages } = this.#library
 
         if (this.isActive || !this.#library.isOwner || !component) {
             return
         }
 
+        pages.finish()
         this.#selected.clear()
         this.#entries = null
         this.#startOffset = window.scrollY
@@ -71,24 +71,11 @@ export default class LibrarySelection {
         this.#keepPosition(() => root.setAttribute('data-selecting', ''))
         this.render()
 
-        if (singleList) {
-            if (!singleList.isLoaded) {
-                await singleList.loading
-            }
-
-            this.keepListed()
-            return
+        if (!pages.isReady) {
+            await pages.loading
         }
 
-        const entries = await component.entries()
-
-        if (this.isActive && this.#library.root === root) {
-            this.#entries = new Map(entries.map(([slug, ...states]) => [
-                slug,
-                Object.fromEntries(this.#states.map((state, index) => [state, states[index] === 1])),
-            ]))
-            this.render()
-        }
+        this.keepListed()
     }
 
     end() {
@@ -99,14 +86,14 @@ export default class LibrarySelection {
     }
 
     /**
-     * Drops the titles the single list no longer shows from the selection.
+     * Drops the titles the open list no longer shows from the selection.
      */
     keepListed() {
-        if (!this.isActive || !this.#library.singleList?.isLoaded) {
+        if (!this.isActive || !this.#library.pages?.isReady) {
             return
         }
 
-        this.#entries = this.#library.singleList.entries
+        this.#entries = this.#library.list.entries
         this.#selected = new Set(this.slugs.filter((slug) => this.#entries.has(slug)))
         this.render()
     }
@@ -117,15 +104,14 @@ export default class LibrarySelection {
      * @param {Function} change
      */
     #keepPosition(change) {
-        const items = this.#library.root?.querySelector('[data-library-items]')
+        const { list } = this.#library
 
-        if (!items) {
+        if (!list) {
             change()
             return
         }
 
-        const { singleList } = this.#library
-        const position = singleList?.position
+        const { items, position } = list
         const offset = window.scrollY
         const top = items.getBoundingClientRect().top + offset
 
@@ -134,18 +120,18 @@ export default class LibrarySelection {
         const shift = items.getBoundingClientRect().top + window.scrollY - top
 
         window.scrollTo({ top: offset === 0 ? Math.min(this.#startOffset, Math.max(0, shift)) : offset + shift, behavior: 'instant' })
-        singleList?.settle(position)
+        list.settle(position)
     }
 
     // MARK: - Rendering
     render() {
-        const { root } = this.#library
+        const { root, list } = this.#library
 
         if (!root) {
             return
         }
 
-        this.renderItems(root.querySelectorAll(this.#itemSelector))
+        this.renderItems(list.items.querySelectorAll(this.#itemSelector))
 
         if (!this.#library.isOwner) {
             return
@@ -253,7 +239,7 @@ export default class LibrarySelection {
         this.render()
     }
 
-    async #perform(target) {
+    #perform(target) {
         const move = target.closest('[data-library-move]')
         const batch = target.closest('[data-library-batch]')
         const isDeletion = target.closest('[data-library-delete]') !== null
@@ -269,16 +255,16 @@ export default class LibrarySelection {
             const changed = state === 'hidden' ? slugs : slugs.filter((slug) => this.#entries.get(slug)?.[state] !== isOn)
 
             this.end()
-            await this.#library.setState(state, changed, isOn)
+            this.#library.setState(state, changed, isOn)
             return
         }
 
         this.end()
 
         if (move) {
-            await this.#library.moveTitles(slugs, Number(move.dataset.libraryMove))
+            this.#library.moveTitles(slugs, Number(move.dataset.libraryMove))
         } else {
-            await this.#library.removeTitles(slugs)
+            this.#library.removeTitles(slugs)
         }
     }
 
@@ -286,11 +272,9 @@ export default class LibrarySelection {
     #onPointerDown(event) {
         this.#ignoresClick = false
 
-        const { root } = this.#library
-        const isInList = root?.querySelector('[data-library-items]')?.contains(event.target)
+        const isInList = this.#library.list?.items.contains(event.target)
         const isOnTitle = event.target.closest?.('a, button, [data-library-rate]') !== null
         const isOnSelection = this.#selected.has(event.target.closest?.(this.#itemSelector)?.dataset.libraryItem)
-
         const isOnHeader = event.target.closest?.('[data-library-header]') !== null
 
         if (event.pointerType !== 'mouse' || event.button !== 0 || !isInList || isOnHeader || !this.#library.isOwner || (this.isActive ? isOnSelection : isOnTitle)) {
@@ -326,7 +310,7 @@ export default class LibrarySelection {
         Object.assign(this.#drag.band.style, { left: `${left}px`, top: `${top}px`, width: `${right - left}px`, height: `${bottom - top}px` })
         this.#selected = new Set(this.#drag.base)
 
-        for (const item of this.#library.root.querySelectorAll(this.#itemSelector)) {
+        for (const item of this.#library.list.items.querySelectorAll(this.#itemSelector)) {
             const rect = item.getBoundingClientRect()
             const isCovered = rect.left + window.scrollX < right && rect.right + window.scrollX > left
                 && rect.top + window.scrollY < bottom && rect.bottom + window.scrollY > top
@@ -336,14 +320,14 @@ export default class LibrarySelection {
             }
         }
 
-        const covered = this.#library.singleList?.covered({
+        const covered = this.#library.list.covered({
             left: left - window.scrollX,
             top: top - window.scrollY,
             right: right - window.scrollX,
             bottom: bottom - window.scrollY,
         })
 
-        for (const slug of covered ?? []) {
+        for (const slug of covered) {
             this.#selected.add(slug)
         }
 

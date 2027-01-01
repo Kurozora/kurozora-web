@@ -11,6 +11,24 @@
                 </x-settings.section>
             @endauth
 
+            <div class="flex flex-col gap-2">
+                <x-settings.section :title="__('Sync')">
+                    <p class="flex items-center h-11 pl-4 pr-4" data-library-sync-date>@guest{{ __('Never synced') }}@endguest</p>
+
+                    @auth
+                        <x-settings.row class="text-tint disabled:opacity-50" :title="__('Sync now')" :navigates="false" :separated="true" data-library-sync-now>
+                            <x-slot:accessory>
+                                <span class="shrink-0 text-secondary" data-library-sync-detail></span>
+                            </x-slot:accessory>
+                        </x-settings.row>
+                    @else
+                        <x-settings.row class="text-tint" :href="route('sign-in')" :title="__('Sync now')" :navigates="false" :separated="true" wire:navigate />
+                    @endauth
+                </x-settings.section>
+
+                <p class="pl-4 pr-4 text-sm text-secondary">{{ __(':x syncs your library automatically in the background. Use Sync now to fetch changes immediately.', ['x' => config('app.name')]) }}</p>
+            </div>
+
             <x-settings.section :title="__('Default Sorting')">
                 <div class="pt-2 pb-2 pl-4 pr-4">
                     <x-segmented-control

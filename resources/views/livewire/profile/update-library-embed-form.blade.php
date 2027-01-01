@@ -218,6 +218,7 @@
                             <a
                                 class="max-w-full mt-1.5 text-sm font-semibold leading-5 text-tint truncate hover:underline"
                                 href="{{ route('profile.settings.theme', ['slot' => $themeSlot, 'embed' => $libraryEmbed->public_id]) }}"
+                                wire:navigate
                             >{{ $libraryEmbed->themeName($themeSlot) }}</a>
                         @else
                             <span class="max-w-full mt-1.5 text-sm font-semibold leading-5 text-secondary truncate">{{ $libraryEmbed->themeName($themeSlot) }}</span>

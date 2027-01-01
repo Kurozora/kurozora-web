@@ -15,8 +15,6 @@
     </h2>
 
     @if ($display)
-        <div style="padding-left: 10px; padding-right: 38px;" data-library-section-columns>
-            <x-library.table-header :display="$display" :is-pinned="false" />
-        </div>
+        <x-library.section-columns :display="$display" />
     @endif
 </div>

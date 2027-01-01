@@ -54,7 +54,7 @@
                 >
                     <x-settings.separator />
 
-                    <a class="flex items-center gap-3 h-11 pl-4 pr-4 transition duration-150 ease-in-out hover:bg-tertiary" href="{{ route('profile.settings.display.schedule') }}">
+                    <a class="flex items-center gap-3 h-11 pl-4 pr-4 transition duration-150 ease-in-out hover:bg-tertiary" href="{{ route('profile.settings.display.schedule') }}" wire:navigate>
                         <span class="flex-1">{{ __('Options') }}</span>
 
                         <span class="shrink-0 text-secondary" data-appearance-schedule-detail></span>

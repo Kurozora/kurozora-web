@@ -88,7 +88,9 @@
                                 href="{{ route('search.index') }}"
                                 title="{{ __('Search') }}"
                                 aria-label="{{ __('Search') }}"
+                                wire:navigate
                                 data-search-open
+                                data-needs-connection
                             >
                                 @svg('magnifyingglass', 'fill-current', ['width' => '18'])
                             </a>

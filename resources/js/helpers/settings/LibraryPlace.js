@@ -8,15 +8,18 @@ export default class LibraryPlace {
 
         document.addEventListener('livewire:navigated', () => this.#save())
         window.addEventListener('kurozora:page-changed', () => this.#save())
+        window.addEventListener('kurozora:library-opened', () => this.#save())
     }
 
     /**
      * Saves the open library, and its status when it shows one at a time.
      */
     #save() {
-        const [kind, list] = document.querySelector('[data-library-keeps-place]')?.dataset.library.split('.') ?? []
+        const library = document.querySelector('[data-library-keeps-place]')
+        const [kind, list] = library?.dataset.library.split('.') ?? []
 
-        if (kind === undefined) {
+        // A stored page doesn't show the last status yet.
+        if (kind === undefined || library.querySelector('[data-is-stored]')) {
             return
         }
 

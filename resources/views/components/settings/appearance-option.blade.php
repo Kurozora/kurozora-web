@@ -6,6 +6,7 @@
     <a
         class="max-w-full mt-1.5 text-sm font-semibold leading-5 text-tint truncate hover:underline"
         href="{{ route('profile.settings.theme', ['slot' => $slotName]) }}"
+        wire:navigate
         data-appearance-theme-name
     >{{ $defaultTheme->stringValue() }}</a>
 

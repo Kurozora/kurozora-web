@@ -101,7 +101,8 @@
                             <div class="flex items-center justify-between gap-2 shrink-0 h-8">
                                 <div
                                     class="flex flex-nowrap items-center gap-2"
-                                    x-data="titleActions({{ Js::from(['type' => $anime->getMorphClass(), 'id' => $anime->id, 'tracking' => $isTracking, 'favorited' => false, 'reminded' => $isReminded]) }})"
+                                    x-data="titleActions({{ Js::from(['type' => $anime->getMorphClass(), 'id' => $anime->id, 'slug' => $anime->slug, 'kind' => \App\Enums\UserLibraryKind::fromTitle($anime), 'tracking' => $isTracking, 'favorited' => false, 'reminded' => $isReminded]) }})"
+                                    x-on:kurozora:library-changed.window="readSynced($event.detail)"
                                     x-on:library-updated.window="syncLibrary($event.detail)"
                                     x-on:title-reminded.window="syncReminder($event.detail)"
                                     x-on:user-actions-failed.window="busy = false"

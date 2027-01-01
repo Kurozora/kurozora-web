@@ -8,6 +8,6 @@
     {{ $slot }}
 
     @if ($subtitle !== null)
-        <span class="block" style="font-size: 0.625rem; line-height: 0.875rem; opacity: 0.7;">{{ $subtitle }}</span>
+        <span class="block" style="font-size: 0.625rem; line-height: 0.875rem; opacity: 0.7;" data-menu-subtitle>{{ $subtitle }}</span>
     @endif
 </span>
