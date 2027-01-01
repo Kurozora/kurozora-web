@@ -575,6 +575,7 @@ export default class CommentPanel {
             isHearted: attributes.isHearted ?? false,
             isCovered: attributes.isSpoiler || attributes.isNSFW,
             isSpoiler: attributes.isSpoiler,
+            isNSFW: attributes.isNSFW,
             isWellLiked: attributes.isWellLiked,
             isLocked: attributes.isLocked,
             isPosted: false,
@@ -622,8 +623,7 @@ export default class CommentPanel {
         find('name').textContent = comment.username
         find('content').innerHTML = comment.html
         Glyphs.draw(find('content'), comment.glyphs)
-        find('cover').hidden = !comment.isCovered
-        find('spoiler').hidden = !comment.isSpoiler
+        this.#cover(find('content'), comment)
         find('well-liked').hidden = !comment.isWellLiked
         time.hidden = !this.#isTimed || this.#thread !== null || comment.position === 0
         time.textContent = CommentPanel.clock(comment.position)
@@ -633,6 +633,38 @@ export default class CommentPanel {
         find('reply-count').textContent = String(comment.replies)
         find('heart').setAttribute('aria-pressed', String(comment.isHearted))
         find('heart-count').textContent = comment.hearts > 0 ? String(comment.hearts) : ''
+    }
+
+    /**
+     * Covers the lines of a sensitive comment.
+     *
+     * @param {HTMLElement} content
+     * @param {Object} comment
+     */
+    #cover(content, { isCovered, isSpoiler, isNSFW }) {
+        if (!isSpoiler && !isNSFW) {
+            return
+        }
+
+        const { nsfw, spoilers, nsfwSpoilers } = content.dataset
+        const paragraphs = content.querySelectorAll('p')
+
+        for (const paragraph of paragraphs.length > 0 ? paragraphs : [content]) {
+            const cover = document.createElement('span')
+            const text = document.createElement('span')
+            cover.className = isCovered ? 'spoiler' : 'spoiled'
+
+            if (isCovered) {
+                cover.title = isSpoiler && isNSFW ? nsfwSpoilers : (isNSFW ? nsfw : spoilers)
+                cover.role = 'button'
+                cover.tabIndex = 0
+                cover.addEventListener('keydown', ({ key }) => key === 'Enter' && cover.click())
+            }
+
+            text.append(...paragraph.childNodes)
+            cover.append(text)
+            paragraph.append(cover)
+        }
     }
 
     /**
@@ -729,7 +761,7 @@ export default class CommentPanel {
     #pressRow(row, { target, detail }) {
         const comment = this.#comments.get(row)
 
-        if (target.closest('[data-comment-cover]')) {
+        if (comment.isCovered && target.closest('.spoiler')) {
             comment.isCovered = false
             this.#refresh(comment)
         } else if (target.closest('[data-comment-time]')) {

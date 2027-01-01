@@ -34,15 +34,14 @@
     x-on:user-actions-failed.window="busy = false"
     x-show="!deleted"
 >
-    <div
-        class="flex flex-col gap-2 pt-4 pb-4 pl-4 pr-4"
-        x-bind:class="{'invisible' : isDisabled}"
-    >
+    <div class="flex flex-col gap-2 pt-4 pb-4 pl-4 pr-4">
         @if ($descriptor !== '')
             <p class="text-secondary text-xs">{{ $descriptor }}</p>
         @endif
 
-        <p style="white-space: pre-wrap; overflow-wrap: break-word;">{{ $entry->reason }}</p>
+        <p style="overflow-wrap: break-word;">
+            <x-text-cover :title="$entry->is_spoiler && filled($entry->reason) ? __('Spoilers') : null" is-covered="isDisabled" reveal="dismissSpoiler()"><span style="white-space: pre-wrap;">{{ $entry->reason }}</span></x-text-cover>
+        </p>
 
         <div class="flex justify-between items-center">
             <div class="flex gap-2 items-center">
@@ -130,14 +129,4 @@
             </div>
         </div>
     </div>
-
-    <button
-        type="button"
-        class="absolute inset-0 backdrop-blur-sm bg-tertiary text-sm rounded-md text-center"
-        x-show="isDisabled"
-        x-on:click="dismissSpoiler()"
-        x-cloak
-    >
-        <p>{{ __('This reason contains spoilers — click to view') }}</p>
-    </button>
 </div>

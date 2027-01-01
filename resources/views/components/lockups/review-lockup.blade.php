@@ -66,23 +66,11 @@
             </div>
 
             <div class="relative mt-2 w-full h-full">
-                <div x-bind:class="{'invisible' : isDisabled}">
-                    <x-truncated-text>
-                        <x-slot:text>
-                            {!! nl2br(e($review->description)) !!}
-                        </x-slot:text>
-                    </x-truncated-text>
-                </div>
-
-                <button
-                    type="button"
-                    class="absolute inset-0 backdrop-blur-sm bg-tertiary text-sm rounded-md text-center"
-                    x-show="isDisabled"
-                    x-on:click="dismissSpoiler()"
-                    x-cloak
-                >
-                    <p>{{ __('This review contains spoilers. Click to view') }}</p>
-                </button>
+                <x-truncated-text>
+                    <x-slot:text>
+                        <x-text-cover :title="$review->is_spoiler && filled($review->description) ? __('Spoilers') : null" is-covered="isDisabled" reveal="dismissSpoiler()">{!! nl2br(e($review->description)) !!}</x-text-cover>
+                    </x-slot:text>
+                </x-truncated-text>
             </div>
 
             @if ($revisions->isNotEmpty())
@@ -116,19 +104,9 @@
                                     <p class="text-xs text-secondary whitespace-nowrap">{{ $revision->written_at->toFormattedDateString() }}</p>
                                 </div>
 
-                                <div class="relative mt-1" x-data="{ isDisabled: @js($revision->is_spoiler) }">
-                                    <p class="text-sm" x-bind:class="{'invisible' : isDisabled}">{!! nl2br(e($revision->description)) !!}</p>
-
-                                    <button
-                                        type="button"
-                                        class="absolute inset-0 backdrop-blur-sm bg-tertiary text-sm rounded-md text-center"
-                                        x-show="isDisabled"
-                                        x-on:click="isDisabled = false"
-                                        x-cloak
-                                    >
-                                        <p>{{ __('This review contains spoilers. Click to view') }}</p>
-                                    </button>
-                                </div>
+                                <p class="mt-1 text-sm" x-data="{ isCovered: @js((bool) $revision->is_spoiler) }">
+                                    <x-text-cover :title="$revision->is_spoiler && filled($revision->description) ? __('Spoilers') : null">{!! nl2br(e($revision->description)) !!}</x-text-cover>
+                                </p>
                             </div>
                         @endforeach
                     </div>

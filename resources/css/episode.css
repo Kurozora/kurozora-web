@@ -612,14 +612,7 @@
     display: inline;
 }
 
-[data-watch][data-compact] [data-covered] [data-comment-text] {
-    display: inline-block;
-    min-width: 8rem;
-    vertical-align: top;
-}
-
 [data-comment][data-covered] [data-comment-content] {
-    filter: blur(6px);
     user-select: none;
 }
 

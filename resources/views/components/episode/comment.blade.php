@@ -9,16 +9,17 @@
             <a class="font-semibold truncate" wire:navigate data-comment-profile data-comment-name></a>
             <button class="shrink-0 text-xs text-tint font-semibold tabular-nums" type="button" title="{{ __('Go to This Moment') }}" data-comment-time></button>
             <time class="shrink-0 text-xs text-secondary" data-comment-age></time>
-            <span class="inline-flex items-center self-center shrink-0 gap-1 text-xs text-secondary font-semibold" data-comment-spoiler>
-                @svg('eye_slash_fill', 'fill-current', ['width' => 14])
-                {{ __('Spoiler') }}
-            </span>
             <span class="self-center shrink-0 pr-2 pl-2 bg-tint btn-text-tinted text-xs font-semibold rounded-full" data-comment-well-liked>{{ __('Well Liked') }}</span>
         </p>
 
         <div class="relative" data-comment-text>
-            <div class="leading-snug" data-comment-content></div>
-            <button class="absolute top-0 left-0 w-full h-full text-sm font-semibold text-left" type="button" data-comment-cover>{{ __('Show Spoiler') }}</button>
+            <div
+                class="leading-snug"
+                data-comment-content
+                data-nsfw="{{ __('NSFW') }}"
+                data-spoilers="{{ __('Spoilers') }}"
+                data-nsfw-spoilers="{{ __('NSFW and spoilers') }}"
+            ></div>
         </div>
 
         <button class="flex items-center gap-1 mt-1 text-xs text-tint font-semibold" type="button" title="{{ __('Replies') }}" data-comment-replies>
