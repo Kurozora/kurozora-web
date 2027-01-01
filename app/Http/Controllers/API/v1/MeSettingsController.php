@@ -51,6 +51,18 @@ class MeSettingsController extends Controller
             $settings->danmaku_enabled = $request->boolean('danmakuEnabled');
         }
 
+        if (array_key_exists('danmakuSize', $data)) {
+            $settings->danmaku_size = (int) $data['danmakuSize'];
+        }
+
+        if (array_key_exists('danmakuSpeed', $data)) {
+            $settings->danmaku_speed = (int) $data['danmakuSpeed'];
+        }
+
+        if (array_key_exists('danmakuOpacity', $data)) {
+            $settings->danmaku_opacity = (int) $data['danmakuOpacity'];
+        }
+
         if (array_key_exists('segmentSkipMode', $data)) {
             $settings->segment_skip_mode = (int) $data['segmentSkipMode'];
         }

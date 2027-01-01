@@ -73,6 +73,20 @@ class UserSetting extends KModel
     }
 
     /**
+     * The look of the comments that cross a video.
+     *
+     * @return array<string, int>
+     */
+    public function danmakuLook(): array
+    {
+        return [
+            'size' => (int) ($this->danmaku_size ?? 100),
+            'speed' => (int) ($this->danmaku_speed ?? 100),
+            'opacity' => (int) ($this->danmaku_opacity ?? 100),
+        ];
+    }
+
+    /**
      * The identifier a profile stores for the given theme.
      *
      * @param string $theme

@@ -28,6 +28,9 @@ return new class extends Migration
             $table->unsignedTinyInteger('rating_style')->default(RatingStyle::Standard);
             $table->boolean('episode_posts_prompt_enabled')->default(true);
             $table->boolean('danmaku_enabled')->default(true);
+            $table->unsignedTinyInteger('danmaku_size')->default(100);
+            $table->unsignedTinyInteger('danmaku_speed')->default(100);
+            $table->unsignedTinyInteger('danmaku_opacity')->default(100);
             $table->unsignedTinyInteger('segment_skip_mode')->default(SegmentSkipMode::Button);
             $table->json('sidebar_pins')->nullable();
             $table->json('library_cards')->nullable();

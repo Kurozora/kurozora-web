@@ -111,6 +111,7 @@ export default class EpisodeStage {
         }
 
         this.#panel = new CommentPanel(element, this)
+        this.#danmaku.setLook(JSON.parse(element.dataset.danmakuLook))
         this.#applyChoices()
         this.#observer.observe(element.querySelector('[data-watch-player]'), { childList: true, subtree: true })
         this.#detect()

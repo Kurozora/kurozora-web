@@ -26,6 +26,8 @@ class UserSettingResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $danmakuLook = $this->resource->danmakuLook();
+
         return [
             'id' => (string) $this->resource->id,
             'type' => 'settings',
@@ -41,6 +43,9 @@ class UserSettingResource extends JsonResource
                 'ratingStyle' => (int) ($this->resource->rating_style?->value ?? RatingStyle::Standard),
                 'episodePostsPromptEnabled' => $this->resource->episode_posts_prompt_enabled ?? true,
                 'danmakuEnabled' => $this->resource->danmaku_enabled ?? true,
+                'danmakuSize' => $danmakuLook['size'],
+                'danmakuSpeed' => $danmakuLook['speed'],
+                'danmakuOpacity' => $danmakuLook['opacity'],
                 'segmentSkipMode' => (int) ($this->resource->segment_skip_mode ?? SegmentSkipMode::Button),
                 'sidebarPins' => $this->resource->sidebar_pins,
                 'profileTheme' => $this->resource->profile_theme,

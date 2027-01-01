@@ -812,16 +812,6 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     }
 
     /**
-     * Whether comments cross the video for the user.
-     *
-     * @return bool
-     */
-    public function seesDanmaku(): bool
-    {
-        return $this->settings()->first()?->danmaku_enabled ?? true;
-    }
-
-    /**
      * The user's personal custom themes.
      *
      * @return HasMany

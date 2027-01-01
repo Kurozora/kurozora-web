@@ -2,6 +2,7 @@
 
 @php
     $user = auth()->user();
+    $settings = $user?->settings()->first() ?? new \App\Models\UserSetting();
     $anime = $episode->anime;
     $bannerMedia = $episode->getFirstMedia(\App\Enums\MediaCollection::Banner);
     $bannerUrl = $episode->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? $anime->getFirstMediaFullUrl(\App\Enums\MediaCollection::Banner()) ?? asset('images/placeholders/anime_banner.webp');
@@ -20,6 +21,7 @@
         data-comments-url="{{ route('episodes.comments', $episode, false) }}"
         data-comment-count="{{ $total }}"
         data-activity="{{ json_encode($activity, JSON_THROW_ON_ERROR) }}"
+        data-danmaku-look="{{ json_encode($settings->danmakuLook()) }}"
         data-duration="{{ (int) $episode->duration }}"
         data-user-slug="{{ $user?->slug }}"
         data-sign-in-url="{{ route('sign-in') }}"
@@ -28,7 +30,7 @@
         @if ($isTimed) data-timed @endif
         @can('moderate') data-moderates @endcan
         @if ($user)
-            data-sees-danmaku="{{ $user->seesDanmaku() ? 'true' : 'false' }}"
+            data-sees-danmaku="{{ $settings->danmaku_enabled ?? true ? 'true' : 'false' }}"
             x-data="GlyphPicker.extend({
                 get pickerHeader() {
                     return this.$root.hasAttribute('data-fullscreen') ? null : document.querySelector('[data-page-header]')

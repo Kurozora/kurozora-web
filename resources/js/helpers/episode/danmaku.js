@@ -51,6 +51,20 @@ export default class Danmaku {
      */
     #rate = 1
 
+    /**
+     * The size of the comments, where 1 is the default.
+     *
+     * @type {number}
+     */
+    #size = 1
+
+    /**
+     * The speed of the comments, where 1 is the default.
+     *
+     * @type {number}
+     */
+    #speed = 1
+
     constructor() {
         this.#layer.dataset.watchDanmaku = ''
         this.#layer.setAttribute('aria-hidden', 'true')
@@ -67,6 +81,17 @@ export default class Danmaku {
     }
 
     /**
+     * Changes the look of the comments.
+     *
+     * @param {Object} look
+     */
+    setLook({ size, speed, opacity }) {
+        this.#size = size / 100
+        this.#speed = speed / 100
+        this.#layer.style.opacity = String(opacity / 100)
+    }
+
+    /**
      * Sends a comment across the video.
      *
      * @param {Object} comment
@@ -78,7 +103,7 @@ export default class Danmaku {
             return
         }
 
-        const fontSize = Math.max(15, Math.min(30, width * 0.021))
+        const fontSize = Math.max(15, Math.min(30, width * 0.021)) * this.#size
         const laneHeight = fontSize * 1.65
         const laneCount = Math.max(1, Math.floor(this.#layer.clientHeight * Danmaku.heightShare / laneHeight))
         const comment = document.createElement('span')
@@ -106,7 +131,7 @@ export default class Danmaku {
         const animation = comment.animate([
             { transform: `translateX(${width}px)` },
             { transform: `translateX(-${comment.offsetWidth}px)` },
-        ], { duration: Danmaku.duration })
+        ], { duration: Danmaku.duration / this.#speed })
 
         animation.playbackRate = this.#rate
         animation.onfinish = () => comment.remove()
