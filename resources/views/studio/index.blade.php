@@ -20,32 +20,20 @@
     </x-slot:appArgument>
 
     <main>
-        <div class="pt-4 pb-6" data-paginated="studios">
-            <section class="mb-4 xl:safe-area-inset">
-                <div>
-                    <div class="flex gap-1 pl-4 pr-4">
-                        <div class="flex flex-wrap items-center w-full">
-                            <h1 class="text-2xl font-bold">{{ __('Studios') }}</h1>
-                        </div>
-
-                        <div class="flex flex-wrap flex-1 justify-end items-center w-full">
-                        </div>
-                    </div>
-
-                    <x-search-bar :criteria="$criteria" :action="route('studios.index')">
-                        <x-slot:rightBarButtonItems>
-                            <x-square-link href="{{ route('studios.random') }}" wire:navigate>
-                                @svg('dice', 'fill-current', ['aria-labelledby' => 'random studio', 'width' => '28'])
-                            </x-square-link>
-                        </x-slot:rightBarButtonItems>
-                    </x-search-bar>
-                </div>
-            </section>
+        <div class="pb-6" data-paginated="studios">
+            <x-page-header :title="__('Studios')">
+                <x-search-bar :criteria="$criteria" :action="route('studios.index')">
+                    <x-slot:rightBarButtonItems>
+                        <x-square-link href="{{ route('studios.random') }}" wire:navigate>
+                            @svg('dice', 'fill-current', ['aria-labelledby' => 'random studio', 'width' => '28'])
+                        </x-square-link>
+                    </x-slot:rightBarButtonItems>
+                </x-search-bar>
+            </x-page-header>
 
             <livewire:components.index-results
                 :model="\App\Models\Studio::class"
                 :query="$query"
-                :search-types="$searchTypes"
                 :empty-state="['image' => 'empty_anime_library.webp', 'alt' => 'Empty Studios Index', 'heading' => __('Studios Not Found'), 'description' => __('No studios found with the selected criteria.')]"
             />
         </div>

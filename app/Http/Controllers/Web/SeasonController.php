@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Web;
 
-use App\Enums\EpisodeFillerKind;
 use App\Events\ModelViewed;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GetSearchIndexRequest;
@@ -71,19 +70,10 @@ class SeasonController extends Controller
             ];
         }
 
-        $searchTypes = [
-            'all' => __('All'),
-            EpisodeFillerKind::AnimeCanon => __('Anime Canon'),
-            EpisodeFillerKind::MangaCanon => __('Manga Canon'),
-            EpisodeFillerKind::MixedCanonFiller => __('Mixed Canon/Filler'),
-            EpisodeFillerKind::Filler => __('Filler'),
-        ];
-
         $criteria = SearchCriteria::fromRequest(
             $request,
             filters: $filters,
             orders: Episode::webSearchOrders(),
-            searchTypes: $searchTypes,
         );
 
         return view('season.episodes', [
@@ -91,7 +81,6 @@ class SeasonController extends Controller
             'season' => $season,
             'criteria' => $criteria,
             'query' => $request->safe()->except('page'),
-            'searchTypes' => $searchTypes,
             'characterSlug' => $characters->get($criteria->filter['character']['selected'] ?? '')?->slug,
             'canUpdateEpisodes' => $anime->tvdb_id != null && $anime->season_count == 1,
         ]);

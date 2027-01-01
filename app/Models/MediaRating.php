@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ReactionType;
+use App\Enums\ReviewKind;
 use App\Enums\ReviewRecommendation;
 use App\Traits\Model\MorphTvRated;
 use App\Traits\Model\Reactable;
@@ -283,6 +284,23 @@ class MediaRating extends KModel
     public static function webSearchFilters(): array
     {
         return [
+            'kind' => [
+                'title' => __('Type'),
+                'type' => 'multiselect',
+                'parameter' => 'type',
+                'options' => [
+                    ReviewKind::Anime => 'Anime',
+                    ReviewKind::Manga => 'Manga',
+                    ReviewKind::Game => 'Games',
+                    ReviewKind::LiveAction => 'Live Action',
+                    ReviewKind::Episode => 'Episodes',
+                    ReviewKind::Song => 'Songs',
+                    ReviewKind::Character => 'Characters',
+                    ReviewKind::Person => 'People',
+                    ReviewKind::Studio => 'Studios',
+                ],
+                'selected' => null,
+            ],
             'has_review' => [
                 'title' => __('Content'),
                 'type' => 'bool',

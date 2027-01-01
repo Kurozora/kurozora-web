@@ -909,7 +909,7 @@ class SearchController extends Controller
     }
 
     /**
-     * Returns the languages, countries and generations each search type can be filtered on.
+     * Returns the values each search type can be filtered on.
      *
      * @return JsonResponse
      * @throws ExceptionInterface
@@ -923,25 +923,50 @@ class SearchController extends Controller
         return JSONResult::success([
             'data' => [
                 SearchType::Shows => [
+                    'mediaTypes' => $values[Anime::class]['media_type_id'],
+                    'statuses' => $values[Anime::class]['status_id'],
+                    'sources' => $values[Anime::class]['source_id'],
+                    'genres' => $values[Anime::class]['genres.id'],
+                    'themes' => $values[Anime::class]['themes.id'],
                     'audioLanguages' => $values[Anime::class]['audio_languages'],
                     'subtitleLanguages' => $values[Anime::class]['subtitle_languages'],
                     'countries' => $values[Anime::class]['country_id'],
                 ],
                 SearchType::Literatures => [
+                    'mediaTypes' => $values[Manga::class]['media_type_id'],
+                    'statuses' => $values[Manga::class]['status_id'],
+                    'sources' => $values[Manga::class]['source_id'],
+                    'genres' => $values[Manga::class]['genres.id'],
+                    'themes' => $values[Manga::class]['themes.id'],
                     'textLanguages' => $values[Manga::class]['text_languages'],
                     'countries' => $values[Manga::class]['country_id'],
                 ],
                 SearchType::Novels => [
+                    'mediaTypes' => $novelValues['media_type_id'],
+                    'statuses' => $novelValues['status_id'],
+                    'sources' => $novelValues['source_id'],
+                    'genres' => $novelValues['genres.id'],
+                    'themes' => $novelValues['themes.id'],
                     'textLanguages' => $novelValues['text_languages'],
                     'countries' => $novelValues['country_id'],
                 ],
                 SearchType::Games => [
+                    'mediaTypes' => $values[Game::class]['media_type_id'],
+                    'statuses' => $values[Game::class]['status_id'],
+                    'sources' => $values[Game::class]['source_id'],
+                    'genres' => $values[Game::class]['genres.id'],
+                    'themes' => $values[Game::class]['themes.id'],
                     'audioLanguages' => $values[Game::class]['audio_languages'],
                     'subtitleLanguages' => $values[Game::class]['subtitle_languages'],
                     'interfaceLanguages' => $values[Game::class]['interface_languages'],
                     'countries' => $values[Game::class]['country_id'],
                 ],
                 SearchType::LiveAction => [
+                    'mediaTypes' => $values[LiveAction::class]['media_type_id'],
+                    'statuses' => $values[LiveAction::class]['status_id'],
+                    'sources' => $values[LiveAction::class]['source_id'],
+                    'genres' => $values[LiveAction::class]['genres.id'],
+                    'themes' => $values[LiveAction::class]['themes.id'],
                     'audioLanguages' => $values[LiveAction::class]['audio_languages'],
                     'subtitleLanguages' => $values[LiveAction::class]['subtitle_languages'],
                     'countries' => $values[LiveAction::class]['country_id'],

@@ -5,7 +5,7 @@ export default class BackNavigation {
     #maxEntries = 30
     #linkSelector = '[data-back-link]'
     #labelSelector = '[data-back-link-label]'
-    #titleSelector = '[data-page-header] h1'
+    #titleSelector = '[data-page-header]:not([hidden] *) h1'
     #titleSuffix = ' — '
 
     constructor() {

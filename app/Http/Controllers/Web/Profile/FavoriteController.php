@@ -31,13 +31,10 @@ class FavoriteController extends Controller
     {
         $modelClass = $this->modelClass($kind);
 
-        $searchTypes = $this->mediaTypes($kind);
-
         $criteria = SearchCriteria::fromRequest(
             $request,
-            filters: $modelClass::webSearchFilters(),
+            filters: $this->searchFilters($kind),
             orders: $modelClass::webSearchOrders(),
-            searchTypes: $searchTypes,
         );
 
         $copy = match ($kind) {
@@ -94,7 +91,6 @@ class FavoriteController extends Controller
             'model' => $modelClass,
             'criteria' => $criteria,
             'query' => $request->safe()->except('page'),
-            'searchTypes' => $searchTypes,
             'kindLinks' => [
                 UserLibraryKind::Anime => ['title' => __('Anime'), 'url' => route('profile.anime.favorites', $user)],
                 UserLibraryKind::Manga => ['title' => __('Manga'), 'url' => route('profile.manga.favorites', $user)],

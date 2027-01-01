@@ -16,27 +16,16 @@
     </x-slot:meta>
 
     <main>
-        <div class="pt-4 pb-6" data-paginated="songs">
-            <section class="mb-4 xl:safe-area-inset">
-                <div>
-                    <div class="flex gap-1 pl-4 pr-4">
-                        <div class="flex flex-wrap items-center w-full">
-                            <h1 class="text-2xl font-bold">{{ __('Songs') }}</h1>
-                        </div>
-
-                        <div class="flex flex-wrap flex-1 justify-end items-center w-full">
-                        </div>
-                    </div>
-
-                    <x-search-bar :criteria="$criteria" :action="route('songs.index')">
-                        <x-slot:rightBarButtonItems>
-                            <x-square-link href="{{ route('songs.random') }}" wire:navigate>
-                                @svg('dice', 'fill-current', ['aria-labelledby' => 'random song', 'width' => '28'])
-                            </x-square-link>
-                        </x-slot:rightBarButtonItems>
-                    </x-search-bar>
-                </div>
-            </section>
+        <div class="pb-6" data-paginated="songs">
+            <x-page-header :title="__('Songs')">
+                <x-search-bar :criteria="$criteria" :action="route('songs.index')">
+                    <x-slot:rightBarButtonItems>
+                        <x-square-link href="{{ route('songs.random') }}" wire:navigate>
+                            @svg('dice', 'fill-current', ['aria-labelledby' => 'random song', 'width' => '28'])
+                        </x-square-link>
+                    </x-slot:rightBarButtonItems>
+                </x-search-bar>
+            </x-page-header>
 
             <livewire:components.index-results
                 :model="\App\Models\Song::class"

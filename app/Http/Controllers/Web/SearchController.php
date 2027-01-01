@@ -36,7 +36,9 @@ class SearchController extends Controller
 
         $criteria = SearchCriteria::fromRequest(
             $request,
-            filters: $modelClass::webSearchFilters(),
+            filters: $modelClass === Manga::class
+                ? Manga::webSearchFilters($libraryKind)
+                : $modelClass::webSearchFilters(),
             orders: $modelClass::webSearchOrders(),
             searchTypes: $searchTypes,
             defaultType: 'anime',

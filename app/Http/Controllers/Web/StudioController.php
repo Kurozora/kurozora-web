@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Web;
 
 use App\Enums\MediaCollection;
-use App\Enums\StudioType;
 use App\Events\ModelViewed;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GetSearchIndexRequest;
@@ -26,19 +25,15 @@ class StudioController extends Controller
      */
     public function index(GetSearchIndexRequest $request): Application|Factory|View
     {
-        $searchTypes = ['all' => __('All')] + StudioType::asSelectArray();
-
         $criteria = SearchCriteria::fromRequest(
             $request,
             filters: Studio::webSearchFilters(),
             orders: Studio::webSearchOrders(),
-            searchTypes: $searchTypes,
         );
 
         return view('studio.index', [
             'criteria' => $criteria,
             'query' => $request->safe()->except('page'),
-            'searchTypes' => $searchTypes,
         ]);
     }
 

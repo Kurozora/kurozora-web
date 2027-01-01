@@ -64,7 +64,6 @@ class LibraryResults extends IndexResults
      * @param string    $model
      * @param array     $query
      * @param array     $emptyState
-     * @param array     $searchTypes
      * @param string    $listing
      * @param array     $parameters
      * @param User|null $owner
@@ -73,9 +72,9 @@ class LibraryResults extends IndexResults
      *
      * @return void
      */
-    public function mount(string $model, array $query, array $emptyState, array $searchTypes = [], string $listing = 'all', array $parameters = [], ?User $owner = null, string $displayValue = '', int $openedPage = 1): void
+    public function mount(string $model, array $query, array $emptyState, string $listing = 'all', array $parameters = [], ?User $owner = null, string $displayValue = '', int $openedPage = 1): void
     {
-        parent::mount($model, $query, $emptyState, $searchTypes, $listing, $parameters, $owner);
+        parent::mount($model, $query, $emptyState, $listing, $parameters, $owner);
 
         $this->displayValue = $displayValue;
 

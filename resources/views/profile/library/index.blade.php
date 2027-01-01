@@ -41,7 +41,7 @@
             @endif
 
             <div class="sticky top-0 z-20" style="height: 0;" data-library-header-edge>
-                <x-edge-blur height="calc(var(--library-list-top) + 2rem + var(--page-header-accessory-height, 0px))" plateau="calc(100% - 2rem)" />
+                <x-edge-blur height="calc(var(--library-list-top) - var(--library-chips-overlap, 0px) + 2rem + var(--page-header-accessory-height, 0px))" plateau="calc(100% - 2rem)" />
             </div>
 
             <x-page-header :title="__('Library')" :has-edge-blur="false">
@@ -69,8 +69,8 @@
                     />
                 </div>
 
-                <div class="pt-2" data-library-browsing>
-                    <x-search-bar variant="header" :criteria="$criteria" :action="$canonicalUrl" :hidden="$listStatus === null ? [] : ['status' => $status]" :has-pages="$listStatus !== null">
+                <div data-library-browsing>
+                    <x-search-bar :criteria="$criteria" :action="$canonicalUrl" :hidden="$listStatus === null ? [] : ['status' => $status]" :has-pages="$listStatus !== null">
                         <x-slot:rightBarButtonItems>
                             @if ($user)
                                 <x-square-link href="{{ $randomUrl }}" wire:navigate>
@@ -89,12 +89,6 @@
             </x-page-header>
 
             <div>
-                @if (!empty($criteria->searchTypes))
-                    <section class="xl:safe-area-inset" data-library-browsing data-library-search-types>
-                        <x-search-type-row :criteria="$criteria" form="search-bar" />
-                    </section>
-                @endif
-
                 @if ($user)
                     @livewire('components.library-results', $results + ['parameters' => ['status' => $listStatus, 'openedStatus' => $openedStatus, 'kind' => $kind], 'owner' => $user, 'displayValue' => $displayValue])
                 @else

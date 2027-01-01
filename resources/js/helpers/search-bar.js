@@ -5,7 +5,7 @@ import SearchFilterSheet from './search-filter-sheet'
 export default class SearchBarManager {
     #formSelector = 'form[data-search-bar]'
     #typedSelector = 'input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), textarea'
-    #buttonSelector = '[data-search-choice], [data-search-reset]'
+    #buttonSelector = '[data-search-choice], [data-search-reset], [data-search-chip]'
     #delay = 500
     #timers = new WeakMap()
     #paginationManager = null
@@ -60,7 +60,10 @@ export default class SearchBarManager {
 
         event.preventDefault()
 
-        if (button.dataset.searchChoice !== undefined) {
+        if (button.dataset.searchChip !== undefined) {
+            this.#filterSheet.remove(form, button.dataset.searchChip, button.value)
+            button.remove()
+        } else if (button.dataset.searchChoice !== undefined) {
             if (button.dataset.searchChoice.startsWith('order[')) {
                 this.#reset(form, 'order')
             }

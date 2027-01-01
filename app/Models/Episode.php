@@ -572,6 +572,7 @@ class Episode extends KModel implements HasMedia, Sitemapable
             'filler_kind' => [
                 'title' => __('Fillers'),
                 'type' => 'multiselect',
+                'parameter' => 'type',
                 'options' => EpisodeFillerKind::asSelectArray(),
                 'selected' => null,
             ],

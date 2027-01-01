@@ -314,6 +314,7 @@ class Character extends KModel implements HasMedia, Sitemapable
             'birth_month' => [
                 'title' => __('Birth Month'),
                 'type' => 'multiselect',
+                'parameter' => 'type',
                 'options' => FilterOptions::months(),
                 'selected' => null,
             ],

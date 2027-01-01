@@ -161,7 +161,9 @@ class SearchResults extends Component
     {
         $criteria = SearchCriteria::fromRequest(
             new Request($this->query),
-            filters: $this->model::webSearchFilters(),
+            filters: $this->model === Manga::class
+                ? Manga::webSearchFilters($this->libraryKind)
+                : $this->model::webSearchFilters(),
             orders: $this->model::webSearchOrders(),
             searchTypes: $this->searchTypes,
             defaultType: 'anime',
@@ -181,7 +183,6 @@ class SearchResults extends Component
         try {
             $searchIndex = (new SearchIndex($this->model, $criteria))
                 ->withoutIndex()
-                ->type(null)
                 ->hydrate($this->hydration());
 
             if ($this->libraryKind !== null) {

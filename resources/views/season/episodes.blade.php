@@ -63,7 +63,7 @@
                 </x-search-bar>
             </x-back-link>
 
-            <livewire:components.season-episodes :season="$season" :query="$query" :search-types="$searchTypes" :character-slug="$characterSlug" />
+            <livewire:components.season-episodes :season="$season" :query="$query" :character-slug="$characterSlug" />
         </div>
     </main>
 </x-base-layout>

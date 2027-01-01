@@ -21,7 +21,7 @@
                 <x-spinner class="pt-4 pb-4" wire:target="loadMore" />
             </div>
         </section>
-    @elseif ($this->criteria->isFiltering() || $this->criteria->typeValue !== null)
+    @elseif ($this->criteria->isFiltering())
         <x-empty-state image="empty_anime_library.webp" :heading="__('No Reviews')" :description="__('No reviews found with the selected criteria.')" />
     @else
         <x-empty-state image="empty_anime_library.webp" :heading="__('No Reviews')" :description="__(':x has not reviewed any titles yet.', ['x' => $user->username])" />

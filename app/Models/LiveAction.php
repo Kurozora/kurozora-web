@@ -1166,13 +1166,14 @@ class LiveAction extends KModel implements HasMedia, Sitemapable
             'media_type_id' => [
                 'title' => __('Media Type'),
                 'type' => 'multiselect',
-                'options' => TitleType::names('live-action'),
+                'parameter' => 'type',
+                'options' => FilterOptions::indexed(TitleType::names('live-action'), $indexedValues['media_type_id']),
                 'selected' => null,
             ],
             'status_id' => [
                 'title' => __('Status'),
                 'type' => 'multiselect',
-                'options' => Status::names('live-action'),
+                'options' => FilterOptions::indexed(Status::names('live-action'), $indexedValues['status_id']),
                 'selected' => null,
             ],
             'tv_rating_id' => [
@@ -1209,19 +1210,19 @@ class LiveAction extends KModel implements HasMedia, Sitemapable
             'genres:id' => [
                 'title' => __('Genres'),
                 'type' => 'multiselect',
-                'options' => Genre::sortByName(Genre::all())->pluck('name', 'id'),
+                'options' => FilterOptions::indexed(Genre::sortByName(Genre::all())->pluck('name', 'id')->all(), $indexedValues['genres.id']),
                 'selected' => null
             ],
             'themes:id' => [
                 'title' => __('Themes'),
                 'type' => 'multiselect',
-                'options' => Theme::sortByName(Theme::all())->pluck('name', 'id'),
+                'options' => FilterOptions::indexed(Theme::sortByName(Theme::all())->pluck('name', 'id')->all(), $indexedValues['themes.id']),
                 'selected' => null
             ],
             'source_id' => [
                 'title' => __('Source'),
                 'type' => 'multiselect',
-                'options' => Source::names(),
+                'options' => FilterOptions::indexed(Source::names(), $indexedValues['source_id']),
                 'selected' => null,
             ],
             'country_id' => [

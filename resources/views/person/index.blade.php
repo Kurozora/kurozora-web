@@ -20,35 +20,26 @@
     </x-slot:appArgument>
 
     <main>
-        <div class="pt-4 pb-6" data-paginated="people">
-            <section class="mb-4 xl:safe-area-inset">
-                <div>
-                    <div class="flex gap-1 pl-4 pr-4">
-                        <div class="flex flex-wrap items-center w-full">
-                            <h1 class="text-2xl font-bold">{{ __('People') }}</h1>
-                        </div>
+        <div class="pb-6" data-paginated="people">
+            <x-page-header :title="__('People')">
+                <x-slot:actions>
+                    @can('contribute')
+                        <x-simple-link class="whitespace-nowrap" href="{{ route('contributions.create.people') }}" wire:navigate>{{ __('Suggest a New Person') }}</x-simple-link>
+                    @endcan
+                </x-slot:actions>
 
-                        <div class="flex flex-wrap flex-1 justify-end items-center w-full">
-                            @can('contribute')
-                                <x-simple-link class="whitespace-nowrap" href="{{ route('contributions.create.people') }}" wire:navigate>{{ __('Suggest a New Person') }}</x-simple-link>
-                            @endcan
-                        </div>
-                    </div>
-
-                    <x-search-bar :criteria="$criteria" :action="route('people.index')">
-                        <x-slot:rightBarButtonItems>
-                            <x-square-link href="{{ route('people.random') }}" wire:navigate>
-                                @svg('dice', 'fill-current', ['aria-labelledby' => 'random person', 'width' => '28'])
-                            </x-square-link>
-                        </x-slot:rightBarButtonItems>
-                    </x-search-bar>
-                </div>
-            </section>
+                <x-search-bar :criteria="$criteria" :action="route('people.index')">
+                    <x-slot:rightBarButtonItems>
+                        <x-square-link href="{{ route('people.random') }}" wire:navigate>
+                            @svg('dice', 'fill-current', ['aria-labelledby' => 'random person', 'width' => '28'])
+                        </x-square-link>
+                    </x-slot:rightBarButtonItems>
+                </x-search-bar>
+            </x-page-header>
 
             <livewire:components.index-results
                 :model="\App\Models\Person::class"
                 :query="$query"
-                :search-types="$searchTypes"
                 :empty-state="['image' => 'empty_anime_library.webp', 'alt' => 'Empty People Index', 'heading' => __('People Not Found'), 'description' => __('No people found with the selected criteria.')]"
             />
         </div>

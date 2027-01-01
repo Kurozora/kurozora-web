@@ -39,38 +39,35 @@
                         </template>
                     @endauth
                 </x-slot:actions>
+
+                <x-search-bar :criteria="$criteria" :action="$canonicalUrl" :hidden="['show' => $adaptation === $defaultAdaptation ? '' : $adaptation]">
+                    <x-slot:rightBarButtonItems>
+                        <x-square-link href="{{ $randomUrl }}" wire:navigate>
+                            @svg('dice', 'fill-current', ['aria-labelledby' => $randomLabel, 'width' => '28'])
+                        </x-square-link>
+                    </x-slot:rightBarButtonItems>
+                </x-search-bar>
             </x-back-link>
 
             <section class="mb-4 xl:safe-area-inset">
-                <div>
-                    <div class="flex gap-2 pl-4 pr-4 overflow-x-scroll no-scrollbar safe-area-inset-bleed">
-                        @foreach (\App\Enums\AdaptedAnimeFilter::asSelectArray() as $value => $label)
-                            @php
-                                $slug = strtolower(\App\Enums\AdaptedAnimeFilter::getKey($value));
-                            @endphp
+                <div class="flex gap-2 pl-4 pr-4 overflow-x-scroll no-scrollbar safe-area-inset-bleed">
+                    @foreach (\App\Enums\AdaptedAnimeFilter::asSelectArray() as $value => $label)
+                        @php
+                            $slug = strtolower(\App\Enums\AdaptedAnimeFilter::getKey($value));
+                        @endphp
 
-                            @if ($adaptation === $slug)
-                                <x-button>{{ __($label) }}</x-button>
-                            @else
-                                <x-outlined-button type="button" form="search-bar" value="{{ $slug === $defaultAdaptation ? '' : $slug }}" data-search-choice="show">{{ __($label) }}</x-outlined-button>
-                            @endif
-                        @endforeach
-                    </div>
-
-                    <x-search-bar :criteria="$criteria" :action="$canonicalUrl" :hidden="['show' => $adaptation === $defaultAdaptation ? '' : $adaptation]">
-                        <x-slot:rightBarButtonItems>
-                            <x-square-link href="{{ $randomUrl }}" wire:navigate>
-                                @svg('dice', 'fill-current', ['aria-labelledby' => $randomLabel, 'width' => '28'])
-                            </x-square-link>
-                        </x-slot:rightBarButtonItems>
-                    </x-search-bar>
+                        @if ($adaptation === $slug)
+                            <x-button>{{ __($label) }}</x-button>
+                        @else
+                            <x-outlined-button type="button" form="search-bar" value="{{ $slug === $defaultAdaptation ? '' : $slug }}" data-search-choice="show">{{ __($label) }}</x-outlined-button>
+                        @endif
+                    @endforeach
                 </div>
             </section>
 
             <livewire:components.index-results
                 :model="$model"
                 :query="$query"
-                :search-types="$searchTypes"
                 :empty-state="['image' => $emptyImage, 'heading' => $emptyHeading, 'description' => $emptyDescription]"
                 listing="adapted"
                 :parameters="$parameters"

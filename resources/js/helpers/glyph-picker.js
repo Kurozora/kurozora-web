@@ -134,7 +134,7 @@ export default class GlyphPicker {
              * @returns {?HTMLElement}
              */
             get pickerHeader() {
-                return document.querySelector('[data-page-header]')
+                return document.querySelector('[data-page-header]:not([hidden] *)')
             },
 
             /**

@@ -35,13 +35,11 @@ class BrowseController extends Controller
     public function upcoming(GetSearchIndexRequest $request, int $kind): Application|Factory|View
     {
         $modelClass = $this->modelClass($kind);
-        $searchTypes = $this->mediaTypes($kind);
 
         $criteria = SearchCriteria::fromRequest(
             $request,
-            filters: $modelClass::webSearchFilters(),
+            filters: $this->searchFilters($kind),
             orders: $modelClass::webSearchOrders(),
-            searchTypes: $searchTypes,
         );
 
         $copy = match ($kind) {
@@ -107,7 +105,6 @@ class BrowseController extends Controller
             'model' => $modelClass,
             'criteria' => $criteria,
             'query' => $request->safe()->except('page'),
-            'searchTypes' => $searchTypes,
             'parameters' => [
                 'kind' => $kind,
                 'dateColumn' => $this->dateColumn($kind),
@@ -150,13 +147,11 @@ class BrowseController extends Controller
     public function continuing(GetSearchIndexRequest $request, int $kind): Application|Factory|View
     {
         $modelClass = $this->modelClass($kind);
-        $searchTypes = $this->mediaTypes($kind);
 
         $criteria = SearchCriteria::fromRequest(
             $request,
-            filters: $modelClass::webSearchFilters(),
+            filters: $this->searchFilters($kind),
             orders: $modelClass::webSearchOrders(),
-            searchTypes: $searchTypes,
         );
 
         $copy = match ($kind) {
@@ -200,7 +195,6 @@ class BrowseController extends Controller
             'model' => $modelClass,
             'criteria' => $criteria,
             'query' => $request->safe()->except('page'),
-            'searchTypes' => $searchTypes,
             'parameters' => [
                 'kind' => $kind,
                 'dateColumn' => $this->dateColumn($kind),

@@ -621,26 +621,30 @@ class Manga extends KModel implements HasMedia, Sitemapable
     /**
      * The filterable properties.
      *
+     * @param int|null $kind
+     *
      * @return array[]
      */
-    public static function webSearchFilters(): array
+    public static function webSearchFilters(?int $kind = null): array
     {
-        return once(fn () => static::makeWebSearchFilters());
+        return once(fn () => static::makeWebSearchFilters($kind));
     }
 
     /**
      * Makes the filterable properties.
      *
+     * @param int|null $kind
+     *
      * @return array[]
      */
-    protected static function makeWebSearchFilters(): array
+    protected static function makeWebSearchFilters(?int $kind): array
     {
         $preferredTvRating = request()->tvRating();
         if ($preferredTvRating <= 0) {
             $preferredTvRating = 4;
         }
 
-        $indexedValues = IndexedValues::offeredBy(self::class);
+        $indexedValues = IndexedValues::offeredBy(self::class, $kind);
         $filter = [];
 
         if (auth()->check()) {
@@ -656,13 +660,14 @@ class Manga extends KModel implements HasMedia, Sitemapable
             'media_type_id' => [
                 'title' => __('Media Type'),
                 'type' => 'multiselect',
-                'options' => TitleType::names('manga'),
+                'parameter' => 'type',
+                'options' => FilterOptions::indexed(TitleType::names('manga'), $indexedValues['media_type_id']),
                 'selected' => null,
             ],
             'status_id' => [
                 'title' => __('Status'),
                 'type' => 'multiselect',
-                'options' => Status::names('manga'),
+                'options' => FilterOptions::indexed(Status::names('manga'), $indexedValues['status_id']),
                 'selected' => null,
             ],
             'tv_rating_id' => [
@@ -696,19 +701,19 @@ class Manga extends KModel implements HasMedia, Sitemapable
             'genres:id' => [
                 'title' => __('Genres'),
                 'type' => 'multiselect',
-                'options' => Genre::sortByName(Genre::all())->pluck('name', 'id'),
+                'options' => FilterOptions::indexed(Genre::sortByName(Genre::all())->pluck('name', 'id')->all(), $indexedValues['genres.id']),
                 'selected' => null
             ],
             'themes:id' => [
                 'title' => __('Themes'),
                 'type' => 'multiselect',
-                'options' => Theme::sortByName(Theme::all())->pluck('name', 'id'),
+                'options' => FilterOptions::indexed(Theme::sortByName(Theme::all())->pluck('name', 'id')->all(), $indexedValues['themes.id']),
                 'selected' => null
             ],
             'source_id' => [
                 'title' => __('Source'),
                 'type' => 'multiselect',
-                'options' => Source::names(),
+                'options' => FilterOptions::indexed(Source::names(), $indexedValues['source_id']),
                 'selected' => null,
             ],
             'country_id' => [

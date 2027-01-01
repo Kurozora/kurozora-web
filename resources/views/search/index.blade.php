@@ -35,31 +35,18 @@
     </x-slot:appArgument>
 
     <main>
-        <div class="pt-4 pb-6" data-paginated="search">
-            <section class="mb-4 xl:safe-area-inset">
-                <div class="flex gap-1 pl-4 pr-4" data-search-page-header>
-                    <div class="flex flex-wrap items-center w-full">
-                        <h1 class="text-2xl font-bold">{{ __('Search') }}</h1>
-                    </div>
-
-                    <div class="flex flex-wrap justify-end items-center w-full">
-                    </div>
-                </div>
-
-                <div class="justify-between mt-4">
-                    <x-search-bar id="search-page-bar" :criteria="$criteria" :action="route('search.index')" :scope="$scope">
-                        <x-slot:rightBarButtonItems>
-                            <div>
-                                <x-select name="scope">
-                                    @foreach (\App\Enums\SearchScope::asSelectArray() as $key => $value)
-                                        <option value="{{ $key === \App\Enums\SearchScope::Kurozora ? '' : $key }}" @selected($scope === $key)>{{ __($value) }}</option>
-                                    @endforeach
-                                </x-select>
-                            </div>
-                        </x-slot:rightBarButtonItems>
-                    </x-search-bar>
-                </div>
-            </section>
+        <div class="pb-6" data-paginated="search">
+            <x-page-header :title="__('Search')">
+                <x-search-bar id="search-page-bar" :criteria="$criteria" :action="route('search.index')" :scope="$scope">
+                    <x-slot:rightBarButtonItems>
+                        <x-select name="scope">
+                            @foreach (\App\Enums\SearchScope::asSelectArray() as $key => $value)
+                                <option value="{{ $key === \App\Enums\SearchScope::Kurozora ? '' : $key }}" @selected($scope === $key)>{{ __($value) }}</option>
+                            @endforeach
+                        </x-select>
+                    </x-slot:rightBarButtonItems>
+                </x-search-bar>
+            </x-page-header>
 
             @if ($entities !== null)
                 <div class="xl:safe-area-inset">

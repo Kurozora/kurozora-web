@@ -31,13 +31,10 @@ class ReminderController extends Controller
     {
         $modelClass = $this->modelClass($kind);
 
-        $searchTypes = $this->mediaTypes($kind);
-
         $criteria = SearchCriteria::fromRequest(
             $request,
-            filters: $modelClass::webSearchFilters(),
+            filters: $this->searchFilters($kind),
             orders: $modelClass::webSearchOrders(),
-            searchTypes: $searchTypes,
         );
 
         $copy = match ($kind) {
@@ -85,7 +82,6 @@ class ReminderController extends Controller
             'model' => $modelClass,
             'criteria' => $criteria,
             'query' => $request->safe()->except('page'),
-            'searchTypes' => $searchTypes,
             'kindLinks' => [
                 UserLibraryKind::Anime => ['title' => __('Anime'), 'url' => route('profile.anime.reminders', $user)],
                 UserLibraryKind::LiveAction => ['title' => __('Live Action'), 'url' => route('profile.live-action.reminders', $user)],

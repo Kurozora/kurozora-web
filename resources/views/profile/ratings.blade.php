@@ -20,28 +20,12 @@
     </x-slot:appArgument>
 
     <main>
-        <div class="pt-4 pb-6" data-paginated="ratings">
-            <section class="mb-4 xl:safe-area-inset">
-                <form method="get" action="{{ route('profile.ratings', $user) }}" data-search-bar>
-                    <div class="flex gap-1 pl-4 pr-4">
-                        <div class="flex flex-wrap items-center w-full">
-                            <h1 class="text-2xl font-bold">{{ __(':x’s Ratings & Reviews', ['x' => $user->username]) }}</h1>
-                        </div>
+        <div class="pb-6" data-paginated="ratings">
+            <x-page-header :title="__(':x’s Ratings & Reviews', ['x' => $user->username])">
+                <x-search-bar :criteria="$criteria" :action="route('profile.ratings', $user)" :has-field="false" :has-letters="false" />
+            </x-page-header>
 
-                        <div class="flex flex-1 gap-1 justify-end items-center w-full">
-                            <x-spinner :wire-loading-enabled="false" hidden data-loading />
-
-                            <x-search-order-dropdown :criteria="$criteria" :has-letters="false" />
-
-                            <x-search-filter-sheet :criteria="$criteria" />
-                        </div>
-                    </div>
-
-                    <x-search-type-row :criteria="$criteria" />
-                </form>
-            </section>
-
-            <livewire:components.rating-list :user="$user" :query="$query" :search-types="$searchTypes" />
+            <livewire:components.rating-list :user="$user" :query="$query" />
         </div>
     </main>
 </x-base-layout>

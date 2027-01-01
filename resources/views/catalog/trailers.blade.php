@@ -51,27 +51,25 @@
                         </template>
                     @endauth
                 </x-slot:actions>
+
+                <x-search-bar :criteria="$criteria" :action="$canonicalUrl" :hidden="['sort' => $sort === $defaultSort ? '' : $sort, 'video' => $featuredVideoId ?? '']">
+                    <x-slot:rightBarButtonItems>
+                        <x-square-link href="{{ $randomUrl }}" wire:navigate>
+                            @svg('dice', 'fill-current', ['aria-labelledby' => $randomLabel, 'width' => '28'])
+                        </x-square-link>
+                    </x-slot:rightBarButtonItems>
+                </x-search-bar>
             </x-back-link>
 
             <section class="mb-4 xl:safe-area-inset">
-                <div>
-                    <div class="flex gap-2 pl-4 pr-4 overflow-x-scroll no-scrollbar safe-area-inset-bleed">
-                        @foreach ($sortOptions as $value => $label)
-                            @if ($sort === $value)
-                                <x-button>{{ $label }}</x-button>
-                            @else
-                                <x-outlined-button type="button" form="search-bar" value="{{ $value === $defaultSort ? '' : $value }}" data-search-choice="sort">{{ $label }}</x-outlined-button>
-                            @endif
-                        @endforeach
-                    </div>
-
-                    <x-search-bar :criteria="$criteria" :action="$canonicalUrl" :hidden="['sort' => $sort === $defaultSort ? '' : $sort, 'video' => $featuredVideoId ?? '']">
-                        <x-slot:rightBarButtonItems>
-                            <x-square-link href="{{ $randomUrl }}" wire:navigate>
-                                @svg('dice', 'fill-current', ['aria-labelledby' => $randomLabel, 'width' => '28'])
-                            </x-square-link>
-                        </x-slot:rightBarButtonItems>
-                    </x-search-bar>
+                <div class="flex gap-2 pl-4 pr-4 overflow-x-scroll no-scrollbar safe-area-inset-bleed">
+                    @foreach ($sortOptions as $value => $label)
+                        @if ($sort === $value)
+                            <x-button>{{ $label }}</x-button>
+                        @else
+                            <x-outlined-button type="button" form="search-bar" value="{{ $value === $defaultSort ? '' : $value }}" data-search-choice="sort">{{ $label }}</x-outlined-button>
+                        @endif
+                    @endforeach
                 </div>
             </section>
 
@@ -84,7 +82,6 @@
             <livewire:components.trailer-results
                 :kind="$kind"
                 :query="$query"
-                :search-types="$searchTypes"
                 :sort="$sortValue"
                 :empty-state="['image' => $emptyImage, 'heading' => $emptyHeading, 'description' => $emptyDescription]"
             />

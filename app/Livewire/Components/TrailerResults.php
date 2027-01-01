@@ -40,14 +40,6 @@ class TrailerResults extends Component
     public array $query;
 
     /**
-     * The media types the type filter offers.
-     *
-     * @var array $searchTypes
-     */
-    #[Locked]
-    public array $searchTypes;
-
-    /**
      * The order the trailers are listed in.
      *
      * @var int $sort
@@ -68,17 +60,15 @@ class TrailerResults extends Component
      *
      * @param int   $kind
      * @param array $query
-     * @param array $searchTypes
      * @param int   $sort
      * @param array $emptyState
      *
      * @return void
      */
-    public function mount(int $kind, array $query, array $searchTypes, int $sort, array $emptyState): void
+    public function mount(int $kind, array $query, int $sort, array $emptyState): void
     {
         $this->kind = $kind;
         $this->query = $query;
-        $this->searchTypes = $searchTypes;
         $this->sort = $sort;
         $this->emptyState = $emptyState;
     }
@@ -94,9 +84,8 @@ class TrailerResults extends Component
         $modelClass = $this->modelClass($this->kind);
         $criteria = SearchCriteria::fromRequest(
             new Request($this->query),
-            filters: $modelClass::webSearchFilters(),
+            filters: $this->searchFilters($this->kind),
             orders: $modelClass::webSearchOrders(),
-            searchTypes: $this->searchTypes,
         );
 
         $parentIds = $criteria->isSearching()

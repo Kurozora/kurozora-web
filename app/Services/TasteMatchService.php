@@ -279,7 +279,21 @@ class TasteMatchService
             ->mapWithKeys(fn (int $status) => [$status => UserLibraryStatus::getDescription($status)])
             ->all();
         $years = $this->years($section);
-        $filters = [];
+        $filters = [
+            'kind' => [
+                'title' => __('Type'),
+                'type' => 'multiselect',
+                'parameter' => 'type',
+                'options' => [
+                    UserLibraryKind::Anime => 'Anime',
+                    UserLibraryKind::Manga => 'Manga',
+                    UserLibraryKind::Novel => 'Novels',
+                    UserLibraryKind::Game => 'Games',
+                    UserLibraryKind::LiveAction => 'Live Action',
+                ],
+                'selected' => null,
+            ],
+        ];
 
         if ($section->isNot(InCommonSection::Discoveries)) {
             $filters['viewer_status'] = [
@@ -352,14 +366,6 @@ class TasteMatchService
             $request,
             filters: $this->filters($section),
             orders: $this->orders($section),
-            searchTypes: [
-                'all' => 'All',
-                UserLibraryKind::Anime => 'Anime',
-                UserLibraryKind::Manga => 'Manga',
-                UserLibraryKind::Novel => 'Novels',
-                UserLibraryKind::Game => 'Games',
-                UserLibraryKind::LiveAction => 'Live Action',
-            ],
         );
     }
 
@@ -417,26 +423,37 @@ class TasteMatchService
      */
     public function search(InCommonSection $section, SearchCriteria $criteria): Collection
     {
-        $rows = $this->rows($section);
-
-        if ($criteria->typeValue !== null) {
-            $type = ProfileShowcaseService::TYPES[$criteria->typeValue];
-            $rows = $rows->where('type', '=', $type);
-
-            if (in_array($type, [LiveAction::class, Manga::class], true)) {
-                $rows = $rows->whereIn('key', UserLibraryKind::constrain($type::withoutGlobalScopes(), (int) $criteria->typeValue)
-                    ->whereKey($rows->pluck('key'))
-                    ->pluck('id'));
-            }
-        }
-
-        $rows = $this->filtered($rows, $criteria);
+        $rows = $this->filtered($this->rows($section), $criteria);
 
         if ($criteria->search !== '') {
             $rows = $this->named($rows, $criteria->search);
         }
 
         return $this->ordered($rows->values(), $criteria->orders()[0] ?? null);
+    }
+
+    /**
+     * The rows whose title is of one of the given library kinds, under their own keys.
+     *
+     * @param Collection $rows
+     * @param string[]   $kinds
+     *
+     * @return Collection
+     */
+    protected function ofKinds(Collection $rows, array $kinds): Collection
+    {
+        return collect($kinds)->reduce(function (Collection $kept, string $kind) use ($rows) {
+            $type = ProfileShowcaseService::TYPES[$kind];
+            $typed = $rows->where('type', '=', $type);
+
+            if (in_array($type, [LiveAction::class, Manga::class], true)) {
+                $typed = $typed->whereIn('key', UserLibraryKind::constrain($type::withoutGlobalScopes(), (int) $kind)
+                    ->whereKey($typed->pluck('key'))
+                    ->pluck('id'));
+            }
+
+            return $kept->union($typed);
+        }, collect());
     }
 
     /**
@@ -518,6 +535,11 @@ class TasteMatchService
     protected function filtered(Collection $rows, SearchCriteria $criteria): Collection
     {
         $selected = fn (string $filter) => $criteria->filter[$filter]['selected'] ?? null;
+
+        if ($kinds = $selected('kind')) {
+            $rows = $rows->diffKeys($this->ofKinds($rows, $kinds['exclude']));
+            $rows = $kinds['include'] === [] ? $rows : $rows->intersectByKeys($this->ofKinds($rows, $kinds['include']));
+        }
 
         foreach (['viewer_status', 'status'] as $column) {
             if ($statuses = $selected($column)) {

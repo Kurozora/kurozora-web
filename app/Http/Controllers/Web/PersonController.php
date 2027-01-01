@@ -7,7 +7,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\GetSearchIndexRequest;
 use App\Models\Person;
 use App\Support\SearchCriteria;
-use Carbon\Month;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -25,19 +24,15 @@ class PersonController extends Controller
      */
     public function index(GetSearchIndexRequest $request): Application|Factory|View
     {
-        $searchTypes = ['all' => __('All')] + collect(Month::cases())->mapWithKeys(fn (Month $month) => [$month->value => $month->name])->all();
-
         $criteria = SearchCriteria::fromRequest(
             $request,
             filters: Person::webSearchFilters(),
             orders: Person::webSearchOrders(),
-            searchTypes: $searchTypes,
         );
 
         return view('person.index', [
             'criteria' => $criteria,
             'query' => $request->safe()->except('page'),
-            'searchTypes' => $searchTypes,
         ]);
     }
 

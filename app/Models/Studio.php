@@ -320,6 +320,7 @@ class Studio extends KModel implements HasMedia, Sitemapable
             'type' => [
                 'title' => __('Type'),
                 'type' => 'multiselect',
+                'parameter' => 'type',
                 'options' => StudioType::asSelectArray(),
                 'selected' => null,
             ],

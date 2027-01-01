@@ -139,7 +139,7 @@ document.addEventListener('alpine:init', () => {
             }
 
             Position.placePanel(panel, this.entry.trigger, {
-                below: document.querySelector('[data-page-header]'),
+                below: document.querySelector('[data-page-header]:not([hidden] *)'),
                 maxHeight: this.isPopover ? this.popoverHeight : null,
             })
             this.passesHeader = !this.isAbovePage()
@@ -163,7 +163,7 @@ document.addEventListener('alpine:init', () => {
 
         clip() {
             const { panel } = this.entry
-            const header = this.passesHeader ? document.querySelector('[data-page-header]') : null
+            const header = this.passesHeader ? document.querySelector('[data-page-header]:not([hidden] *)') : null
             const covered = header ? header.getBoundingClientRect().bottom - parseFloat(panel.style.top) : 0
 
             // The dialog passes beneath the page header, and its shadow stays visible.

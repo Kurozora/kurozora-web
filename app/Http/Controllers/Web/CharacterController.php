@@ -11,7 +11,6 @@ use App\Models\Game;
 use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Support\SearchCriteria;
-use Carbon\Month;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -29,19 +28,15 @@ class CharacterController extends Controller
      */
     public function index(GetSearchIndexRequest $request): Application|Factory|View
     {
-        $searchTypes = ['all' => __('All')] + collect(Month::cases())->mapWithKeys(fn (Month $month) => [$month->value => $month->name])->all();
-
         $criteria = SearchCriteria::fromRequest(
             $request,
             filters: Character::webSearchFilters(),
             orders: Character::webSearchOrders(),
-            searchTypes: $searchTypes,
         );
 
         return view('character.index', [
             'criteria' => $criteria,
             'query' => $request->safe()->except('page'),
-            'searchTypes' => $searchTypes,
         ]);
     }
 

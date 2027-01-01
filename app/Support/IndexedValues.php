@@ -19,10 +19,10 @@ final class IndexedValues
      * @var string[][]
      */
     const array ATTRIBUTES = [
-        Anime::class => ['audio_languages', 'subtitle_languages', 'country_id'],
-        Manga::class => ['text_languages', 'country_id'],
-        Game::class => ['audio_languages', 'subtitle_languages', 'interface_languages', 'country_id'],
-        LiveAction::class => ['audio_languages', 'subtitle_languages', 'country_id'],
+        Anime::class => ['media_type_id', 'status_id', 'source_id', 'genres.id', 'themes.id', 'audio_languages', 'subtitle_languages', 'country_id'],
+        Manga::class => ['media_type_id', 'status_id', 'source_id', 'genres.id', 'themes.id', 'text_languages', 'country_id'],
+        Game::class => ['media_type_id', 'status_id', 'source_id', 'genres.id', 'themes.id', 'audio_languages', 'subtitle_languages', 'interface_languages', 'country_id'],
+        LiveAction::class => ['media_type_id', 'status_id', 'source_id', 'genres.id', 'themes.id', 'audio_languages', 'subtitle_languages', 'country_id'],
         Platform::class => ['generation'],
     ];
 
@@ -64,11 +64,12 @@ final class IndexedValues
     /**
      * The values each attribute of the given model offers as a filter.
      *
-     * @param string $modelClass
+     * @param string   $modelClass
+     * @param int|null $kind
      *
      * @return array[]
      */
-    public static function offeredBy(string $modelClass): array
+    public static function offeredBy(string $modelClass, ?int $kind = null): array
     {
         $none = array_fill_keys(self::ATTRIBUTES[$modelClass], []);
 
@@ -77,7 +78,7 @@ final class IndexedValues
         }
 
         try {
-            return self::of([$modelClass])[$modelClass];
+            return self::of([$modelClass], $kind)[$modelClass];
         } catch (ExceptionInterface $exception) {
             report($exception);
 

@@ -2,10 +2,8 @@
 
 namespace App\Traits\Controller;
 
-use App\Enums\TitleType;
 use App\Enums\UserLibraryKind;
 use App\Models\Manga;
-use Illuminate\Support\Collection;
 
 trait ResolvesKind
 {
@@ -22,35 +20,18 @@ trait ResolvesKind
     }
 
     /**
-     * The media type kind of a library kind.
+     * The filterable properties of a library kind.
      *
      * @param int $kind
      *
-     * @return string
+     * @return array[]
      */
-    protected function mediaTypeKind(int $kind): string
+    protected function searchFilters(int $kind): array
     {
-        return match ($kind) {
-            UserLibraryKind::Anime => 'anime',
-            UserLibraryKind::Manga, UserLibraryKind::Novel => 'manga',
-            UserLibraryKind::Game => 'game',
-            UserLibraryKind::LiveAction => 'live-action',
-        };
-    }
+        $modelClass = $this->modelClass($kind);
 
-    /**
-     * The media types of a library kind as search types led by all.
-     *
-     * @param int $kind
-     *
-     * @return array
-     */
-    protected function mediaTypes(int $kind): array
-    {
-        return collect(TitleType::names($this->mediaTypeKind($kind)))
-            ->when($this->modelClass($kind) === Manga::class, fn (Collection $names) => $names->except(Manga::typesOutsideKind($kind)))
-            ->sort(SORT_FLAG_CASE | SORT_STRING)
-            ->prepend(__('All'), 'all')
-            ->toArray();
+        return $modelClass === Manga::class
+            ? Manga::webSearchFilters($kind)
+            : $modelClass::webSearchFilters();
     }
 }

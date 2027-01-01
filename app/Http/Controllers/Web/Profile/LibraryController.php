@@ -127,7 +127,7 @@ class LibraryController extends Controller
         $viewMode = $this->viewMode($request, $user, $kind);
         $listStatus = $viewMode->is(LibraryViewMode::SingleList) ? null : $status->value;
 
-        $filters = $modelClass::webSearchFilters();
+        $filters = $this->searchFilters($kind);
         unset($filters['library_status']);
 
         $defaultOrder = auth()->id() === $user?->id && !$request->has('order')
@@ -138,13 +138,10 @@ class LibraryController extends Controller
             $request->merge(['order' => $defaultOrder]);
         }
 
-        $searchTypes = $this->mediaTypes($kind);
-
         $criteria = SearchCriteria::fromRequest(
             $request,
             filters: $filters,
             orders: $user ? OrderOptions::library($modelClass) : $modelClass::webSearchOrders(),
-            searchTypes: $searchTypes,
         );
 
         $query = $request->safe()->except('page');
@@ -226,7 +223,6 @@ class LibraryController extends Controller
             'results' => [
                 'model' => $modelClass,
                 'query' => $query,
-                'searchTypes' => $searchTypes,
                 'emptyState' => ['libraryKind' => $kind, 'libraryStatus' => $statusSlug],
                 'listing' => $user ? 'library' : 'guest-library',
                 'openedPage' => $openedPage,

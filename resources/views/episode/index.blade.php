@@ -20,24 +20,16 @@
     </x-slot:appArgument>
 
     <main>
-        <div class="pt-4 pb-6" data-paginated="episodes">
-            <section class="mb-4 xl:safe-area-inset">
-                <div>
-                    <div class="flex gap-1 pl-4 pr-4">
-                        <div class="flex flex-wrap items-center w-full">
-                            <h1 class="text-2xl font-bold">{{ __('Episodes') }}</h1>
-                        </div>
-                    </div>
-
-                    <x-search-bar :criteria="$criteria" :action="route('episodes.index')">
-                        <x-slot:rightBarButtonItems>
-                            <x-square-link href="{{ route('episodes.random') }}" wire:navigate>
-                                @svg('dice', 'fill-current', ['aria-labelledby' => 'random episode', 'width' => '28'])
-                            </x-square-link>
-                        </x-slot:rightBarButtonItems>
-                    </x-search-bar>
-                </div>
-            </section>
+        <div class="pb-6" data-paginated="episodes">
+            <x-page-header :title="__('Episodes')">
+                <x-search-bar :criteria="$criteria" :action="route('episodes.index')">
+                    <x-slot:rightBarButtonItems>
+                        <x-square-link href="{{ route('episodes.random') }}" wire:navigate>
+                            @svg('dice', 'fill-current', ['aria-labelledby' => 'random episode', 'width' => '28'])
+                        </x-square-link>
+                    </x-slot:rightBarButtonItems>
+                </x-search-bar>
+            </x-page-header>
 
             <livewire:components.index-results
                 :model="\App\Models\Episode::class"

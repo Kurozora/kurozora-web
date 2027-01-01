@@ -52,6 +52,39 @@ export default class SearchFilterSheet {
     }
 
     /**
+     * Takes one choice out of the applied filters.
+     *
+     * @param {HTMLFormElement} form
+     * @param {string} name
+     * @param {string} value
+     */
+    remove(form, name, value) {
+        const sheet = form.querySelector(this.#sheetSelector)
+
+        for (const option of sheet.querySelectorAll(`[data-filter-name="${CSS.escape(name)}"] ${this.#optionSelector}`)) {
+            if (option.dataset.filterOption === value) {
+                option.dataset.applied = ''
+            }
+        }
+
+        for (const field of sheet.querySelectorAll(this.#fieldSelector)) {
+            if (field.name !== name) {
+                continue
+            }
+
+            if (field.type === 'radio') {
+                field.defaultChecked = false
+            } else if (field.tagName === 'SELECT') {
+                for (const option of field.options) {
+                    option.defaultSelected = false
+                }
+            } else {
+                field.defaultValue = ''
+            }
+        }
+    }
+
+    /**
      * Puts the filters back to the ones applied last.
      *
      * @param {HTMLFormElement} form

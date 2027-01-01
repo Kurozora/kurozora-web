@@ -80,6 +80,19 @@ final class FilterOptions
     const array AGES = ['0-12' => '0-12', '13-17' => '13-17', '18-29' => '18-29', '30-' => '30+'];
 
     /**
+     * The given names limited to the indexed values, or all of them when none are known.
+     *
+     * @param string[] $names
+     * @param array    $values
+     *
+     * @return string[]
+     */
+    public static function indexed(array $names, array $values): array
+    {
+        return $values === [] ? $names : array_intersect_key($names, array_flip($values));
+    }
+
+    /**
      * The language filters of a title.
      *
      * @param string[] $titles

@@ -91,20 +91,6 @@ final class SearchIndex
     protected ?string $letterRelation = null;
 
     /**
-     * The search engine attribute the search type filters.
-     *
-     * @var string|null $typeColumn
-     */
-    protected ?string $typeColumn = 'media_type_id';
-
-    /**
-     * The constraint the plain index applies for the search type.
-     *
-     * @var Closure|null $typeConstraint
-     */
-    protected ?Closure $typeConstraint = null;
-
-    /**
      * The user whose library the results are limited to.
      *
      * @var User|null $libraryUser
@@ -278,22 +264,6 @@ final class SearchIndex
     {
         $this->letterColumn = $column;
         $this->letterRelation = $relation;
-
-        return $this;
-    }
-
-    /**
-     * Filters the search type on the given attribute.
-     *
-     * @param string|null  $column
-     * @param Closure|null $constraint
-     *
-     * @return self
-     */
-    public function type(?string $column, ?Closure $constraint = null): self
-    {
-        $this->typeColumn = $column;
-        $this->typeConstraint = $constraint;
 
         return $this;
     }
@@ -473,12 +443,6 @@ final class SearchIndex
 
         if ($this->hydrate !== null) {
             $query->tap($this->hydrate);
-        }
-
-        if ($this->criteria->typeValue !== null && $this->typeConstraint !== null) {
-            ($this->typeConstraint)($query, $this->criteria->typeValue);
-        } elseif ($this->criteria->typeValue !== null && $this->typeColumn !== null) {
-            $query->where($this->typeColumn, '=', $this->criteria->typeValue);
         }
 
         if ($this->criteria->letter !== '') {
@@ -918,10 +882,6 @@ final class SearchIndex
 
         if ($this->criteria->letter !== '') {
             $wheres['letter'] = $this->criteria->letter;
-        }
-
-        if ($this->criteria->typeValue !== null && $this->typeColumn !== null) {
-            $wheres[$this->typeColumn] = $this->criteria->typeValue;
         }
 
         $excludedLibraryIds = $this->excludedLibraryIds();

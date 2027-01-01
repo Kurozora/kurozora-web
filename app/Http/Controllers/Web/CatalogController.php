@@ -35,13 +35,11 @@ class CatalogController extends Controller
     public function index(GetSearchIndexRequest $request, int $kind): Application|Factory|View
     {
         $modelClass = $this->modelClass($kind);
-        $searchTypes = $this->mediaTypes($kind);
 
         $criteria = SearchCriteria::fromRequest(
             $request,
-            filters: $modelClass::webSearchFilters(),
+            filters: $this->searchFilters($kind),
             orders: $modelClass::webSearchOrders(),
-            searchTypes: $searchTypes,
         );
 
         $copy = match ($kind) {
@@ -122,7 +120,6 @@ class CatalogController extends Controller
             'model' => $modelClass,
             'criteria' => $criteria,
             'query' => $request->safe()->except('page'),
-            'searchTypes' => $searchTypes,
             'parameters' => [
                 'kind' => $kind,
             ],
@@ -141,13 +138,11 @@ class CatalogController extends Controller
     {
         $modelClass = $this->modelClass($kind);
         $adaptation = $this->adaptationFilter($request);
-        $searchTypes = $this->mediaTypes($kind);
 
         $criteria = SearchCriteria::fromRequest(
             $request,
-            filters: $modelClass::webSearchFilters(),
+            filters: $this->searchFilters($kind),
             orders: $modelClass::webSearchOrders(),
-            searchTypes: $searchTypes,
         );
 
         $defaultAdaptation = strtolower(AdaptedAnimeFilter::getKey(AdaptedAnimeFilter::Airing));
@@ -200,7 +195,6 @@ class CatalogController extends Controller
             'model' => $modelClass,
             'criteria' => $criteria,
             'query' => $request->safe()->except('page') + array_filter(['show' => $request->query('show')]),
-            'searchTypes' => $searchTypes,
             'parameters' => [
                 'kind' => $kind,
                 'adaptation' => $adaptation->value,
@@ -246,13 +240,11 @@ class CatalogController extends Controller
     {
         $modelClass = $this->modelClass($kind);
         $sort = $this->trailerSort($request);
-        $searchTypes = $this->mediaTypes($kind);
 
         $criteria = SearchCriteria::fromRequest(
             $request,
-            filters: $modelClass::webSearchFilters(),
+            filters: $this->searchFilters($kind),
             orders: $modelClass::webSearchOrders(),
-            searchTypes: $searchTypes,
         );
 
         $parentIds = $criteria->isSearching()
@@ -321,7 +313,6 @@ class CatalogController extends Controller
                 'sort' => $selectedSort === $defaultSort ? null : $selectedSort,
                 'video' => $featuredVideoId,
             ]),
-            'searchTypes' => $searchTypes,
             'sortValue' => $sort,
             'featuredVideo' => $featuredVideo,
             'featuredVideoId' => $featuredVideoId,
@@ -351,9 +342,8 @@ class CatalogController extends Controller
 
         $criteria = SearchCriteria::fromRequest(
             $request,
-            filters: $modelClass::webSearchFilters(),
+            filters: $this->searchFilters($kind),
             orders: $modelClass::webSearchOrders(),
-            searchTypes: $this->mediaTypes($kind),
         );
 
         $parentIds = $criteria->isSearching()

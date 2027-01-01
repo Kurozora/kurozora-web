@@ -91,7 +91,7 @@ final class SearchCriteria
         $criteria->setLetter($request->string('letter')->value());
         $criteria->setType($request->string('type')->value());
         $criteria->setPerPage($request->integer('perPage', 25));
-        $criteria->setFilter($filters, $request->input('filter'));
+        $criteria->setFilter($searchTypes === [] ? self::withParameters($filters, $request) : $filters, $request->input('filter'));
         $criteria->setOrder($orders, $request->input('order'));
 
         return $criteria;
@@ -248,6 +248,77 @@ final class SearchCriteria
     }
 
     /**
+     * The choices of the applied filters in the order the filters offer them.
+     *
+     * @return array[]
+     */
+    public function chips(): array
+    {
+        $applied = array_filter($this->filter, fn (array $filter) => $filter['selected'] !== null);
+
+        if ($applied === []) {
+            return [];
+        }
+
+        $ambiguousTitles = collect($this->filter)
+            ->flatMap(fn (array $filter) => collect($filter['options'] ?? [])->map(fn ($option) => __((string) $option))->values())
+            ->duplicates();
+        $chips = [];
+
+        foreach ($applied as $key => $filter) {
+            if ($filter['type'] !== 'multiselect') {
+                $chips[] = [
+                    'name' => 'filter[' . $key . ']',
+                    'value' => $filter['selected'],
+                    'title' => $this->selectedTitle($filter),
+                    'filterTitle' => $filter['type'] === 'duration' ? null : $filter['title'],
+                    'isExcluded' => false,
+                ];
+                continue;
+            }
+
+            foreach ($filter['options'] as $value => $option) {
+                $isExcluded = in_array((string) $value, $filter['selected']['exclude'], true);
+
+                if (!$isExcluded && !in_array((string) $value, $filter['selected']['include'], true)) {
+                    continue;
+                }
+
+                $title = __((string) $option);
+                $chips[] = [
+                    'name' => 'filter[' . $key . '][]',
+                    'value' => (string) $value,
+                    'title' => $title,
+                    'filterTitle' => isset($filter['section']) || $ambiguousTitles->contains($title) ? $filter['title'] : null,
+                    'isExcluded' => $isExcluded,
+                ];
+            }
+        }
+
+        return $chips;
+    }
+
+    /**
+     * The name of the single choice of a filter.
+     *
+     * @param array $filter
+     *
+     * @return string
+     */
+    protected function selectedTitle(array $filter): string
+    {
+        $selected = $filter['selected'];
+
+        return match ($filter['type']) {
+            'bool' => __($filter['options'][$selected === '1' ? 0 : 1]),
+            'date' => Carbon::createFromFormat('Y-m-d', $selected)->isoFormat('ll'),
+            'duration' => __('Under :x', ['x' => implode(' ', FilterOptions::durationParts((int) $selected))]),
+            'range', 'select' => __((string) $filter['options'][$selected]),
+            default => $selected,
+        };
+    }
+
+    /**
      * The letters of the alphabetical index keyed by their label.
      *
      * @return Collection
@@ -319,6 +390,30 @@ final class SearchCriteria
     }
 
     /**
+     * The filters with the option that a parameter of their own names in the query string.
+     *
+     * @param array   $filters
+     * @param Request $request
+     *
+     * @return array
+     */
+    protected static function withParameters(array $filters, Request $request): array
+    {
+        foreach ($filters as $key => $filter) {
+            $slug = isset($filter['parameter']) ? $request->string($filter['parameter'])->value() : '';
+
+            if ($slug === '') {
+                continue;
+            }
+
+            $option = collect($filter['options'])->search(fn (string $option) => str($option)->slug()->value() === $slug);
+            $filters[$key]['named'] = $option === false ? null : $option;
+        }
+
+        return $filters;
+    }
+
+    /**
      * Fills the selected value of each filter from the given input.
      *
      * @param array $filters
@@ -331,7 +426,7 @@ final class SearchCriteria
         $input = is_array($input) ? $input : [];
 
         foreach ($filters as $key => $filter) {
-            $filter['selected'] = $this->selectedFilterValue($filter, $input[$key] ?? null);
+            $filter['selected'] = $this->selectedFilterValue($filter, $input[$key] ?? $filter['named'] ?? null);
             $this->filter[$key] = $filter;
         }
     }

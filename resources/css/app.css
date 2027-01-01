@@ -1124,8 +1124,35 @@ main:has(a[data-load-more]) [data-related-posts] {
   }
 }
 
+/* Menus of a header's search bar open above the results. */
+[data-page-header]:has([data-search-bar], [data-search-overlay-form]) {
+  z-index: 35;
+  pointer-events: none;
+}
+
+[data-page-header]:has([data-search-bar], [data-search-overlay-form]) > * {
+  pointer-events: auto;
+}
+
+[data-page-header]:has([role='dialog']:not([x-cloak], [style*='display: none'])) {
+  z-index: 1000;
+}
+
+[data-page-header]:has([data-search-bar], [data-search-overlay-form]) .edge-blur-tint {
+  --tw-gradient-from-position: var(--edge-blur-plateau);
+}
+
 /* The overlay's own field replaces the search page's. */
-[data-search-overlay] [data-search-page-header],
-[data-search-overlay] [data-search-bar-field] {
+[data-search-view='results'] {
+  margin-top: -1.875rem;
+}
+
+[data-search-overlay] [data-paginated] [data-page-header] {
+  top: 6.5rem;
+  z-index: 34;
+  padding-top: 0;
+}
+
+[data-search-overlay] [data-paginated] :is([data-page-header] h1, [data-search-bar-field]) {
   display: none;
 }

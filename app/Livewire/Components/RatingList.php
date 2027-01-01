@@ -50,27 +50,17 @@ class RatingList extends Component
     public array $query;
 
     /**
-     * The kinds the type filter offers.
-     *
-     * @var array $searchTypes
-     */
-    #[Locked]
-    public array $searchTypes;
-
-    /**
      * Prepare the component.
      *
      * @param User  $user
      * @param array $query
-     * @param array $searchTypes
      *
      * @return void
      */
-    public function mount(User $user, array $query, array $searchTypes): void
+    public function mount(User $user, array $query): void
     {
         $this->user = $user;
         $this->query = $query;
-        $this->searchTypes = $searchTypes;
     }
 
     /**
@@ -85,8 +75,19 @@ class RatingList extends Component
             new Request($this->query),
             filters: MediaRating::webSearchFilters(),
             orders: MediaRating::webSearchOrders(),
-            searchTypes: $this->searchTypes,
         );
+    }
+
+    /**
+     * The morph classes of the given review kinds.
+     *
+     * @param string[] $kinds
+     *
+     * @return string[]
+     */
+    protected function morphClasses(array $kinds): array
+    {
+        return array_map(fn (string $kind) => ReviewKind::fromValue((int) $kind)->getMorphClass(), $kinds);
     }
 
     /**
@@ -98,6 +99,7 @@ class RatingList extends Component
     public function mediaRatings(): Paginator
     {
         $criteria = $this->criteria;
+        $kinds = $criteria->filter['kind']['selected'];
         $hasReview = $criteria->filter['has_review']['selected'];
         $rating = $criteria->filter['rating']['selected'];
 
@@ -148,9 +150,8 @@ class RatingList extends Component
                     ]);
                 },
             ])
-            ->when($criteria->typeValue !== null, function ($query) use ($criteria) {
-                $query->where('model_type', '=', ReviewKind::fromValue($criteria->typeValue)->getMorphClass());
-            })
+            ->when($kinds['include'] ?? [], fn ($query, array $included) => $query->whereIn('model_type', $this->morphClasses($included)))
+            ->when($kinds['exclude'] ?? [], fn ($query, array $excluded) => $query->whereNotIn('model_type', $this->morphClasses($excluded)))
             ->when($hasReview === '1', fn ($query) => $query->whereNotNull('description'))
             ->when($hasReview === '0', fn ($query) => $query->whereNull('description'))
             ->when($rating !== null, function ($query) use ($rating) {

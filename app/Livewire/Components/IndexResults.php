@@ -19,6 +19,7 @@ use App\Support\SearchCriteria;
 use App\Support\SearchIndex;
 use App\Traits\Controller\ConstrainsToLibrary;
 use App\Traits\Controller\PaginatesTitles;
+use App\Traits\Controller\ResolvesKind;
 use App\Traits\Livewire\WithScrollPagination;
 use Carbon\Carbon;
 use Closure;
@@ -39,6 +40,7 @@ class IndexResults extends Component
 {
     use ConstrainsToLibrary;
     use PaginatesTitles;
+    use ResolvesKind;
     use WithScrollPagination;
 
     /**
@@ -56,14 +58,6 @@ class IndexResults extends Component
      */
     #[Locked]
     public array $query;
-
-    /**
-     * The types the type filter offers.
-     *
-     * @var array $searchTypes
-     */
-    #[Locked]
-    public array $searchTypes;
 
     /**
      * The empty state's copy.
@@ -103,19 +97,17 @@ class IndexResults extends Component
      * @param string    $model
      * @param array     $query
      * @param array     $emptyState
-     * @param array     $searchTypes
      * @param string    $listing
      * @param array     $parameters
      * @param User|null $owner
      *
      * @return void
      */
-    public function mount(string $model, array $query, array $emptyState, array $searchTypes = [], string $listing = 'all', array $parameters = [], ?User $owner = null): void
+    public function mount(string $model, array $query, array $emptyState, string $listing = 'all', array $parameters = [], ?User $owner = null): void
     {
         $this->model = $model;
         $this->query = $query;
         $this->emptyState = $emptyState;
-        $this->searchTypes = $searchTypes;
         $this->listing = $listing;
         $this->parameters = $parameters;
         $this->owner = $owner;
@@ -142,7 +134,9 @@ class IndexResults extends Component
      */
     protected function criteria(): SearchCriteria
     {
-        $filters = $this->model::webSearchFilters();
+        $filters = isset($this->parameters['kind'])
+            ? $this->searchFilters($this->parameters['kind'])
+            : $this->model::webSearchFilters();
 
         if (in_array($this->listing, ['library', 'guest-library'], true)) {
             unset($filters['library_status']);
@@ -152,7 +146,6 @@ class IndexResults extends Component
             new Request($this->query),
             filters: $filters,
             orders: $this->listing === 'library' ? OrderOptions::library($this->model) : $this->model::webSearchOrders(),
-            searchTypes: $this->searchTypes,
         );
     }
 
@@ -181,16 +174,13 @@ class IndexResults extends Component
             Episode::class => $this->narrowEpisodes($searchIndex, $criteria),
             Character::class => $searchIndex
                 ->hydrate(fn (Builder $query) => $query->with(['media', 'translation']))
-                ->letter('name', 'translations')
-                ->type('birth_month'),
+                ->letter('name', 'translations'),
             Person::class => $searchIndex
                 ->hydrate(fn (Builder $query) => $query->with(['media']))
-                ->letter('first_name')
-                ->type('birth_month'),
+                ->letter('first_name'),
             Studio::class => $searchIndex
                 ->hydrate(fn (Builder $query) => $query->with(['media']))
-                ->letter('name')
-                ->type('type'),
+                ->letter('name'),
             Song::class => $searchIndex
                 ->hydrate(fn (Builder $query) => $query->with(['media'])),
             Platform::class => $searchIndex
@@ -270,8 +260,7 @@ class IndexResults extends Component
             ->hydrate(fn (Builder $query) => $this->hydrateEpisodes($query))
             ->index(fn (Builder $query) => $query->where($table . '.rank_total', '>', 0)
                 ->orderBy($table . '.rank_total')
-                ->orderBy($table . '.id'))
-            ->type(null);
+                ->orderBy($table . '.id'));
 
         // Titles are only indexed by letter in the search engine.
         return $criteria->letter === '' ? $searchIndex : $searchIndex->withoutIndex();

@@ -43,14 +43,6 @@ class SeasonEpisodes extends Component
     public array $query;
 
     /**
-     * The filler kinds the type filter offers.
-     *
-     * @var array $searchTypes
-     */
-    #[Locked]
-    public array $searchTypes;
-
-    /**
      * The slug of the character the episodes are narrowed to.
      *
      * @var string|null $characterSlug
@@ -63,16 +55,14 @@ class SeasonEpisodes extends Component
      *
      * @param Season      $season
      * @param array       $query
-     * @param array       $searchTypes
      * @param string|null $characterSlug
      *
      * @return void
      */
-    public function mount(Season $season, array $query, array $searchTypes, ?string $characterSlug = null): void
+    public function mount(Season $season, array $query, ?string $characterSlug = null): void
     {
         $this->season = $season;
         $this->query = $query;
-        $this->searchTypes = $searchTypes;
         $this->characterSlug = $characterSlug;
     }
 
@@ -89,13 +79,11 @@ class SeasonEpisodes extends Component
             new Request($this->query),
             filters: Episode::webSearchFilters(),
             orders: Episode::webSearchOrders(),
-            searchTypes: $this->searchTypes,
         );
 
         $searchIndex = (new SearchIndex(Episode::class, $criteria))
             ->hydrate(fn (Builder $query) => $this->hydrateEpisodes($query))
             ->letter('title', 'translations')
-            ->type('filler_kind')
             ->index(fn (Builder $query) => $query->where('season_id', '=', $seasonID))
             ->where('season_id', $seasonID);
 

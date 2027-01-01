@@ -29,31 +29,19 @@
                 </div>
             </div>
 
-            <section class="mt-4 mb-4 xl:safe-area-inset">
-                <div>
-                    <div class="flex gap-1 pl-4 pr-4">
-                        <div class="flex flex-wrap items-center w-full">
-                            <h1 class="text-2xl font-bold">{{ $title }}</h1>
-                        </div>
-
-                        <div class="flex flex-wrap flex-1 justify-end items-center w-full">
-                        </div>
-                    </div>
-
-                    <x-search-bar :criteria="$criteria" :action="$canonicalUrl">
-                        <x-slot:rightBarButtonItems>
-                            <x-square-link href="{{ $randomUrl }}" wire:navigate>
-                                @svg('dice', 'fill-current', ['aria-labelledby' => $randomLabel, 'width' => '28'])
-                            </x-square-link>
-                        </x-slot:rightBarButtonItems>
-                    </x-search-bar>
-                </div>
-            </section>
+            <x-page-header :title="$title">
+                <x-search-bar :criteria="$criteria" :action="$canonicalUrl">
+                    <x-slot:rightBarButtonItems>
+                        <x-square-link href="{{ $randomUrl }}" wire:navigate>
+                            @svg('dice', 'fill-current', ['aria-labelledby' => $randomLabel, 'width' => '28'])
+                        </x-square-link>
+                    </x-slot:rightBarButtonItems>
+                </x-search-bar>
+            </x-page-header>
 
             <livewire:components.index-results
                 :model="$model"
                 :query="$query"
-                :search-types="$searchTypes"
                 :empty-state="['image' => $emptyImage, 'heading' => $emptyHeading, 'description' => $emptyDescription]"
                 listing="favorites"
                 :parameters="['kind' => $kind]"
