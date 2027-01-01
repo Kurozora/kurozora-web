@@ -55,7 +55,7 @@
 
             <section class="mb-4 xl:safe-area-inset">
                 <div>
-                    <div class="flex gap-2 pl-4 pr-4 overflow-x-scroll no-scrollbar">
+                    <div class="flex gap-2 pl-4 pr-4 overflow-x-scroll no-scrollbar safe-area-inset-bleed">
                         @foreach ($sortOptions as $value => $label)
                             @if ($sort === $value)
                                 <x-button>{{ $label }}</x-button>

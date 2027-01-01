@@ -179,8 +179,19 @@
    * Sidebar utilities
    */
   &:not(.no-safe-area) {
+    --section-inset: var(--sidebar-width);
+
     padding-left: var(--sidebar-width);
     scroll-padding-left: var(--sidebar-width);
+  }
+}
+
+/* A row in an inset section that scrolls under the sidebar. */
+@utility safe-area-inset-bleed {
+  &:not(.no-safe-area) {
+    margin-left: calc(-1 * var(--section-inset, 0rem));
+    padding-left: calc(var(--section-inset, 0rem) + 1rem);
+    scroll-padding-left: calc(var(--section-inset, 0rem) + 1rem);
   }
 }
 

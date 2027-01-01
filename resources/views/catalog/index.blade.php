@@ -32,7 +32,7 @@
                     </div>
 
                     @if ($adaptedUrl || $trailersUrl)
-                        <div class="flex gap-2 mt-4 pl-4 pr-4 overflow-x-scroll no-scrollbar">
+                        <div class="flex gap-2 mt-4 pl-4 pr-4 overflow-x-scroll no-scrollbar safe-area-inset-bleed">
                             @if ($adaptedUrl)
                                 <x-link-button href="{{ $adaptedUrl }}" wire:navigate>{{ __('Adapted to Anime') }}</x-link-button>
                             @endif

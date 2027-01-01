@@ -36,7 +36,7 @@
 
                 <x-hr class="mt-4 mb-4 ml-4 mr-4" />
 
-                <div class="flex gap-2 pl-4 pr-4 overflow-x-scroll no-scrollbar">
+                <div class="flex gap-2 pl-4 pr-4 overflow-x-scroll no-scrollbar safe-area-inset-bleed">
                     <template x-if="selectedDate === null">
                         <x-button>{{ __('All') }}</x-button>
                     </template>

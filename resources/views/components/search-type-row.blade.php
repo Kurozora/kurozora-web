@@ -7,7 +7,7 @@
 
 <input type="hidden" name="type" value="{{ $criteria->type === $criteria->defaultType ? '' : $criteria->type }}" @if ($form) form="{{ $form }}" @endif>
 
-<div class="flex gap-2 pt-4 pb-4 pl-4 pr-4 whitespace-nowrap overflow-x-scroll no-scrollbar">
+<div class="flex gap-2 pt-4 pb-4 pl-4 pr-4 whitespace-nowrap overflow-x-scroll no-scrollbar safe-area-inset-bleed">
     @foreach ($searchTypes as $key => $value)
         @php
             $slug = str($value)->slug()->value();

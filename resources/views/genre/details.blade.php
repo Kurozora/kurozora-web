@@ -60,7 +60,7 @@
                     @switch($exploreCategory->type)
                     @case(\App\Enums\ExploreCategoryTypes::MostPopularShows)
                         <section class="pb-8">
-                            <div class="flex flex-nowrap gap-4 mt-5 snap-mandatory snap-x overflow-x-scroll no-scrollbar">
+                            <div class="flex flex-nowrap gap-4 mt-5 pl-4 pr-4 snap-mandatory snap-x overflow-x-scroll no-scrollbar xl:safe-area-inset-scroll">
                                 @foreach ($exploreCategoryItems[$exploreCategory->id] ?? [] as $anime)
                                     <x-lockups.banner-lockup :anime="$anime" />
                                 @endforeach

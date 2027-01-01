@@ -43,7 +43,7 @@
 
             <section class="mb-4 xl:safe-area-inset">
                 <div>
-                    <div class="flex gap-2 pl-4 pr-4 overflow-x-scroll no-scrollbar">
+                    <div class="flex gap-2 pl-4 pr-4 overflow-x-scroll no-scrollbar safe-area-inset-bleed">
                         @foreach (\App\Enums\AdaptedAnimeFilter::asSelectArray() as $value => $label)
                             @php
                                 $slug = strtolower(\App\Enums\AdaptedAnimeFilter::getKey($value));

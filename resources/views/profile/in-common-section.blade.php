@@ -22,7 +22,7 @@
 
             <div data-paginated="in-common">
                 <nav class="xl:safe-area-inset" aria-label="{{ __('In Common') }}">
-                    <div class="relative flex pl-4 pr-4 text-center whitespace-nowrap overflow-x-scroll no-scrollbar">
+                    <div class="relative flex pl-4 pr-4 text-center whitespace-nowrap overflow-x-scroll no-scrollbar safe-area-inset-bleed">
                         @foreach (\App\Enums\InCommonSection::tabs() as $tab)
                             @php
                                 $isSelected = $tab->is($section);
@@ -32,7 +32,7 @@
                                 class="pl-4 pr-4 pb-2 border-b hover:border-tint {{ $isSelected ? 'border-tint' : 'border-primary' }}"
                                 style="flex: 1 0 auto;"
                                 href="{{ route('profile.in-common.section', [$user, $tab->slug(), ...array_filter(\Illuminate\Support\Arr::only($query, ['q', 'type']))]) }}"
-                                @if ($isSelected) aria-current="page" x-data x-init="$el.parentElement.scrollLeft = $el.offsetLeft - 16" @endif
+                                @if ($isSelected) aria-current="page" x-data x-init="$el.parentElement.scrollLeft = $el.offsetLeft - parseFloat(getComputedStyle($el.parentElement).paddingLeft)" @endif
                                 wire:navigate
                             >{{ $tab->tabTitle() }} <span class="text-secondary">{{ number_format($sectionCounts[$tab->value]) }}</span></a>
                         @endforeach

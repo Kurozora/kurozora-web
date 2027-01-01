@@ -26,7 +26,7 @@
 @endphp
 
 <div class="flex flex-wrap gap-4 justify-between items-baseline">
-    <div class="flex gap-2 pl-4 pr-4 overflow-x-scroll no-scrollbar">
+    <div class="flex gap-2 pl-4 pr-4 overflow-x-scroll no-scrollbar safe-area-inset-bleed">
         {{-- Previous page --}}
         @php
             // Capture current values
