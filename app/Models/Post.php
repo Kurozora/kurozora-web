@@ -1502,6 +1502,7 @@ class Post extends KModel
             'poll' => fn (HasOne $poll) => $poll->with(PostPoll::resultEagerLoads($user)),
             'board' => PostBoard::loader(),
             'recap',
+            'linkPreview',
             'room' => fn (BelongsTo $room) => $room->with(Room::eagerLoads()),
             'mentionModels',
             'hashtags.media',

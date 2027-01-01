@@ -40,7 +40,7 @@
 
     @if ($hasLinkPreview)
         <x-feed.post-attachment :warning="$contentWarning">
-            <div class="pointer-events-auto">
+            <div @class(['pointer-events-auto' => $post->linkPreview->gifURL() === null])>
                 {!! $post->linkPreview->render() !!}
             </div>
         </x-feed.post-attachment>

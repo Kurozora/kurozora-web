@@ -36,6 +36,7 @@ class PostResourceBasic extends JsonResource
                 'contentHTML' => $this->resource->content_html ?? '',
                 'contentMarkdown' => $this->resource->content_markdown ?? '',
                 ...$this->resource->glyphAttributes(),
+                'gifURL' => $this->resource->relationLoaded('linkPreview') ? $this->resource->linkPreview?->gifURL() : null,
                 'mentions' => $this->resource->mentionsForResource(),
                 'poll' => $this->resource->poll?->forResource(auth()->user()),
                 'card' => PostCard::forResource($this->resource),
