@@ -1,6 +1,13 @@
 import Motion from './motion'
 
 export default class Markdown {
+    /**
+     * Whether the text is parsed for viewing.
+     *
+     * @type {boolean}
+     */
+    #isForView = false
+
     constructor() {
     }
 
@@ -14,15 +21,24 @@ export default class Markdown {
      * @param candidateMentions {Object} Resolved candidate mentions keyed by lowercase slug.
      * @param glyphs {Object} Inline images keyed by shortcode name, each a {url, alt, staticUrl} entry.
      * @param hashtagIcons {Object} Icon URLs keyed by lowercase hashtag name.
+     * @param covered {boolean} Whether the text for view is covered.
      *
      * @returns {Object<type:string, content:string>}
      */
-    parse(text, chartLimit, charCountCallback = null, forView = false, candidateMentions = {}, glyphs = {}, hashtagIcons = {}) {
+    parse(text, chartLimit, charCountCallback = null, forView = false, candidateMentions = {}, glyphs = {}, hashtagIcons = {}, covered = false) {
+        this.#isForView = forView
+
         if (forView) {
-            return this.#formatView(this.#parseBlocks(text), candidateMentions, glyphs, hashtagIcons)
-        } else {
-            return this.#formatEdit(this.#parse(text), chartLimit, charCountCallback, glyphs)
+            return this.#formatView(this.#parseBlocks(text), candidateMentions, glyphs, hashtagIcons, covered)
         }
+
+        const html = this.#formatEdit(this.#parse(text), chartLimit, charCountCallback, glyphs)
+
+        if (text.trim() === '') {
+            charCountCallback(0)
+        }
+
+        return html
     }
 
     /**
@@ -138,27 +154,26 @@ export default class Markdown {
      * @returns {{token: Object, end: number}|null}
      */
     #listAt(lines, start) {
-        const itemOf = (line) => line?.match(/^ {0,3}(?:[-*]|(\d{1,9})\.) +(\S.*)$/)
+        const itemOf = (line) => line?.match(/^ {0,3}(?:([-*•])|(\d{1,9})\.) +(\S.*)$/)
         const first = itemOf(lines[start])
 
         if (!first) {
             return null
         }
 
-        const isOrdered = first[1] !== undefined
         const items = []
         let end = start
 
-        for (let item = first; item && (item[1] !== undefined) === isOrdered; item = itemOf(lines[++end])) {
-            const task = item[2].match(/^\[([ xX])\] +(.*)$/)
+        for (let item = first; item && item[1] === first[1]; item = itemOf(lines[++end])) {
+            const task = item[3].match(/^\[([ xX])\] +(.*)$/)
 
             items.push({
                 checked: task ? task[1] !== ' ' : null,
-                content: this.#parse(task ? task[2] : item[2]),
+                content: this.#parse(task ? task[2] : item[3]),
             })
         }
 
-        return { token: { type: 'list', isOrdered, start: Number(first[1] ?? 1), items }, end }
+        return { token: { type: 'list', marker: first[1] ?? null, start: Number(first[2] ?? 1), items }, end }
     }
 
     /**
@@ -176,54 +191,12 @@ export default class Markdown {
     }
 
     /**
-     * Calculates the character count in a Markdown AST.
-     *
-     * @param ast {Object<type: string, content: string>[]} The AST of the Markdown.
-     *
-     * @returns {number} The character count of the Markdown AST.
-     */
-    #calculateCharCount(ast) {
-        let count = 0
-
-        for (const token of ast) {
-            switch (token.type) {
-                case 'text':
-                case 'mention':
-                case 'hashtag':
-                case 'candidateMention':
-                    count += [...token.content.replace(/\r\n|\r|\n/g, '')].length
-                    break
-                case 'emoji':
-                    count += 1
-                    break
-                case 'code':
-                case 'url':
-                case 'bold':
-                case 'italic':
-                case 'underline':
-                case 'strikethrough':
-                case 'highlight':
-                case 'superscript':
-                case 'subscript':
-                case 'spoiler':
-                case 'link':
-                    count += this.#calculateCharCount(token.content)
-                    break
-                default:
-                    break
-            }
-        }
-
-        return count
-    }
-
-    /**
      * Parses a Markdown string into an array of tokens using a CommonMark subset.
      *
      * @param {string} input
      * @param {boolean} [asPlainText=false] If true, the input is treated as plain text without Markdown parsing.
      *
-     * @returns {Array<{type: string, content: any, charCount: number}>} An array of tokens representing the parsed Markdown.
+     * @returns {Array<{type: string, content: any}>} An array of tokens representing the parsed Markdown.
      */
     #parse(input, asPlainText = false) {
         const tokens = []
@@ -241,7 +214,7 @@ export default class Markdown {
                 ) {
                     const parsed = parseInner(str.slice(start + open.length, end))
                     return {
-                        token: self.#tokenWithCount(type, {
+                        token: self.#makeToken(type, {
                             prefix: open,
                             content: parsed
                         }),
@@ -255,7 +228,7 @@ export default class Markdown {
         while (pos < input.length) {
             if (input[pos] === '\\' && pos + 1 < input.length && !asPlainText) {
                 const content = input[pos + 1]
-                tokens.push(this.#tokenWithCount('text', {content, isEscaped: true}))
+                tokens.push(this.#makeToken('text', {content, isEscaped: true}))
                 pos += 2
                 continue
             }
@@ -264,7 +237,7 @@ export default class Markdown {
                 const end = input.indexOf('`', pos + 1)
                 if (end !== -1 && !input.slice(pos + 1, end).includes('\n')) {
                     const content = this.#parse(input.slice(pos + 1, end), true)
-                    tokens.push(this.#tokenWithCount('code', {content}))
+                    tokens.push(this.#makeToken('code', {content}))
                     pos = end + 1
                     continue
                 }
@@ -298,7 +271,7 @@ export default class Markdown {
                 const end = input.indexOf(':', pos + 1)
                 const name = input.slice(pos + 1, end)
                 if (/^[\w+\-]+$/.test(name)) {
-                    tokens.push(this.#tokenWithCount('emoji', {name}))
+                    tokens.push(this.#makeToken('emoji', {name}))
                     pos = end + 1
                     continue
                 }
@@ -315,12 +288,16 @@ export default class Markdown {
 
                 for (const [open, close] of candidateMentionPairs) {
                     if (input.startsWith(open, pos)) {
-                        const match = input.slice(pos + open.length).match(/^([A-Za-z0-9\-_ ]{1,100})/)
+                        const [content] = input.slice(pos + open.length).match(/^(?!\s)[^\[\]『』《》\n]{0,100}/) ?? [null]
+                        const rest = input.slice(pos + open.length + (content?.length ?? 0))
+                        const isClosed = content && rest.startsWith(close)
+                        // An open bracket counts while its title is still being typed at the end of a line
+                        const isTyping = content !== null && !this.#isForView && /^\]?(?:\n|$)/.test(rest)
 
-                        if (match) {
-                            const hasClose = input.startsWith(close, pos + open.length + match[0].length)
-                            tokens.push(this.#tokenWithCount('candidateMention', {prefix: open, content: match[1], suffix: hasClose ? close : ''}))
-                            pos += open.length + match[0].length + (hasClose ? close.length : 0)
+                        if (isClosed || isTyping) {
+                            const suffix = isClosed ? close : rest.startsWith(']') ? ']' : ''
+                            tokens.push(this.#makeToken('candidateMention', {prefix: open, content, suffix}))
+                            pos += open.length + content.length + suffix.length
                             candidateMatched = true
                             break
                         }
@@ -343,7 +320,7 @@ export default class Markdown {
                 ) {
                     const text = this.#parse(input.slice(pos + 1, endBracket))
                     const href = this.#parse(input.slice(startParen + 1, endParen))
-                    tokens.push(this.#tokenWithCount('link', {
+                    tokens.push(this.#makeToken('link', {
                         prefix: '[]()',
                         content: text,
                         href
@@ -354,12 +331,12 @@ export default class Markdown {
             }
 
             if ((input.startsWith('http://', pos) || input.startsWith('https://', pos)) && !asPlainText) {
-                const match = input.slice(pos).match(/^(https?:\/\/[^\s`<>\[\]()]+)/)
+                const match = input.slice(pos).match(/^(https?:\/\/[^\s`<>\[\]()]*[^\s`<>\[\]().,!?;:'"*~|])/)
                 if (match) {
                     const url = match[1]
                     const prefix = url.startsWith('https://') ? 'https://' : 'http://'
-                    const content = this.#parse(url.slice(prefix.length))
-                    tokens.push(this.#tokenWithCount('url', {prefix, content}))
+                    const content = this.#parse(url.slice(prefix.length), true)
+                    tokens.push(this.#makeToken('url', {prefix, content}))
                     pos += url.length
                     continue
                 }
@@ -368,8 +345,8 @@ export default class Markdown {
             if (input[pos] === '@' && !asPlainText) {
                 const match = input.slice(pos).match(/^@([\w_]+)/)
                 if (match) {
-                    const content = this.#parse(match[1])
-                    tokens.push(this.#tokenWithCount('mention', {prefix: '@', content}))
+                    const content = this.#parse(match[1], true)
+                    tokens.push(this.#makeToken('mention', {prefix: '@', content}))
                     pos += match[0].length
                     continue
                 }
@@ -378,8 +355,8 @@ export default class Markdown {
             if (input[pos] === '#' && !asPlainText) {
                 const match = input.slice(pos).match(/^#([\w-]+)/)
                 if (match) {
-                    const content = this.#parse(match[1])
-                    tokens.push(this.#tokenWithCount('hashtag', {prefix: '#', content}))
+                    const content = this.#parse(match[1], true)
+                    tokens.push(this.#makeToken('hashtag', {prefix: '#', content}))
                     pos += match[0].length
                     continue
                 }
@@ -410,7 +387,7 @@ export default class Markdown {
             }
 
             const content = input.slice(pos, next)
-            tokens.push(this.#tokenWithCount('text', {content}))
+            tokens.push(this.#makeToken('text', {content}))
             pos = next
         }
 
@@ -418,24 +395,15 @@ export default class Markdown {
     }
 
     /**
-     * Creates a token with a character count.
+     * Creates a token.
      *
      * @param type {string} The type of the token.
-     * @param data {Object<content>} Additional data for the token, typically containing content.
+     * @param fields {Object} The other fields of the token.
      *
-     * @returns {Object<type: string, content: string, charCount: number>}
+     * @returns {Object} The token.
      */
-    #tokenWithCount(type, data = {}) {
-        if (Array.isArray(data.content)) {
-            return {type, ...data, charCount: this.#calculateCharCount(data.content)}
-        } else if (typeof data.content === 'string') {
-            /** @type {Object<type: string, content: string, charCount: number>} */
-            let ast = {type: type, ...data, charCount: 0}
-            ast.charCount = this.#calculateCharCount([ast])
-            return ast
-        } else {
-            return {type, ...data, charCount: 0} // fallback for empty or unexpected content
-        }
+    #makeToken(type, fields) {
+        return {type, ...fields}
     }
 
     /**
@@ -457,69 +425,64 @@ export default class Markdown {
             return [...token.content].map(ch => {
                 let render = this.#renderOverCharacterLimit(count, charLimit, escapeHTML(ch))
                     .replace(/\r\n|\r|\n/g, '<br>')
-                count += ch.replace(/\r\n|\r|\n/g, '').length
-                charCountCallback(count)
+                charCountCallback(++count)
                 return render
             }).join('')
         }
 
+        const renderMarker = (marker) => `<span class="opacity-50">${renderToken({content: marker})}</span>`
+
         const renderAst = (ast) => {
             let output = []
-            const render = (token, html) => {
-                const subAST = renderAst(token.content)
-                return html.replace('%s', subAST)
-            };
+            const renderPair = (token, open, close, marker = token.prefix) => renderMarker(marker) + open + renderAst(token.content) + close + renderMarker(marker)
 
             for (const token of ast) {
                 switch (token.type) {
                     case 'text':
-                        output.push((token.isEscaped ? '<span class="opacity-75">\\</span>' : '') + renderToken(token))
+                        output.push((token.isEscaped ? renderMarker('\\') : '') + renderToken(token))
                         break
                     case 'bold':
-                        output.push(render(token, '<b>' + this.#wrapWithOpacity(token.prefix, '%s', count, charLimit) + '</b>'))
+                        output.push(renderPair(token, '<b>', '</b>'))
                         break
                     case 'italic':
-                        output.push(render(token, '<i>' + this.#wrapWithOpacity(token.prefix, '%s', count, charLimit) + '</i>'))
+                        output.push(renderPair(token, '<i>', '</i>'))
                         break
                     case 'underline':
-                        output.push(render(token, '<u>' + this.#wrapWithOpacity(token.prefix, '%s', count, charLimit) + '</u>'))
+                        output.push(renderPair(token, '<u>', '</u>'))
                         break
                     case 'strikethrough':
-                        output.push(render(token, '<s>' + this.#wrapWithOpacity(token.prefix, '%s', count, charLimit) + '</s>'))
+                        output.push(renderPair(token, '<s>', '</s>'))
                         break
                     case 'highlight':
-                        output.push(render(token, '<span class="bg-secondary">' + this.#wrapWithOpacity(token.prefix, '%s', count, charLimit) + '</span>'))
+                        output.push(renderPair(token, '<span class="bg-secondary">', '</span>'))
                         break
                     case 'superscript':
-                        output.push(render(token, '<sup>' + this.#wrapWithOpacity(token.prefix, '%s', count, charLimit) + '</sup>'))
+                        output.push(renderPair(token, '<sup>', '</sup>'))
                         break
                     case 'subscript':
-                        output.push(render(token, '<sub>' + this.#wrapWithOpacity(token.prefix, '%s', count, charLimit) + '</sub>'))
+                        output.push(renderPair(token, '<sub>', '</sub>'))
                         break
                     case 'spoiler':
-                        output.push(render(token, '<span class="spoiled">' + this.#wrapWithOpacity(token.prefix, '%s', count, charLimit) + '</span>'))
+                        output.push(renderPair(token, '<span class="spoiled">', '</span>'))
                         break
                     case 'code':
-                        output.push(this.#renderOverCharacterLimit(count, charLimit, `<code class="bg-secondary">\`${renderAst(token.content)}\`</code>`))
+                        output.push(renderPair(token, '<code class="bg-secondary">', '</code>', '`'))
                         break
                     case 'emoji':
                         output.push(this.#renderOverCharacterLimit(count, charLimit, this.#renderEmoji(token.name, glyphs)))
-                        charCountCallback(++count)
+                        count += token.name.length + 2
+                        charCountCallback(count)
                         break
                     case 'mention':
-                        output.push(this.#renderMention(renderAst(token.content)))
-                        break
                     case 'hashtag':
-                        output.push(this.#renderHashtag(renderAst(token.content)))
-                        break
                     case 'url':
-                        output.push(this.#renderURL(token.prefix, renderAst(token.content)))
+                        output.push(this.#wrapWithTint(renderToken({content: token.prefix}) + renderAst(token.content)))
                         break
                     case 'candidateMention':
-                        output.push(this.#renderCandidateMentionEdit(token.prefix, token.content, token.suffix))
+                        output.push(this.#wrapWithTint(renderToken({content: token.prefix + token.content + token.suffix})))
                         break
                     case 'link':
-                        output.push(`<span>[${renderAst(token.content)}](${renderAst(token.href)})</span>`)
+                        output.push(`<span>${renderMarker('[')}${renderAst(token.content)}${renderMarker('](')}${renderAst(token.href)}${renderMarker(')')}</span>`)
                         break
                     default:
                         break
@@ -537,10 +500,12 @@ export default class Markdown {
      * @param ast {Object<type: string, content: string>[]} The AST of the Markdown.
      * @param candidateMentions {Object} Resolved candidate mentions keyed by lowercase slug.
      * @param glyphs {Object} Inline images keyed by shortcode name, each a {url, alt, staticUrl} entry.
+     * @param hashtagIcons {Object} Icon URLs keyed by lowercase hashtag name.
+     * @param covered {boolean} Whether the text is covered.
      *
      * @returns {String} The formatted HTML string.
      */
-    #formatView(ast, candidateMentions = {}, glyphs = {}, hashtagIcons = {}) {
+    #formatView(ast, candidateMentions = {}, glyphs = {}, hashtagIcons = {}, covered = false) {
         const escapeHTML = this.#escapeHTML
 
         const renderToken = (token, asPlainText) => {
@@ -583,7 +548,7 @@ export default class Markdown {
                         output.push(render(token, '<sub>%s</sub>'))
                         break
                     case 'spoiler':
-                        output.push(render(token, `<span class="spoiler" x-on:click="$el.classList.replace('spoiler', 'spoiled')">%s</span>`))
+                        output.push(render(token, `<span class="spoiler pointer-events-auto" x-on:click="$el.classList.replace('spoiler', 'spoiled')">%s</span>`))
                         break
                     case 'code':
                         output.push(`<code class="bg-secondary">${renderAst(token.content)}</code>`)
@@ -641,11 +606,53 @@ export default class Markdown {
             return output.join('')
         }
 
-        return renderAst(this.#groupImages(ast, (token) => token.prefix + renderAst(token.content, true)))
+        const urlOf = (token) => token.prefix + renderAst(token.content, true)
+        const grouped = this.#groupImages(ast, urlOf)
+
+        return covered ? this.#renderCovered(grouped, renderAst, urlOf) : renderAst(grouped)
     }
 
     /**
-     * Combines two to four consecutive image URLs into a single gallery token.
+     * Renders tokens with a cover over the text.
+     *
+     * @param ast {Object[]} The tokens with their images combined.
+     * @param renderAst {function(Object[]): string} Renders tokens as HTML.
+     * @param urlOf {function(Object): string} Returns the full URL of a URL token.
+     *
+     * @returns {string} The rendered HTML string.
+     */
+    #renderCovered(ast, renderAst, urlOf) {
+        const output = []
+        let inlineTokens = []
+
+        const cover = (tag, html) => `<${tag} class="spoiler pointer-events-auto" role="button" tabindex="0" data-text-cover x-on:click="revealText()" x-on:keydown.enter.self="revealText()">${html}</${tag}>`
+        const coverInlineTokens = () => {
+            const html = renderAst(inlineTokens)
+            const isBlank = inlineTokens.every(token => token.type === 'text' && token.content.trim() === '')
+            output.push(isBlank ? html : cover('span', html))
+            inlineTokens = []
+        }
+
+        for (const token of ast) {
+            const isImage = token.type === 'url' && this.isImageUrl(urlOf(token))
+
+            if (token.type === 'gallery' || isImage) {
+                coverInlineTokens()
+                output.push(isImage ? `<div class="relative" style="width: fit-content;" data-post-image>${renderAst([token])}</div>` : renderAst([token]))
+            } else if (['list', 'table', 'codeBlock'].includes(token.type)) {
+                coverInlineTokens()
+                output.push(cover('div', renderAst([token])))
+            } else {
+                inlineTokens.push(token)
+            }
+        }
+        coverInlineTokens()
+
+        return output.join('')
+    }
+
+    /**
+     * Combines consecutive image URLs into a single gallery token.
      *
      * @param ast {Object<type: string, content: string>[]} The AST of the Markdown.
      * @param urlOf {function(Object): string} Returns the full URL of a URL token.
@@ -663,7 +670,7 @@ export default class Markdown {
             let end = index
             let next = index
 
-            while (isImage(ast[next])) {
+            while (urls.length < 20 && isImage(ast[next])) {
                 urls.push(urlOf(ast[next]))
                 end = ++next
 
@@ -672,7 +679,7 @@ export default class Markdown {
                 }
             }
 
-            if (urls.length >= 2 && urls.length <= 4) {
+            if (urls.length > 1 || (urls.length === 1 && this.#imageSize(urls[0]) !== null)) {
                 grouped.push({ type: 'gallery', urls })
                 index = end
             } else {
@@ -686,33 +693,88 @@ export default class Markdown {
     }
 
     /**
-     * Returns the placement of an image in a gallery of one to four images.
+     * Returns the URL of an image with the image's size in it.
      *
-     * @param index {number} The position of the image.
-     * @param count {number} The number of images in the gallery.
+     * @param image {{url: string, width: ?number, height: ?number}} The image.
      *
-     * @returns {string} The inline style of the image's tile.
+     * @returns {string} The URL that also tells the size.
      */
-    galleryTileStyle(index, count) {
-        const half = 'calc(50% - 1px)'
-        const isTall = count <= 2 || (count === 3 && index === 0)
-        const isRight = count === 3 ? index > 0 : index % 2 === 1
-        const isBottom = !isTall && index >= 2
-
-        return `position: absolute; ${isRight ? 'right' : 'left'}: 0; ${isBottom ? 'bottom' : 'top'}: 0; width: ${count === 1 ? '100%' : half}; height: ${isTall ? '100%' : half};`
+    sizedImageUrl({ url, width, height }) {
+        return width && height && this.#imageSize(url) === null
+            ? `${url}${url.includes('?') ? '&' : '?'}size=${width}x${height}`
+            : url
     }
 
     /**
-     * Renders two to four images as a gallery.
+     * Returns the size in the URL of an image.
+     *
+     * @param url {string} The image URL.
+     *
+     * @returns {?{width: number, height: number}} The size of the image.
+     */
+    #imageSize(url) {
+        const [, width, height] = (url.match(/[?&;]size=(\d{1,5})x(\d{1,5})/) ?? []).map(Number)
+
+        return width > 0 && height > 0 ? { width, height } : null
+    }
+
+    /**
+     * Returns the width of an image that is one unit high.
+     *
+     * @param url {string} The image URL.
+     *
+     * @returns {number} The aspect ratio of the image's tile.
+     */
+    #imageRatio(url) {
+        const { width, height } = this.#imageSize(url) ?? { width: 16, height: 9 }
+
+        return Math.round(Math.min(Math.max(width / height, 0.5), 2.5) * 1000) / 1000
+    }
+
+    /**
+     * Returns the style of the row that shows the given images.
+     *
+     * @param urls {string[]} The image URLs.
+     *
+     * @returns {string} The inline style of the row.
+     */
+    galleryStyle(urls) {
+        // One or two images fill the width and more of them scroll sideways
+        const ratios = urls.map(url => this.#imageRatio(url))
+        const total = ratios.reduce((sum, ratio) => sum + ratio, 0) || 1
+        const scrolls = urls.length > 2
+        const height = scrolls
+            ? `min(66cqw, 85cqw / ${Math.min(Math.max(...ratios), 1.8)}, 20rem)`
+            : `min((100cqw - ${(urls.length - 1) * 0.5}rem) / ${total}, 32rem)`
+
+        return `gap: 0.5rem; height: ${height}; overflow-x: ${scrolls ? 'auto' : 'hidden'};`
+    }
+
+    /**
+     * Returns the style of an image's tile in its row.
+     *
+     * @param url {string} The image URL.
+     *
+     * @returns {string} The inline style of the tile.
+     */
+    galleryTileStyle(url) {
+        return `aspect-ratio: ${this.#imageRatio(url)}; max-width: 100cqw;`
+    }
+
+    /**
+     * Renders images as a gallery.
      *
      * @param urls {string[]} The image URLs.
      *
      * @returns {string} The rendered HTML string.
      */
     #renderGallery(urls) {
-        const images = urls.map((url, index) => `<img src="${this.gifDisplayUrl(url)}" class="object-cover pointer-events-none" style="${this.galleryTileStyle(index, urls.length)}" alt="" draggable="false" oncontextmenu="return false">`)
+        const images = urls.map(url => `<div class="relative shrink-0 h-full bg-secondary rounded-2xl overflow-hidden" style="${this.galleryTileStyle(url)}" data-post-image><img src="${this.gifDisplayUrl(url)}" class="w-full h-full object-cover pointer-events-none" alt="" loading="lazy" draggable="false"></div>`)
+        const scrolling = urls.length > 2
+            ? ` pointer-events-auto" onclick="this.closest('[role=article]')?.querySelector('[data-post-link]')?.click()" data-image-row="`
+            : ''
 
-        return `<div class="relative w-full aspect-video mt-2 rounded-2xl overflow-hidden">${images.join('')}</div>`
+        return `<div class="w-full mt-2" style="container-type: inline-size;"><div class="flex no-scrollbar${scrolling}" style="${this.galleryStyle(urls)}" oncontextmenu="return false">${images.join('')}</div></div>`
     }
 
     /**
@@ -723,14 +785,14 @@ export default class Markdown {
      *
      * @returns {string} The rendered HTML string.
      */
-    #renderList({ isOrdered, start, items }, renderAst) {
+    #renderList({ marker, start, items }, renderAst) {
         const renderedItems = items.map(({ checked, content }) => checked === null
             ? `<li>${renderAst(content)}</li>`
             : `<li class="list-none" style="margin-left: -1.25rem;"><label class="flex items-start gap-2"><input type="checkbox" class="form-checkbox shrink-0 h-4 w-4 mt-1 text-tint rounded-sm" ${checked ? 'checked' : ''} tabindex="-1" aria-readonly="true" onclick="return false"><span>${renderAst(content)}</span></label></li>`)
 
-        return isOrdered
+        return marker === null
             ? `<ol class="mt-2 mb-2 pl-5" style="margin-left: 0; list-style-type: decimal;" start="${start}">${renderedItems.join('')}</ol>`
-            : `<ul class="mt-2 mb-2 pl-5 list-disc" style="margin-left: 0;">${renderedItems.join('')}</ul>`
+            : `<ul class="mt-2 mb-2 pl-5" style="margin-left: 0; list-style-type: ${marker === '-' ? "'–  '" : 'disc'};">${renderedItems.join('')}</ul>`
     }
 
     /**
@@ -748,22 +810,15 @@ export default class Markdown {
         return `<div class="mt-2 mb-2 overflow-x-auto pointer-events-auto"><table class="text-sm"><thead><tr>${headerCells.join('')}</tr></thead><tbody>${bodyRows.join('')}</tbody></table></div>`
     }
 
-    #wrapWithTint(marker, content) {
-        return `<span class="text-tint">${marker}${content}</span>`
-    }
-
     /**
-     * Wraps the content with opacity for character limit indication.
+     * Wraps the content with the tint color.
      *
-     * @param marker The marker to wrap around the content.
-     * @param content The content to be wrapped.
-     * @param count The current character count.
-     * @param charLimit The character limit to check against.
+     * @param html {string} The HTML content to wrap.
      *
-     * @returns {string}
+     * @returns {string} The rendered HTML string.
      */
-    #wrapWithOpacity(marker, content, count, charLimit) {
-        return `<span class="opacity-75">${this.#renderOverCharacterLimit(count, charLimit, marker)}</span>${content}<span class="opacity-75">${this.#renderOverCharacterLimit(count, charLimit, marker)}</span>`
+    #wrapWithTint(html) {
+        return `<span class="text-tint">${html}</span>`
     }
 
     /**
@@ -783,17 +838,6 @@ export default class Markdown {
 
         const map = {smile: '😄', sad: '😢', fire: '🔥', heart: '❤️'}
         return map[name] ? map[name] : `:${name}:`
-    }
-
-    /**
-     * Renders a URL token into an HTML anchor tag.
-     *
-     * @param name {string} The username.
-     *
-     * @returns {string} The rendered HTML string.
-     */
-    #renderMention(name) {
-        return `<span class="text-tint">@${name}</span>`
     }
 
     /**
@@ -849,18 +893,6 @@ export default class Markdown {
     }
 
     /**
-     * Renders a URL token into an HTML span with a specific scheme.
-     *
-     * @param scheme {string} The URL scheme (e.g., 'http://', 'https://').
-     * @param url {string} The URL to render.
-     *
-     * @returns {string} The rendered HTML string.
-     */
-    #renderURL(scheme, url) {
-        return `<span class="text-tint">${scheme}${url}</span>`
-    }
-
-    /**
      * Determines whether a URL points to an image file.
      *
      * @param url {string} The URL to check.
@@ -897,19 +929,6 @@ export default class Markdown {
         return this.#gifProviderHosts.includes(host)
             ? `/gif-proxy?url=${encodeURIComponent(url)}`
             : url
-    }
-
-    /**
-     * Renders a candidate mention for the editor preview.
-     *
-     * @param prefix {string} The opening bracket.
-     * @param slug {string} The candidate slug.
-     * @param suffix {string} The closing bracket.
-     *
-     * @returns {string} The rendered HTML string.
-     */
-    #renderCandidateMentionEdit(prefix, slug, suffix) {
-        return `<span class="text-tint">${prefix}${this.#escapeHTML(slug)}${suffix}</span>`
     }
 
     /**

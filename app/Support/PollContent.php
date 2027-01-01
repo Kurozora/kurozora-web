@@ -64,7 +64,7 @@ class PollContent
     {
         $text = html_entity_decode(strip_tags(str_replace(['<br', '</p>'], [' <br', '</p> '], (string) $post->content_html)), ENT_QUOTES | ENT_HTML5);
 
-        return Str::squish(preg_replace(['/https?:\/\/\S+/', '/:[\w+\-]+:/'], '', $text));
+        return Str::squish(preg_replace(['/https?:\/\/\S+/', '/:[\w+\-]+:/'], '', Post::maskSpoilers($text)));
     }
 
     /**

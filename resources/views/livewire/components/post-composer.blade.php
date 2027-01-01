@@ -16,13 +16,11 @@
     })"
     class="relative"
     data-composer="{{ $presentation }}"
-    x-bind:data-composer-sheet="isSheet ? '' : null"
+    x-bind:data-composer-sheet="usesSheet ? '' : null"
     x-bind:data-composer-open="sheetOpen ? '' : null"
     x-on:keydown="handleShortcuts($event)"
     x-on:keydown.escape.window="onEscape()"
     x-on:resize.window="updatePresentation()"
-    x-on:mousedown.window.capture="holdPressOutside($event)"
-    x-on:click.window.capture="closeDialogFromOutside($event)"
     x-on:post-submitted.camel="onPosted()"
     @if ($this->isReply)
         x-on:focusout="if (!$el.contains($event.relatedTarget)) replyFocused = false"
@@ -32,8 +30,8 @@
         class="space-y-4"
         data-composer-surface
         x-ref="surface"
-        x-bind:role="isSheet ? 'dialog' : null"
-        x-bind:aria-modal="isSheet && isPhone ? 'true' : null"
+        x-bind:role="usesSheet ? 'dialog' : null"
+        x-bind:aria-modal="usesSheet && isPhone ? 'true' : null"
         aria-label="{{ $this->isReply ? __('Reply') : __('New Post') }}"
     >
     @unless ($this->isReply)
@@ -69,9 +67,9 @@
                     class="relative flex rounded-full"
                     title="{{ __('Post As') }}"
                     aria-label="{{ __('Post As') }}"
-                    aria-haspopup="dialog"
-                    x-bind:aria-expanded="dialog === 'author'"
-                    x-on:click="openDialog('author', $event.currentTarget)"
+                    aria-haspopup="menu"
+                    aria-expanded="false"
+                    x-on:click="showMenu('author', $event.currentTarget)"
                     x-on:contextmenu.prevent
                 >
                     <x-feed.composer.author-avatar :authors="$authors" />
@@ -87,6 +85,22 @@
             <x-feed.composer.audience-row x-bind:class="{ 'hidden': before.length > 0 }" />
         @endunless
 
+        <div class="relative isolate">
+        <button
+            type="button"
+            class="absolute top-0 flex items-center justify-center w-8 h-6 text-secondary hover:text-primary z-9"
+            style="display: none; right: -1.375rem;"
+            title="{{ __('Remove post') }}"
+            aria-label="{{ __('Remove post') }}"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            x-show="postCount > 1"
+            x-on:mousedown.prevent
+            x-on:click="requestRemovePost($event.currentTarget)"
+        >
+            @svg('xmark', 'fill-current', ['width' => '12', 'aria-hidden' => 'true'])
+        </button>
+
         <div
             id="comment-box-message-box"
             class="w-full rounded-sm whitespace-pre-wrap wrap-break-word focus:ring-0 focus:ring-offset-0 {{ $this->isReply ? 'transition-all duration-200 ease-in-out' : '' }}"
@@ -100,8 +114,8 @@
             aria-multiline="true"
             aria-label="{{ $firstPlaceholder }}"
             placeholder="{{ $firstPlaceholder }}"
-            x-bind:aria-label="placeholder(before.length === 0)"
-            x-bind:placeholder="placeholder(before.length === 0)"
+            x-bind:aria-label="placeholder(before.length === 0, poll)"
+            x-bind:placeholder="placeholder(before.length === 0, poll)"
             contenteditable
             x-ref="editor"
             x-on:beforeinput="onBeforeInput($event)"
@@ -110,6 +124,7 @@
             x-on:paste.prevent="onPaste($event)"
             wire:ignore
         ></div>
+        </div>
 
         <div
             x-show="mentionDropdownOpen"
@@ -121,7 +136,23 @@
             x-on:resize.window="if (mentionDropdownOpen) positionMentionDropdown()"
         >
             <template x-if="mentionCandidates.length === 0">
-                <p class="pt-3 pb-3 pl-4 pr-4 text-sm text-secondary">{{ __('No matches') }}</p>
+                <div class="flex items-center gap-3 pt-3 pb-3 pl-3 pr-3" data-composer-mention-prompt>
+                    <span class="flex items-center justify-center shrink-0 w-10 h-10 bg-tertiary rounded-full">
+                        @svg('magnifyingglass', 'fill-current', ['width' => '16'])
+                    </span>
+
+                    <span class="flex flex-col min-w-0" x-show="!mentionHasSearched && mentionTrigger === '@'">
+                        <span class="text-sm font-semibold">{{ __('Find who you’re looking for') }}</span>
+                        <span class="text-xs text-secondary">{{ __('Search for the person you want to mention') }}</span>
+                    </span>
+
+                    <span class="flex flex-col min-w-0" x-show="!mentionHasSearched && mentionTrigger === 'bracket'">
+                        <span class="text-sm font-semibold">{{ __('Find what you’re looking for') }}</span>
+                        <span class="text-xs text-secondary">{{ __('Search for the title, character or song you want to link') }}</span>
+                    </span>
+
+                    <span class="text-sm text-secondary" x-show="mentionHasSearched || mentionTrigger === '#'">{{ __('No matches') }}</span>
+                </div>
             </template>
 
             <template x-for="(candidate, index) in mentionCandidates" :key="candidate.type + '-' + candidate.slug">
@@ -154,24 +185,19 @@
             </template>
         </div>
 
-    <div
-        class="hidden relative w-full max-w-prose aspect-video rounded-2xl overflow-hidden"
-        x-bind:class="{ 'hidden': selectedGifs.length === 0 }"
-    >
-        <template x-for="(gif, i) in selectedGifs" :key="i">
-            <div x-bind:style="window.markdown.galleryTileStyle(i, selectedGifs.length)">
-                <img :src="gif.previewUrl" class="w-full h-full object-cover pointer-events-none" alt="" draggable="false" x-on:contextmenu.prevent>
-
-                <x-circle-button type="button" color="glass" class="absolute top-0 right-0 mt-2 mr-2" tabindex="0" title="{{ __('Remove') }}" x-on:click="removeGif(i)">
-                    @svg('xmark', 'fill-current', ['width' => '20'])
-                </x-circle-button>
-            </div>
-        </template>
-    </div>
+    <template x-if="selectedGifs.length > 0">
+        <x-feed.composer.gif-strip gifs="selectedGifs" x-ref="gifStrip">
+            <x-feed.composer.remove-button :title="__('Remove GIF')" x-on:click="removeGif(gifIndex)" />
+        </x-feed.composer.gif-strip>
+    </template>
 
     <x-feed.composer.room-preview />
     <x-feed.composer.board-preview />
     <x-feed.composer.recap-preview />
+
+    @unless ($this->isReply)
+        <x-feed.composer.quote-preview x-show="quote !== null && before.length === 0" />
+    @endunless
 
     <div
         class="flex gap-4 justify-between overflow-x-scroll no-scrollbar"
@@ -187,9 +213,7 @@
                     {{ __('Edit') }}
                 </x-tinted-pill-button>
 
-                <x-circle-button color="glass" class="absolute top-0 right-0 mt-2 mr-2" tabindex="0" x-on:click="remove($wire, i)">
-                    @svg('xmark', 'fill-current', ['width' => '20'])
-                </x-circle-button>
+                <x-feed.composer.remove-button x-on:click="remove($wire, i)" />
 
                 <div class="mt-4 text-xs">
                     <div>
@@ -230,6 +254,8 @@
 
         @if ($this->isReply)
             <div class="flex flex-col gap-1 pt-1" style="margin-left: 3.5rem">
+            <x-feed.composer.limit-card />
+
             <div
                 class="flex flex-wrap justify-between gap-x-4 gap-y-2"
                 x-show="replyExpanded"
@@ -241,11 +267,7 @@
                 <x-feed.composer.toolbar :is-reply="true" />
 
                 <div class="flex gap-4 items-center ml-auto">
-                    <div class="flex gap-2">
-                        <x-feed.composer.thread-buttons />
-                    </div>
-
-                    <span class="text-sm tabular-nums" x-bind:class="charCount > charLimit ? 'text-red-600' : 'text-secondary'" x-text="charLimit - charCount">{{ $charLimit }}</span>
+                    <x-feed.composer.thread-buttons />
 
                     <x-feed.composer.submit-button :is-reply="true" :continues-thread="$continuesThread" />
                 </div>
@@ -259,8 +281,10 @@
 
         @unless ($this->isReply)
             <div class="flex flex-col bg-primary" data-composer-footer>
+                <x-feed.composer.limit-card />
+
                 <div class="flex items-center justify-between gap-2 pb-2 border-b border-primary">
-                    <button type="button" class="flex items-center gap-1 min-w-0 text-sm font-semibold text-tint" aria-haspopup="dialog" x-bind:aria-expanded="dialog === 'replies'" x-on:click="openDialog('replies', $event.currentTarget)">
+                    <button type="button" class="flex items-center gap-1 min-w-0 text-sm font-semibold text-tint" aria-haspopup="menu" aria-expanded="false" x-on:click="showMenu('replies', $event.currentTarget)">
                         @foreach (\App\Enums\PostReplyPermission::getInstances() as $option)
                             <span class="flex items-center gap-1 min-w-0" x-show="replyPermission === {{ $option->value }}" @if ($option->value !== $replyPermission) style="display: none;" @endif>
                                 @svg($option->symbol(), 'fill-current shrink-0', ['width' => '14', 'aria-hidden' => 'true'])
@@ -270,8 +294,6 @@
                     </button>
 
                     <div class="flex gap-2 shrink-0">
-                        <x-feed.composer.thread-buttons :adds="false" />
-
                         <x-circle-button type="button" title="{{ __('Undo') }}" aria-label="{{ __('Undo') }}" x-bind:disabled="historyIndex <= 0" x-on:mousedown.prevent x-on:click="undo()">
                             @svg('arrow_uturn_backward', 'fill-current shrink-0', ['width' => '14'])
                         </x-circle-button>
@@ -286,9 +308,7 @@
                     <x-feed.composer.toolbar />
 
                     <div class="flex items-center gap-4 shrink-0">
-                        <x-feed.composer.thread-buttons :removes="false" />
-
-                        <span class="text-sm tabular-nums" x-bind:class="charCount > charLimit ? 'text-red-600' : 'text-secondary'" x-text="charLimit - charCount">{{ $charLimit }}</span>
+                        <x-feed.composer.thread-buttons />
 
                         <x-feed.composer.submit-button data-composer-inline-only />
                     </div>
@@ -405,27 +425,32 @@
         <x-feed.composer.gif-preview />
     </x-glyph-picker>
 
-    <x-feed.composer.link-dialog />
+    <x-feed.composer.link-menu />
+    <x-feed.composer.list-menu />
+    <x-feed.composer.board-menu />
+    <x-feed.composer.confirmation-menus />
     <x-feed.composer.spoiler-dialog />
     <x-feed.composer.card-dialog />
     <x-feed.composer.board-dialog />
     <x-feed.composer.poll-dialogs />
 
     @if ($authors->count() > 1)
-        <x-feed.composer.author-dialog :authors="$authors" />
+        <x-feed.composer.author-menu :authors="$authors" />
     @endif
 
     @unless ($this->isReply)
-        <x-feed.composer.access-dialogs />
+        <x-feed.composer.access-menus />
         <x-feed.composer.drafts-dialog />
         <x-feed.composer.schedule-dialog />
         <x-feed.composer.room-dialog />
+        <x-feed.composer.quote-dialog />
         <x-feed.composer.floating-button :prefill="$prefill" />
     @endunless
 
     <script>
         function composer({ charLimit, audience, replyPermission, stickers, emoji, presentation, prefill, subject, continuesThread, signedInAuthor, signInUrl }) {
             return GlyphPicker.extend({
+                root: null,
                 before: [],
                 after: [],
                 activeKey: 0,
@@ -452,7 +477,7 @@
                 replyPermission: replyPermission,
                 scheduledAt: null,
                 wasScheduled: false,
-                scheduleAnchor: null,
+                linkURL: '',
                 isSpoiler: subject !== null,
                 spoiler: subject,
                 spoilerQuery: '',
@@ -506,6 +531,7 @@
                 mentionDropdownOpen: false,
                 mentionDropdownStyle: {},
                 mentionCandidates: [],
+                mentionHasSearched: false,
                 mentionActiveIndex: 0,
                 mentionTrigger: null,
                 mentionOpener: null,
@@ -527,6 +553,13 @@
                 isLoadingCard: false,
                 board: null,
                 recap: null,
+                quote: null,
+                quotes: {},
+                quoteList: 'bookmarks',
+                isLoadingQuotes: false,
+                listStyles: [],
+                listHoldTimer: null,
+                didHoldList: false,
                 boardKind: null,
                 boardTitle: '',
                 boardItems: [],
@@ -567,7 +600,63 @@
                         return false
                     }
 
-                    return this.attachmentKind === null || (kind === 'gif' && this.attachmentKind === 'gif' && this.selectedGifs.length < 4)
+                    if (kind !== 'gif' && this.quote !== null && this.before.length === 0) {
+                        return false
+                    }
+
+                    return this.attachmentKind === null || (kind === 'gif' && this.attachmentKind === 'gif' && this.selectedGifs.length < {{ \App\Models\Post::MAX_IMAGE_COUNT }})
+                },
+
+                get canQuote() {
+                    return this.before.length === 0 && [null, 'gif'].includes(this.attachmentKind)
+                },
+
+                openQuotes(anchor) {
+                    if (this.signInUrl !== null) {
+                        window.Livewire.navigate(this.signInUrl)
+                        return
+                    }
+
+                    this.openDialog('quote', anchor)
+
+                    if (this.dialog === 'quote') {
+                        this.quotes = {}
+                        this.showQuotes(this.quoteList)
+                    }
+                },
+
+                showQuotes(list) {
+                    this.quoteList = list
+                    this.scrollDialogToTop()
+
+                    if (!(list in this.quotes)) {
+                        this.loadQuotes(list)
+                    }
+                },
+
+                async loadQuotes(list, cursor = null) {
+                    const quotes = this.quotes
+
+                    this.isLoadingQuotes = true
+
+                    const page = await this.$wire.quotablePosts(list, cursor).catch(() => ({ posts: [], cursor: null }))
+
+                    quotes[list] = { posts: [...(quotes[list]?.posts ?? []), ...page.posts], cursor: page.cursor }
+                    this.isLoadingQuotes = false
+                },
+
+                loadMoreQuotesNearEnd() {
+                    const { scrollTop, clientHeight, scrollHeight } = this.dialogPanel
+                    const cursor = this.quotes[this.quoteList]?.cursor ?? null
+
+                    if (cursor !== null && !this.isLoadingQuotes && scrollTop + clientHeight > scrollHeight - 200) {
+                        this.loadQuotes(this.quoteList, cursor)
+                    }
+                },
+
+                setQuote(post) {
+                    this.quote = post
+                    this.placeCaretAtEnd()
                 },
 
                 startPostFor(kind) {
@@ -622,26 +711,35 @@
                     }
                 },
 
+                showBoardKinds(anchor) {
+                    if (this.signInUrl !== null) {
+                        window.Livewire.navigate(this.signInUrl)
+                        return
+                    }
+
+                    this.showMenu('board', anchor)
+                },
+
+                startBoard(kind) {
+                    this.openDialog('board', this.dialogAnchor)
+                    this.boardSource = null
+                    this.boardLibrary = {}
+                    this.isEditingBoard = false
+                    this.pickBoardKind(kind)
+                },
+
                 showBoard(anchor, source = null, isFilled = source === null) {
                     if (this.signInUrl !== null) {
-                        window.location.assign(this.signInUrl)
+                        window.Livewire.navigate(this.signInUrl)
                         return
                     }
 
                     this.openDialog('board', anchor)
-
-                    if (this.dialog !== 'board') return
-
                     this.boardSource = !isFilled && source.kind === {{ \App\Enums\PostBoardKind::TierList }} ? source : null
                     this.boardLibrary = {}
-                    this.isEditingBoard = source === null && this.board !== null
+                    this.isEditingBoard = source === null
 
                     const board = source ?? this.board
-
-                    if (board === null) {
-                        this.boardKind = null
-                        return
-                    }
 
                     this.pickBoardKind(board.kind)
                     this.boardTitle = board.title
@@ -783,7 +881,16 @@
                 },
 
                 addRatedBoardItems() {
-                    this.addBoardItems(this.ratedBoardItems)
+                    // The tiers take turns until the board is full
+                    const items = this.ratedBoardItems
+                    const turns = {}
+                    const picked = items
+                        .map((item, index) => ({ index, turn: this.boardHasTiers ? turns[item.tier] = (turns[item.tier] ?? -1) + 1 : 0 }))
+                        .toSorted((item, other) => item.turn - other.turn)
+                        .slice(0, this.boardLimits.maximum - this.boardItems.length)
+                        .map(({ index }) => index)
+
+                    this.addBoardItems(items.filter((_, index) => picked.includes(index)))
                 },
 
                 dropBoardItem(key, position, tier) {
@@ -838,7 +945,7 @@
                     const { isFilled, ...board } = JSON.parse(sharedBoard)
 
                     this.openSheet()
-                    this.$nextTick(() => this.showBoard(this.$root.querySelector('[data-composer-board-trigger]'), board, isFilled === true))
+                    this.$nextTick(() => this.showBoard(this.root.querySelector('[data-composer-board-trigger]'), board, isFilled === true))
 
                     return true
                 },
@@ -869,7 +976,7 @@
 
                 showCards(anchor) {
                     if (this.signInUrl !== null) {
-                        window.location.assign(this.signInUrl)
+                        window.Livewire.navigate(this.signInUrl)
                         return
                     }
 
@@ -891,7 +998,7 @@
 
                     if (request === this.cardRequest) {
                         this.cardSubjects = subjects
-                        this.$refs.cardSubjects?.scrollTo(0, 0)
+                        this.scrollDialogToTop()
                     }
                 },
 
@@ -1026,7 +1133,11 @@
                     return (post.charCount > 0 || post.gifs.length > 0 || post.room !== null) && post.charCount <= this.charLimit && this.pollIsValid(post.poll)
                 },
 
-                placeholder(isFirst) {
+                placeholder(isFirst, poll = null) {
+                    if (poll !== null) {
+                        return {{ Js::from(__('Ask a question…')) }}
+                    }
+
                     return isFirst ? {{ Js::from($firstPlaceholder) }} : {{ Js::from(__('Add another post')) }}
                 },
 
@@ -1081,7 +1192,7 @@
                     }
                 },
 
-                show(post, posts) {
+                showPost(post, posts) {
                     // Puts one post of the thread in the editor
                     const index = posts.indexOf(post)
 
@@ -1107,16 +1218,27 @@
                 activate(key) {
                     const posts = this.posts
 
-                    this.show(posts.find(post => post.key === key), posts)
+                    this.showPost(posts.find(post => post.key === key), posts)
                     this.placeCaretAtEnd()
                 },
 
                 addPost() {
                     const post = this.makePost()
 
-                    this.show(post, [...this.before, this.activePost(), post, ...this.after])
+                    this.showPost(post, [...this.before, this.activePost(), post, ...this.after])
                     this.placeCaretAtEnd()
+                    this.$nextTick(() => this.keepCaretVisible())
                     this.keepUnsentText()
+                },
+
+                requestRemovePost(anchor) {
+                    const losesQuote = this.quote !== null && this.before.length === 0
+
+                    if (this.isBlank(this.activePost()) && !losesQuote) {
+                        this.removePost()
+                    } else {
+                        this.showMenu('remove-post', anchor)
+                    }
                 },
 
                 removePost() {
@@ -1124,14 +1246,18 @@
 
                     const posts = [...this.before, ...this.after]
 
-                    this.show(posts[Math.max(0, this.before.length - 1)], posts)
+                    if (this.before.length === 0) {
+                        this.quote = null
+                    }
+
+                    this.showPost(posts[Math.max(0, this.before.length - 1)], posts)
                     this.placeCaretAtEnd()
                     this.keepUnsentText()
                 },
 
                 payload(post) {
                     return JSON.parse(JSON.stringify({
-                        content: [post.content, ...post.gifs.map(gif => gif.url), post.room?.url].filter(Boolean).join('\n'),
+                        content: [post.content, ...post.gifs.map(gif => window.markdown.sizedImageUrl(gif)), post.room?.url].filter(Boolean).join('\n'),
                         mentions: post.mentions,
                         poll: this.pollForServer(post.poll),
                         card: this.cardForServer(post.card),
@@ -1153,6 +1279,7 @@
                         subjects: positions.map(index => subjects?.[index] ?? null),
                         duration,
                         closesWith,
+                        shown: Math.max({{ \App\Models\PostPoll::MIN_OPTIONS }}, options.length),
                     }
                 },
 
@@ -1179,9 +1306,19 @@
                     }[type] ?? 'width: 2.25rem; height: 2.25rem; border-radius: 9999px;'
                 },
 
+                pressPollImage(index, anchor) {
+                    if (this.poll.subjects[index] === null) {
+                        this.showPollSubjects(index, anchor)
+                        return
+                    }
+
+                    this.pollOptionIndex = index
+                    this.showMenu('poll-image', anchor)
+                },
+
                 showPollSubjects(index, anchor) {
                     if (this.signInUrl !== null) {
-                        window.location.assign(this.signInUrl)
+                        window.Livewire.navigate(this.signInUrl)
                         return
                     }
 
@@ -1211,7 +1348,7 @@
 
                     if (request === this.pollRequest) {
                         this.pollSubjects = subjects
-                        this.$refs.pollSubjects?.scrollTo(0, 0)
+                        this.scrollDialogToTop()
                     }
                 },
 
@@ -1234,21 +1371,26 @@
                         : `${Array.from(name).slice(0, limit - 2).join('').trim()} ${index + 1}`
                 },
 
-                setPollLength(select) {
-                    if (select.value !== 'choose') {
-                        this.poll.duration = Number(select.value)
-                        this.poll.closesWith = null
-                        return
-                    }
+                pollLengthPart(unit) {
+                    const duration = this.poll?.duration ?? 0
+                    const larger = { 60: 1440, 1: 60 }[unit]
 
-                    select.value = this.poll.closesWith === null ? this.poll.duration : 'release'
+                    return Math.floor((larger ? duration % larger : duration) / unit)
+                },
 
+                setPollLengthPart(unit, amount) {
+                    const duration = this.poll.duration + (amount - this.pollLengthPart(unit)) * unit
+
+                    this.poll.duration = Math.min(Math.max(duration, {{ \App\Models\PostPoll::MIN_DURATION }}), {{ \App\Models\PostPoll::MAX_DURATION }})
+                },
+
+                showPollReleases(anchor) {
                     if (this.signInUrl !== null) {
-                        window.location.assign(this.signInUrl)
+                        window.Livewire.navigate(this.signInUrl)
                         return
                     }
 
-                    this.openDialog('poll-release', select)
+                    this.openDialog('poll-release', anchor)
 
                     if (this.dialog === 'poll-release') {
                         this.pollQuery = ''
@@ -1264,7 +1406,7 @@
                     return this.$wire.pollReleases(this.pollQuery).then(releases => {
                         if (request === this.pollRequest) {
                             this.pollReleases = releases
-                            this.$refs.pollReleases?.scrollTo(0, 0)
+                            this.scrollDialogToTop()
                         }
                     })
                 },
@@ -1280,12 +1422,12 @@
                     return suffix ? `_x_feed_message_composer_draft_${suffix}` : '_x_feed_message_composer_draft'
                 },
 
-                get isSheet() {
+                get usesSheet() {
                     return this.presentation === 'sheet' || (this.presentation === 'inline' && this.isPhone)
                 },
 
                 get isEmpty() {
-                    return this.posts.every((post, index) => this.isBlank(index === 0 && post.content.trim() === this.prefill.trim() ? { ...post, content: '' } : post))
+                    return this.quote === null && this.posts.every((post, index) => this.isBlank(index === 0 && post.content.trim() === this.prefill.trim() ? { ...post, content: '' } : post))
                 },
 
                 get canSubmit() {
@@ -1301,27 +1443,25 @@
 
                     this.isPhone = isPhone
 
-                    if (this.sheetOpen && !this.isSheet) {
+                    if (this.sheetOpen && !this.usesSheet) {
                         this.hideSheet()
                     } else if (this.sheetOpen) {
                         document.body.classList.toggle('overflow-y-hidden', isPhone)
                     }
-
-                    this.placeDialog()
                 },
 
                 fitSheet() {
                     const viewport = window.visualViewport
 
-                    if (viewport && this.$root) {
-                        this.$root.style.setProperty('--composer-top', `${viewport.offsetTop}px`)
-                        this.$root.style.setProperty('--composer-height', `${viewport.height}px`)
+                    if (viewport && this.root) {
+                        this.root.style.setProperty('--composer-top', `${viewport.offsetTop}px`)
+                        this.root.style.setProperty('--composer-height', `${viewport.height}px`)
                     }
                 },
 
                 openSheet() {
                     if (this.signInUrl !== null) {
-                        window.location.assign(this.signInUrl)
+                        window.Livewire.navigate(this.signInUrl)
                         return
                     }
 
@@ -1329,10 +1469,10 @@
                         this.setContent(this.prefill)
                     }
 
-                    if (this.isSheet) {
+                    if (this.usesSheet) {
                         this.fitSheet()
                         this.sheetOpen = true
-                        this.$root.dataset.composerOpen = ''
+                        this.root.dataset.composerOpen = ''
                         document.body.classList.toggle('overflow-y-hidden', this.isPhone)
                     }
 
@@ -1340,7 +1480,8 @@
                 },
 
                 hideSheet() {
-                    this.dialog = null
+                    this.closeDialog()
+                    this.closeMenus()
                     this.sheetOpen = false
                     this.closePicker()
                     this.closeMentionDropdown()
@@ -1352,7 +1493,7 @@
                     if (this.isEmpty) {
                         this.discard()
                     } else {
-                        this.openDialog('close', this.$root.querySelector('[data-composer-close]'))
+                        this.showMenu('close', this.root.querySelector('[data-composer-close]'))
                     }
                 },
 
@@ -1371,8 +1512,6 @@
                 },
 
                 async switchAuthor(slug) {
-                    this.closeDialog()
-
                     if (slug === this.author) return
 
                     const previousAuthor = this.author
@@ -1403,8 +1542,8 @@
                 },
 
                 onEscape() {
-                    if (this.dialog !== null) {
-                        this.closeDialog()
+                    if (this.openedMenu) {
+                        this.closeMenus()
                     } else if (this.menuOpen) {
                         this.menuOpen = false
                     } else if (this.sheetOpen && !this.pickerOpen && !this.mentionDropdownOpen) {
@@ -1429,78 +1568,53 @@
                 },
 
                 openDialog(name, anchor) {
-                    if (this.dialog === name && this.dialogAnchor === anchor) {
-                        this.closeDialog()
+                    this.closePicker()
+                    this.dialogAnchor = anchor
+                    this.dialog = name
+
+                    if (!this.isPhone) {
+                        setTimeout(() => this.dialogPanel?.querySelector('header input[type="search"]')?.focus({ preventScroll: true }), 50)
+                    }
+                },
+
+                onDialogClosed(name) {
+                    if (this.dialog === name) {
+                        this.dialog = null
+                    }
+
+                    // The page keeps still behind the open sheet.
+                    document.body.classList.toggle('overflow-y-hidden', this.sheetOpen && this.isPhone)
+                },
+
+                get dialogPanel() {
+                    return this.root.querySelector(`[data-composer-dialog="${this.dialog}"] [data-dialog-panel]`)
+                },
+
+                scrollDialogToTop() {
+                    this.dialogPanel?.scrollTo(0, 0)
+                },
+
+                get openedMenu() {
+                    return Array.from(this.root.querySelectorAll('[data-composer-menu]')).find(menu => window.Alpine.$data(menu).open) ?? null
+                },
+
+                showMenu(name, anchor) {
+                    const menu = window.Alpine.$data(this.root.querySelector(`[data-composer-menu="${name}"]`))
+
+                    if (menu.open && menu.anchor === anchor) {
+                        menu.open = false
                         return
                     }
 
                     this.closePicker()
                     this.dialogAnchor = anchor
-                    this.dialog = name
 
-                    // Focusing the panel would scroll the page if it wasn't in place yet.
-                    const panel = this.$root.querySelector(`[data-composer-dialog="${name}"]`)
-
-                    if (panel) {
-                        panel.style.display = ''
-                        this.placeDialog()
-                        panel.style.display = 'none'
-                    }
+                    // The press that opens the menu would close it again.
+                    this.$nextTick(() => menu.openAt(anchor))
                 },
 
-                holdPressOutside(event) {
-                    if (this.$root.querySelector(`[data-composer-dialog="${this.dialog}"]`) && !event.composedPath().includes(this.$root)) {
-                        event.stopImmediatePropagation()
-                    }
-                },
-
-                closeDialogFromOutside(event) {
-                    const panel = this.$root.querySelector(`[data-composer-dialog="${this.dialog}"]`)
-                    const path = event.composedPath()
-
-                    if (!panel || path.includes(panel) || path.includes(this.dialogAnchor)) {
-                        return
-                    }
-
-                    this.closeDialog()
-
-                    // Pressing outside the composer only closes the dialog.
-                    if (!path.includes(this.$root)) {
-                        event.preventDefault()
-                        event.stopImmediatePropagation()
-                    }
-                },
-
-                followDialog(panel) {
-                    new ResizeObserver(() => this.placeDialog()).observe(panel)
-                },
-
-                placeDialog() {
-                    const panel = this.$root.querySelector(`[data-composer-dialog="${this.dialog}"]`)
-
-                    if (!panel?.offsetWidth || !this.dialogAnchor) {
-                        return
-                    }
-
-                    const margin = 8
-                    const viewport = window.visualViewport ?? { offsetTop: 0, height: window.innerHeight }
-                    const pageHeader = this.isSheet ? null : document.querySelector('[data-page-header]')
-                    const root = this.isSheet ? { top: 0, left: 0 } : this.dialogAnchor.closest('[data-composer]').getBoundingClientRect()
-                    const anchor = this.dialogAnchor.getBoundingClientRect()
-                    const highestTop = Math.max(viewport.offsetTop, pageHeader?.getBoundingClientRect().bottom ?? 0) + margin
-                    const lowestBottom = viewport.offsetTop + viewport.height - margin
-
-                    panel.style.maxHeight = `${lowestBottom - highestTop}px`
-
-                    const below = anchor.bottom + margin
-                    const above = anchor.top - margin - panel.offsetHeight
-                    const fitsBelow = below + panel.offsetHeight <= lowestBottom
-                    const top = fitsBelow ? below : above >= highestTop ? above : Math.max(highestTop, lowestBottom - panel.offsetHeight)
-                    const rightmostLeft = document.documentElement.clientWidth - panel.offsetWidth - margin
-                    const left = Math.max(margin, Math.min(anchor.left, rightmostLeft))
-
-                    panel.style.top = `${top - root.top}px`
-                    panel.style.left = `${left - root.left}px`
+                closeMenus() {
+                    window.dispatchEvent(new CustomEvent('menu-opened'))
                 },
 
                 get scheduleLabel() {
@@ -1518,16 +1632,10 @@
 
                 showSchedule(anchor) {
                     if (this.signInUrl !== null) {
-                        window.location.assign(this.signInUrl)
+                        window.Livewire.navigate(this.signInUrl)
                         return
                     }
 
-                    if (this.dialog === 'schedule-popover') {
-                        this.closeDialog()
-                        return
-                    }
-
-                    this.scheduleAnchor = anchor
                     this.openDialog(this.isPhone ? 'schedule' : 'schedule-popover', anchor)
                 },
 
@@ -1544,7 +1652,7 @@
 
                 showSpoiler(anchor) {
                     if (this.signInUrl !== null) {
-                        window.location.assign(this.signInUrl)
+                        window.Livewire.navigate(this.signInUrl)
                         return
                     }
 
@@ -1561,7 +1669,7 @@
                     return this.$wire.spoilerSubjects(this.spoilerQuery, this.spoilerAnime === null ? null : Number(this.spoilerAnime.id)).then(subjects => {
                         if (request === this.spoilerRequest) {
                             this.spoilerSubjects = subjects
-                            this.$refs.spoilerSubjects?.scrollTo(0, 0)
+                            this.scrollDialogToTop()
                         }
                     })
                 },
@@ -1606,6 +1714,11 @@
                 },
 
                 showRoom(anchor) {
+                    if (this.signInUrl !== null) {
+                        window.Livewire.navigate(this.signInUrl)
+                        return
+                    }
+
                     this.openDialog('room', anchor)
 
                     if (this.dialog === 'room') {
@@ -1627,7 +1740,7 @@
                     return this.$wire.roomEpisodes(this.roomQuery, this.roomAnime === null ? null : Number(this.roomAnime.id)).then(subjects => {
                         if (request === this.roomRequest) {
                             this.roomEpisodes = subjects
-                            this.$refs.roomEpisodes?.scrollTo(0, 0)
+                            this.scrollDialogToTop()
                         }
                     })
                 },
@@ -1710,7 +1823,7 @@
 
                 showDrafts(anchor, isScheduled = false) {
                     if (this.signInUrl !== null) {
-                        window.location.assign(this.signInUrl)
+                        window.Livewire.navigate(this.signInUrl)
                         return
                     }
 
@@ -1742,6 +1855,7 @@
                     return this.$wire.saveDraft({
                         ...first,
                         thread: followUps,
+                        quoted_post_id: this.quote?.id ?? null,
                         spoiler: this.spoilerForServer,
                         audience: this.audience,
                         reply_permission: this.replyPermission,
@@ -1781,7 +1895,8 @@
 
                     this.clear()
                     this.draftID = draft.id
-                    this.draftParent = draft.parent
+                    this.quote = draft.quote
+                    this.draftParent = draft.quote === null ? draft.parent : null
                     this.isSpoiler = draft.isSpoiler
                     this.spoiler = draft.spoiler
                     this.audience = draft.audience
@@ -1791,7 +1906,7 @@
 
                     const posts = [draft, ...draft.thread].map(post => this.makePost(post))
 
-                    this.show(posts[0], posts)
+                    this.showPost(posts[0], posts)
                     this.closeDialog()
                     this.openSheet()
                 },
@@ -1872,7 +1987,8 @@
                     this.stopHolding()
 
                     if (option !== null) {
-                        this.floatingOptions()[option].click()
+                        // Waits for the click that ends the hold.
+                        setTimeout(() => this.floatingOptions()[option].click())
                     }
                 },
 
@@ -1896,9 +2012,7 @@
                 },
 
                 openMenu() {
-                    if (this.signInUrl === null) {
-                        this.menuOpen = true
-                    }
+                    this.menuOpen = true
                 },
 
                 onFloatingButtonClick() {
@@ -1914,6 +2028,11 @@
                 },
 
                 startWithGif() {
+                    if (this.signInUrl !== null) {
+                        window.Livewire.navigate(this.signInUrl)
+                        return
+                    }
+
                     this.picksGifFirst = true
                     this.openPicker('gifs', this.$refs.floatingButton)
                 },
@@ -1964,8 +2083,10 @@
                 },
 
                 init() {
+                    this.root = this.$root
+
                     const posts = this.unsentTexts().map(content => this.makePost({ content }))
-                    this.show(posts.at(-1), posts)
+                    this.showPost(posts.at(-1), posts)
 
                     this.$watch('gifQuery', value => this.searchGifsDebounced(value))
                     this.$watch('content', () => this.takeRoomLink())
@@ -1983,8 +2104,6 @@
                         if (this.sheetOpen) {
                             this.fitSheet()
                         }
-
-                        this.placeDialog()
                     }
                     window.visualViewport?.addEventListener('resize', this.viewportListener)
                     window.visualViewport?.addEventListener('scroll', this.viewportListener)
@@ -2085,13 +2204,45 @@
 
                     Alpine.morph(editor, `<div ${attributes}>${html}</div>`)
                 },
-                charCountCallback(newCount) {
-                    this.charCount = newCount
+                pulseCharCount() {
+                    navigator.vibrate?.(20)
+
+                    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                        this.$refs.charCount.animate({ transform: ['scale(1)', 'scale(1.35)', 'scale(0.92)', 'scale(1)'], offset: [0, 0.35, 0.75, 1] }, { duration: 450, easing: 'ease-in-out' })
+                    }
+                },
+                pageToolbar(toolbar) {
+                    // Swipes stop at whole pages with a part of the next button in view
+                    const layOut = () => {
+                        const buttons = Array.from(toolbar.children)
+                        const size = buttons[0].offsetWidth
+                        const width = toolbar.clientWidth
+                        const peek = size * 0.6
+                        const overflows = width < buttons.length * (size + 8) - 8
+                        const perPage = Math.max(1, Math.floor((width - peek) / (size + 8)))
+
+                        if (width === 0) return
+
+                        toolbar.style.columnGap = overflows ? `${(width - peek) / perPage - size}px` : ''
+                        toolbar.style.scrollSnapType = overflows ? 'x mandatory' : ''
+                        buttons.forEach((button, index) => {
+                            button.style.scrollSnapAlign = overflows && index % perPage === 0 ? 'start' : ''
+                            button.style.scrollSnapStop = 'always'
+                        })
+                        this.fadeToolbar(toolbar)
+                    }
+
+                    new ResizeObserver(layOut).observe(toolbar)
+                },
+                fadeToolbar(toolbar) {
+                    const hasMore = toolbar.scrollLeft + toolbar.clientWidth < toolbar.scrollWidth - 1
+
+                    toolbar.style.maskImage = hasMore ? 'linear-gradient(to right, black calc(100% - 4rem), transparent)' : ''
                 },
                 clear() {
                     const post = this.makePost()
 
-                    this.show(post, [post])
+                    this.showPost(post, [post])
                     this.isSpoiler = subject !== null
                     this.spoiler = subject
                     this.audience = 0
@@ -2100,6 +2251,7 @@
                     this.wasScheduled = false
                     this.draftID = null
                     this.draftParent = null
+                    this.quote = null
                     this.forgetUnsentText()
                 },
                 submit() {
@@ -2125,6 +2277,7 @@
                     this.$wire.set('isSpoiler', this.isSpoiler, false)
                     this.$wire.set('spoiler', this.spoilerForServer, false)
                     this.$wire.set('thread', followUps, false)
+                    this.$wire.set('quotedPostID', this.quote?.id ?? null, false)
                     this.$wire.set('audience', this.audience, false)
                     this.$wire.set('replyPermission', this.replyPermission, false)
                     this.$wire.submit().finally(() => {
@@ -2228,7 +2381,7 @@
                     const { start, end } = this.selectedRange()
                     const lineStart = this.lineStartBefore(start)
                     const line = this.content?.slice(lineStart, start) ?? ''
-                    const marker = line.match(/^(?:([-*] )(\[[ xX]\] )?|(\d{1,9})\. )/)
+                    const marker = line.match(/^(?:([-*•] )(\[[ xX]\] )?|(\d{1,9})\. )/)
 
                     if (!marker || start !== end) {
                         this.replaceRange(start, end, '\n')
@@ -2317,9 +2470,33 @@
                     return { node: this.$refs.editor, offset: this.$refs.editor.childNodes.length }
                 },
                 renderEditMode() {
-                    const html = markdown.parse(this.content, this.charLimit, this.charCountCallback.bind(this), false, {}, this.glyphMap)
+                    let charCount = 0
+                    const html = markdown.parse(this.content, this.charLimit, count => { charCount = count }, false, {}, this.glyphMap)
 
+                    if (this.charCount < this.charLimit && charCount >= this.charLimit) {
+                        this.pulseCharCount()
+                    }
+
+                    this.charCount = charCount
                     this.renderToEditor(this.withTrailingBreak(this.content, html))
+                    this.$nextTick(() => this.keepCaretVisible())
+                },
+                /**
+                 * Scrolls the sheet until its footer no longer covers the caret.
+                 */
+                keepCaretVisible() {
+                    const selection = window.getSelection()
+                    const footer = this.$refs.surface.querySelector('[data-composer-footer]')
+
+                    if (!this.usesSheet || footer === null || selection.rangeCount === 0 || !this.$refs.editor.contains(selection.anchorNode)) return
+
+                    const caret = selection.getRangeAt(0).getBoundingClientRect()
+                    const bottom = caret.height > 0 ? caret.bottom : this.$refs.editor.getBoundingClientRect().top + 24
+                    const covered = bottom + 16 - footer.getBoundingClientRect().top
+
+                    if (covered > 0) {
+                        this.$refs.surface.scrollTop += covered
+                    }
                 },
                 handleShortcuts(e) {
                     if (e.key === 'Backspace' && this.postCount > 1 && e.target === this.$refs.editor && this.content === '' && this.isBlank(this.activePost())) {
@@ -2440,19 +2617,78 @@
 
                     this.replaceRange(start, end, before + text + after, selectionStart, selectionStart + selectionLength)
                 },
-                toggleList(marker) {
+                get listStyle() {
+                    return this.listStyles.every(style => style === this.listStyles[0]) ? this.listStyles[0] ?? null : null
+                },
+                get shownListStyle() {
+                    return this.listStyles.find(style => style !== null) ?? null
+                },
+                selectedLines() {
+                    // Returns the whole lines the selection touches
                     const { start, end } = this.selectedRange()
                     const content = this.content ?? ''
                     const lineStart = this.lineStartBefore(start)
                     const nextBreak = content.indexOf('\n', end)
                     const lineEnd = nextBreak === -1 ? content.length : nextBreak
-                    const lines = content.slice(lineStart, lineEnd).split('\n')
-                    const markerOf = (line) => line.match(/^(?:[-*] (?:\[[ xX]\] )?|\d{1,9}\. )/)?.[0] ?? ''
-                    const isApplied = lines.every(line => markerOf(line).replace(/[xX]/, ' ') === marker)
 
-                    this.replaceRange(lineStart, lineEnd, lines
-                        .map(line => (isApplied ? '' : marker) + line.slice(markerOf(line).length))
-                        .join('\n'))
+                    return { start, end, lineStart, lineEnd, lines: content.slice(lineStart, lineEnd).split('\n') }
+                },
+                listMarkerOf(line) {
+                    return line.match(/^(?:[-*•] (?:\[[ xX]\] )?|\d{1,9}\. )/)?.[0] ?? ''
+                },
+                listStyleOf(line) {
+                    const marker = this.listMarkerOf(line)
+
+                    if (marker === '' || marker.includes('[')) {
+                        return null
+                    }
+
+                    return { '-': 'dashed', '*': 'bulleted', '•': 'bulleted' }[marker[0]] ?? 'numbered'
+                },
+                syncListStyles() {
+                    this.listStyles = this.selectedLines().lines.map(line => this.listStyleOf(line))
+                },
+                replaceListMarkers(markerAt) {
+                    const { start, end, lineStart, lineEnd, lines } = this.selectedLines()
+                    const text = lines
+                        .map((line, index) => markerAt(index) + line.slice(this.listMarkerOf(line).length))
+                        .join('\n')
+                    const caret = Math.max(lineStart, end + text.length - (lineEnd - lineStart))
+
+                    this.replaceRange(lineStart, lineEnd, text, start === end ? caret : lineStart, start === end ? caret : lineStart + text.length)
+                    this.syncListStyles()
+                },
+                applyList(style) {
+                    this.replaceListMarkers(index => ({ bulleted: '• ', dashed: '- ', numbered: `${index + 1}. ` }[style] ?? ''))
+                },
+                toggleChecklist() {
+                    const isApplied = this.selectedLines().lines.every(line => this.listMarkerOf(line).includes('['))
+
+                    this.replaceListMarkers(() => isApplied ? '' : '- [ ] ')
+                },
+                showLists(anchor) {
+                    this.syncListStyles()
+                    this.showMenu('list', anchor)
+                },
+                holdListButton(anchor) {
+                    this.releaseListButton()
+                    this.didHoldList = false
+                    this.listHoldTimer = setTimeout(() => {
+                        this.didHoldList = true
+                        this.showLists(anchor)
+                    }, 400)
+                },
+                releaseListButton() {
+                    clearTimeout(this.listHoldTimer)
+                },
+                onListButtonClick(anchor) {
+                    if (this.didHoldList) {
+                        this.didHoldList = false
+                    } else if (this.shownListStyle !== null || this.openedMenu) {
+                        this.showLists(anchor)
+                    } else {
+                        this.applyList('bulleted')
+                    }
                 },
                 insertTable(firstHeading, secondHeading) {
                     this.insertBlock(`| ${firstHeading} | ${secondHeading} |\n| --- | --- |\n|  |  |`, 2, firstHeading.length)
@@ -2553,9 +2789,20 @@
                     this.onInput()
                     return true
                 },
-                insertLink(url) {
-                    if (!url) return
+                showLinkMenu(anchor) {
+                    this.showMenu('link', anchor)
+                    this.$nextTick(() => setTimeout(() => this.root.querySelector('[data-composer-menu="link"] input').focus({ preventScroll: true }), 50))
+                },
+                submitLink() {
+                    const url = this.linkURL
 
+                    if (url === '') return
+
+                    this.linkURL = ''
+                    this.closeMenus()
+                    this.insertLink(url)
+                },
+                insertLink(url) {
                     const { start, end } = this.selectedRange()
                     const selectedText = this.content?.slice(start, end) || url
 
@@ -2663,6 +2910,8 @@
                         images.forEach(img => { img.style.outline = '' })
                         return
                     }
+
+                    this.syncListStyles()
 
                     const range = sel.getRangeAt(0)
                     images.forEach(img => {
@@ -2773,6 +3022,7 @@
                     if (!this.canAttach('gif')) return
 
                     this.selectedGifs.push(gif)
+                    this.$nextTick(() => this.$refs.gifStrip?.firstElementChild.scrollTo({ left: this.$refs.gifStrip.scrollWidth * this.selectedGifs.length, behavior: 'smooth' }))
 
                     if (this.picksGifFirst) {
                         this.openSheet()
@@ -2790,8 +3040,8 @@
                 detectMentionTrigger() {
                     const offset = this.lastSelection?.start ?? this.content.length
                     const textBeforeCaret = this.content.slice(0, offset)
-                    const bracketMatch = textBeforeCaret.match(/(\[\[|『|《)([A-Za-z0-9\-_ ]{1,100})$/)
-                    const userMatch = !bracketMatch && textBeforeCaret.match(/(@)([A-Za-z0-9\-_]{1,30})$/)
+                    const bracketMatch = textBeforeCaret.match(/(\[\[|『|《)((?!\s)[^\[\]『』《》\n]{0,100})$/)
+                    const userMatch = !bracketMatch && textBeforeCaret.match(/(?:^|[^\w@])(@)([A-Za-z0-9\-_]{0,30})$/)
                     const hashtagMatch = !bracketMatch && !userMatch && textBeforeCaret.match(/(#)([\p{L}\p{N}_]{1,100})$/u)
                     const match = bracketMatch || userMatch || hashtagMatch
 
@@ -2806,7 +3056,7 @@
                     this.mentionTrigger = bracketMatch ? 'bracket' : userMatch ? '@' : '#'
                     this.mentionOpener = match[1]
                     this.mentionCloser = bracketMatch ? closers[match[1]] : ''
-                    this.mentionQueryStart = offset - match[0].length
+                    this.mentionQueryStart = offset - match[1].length - match[2].length
                     this.mentionDropdownOpen = true
                     this.mentionActiveIndex = 0
 
@@ -2820,6 +3070,13 @@
                     clearTimeout(this.mentionSearchTimeout)
                     this.mentionQueryText = query
 
+                    if (query.trim() === '') {
+                        this.mentionSearchToken++
+                        this.mentionCandidates = []
+                        this.mentionHasSearched = false
+                        return
+                    }
+
                     this.mentionSearchTimeout = setTimeout(() => {
                         const trigger = this.mentionTrigger
                         const requestToken = ++this.mentionSearchToken
@@ -2829,6 +3086,7 @@
                             .then(results => {
                                 if (this.mentionDropdownOpen && requestToken === this.mentionSearchToken) {
                                     this.mentionCandidates = results
+                                    this.mentionHasSearched = true
                                     this.mentionActiveIndex = 0
                                 }
                             })
@@ -2848,15 +3106,13 @@
                     const margin = 8
                     const panelWidth = 280
                     const panelHeight = 280
-                    const rootRect = this.isSheet ? { top: 0, left: 0 } : this.$root.getBoundingClientRect()
-                    const headerBottom = this.isSheet ? 0 : document.querySelector('[data-page-header]')?.getBoundingClientRect().bottom ?? 0
+                    const rootRect = this.usesSheet ? { top: 0, left: 0 } : this.root.getBoundingClientRect()
+                    const headerBottom = this.usesSheet ? 0 : document.querySelector('[data-page-header]')?.getBoundingClientRect().bottom ?? 0
                     const viewportHeight = window.visualViewport?.height ?? window.innerHeight
 
-                    let top = rect.bottom + margin
-                    if (top + panelHeight > viewportHeight - margin && !this.isPhone) {
-                        top = rect.top - panelHeight - margin
-                    }
-                    top = Math.max(headerBottom + margin, top)
+                    const opensAbove = rect.bottom + margin + panelHeight > viewportHeight - margin && !this.isPhone
+                    const top = opensAbove ? rect.top - margin : Math.max(headerBottom, rect.bottom) + margin
+                    const availableHeight = opensAbove ? top - headerBottom - margin : viewportHeight - top - margin
 
                     let left = rect.left
                     if (left + panelWidth > window.innerWidth - margin) {
@@ -2870,7 +3126,8 @@
                         top: `${top - rootRect.top}px`,
                         left: `${left - rootRect.left}px`,
                         width: `${panelWidth}px`,
-                        maxHeight: `${this.isPhone ? Math.max(120, Math.min(panelHeight, viewportHeight - top - margin)) : panelHeight}px`,
+                        maxHeight: `${Math.max(120, Math.min(panelHeight, availableHeight))}px`,
+                        transform: opensAbove ? 'translateY(-100%)' : 'none',
                     }
                 },
                 insertMentionCandidate(candidate) {
@@ -2899,6 +3156,7 @@
                 closeMentionDropdown() {
                     this.mentionDropdownOpen = false
                     this.mentionCandidates = []
+                    this.mentionHasSearched = false
                     clearTimeout(this.mentionSearchTimeout)
                 },
                 mentionImageClass(type) {
@@ -2918,10 +3176,10 @@
                     this.previewsGif = false
                 },
                 get pickerHeader() {
-                    return this.sheetOpen ? this.$root.querySelector('[data-composer-header]') : document.querySelector('[data-page-header]')
+                    return this.sheetOpen ? this.root.querySelector('[data-composer-header]') : document.querySelector('[data-page-header]')
                 },
                 get pickerOrigin() {
-                    return this.isSheet ? { top: 0, left: 0 } : this.$root.getBoundingClientRect()
+                    return this.usesSheet ? { top: 0, left: 0 } : this.root.getBoundingClientRect()
                 },
                 pushHistory(value) {
                     // Prevent duplicate consecutive entries
@@ -2988,17 +3246,6 @@
             content: attr(placeholder);
             color: var(--bg-tertiary-color);
         }
-        .spoiler {
-            background-color: var(--bg-tertiary-color);
-            color: transparent;
-            cursor: pointer;
-            transition: color 0.2s ease;
-        }
-        .spoiled {
-            color: var(--primary-text-color);
-            background: var(--bg-secondary-color);
-            transition: color 0.2s ease;
-        }
         [data-composer-surface] {
             display: flex;
             flex-direction: column;
@@ -3006,21 +3253,14 @@
         [data-composer-header] {
             display: none;
         }
-        [data-composer-extras] {
-            order: 2;
+        [data-composer-footer] {
+            order: 1;
         }
         [data-composer-labels] {
             display: inline-grid;
         }
         [data-composer-labels] > span {
             grid-area: 1 / 1;
-        }
-        [data-composer-dialog] {
-            width: min(24rem, calc(100vw - 1rem));
-            margin: 0;
-        }
-        [data-composer-dialog="replies"], [data-composer-dialog="link"], [data-composer-dialog="close"] {
-            width: min(20rem, calc(100vw - 1rem));
         }
         [data-composer-calendar] {
             display: grid;
@@ -3035,12 +3275,10 @@
             left: 50%;
             transform: translateX(-50%);
         }
-        [data-composer-schedule-popover] {
-            width: 31rem;
-            height: 25rem;
-            margin: 0;
+        [data-composer-schedule-columns] {
+            height: 20rem;
         }
-        [data-composer-schedule-popover] input::-webkit-calendar-picker-indicator {
+        [data-composer-schedule-columns] input::-webkit-calendar-picker-indicator {
             display: none;
         }
         [data-composer-schedule-columns], [data-composer-times] {
@@ -3048,10 +3286,6 @@
         }
         [data-composer-times] {
             mask-image: linear-gradient(transparent, black 2.5rem, black calc(100% - 2.5rem), transparent);
-        }
-        [data-composer="sheet"] [data-composer-schedule-popover], [data-composer="sheet"] [data-composer-dialog] {
-            position: fixed;
-            z-index: 999;
         }
         [data-composer-wheels] {
             margin: auto 0;
@@ -3143,6 +3377,8 @@
             background-color: var(--bg-primary-color);
         }
         [data-composer="sheet"] [data-composer-surface] {
+            --row-sidebar: 0rem;
+            --row-outset: 1rem;
             position: fixed;
             z-index: 999;
             overflow-y: auto;
@@ -3155,11 +3391,7 @@
         [data-composer="sheet"] [data-composer-body], [data-composer="sheet"] [data-composer-extras] {
             padding: 0 1rem;
         }
-        [data-composer="sheet"] [data-composer-extras] {
-            order: 0;
-        }
         [data-composer="sheet"] [data-composer-footer] {
-            order: 1;
             position: sticky;
             bottom: 0;
             z-index: 1;
@@ -3211,18 +3443,14 @@
             [data-composer="inline"] [data-composer-body], [data-composer="inline"] [data-composer-extras] {
                 padding: 0 1rem;
             }
-            [data-composer="inline"] [data-composer-extras] {
-                order: 0;
-            }
             [data-composer="inline"] [data-composer-footer] {
-                order: 1;
                 position: sticky;
                 bottom: 0;
                 z-index: 1;
                 margin-top: auto;
                 padding: 0.5rem 1rem;
             }
-            [data-composer="inline"] [data-composer-mentions], [data-composer="inline"] [data-glyph-picker], [data-composer="inline"] [data-composer-dialog] {
+            [data-composer="inline"] [data-composer-mentions], [data-composer="inline"] [data-glyph-picker] {
                 position: fixed;
                 z-index: 999;
             }

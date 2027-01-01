@@ -64,7 +64,7 @@ class Post extends KModel
     const int MAX_CONTENT_LENGTH_PLUS = 1000;
 
     // Number of images shown below the text
-    const int MAX_IMAGE_COUNT = 4;
+    const int MAX_IMAGE_COUNT = 20;
 
     // Pattern of a line that is a link to an image
     const string IMAGE_LINE_PATTERN = '/^\h*https?:\/\/\S+\.(?:gif|png|jpe?g|webp)(?:\?\S*)?\h*$/im';
@@ -155,7 +155,7 @@ class Post extends KModel
             $post->content_html = trim(Markdown::parse(nl2br($post->content_markdown)));
 
             // Keep the last non-image link for unfurling.
-            $post->last_link = $post->lastLinkFrom($post->content);
+            $post->last_link = $post->lastLinkFrom(static::maskSpoilers($post->content));
         });
 
         static::saved(function (Post $post) {
@@ -446,7 +446,7 @@ class Post extends KModel
     }
 
     /**
-     * Returns the warning shown in place of content the user may not want to see.
+     * Returns the warning shown over content the user may not want to see.
      *
      * @param User|null $user
      *
@@ -458,11 +458,11 @@ class Post extends KModel
         $subject = $hidesSpoilers && $this->spoiler !== null ? SpoilerSubjects::label($this->spoiler) : null;
 
         return match (true) {
-            $this->is_nsfw && $subject !== null => __('NSFW and spoilers for :x. Click to view.', ['x' => $subject]),
-            $subject !== null => __('Spoilers for :x. Click to view.', ['x' => $subject]),
-            $this->is_nsfw && $hidesSpoilers => __('This post is NSFW and contains spoilers. Click to view.'),
-            $hidesSpoilers => __('This post contains spoilers. Click to view.'),
-            $this->is_nsfw => __('This post is NSFW. Click to view.'),
+            $this->is_nsfw && $subject !== null => __('NSFW and spoilers for :x', ['x' => $subject]),
+            $subject !== null => __('Spoilers for :x', ['x' => $subject]),
+            $this->is_nsfw && $hidesSpoilers => __('NSFW and spoilers'),
+            $hidesSpoilers => __('Spoilers'),
+            $this->is_nsfw => __('NSFW'),
             default => null,
         };
     }
@@ -477,10 +477,32 @@ class Post extends KModel
     public function contentWithoutSpoilersFor(?User $user): string
     {
         return match (true) {
-            !$this->hidesSpoilersFrom($user) => $this->contentWithNamedRoom(),
+            !$this->hidesSpoilersFrom($user) => $this->maskedContent(),
             $this->spoiler !== null => __('Spoilers for :x', ['x' => SpoilerSubjects::label($this->spoiler)]),
             default => __('This post contains spoilers.'),
         };
+    }
+
+    /**
+     * Returns the post's text with its marked words masked.
+     *
+     * @return string
+     */
+    public function maskedContent(): string
+    {
+        return static::maskSpoilers($this->contentWithNamedRoom());
+    }
+
+    /**
+     * Returns the text with blocks in place of the words marked as spoilers.
+     *
+     * @param string $text
+     *
+     * @return string
+     */
+    public static function maskSpoilers(string $text): string
+    {
+        return preg_replace('/\|\|.+?\|\|/u', '█████', $text) ?? $text;
     }
 
     /**
@@ -644,7 +666,7 @@ class Post extends KModel
             "{$prefix}poll" => ['bail', 'sometimes', 'nullable', 'array'],
             "{$prefix}poll.options" => ['bail', "required_with:{$prefix}poll", 'array', 'min:' . PostPoll::MIN_OPTIONS, 'max:' . PostPoll::MAX_OPTIONS, static::distinctOptionsRule()],
             "{$prefix}poll.options.*" => ['bail', 'required', 'string', 'max:' . PostPollOption::MAX_LENGTH, 'regex:/^[^<>]*$/'],
-            "{$prefix}poll.duration" => ['bail', "required_with:{$prefix}poll", 'integer', Rule::in(PostPoll::DURATIONS)],
+            "{$prefix}poll.duration" => ['bail', "required_with:{$prefix}poll", 'integer', 'between:' . PostPoll::MIN_DURATION . ',' . PostPoll::MAX_DURATION],
             ...static::pollSubjectRules($prefix),
             ...PollRelease::rules($prefix),
         ];

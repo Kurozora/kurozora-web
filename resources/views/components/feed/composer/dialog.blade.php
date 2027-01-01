@@ -1,24 +1,49 @@
-@props(['name', 'title', 'titleExpression' => null, 'backWhen' => null, 'backAction' => null])
+@props(['name', 'title', 'titleExpression' => null, 'backWhen' => null, 'backAction' => null, 'maxWidth' => null, 'height' => '27rem'])
 
-<div
-    {{ $attributes->merge(['class' => 'absolute flex flex-col bg-primary border border-primary rounded-2xl shadow-xl overflow-y-auto z-9']) }}
-    style="display: none;"
-    x-init="followDialog($el)"
-    x-show="dialog === '{{ $name }}'"
-    x-trap="dialog === '{{ $name }}'"
-    data-composer-dialog="{{ $name }}"
-    role="dialog"
+<x-dialog-modal
+    :id="'composer-' . $name . '-' . app('livewire')->current()?->getId()"
+    :max-width="$maxWidth"
+    :is-popover="true"
+    anchor="dialogAnchor"
     aria-label="{{ $title }}"
+    data-composer-dialog="{{ $name }}"
+    x-effect="show = dialog === '{{ $name }}'"
+    x-init="$watch('show', (isShown) => isShown || onDialogClosed('{{ $name }}'))"
+    {{ $attributes }}
 >
-    <header class="flex items-center gap-2 shrink-0 pt-4 pr-4 pb-2 pl-4" @if ($backWhen) style="min-height: 3.5rem" @endif>
-        @if ($backWhen)
-            <x-circle-button type="button" title="{{ __('Back') }}" aria-label="{{ __('Back') }}" x-show="{{ $backWhen }}" x-on:click="{{ $backAction }}">
-                @svg('chevron_backward', 'fill-current', ['width' => '14'])
-            </x-circle-button>
-        @endif
+    <x-slot:title>
+        <span class="block text-center line-clamp-2" @if ($titleExpression) x-text="{{ $titleExpression }}" @endif>{{ $title }}</span>
+    </x-slot:title>
 
-        <h2 class="text-sm font-semibold text-secondary" @if ($titleExpression) x-text="{{ $titleExpression }}" @endif>{{ $title }}</h2>
-    </header>
+    <x-slot:leadingItems>
+        <div class="w-9 h-9">
+            @if ($backWhen)
+                <x-circle-button type="button" size="lg" title="{{ __('Back') }}" aria-label="{{ __('Back') }}" style="display: none;" x-show="{{ $backWhen }}" x-on:click="{{ $backAction }}">
+                    @svg('chevron_backward', 'fill-current', ['width' => '14'])
+                </x-circle-button>
+            @endif
 
-    {{ $slot }}
-</div>
+            <span class="sm:hidden">
+                <x-circle-button type="button" size="lg" title="{{ __('Close') }}" aria-label="{{ __('Close') }}" x-show="{{ $backWhen ? '!(' . $backWhen . ')' : 'true' }}" x-on:click="closeDialog()">
+                    @svg('xmark', 'fill-current', ['width' => '12'])
+                </x-circle-button>
+            </span>
+        </div>
+    </x-slot:leadingItems>
+
+    <x-slot:trailingItems>
+        <div class="w-9 h-9">{{ $trailingItems ?? '' }}</div>
+    </x-slot:trailingItems>
+
+    @isset($accessory)
+        <x-slot:accessory>{{ $accessory }}</x-slot:accessory>
+    @endisset
+
+    <x-slot:content>
+        <div class="relative" @if ($height) style="min-height: {{ $height }};" @endif>{{ $slot }}</div>
+    </x-slot:content>
+
+    @isset($footer)
+        <x-slot:footer>{{ $footer }}</x-slot:footer>
+    @endisset
+</x-dialog-modal>

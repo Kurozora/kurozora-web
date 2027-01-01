@@ -26,9 +26,14 @@ class PostPoll extends KModel
     const int MAX_OPTIONS = 4;
 
     /**
-     * The minutes a poll can stay open.
+     * The fewest minutes a poll stays open.
      */
-    const array DURATIONS = [60, 360, 720, 1440, 4320, 10080];
+    const int MIN_DURATION = 5;
+
+    /**
+     * The most minutes a poll stays open.
+     */
+    const int MAX_DURATION = 10080;
 
     /**
      * The minutes a poll stays open by default.

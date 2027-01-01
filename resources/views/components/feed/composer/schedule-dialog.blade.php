@@ -42,10 +42,10 @@
             </div>
         </div>
 
-        <div class="pt-2 pr-4 pb-4 pl-4">
-            <x-button type="button" class="w-full" x-show="step === 'day'" x-on:click="showTime()">{{ __('Next') }}</x-button>
-            <x-button type="button" class="w-full" x-show="step === 'time'" x-bind:disabled="!isValid" x-on:click="confirm()">{{ __('Schedule') }}</x-button>
-        </div>
+        <x-slot:footer>
+            <x-button type="button" class="w-full h-10" x-show="step === 'day'" x-on:click="showTime()">{{ __('Next') }}</x-button>
+            <x-button type="button" class="w-full h-10" x-show="step === 'time'" x-bind:disabled="!isValid" x-on:click="confirm()">{{ __('Schedule') }}</x-button>
+        </x-slot:footer>
     </x-feed.composer.dialog>
 
     <x-feed.composer.schedule-popover />

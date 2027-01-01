@@ -191,6 +191,104 @@
   }
 }
 
+/* Text between two pairs of vertical bars. */
+.spoiler, .spoiled {
+  border-radius: 0.25rem;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  background-color: color-mix(in srgb, currentColor 12%, transparent);
+  transition: background-color 0.2s ease;
+}
+
+.spoiler {
+  background-color: var(--bg-tertiary-color);
+  cursor: pointer;
+}
+
+:is(.spoiler, .spoiled):has(img):not([data-text-cover]) {
+  display: inline-block;
+}
+
+.spoiler > * {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.spoiled > * {
+  transition: opacity 0.2s ease;
+}
+
+/* A covered text with what it spoils in its center. */
+[data-named-cover] {
+  display: grid;
+  grid-template-columns: minmax(0, auto);
+  width: fit-content;
+  max-width: 100%;
+
+  > * {
+    grid-area: 1 / 1;
+  }
+
+  > :not([data-text-cover-label]) {
+    justify-self: start;
+  }
+
+  > [data-text-cover-label] {
+    align-self: start;
+    white-space: normal;
+    clip-path: inset(1px 0 round 0.25rem);
+  }
+}
+
+/* The cover of an image or attachment in a sensitive post. */
+[data-post-cover] {
+  container-type: size;
+  white-space: normal;
+  border-radius: 1rem;
+  background-color: color-mix(in srgb, var(--bg-tertiary-color) 60%, transparent);
+}
+
+:has(> [data-post-cover]) {
+  border-radius: 1rem;
+  overflow: clip;
+
+  > :not([data-post-cover]) {
+    filter: blur(2rem);
+  }
+}
+
+/* A low cover fits its symbol and label side by side. */
+@container (height < 6rem) {
+  [data-post-cover] > span {
+    flex-direction: row;
+    gap: 0.5rem;
+  }
+
+  [data-post-cover-hint] {
+    display: none;
+  }
+}
+
+/* A row of images from one edge of the page to the other that starts at the text. */
+[data-image-row] {
+  --row-start: calc(var(--row-inset, 4.5rem) + var(--row-sidebar, 0rem));
+  --row-end: var(--row-outset, calc(100vw - 100cqw - var(--row-start)));
+
+  width: calc(var(--row-start) + 100cqw + var(--row-end));
+  margin-left: calc(-1 * var(--row-start));
+  padding-left: var(--row-start);
+  padding-right: 1rem;
+  scroll-padding-left: var(--row-start);
+}
+
+main:has([data-image-row]) {
+  overflow-x: clip;
+
+  @variant xl {
+    --row-sidebar: var(--sidebar-width);
+  }
+}
+
 @utility background-extension {
   position: absolute;
   top: 0;

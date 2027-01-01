@@ -47,7 +47,7 @@
 
         <div class="pl-4 pr-4 pb-20" x-show="activeTab === 'emoji'">
             <div class="mb-3" x-show="filteredCustomEmoji.length > 0">
-                <div class="text-xs font-semibold text-secondary uppercase tracking-wide mb-1">{{ __('Custom') }}</div>
+                <div class="text-xs font-semibold text-secondary mb-1">{{ __('Custom') }}</div>
 
                 <div class="flex flex-wrap gap-1">
                     <template x-for="item in filteredCustomEmoji" :key="item.token">
@@ -69,7 +69,7 @@
 
             <template x-for="group in filteredEmojiGroups" :key="group.category">
                 <div class="mb-3">
-                    <div class="text-xs font-semibold text-secondary uppercase tracking-wide mb-1" x-text="group.category"></div>
+                    <div class="text-xs font-semibold text-secondary mb-1" x-text="group.category"></div>
 
                     <div class="flex flex-wrap gap-1">
                         <template x-for="item in group.emoji" :key="item[0]">

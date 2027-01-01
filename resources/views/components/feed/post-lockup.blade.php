@@ -49,6 +49,7 @@
         'glyphs' => $displayPost->glyphsForClient(),
         'hashtagIcons' => $displayPost->hashtagIconsForClient(),
         'hasLinkPreview' => $hasLinkPreview,
+        'covered' => $contentWarning !== null,
         'roomLink' => $room === null ? null : $displayPost->last_link,
         'hearted' => $isHearted,
         'hearts' => $totalHearts,
@@ -100,7 +101,7 @@
     tabindex="0"
 >
     @if (!$isDetailPage)
-        <a class="absolute top-0 left-0 w-full h-full" href="{{ route('feed.details', $displayPost) }}" wire:navigate.hover></a>
+        <a class="absolute top-0 left-0 w-full h-full" href="{{ route('feed.details', $displayPost) }}" data-post-link wire:navigate.hover></a>
     @endif
 
     @if ($isRepliedPostDeleted)
@@ -193,47 +194,57 @@
                 </div>
             </div>
 
-            <div
-                class="isolate relative w-full max-w-prose pointer-events-none"
+            <div class="isolate relative w-full max-w-prose pointer-events-none">
                 @if ($contentWarning !== null)
-                    x-data="{ blurred: true }"
-                    style="min-height: 3.5rem"
-                @endif
-            >
-                @if ($contentWarning !== null)
-                    <button
-                        type="button"
-                        class="absolute inset-0 z-9 flex items-center justify-center pl-2 pr-2 pt-2 pb-2 backdrop-blur-sm bg-tertiary text-sm rounded-md text-center pointer-events-auto"
-                        x-show="blurred"
-                        x-on:click="blurred = false"
-                    >
-                        <span class="line-clamp-2">{{ $contentWarning }}</span>
-                    </button>
+                    <template x-ref="imageCover">
+                        <x-feed.post-cover :warning="$contentWarning" />
+                    </template>
                 @endif
 
-                <div
-                    class="pointer-events-none"
-                    style="white-space: pre-wrap; overflow-wrap: break-word;"
-                    x-html="displayContent"
-                ></div>
+                <div @if ($contentWarning !== null) x-bind:data-named-cover="namesText" @endif>
+                    <div
+                        class="pointer-events-none"
+                        style="white-space: pre-wrap; overflow-wrap: break-word;"
+                        x-html="displayContent"
+                        @if ($contentWarning !== null) data-content-warning="{{ $contentWarning }}" @endif
+                    ></div>
+
+                    @if ($contentWarning !== null)
+                        <x-text-cover-label
+                            :title="$contentWarning"
+                            style="display: none;"
+                            x-show="namesText"
+                            x-bind:style="{ visibility: isTextRevealed ? 'hidden' : 'visible' }"
+                            x-on:click="revealText()"
+                        />
+                    @endif
+                </div>
 
                 @if ($hasLinkPreview)
-                    <div class="pointer-events-auto">
-                        {!! $linkPreview->render() !!}
-                    </div>
+                    <x-feed.post-attachment :warning="$contentWarning">
+                        <div class="pointer-events-auto">
+                            {!! $linkPreview->render() !!}
+                        </div>
+                    </x-feed.post-attachment>
                 @endif
 
                 @if ($room !== null)
-                    <x-feed.room-card class="mt-2 mb-2 pointer-events-auto" :room="$room" />
+                    <x-feed.post-attachment :warning="$contentWarning">
+                        <x-feed.room-card class="mt-2 mb-2 pointer-events-auto" :room="$room" />
+                    </x-feed.post-attachment>
                 @endif
 
                 @if ($displayPost->poll)
-                    <x-feed.poll class="mt-2 pointer-events-auto" :post="$displayPost" />
+                    <x-feed.post-attachment :warning="$contentWarning">
+                        <x-feed.poll class="mt-2 pointer-events-auto" :post="$displayPost" />
+                    </x-feed.post-attachment>
                 @endif
 
                 @if ($displayPost->board)
                     <div class="flex flex-col items-start gap-2 mt-2 mb-2 pointer-events-auto">
-                        <x-feed.board class="w-full" :board="$displayPost->board" :credit="'@' . $displayPost->user->slug" />
+                        <x-feed.post-attachment :warning="$contentWarning">
+                            <x-feed.board class="w-full" :board="$displayPost->board" :credit="'@' . $displayPost->user->slug" />
+                        </x-feed.post-attachment>
 
                         <x-tinted-pill-button type="button" color="orange" data-board-action x-on:click="makeBoard({{ Js::from($displayPost->board->forResource()) }}, {{ Js::from(route('feed.index')) }})">
                             @svg('rectangle_grid_3x2_fill', 'fill-current', ['width' => '14'])
@@ -244,31 +255,28 @@
 
                 @if ($displayPost->recap)
                     <div class="flex flex-col items-start gap-2 mt-2 mb-2 pointer-events-auto">
-                        <x-feed.recap class="w-full" :recap="$displayPost->recap" :title="$displayPost->recap->deck($displayPost->user)->title()" :cards-url="route('feed.recap.cards', $displayPost, false)" />
+                        <x-feed.post-attachment :warning="$contentWarning">
+                            <x-feed.recap class="w-full" :recap="$displayPost->recap" :title="$displayPost->recap->deck($displayPost->user)->title()" :cards-url="route('feed.recap.cards', $displayPost, false)" />
+                        </x-feed.post-attachment>
 
                         <x-tinted-pill-button :href="route('feed.recap', $displayPost)" color="orange" wire:navigate>{{ __('View Re:CAP') }}</x-tinted-pill-button>
                     </div>
                 @endif
 
                 @if ($card !== null)
-                    <x-share-card class="mt-2 mb-2 pointer-events-auto" :content="$card" :style="$displayPost->card['style']" :is-interactive="true" :is-posted="true" />
+                    <x-feed.post-attachment :warning="$contentWarning">
+                        <x-share-card class="mt-2 mb-2 pointer-events-auto" :content="$card" :style="$displayPost->card['style']" :is-interactive="true" :is-posted="true" />
+                    </x-feed.post-attachment>
                 @endif
 
                 @if ($quoteParent)
-                    <a class="relative flex flex-col mt-2 p-3 border border-primary rounded-lg bg-secondary hover:bg-tertiary pointer-events-auto"
-                       href="{{ route('feed.details', $quoteParent) }}"
-                       wire:navigate.hover>
-                        <div class="flex items-center gap-2 mb-1">
-                            <x-user.avatar class="w-6" :user="$quoteParent->user" />
-
-                            <span class="font-semibold text-sm">{{ $quoteParent->user->username }}</span>
-                            <span class="text-xs text-secondary">{{ '@' . $quoteParent->user->slug }}</span>
-                            <span class="text-xs text-secondary">·</span>
-                            <span class="text-xs text-secondary">{{ $quoteParent->created_at->shortAbsoluteDiffForHumans() }}</span>
-                        </div>
-
-                        <div class="text-sm" style="white-space: pre-wrap; overflow-wrap: break-word;">{{ $quoteParent->contentWithoutSpoilersFor($authUser) }}</div>
-                    </a>
+                    <x-feed.post-attachment :warning="$contentWarning">
+                        <a class="relative flex flex-col mt-2 p-3 border border-primary rounded-lg bg-secondary hover:bg-tertiary pointer-events-auto"
+                           href="{{ route('feed.details', $quoteParent) }}"
+                           wire:navigate.hover>
+                            <x-feed.quoted-post :post="$quoteParent" />
+                        </a>
+                    </x-feed.post-attachment>
                 @elseif ($displayPost->is_repost && $displayPost->isParentDeleted())
                     <x-feed.deleted-post class="mt-2" />
                 @endif

@@ -4,7 +4,7 @@ import Position from './helpers/position'
 DialogStack.listen()
 
 document.addEventListener('alpine:init', () => {
-    window.Alpine.data('dialogModal', ({ show, isPopover = false, isCentered = false }) => ({
+    window.Alpine.data('dialogModal', ({ show, isPopover = false, isCentered = false, findAnchor = () => null }) => ({
         show,
         isPopover,
         isCentered,
@@ -35,10 +35,11 @@ document.addEventListener('alpine:init', () => {
             }
 
             const panel = this.$refs.dialogPanel
+            const anchor = findAnchor()
 
             this.entry = {
                 panel,
-                trigger: DialogStack.trigger,
+                trigger: anchor ? DialogStack.follow(anchor) : DialogStack.trigger,
                 close: () => {
                     this.show = false
                 },

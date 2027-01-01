@@ -17,12 +17,14 @@
     x-intersect.once.margin.300px="window.showRecapPost($el)"
     x-on:contextmenu.prevent
 >
-    <div class="flex flex-nowrap gap-2 overflow-x-scroll no-scrollbar snap-x">
-        @foreach ($recap->cards as $key)
-            <div class="relative shrink-0 snap-start rounded-2xl bg-secondary overflow-hidden" style="height: 22rem; aspect-ratio: 9 / 16;" role="img" data-recap-post-card="{{ $key }}">
-                <span class="absolute inset-0 rounded-2xl border border-black/20"></span>
-            </div>
-        @endforeach
+    <div style="container-type: inline-size;">
+        <div class="flex flex-nowrap gap-2 overflow-x-scroll no-scrollbar snap-x" data-image-row>
+            @foreach ($recap->cards as $key)
+                <div class="relative shrink-0 snap-start rounded-2xl bg-secondary overflow-hidden" style="height: 22rem; aspect-ratio: 9 / 16;" role="img" data-recap-post-card="{{ $key }}">
+                    <span class="absolute inset-0 rounded-2xl border border-black/20"></span>
+                </div>
+            @endforeach
+        </div>
     </div>
 
     <div class="flex flex-col">

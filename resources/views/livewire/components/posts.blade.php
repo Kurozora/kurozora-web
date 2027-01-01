@@ -25,7 +25,7 @@
             'gap-6 pl-4 pr-4 xl:safe-area-inset-scroll transition duration-200' => $user !== null,
         ])
         @if ($user !== null)
-            style="display: none;"
+            style="--row-inset: 5.5rem; display: none;"
             x-show="!showsShowcase"
             x-bind:class="{ 'opacity-50': loading }"
             x-bind:aria-busy="loading"

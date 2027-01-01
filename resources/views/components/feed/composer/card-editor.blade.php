@@ -1,13 +1,17 @@
 <template x-if="card !== null">
     <div class="flex flex-wrap gap-4 max-w-prose p-3 border border-primary rounded-lg" role="group" aria-label="{{ __('Card') }}">
-        <div
-            style="width: 300px; max-width: 100%; min-height: 343px;"
-            x-bind:data-hides-status="card.showsStatus ? null : ''"
-            x-bind:data-hides-rating="card.showsRating ? null : ''"
-            x-effect="showCard($el, card)"
-            x-on:contextmenu.prevent
-            wire:ignore
-        ></div>
+        <div class="relative" style="width: 300px; max-width: 100%;">
+            <div
+                style="min-height: 343px;"
+                x-bind:data-hides-status="card.showsStatus ? null : ''"
+                x-bind:data-hides-rating="card.showsRating ? null : ''"
+                x-effect="showCard($el, card)"
+                x-on:contextmenu.prevent
+                wire:ignore
+            ></div>
+
+            <x-feed.composer.remove-button :title="__('Remove Card')" x-on:click="card = null" />
+        </div>
 
         <div class="flex flex-col gap-4" style="flex: 1 1 224px; min-width: 0;" x-on:click="if ($event.target.dataset.segment) card.style = Number($event.target.dataset.segment)">
             <x-segmented-control
@@ -28,8 +32,6 @@
                     <input type="checkbox" role="switch" data-share-switch x-model="card.showsRating">
                 </label>
             </div>
-
-            <x-button type="button" variant="secondary" x-on:click="card = null">{{ __('Remove Card') }}</x-button>
         </div>
     </div>
 </template>

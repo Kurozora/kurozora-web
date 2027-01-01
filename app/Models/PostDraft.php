@@ -13,7 +13,6 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 
 class PostDraft extends KModel
 {
@@ -151,7 +150,7 @@ class PostDraft extends KModel
             "{$prefix}poll" => ['bail', 'nullable', 'array'],
             "{$prefix}poll.options" => ['bail', "required_with:{$prefix}poll", 'array', 'max:' . PostPoll::MAX_OPTIONS],
             "{$prefix}poll.options.*" => ['bail', 'nullable', 'string', 'max:' . PostPollOption::MAX_LENGTH],
-            "{$prefix}poll.duration" => ['bail', "required_with:{$prefix}poll", 'integer', Rule::in(PostPoll::DURATIONS)],
+            "{$prefix}poll.duration" => ['bail', "required_with:{$prefix}poll", 'integer', 'between:' . PostPoll::MIN_DURATION . ',' . PostPoll::MAX_DURATION],
             ...Post::pollSubjectRules($prefix),
             ...PollRelease::rules($prefix),
         ];

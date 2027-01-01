@@ -1,4 +1,4 @@
-@props(['id' => null, 'maxWidth' => null, 'open' => false, 'isPopover' => false, 'isCentered' => false])
+@props(['id' => null, 'maxWidth' => null, 'open' => false, 'isPopover' => false, 'isCentered' => false, 'anchor' => null])
 
 @php
     $id = $id ?? md5($attributes->wire('model'));
@@ -16,7 +16,8 @@
     x-data="dialogModal({
         show: @if ($attributes->get('model')) @entangle($attributes->get('model')).live @else {{ $open ? 'true' : 'false' }} @endif,
         isPopover: {{ $isPopover ? 'true' : 'false' }},
-        isCentered: {{ $isCentered ? 'true' : 'false' }}
+        isCentered: {{ $isCentered ? 'true' : 'false' }},
+        findAnchor: () => {{ $anchor ?? 'null' }}
     })"
     x-on:close.stop="show = false"
     x-on:open-modal.window="if ($event.detail?.id === '{{ $id }}') show = true"
@@ -79,6 +80,12 @@
                             {{ $description }}
                         </p>
                     @endisset
+                </div>
+            @endisset
+
+            @isset($accessory)
+                <div class="relative pt-3 pl-4 pr-4">
+                    {{ $accessory }}
                 </div>
             @endisset
         </header>

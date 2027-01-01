@@ -136,7 +136,7 @@ export default class DialogStack {
         const menu = surface ? window.Alpine.$data(surface) : null
         const element = menu?.anchor ?? menu?.$refs?.trigger ?? pressed
 
-        this.#lastTrigger = element ? this.#follow(element, menu?.anchor ? menu.point : null) : null
+        this.#lastTrigger = element ? this.follow(element, menu?.anchor ? menu.point : null) : null
     }
 
     /**
@@ -147,7 +147,7 @@ export default class DialogStack {
      *
      * @returns {{element: HTMLElement, getBoundingClientRect: () => DOMRect}}
      */
-    static #follow(element, point) {
+    static follow(element, point = null) {
         const start = element.getBoundingClientRect()
         let last = point ? new DOMRect(point.x, point.y, 0, 0) : start
 

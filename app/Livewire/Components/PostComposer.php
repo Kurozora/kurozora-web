@@ -25,9 +25,11 @@ use App\Traits\Livewire\PresentsAlert;
 use BenSampo\Enum\Rules\EnumValue;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Pagination\Cursor;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\View\ComponentAttributeBag;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Renderless;
@@ -170,6 +172,13 @@ class PostComposer extends Component
     public ?int $draftID = null;
 
     /**
+     * The ID of the post being quoted.
+     *
+     * @var int|null $quotedPostID
+     */
+    public ?int $quotedPostID = null;
+
+    /**
      * How the composer is shown on wide and narrow screens.
      *
      * @var string $presentation
@@ -205,6 +214,7 @@ class PostComposer extends Component
             'attachments.*' => 'image|max:2048',
             'audience' => ['bail', 'required', new EnumValue(PostAudience::class)],
             'replyPermission' => ['bail', 'required', new EnumValue(PostReplyPermission::class)],
+            'quotedPostID' => ['bail', 'nullable', 'integer', 'exists:' . Post::TABLE_NAME . ',id'],
             ...Post::pollRules(),
             ...PostCard::rules(),
             ...PostBoard::rules(),
@@ -667,10 +677,8 @@ class PostComposer extends Component
 
         try {
             Post::createThread($user, [
-                'parent_id' => $draft->parent_post_id ?? $this->parentID,
+                ...$this->parentAttributes($draft, $this->quotedPostID),
                 'content' => $this->content,
-                'is_reply' => $draft?->is_reply || $this->isReply,
-                'is_repost' => $draft?->is_repost ?? false,
                 'is_nsfw' => $draft?->is_nsfw ?? false,
                 'is_spoiler' => $this->isSpoiler,
                 'spoiler' => $this->spoiler,
@@ -688,7 +696,7 @@ class PostComposer extends Component
         }
 
         $draft?->delete();
-        $this->reset(['poll', 'card', 'board', 'recap', 'isSpoiler', 'spoiler', 'thread', 'draftID', 'audience', 'replyPermission']);
+        $this->reset(['poll', 'card', 'board', 'recap', 'isSpoiler', 'spoiler', 'thread', 'draftID', 'quotedPostID', 'audience', 'replyPermission']);
 
         $this->dispatch('postSubmitted', ['content' => $this->content, 'attachments' => $this->attachments, 'meta' => $this->meta]);
     }
@@ -709,6 +717,77 @@ class PostComposer extends Component
                 ...$followUp,
                 'card' => PostCard::fromWebsite($followUp['card'] ?? null),
             ], $attributes['thread'] ?? []),
+        ];
+    }
+
+    /**
+     * Returns the post being replied to or quoted.
+     *
+     * @param PostDraft|null $draft
+     * @param int|null       $quotedPostID
+     *
+     * @return array
+     */
+    protected function parentAttributes(?PostDraft $draft, ?int $quotedPostID): array
+    {
+        $isReply = $draft?->is_reply || $this->isReply;
+
+        return [
+            'parent_id' => $isReply ? $draft->parent_post_id ?? $this->parentID : $quotedPostID,
+            'is_reply' => $isReply,
+            'is_repost' => !$isReply && $quotedPostID !== null,
+        ];
+    }
+
+    /**
+     * Returns the posts the user can pick from to quote.
+     *
+     * @param string      $list
+     * @param string|null $cursor
+     *
+     * @return array
+     */
+    #[Renderless]
+    public function quotablePosts(string $list, ?string $cursor = null): array
+    {
+        return $this->asAuthor(function () use ($list, $cursor) {
+            $user = auth()->user();
+            $query = match (true) {
+                $user === null => null,
+                $list === 'bookmarks' => $user->bookmarkedPosts()->orderByPivot('id', 'desc'),
+                $list === 'likes' => $user->likedPosts()->orderByPivot('id', 'desc'),
+                $list === 'posts' => $user->posts()->whereNot(fn ($posts) => $posts->simpleRepostsOnly())->orderByDesc('id'),
+                default => null,
+            };
+
+            if ($query === null) {
+                return ['posts' => [], 'cursor' => null];
+            }
+
+            $posts = $query->visibleTo($user)
+                ->with(['user.media', 'spoiler' => SpoilerSubjects::loader($user)])
+                ->cursorPaginate(25, ['*'], 'cursor', Cursor::fromEncoded($cursor));
+
+            return [
+                'posts' => $posts->getCollection()->map($this->quotedPostForClient(...))->all(),
+                'cursor' => $posts->nextCursor()?->encode(),
+            ];
+        }, ['posts' => [], 'cursor' => null]);
+    }
+
+    /**
+     * Returns what the composer shows of a quoted post.
+     *
+     * @param Post $post
+     *
+     * @return array
+     */
+    protected function quotedPostForClient(Post $post): array
+    {
+        return [
+            'id' => $post->id,
+            'isQuotable' => $post->canBeReposted(),
+            'html' => view('components.feed.quoted-post', ['post' => $post, 'attributes' => new ComponentAttributeBag()])->render(),
         ];
     }
 
@@ -808,9 +887,7 @@ class PostComposer extends Component
         $draft = $this->draft();
         $validator = Validator::make([
             ...$this->withIdentifiedCards($attributes),
-            'parent_id' => $draft->parent_post_id ?? $this->parentID,
-            'is_reply' => $draft?->is_reply || $this->isReply,
-            'is_repost' => $draft?->is_repost ?? false,
+            ...$this->parentAttributes($draft, $attributes['quoted_post_id'] ?? null),
             'is_nsfw' => $draft?->is_nsfw ?? false,
         ], PostDraft::rules($isScheduled));
 
@@ -881,6 +958,7 @@ class PostComposer extends Component
     {
         $user = auth()->user();
         $parentPost = $draft->parentPost;
+        $quotedPost = $draft->is_repost ? $parentPost : null;
         $parentContent = $parentPost?->hidesSpoilersFrom($user) ? $parentPost->contentWithoutSpoilersFor($user) : $parentPost?->plainContent();
 
         return [
@@ -897,6 +975,7 @@ class PostComposer extends Component
             'replyPermission' => $draft->reply_permission->value,
             'scheduledAt' => $draft->scheduled_at?->timestamp,
             'updatedAt' => $draft->updated_at->timestamp,
+            'quote' => $quotedPost === null ? null : $this->quotedPostForClient($quotedPost),
             'parent' => $parentPost === null ? null : [
                 'isReply' => $draft->is_reply,
                 'label' => $draft->is_reply

@@ -1058,8 +1058,10 @@ document.addEventListener('alpine:init', () => {
         },
     }))
 
-    Alpine.data('postLockup', ({ id, content, mentions, glyphs, hashtagIcons, hasLinkPreview, roomLink, hearted, hearts, reposted, reposts, own, pinned, highlighted, bookmarked, muted, author, detailsUrl, shareTitle, authenticated, signInUrl }) => ({
+    Alpine.data('postLockup', ({ id, content, mentions, glyphs, hashtagIcons, hasLinkPreview, covered, roomLink, hearted, hearts, reposted, reposts, own, pinned, highlighted, bookmarked, muted, author, detailsUrl, shareTitle, authenticated, signInUrl }) => ({
         displayContent: '',
+        namesText: false,
+        isTextRevealed: false,
         author,
         pinned,
         highlighted,
@@ -1095,7 +1097,35 @@ document.addEventListener('alpine:init', () => {
             const trimmed = text.replace(/\/?\s*$/, '')
             const written = roomLink !== null && trimmed.endsWith(roomLink) ? trimmed.slice(0, -roomLink.length) : text
             const stripped = written.replace(/(?<!\]\()(?:https?|http):\/\/[\n\S]+$/, (match) => (window.markdown.isImageUrl(match) || !hasLinkPreview) ? match : '')
-            this.displayContent = window.markdown.parse(stripped.trim(), 0, null, true, mentions, glyphs, hashtagIcons)
+            this.displayContent = window.markdown.parse(stripped.trim(), 0, null, true, mentions, glyphs, hashtagIcons, covered)
+
+            if (covered) {
+                this.isTextRevealed = false
+                this.$nextTick(() => this.nameCovers())
+            }
+        },
+
+        // Only the first cover names what's below it.
+        nameCovers() {
+            this.post.querySelectorAll('[data-content-warning] [data-text-cover]').forEach(cover => {
+                cover.title = cover.closest('[data-content-warning]').dataset.contentWarning
+            })
+            this.post.querySelectorAll('[data-post-image]').forEach(image => image.append(this.$refs.imageCover.content.cloneNode(true)))
+
+            const covers = [...this.post.querySelectorAll('[data-post-cover]')]
+            covers.forEach((cover, index) => cover.querySelectorAll('[data-post-cover-label]').forEach(label => {
+                label.style.display = index === 0 ? '' : 'none'
+            }))
+            this.namesText = covers.length === 0
+        },
+
+        revealText() {
+            this.isTextRevealed = true
+            this.post.querySelectorAll('[data-content-warning] [data-text-cover]').forEach(cover => {
+                cover.classList.replace('spoiler', 'spoiled')
+                cover.classList.remove('pointer-events-auto')
+                ;['role', 'tabindex', 'title'].forEach(name => cover.removeAttribute(name))
+            })
         },
 
         syncGlyphSelection() {

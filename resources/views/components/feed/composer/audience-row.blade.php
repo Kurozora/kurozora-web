@@ -3,9 +3,9 @@
         <button
             type="button"
             class="flex items-center gap-1 shrink-0 h-8 pl-3 pr-3 bg-secondary rounded-full text-sm font-semibold text-tint"
-            aria-haspopup="dialog"
-            x-bind:aria-expanded="dialog === 'audience'"
-            x-on:click="openDialog('audience', $event.currentTarget)"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            x-on:click="showMenu('audience', $event.currentTarget)"
         >
             @foreach (\App\Enums\PostAudience::getInstances() as $option)
                 <span x-show="audience === {{ $option->value }}" @if ($option->isNot(\App\Enums\PostAudience::Everyone)) style="display: none;" @endif>{{ $option->title() }}</span>
