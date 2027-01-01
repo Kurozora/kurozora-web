@@ -29,6 +29,7 @@ Route::prefix('/v1')
         require 'API/v1/Charts.php';
         require 'API/v1/Comments.php';
         require 'API/v1/Contributions.php';
+        require 'API/v1/Discord.php';
         require 'API/v1/Episodes.php';
         require 'API/v1/Explore.php';
         require 'API/v1/FaceDetections.php';

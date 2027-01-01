@@ -24,7 +24,7 @@
             @if ($isConnected)
                 {{ __('Connected as :x.', ['x' => $this->discordConnection->username]) }}
             @else
-                {{ __('Connect your account to use Rich Presence.') }}
+                {{ __('Connect to use Rich Presence and KuroBot.') }}
             @endif
         </p>
     </div>
