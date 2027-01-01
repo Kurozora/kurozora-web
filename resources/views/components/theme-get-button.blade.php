@@ -19,6 +19,6 @@
         x-on:click="get()"
         x-bind:disabled="busy"
     >
-        <span x-text="currentThemeID === {{ Js::from($themeId) }} ? {{ Js::from(__('USING')) }} : {{ Js::from(__('GET')) }}">{{ $isCurrentTheme ? __('USING') : __('GET') }}</span>
+        <span x-text="currentThemeID === {{ Js::from($themeId) }} ? {{ Js::from(__('Using')) }} : {{ Js::from(__('Get')) }}">{{ $isCurrentTheme ? __('Using') : __('Get') }}</span>
     </x-tinted-pill-button>
 </div>

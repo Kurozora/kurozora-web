@@ -5,7 +5,6 @@
         <div class="flex items-center justify-between pl-4 pr-4" style="height: 56px;">
             <x-outlined-button
                 type="button"
-                :uppercase-enabled="false"
                 data-library-select-all
                 data-select-label="{{ __('Select All') }}"
                 data-deselect-label="{{ __('Deselect All') }}"

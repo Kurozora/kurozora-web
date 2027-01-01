@@ -1,6 +1,6 @@
 @props(['statuses'])
 
-<option value="-1" selected hidden disabled>{{ str(__('Add'))->upper() }}</option>
+<option value="-1" selected hidden disabled>{{ __('Add') }}</option>
 
 @foreach ($statuses as $key => $status)
     <option value="{{ $key }}">{{ __($status) }}</option>

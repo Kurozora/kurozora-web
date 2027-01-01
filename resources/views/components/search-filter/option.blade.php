@@ -13,7 +13,7 @@
         default => 'max-w-full font-semibold break-words',
     };
     $detailClasses = match ($variant) {
-        'clock' => 'text-xs font-bold uppercase',
+        'clock' => 'text-xs font-bold',
         default => 'text-xs',
     };
 @endphp

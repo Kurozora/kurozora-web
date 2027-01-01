@@ -1,5 +1,5 @@
 @props(['disabled' => false])
 
-<x-simple-link {{ $attributes->merge(['class' => 'text-xs tracking-widest']) }} wire:navigate :disabled="$disabled">
+<x-simple-link {{ $attributes->merge(['class' => 'text-xs']) }} wire:navigate :disabled="$disabled">
     {{ $slot }}
 </x-simple-link>
