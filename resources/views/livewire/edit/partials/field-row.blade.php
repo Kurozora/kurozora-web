@@ -13,9 +13,11 @@
         <input id="edit-{{ $key }}" type="checkbox" class="form-checkbox shrink-0 w-4 h-4 text-tint rounded-sm shadow-xs cursor-pointer focus:border-tint focus:ring-tint" wire:model.live="values.{{ $key }}">
     @elseif (in_array($key, $this->dateTimeKeys, true))
         <x-edit.input id="edit-{{ $key }}" width="w-auto" type="datetime-local" step="1" wire:model.change="values.{{ $key }}" />
-    @elseif (in_array($key, $this->numericKeys, true))
-        <x-edit.input id="edit-{{ $key }}" width="w-32" type="number" step="1" inputmode="numeric" placeholder="{{ $this->placeholders[$key] ?? '' }}" wire:model.change="values.{{ $key }}" />
+    @elseif (in_array($key, $this->dateKeys, true))
+        <x-edit.input id="edit-{{ $key }}" width="w-auto" type="date" wire:model.change="values.{{ $key }}" />
+    @elseif (in_array($key, $this->numericKeys, true) || in_array($key, $this->decimalKeys, true))
+        <x-edit.input id="edit-{{ $key }}" width="w-32" type="number" :step="in_array($key, $this->decimalKeys, true) ? 'any' : '1'" :inputmode="in_array($key, $this->decimalKeys, true) ? 'decimal' : 'numeric'" placeholder="{{ $this->placeholders[$key] ?? '' }}" wire:model.change="values.{{ $key }}" />
     @else
-        <x-edit.input id="edit-{{ $key }}" placeholder="{{ $this->placeholders[$key] ?? '' }}" wire:model.blur="values.{{ $key }}" />
+        <x-edit.input id="edit-{{ $key }}" width="w-1/2" placeholder="{{ $this->placeholders[$key] ?? '' }}" wire:model.blur="values.{{ $key }}" />
     @endif
 </x-edit.row>

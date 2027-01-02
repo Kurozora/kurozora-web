@@ -24,7 +24,7 @@ class GetJournalRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'view' => ['bail', 'nullable', 'string', 'in:list,graph,timeline,calendar'],
+            'view' => ['bail', 'nullable', 'string', 'in:list,graph,timeline,calendar,reading'],
             'month' => ['bail', 'nullable', 'date_format:Y-m'],
         ];
     }

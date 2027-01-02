@@ -33,6 +33,13 @@ class ValidatePartialDate implements DataAwareRule, ValidationRule
     protected string $prefix;
 
     /**
+     * Whether the date can be in the future.
+     *
+     * @var bool
+     */
+    protected bool $allowsFuture;
+
+    /**
      * The values under validation.
      *
      * @var array
@@ -44,11 +51,13 @@ class ValidatePartialDate implements DataAwareRule, ValidationRule
      *
      * @param Model  $entity
      * @param string $prefix
+     * @param bool   $allowsFuture
      */
-    public function __construct(Model $entity, string $prefix)
+    public function __construct(Model $entity, string $prefix, bool $allowsFuture = false)
     {
         $this->entity = $entity;
         $this->prefix = $prefix;
+        $this->allowsFuture = $allowsFuture;
     }
 
     /**
@@ -101,7 +110,7 @@ class ValidatePartialDate implements DataAwareRule, ValidationRule
             $fail(__('Pick a month for this day.'));
         } else if ($day !== null && !checkdate($month, $day, $year ?? PartialDate::LEAP_YEAR)) {
             $fail(__('This day doesn’t exist in that month.'));
-        } else if (new PartialDate($year, $month, $day)->earliest()?->isFuture()) {
+        } else if (!$this->allowsFuture && new PartialDate($year, $month, $day)->earliest()?->isFuture()) {
             $fail(__('This date is in the future.'));
         }
     }

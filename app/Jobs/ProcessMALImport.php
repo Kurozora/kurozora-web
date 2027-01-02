@@ -9,14 +9,17 @@ use App\Enums\UserLibraryStatus;
 use App\Enums\ViewingSource;
 use App\Jobs\Concerns\ReportsLibraryImportProgress;
 use App\Models\Anime;
+use App\Models\Chapter;
 use App\Models\Episode;
 use App\Models\Manga;
 use App\Models\MediaRating;
 use App\Models\Season;
 use App\Models\User;
 use App\Models\UserLibrary;
+use App\Models\Volume;
 use App\Services\EpisodeViewingService;
 use App\Services\LibraryService;
+use App\Services\MangaReadingService;
 use App\Notifications\LibraryImportFinished;
 use App\Scopes\MorphTvRatingScope;
 use App\Support\LibraryEdits;
@@ -60,6 +63,13 @@ class ProcessMALImport implements ShouldQueue
      * @var int
      */
     protected const int MAX_REWATCH_COUNT = 100;
+
+    /**
+     * The most chapters or volumes an imported manga can count as read.
+     *
+     * @var int
+     */
+    protected const int MAX_READ_COUNT = 10000;
 
     /**
      * The user to whose library data should be imported.
@@ -271,7 +281,74 @@ class ProcessMALImport implements ShouldQueue
             $this->markEpisodesWatched($model, $entry['progress'], $endedAt ?? $startedAt ?? now());
         }
 
+        if ($model instanceof Manga) {
+            $userLibrary = UserLibrary::where('user_id', '=', $this->user->id)
+                ->where('trackable_type', '=', $model->getMorphClass())
+                ->where('trackable_id', '=', $model->id)
+                ->firstOrFail();
+            $this->importReadingProgress($model, $userLibrary, $entry, $endedAt ?? $startedAt ?? now());
+        }
+
         $this->registerSuccess($model->id, $malID, $status, $rating);
+    }
+
+    /**
+     * Imports how far the user has read a manga.
+     *
+     * Counts the catalog doesn't reach yet stay in the library entry.
+     *
+     * @param Manga       $manga
+     * @param UserLibrary $userLibrary
+     * @param array       $entry
+     * @param Carbon      $completedAt
+     *
+     * @return void
+     */
+    protected function importReadingProgress(Manga $manga, UserLibrary $userLibrary, array $entry, Carbon $completedAt): void
+    {
+        $chapterCount = min(max(0, (int) $entry['progress']), self::MAX_READ_COUNT);
+        $volumeCount = min(max(0, (int) ($entry['volume_progress'] ?? 0)), self::MAX_READ_COUNT);
+
+        if ($chapterCount === 0 && $volumeCount === 0) {
+            return;
+        }
+
+        $isOverwriting = $this->behavior->value === ImportBehavior::Overwrite;
+        $chaptersRead = $isOverwriting ? $chapterCount : max($chapterCount, (int) $userLibrary->chapters_read);
+        $volumesRead = $isOverwriting ? $volumeCount : max($volumeCount, (int) $userLibrary->volumes_read);
+
+        $userLibrary->chapters_read = $chaptersRead ?: null;
+        $userLibrary->volumes_read = $volumesRead ?: null;
+        $userLibrary->last_read_at ??= $completedAt;
+
+        if ($userLibrary->isDirty()) {
+            // The entry was just indexed, and reading isn't something people search for.
+            UserLibrary::withoutSyncingToSearch(fn () => $userLibrary->save());
+        }
+
+        $chapterIDs = Chapter::withoutGlobalScopes()
+            ->where('manga_id', '=', $manga->id)
+            ->whereNull('deleted_at')
+            ->orderBy('kind')
+            ->orderBy('number_total')
+            ->limit($chapterCount)
+            ->pluck('id');
+        $volumeIDs = Volume::ofLongestEdition($manga->id)
+            ->orderBy('kind')
+            ->orderBy('number_total')
+            ->limit($volumeCount)
+            ->pluck('id');
+        $readingService = app(MangaReadingService::class);
+
+        if ($volumeIDs->count() === $volumeCount) {
+            $readingService->markVolumesRead($this->user, $volumeIDs, ViewingSource::Import(), $completedAt, false);
+        }
+
+        if ($chapterIDs->count() === $chapterCount) {
+            $readingService->markChaptersRead($this->user, $chapterIDs, ViewingSource::Import(), $completedAt, false);
+        }
+
+        $readingService->refreshSummary($this->user, $manga);
     }
 
     /**

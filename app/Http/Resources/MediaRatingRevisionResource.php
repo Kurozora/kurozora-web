@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Anime;
+use App\Models\Manga;
 use App\Models\MediaRatingRevision;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -59,6 +60,10 @@ class MediaRatingRevisionResource extends JsonResource
 
         $model = $mediaRating->model;
 
-        return $model instanceof Anime ? $model->episode_count : null;
+        return match (true) {
+            $model instanceof Anime => $model->episode_count,
+            $model instanceof Manga => $model->chapter_count,
+            default => null,
+        };
     }
 }

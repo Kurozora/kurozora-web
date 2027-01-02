@@ -11,6 +11,10 @@
                 <button type="button" class="text-sm text-tint cursor-pointer hover:underline" x-data x-on:click="$dispatch('{{ $event }}')">{{ $actionName }}</button>
             @endforeach
 
+            @foreach ($children['links'] ?? [] as $url => $linkName)
+                <x-simple-link class="text-sm" href="{{ $url }}" wire:navigate>{{ $linkName }}</x-simple-link>
+            @endforeach
+
             @if ($children['newURL'] !== null)
                 <x-simple-link class="text-sm" href="{{ $children['newURL'] }}" wire:navigate>{{ $children['newLabel'] }}</x-simple-link>
             @endif

@@ -12,6 +12,7 @@ use App\Models\Media;
 use App\Models\Platform;
 use App\Models\Season;
 use App\Models\Studio;
+use App\Models\Volume;
 use App\Support\Media\ImageAttributeGenerator;
 use App\Support\Media\ImageSizeGenerator;
 use Illuminate\Console\Command;
@@ -31,7 +32,7 @@ class GenerateImageSizes extends Command
      * @var string
      */
     protected $signature = 'generate:image-sizes
-                            {--type=* : Limit to anime, manga, game, live-action, season, episode, platform or studio}
+                            {--type=* : Limit to anime, manga, game, live-action, season, episode, volume, platform or studio}
                             {--collection=* : Limit to poster or banner}
                             {--dry-run : Count the copies and their cost without creating them}';
 
@@ -54,6 +55,7 @@ class GenerateImageSizes extends Command
         'live-action' => LiveAction::class,
         'season' => Season::class,
         'episode' => Episode::class,
+        'volume' => Volume::class,
         'platform' => Platform::class,
         'studio' => Studio::class,
     ];

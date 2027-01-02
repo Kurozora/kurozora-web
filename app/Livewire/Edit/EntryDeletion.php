@@ -4,6 +4,7 @@ namespace App\Livewire\Edit;
 
 use App\Enums\ContributionStatus;
 use App\Enums\TitleDeletionReason;
+use App\Models\Chapter;
 use App\Models\Contribution;
 use App\Models\Character;
 use App\Models\Episode;
@@ -14,6 +15,7 @@ use App\Models\Person;
 use App\Models\Season;
 use App\Models\Song;
 use App\Models\TitleMerge;
+use App\Models\Volume;
 use App\Services\ContributionService;
 use App\Services\TitleMergeService;
 use App\Support\EntryPresentation;
@@ -244,6 +246,8 @@ class EntryDeletion extends Component
                 'character' => __('Add the characters this character duplicates.'),
                 'song' => __('Add the songs this song duplicates.'),
                 'season' => __('Add the seasons this season duplicates.'),
+                'volume' => __('Add the volumes this volume duplicates.'),
+                'chapter' => __('Add the chapters this chapter duplicates.'),
                 default => __('Add the episodes this episode duplicates.'),
             },
         ])->validate();
@@ -380,6 +384,8 @@ class EntryDeletion extends Component
             $this->entry instanceof Season => route('seasons.edit', $this->entry),
             $this->entry instanceof Episode => route('episodes.edit', $this->entry),
             $this->entry instanceof Song => route('songs.edit', $this->entry),
+            $this->entry instanceof Volume => route('volumes.edit', $this->entry),
+            $this->entry instanceof Chapter => route('chapters.edit', $this->entry),
         };
     }
 

@@ -24,7 +24,7 @@
                                 <x-lockups.small-lockup :anime="$result" :rank="$rank" :is-row="false" :in-library="$inLibrary" />
                                 @break
                             @case (\App\Models\Manga::class)
-                                <x-lockups.small-lockup :manga="$result" :rank="$rank" :is-row="false" :in-library="$inLibrary" />
+                                <x-lockups.small-lockup :manga="$result" :rank="$rank" :is-row="false" :in-library="$inLibrary" :detail="$this->libraryProgress->get($result->id)?->progressLabel()" />
                                 @break
                             @case (\App\Models\Game::class)
                                 <x-lockups.small-lockup :game="$result" :rank="$rank" :is-row="false" :in-library="$inLibrary" />

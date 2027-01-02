@@ -127,7 +127,7 @@ class JournalPresenter
      *
      * @return string
      */
-    public function dayTitle(CarbonImmutable $date): string
+    public static function dayTitle(CarbonImmutable $date): string
     {
         $today = CarbonImmutable::now($date->getTimezone())->startOfDay();
         $date = $date->locale(app()->getLocale());

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\Generators;
 
+use App\Enums\ViewingSource;
 use App\Enums\CastRole;
 use App\Enums\Language;
 use App\Enums\RecapStatType;
@@ -9,6 +10,7 @@ use App\Enums\StaffRole;
 use App\Enums\UserLibraryStatus;
 use App\Models\Anime;
 use App\Models\Casting;
+use App\Models\Chapter;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
@@ -33,6 +35,7 @@ use App\Models\User;
 use App\Models\UserAchievement;
 use App\Models\UserFavorite;
 use App\Models\UserLibrary;
+use App\Models\UserReadChapter;
 use App\Models\UserWatchedEpisode;
 use App\Scopes\MorphTvRatingScope;
 use Carbon\Carbon;
@@ -294,6 +297,7 @@ class GenerateRecaps extends Command
         $titles = $this->loadTitles($library);
         $ratings = $this->loadRatings($userIDs, $trackedTitleIDs);
         $watched = $this->loadWatchedEpisodes($userIDs);
+        $readChapters = $this->loadReadChapters($userIDs);
         $credits = $this->loadCredits($trackedTitleIDs, $watched);
         $activityCounts = $this->loadActivityCounts($userIDs);
         $recapRows = [];
@@ -307,7 +311,8 @@ class GenerateRecaps extends Command
                 $ratings['titles'][$userID] ?? [],
                 $ratings['averages'][$userID] ?? [],
                 $watched['anime'][$userID] ?? [],
-                $credits
+                $credits,
+                $readChapters[$userID] ?? []
             );
 
             foreach ($userRecaps as $type => $recap) {
@@ -501,6 +506,38 @@ class GenerateRecaps extends Command
         }
 
         return $ratings;
+    }
+
+    /**
+     * The chapters each user read of each manga in the recap period.
+     *
+     * Every finished read counts, reading again included, but not what an import brought.
+     *
+     * @param array $userIDs
+     *
+     * @return array
+     */
+    protected function loadReadChapters(array $userIDs): array
+    {
+        $readTable = UserReadChapter::TABLE_NAME;
+        $chapterTable = Chapter::TABLE_NAME;
+        $readChapters = [];
+
+        UserReadChapter::completed()
+            ->join($chapterTable, $chapterTable . '.id', '=', $readTable . '.chapter_id')
+            ->whereIn($readTable . '.user_id', $userIDs)
+            ->whereNull($chapterTable . '.deleted_at')
+            ->where($readTable . '.source', '!=', ViewingSource::Import)
+            ->whereBetween($readTable . '.completed_at', [$this->startedAt, $this->endedAt])
+            ->groupBy([$readTable . '.user_id', $chapterTable . '.manga_id'])
+            ->selectRaw($readTable . '.user_id, ' . $chapterTable . '.manga_id, COUNT(*) as read_count')
+            ->toBase()
+            ->cursor()
+            ->each(function ($row) use (&$readChapters) {
+                $readChapters[$row->user_id][(int) $row->manga_id] = (float) $row->read_count;
+            });
+
+        return $readChapters;
     }
 
     /**
@@ -748,10 +785,11 @@ class GenerateRecaps extends Command
      * @param array $averageRatings
      * @param array $watchedAnime
      * @param array $credits
+     * @param array $readChapters
      *
      * @return array
      */
-    protected function generateUserRecaps(array $library, array $titles, array $ratings, array $averageRatings, array $watchedAnime, array $credits): array
+    protected function generateUserRecaps(array $library, array $titles, array $ratings, array $averageRatings, array $watchedAnime, array $credits, array $readChapters = []): array
     {
         $baseScore = array_fill_keys(self::TRACKABLE_TYPES, 0);
         $totalPartsDurations = array_fill_keys(self::TRACKABLE_TYPES, 0);
@@ -779,8 +817,10 @@ class GenerateRecaps extends Command
             }
 
             $isCompleted = $entry['status'] == UserLibraryStatus::Completed;
+            $readChapterCount = $type === Manga::class ? ($readChapters[$entry['id']] ?? null) : null;
+            $chapterCount = $readChapterCount !== null ? (int) floor($readChapterCount) : ($measure['chapter_count'] ?? 0);
             $totalPartsCount[$type] += match ($type) {
-                Manga::class => $measure['chapter_count'],
+                Manga::class => $chapterCount,
                 LiveAction::class => $isCompleted ? $measure['episode_count'] : 0,
                 default => 0,
             };
@@ -803,15 +843,24 @@ class GenerateRecaps extends Command
                 default => 0,
             };
 
+            // Unfinished manga count the share of the reading time the user got through.
+            $readDuration = match (true) {
+                $isCompleted => $duration,
+                $readChapterCount !== null && $measure['chapter_count'] > 0 => (int) round($duration * min(1, $readChapterCount / $measure['chapter_count'])),
+                default => 0,
+            };
+
             // Determine progress duration
-            if ($isCompleted) {
+            if ($type === Manga::class) {
+                $totalPartsDurations[$type] += $readDuration;
+            } elseif ($isCompleted) {
                 $totalPartsDurations[$type] += $duration;
             }
 
             $partMeasures[$type][$entry['id']] = match ($type) {
                 Manga::class => [
-                    'count' => $measure['chapter_count'],
-                    'duration' => $isCompleted ? $duration : 0,
+                    'count' => $chapterCount,
+                    'duration' => $readDuration,
                 ],
                 Game::class => [
                     'count' => 1,
