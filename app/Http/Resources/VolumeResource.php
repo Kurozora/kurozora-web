@@ -20,8 +20,6 @@ class VolumeResource extends JsonResource
     /**
      * Transform the resource into an array.
      *
-     * Expects the volume's media, translation and chapter count to be loaded, and `is_read` and `read_page` to be set for a signed-in reader.
-     *
      * @param Request $request
      *
      * @return array
@@ -34,22 +32,20 @@ class VolumeResource extends JsonResource
             'poster' => MediaResource::make($this->resource->media->where('collection_name', '=', MediaCollection::Poster)->first()),
             'kind' => VolumeKind::getKey((int) $this->resource->kind),
             'number' => $this->resource->number,
-            'displayNumber' => $this->resource->display_number,
-            'label' => $this->resource->label,
+            'displayNumber' => $this->resource->label,
+            'label' => $this->resource->name,
             'title' => $this->resource->title,
             'synopsis' => $this->resource->synopsis,
-            'releasedAt' => $this->resource->released_at?->timestamp,
+            'publishedYear' => $this->resource->published_year,
+            'publishedMonth' => $this->resource->published_month,
+            'publishedDay' => $this->resource->published_day,
             'isbn' => $this->resource->isbn,
             'pageCount' => $this->resource->page_count,
             'chapterCount' => (int) $this->resource->chapters_count,
-            'isNSFW' => (bool) $this->resource->is_nsfw,
-            'isVerified' => (bool) $this->resource->is_verified,
         ];
 
         if (auth()->check()) {
-            // Null when the manga isn't in the reader's library.
             $resource['attributes']['isRead'] = $this->resource->getAttribute('is_read');
-            // The page the reader is on while reading it, if any.
             $resource['attributes']['readPage'] = $this->resource->getAttribute('read_page');
         }
 

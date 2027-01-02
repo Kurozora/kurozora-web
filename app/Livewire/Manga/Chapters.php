@@ -24,7 +24,7 @@ class Chapters extends Component
     public Manga $manga;
 
     /**
-     * The volume whose chapters are shown, or null for all of the manga's chapters.
+     * The volume whose chapters are shown.
      *
      * @var Volume|null $volume
      */
@@ -74,7 +74,7 @@ class Chapters extends Component
     }
 
     /**
-     * The chapters grouped by the volume they're in, chapters not yet in a volume last.
+     * The chapters grouped by volume, with the ones not yet in a volume last.
      *
      * @return Collection Each group's heading and chapters.
      */
@@ -86,24 +86,24 @@ class Chapters extends Component
             ->where('manga_id', '=', $this->manga->id)
             ->whereNull('deleted_at')
             ->when($this->volume !== null, fn ($query) => $query->where('volume_id', '=', $this->volume->id))
-            ->orderBy('sort_index')
+            ->orderBy('number_total')
             ->get();
 
         if ($this->volume !== null) {
             return collect([['heading' => null, 'chapters' => $chapters]]);
         }
 
-        $volumes = Volume::withoutGlobalScopes()
-            ->with('translation')
-            ->where('manga_id', '=', $this->manga->id)
+        $linkedVolumeIDs = $chapters->pluck('volume_id')->filter()->unique();
+        $volumes = $linkedVolumeIDs->isEmpty() ? collect() : Volume::withoutGlobalScopes()
+            ->whereIn('id', $linkedVolumeIDs)
             ->whereNull('deleted_at')
-            ->orderBy('sort_index')
+            ->orderBy('number_total')
+            ->orderBy('id')
             ->get();
         $volumeIDs = $volumes->pluck('id')->flip();
         $chaptersByVolume = $chapters->groupBy(fn (Chapter $chapter) => $volumeIDs->has($chapter->volume_id) ? $chapter->volume_id : 0);
-        $groups = $volumes->filter(fn (Volume $volume) => $chaptersByVolume->has($volume->id))
-            ->map(fn (Volume $volume) => ['heading' => $volume->label, 'url' => route('volumes.details', $volume), 'chapters' => $chaptersByVolume->get($volume->id)])
-            ->values();
+        $groups = $volumes->map(fn (Volume $volume) => ['heading' => $volume->name, 'url' => route('volumes.details', $volume), 'chapters' => $chaptersByVolume->get($volume->id)])
+            ->toBase();
 
         if ($chaptersByVolume->has(0)) {
             $groups->push(['heading' => __('Not Yet in a Volume'), 'url' => null, 'chapters' => $chaptersByVolume->get(0)]);

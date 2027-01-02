@@ -350,6 +350,8 @@ class Manga extends KModel implements HasMedia, Sitemapable
 
         SoftDeleteCascade::register(static::class, fn (Manga $manga) => Volume::withoutGlobalScopes()
             ->where('manga_id', '=', $manga->id));
+        SoftDeleteCascade::register(static::class, fn (Manga $manga) => MangaEdition::withoutGlobalScopes()
+            ->where('manga_id', '=', $manga->id));
         SoftDeleteCascade::register(static::class, fn (Manga $manga) => Chapter::withoutGlobalScopes()
             ->where('manga_id', '=', $manga->id));
 
@@ -1059,14 +1061,33 @@ class Manga extends KModel implements HasMedia, Sitemapable
     }
 
     /**
-     * The manga's volumes, in reading order.
+     * The editions the manga was published in, with the longest first.
+     *
+     * @return HasMany
+     */
+    public function editions(): HasMany
+    {
+        return $this->hasMany(MangaEdition::class)
+            ->orderBy('volume_count', 'desc')
+            ->orderBy('id');
+    }
+
+    /**
+     * The volumes of the manga's longest edition, in reading order.
      *
      * @return HasMany
      */
     public function volumes(): HasMany
     {
         return $this->hasMany(Volume::class)
-            ->orderBy('sort_index');
+            ->where(Volume::TABLE_NAME . '.manga_edition_id', '=', fn ($query) => $query->select('id')
+                ->from(MangaEdition::TABLE_NAME)
+                ->whereColumn(MangaEdition::TABLE_NAME . '.manga_id', Volume::TABLE_NAME . '.manga_id')
+                ->whereNull(MangaEdition::TABLE_NAME . '.deleted_at')
+                ->orderBy('volume_count', 'desc')
+                ->orderBy('id')
+                ->limit(1))
+            ->orderBy('number_total');
     }
 
     /**
@@ -1077,7 +1098,7 @@ class Manga extends KModel implements HasMedia, Sitemapable
     public function chapters(): HasMany
     {
         return $this->hasMany(Chapter::class)
-            ->orderBy('sort_index');
+            ->orderBy('number_total');
     }
 
     /**

@@ -21,17 +21,12 @@ return new class extends Migration
             $table->id();
             $table->unsignedBigInteger('chapter_id');
             $table->string('locale', 2);
-            $table->string('title', 280)->nullable();
-            $table->text('synopsis')->nullable();
+            $table->string('title', 280);
             $table->timestamps();
             $table->softDeletes();
         });
 
         Schema::table(ChapterTranslation::TABLE_NAME, function (Blueprint $table) {
-            // Set index key constraints
-            $table->index(['chapter_id', 'locale', 'deleted_at']);
-            $table->index('locale');
-
             // Set unique key constraints
             $table->unique(['chapter_id', 'locale']);
 

@@ -26,8 +26,8 @@
                             @php
                                 $page = $this->reading->chapterPage($chapter);
                                 $details = array_filter([
-                                    filled($chapter->title) ? $chapter->label : null,
-                                    $chapter->published_at?->toFormattedDateString(),
+                                    filled($chapter->title) ? $chapter->name : null,
+                                    $chapter->published_on?->format(),
                                     $page !== null
                                         ? ($chapter->page_count ? __('Page :x / :y', ['x' => $page, 'y' => $chapter->page_count]) : __('Page :x', ['x' => $page]))
                                         : ($chapter->page_count ? trans_choice('{1} :count page|[2,*] :count pages', $chapter->page_count) : null),
@@ -38,10 +38,6 @@
 
                             @if (!empty($details))
                                 <p class="text-xs opacity-75">{{ implode(' · ', $details) }}</p>
-                            @endif
-
-                            @if (filled($chapter->synopsis))
-                                <p class="mt-1 text-sm text-secondary line-clamp-2" title="{{ $chapter->synopsis }}">{{ $chapter->synopsis }}</p>
                             @endif
                         </div>
 

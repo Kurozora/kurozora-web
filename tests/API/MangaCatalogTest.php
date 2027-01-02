@@ -9,6 +9,7 @@ use App\Enums\TitleType;
 use App\Http\Resources\LiteratureResource;
 use App\Models\APIClientToken;
 use App\Models\Chapter;
+use App\Models\MangaEdition;
 use App\Models\Volume;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Http\Request;
@@ -36,7 +37,7 @@ class MangaCatalogTest extends TestCase
     protected array $chapters = [];
 
     /**
-     * Give the manga volumes of chapters 1–2 and 3–4, a deleted volume with chapter 5, and an unvolumed extra.
+     * Give the manga three volumes of chapters, the last one deleted, and an unvolumed extra.
      *
      * @return void
      */
@@ -95,7 +96,26 @@ class MangaCatalogTest extends TestCase
     }
 
     /**
-     * Without a library entry, nothing is read; signed out, the question isn't asked.
+     * Only the longest edition's volumes list, and the others keep their own endpoint.
+     *
+     * @return void
+     */
+    #[Test]
+    public function volumes_of_other_editions_are_not_listed(): void
+    {
+        $shortEdition = MangaEdition::create(['manga_id' => $this->manga->id]);
+        $other = Volume::factory()->for($this->manga)->create(['manga_edition_id' => $shortEdition->id, 'number' => 1]);
+
+        $volumes = $this->signedOut()->getJson(route('api.manga.volumes', $this->manga->id))->json('data');
+        $this->assertSame([$this->volumes[1]->public_id, $this->volumes[2]->public_id], array_column($volumes, 'id'));
+
+        $this->getJson(route('api.volumes.details', $other))
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $other->public_id);
+    }
+
+    /**
+     * Nothing is read without a library entry.
      *
      * @return void
      */
@@ -168,7 +188,6 @@ class MangaCatalogTest extends TestCase
     public function a_volume_and_a_chapter_have_their_own_endpoints(): void
     {
         $this->volumes[2]->update(['synopsis' => 'The crew grows.']);
-        $this->chapters[3]->update(['synopsis' => 'A new port.']);
 
         $this->signedOut()->getJson(route('api.volumes.details', $this->volumes[2]))
             ->assertOk()
@@ -181,7 +200,6 @@ class MangaCatalogTest extends TestCase
         $this->getJson(route('api.chapters.details', $this->chapters[3]))
             ->assertOk()
             ->assertJsonPath('data.0.attributes.title', 'Chapter Title 3')
-            ->assertJsonPath('data.0.attributes.synopsis', 'A new port.')
             ->assertJsonPath('data.0.relationships.volume.data.0.id', $this->volumes[2]->public_id);
     }
 
@@ -204,7 +222,7 @@ class MangaCatalogTest extends TestCase
     #[Test]
     public function the_manga_includes_its_volumes(): void
     {
-        // The manga endpoint records views with SQL that SQLite doesn't run, so this asks the resource itself.
+        // SQLite doesn't run the SQL the manga endpoint records views with.
         $request = Request::create('/', 'GET', ['include' => 'volumes']);
         $resource = LiteratureResource::make($this->manga->fresh())->toArray($request);
 
@@ -236,28 +254,22 @@ class MangaCatalogTest extends TestCase
     }
 
     /**
-     * List endpoints and include=volumes respect the viewer's TV rating.
+     * A volume and a chapter follow their manga's TV rating.
      *
      * @return void
      */
     #[Test]
-    public function catalog_lists_and_volume_include_respect_tv_rating(): void
+    public function volumes_and_chapters_follow_the_mangas_tv_rating(): void
     {
         $this->user->update(['tv_rating' => 2]);
-        $r18Volume = Volume::factory()->for($this->manga)->create(['number' => 99, 'tv_rating_id' => 4, 'is_nsfw' => true]);
-        $r18Chapter = Chapter::factory()->for($this->manga)->create(['number' => 99, 'volume_id' => $this->volumes[1]->id, 'tv_rating_id' => 4, 'is_nsfw' => true]);
 
-        $volumes = $this->auth()->getJson(route('api.manga.volumes', $this->manga->id))->json('data');
-        $this->assertNotContains($r18Volume->public_id, array_column($volumes, 'id'));
-        $vol1 = collect($volumes)->firstWhere('id', $this->volumes[1]->public_id);
-        $this->assertSame(2, $vol1['attributes']['chapterCount']);
+        $this->auth()->getJson(route('api.volumes.details', $this->volumes[1]))->assertOk();
+        $this->getJson(route('api.chapters.details', $this->chapters[1]))->assertOk();
 
-        $chapters = $this->auth()->getJson(route('api.manga.chapters', $this->manga->id))->json('data');
-        $this->assertNotContains($r18Chapter->public_id, array_column($chapters, 'id'));
+        $this->manga->update(['tv_rating_id' => 4, 'is_nsfw' => true]);
 
-        $request = Request::create('/', 'GET', ['include' => 'volumes']);
-        $request->attributes->set('tvRating', 2);
-        $resource = LiteratureResource::make($this->manga->fresh())->toArray($request);
-        $this->assertNotContains($r18Volume->public_id, array_column(json_decode(json_encode($resource['relationships']['volumes']['data']), true), 'id'));
+        $this->getJson(route('api.volumes.details', $this->volumes[1]))->assertNotFound();
+        $this->getJson(route('api.volumes.chapters', $this->volumes[1]))->assertNotFound();
+        $this->getJson(route('api.chapters.details', $this->chapters[1]))->assertNotFound();
     }
 }

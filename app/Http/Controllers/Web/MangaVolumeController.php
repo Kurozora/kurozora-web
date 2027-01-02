@@ -59,8 +59,7 @@ class MangaVolumeController extends Controller
             ->with(['media', 'translation'])
             ->firstOrFail();
         $siblings = Volume::withoutGlobalScopes()
-            ->with('translation')
-            ->where('manga_id', '=', $manga->id)
+            ->where('manga_edition_id', '=', $volume->manga_edition_id)
             ->whereNull('deleted_at');
         $volume->setAttribute('is_read', MangaReading::forViewer($manga)->hasReadVolume($volume));
         $posterMedia = $volume->getFirstMedia(MediaCollection::Poster);
@@ -71,8 +70,8 @@ class MangaVolumeController extends Controller
             'chapterCount' => $volume->chapters()->whereNull('deleted_at')->count(),
             'posterURL' => $posterMedia?->getFullUrl() ?: $manga->getFirstMediaFullUrl(MediaCollection::Poster()),
             'hasPoster' => $posterMedia !== null,
-            'previousVolume' => (clone $siblings)->where('sort_index', '<', $volume->sort_index)->orderByDesc('sort_index')->first(),
-            'nextVolume' => (clone $siblings)->where('sort_index', '>', $volume->sort_index)->orderBy('sort_index')->first(),
+            'previousVolume' => (clone $siblings)->where('number_total', '<', $volume->number_total)->orderByDesc('number_total')->first(),
+            'nextVolume' => (clone $siblings)->where('number_total', '>', $volume->number_total)->orderBy('number_total')->first(),
         ]);
     }
 }

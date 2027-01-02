@@ -11,11 +11,29 @@ use App\Models\UserReadVolume;
 use App\Models\Volume;
 use Illuminate\Support\Collection;
 
-/**
- * What a reader has read of a manga's volumes and chapters, from their reads.
- */
 class MangaReading
 {
+    /**
+     * The manga being read.
+     *
+     * @var Manga
+     */
+    public readonly Manga $manga;
+
+    /**
+     * The reader's library entry of the manga.
+     *
+     * @var UserLibrary|null
+     */
+    public readonly ?UserLibrary $userLibrary;
+
+    /**
+     * The reader.
+     *
+     * @var User|null
+     */
+    public readonly ?User $user;
+
     /**
      * The IDs of the chapters the reader finished.
      *
@@ -31,14 +49,14 @@ class MangaReading
     public readonly Collection $readVolumeIDs;
 
     /**
-     * The page the reader is on in each chapter they're reading, keyed by chapter ID.
+     * The page the reader is on by chapter ID.
      *
      * @var Collection
      */
     public readonly Collection $chapterPages;
 
     /**
-     * The page the reader is on in each volume they're reading, keyed by volume ID.
+     * The page the reader is on by volume ID.
      *
      * @var Collection
      */
@@ -51,12 +69,12 @@ class MangaReading
      * @param UserLibrary|null $userLibrary
      * @param User|null        $user
      */
-    public function __construct(
-        public readonly Manga $manga,
-        public readonly ?UserLibrary $userLibrary,
-        public readonly ?User $user = null,
-    )
+    public function __construct(Manga $manga, ?UserLibrary $userLibrary, ?User $user = null)
     {
+        $this->manga = $manga;
+        $this->userLibrary = $userLibrary;
+        $this->user = $user;
+
         $chapterReads = $this->reads(UserReadChapter::class, 'chapter_id', Chapter::TABLE_NAME);
         $volumeReads = $this->reads(UserReadVolume::class, 'volume_id', Volume::TABLE_NAME);
 
@@ -110,7 +128,7 @@ class MangaReading
     }
 
     /**
-     * The page the reader is on in the chapter, when they're reading it.
+     * The page the reader is on in the chapter.
      *
      * @param Chapter $chapter
      *
@@ -124,7 +142,7 @@ class MangaReading
     }
 
     /**
-     * The page the reader is on in the volume, when they're reading it.
+     * The page the reader is on in the volume.
      *
      * @param Volume $volume
      *
@@ -144,16 +162,12 @@ class MangaReading
      */
     public function hasReadAnything(): bool
     {
-        return $this->readChapterIDs->isNotEmpty()
-            || $this->readVolumeIDs->isNotEmpty()
-            || $this->chapterPages->isNotEmpty()
-            || $this->volumePages->isNotEmpty();
+        return collect([$this->readChapterIDs, $this->readVolumeIDs, $this->chapterPages, $this->volumePages])
+            ->contains(fn (Collection $reads) => $reads->isNotEmpty());
     }
 
     /**
-     * The first chapter the reader hasn't read, after the furthest one they did.
-     *
-     * A chapter they're in the middle of comes first.
+     * The chapter the reader is on, or the first unread one after the furthest they read.
      *
      * @return Chapter|null
      */
@@ -165,17 +179,17 @@ class MangaReading
             ->whereNull('deleted_at');
 
         if ($this->chapterPages->isNotEmpty()) {
-            return (clone $chapters)->whereIn('id', $this->chapterPages->keys())->orderBy('sort_index')->first();
+            return (clone $chapters)->whereIn('id', $this->chapterPages->keys())->orderBy('number_total')->first();
         }
 
         $furthest = $this->readChapterIDs->isEmpty() ? null : (clone $chapters)
             ->whereIn('id', $this->readChapterIDs)
-            ->max('sort_index');
+            ->max('number_total');
 
         return $chapters
-            ->when($furthest !== null, fn ($query) => $query->where('sort_index', '>', $furthest))
+            ->when($furthest !== null, fn ($query) => $query->where('number_total', '>', $furthest))
             ->whereNotIn('id', $this->readChapterIDs)
-            ->orderBy('sort_index')
+            ->orderBy('number_total')
             ->first();
     }
 

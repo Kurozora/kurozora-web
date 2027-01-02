@@ -5,6 +5,7 @@ namespace Tests\Feature\Livewire;
 use App\Enums\ContributionStatus;
 use App\Enums\TitleType;
 use App\Enums\UserRole;
+use App\Enums\VolumeKind;
 use App\Livewire\Chapter\EditForm as ChapterEditForm;
 use App\Livewire\Manga\EditForm as MangaEditForm;
 use App\Livewire\Volume\EditForm as VolumeEditForm;
@@ -108,7 +109,7 @@ class MangaCatalogEditingTest extends TestCase
     }
 
     /**
-     * Volume numbers can't repeat within a manga, and ISBNs must be ISBN-13s.
+     * Volume numbers can't repeat within an edition, and ISBNs must be ISBN-13s.
      *
      * @return void
      */
@@ -143,7 +144,6 @@ class MangaCatalogEditingTest extends TestCase
             ->assertSet('values.number', 2)
             ->assertSet('values.volume_id', $this->volume->id)
             ->set('values.translations.en.title', 'The Next One')
-            ->set('values.translations.en.synopsis', 'The crew meets a clown.')
             ->set('sourceURL', 'https://www.shueisha.co.jp/')
             ->call('save')
             ->assertHasNoErrors();
@@ -152,8 +152,7 @@ class MangaCatalogEditingTest extends TestCase
         $this->assertSame($this->volume->id, $chapter->volume_id);
         $this->assertSame($this->manga->id, $chapter->manga_id);
         $this->assertSame('The Next One', $chapter->translations->firstWhere('locale', 'en')->title);
-        $this->assertSame('The crew meets a clown.', $chapter->translations->firstWhere('locale', 'en')->synopsis);
-        $this->assertGreaterThan(Chapter::withoutGlobalScopes()->where('number', 1)->value('sort_index'), $chapter->sort_index);
+        $this->assertGreaterThan(Chapter::withoutGlobalScopes()->where('number', 1)->value('number_total'), $chapter->number_total);
     }
 
     /**
@@ -164,20 +163,23 @@ class MangaCatalogEditingTest extends TestCase
     #[Test]
     public function a_new_chapter_of_an_earlier_volume_goes_after_its_last_chapter(): void
     {
-        $this->actingAs($this->user);
+        $this->makeEditor();
         $secondVolume = Volume::factory()->for($this->manga)->create(['number' => 2]);
         $nextChapter = Chapter::factory()->for($this->manga)->for($secondVolume)->create(['number' => 5]);
-        $lastSortIndex = Chapter::withoutGlobalScopes()->where('number', 1)->value('sort_index');
+        $lastPosition = Chapter::withoutGlobalScopes()->where('number', 1)->value('number_total');
 
-        $component = Livewire::test(ChapterEditForm::class, ['manga' => $this->manga, 'volume' => $this->volume])
+        Livewire::test(ChapterEditForm::class, ['manga' => $this->manga, 'volume' => $this->volume])
             ->assertSet('values.number', 2)
-            ->assertSet('values.volume_id', $this->volume->id);
+            ->assertSet('values.volume_id', $this->volume->id)
+            ->assertSet('values.number_total', $lastPosition + 1)
+            ->set('sourceURL', 'https://www.shueisha.co.jp/')
+            ->call('save')
+            ->assertHasNoErrors();
 
-        $sortIndex = (int) $component->get('values.sort_index');
-        $this->assertGreaterThan($lastSortIndex, $sortIndex);
-        $this->assertLessThan($nextChapter->sort_index, $sortIndex);
+        $this->assertSame([1, 2, 5], $this->manga->chapters()->pluck('number')->all());
+        $this->assertSame($lastPosition + 2, $nextChapter->fresh()->number_total);
 
-        Chapter::factory()->for($this->manga)->create(['number' => 2]);
+        Chapter::factory()->for($this->manga)->create(['number' => 3]);
         session()->flush(); // Drop the draft the first form kept.
 
         Livewire::test(ChapterEditForm::class, ['manga' => $this->manga, 'volume' => $this->volume])
@@ -272,17 +274,17 @@ class MangaCatalogEditingTest extends TestCase
         $this->makeEditor();
 
         Livewire::test(VolumeEditForm::class, ['manga' => $this->manga])
-            ->set('values.kind', \App\Enums\VolumeKind::Special)
+            ->set('values.kind', VolumeKind::Special)
             ->set('values.number', 1)
-            ->set('values.sort_index', 20)
+            ->set('values.number_total', 2)
             ->set('sourceURL', 'https://www.shueisha.co.jp/')
             ->call('save')
             ->assertHasNoErrors();
 
         Livewire::test(VolumeEditForm::class, ['manga' => $this->manga])
-            ->set('values.kind', \App\Enums\VolumeKind::Special)
+            ->set('values.kind', VolumeKind::Special)
             ->set('values.number', 1)
-            ->set('values.sort_index', 30)
+            ->set('values.number_total', 3)
             ->set('sourceURL', 'https://www.shueisha.co.jp/')
             ->call('save')
             ->assertHasErrors(['values.number']);

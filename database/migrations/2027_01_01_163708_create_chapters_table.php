@@ -1,13 +1,11 @@
 <?php
 
 use App\Enums\ChapterKind;
-use App\Enums\TvRating;
 use App\Models\Chapter;
 use App\Models\Manga;
 use App\Models\Volume;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -23,29 +21,30 @@ return new class extends Migration
             $table->id();
             $table->unsignedBigInteger('manga_id');
             $table->unsignedBigInteger('volume_id')->nullable();
-            $table->unsignedBigInteger('tv_rating_id')->nullable();
             $table->string('public_id', 16);
-            $table->decimal('number', 8, 2)->nullable();
-            $table->string('display_number', 32)->nullable();
+            $table->string('madb_id', 16)->nullable();
             $table->unsignedTinyInteger('kind')->default(ChapterKind::Regular);
-            $table->unsignedInteger('sort_index');
-            $table->date('published_at')->nullable();
-            $table->unsignedSmallInteger('page_count')->nullable();
-            $table->boolean('is_nsfw')->default(false);
-            $table->boolean('is_verified')->default(false);
+            $table->unsignedSmallInteger('number')->nullable();
+            $table->unsignedMediumInteger('number_total');
+            $table->string('original_title', 280)->nullable();
+            $table->string('issue')->nullable();
+            $table->unsignedSmallInteger('page_start')->nullable();
+            $table->unsignedSmallInteger('page_end')->nullable();
+            $table->unsignedSmallInteger('published_year')->nullable();
+            $table->unsignedTinyInteger('published_month')->nullable();
+            $table->unsignedTinyInteger('published_day')->nullable();
             $table->timestamps();
             $table->softDeletes();
         });
 
         Schema::table(Chapter::TABLE_NAME, function (Blueprint $table) {
             // Set index key constraints
-            $table->index(['manga_id', 'deleted_at', 'sort_index']);
-            $table->index(['manga_id', 'number']);
-            $table->index('volume_id');
-            $table->index('tv_rating_id');
+            $table->index(['manga_id', 'deleted_at', 'number_total']);
+            $table->index(['published_year', 'published_month', 'published_day']);
 
             // Set unique key constraints
             $table->unique(['public_id']);
+            $table->unique(['madb_id']);
 
             // Set foreign key constraints
             $table->foreign('manga_id')
@@ -59,9 +58,6 @@ return new class extends Migration
                 ->nullOnDelete()
                 ->cascadeOnUpdate();
         });
-
-        DB::statement('ALTER TABLE ' . Chapter::TABLE_NAME . ' ADD CONSTRAINT chapters_tv_rating_id_check CHECK (tv_rating_id BETWEEN ' . TvRating::NotRated . ' AND ' . TvRating::R18 . ')');
-        DB::statement('ALTER TABLE ' . Chapter::TABLE_NAME . ' ADD CONSTRAINT chapters_kind_check CHECK (kind IN (' . implode(', ', ChapterKind::getValues()) . '))');
     }
 
     /**

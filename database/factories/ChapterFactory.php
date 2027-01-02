@@ -30,9 +30,11 @@ class ChapterFactory extends Factory
             'number' => $number++,
             'kind' => ChapterKind::Regular,
             'title' => $this->faker->sentence(3),
-            'synopsis' => $this->faker->paragraph(),
-            'published_at' => $this->faker->date(),
-            'page_count' => $this->faker->numberBetween(16, 24),
+            'published_year' => $this->faker->numberBetween(1980, 2025),
+            'published_month' => $this->faker->numberBetween(1, 12),
+            'published_day' => $this->faker->numberBetween(1, 28),
+            'page_start' => 1,
+            'page_end' => $this->faker->numberBetween(16, 24),
         ];
     }
 }

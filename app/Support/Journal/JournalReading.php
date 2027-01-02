@@ -17,9 +17,7 @@ use Illuminate\Support\Facades\Cache;
 class JournalReading
 {
     /**
-     * The days the user read on, newest first.
-     *
-     * Each day holds one entry per manga, in the order the user last read them.
+     * The days the user read on with an entry per manga, newest first.
      *
      * @var array<int, array{key: string, date: CarbonImmutable, entries: array}>
      */
@@ -41,22 +39,28 @@ class JournalReading
             $dayKey = $date->format('Y-m-d');
             $daysByKey[$dayKey] ??= ['key' => $dayKey, 'date' => $date->startOfDay(), 'entries' => []];
             $entry = &$daysByKey[$dayKey]['entries'][$row['manga_id']];
-
-            // Rows come newest first, so the manga the user read last comes first.
             $entry ??= [
                 'mangaID' => (int) $row['manga_id'],
                 'chapters' => [],
                 'volumes' => [],
                 'chaptersRead' => 0,
+                'unnumberedVolumesRead' => 0,
                 'isFinished' => false,
             ];
 
             if ($row['kind'] === 'volume') {
-                $entry['volumes'][] = self::number($row['number']);
+                if ($row['number'] === null) {
+                    $entry['unnumberedVolumesRead']++;
+                } else {
+                    $entry['volumes'][] = (int) $row['number'];
+                }
             } else {
                 $entry['chaptersRead']++;
-                $entry['chapters'][] = self::number($row['number']);
                 $entry['isFinished'] = $entry['isFinished'] || ($lastChapterIDs[$row['manga_id']] ?? null) === (int) $row['item_id'];
+
+                if ($row['number'] !== null) {
+                    $entry['chapters'][] = (int) $row['number'];
+                }
             }
 
             unset($entry);
@@ -64,8 +68,8 @@ class JournalReading
 
         foreach ($daysByKey as $day) {
             $day['entries'] = array_map(function (array $entry) {
-                $entry['chapters'] = array_values(array_unique(array_filter($entry['chapters'], fn ($number) => $number !== null)));
-                $entry['volumes'] = array_values(array_unique(array_filter($entry['volumes'], fn ($number) => $number !== null)));
+                $entry['chapters'] = array_values(array_unique($entry['chapters']));
+                $entry['volumes'] = array_values(array_unique($entry['volumes']));
                 sort($entry['chapters']);
                 sort($entry['volumes']);
 
@@ -86,7 +90,7 @@ class JournalReading
     }
 
     /**
-     * Returns the manga of the given entries, keyed by ID.
+     * Returns the manga of the given entries by ID.
      *
      * @param array $entries
      *
@@ -119,7 +123,7 @@ class JournalReading
             $parts[] = __('Ch :x → :y', ['x' => $chapters[0], 'y' => end($chapters)]);
         }
 
-        if ($entry['chaptersRead'] > 1) {
+        if ($entry['chaptersRead'] > 1 || ($entry['chaptersRead'] === 1 && empty($chapters))) {
             $parts[] = trans_choice('{1} :x chapter|[2,*] :x chapters', $entry['chaptersRead'], ['x' => number_format($entry['chaptersRead'])]);
         }
 
@@ -127,17 +131,19 @@ class JournalReading
             $parts[] = __('Finished Vol :x', ['x' => $volume]);
         }
 
+        if ($entry['unnumberedVolumesRead'] > 0) {
+            $parts[] = trans_choice('{1} Finished :x volume|[2,*] Finished :x volumes', $entry['unnumberedVolumesRead'], ['x' => number_format($entry['unnumberedVolumesRead'])]);
+        }
+
         return implode(' · ', $parts);
     }
 
     /**
-     * Returns the user's finished chapter and volume reads with a known date, newest first, leaving out imports.
-     *
-     * Also returns the last regular chapter of each manga read, to tell when the user finished one.
+     * Returns the user's dated chapter and volume reads without imports, newest first.
      *
      * @param User $user
      *
-     * @return array
+     * @return array The reads, and the last regular chapter of each manga.
      */
     protected function rows(User $user): array
     {
@@ -176,7 +182,7 @@ class JournalReading
                 ->whereIn('manga_id', $reads->pluck('manga_id')->unique())
                 ->whereNull('deleted_at')
                 ->where('kind', '=', ChapterKind::Regular)
-                ->orderBy('sort_index')
+                ->orderBy('number_total')
                 ->get(['id', 'manga_id'])
                 ->groupBy('manga_id')
                 ->map(fn (Collection $chapters) => (int) $chapters->last()->id)
@@ -184,17 +190,5 @@ class JournalReading
 
             return ['reads' => $reads->all(), 'lastChapterIDs' => $lastChapterIDs];
         });
-    }
-
-    /**
-     * Returns a stored chapter or volume number as a number without trailing zeros.
-     *
-     * @param mixed $number
-     *
-     * @return null|float
-     */
-    protected static function number(mixed $number): ?float
-    {
-        return $number === null ? null : (float) $number;
     }
 }

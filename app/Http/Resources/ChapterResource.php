@@ -19,9 +19,6 @@ class ChapterResource extends JsonResource
     /**
      * Transform the resource into an array.
      *
-     * Expects the chapter's translation to be loaded, the public ID of a live volume in `volume_public_id`,
-     * and `is_read` and `read_page` to be set for a signed-in reader.
-     *
      * @param Request $request
      *
      * @return array
@@ -33,21 +30,18 @@ class ChapterResource extends JsonResource
 
         $resource['attributes'] = [
             'kind' => ChapterKind::getKey((int) $this->resource->kind),
-            'number' => $this->resource->number === null ? null : (float) $this->resource->number,
-            'displayNumber' => $this->resource->display_number,
-            'label' => $this->resource->label,
+            'number' => $this->resource->number,
+            'label' => $this->resource->name,
             'title' => $this->resource->title,
-            'synopsis' => $this->resource->synopsis,
-            'publishedAt' => $this->resource->published_at?->timestamp,
+            'originalTitle' => $this->resource->original_title,
+            'publishedYear' => $this->resource->published_year,
+            'publishedMonth' => $this->resource->published_month,
+            'publishedDay' => $this->resource->published_day,
             'pageCount' => $this->resource->page_count,
-            'isNSFW' => (bool) $this->resource->is_nsfw,
-            'isVerified' => (bool) $this->resource->is_verified,
         ];
 
         if (auth()->check()) {
-            // Null when the manga isn't in the reader's library.
             $resource['attributes']['isRead'] = $this->resource->getAttribute('is_read');
-            // The page the reader is on while reading it, if any.
             $resource['attributes']['readPage'] = $this->resource->getAttribute('read_page');
         }
 

@@ -471,7 +471,7 @@ final class ContributionFormatter
             $entry === null => __('Unknown Title'),
             $entry instanceof Season => __(':x · :y', ['x' => $entry->anime?->title, 'y' => $entry->title]),
             $entry instanceof Episode => __(':x · Episode :y', ['x' => $entry->season?->anime?->title, 'y' => $entry->number_total]),
-            $entry instanceof Volume, $entry instanceof Chapter => __(':x · :y', ['x' => $entry->manga?->title, 'y' => $entry->label]),
+            $entry instanceof Volume, $entry instanceof Chapter => __(':x · :y', ['x' => $entry->manga?->title, 'y' => $entry->name]),
             default => (string) EntryPresentation::displayName($entry),
         };
     }

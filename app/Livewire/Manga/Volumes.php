@@ -78,19 +78,17 @@ class Volumes extends Component
     }
 
     /**
-     * The manga's volumes, each with whether the viewer read it.
+     * The volumes of the manga's longest edition, each with whether the viewer read it.
      *
      * @return Collection
      */
     #[Computed]
     public function volumes(): Collection
     {
-        $volumes = Volume::withoutGlobalScopes()
+        $volumes = Volume::ofLongestEdition($this->manga->id)
             ->with(['translation', 'media' => fn ($query) => $query->where('collection_name', '=', MediaCollection::Poster)])
             ->withCount(['chapters' => fn ($query) => $query->withoutGlobalScopes()->whereNull('deleted_at')])
-            ->where('manga_id', '=', $this->manga->id)
-            ->whereNull('deleted_at')
-            ->orderBy('sort_index')
+            ->orderBy('number_total')
             ->when($this->isShelf, fn ($query) => $query->limit(self::SHELF_LIMIT + 1))
             ->get();
         $readChapterCounts = $this->reading->readChapterIDs->isEmpty() ? collect() : Chapter::withoutGlobalScopes()

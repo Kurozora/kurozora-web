@@ -12,7 +12,6 @@ use App\Http\Resources\VolumeResource;
 use App\Models\Chapter;
 use App\Models\Manga;
 use App\Models\Volume;
-use App\Scopes\TvRatingScope;
 use App\Support\MangaReading;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Contracts\Pagination\CursorPaginator;
@@ -22,7 +21,7 @@ use Illuminate\Http\Request;
 class MangaCatalogController extends Controller
 {
     /**
-     * Returns the manga's volumes in order.
+     * Returns the volumes of the manga's longest edition in order.
      *
      * @param GetPaginatedRequest $request
      * @param Manga               $manga
@@ -32,7 +31,7 @@ class MangaCatalogController extends Controller
     public function volumes(GetPaginatedRequest $request, Manga $manga): JsonResponse
     {
         $data = $request->validated();
-        $volumes = $this->volumeQuery($manga)
+        $volumes = $this->withVolumeDetails(Volume::ofLongestEdition($manga->id))
             ->cursorPaginate($data['limit'] ?? 25)
             ->appends($data);
 
@@ -69,7 +68,7 @@ class MangaCatalogController extends Controller
     public function volume(Request $request, Volume $volume): JsonResponse
     {
         $manga = $this->mangaOf($volume);
-        $volume = $this->volumeQuery($manga)->whereKey($volume->id)->firstOrFail();
+        $volume = $this->withVolumeDetails(Volume::whereKey($volume->id))->firstOrFail();
         $this->markVolumes($manga, collect([$volume]));
 
         return JSONResult::success([
@@ -129,23 +128,18 @@ class MangaCatalogController extends Controller
     }
 
     /**
-     * The manga's live volumes, in order, with what their resources read.
+     * The given volumes in order, with what their resources read.
      *
-     * @param Manga $manga
+     * @param Builder $volumes
      *
      * @return Builder
      */
-    private function volumeQuery(Manga $manga): Builder
+    private function withVolumeDetails(Builder $volumes): Builder
     {
-        $chapterScope = new TvRatingScope();
-        $liveChapters = fn ($query) => $query->whereNull(Chapter::TABLE_NAME . '.deleted_at')
-            ->tap(fn ($chapterQuery) => $chapterScope->apply($chapterQuery, new Chapter()));
-
-        return Volume::query()
+        return $volumes
             ->with(['translation', 'media' => fn ($query) => $query->where('collection_name', '=', MediaCollection::Poster)->orderBy('order_column')])
-            ->withCount(['chapters' => $liveChapters])
-            ->where('manga_id', '=', $manga->id)
-            ->orderBy('sort_index')
+            ->withCount(['chapters' => fn ($query) => $query->whereNull(Chapter::TABLE_NAME . '.deleted_at')])
+            ->orderBy('number_total')
             ->orderBy('id');
     }
 
@@ -165,12 +159,12 @@ class MangaCatalogController extends Controller
                 ->select('public_id')
                 ->whereColumn(Volume::TABLE_NAME . '.id', Chapter::TABLE_NAME . '.volume_id'), 'volume_public_id')
             ->where(Chapter::TABLE_NAME . '.manga_id', '=', $manga->id)
-            ->orderBy(Chapter::TABLE_NAME . '.sort_index')
+            ->orderBy(Chapter::TABLE_NAME . '.number_total')
             ->orderBy(Chapter::TABLE_NAME . '.id');
     }
 
     /**
-     * Gives each volume its manga, and sets whether the signed-in reader read it, or null when the manga isn't in their library.
+     * Gives each volume its manga and what the signed-in reader read of it.
      *
      * @param Manga    $manga
      * @param iterable $volumes
@@ -196,7 +190,7 @@ class MangaCatalogController extends Controller
     }
 
     /**
-     * Gives each chapter its manga, and sets whether the signed-in reader read it, or null when the manga isn't in their library.
+     * Gives each chapter its manga and what the signed-in reader read of it.
      *
      * @param Manga    $manga
      * @param iterable $chapters

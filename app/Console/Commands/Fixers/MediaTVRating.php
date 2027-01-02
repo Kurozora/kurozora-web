@@ -3,13 +3,11 @@
 namespace App\Console\Commands\Fixers;
 
 use App\Models\Anime;
-use App\Models\Chapter;
 use App\Models\Episode;
 use App\Models\Game;
 use App\Models\LiveAction;
 use App\Models\Manga;
 use App\Models\Season;
-use App\Models\Volume;
 use DB;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Collection;
@@ -30,7 +28,7 @@ class MediaTVRating extends Command
      *
      * @var string
      */
-    protected $description = 'Fix anime, manga, games, live action, seasons, episodes, volumes, and chapters without a TV rating.';
+    protected $description = 'Fix anime, manga, games, live action, seasons, and episodes without a TV rating.';
 
     /**
      * Execute the console command.
@@ -66,8 +64,6 @@ class MediaTVRating extends Command
         $parentColumns = [
             Season::class => [Anime::class, 'anime_id'],
             Episode::class => [Season::class, 'season_id'],
-            Volume::class => [Manga::class, 'manga_id'],
-            Chapter::class => [Manga::class, 'manga_id'],
         ];
 
         foreach ($parentColumns as $modelClass => [$parentClass, $parentColumn]) {

@@ -16,7 +16,7 @@
                     <p class="mb-4 pl-4 pr-4 text-sm xl:safe-area-inset-scroll">
                         <span class="opacity-75">{{ __('Up Next') }}</span>
                         <x-simple-link href="{{ $this->nextChapterURL }}" wire:navigate>
-                            {{ filled($this->nextChapter->title) ? __(':x · :y', ['x' => $this->nextChapter->label, 'y' => $this->nextChapter->title]) : $this->nextChapter->label }}
+                            {{ filled($this->nextChapter->title) ? __(':x · :y', ['x' => $this->nextChapter->name, 'y' => $this->nextChapter->title]) : $this->nextChapter->name }}
                         </x-simple-link>
                     </p>
                 @endif

@@ -25,14 +25,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Throwable;
 
-/**
- * Records what a reader read of a manga, chapter by chapter and volume by volume.
- *
- * Every read is a row, like the viewings of an episode: reading again adds
- * another. A chapter being read keeps its last page as its position.
- * Reading every chapter of a volume reads the volume, and reading a volume
- * reads its chapters. The library entry keeps a summary of the reads.
- */
 class MangaReadingService
 {
     /**
@@ -65,14 +57,11 @@ class MangaReadingService
     /**
      * Marks the given chapters as read.
      *
-     * Chapters read already stay as they are. A chapter being read is
-     * finished. A chapter marked unread a moment ago gets its reads back.
-     *
      * @param User             $user
      * @param Collection|array $chapterIDs
      * @param ViewingSource    $source
      * @param Carbon|null      $completedAt
-     * @param bool             $restores
+     * @param bool             $restores    Whether chapters marked unread a moment ago get their reads back.
      *
      * @return Collection The chapters that weren't read before.
      * @throws Throwable
@@ -96,10 +85,7 @@ class MangaReadingService
     }
 
     /**
-     * Marks the given chapters as unread.
-     *
-     * Their volumes aren't read anymore either. The removed reads stay
-     * restorable for a moment.
+     * Marks the given chapters, and the volumes they complete, as unread.
      *
      * @param User             $user
      * @param Collection|array $chapterIDs
@@ -207,13 +193,9 @@ class MangaReadingService
     /**
      * Sets the page the reader is on in a chapter.
      *
-     * The last page finishes the chapter, and page 0 clears the read that's
-     * going on. A chapter read already keeps its reads: the page starts
-     * reading it again.
-     *
      * @param User          $user
      * @param Chapter       $chapter
-     * @param int           $page
+     * @param int           $page    The last page finishes the chapter and 0 clears the read going on.
      * @param ViewingSource $source
      *
      * @return void
@@ -242,11 +224,9 @@ class MangaReadingService
     /**
      * Sets the page the reader is on in a volume.
      *
-     * The last page finishes the volume and its chapters.
-     *
      * @param User          $user
      * @param Volume        $volume
-     * @param int           $page
+     * @param int           $page   The last page finishes the volume and its chapters.
      * @param ViewingSource $source
      *
      * @return void
@@ -273,7 +253,7 @@ class MangaReadingService
     }
 
     /**
-     * Adds finished reads to a chapter, such as reading it again.
+     * Adds finished reads to a chapter.
      *
      * @param User                 $user
      * @param Chapter              $chapter
@@ -300,9 +280,7 @@ class MangaReadingService
     }
 
     /**
-     * Adds finished reads to a volume, such as reading it again.
-     *
-     * Its chapters that aren't read yet are read too.
+     * Adds finished reads to a volume, and one to each of its unread chapters.
      *
      * @param User                 $user
      * @param Volume               $volume
@@ -334,10 +312,10 @@ class MangaReadingService
     /**
      * Changes the date of a single read.
      *
-     * @param User                            $user
-     * @param UserReadChapter|UserReadVolume  $read
-     * @param ViewingDatePrecision            $precision
-     * @param Carbon|null                     $completedAt
+     * @param User                           $user
+     * @param UserReadChapter|UserReadVolume $read
+     * @param ViewingDatePrecision           $precision
+     * @param Carbon|null                    $completedAt
      *
      * @return void
      * @throws Throwable
@@ -361,9 +339,7 @@ class MangaReadingService
     }
 
     /**
-     * Removes a single read.
-     *
-     * Removing a chapter's last read takes back its volume's reads too.
+     * Removes a single read, and its volume's reads when it was the chapter's last one.
      *
      * @param User                           $user
      * @param UserReadChapter|UserReadVolume $read
@@ -406,16 +382,13 @@ class MangaReadingService
         return Chapter::withoutGlobalScopes()
             ->where('manga_id', '=', $chapter->manga_id)
             ->whereNull('deleted_at')
-            ->where('sort_index', '<=', $chapter->sort_index)
-            ->orderBy('sort_index')
+            ->where('number_total', '<=', $chapter->number_total)
+            ->orderBy('number_total')
             ->pluck('id');
     }
 
     /**
      * Brings the library entry's summary of the reads up to date.
-     *
-     * A manga without chapters or volumes in the catalog keeps the counts
-     * it has, such as the ones an import brought.
      *
      * @param User      $user
      * @param Manga|int $manga
@@ -431,6 +404,22 @@ class MangaReadingService
             return;
         }
 
+        $chapters = Chapter::withoutGlobalScopes()
+            ->where('manga_id', '=', $mangaID)
+            ->whereNull('deleted_at');
+        $volumes = Volume::ofLongestEdition($mangaID);
+
+        $userLibrary->chapters_read = $this->readCount(
+            $userLibrary->chapters_read,
+            (clone $chapters)->count(),
+            $chapters->whereIn('id', $user->userReadChapters()->completed()->select('chapter_id'))->count()
+        );
+        $userLibrary->volumes_read = $this->readCount(
+            $userLibrary->volumes_read,
+            (clone $volumes)->count(),
+            $volumes->whereIn('id', $user->userReadVolumes()->completed()->select('volume_id'))->count()
+        );
+
         $chapterReads = $user->userReadChapters()
             ->join(Chapter::TABLE_NAME, Chapter::TABLE_NAME . '.id', '=', UserReadChapter::TABLE_NAME . '.chapter_id')
             ->where(Chapter::TABLE_NAME . '.manga_id', '=', $mangaID)
@@ -440,18 +429,6 @@ class MangaReadingService
             ->where(Volume::TABLE_NAME . '.manga_id', '=', $mangaID)
             ->whereNull(Volume::TABLE_NAME . '.deleted_at');
 
-        $hasCatalog = Chapter::withoutGlobalScopes()->where('manga_id', '=', $mangaID)->whereNull('deleted_at')->exists()
-            || Volume::withoutGlobalScopes()->where('manga_id', '=', $mangaID)->whereNull('deleted_at')->exists();
-
-        if ($hasCatalog) {
-            $userLibrary->chapters_read = (clone $chapterReads)->whereNotNull(UserReadChapter::TABLE_NAME . '.completed_at')
-                ->distinct()
-                ->count(UserReadChapter::TABLE_NAME . '.chapter_id') ?: null;
-            $userLibrary->volumes_read = (clone $volumeReads)->whereNotNull(UserReadVolume::TABLE_NAME . '.completed_at')
-                ->distinct()
-                ->count(UserReadVolume::TABLE_NAME . '.volume_id') ?: null;
-        }
-
         $lastReadAt = collect([
             (clone $chapterReads)->max(UserReadChapter::TABLE_NAME . '.completed_at'),
             (clone $chapterReads)->whereNull(UserReadChapter::TABLE_NAME . '.completed_at')->max(UserReadChapter::TABLE_NAME . '.updated_at'),
@@ -459,13 +436,27 @@ class MangaReadingService
             (clone $volumeReads)->whereNull(UserReadVolume::TABLE_NAME . '.completed_at')->max(UserReadVolume::TABLE_NAME . '.updated_at'),
         ])->filter()->map(fn ($value) => Carbon::parse($value))->max();
 
-        if ($lastReadAt !== null || $hasCatalog) {
+        if ($lastReadAt !== null || ($userLibrary->chapters_read === null && $userLibrary->volumes_read === null)) {
             $userLibrary->last_read_at = $lastReadAt;
         }
 
         if ($userLibrary->isDirty()) {
             UserLibrary::withoutSyncingToSearch(fn () => $userLibrary->save());
         }
+    }
+
+    /**
+     * The read count, or the stored one when the catalog doesn't reach it yet.
+     *
+     * @param int|null $storedCount
+     * @param int      $catalogCount
+     * @param int      $readCount
+     *
+     * @return int|null
+     */
+    protected function readCount(?int $storedCount, int $catalogCount, int $readCount): ?int
+    {
+        return ($storedCount > $catalogCount ? max($storedCount, $readCount) : $readCount) ?: null;
     }
 
     /**
@@ -501,12 +492,12 @@ class MangaReadingService
     /**
      * Records finished reads of the given items that aren't read yet.
      *
-     * @param User                                                  $user
-     * @param class-string<UserReadChapter|UserReadVolume>          $model
-     * @param string                                                $column
-     * @param Collection                                            $ids
-     * @param array                                                 $attributes
-     * @param bool                                                  $restores
+     * @param User                                         $user
+     * @param class-string<UserReadChapter|UserReadVolume> $model
+     * @param string                                       $column
+     * @param Collection                                   $ids
+     * @param array                                        $attributes
+     * @param bool                                         $restores
      *
      * @return Collection
      */
@@ -557,11 +548,11 @@ class MangaReadingService
     }
 
     /**
-     * Brings the volumes, the library entry and its summary in step after chapters or volumes were read.
+     * Brings the volumes and the library entry in step after chapters or volumes were read.
      *
      * @param User       $user
-     * @param Collection $chapters The chapters that were read.
-     * @param Collection $volumes  The volumes that were read.
+     * @param Collection $chapters   The chapters that were read.
+     * @param Collection $volumes    The volumes that were read.
      * @param array      $attributes
      *
      * @return void
@@ -606,7 +597,7 @@ class MangaReadingService
             return collect();
         }
 
-        // A volume is read once its regular chapters are; extras only count in a volume of extras.
+        // Extras only count in a volume of extras.
         $regular = (int) ChapterKind::Regular;
         $chapterCounts = Chapter::withoutGlobalScopes()
             ->whereIn('volume_id', $volumeIDs)
@@ -678,8 +669,6 @@ class MangaReadingService
     /**
      * Completes a finished manga the reader has read all of.
      *
-     * Reading it again completes it again when the last chapter or volume is read.
-     *
      * @param User       $user
      * @param int        $mangaID
      * @param Collection $chapterIDs The chapters that were just read.
@@ -718,10 +707,7 @@ class MangaReadingService
     }
 
     /**
-     * Whether the reader read all of the manga, and whether the given reads include its last chapter or volume.
-     *
-     * The catalog's regular chapters count first, then its regular volumes,
-     * then the manga's chapter and volume counts.
+     * Whether the reader read all of the manga, and whether they just read its last chapter or volume.
      *
      * @param User        $user
      * @param Manga       $manga
@@ -737,30 +723,40 @@ class MangaReadingService
             ->where('manga_id', '=', $manga->id)
             ->whereNull('deleted_at')
             ->where('kind', '=', ChapterKind::Regular);
-
-        if ((clone $chapters)->exists()) {
-            $unread = (clone $chapters)->whereNotIn('id', $user->userReadChapters()->completed()->select('chapter_id'))->exists();
-            $lastID = (clone $chapters)->orderByDesc('sort_index')->value('id');
-
-            return [!$unread, $chapterIDs->contains($lastID)];
-        }
-
-        $volumes = Volume::withoutGlobalScopes()
-            ->where('manga_id', '=', $manga->id)
-            ->whereNull('deleted_at')
+        $volumes = Volume::ofLongestEdition($manga->id)
             ->where('kind', '=', VolumeKind::Regular);
+        $chapterTotal = (clone $chapters)->count();
+        $volumeTotal = (clone $volumes)->count();
+        $catalog = [];
 
-        if ((clone $volumes)->exists()) {
-            $unread = (clone $volumes)->whereNotIn('id', $user->userReadVolumes()->completed()->select('volume_id'))->exists();
-            $lastID = (clone $volumes)->orderByDesc('sort_index')->value('id');
-
-            return [!$unread, $volumeIDs->contains($lastID)];
+        // A chapter list without a known total may be missing chapters.
+        if ($manga->chapter_count > 0 && $chapterTotal >= $manga->chapter_count) {
+            $catalog[] = [$chapters, $user->userReadChapters()->completed()->select('chapter_id'), $chapterIDs];
         }
 
-        $readsAll = ($manga->chapter_count > 0 && (int) $userLibrary->chapters_read >= $manga->chapter_count)
-            || ($manga->volume_count > 0 && (int) $userLibrary->volumes_read >= $manga->volume_count);
+        if ($volumeTotal > 0 && $volumeTotal >= (int) $manga->volume_count) {
+            $catalog[] = [$volumes, $user->userReadVolumes()->completed()->select('volume_id'), $volumeIDs];
+        }
 
-        return [$readsAll, $readsAll];
+        $readsAll = false;
+        $readsTheLast = false;
+
+        foreach ($catalog as [$items, $readIDs, $justReadIDs]) {
+            if (!(clone $items)->whereNotIn('id', $readIDs)->exists()) {
+                $readsAll = true;
+                $readsTheLast = $readsTheLast || $justReadIDs->contains((clone $items)->orderByDesc('number_total')->value('id'));
+            }
+        }
+
+        if ($readsAll) {
+            return [true, $readsTheLast];
+        }
+
+        $readsAllChapters = $manga->chapter_count > 0 && (int) $userLibrary->chapters_read >= $manga->chapter_count;
+        $readsAllVolumes = $manga->volume_count > 0 && (int) $userLibrary->volumes_read >= $manga->volume_count;
+        $readsAll = $readsAllChapters || $readsAllVolumes;
+
+        return [$readsAll, $readsAll && $chapterTotal === 0 && $volumeTotal === 0];
     }
 
     /**
@@ -859,7 +855,7 @@ class MangaReadingService
      * @param string                                       $column
      * @param Collection                                   $ids
      *
-     * @return Collection The items that got their reads back.
+     * @return Collection The items whose finished reads came back.
      */
     protected function restore(User $user, string $model, string $column, Collection $ids): Collection
     {
@@ -874,7 +870,6 @@ class MangaReadingService
 
         $rows = $snapshots->flatten(1);
 
-        // Only finished reads count; a restored read that's going on leaves the item unread.
         foreach ($rows->chunk(self::INSERT_CHUNK_SIZE) as $chunk) {
             $model::insert($chunk->values()->all());
         }
@@ -979,7 +974,7 @@ class MangaReadingService
     }
 
     /**
-     * The user's library entry for the manga, removed ones included.
+     * The user's library entry for the manga, even when it was removed.
      *
      * @param User $user
      * @param int  $mangaID
@@ -1025,11 +1020,11 @@ class MangaReadingService
         return $chapterIDs->isEmpty() ? collect() : Chapter::withoutGlobalScopes()
             ->whereIn('id', $chapterIDs)
             ->whereNull('deleted_at')
-            ->get(['id', 'manga_id', 'volume_id', 'kind', 'sort_index', 'page_count']);
+            ->get(['id', 'manga_id', 'volume_id', 'kind', 'number_total']);
     }
 
     /**
-     * Returns the volumes whose read state depends on the given chapters: a regular chapter's, or an extra's in a volume of extras.
+     * Returns the volumes whose read state depends on the given chapters.
      *
      * @param Collection $chapters
      *
@@ -1073,6 +1068,6 @@ class MangaReadingService
         return $volumeIDs->isEmpty() ? collect() : Volume::withoutGlobalScopes()
             ->whereIn('id', $volumeIDs)
             ->whereNull('deleted_at')
-            ->get(['id', 'manga_id', 'sort_index', 'page_count']);
+            ->get(['id', 'manga_id', 'number_total']);
     }
 }

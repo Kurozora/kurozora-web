@@ -19,21 +19,21 @@ trait ProvidesTestMangaCatalog
     public Manga $catalogManga;
 
     /**
-     * The manga's volumes, keyed by number.
+     * The manga's volumes by number.
      *
      * @var Collection<int, Volume> $volumes
      */
     public Collection $volumes;
 
     /**
-     * The manga's chapters, keyed by number.
+     * The manga's chapters by number.
      *
      * @var Collection<int, Chapter> $chapters
      */
     public Collection $chapters;
 
     /**
-     * Creates a manga with volumes of chapters, numbered from 1.
+     * Creates a manga with volumes of chapters.
      *
      * @param int  $volumeCount
      * @param int  $chaptersPerVolume
@@ -67,7 +67,8 @@ trait ProvidesTestMangaCatalog
                     'manga_id' => $this->catalogManga->id,
                     'volume_id' => $volume->id,
                     'number' => $number,
-                    'page_count' => 20,
+                    'page_start' => 1,
+                    'page_end' => 20,
                 ]));
             }
         }

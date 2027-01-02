@@ -52,6 +52,10 @@ final class EntryPresentation
     {
         $preferredTvRating = request()->tvRating();
 
+        if ($entry instanceof Volume || $entry instanceof Chapter) {
+            $entry = $entry->relationLoaded('manga') ? $entry->manga : null;
+        }
+
         if ($entry === null || $preferredTvRating <= 0 || $preferredTvRating >= TvRating::R18 || !method_exists($entry, 'getTvRatingColumn')) {
             return false;
         }
@@ -247,13 +251,13 @@ final class EntryPresentation
             ],
             $entry instanceof Volume => [
                 'label' => (string) $entry->display_title,
-                'detail' => $entry->released_at === null ? $entry->label : __(':x · :y', ['x' => $entry->label, 'y' => $entry->released_at->isoFormat('ll')]),
+                'detail' => $entry->published_on === null ? $entry->name : __(':x · :y', ['x' => $entry->name, 'y' => $entry->published_on->format()]),
                 'image' => self::firstImage($entry, MediaCollection::Poster, 'anime_poster'),
                 'shape' => 'poster',
             ],
             $entry instanceof Chapter => [
                 'label' => (string) $entry->display_title,
-                'detail' => $entry->published_at === null ? $entry->label : __(':x · :y', ['x' => $entry->label, 'y' => $entry->published_at->isoFormat('ll')]),
+                'detail' => $entry->published_on === null ? $entry->name : __(':x · :y', ['x' => $entry->name, 'y' => $entry->published_on->format()]),
                 'image' => self::firstImage(null, MediaCollection::Banner, 'episode_banner'),
                 'shape' => 'banner',
             ],
@@ -316,7 +320,7 @@ final class EntryPresentation
     }
 
     /**
-     * The volumes or chapters of the entry's manga whose title or number matches the search.
+     * The volumes or chapters beside the entry whose title or number matches the search.
      *
      * @param Volume|Chapter $entry
      * @param string         $search
@@ -328,16 +332,17 @@ final class EntryPresentation
     {
         $search = trim($search);
         $like = '%' . addcslashes($search, '%_\\') . '%';
+        [$listColumn, $nameColumn] = $entry instanceof Volume ? ['manga_edition_id', 'label'] : ['manga_id', 'original_title'];
 
         return $entry::withoutGlobalScopes()
             ->with(self::eagerLoads($entry))
-            ->where('manga_id', '=', $entry->manga_id)
+            ->where($listColumn, '=', $entry->getAttribute($listColumn))
             ->whereNull('deleted_at')
             ->whereKeyNot($entry->getKey())
             ->when($search !== '', fn ($query) => $query->where(fn ($query) => $query->whereTranslationLike('title', $like)
-                ->orWhere('display_number', 'like', $like)
+                ->orWhere($nameColumn, 'like', $like)
                 ->when(is_numeric($search), fn ($query) => $query->orWhere('number', '=', $search))))
-            ->orderBy('sort_index')
+            ->orderBy('number_total')
             ->limit($limit)
             ->get()
             ->mapWithKeys(fn (Model $sibling) => [$sibling->getKey() => self::pickerRow($sibling)])
@@ -445,7 +450,8 @@ final class EntryPresentation
             $entry instanceof Franchise, $entry instanceof Tag => [],
             $entry instanceof Genre, $entry instanceof Theme => self::withImages(MediaCollection::Symbol),
             $entry instanceof Provider, $entry instanceof Player => self::withImages(MediaCollection::Logo),
-            $entry instanceof Chapter => ['translation'],
+            $entry instanceof Chapter => ['translation', 'manga'],
+            $entry instanceof Volume => ['translation', 'manga', ...self::withImages(MediaCollection::Poster)],
             default => ['translation', ...self::withImages(MediaCollection::Poster)],
         };
     }

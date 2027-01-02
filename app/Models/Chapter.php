@@ -7,8 +7,9 @@ use App\Enums\ContributionRisk;
 use App\Support\ContributionField;
 use App\Traits\Model\Contributable;
 use App\Traits\Model\HasPublicID;
+use App\Traits\Model\HasPublishedDate;
+use App\Traits\Model\HasReadingPosition;
 use App\Traits\Model\HasTranslations;
-use App\Traits\Model\TvRated;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -22,16 +23,14 @@ class Chapter extends KModel
     use Contributable,
         HasFactory,
         HasPublicID,
+        HasPublishedDate,
+        HasReadingPosition,
         HasTranslations,
-        SoftDeletes,
-        TvRated;
+        SoftDeletes;
 
     // Table name
     const string TABLE_NAME = 'chapters';
     protected $table = self::TABLE_NAME;
-
-    // The gap left between sort indexes, so a chapter fits between two others.
-    const int SORT_INDEX_STEP = 10;
 
     /**
      * Translatable attributes.
@@ -40,7 +39,6 @@ class Chapter extends KModel
      */
     public array $translatedAttributes = [
         'title',
-        'synopsis',
     ];
 
     /**
@@ -51,13 +49,11 @@ class Chapter extends KModel
     protected function casts(): array
     {
         return [
-            'number' => 'decimal:2',
+            'number' => 'integer',
+            'number_total' => 'integer',
             'kind' => 'integer',
-            'sort_index' => 'integer',
-            'page_count' => 'integer',
-            'is_nsfw' => 'bool',
-            'is_verified' => 'bool',
-            'published_at' => 'date',
+            'page_start' => 'integer',
+            'page_end' => 'integer',
         ];
     }
 
@@ -71,40 +67,18 @@ class Chapter extends KModel
         parent::boot();
 
         static::creating(function (Chapter $chapter) {
-            $chapter->sort_index ??= static::nextSortIndex($chapter->manga_id);
-
-            if (!is_null($chapter->tv_rating_id) && !is_null($chapter->is_nsfw)) {
-                return;
-            }
-
-            $manga = $chapter->relationLoaded('manga')
-                ? $chapter->manga
-                : $chapter->manga()->first(['tv_rating_id', 'is_nsfw']);
-
-            if (!$manga) {
-                return;
-            }
-
-            $chapter->tv_rating_id ??= $manga->tv_rating_id;
-            $chapter->is_nsfw ??= $manga->is_nsfw;
+            $chapter->takeReadingPosition();
         });
     }
 
     /**
-     * The sort index after the manga's last chapter.
+     * The column naming the manga a chapter has a position in.
      *
-     * @param int|null $mangaID
-     *
-     * @return int
+     * @return string
      */
-    public static function nextSortIndex(?int $mangaID): int
+    protected static function readingListKey(): string
     {
-        $lastSortIndex = static::withoutGlobalScopes()
-            ->where('manga_id', '=', $mangaID)
-            ->whereNull('deleted_at')
-            ->max('sort_index');
-
-        return min(4294967295, (int) $lastSortIndex + self::SORT_INDEX_STEP);
+        return 'manga_id';
     }
 
     /**
@@ -130,9 +104,7 @@ class Chapter extends KModel
     }
 
     /**
-     * Limit the query to chapters not in a volume that's still there.
-     *
-     * A deleted volume's chapters keep pointing at it, so restoring the volume brings them back into it.
+     * Limit the query to chapters without a live volume.
      *
      * @param Builder $query
      *
@@ -147,44 +119,53 @@ class Chapter extends KModel
     }
 
     /**
-     * The chapter's number as people read it, such as "10.5" or "Extra 2".
+     * The title of the chapter, in Japanese until it's translated.
      *
      * @return Attribute
      */
-    protected function numberLabel(): Attribute
+    protected function title(): Attribute
     {
-        return Attribute::get(fn () => $this->display_number ?? ($this->number === null ? null : (string) (float) $this->number));
+        return Attribute::get(fn (?string $title) => $title ?? $this->original_title);
     }
 
     /**
-     * The chapter's name in lists, such as "Chapter 10.5" or "Extra".
+     * The number of pages in the chapter.
      *
      * @return Attribute
      */
-    protected function label(): Attribute
+    protected function pageCount(): Attribute
+    {
+        return Attribute::get(fn () => $this->page_start === null || $this->page_end === null ? null : $this->page_end - $this->page_start + 1);
+    }
+
+    /**
+     * The chapter's name in lists.
+     *
+     * @return Attribute
+     */
+    protected function name(): Attribute
     {
         return Attribute::get(function () {
             $kind = $this->kind ?? ChapterKind::Regular;
-            $number = $this->number_label;
 
-            if ($number === null) {
+            if ($this->number === null) {
                 return ChapterKind::getDescription($kind);
             }
 
             return $kind === ChapterKind::Regular
-                ? __('Chapter :x', ['x' => $number])
-                : __(':x :y', ['x' => ChapterKind::getDescription($kind), 'y' => $number]);
+                ? __('Chapter :x', ['x' => $this->number])
+                : __(':x :y', ['x' => ChapterKind::getDescription($kind), 'y' => $this->number]);
         });
     }
 
     /**
-     * The chapter's title, or its label when it has none.
+     * The chapter's title, or its name in lists when it has none.
      *
      * @return Attribute
      */
     protected function displayTitle(): Attribute
     {
-        return Attribute::get(fn () => filled($this->title) ? $this->title : $this->label);
+        return Attribute::get(fn () => filled($this->title) ? $this->title : $this->name);
     }
 
     /**
@@ -218,9 +199,6 @@ class Chapter extends KModel
     {
         return [
             'kind' => ChapterKind::Regular,
-            'is_verified' => false,
-            'tv_rating_id' => $manga->getAttribute('tv_rating_id'),
-            'is_nsfw' => (bool) $manga->getAttribute('is_nsfw'),
         ];
     }
 
@@ -235,39 +213,40 @@ class Chapter extends KModel
             ContributionField::translation('title', __('Title'), ContributionRisk::Medium)
                 ->help(__('The chapter’s own title, if it has one.'))
                 ->rules(['nullable', 'string', 'max:255']),
-            ContributionField::translation('synopsis', __('Synopsis'), ContributionRisk::Medium)
-                ->help(__('What the chapter is about, without spoiling it.'))
-                ->rules(['nullable', 'string', 'max:20000']),
-            ContributionField::column('published_at', __('Published'), ContributionRisk::Medium)
-                ->help(__('When it was first published, usually in a magazine.'))
-                ->rules(['nullable', 'date_format:Y-m-d']),
-            ContributionField::column('page_count', __('Page Count'), ContributionRisk::Medium)
+            ContributionField::column('original_title', __('Original Title'), ContributionRisk::Medium)
+                ->help(__('The title as it was first printed.'))
+                ->rules(['nullable', 'string', 'max:280']),
+            ...self::publishedDateFields(),
+            ContributionField::column('page_start', __('First Page'), ContributionRisk::Medium)
+                ->help(__('The page of the magazine or book it starts on.'))
                 ->rules(['nullable', 'integer', 'min:1', 'max:65535']),
-            ...ContributionField::audienceFields(),
+            ContributionField::column('page_end', __('Last Page'), ContributionRisk::Medium)
+                ->help(__('The page of the magazine or book it ends on.'))
+                ->rules(fn (Chapter $chapter, array $newValues = []) => [
+                    'nullable',
+                    'integer',
+                    'min:' . max(1, (int) (array_key_exists('page_start', $newValues) ? $newValues['page_start'] : $chapter->page_start)),
+                    'max:65535',
+                ]),
             ContributionField::column('kind', __('Kind'), ContributionRisk::High)
                 ->namesFrom(ChapterKind::class)
                 ->help(__('Extras and specials usually have no number.'))
                 ->rules(['required', 'integer', Rule::in(ChapterKind::getValues())]),
             ContributionField::column('number', __('Number'), ContributionRisk::High)
-                ->normalizeUsing(fn (mixed $value) => is_numeric($value) ? number_format((float) $value, 2, '.', '') : null)
-                ->displayUsing(fn (mixed $value) => is_numeric($value) ? (string) (float) $value : null)
-                ->help(__('Its number in the whole series, like 10 or 10.5. Reading positions count against it.'))
+                ->help(__('Its number in the whole series. Leave it empty when it has none.'))
                 ->rules(fn (Chapter $chapter, array $newValues = []) => [
                     'nullable',
-                    'numeric',
+                    'integer',
                     'min:0',
-                    'max:999999.99',
+                    'max:65535',
                     Rule::unique(self::TABLE_NAME, 'number')
                         ->where('manga_id', array_key_exists('manga_id', $newValues) && is_numeric($newValues['manga_id']) ? (int) $newValues['manga_id'] : $chapter->manga_id)
                         ->whereNull('deleted_at')
                         ->ignore($chapter->id),
                 ]),
-            ContributionField::column('display_number', __('Display Number'), ContributionRisk::High)
-                ->help(__('How the number is printed when it isn’t a plain number, like Extra 2 or Part 3 Ch. 1.'))
-                ->rules(['nullable', 'string', 'max:32']),
             ContributionField::column('volume_id', __('Volume'), ContributionRisk::High)
                 ->displayUsing(fn (mixed $volumeID) => is_numeric($volumeID)
-                    ? (Volume::withoutGlobalScopes()->with('translation')->find($volumeID)?->label ?? (string) $volumeID)
+                    ? (Volume::withoutGlobalScopes()->find($volumeID)?->name ?? (string) $volumeID)
                     : null)
                 ->help(__('The volume it’s collected in. Leave it empty until it is.'))
                 ->rules(fn (Chapter $chapter, array $newValues = []) => [
@@ -277,9 +256,9 @@ class Chapter extends KModel
                         ->where('manga_id', array_key_exists('manga_id', $newValues) && is_numeric($newValues['manga_id']) ? (int) $newValues['manga_id'] : $chapter->manga_id)
                         ->whereNull('deleted_at'),
                 ]),
-            ContributionField::column('sort_index', __('Order'), ContributionRisk::High)
+            ContributionField::column('number_total', __('Order'), ContributionRisk::High)
                 ->help(__('Where it goes among the manga’s chapters. Lower comes first.'))
-                ->rules(['required', 'integer', 'min:0', 'max:4294967295']),
+                ->rules(['required', 'integer', 'min:0', 'max:16777215']),
             ContributionField::column('manga_id', __('Manga'), ContributionRisk::High)
                 ->displayUsing(fn (mixed $mangaID) => is_numeric($mangaID)
                     ? (Manga::withoutGlobalScopes()->with('translation')->find($mangaID)?->title ?? (string) $mangaID)
@@ -289,9 +268,6 @@ class Chapter extends KModel
                     'integer',
                     Rule::exists(Manga::TABLE_NAME, 'id')->whereNull('deleted_at'),
                 ]),
-            ContributionField::column('is_verified', __('Verified'), ContributionRisk::High)
-                ->help(__('Its details were checked and are correct.'))
-                ->rules(['required', 'boolean']),
         ];
     }
 

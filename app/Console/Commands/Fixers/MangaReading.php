@@ -2,9 +2,7 @@
 
 namespace App\Console\Commands\Fixers;
 
-use App\Enums\ChapterKind;
 use App\Enums\ViewingSource;
-use App\Enums\VolumeKind;
 use App\Models\Chapter;
 use App\Models\Manga;
 use App\Models\UserLibrary;
@@ -51,18 +49,25 @@ class MangaReading extends Command
             ->lazyById()
             ->each(function (UserLibrary $userLibrary) use ($readingService, &$materializedCount, &$skippedCount) {
                 $user = $userLibrary->user;
-                $mangaID = $userLibrary->trackable_id;
 
-                if ($user === null || $this->hasReads($userLibrary)) {
+                if ($user === null) {
                     return;
                 }
 
-                $chapterIDs = $this->firstIDs(Chapter::class, ChapterKind::Regular, $mangaID, (int) $userLibrary->chapters_read);
-                $volumeIDs = $this->firstIDs(Volume::class, VolumeKind::Regular, $mangaID, (int) $userLibrary->volumes_read);
+                $chapterCount = $this->hasChapterReads($userLibrary) ? 0 : (int) $userLibrary->chapters_read;
+                $volumeCount = $this->hasVolumeReads($userLibrary) ? 0 : (int) $userLibrary->volumes_read;
+                $chapterIDs = $this->firstChapterIDs($userLibrary->trackable_id, $chapterCount);
+                $volumeIDs = $this->firstVolumeIDs($userLibrary->trackable_id, $volumeCount);
 
                 // A catalog without enough chapters or volumes would lower what the reader imported.
-                if ($chapterIDs->count() < (int) $userLibrary->chapters_read || $volumeIDs->count() < (int) $userLibrary->volumes_read) {
+                $chapterIDs = $chapterIDs->count() < $chapterCount ? collect() : $chapterIDs;
+                $volumeIDs = $volumeIDs->count() < $volumeCount ? collect() : $volumeIDs;
+
+                if ($chapterIDs->count() < $chapterCount || $volumeIDs->count() < $volumeCount) {
                     $skippedCount++;
+                }
+
+                if ($chapterIDs->isEmpty() && $volumeIDs->isEmpty()) {
                     return;
                 }
 
@@ -78,43 +83,65 @@ class MangaReading extends Command
     }
 
     /**
-     * Whether the reader has any read of the entry's manga.
+     * Whether the reader has any chapter read of the entry's manga.
      *
      * @param UserLibrary $userLibrary
      *
      * @return bool
      */
-    protected function hasReads(UserLibrary $userLibrary): bool
+    protected function hasChapterReads(UserLibrary $userLibrary): bool
     {
         return UserReadChapter::where('user_id', '=', $userLibrary->user_id)
-                ->whereIn('chapter_id', Chapter::withoutGlobalScopes()->select('id')->where('manga_id', '=', $userLibrary->trackable_id))
-                ->exists()
-            || UserReadVolume::where('user_id', '=', $userLibrary->user_id)
-                ->whereIn('volume_id', Volume::withoutGlobalScopes()->select('id')->where('manga_id', '=', $userLibrary->trackable_id))
-                ->exists();
+            ->whereIn('chapter_id', Chapter::withoutGlobalScopes()->select('id')->where('manga_id', '=', $userLibrary->trackable_id))
+            ->exists();
     }
 
     /**
-     * The IDs of the first regular chapters or volumes of a manga.
+     * Whether the reader has any volume read of the entry's manga.
      *
-     * @param class-string<Chapter|Volume> $itemClass
-     * @param int                          $kind
-     * @param int                          $mangaID
-     * @param int                          $count
+     * @param UserLibrary $userLibrary
+     *
+     * @return bool
+     */
+    protected function hasVolumeReads(UserLibrary $userLibrary): bool
+    {
+        return UserReadVolume::where('user_id', '=', $userLibrary->user_id)
+            ->whereIn('volume_id', Volume::withoutGlobalScopes()->select('id')->where('manga_id', '=', $userLibrary->trackable_id))
+            ->exists();
+    }
+
+    /**
+     * The IDs of the first chapters of a manga, with the regular ones first.
+     *
+     * @param int $mangaID
+     * @param int $count
      *
      * @return Collection
      */
-    protected function firstIDs(string $itemClass, int $kind, int $mangaID, int $count): Collection
+    protected function firstChapterIDs(int $mangaID, int $count): Collection
     {
-        if ($count <= 0) {
-            return collect();
-        }
-
-        return $itemClass::withoutGlobalScopes()
+        return $count <= 0 ? collect() : Chapter::withoutGlobalScopes()
             ->where('manga_id', '=', $mangaID)
             ->whereNull('deleted_at')
-            ->where('kind', '=', $kind)
-            ->orderBy('sort_index')
+            ->orderBy('kind')
+            ->orderBy('number_total')
+            ->limit($count)
+            ->pluck('id');
+    }
+
+    /**
+     * The IDs of the first volumes of a manga's longest edition, with the regular ones first.
+     *
+     * @param int $mangaID
+     * @param int $count
+     *
+     * @return Collection
+     */
+    protected function firstVolumeIDs(int $mangaID, int $count): Collection
+    {
+        return $count <= 0 ? collect() : Volume::ofLongestEdition($mangaID)
+            ->orderBy('kind')
+            ->orderBy('number_total')
             ->limit($count)
             ->pluck('id');
     }

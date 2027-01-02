@@ -22,7 +22,7 @@ class EditForm extends EntryEditForm
      * @var array
      */
     const array SECTIONS = [
-        'general' => ['kind', 'number', 'display_number', 'volume_id', 'sort_index', 'published_at', 'page_count', 'tv_rating_id', 'is_nsfw', 'is_verified'],
+        'general' => ['original_title', 'kind', 'number', 'volume_id', 'number_total', 'published_year', 'published_month', 'published_day', 'page_start', 'page_end'],
     ];
 
     /**
@@ -47,7 +47,7 @@ class EditForm extends EntryEditForm
     }
 
     /**
-     * The values a new chapter of the volume starts with: right after the volume's last chapter, when there's room.
+     * The values a new chapter after the volume's last one starts with.
      *
      * @param Volume $volume
      *
@@ -58,26 +58,19 @@ class EditForm extends EntryEditForm
         $chapters = Chapter::withoutGlobalScopes()
             ->where('manga_id', '=', $volume->manga_id)
             ->whereNull('deleted_at');
-        $lastChapter = (clone $chapters)->where('volume_id', '=', $volume->id)->orderByDesc('sort_index')->first();
+        $lastChapter = (clone $chapters)->where('volume_id', '=', $volume->id)->orderByDesc('number_total')->first();
 
         if ($lastChapter === null) {
             return ['volume_id' => $volume->id];
         }
 
-        $values = ['volume_id' => $volume->id];
-        $nextSortIndex = (clone $chapters)->where('sort_index', '>', $lastChapter->sort_index)->min('sort_index');
+        $number = $lastChapter->number === null ? null : $lastChapter->number + 1;
 
-        if ($nextSortIndex === null) {
-            $values['sort_index'] = $lastChapter->sort_index + Chapter::SORT_INDEX_STEP;
-        } else if ($nextSortIndex - $lastChapter->sort_index > 1) {
-            $values['sort_index'] = intdiv($lastChapter->sort_index + $nextSortIndex, 2);
-        }
-
-        // The next number, unless another chapter has it: then the contributor knows better.
-        $number = $lastChapter->number === null ? null : floor((float) $lastChapter->number) + 1;
-        $values['number'] = $number !== null && !(clone $chapters)->where('number', '=', $number)->exists() ? $number : null;
-
-        return $values;
+        return [
+            'volume_id' => $volume->id,
+            'number_total' => $lastChapter->number_total + 1,
+            'number' => $number !== null && !(clone $chapters)->where('number', '=', $number)->exists() ? $number : null,
+        ];
     }
 
     /**
@@ -89,11 +82,6 @@ class EditForm extends EntryEditForm
      */
     public static function newEntryValues(Model $parent): array
     {
-        $lastChapter = Chapter::withoutGlobalScopes()
-            ->where('manga_id', '=', $parent->getKey())
-            ->whereNull('deleted_at')
-            ->orderByDesc('sort_index')
-            ->first();
         $lastNumber = Chapter::withoutGlobalScopes()
             ->where('manga_id', '=', $parent->getKey())
             ->whereNull('deleted_at')
@@ -101,10 +89,8 @@ class EditForm extends EntryEditForm
 
         return [
             'kind' => ChapterKind::Regular,
-            'number' => floor((float) $lastNumber) + 1,
-            'sort_index' => Chapter::nextSortIndex($parent->getKey()),
-            'tv_rating_id' => $lastChapter?->tv_rating_id ?? $parent->getAttribute('tv_rating_id'),
-            'is_nsfw' => $lastChapter?->is_nsfw ?? $parent->getAttribute('is_nsfw'),
+            'number' => (int) $lastNumber + 1,
+            'number_total' => Chapter::nextNumberTotal($parent->getKey()),
         ];
     }
 
@@ -129,17 +115,21 @@ class EditForm extends EntryEditForm
     #[Computed]
     public function options(): array
     {
+        $volumes = Volume::ofLongestEdition($this->entry->manga_id)
+            ->orderBy('number_total')
+            ->get();
+
+        if ($this->entry->volume_id !== null && !$volumes->contains('id', $this->entry->volume_id)) {
+            $volumes = $volumes->concat(Volume::withoutGlobalScopes()
+                ->whereKey($this->entry->volume_id)
+                ->whereNull('deleted_at')
+                ->get());
+        }
+
         return [
             'kind' => ChapterKind::asSelectArray(),
-            'volume_id' => Volume::withoutGlobalScopes()
-                ->with('translation')
-                ->where('manga_id', '=', $this->entry->manga_id)
-                ->whereNull('deleted_at')
-                ->orderBy('sort_index')
-                ->get()
-                ->mapWithKeys(fn (Volume $volume) => [$volume->id => $volume->label])
-                ->all(),
-            'tv_rating_id' => $this->tvRatingOptions(),
+            'volume_id' => $volumes->mapWithKeys(fn (Volume $volume) => [$volume->id => $volume->name])->all(),
+            'published_month' => Chapter::publishedMonths(),
         ];
     }
 

@@ -4,7 +4,7 @@
     </x-slot:title>
 
     <x-slot:description>
-        {{ $volume->synopsis ?: __(':x of :y on :z, the largest, free online anime, manga, game & music database in the world.', ['x' => $volume->label, 'y' => $manga->title, 'z' => config('app.name')]) }}
+        {{ $volume->synopsis ?: __(':x of :y on :z, the largest, free online anime, manga, game & music database in the world.', ['x' => $volume->name, 'y' => $manga->title, 'z' => config('app.name')]) }}
     </x-slot:description>
 
     <x-slot:meta>
@@ -48,10 +48,10 @@
 
                 <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm self-end">
                     <dt class="opacity-75">{{ __('Volume') }}</dt>
-                    <dd>{{ $volume->label }}</dd>
+                    <dd>{{ $volume->name }}</dd>
 
                     <dt class="opacity-75">{{ __('Released') }}</dt>
-                    <dd>{{ $volume->released_at?->toFormattedDateString() ?? '—' }}</dd>
+                    <dd>{{ $volume->published_on?->format() ?? '—' }}</dd>
 
                     <dt class="opacity-75">{{ __('Chapters') }}</dt>
                     <dd>{{ $chapterCount ?: '—' }}</dd>
@@ -89,13 +89,13 @@
             <nav class="flex justify-between gap-4 pt-6 pl-4 pr-4 text-sm xl:safe-area-inset">
                 <div>
                     @if ($previousVolume)
-                        <x-simple-link href="{{ route('volumes.details', $previousVolume) }}" wire:navigate>← {{ $previousVolume->label }}</x-simple-link>
+                        <x-simple-link href="{{ route('volumes.details', $previousVolume) }}" wire:navigate>← {{ $previousVolume->name }}</x-simple-link>
                     @endif
                 </div>
 
                 <div>
                     @if ($nextVolume)
-                        <x-simple-link href="{{ route('volumes.details', $nextVolume) }}" wire:navigate>{{ $nextVolume->label }} →</x-simple-link>
+                        <x-simple-link href="{{ route('volumes.details', $nextVolume) }}" wire:navigate>{{ $nextVolume->name }} →</x-simple-link>
                     @endif
                 </div>
             </nav>

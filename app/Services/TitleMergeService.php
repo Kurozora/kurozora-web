@@ -18,6 +18,7 @@ use App\Models\Episode;
 use App\Models\Game;
 use App\Models\LiveAction;
 use App\Models\Manga;
+use App\Models\MangaEdition;
 use App\Models\MediaArtist;
 use App\Models\MediaCast;
 use App\Models\MediaRating;
@@ -186,8 +187,9 @@ class TitleMergeService
                 trans_choice('{0} No library entries move.|{1} 1 library entry moves.|[2,*] :count library entries move.', $counts['libraries'] ?? 0),
                 trans_choice('{0} No ratings move.|{1} 1 rating moves.|[2,*] :count ratings move.', $counts['ratings'] ?? 0),
                 trans_choice('{0} No favorites or notes move.|{1} 1 favorite or note moves.|[2,*] :count favorites and notes move.', ($counts['favorites'] ?? 0) + ($counts['notes'] ?? 0)),
-                self::catalogCountLine($counts['volumes'] ?? 0, $counts['chapters'] ?? 0, 'move'),
-                self::catalogCountLine($counts['deletedVolumes'] ?? 0, $counts['deletedChapters'] ?? 0, 'delete'),
+                empty($counts['volumes']) ? null : trans_choice('{1} 1 volume moves.|[2,*] :count volumes move.', $counts['volumes']),
+                empty($counts['chapters']) ? null : trans_choice('{1} 1 chapter moves, since the title that stays has none.|[2,*] :count chapters move, since the title that stays has none.', $counts['chapters']),
+                empty($counts['deletedChapters']) ? null : trans_choice('{1} 1 chapter is deleted with it, since the title that stays has its own.|[2,*] :count chapters are deleted with it, since the title that stays has its own.', $counts['deletedChapters']),
                 $externalIDCount === 0 ? null : trans_choice('{1} 1 ID the title that stays lacks moves with it.|[2,*] :count IDs the title that stays lacks move with it.', $externalIDCount),
             ],
             $kind === 'volume' => [
@@ -220,34 +222,6 @@ class TitleMergeService
                 trans_choice('{0} No notes or comments move.|{1} 1 note or comment moves.|[2,*] :count notes and comments move.', ($counts['notes'] ?? 0) + ($counts['comments'] ?? 0)),
             ],
         }));
-    }
-
-    /**
-     * Describes the volumes and chapters moved or deleted with a manga merge.
-     *
-     * @param int    $volumes
-     * @param int    $chapters
-     * @param string $action
-     *
-     * @return string|null
-     */
-    private static function catalogCountLine(int $volumes, int $chapters, string $action): ?string
-    {
-        $parts = array_values(array_filter([
-            $volumes === 0 ? null : trans_choice('{1} 1 volume|[2,*] :count volumes', $volumes),
-            $chapters === 0 ? null : trans_choice('{1} 1 chapter|[2,*] :count chapters', $chapters),
-        ]));
-
-        if (empty($parts)) {
-            return null;
-        }
-
-        $count = $volumes + $chapters;
-        $items = implode(' ' . __('and') . ' ', $parts);
-
-        return $action === 'move'
-            ? trans_choice('{1} :items moves, since the title that stays has none.|[2,*] :items move, since the title that stays has none.', $count, ['items' => $items])
-            : trans_choice('{1} :items is deleted with it, since the title that stays has its own.|[2,*] :items are deleted with it, since the title that stays has its own.', $count, ['items' => $items]);
     }
 
     /**
@@ -590,7 +564,7 @@ class TitleMergeService
         [$readOperations, $missingChapters] = $duplicate instanceof Manga ? $this->mangaReadOperations($duplicate, $keeper) : [[], []];
 
         if (!empty($missingChapters)) {
-            $blockers[] = trans_choice('{1} :title has no :chapters, which someone read on the duplicate.|[2,*] :title is missing :count chapters or volumes people read on the duplicate, such as :chapters.', count($missingChapters), [
+            $blockers[] = trans_choice('{1} :title has no :chapters, which someone read on the duplicate.|[2,*] :title is missing :count chapters people read on the duplicate, such as :chapters.', count($missingChapters), [
                 'title' => $keeper->title,
                 'chapters' => implode(', ', array_slice($missingChapters, 0, self::MISSING_EPISODES_NAMED)),
             ]);
@@ -732,9 +706,7 @@ class TitleMergeService
     }
 
     /**
-     * Move a manga's volumes and chapters to the one that stays when it has none of its own.
-     *
-     * A manga that stays with its own catalog keeps it, and the duplicate's is deleted with the duplicate.
+     * Move a manga's editions to the one that stays, and its chapters when that one has none.
      *
      * @param Manga $duplicate
      * @param Manga $keeper
@@ -746,20 +718,21 @@ class TitleMergeService
         $liveRows = fn (string $modelClass, Manga $manga) => $modelClass::withoutGlobalScopes()
             ->where('manga_id', '=', $manga->id)
             ->whereNull('deleted_at');
-        $volumes = $liveRows(Volume::class, $duplicate)->get();
+        $editions = $liveRows(MangaEdition::class, $duplicate)->get();
         $chapters = $liveRows(Chapter::class, $duplicate)->get();
+        $counts = ['volumes' => $liveRows(Volume::class, $duplicate)->count()];
+        $movedRows = $editions->toBase();
 
-        if ($volumes->isEmpty() && $chapters->isEmpty()) {
-            return [[], []];
-        }
-
-        if ($liveRows(Volume::class, $keeper)->exists() || $liveRows(Chapter::class, $keeper)->exists()) {
-            return [[], ['deletedVolumes' => $volumes->count(), 'deletedChapters' => $chapters->count()]];
+        if ($liveRows(Chapter::class, $keeper)->exists()) {
+            $counts['deletedChapters'] = $chapters->count();
+        } else {
+            $counts['chapters'] = $chapters->count();
+            $movedRows = $movedRows->concat($chapters);
         }
 
         return [
-            $volumes->concat($chapters)->map(fn (Model $row) => $this->operation($row, ['manga_id' => $keeper->id]))->all(),
-            ['volumes' => $volumes->count(), 'chapters' => $chapters->count()],
+            $movedRows->map(fn (Model $row) => $this->operation($row, ['manga_id' => $keeper->id]))->all(),
+            $counts,
         ];
     }
 
@@ -1314,53 +1287,42 @@ class TitleMergeService
     }
 
     /**
-     * The operations that move the duplicate manga's reads to the chapters and volumes of the one that stays.
-     *
-     * Only needed when the kept manga has a catalog of its own: otherwise
-     * the duplicate's chapters and volumes move over with their reads.
-     * Chapters and volumes are matched by number.
+     * The operations that move chapter reads to the same chapters of the manga that stays.
      *
      * @param Manga $duplicate
      * @param Manga $keeper
      *
-     * @return array The operations and the chapters and volumes the kept manga is missing.
+     * @return array The operations and the chapters the kept manga is missing.
      */
     private function mangaReadOperations(Manga $duplicate, Manga $keeper): array
     {
-        $liveRows = fn (string $modelClass, Manga $manga) => $modelClass::withoutGlobalScopes()
+        $liveChapters = fn (Manga $manga) => Chapter::withoutGlobalScopes()
             ->where('manga_id', '=', $manga->id)
             ->whereNull('deleted_at');
 
-        if (!$liveRows(Volume::class, $keeper)->exists() && !$liveRows(Chapter::class, $keeper)->exists()) {
+        if (!$liveChapters($keeper)->exists()) {
             return [[], []];
         }
 
-        $operations = [];
         $missing = [];
+        $pairs = [];
+        $keeperIDs = $liveChapters($keeper)->whereNotNull('number')->pluck('id', 'number');
+        $duplicateNumbers = $liveChapters($duplicate)->pluck('number', 'id');
+        $readChapterIDs = UserReadChapter::whereIn('chapter_id', $duplicateNumbers->keys())->distinct()->pluck('chapter_id');
 
-        foreach ([[Chapter::class, UserReadChapter::class, 'chapter_id', 'chapter :x'], [Volume::class, UserReadVolume::class, 'volume_id', 'volume :x']] as [$itemClass, $readClass, $column, $label]) {
-            $keeperIDs = $liveRows($itemClass, $keeper)->whereNotNull('number')->pluck('id', 'number')
-                ->mapWithKeys(fn ($id, $number) => [(string) (float) $number => $id]);
-            $duplicateItems = $liveRows($itemClass, $duplicate)->get(['id', 'number'])->keyBy('id');
-            $readItemIDs = $readClass::whereIn($column, $duplicateItems->keys())->distinct()->pluck($column);
-            $pairs = [];
+        foreach ($readChapterIDs as $chapterID) {
+            $number = $duplicateNumbers->get($chapterID);
+            $keeperID = $number === null ? null : $keeperIDs->get($number);
 
-            foreach ($readItemIDs as $itemID) {
-                $number = $duplicateItems->get($itemID)?->number;
-                $keeperID = $number === null ? null : $keeperIDs->get((string) (float) $number);
-
-                if ($keeperID === null) {
-                    $missing[] = __($label, ['x' => $number === null ? '?' : (float) $number]);
-                    continue;
-                }
-
-                $pairs[$itemID] = $keeperID;
+            if ($keeperID === null) {
+                $missing[] = __('chapter :x', ['x' => $number ?? '?']);
+                continue;
             }
 
-            array_push($operations, ...$this->readOperations($readClass, $column, $pairs));
+            $pairs[$chapterID] = $keeperID;
         }
 
-        return [$operations, array_values(array_unique($missing))];
+        return [$this->readOperations(UserReadChapter::class, 'chapter_id', $pairs), array_values(array_unique($missing))];
     }
 
     /**

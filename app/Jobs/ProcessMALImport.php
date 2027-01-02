@@ -2,13 +2,11 @@
 
 namespace App\Jobs;
 
-use App\Enums\ChapterKind;
 use App\Enums\ImportBehavior;
 use App\Enums\ImportService;
 use App\Enums\UserLibraryKind;
 use App\Enums\UserLibraryStatus;
 use App\Enums\ViewingSource;
-use App\Enums\VolumeKind;
 use App\Jobs\Concerns\ReportsLibraryImportProgress;
 use App\Models\Anime;
 use App\Models\Chapter;
@@ -297,11 +295,7 @@ class ProcessMALImport implements ShouldQueue
     /**
      * Imports how far the user has read a manga.
      *
-     * The manga's first chapters and volumes in the catalog are marked
-     * read, like an anime's first episodes. Reads the user has stay. A
-     * manga without chapters or volumes in the catalog keeps the counts in
-     * its library entry: the larger ones, or the imported ones when
-     * overwriting.
+     * Counts the catalog doesn't reach yet stay in the library entry.
      *
      * @param Manga       $manga
      * @param UserLibrary $userLibrary
@@ -319,28 +313,6 @@ class ProcessMALImport implements ShouldQueue
             return;
         }
 
-        $chapterIDs = Chapter::withoutGlobalScopes()
-            ->where('manga_id', '=', $manga->id)
-            ->whereNull('deleted_at')
-            ->where('kind', '=', ChapterKind::Regular)
-            ->orderBy('sort_index')
-            ->limit($chapterCount)
-            ->pluck('id');
-        $volumeIDs = Volume::withoutGlobalScopes()
-            ->where('manga_id', '=', $manga->id)
-            ->whereNull('deleted_at')
-            ->where('kind', '=', VolumeKind::Regular)
-            ->orderBy('sort_index')
-            ->limit($volumeCount)
-            ->pluck('id');
-        $readingService = app(MangaReadingService::class);
-
-        if ($chapterIDs->isNotEmpty() || $volumeIDs->isNotEmpty()) {
-            $readingService->markVolumesRead($this->user, $volumeIDs, ViewingSource::Import(), $completedAt, false);
-            $readingService->markChaptersRead($this->user, $chapterIDs, ViewingSource::Import(), $completedAt, false);
-            return;
-        }
-
         $isOverwriting = $this->behavior->value === ImportBehavior::Overwrite;
         $chaptersRead = $isOverwriting ? $chapterCount : max($chapterCount, (int) $userLibrary->chapters_read);
         $volumesRead = $isOverwriting ? $volumeCount : max($volumeCount, (int) $userLibrary->volumes_read);
@@ -353,6 +325,30 @@ class ProcessMALImport implements ShouldQueue
             // The entry was just indexed, and reading isn't something people search for.
             UserLibrary::withoutSyncingToSearch(fn () => $userLibrary->save());
         }
+
+        $chapterIDs = Chapter::withoutGlobalScopes()
+            ->where('manga_id', '=', $manga->id)
+            ->whereNull('deleted_at')
+            ->orderBy('kind')
+            ->orderBy('number_total')
+            ->limit($chapterCount)
+            ->pluck('id');
+        $volumeIDs = Volume::ofLongestEdition($manga->id)
+            ->orderBy('kind')
+            ->orderBy('number_total')
+            ->limit($volumeCount)
+            ->pluck('id');
+        $readingService = app(MangaReadingService::class);
+
+        if ($volumeIDs->count() === $volumeCount) {
+            $readingService->markVolumesRead($this->user, $volumeIDs, ViewingSource::Import(), $completedAt, false);
+        }
+
+        if ($chapterIDs->count() === $chapterCount) {
+            $readingService->markChaptersRead($this->user, $chapterIDs, ViewingSource::Import(), $completedAt, false);
+        }
+
+        $readingService->refreshSummary($this->user, $manga);
     }
 
     /**

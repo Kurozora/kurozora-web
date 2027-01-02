@@ -7,6 +7,7 @@ use App\Enums\VolumeKind;
 use App\Livewire\Edit\EntryEditForm;
 use App\Models\Chapter;
 use App\Models\Manga;
+use App\Models\MangaEdition;
 use App\Models\Volume;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
@@ -22,7 +23,7 @@ class EditForm extends EntryEditForm
      * @var array
      */
     const array SECTIONS = [
-        'general' => ['kind', 'number', 'display_number', 'sort_index', 'released_at', 'page_count', 'isbn', 'tv_rating_id', 'is_nsfw', 'is_verified'],
+        'general' => ['kind', 'number', 'label', 'number_total', 'published_year', 'published_month', 'published_day', 'page_count', 'isbn'],
         'children' => [],
         'images' => ['media.poster'],
     ];
@@ -68,23 +69,14 @@ class EditForm extends EntryEditForm
      */
     public static function newEntryValues(Model $parent): array
     {
-        $lastVolume = Volume::withoutGlobalScopes()
-            ->where('manga_id', '=', $parent->getKey())
-            ->whereNull('deleted_at')
-            ->orderByDesc('sort_index')
-            ->first();
-        $lastNumber = Volume::withoutGlobalScopes()
-            ->where('manga_id', '=', $parent->getKey())
+        $lastNumber = Volume::ofLongestEdition($parent->getKey())
             ->where('kind', '=', VolumeKind::Regular)
-            ->whereNull('deleted_at')
             ->max('number');
 
         return [
             'kind' => VolumeKind::Regular,
             'number' => (int) $lastNumber + 1,
-            'sort_index' => Volume::nextSortIndex($parent->getKey()),
-            'tv_rating_id' => $lastVolume?->tv_rating_id ?? $parent->getAttribute('tv_rating_id'),
-            'is_nsfw' => $lastVolume?->is_nsfw ?? $parent->getAttribute('is_nsfw'),
+            'number_total' => Volume::nextNumberTotal(MangaEdition::longestOf($parent->getKey())->value('id')),
         ];
     }
 
@@ -100,7 +92,7 @@ class EditForm extends EntryEditForm
             ->with('translation')
             ->where('volume_id', '=', $this->entry->getKey())
             ->whereNull('deleted_at')
-            ->orderBy('sort_index')
+            ->orderBy('number_total')
             ->limit($this->childLimit + 1)
             ->get();
 
@@ -112,7 +104,7 @@ class EditForm extends EntryEditForm
             'items' => $chapters->take($this->childLimit)->map(fn (Chapter $chapter) => [
                 'key' => $chapter->id,
                 'label' => $chapter->display_title,
-                'detail' => implode(' · ', array_filter([filled($chapter->title) ? $chapter->label : null, $chapter->published_at?->isoFormat('ll')])),
+                'detail' => implode(' · ', array_filter([filled($chapter->title) ? $chapter->name : null, $chapter->published_on?->format()])),
                 'image' => null,
                 'isWide' => true,
                 'editURL' => route('chapters.edit', $chapter),
@@ -147,7 +139,7 @@ class EditForm extends EntryEditForm
     {
         return [
             'kind' => VolumeKind::asSelectArray(),
-            'tv_rating_id' => $this->tvRatingOptions(),
+            'published_month' => Volume::publishedMonths(),
         ];
     }
 

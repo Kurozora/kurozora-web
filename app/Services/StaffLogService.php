@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\MediaCollection;
 use App\Enums\StaffActionKind;
 use App\Models\Anime;
+use App\Models\Chapter;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Game;
@@ -15,6 +16,7 @@ use App\Models\Season;
 use App\Models\Song;
 use App\Models\StaffAction;
 use App\Models\User;
+use App\Models\Volume;
 use App\Support\EntryPresentation;
 use App\Support\StaffSubjectSearch;
 use Closure;
@@ -30,7 +32,7 @@ class StaffLogService
      *
      * @var string[]
      */
-    const array TRANSLATED_SUBJECTS = [Anime::class, Manga::class, Game::class, LiveAction::class, Character::class, Season::class, Episode::class, Song::class, Platform::class];
+    const array TRANSLATED_SUBJECTS = [Anime::class, Manga::class, Game::class, LiveAction::class, Character::class, Season::class, Episode::class, Volume::class, Chapter::class, Song::class, Platform::class];
 
     /**
      * The names of the kinds of actions by value.

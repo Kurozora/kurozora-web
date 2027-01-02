@@ -39,7 +39,7 @@ class MangaCatalogPagesTest extends TestCase
     protected array $chapters = [];
 
     /**
-     * Give the manga volumes of chapters 1–2 and 3–4, and an unvolumed chapter 5.
+     * Give the manga two volumes of two chapters, and a chapter without a volume.
      *
      * @return void
      */
@@ -169,20 +169,18 @@ class MangaCatalogPagesTest extends TestCase
     }
 
     /**
-     * The volume page shows the volume's synopsis, and the chapter list each chapter's.
+     * The volume page shows the volume's synopsis.
      *
      * @return void
      */
     #[Test]
-    public function synopses_show_on_the_volume_page(): void
+    public function the_synopsis_shows_on_the_volume_page(): void
     {
         $this->volumes[1]->update(['synopsis' => 'The first volume of the voyage.']);
-        $this->chapters[2]->update(['synopsis' => 'Shanks loses an arm.']);
 
         $this->get(route('volumes.details', $this->volumes[1]), ['Accept' => 'text/html'])
             ->assertOk()
-            ->assertSee('The first volume of the voyage.')
-            ->assertSee('Shanks loses an arm.');
+            ->assertSee('The first volume of the voyage.');
     }
 
     /**

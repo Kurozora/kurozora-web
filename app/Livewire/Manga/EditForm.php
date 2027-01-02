@@ -135,12 +135,10 @@ class EditForm extends EntryEditForm
     #[Computed]
     public function children(): array
     {
-        $volumes = Volume::withoutGlobalScopes()
+        $volumes = Volume::ofLongestEdition($this->entry->getKey())
             ->with(['translation', ...EntryPresentation::withImages(MediaCollection::Poster)])
             ->withCount(['chapters' => fn ($query) => $query->withoutGlobalScopes()->whereNull('deleted_at')])
-            ->where('manga_id', '=', $this->entry->getKey())
-            ->whereNull('deleted_at')
-            ->orderBy('sort_index')
+            ->orderBy('number_total')
             ->limit($this->childLimit + 1)
             ->get();
         $chapters = $volumes->count() > $this->childLimit ? new EloquentCollection : Chapter::withoutGlobalScopes()
@@ -148,21 +146,21 @@ class EditForm extends EntryEditForm
             ->where('manga_id', '=', $this->entry->getKey())
             ->withoutLiveVolume()
             ->whereNull('deleted_at')
-            ->orderBy('sort_index')
+            ->orderBy('number_total')
             ->limit($this->childLimit - $volumes->count() + 1)
             ->get();
 
         $items = $volumes->take($this->childLimit)->map(fn (Volume $volume) => [
             'key' => 'volume-' . $volume->id,
             'label' => $volume->display_title,
-            'detail' => __(':x · :y', ['x' => $volume->label, 'y' => trans_choice('{0} No chapters|{1} 1 chapter|[2,*] :count chapters', $volume->chapters_count)]),
+            'detail' => __(':x · :y', ['x' => $volume->name, 'y' => trans_choice('{0} No chapters|{1} 1 chapter|[2,*] :count chapters', $volume->chapters_count)]),
             'image' => EntryPresentation::firstImage($volume, MediaCollection::Poster, 'anime_poster'),
             'isWide' => false,
             'editURL' => route('volumes.edit', $volume),
         ])->concat($chapters->take($this->childLimit - $volumes->count())->map(fn (Chapter $chapter) => [
             'key' => 'chapter-' . $chapter->id,
             'label' => $chapter->display_title,
-            'detail' => filled($chapter->title) ? __(':x · Not yet in a volume', ['x' => $chapter->label]) : __('Not yet in a volume'),
+            'detail' => filled($chapter->title) ? __(':x · Not yet in a volume', ['x' => $chapter->name]) : __('Not yet in a volume'),
             'image' => null,
             'isWide' => false,
             'editURL' => route('chapters.edit', $chapter),

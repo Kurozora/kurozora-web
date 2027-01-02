@@ -31,7 +31,9 @@ class VolumeFactory extends Factory
             'kind' => VolumeKind::Regular,
             'title' => $this->faker->sentence(3),
             'synopsis' => $this->faker->paragraph(),
-            'released_at' => $this->faker->date(),
+            'published_year' => $this->faker->numberBetween(1980, 2025),
+            'published_month' => $this->faker->numberBetween(1, 12),
+            'published_day' => $this->faker->numberBetween(1, 28),
             'page_count' => $this->faker->numberBetween(160, 240),
         ];
     }
